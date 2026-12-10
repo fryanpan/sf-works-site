@@ -22,7 +22,7 @@ export const path = "/transportation/how-residents-travel";
 export const file = "transportation/how-residents-travel/index.html";
 export const listing = {
   title: "How Residents Travel",
-  line: "How many San Franciscans would be comfortable walking or biking to daily places, how safe they feel, how they get to work and how long it takes to get downtown.",
+  line: "How many San Franciscans live a short walk from daily places, how many would be comfortable biking there, how safe they feel, how they get to work and how long it takes to get downtown.",
   parent: "section",
   order: 3,
 };
@@ -73,10 +73,10 @@ const median = (k) => {
   return null;
 };
 
-// ---- comfortable trips ------------------------------------------------------------------------------------------------
+// ---- short walks and comfortable rides ------------------------------------------------------------------------------------------------
 
 const KIND_LABEL = { work: "Work in SF", grocery: "Grocery store", library: "Library", park: "Park", commercial: "Commercial district", elementary: "Elementary school", high: "High school" };
-const DARK = RAMP[RAMP.length - 1], LIGHT = RAMP[1];
+const DARK = RAMP[RAMP.length - 1], MID = RAMP[3], LIGHT = RAMP[1];
 // Biking leaves Work to its own 2x2 below the chart (workGrid), so the chart lists daily places only.
 function calmRows(mode) {
   return R.kinds.filter(([k]) => !(mode === "bike" && k === "work")).map(([k]) => {
@@ -86,9 +86,10 @@ function calmRows(mode) {
   });
 }
 // One row a kind of place: the label and its figure on a line, the bar under it. The light bar is everyone within
-// the time on any street, the dark bar the residents expected to be comfortable making the trip. Bar length is the share of the row's people.
+// the time on any street. Biking adds a dark bar, the residents expected to be comfortable making the trip. Walking
+// counts by time alone (Bryan, 2026-12-08), so it shows only how many have a short walk. Bar length is the share of the row's people.
 function calmChart(mode, W) {
-  const rows = calmRows(mode);
+  const rows = calmRows(mode), walk = mode === "walk";
   const H = 50 * rows.length + 8;
   const y = { domain: rows.map((r) => r.label), range: [8, H], axis: null, padding: 0 };
   return plotSVG({
@@ -96,12 +97,12 @@ function calmChart(mode, W) {
     x: { domain: [0, 1], axis: null }, y,
     marks: [
       Plot.barX(rows, { x1: 0, x2: () => 1, y: "label", fill: "#f1f3f5", insetTop: 24, insetBottom: 8 }),
-      Plot.barX(rows, { x1: 0, x2: (r) => r.short / r.of, y: "label", fill: LIGHT, insetTop: 24, insetBottom: 8 }),
-      Plot.barX(rows, { x1: 0, x2: (r) => r.comf / r.of, y: "label", fill: DARK, insetTop: 24, insetBottom: 8 }),
+      Plot.barX(rows, { x1: 0, x2: (r) => r.short / r.of, y: "label", fill: walk ? MID : LIGHT, insetTop: 24, insetBottom: 8 }),
+      ...(walk ? [] : [Plot.barX(rows, { x1: 0, x2: (r) => r.comf / r.of, y: "label", fill: DARK, insetTop: 24, insetBottom: 8 })]),
       Plot.text(rows, { x: 0, y: "label", text: "label", textAnchor: "start", dy: -10, fill: "var(--ink)", fontWeight: 600, fontSize: 13.5 }),
-      Plot.text(rows, { x: 1, y: "label", text: (r) => `${sig2(r.comf)} of ${sig2(r.short)}`, textAnchor: "end", dy: -10, fill: "var(--ink)", fontSize: 13.5 }),
+      Plot.text(rows, { x: 1, y: "label", text: (r) => (walk ? sig2(r.short) : `${sig2(r.comf)} of ${sig2(r.short)}`), textAnchor: "end", dy: -10, fill: "var(--ink)", fontSize: 13.5 }),
     ],
-  }, { className: "nt-bars", label: `${mode === "walk" ? "Walking" : "Biking"}: residents expected to be comfortable on a 15-minute trip, by kind of place` });
+  }, { className: "nt-bars", label: walk ? `Walking: residents with a walk of ${R.params.short_min} minutes or less, by kind of place` : `Biking: residents expected to be comfortable on a ${R.params.short_min}-minute ride, by kind of place` });
 }
 // Work by bike: the commute within 15 and 30 minutes, by bike at 10 mph and e-bike at 15 mph (Bryan, 2026-11-30:
 // "For work, let's score vs. 15 minute and 30 minute using bike or e-bike"). Each cell leads with the residents
@@ -117,7 +118,7 @@ function workGrid() {
   return `<table class="nt-work"><thead><tr><th></th>${cols.map(([, l]) => `<th scope="col">${l}</th>`).join("")}</tr></thead><tbody>${mins.map((m) => `<tr><th scope="row">${m} min</th>${cols.map(([k]) => cell(k, m)).join("")}</tr>`).join("")}</tbody></table>`;
 }
 const both = (fn) => `<div class="cw">${fn(640)}</div><div class="cn">${fn(350)}</div>`;
-const calmKey = () => `<p class="nt-legend-line"><span><span class="sw" style="background:${DARK}"></span>Expected to be comfortable making it</span><span><span class="sw" style="background:${LIGHT}"></span>${R.params.short_min} minutes or less on any street</span></p><p class="nt-src">Bars are out of all ${sig2(R.residents)} residents. Work is out of the ${sig2(R.commuters)} jobs in SF held by residents (${a("https://lehd.ces.census.gov/data/", "Census LODES 2023")}).</p>`;
+const calmKey = () => `<p class="nt-legend-line"><span><span class="sw" style="background:${DARK}"></span>Expected to be comfortable making it</span><span><span class="sw" style="background:${LIGHT}"></span>${R.params.short_min} minutes or less on any street</span></p>`;
 
 const W_ = R.comfort.walk, B_ = R.comfort.bike;
 const EMC = R.comfort_basis.emc_share;
@@ -433,12 +434,12 @@ export function render() {
   const body = `${CSS}
 <div class="nt-art">
 <h1>${esc(TITLE)}</h1>
-<p class="lede">Of ${sig2(R.residents)} San Franciscans, ${sig2(W_.grocery[1])} (${pct(W_.grocery[1], R.residents)}) would be comfortable walking to a grocery store within ${P.short_min} minutes, ${sig2(B_.grocery[1])} (${pct(B_.grocery[1], R.residents)}) biking there, and ${sig2(R.muni.residents[0])} (${pct(R.muni.residents[0], R.residents)}) live near a Muni route that comes every 5 minutes. ${a(ABOUT, "How we measured")}.</p>
+<p class="lede">Of ${sig2(R.residents)} San Franciscans, ${sig2(W_.grocery[0])} (${pct(W_.grocery[0], R.residents)}) live within a ${P.short_min}-minute walk of a grocery store, ${sig2(B_.grocery[1])} (${pct(B_.grocery[1], R.residents)}) would be comfortable biking to one within ${P.short_min} minutes, and ${sig2(R.muni.residents[0])} (${pct(R.muni.residents[0], R.residents)}) live near a Muni route that comes every 5 minutes. ${a(ABOUT, "How we measured")}.</p>
 ${toc}
 
 <h2 id="safety">Safety</h2>
 <h3 id="traffic-stress">Traffic Stress</h3>
-<p>Each trip scores as its least comfortable block or crossing: the share of people who'd be comfortable on it, set to San Franciscans' answers in ${a("https://www.sfmta.com/media/36093/download?inline", "SFMTA's 2023 survey")}. Walking also counts each block's sidewalk width, parked cars, street trees and median.</p>
+<p>Each bike trip scores as its least comfortable block: the share of people who'd be comfortable on it, set to San Franciscans' answers in ${a("https://www.sfmta.com/media/36093/download?inline", "SFMTA's 2023 survey")}. Walks count by time alone.</p>
 
 <h4 id="cars-on-residential-streets">Cars on Residential Streets</h4>
 <p>Of ${miles(TM.miles)} of residential street, ${miles(TM.real_miles)} (${pct(TM.real_miles, TM.miles)}) have a real rush-hour figure: an ${a("https://www.sfmta.com/media/40635", "SFMTA count")} or ${a("https://telraam.net/", "resident's Telraam counter")}, the ${a("https://www.sfcta.org/tools-data/tools/sf-champ", "SF-CHAMP model")}, or an estimate from a count further along the same street. On ${pct(TM.over_miles, TM.real_miles)} of those miles, more than ${TM.over} cars pass in the busiest hour, both ways together. SFMTA counts where it suspects traffic, so counted blocks lean busy, and gray streets are unknown, not calm.</p>
@@ -449,12 +450,13 @@ ${toc}
 </figure>
 
 <h4 id="walking">Walking</h4>
-${calmKey()}
+<p>How many residents have a walk of ${P.short_min} minutes or less, at ${walkMph} mph.</p>
 ${both((w) => calmChart("walk", w))}
-<p class="nt-src">Places from ${a("/daily-trips/about", "the Daily Trips map")}. A commercial district stands in for shops and restaurants.</p>
+<p class="nt-src">Bars are out of all ${sig2(R.residents)} residents. Work is out of the ${sig2(R.commuters)} jobs in SF held by residents (${a("https://lehd.ces.census.gov/data/", "Census LODES 2023")}). Places from ${a("/daily-trips/about", "the Daily Trips map")}. A commercial district stands in for shops and restaurants.</p>
 
 <h4 id="biking">Biking</h4>
-<p>The same, for a ${P.short_min}-minute ride at ${P.ride_mph} mph.</p>
+<p>How many residents would be comfortable on a ride of ${P.short_min} minutes or less at ${P.ride_mph} mph, of those with one that short on any street.</p>
+${calmKey()}
 ${both((w) => calmChart("bike", w))}
 <p>Work is the hard trip, so we also count each resident's own commute at 30 minutes and on an e-bike at ${P.ebike_mph} mph.</p>
 ${workGrid()}
@@ -499,7 +501,7 @@ ${MAP_HEAD}
 ${SCRIPT}`;
   return page({
     title: TITLE,
-    description: "How many San Franciscans would be comfortable walking or biking to daily places, who feels unsafe at night, crime at Muni stops, how workers get to work, how long it takes to get downtown, and how often Muni comes near home.",
+    description: "How many San Franciscans live a short walk from daily places and would be comfortable biking there, who feels unsafe at night, crime at Muni stops, how workers get to work, how long it takes to get downtown, and how often Muni comes near home.",
     path,
     body,
     sources: SOURCES,

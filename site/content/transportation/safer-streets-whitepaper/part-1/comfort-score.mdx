@@ -13,7 +13,7 @@ listed: true
 
 How many San Franciscans would feel comfortable walking or biking to the places they need to go? Counting people killed or severely injured can't answer that, because people who avoid a scary street never show up in a crash report. Level of Traffic Stress, covered in [Part 1](../part-1.mdx), sorts streets into four grades of how stressful they feel to bike, but a grade doesn't tell us how many people would make the trip.
 
-The comfort score gives every block, crossing and bike left turn the share of people who'd be comfortable there, from 0 to 100%. Multiplying each home's residents by its trips' shares lets us count people and compare fixes.
+The comfort score gives every block, crossing and bike left turn the share of people who'd be comfortable there, from 0 to 100%. Multiplying each home's residents by its bike trips' shares lets us count people and compare fixes.
 
 ## How the Score Is Built
 
@@ -48,13 +48,13 @@ flowchart TD
 ## What It Shows Today
 
 <PlotChart
-  title="Residents Who'd Be Comfortable Walking or Biking to Each Kind of Place"
-  data={{"a": [{"k": "Grocery store", "m": "Walking", "v": 88.8, "lab": "Walk 702,927 (89%)"}, {"k": "Grocery store", "m": "Biking", "v": 26.4, "lab": "Bike 229,435 (26%)"}, {"k": "Elementary school", "m": "Walking", "v": 87.8, "lab": "Walk 725,934 (88%)"}, {"k": "Elementary school", "m": "Biking", "v": 26.9, "lab": "Bike 233,820 (27%)"}, {"k": "Park", "m": "Walking", "v": 94.0, "lab": "Walk 820,150 (94%)"}, {"k": "Park", "m": "Biking", "v": 30.0, "lab": "Bike 262,054 (30%)"}, {"k": "Commercial district", "m": "Walking", "v": 97.1, "lab": "Walk 833,831 (97%)"}, {"k": "Commercial district", "m": "Biking", "v": 31.2, "lab": "Bike 272,018 (31%)"}, {"k": "Library", "m": "Walking", "v": 77.5, "lab": "Walk 439,639 (77%)"}, {"k": "Library", "m": "Biking", "v": 24.0, "lab": "Bike 208,889 (24%)"}, {"k": "High school", "m": "Walking", "v": 74.8, "lab": "Walk 420,493 (75%)"}, {"k": "High school", "m": "Biking", "v": 23.2, "lab": "Bike 201,995 (23%)"}, {"k": "Work", "m": "Walking", "v": 69.4, "lab": "Walk 18,039 (69%)"}, {"k": "Work", "m": "Biking", "v": 19.2, "lab": "Bike 19,853 (19%)"}]}}
-  marks={[{"mark": "barX", "data": "a", "options": {"y": "m", "fy": "k", "x": "v", "fill": "m"}}, {"mark": "text", "data": "a", "options": {"y": "m", "fy": "k", "x": "v", "text": "lab", "dx": 6, "textAnchor": "start", "fontSize": 13, "fill": "#15181c"}}]}
-  options={{"style": {"fontFamily": "inherit", "color": "#59626f", "fontSize": "14px"}, "width": 640, "height": 440, "marginLeft": 150, "marginRight": 160, "marginTop": 8, "marginBottom": 36, "x": {"label": "Share of residents within reach who'd be comfortable making the trip", "labelAnchor": "left", "labelArrow": false, "grid": true, "tickSize": 0, "domain": [0, 100], "tickFormat": "pct"}, "y": {"label": null, "axis": null, "domain": ["Walking", "Biking"]}, "fy": {"label": null, "domain": ["Grocery store", "Elementary school", "Park", "Commercial district", "Library", "High school", "Work"], "tickSize": 0}, "color": {"domain": ["Walking", "Biking"], "range": ["#4269d0", "#efb118"], "legend": true}}}
+  title="Residents Who'd Be Comfortable Biking to Each Kind of Place"
+  data={{"a": [{"k": "Grocery store", "v": 41.8, "lab": "363,822 (42%)"}, {"k": "Elementary school", "v": 41.9, "lab": "364,675 (42%)"}, {"k": "Park", "v": 43.7, "lab": "381,997 (44%)"}, {"k": "Commercial district", "v": 44.2, "lab": "384,791 (44%)"}, {"k": "Library", "v": 40.5, "lab": "351,582 (40%)"}, {"k": "High school", "v": 40.0, "lab": "348,196 (40%)"}, {"k": "Work", "v": 38.2, "lab": "39,475 (38%)"}]}}
+  marks={[{"mark": "barX", "data": "a", "options": {"y": "k", "x": "v", "fill": "#4269d0"}}, {"mark": "text", "data": "a", "options": {"y": "k", "x": "v", "text": "lab", "dx": 6, "textAnchor": "start", "fontSize": 14, "fill": "#15181c"}}]}
+  options={{"style": {"fontFamily": "inherit", "color": "#59626f", "fontSize": "14px"}, "width": 640, "height": 290, "marginLeft": 150, "marginRight": 50, "marginTop": 8, "marginBottom": 36, "x": {"label": "Share of residents within a 15-minute ride who'd be comfortable making it", "labelAnchor": "left", "labelArrow": false, "grid": true, "tickSize": 0, "domain": [0, 100], "tickFormat": "pct"}, "y": {"label": null, "domain": ["Grocery store", "Elementary school", "Park", "Commercial district", "Library", "High school", "Work"], "tickSize": 0}}}
 />
 
-About **703,000** San Franciscans could walk comfortably to a grocery store, but only about **229,000** could bike there. Most SF streets have no bike lane, so most rides share the lane with cars somewhere, and few people are comfortable doing that.^[[How Residents Travel](/transportation/how-residents-travel/), street data read 27 November 2026.] The walking figures are likely high, since walking isn't yet checked against San Franciscans' own ratings.
+About **790,000** San Franciscans live within a 15-minute walk of a grocery store, but only about **360,000** would be comfortable biking to one. Most SF streets have no bike lane, so most rides share the lane with cars somewhere, and few people are comfortable doing that.^[[How Residents Travel](/transportation/how-residents-travel/), street data read 27 November 2026.] Walks count by time alone.
 
 ## Choice 1: A Trip Scores as Its Least Comfortable Part
 

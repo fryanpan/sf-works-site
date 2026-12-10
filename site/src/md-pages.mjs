@@ -88,6 +88,7 @@ import { embedNames, embedHTML, embedPath } from "./doc-embeds.mjs";
 import { storyAssets } from "./safety-map/story.mjs";
 import { readVersions, versionDir, pageFileIn, versionLine, olderLine, longDate } from "./page-versions.mjs";
 import { draftTitle } from "./directory.mjs";
+import { withCodeLinks } from "./tool-code.mjs";
 import { sectionsOf, sectionNav, SECTIONED, SECTION_NAV_CSS } from "./section-nav.mjs";
 
 const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
@@ -607,7 +608,7 @@ export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN
     inner = `<h1>${esc(titleOf(p))}</h1>
 ${story && !p.version && !p.versions?.length ? "" : dateLine(p)}
 ${secNav ? secNav.top : ""}
-${hasCallouts(p) ? calloutTitles(body.html) : body.html}
+${withCodeLinks(hasCallouts(p) ? calloutTitles(body.html) : body.html, { self: p.path })}
 ${used.length ? marked.parse(postCredits(used)) : ""}
 ${notesHTML.html}`;
   }

@@ -17,6 +17,7 @@ import { page } from "../layout.mjs";
 import { markdown } from "../content.mjs";
 import { footnotes, FOOTNOTE_UI } from "../footnotes.mjs";
 import { postCredits, sfwCss } from "../bike-blocks.mjs";
+import { withCodeLinks } from "../tool-code.mjs";
 import { sfworksBlocks } from "../sfworks-blocks.mjs";
 import { ABOUT_DATA, BIKE_DATA_READ } from "../transportation.mjs";
 
@@ -56,7 +57,7 @@ export function render() {
 .post .fn-list li { margin-bottom: 0.4em; }</style>
 <article class="post">
 <h1>${field("title")}</h1>
-${markdown(text)}
+${withCodeLinks(markdown(text), { self: path })}
 ${markdown(postCredits([...new Set(used)]))}
 ${references}
 </article>

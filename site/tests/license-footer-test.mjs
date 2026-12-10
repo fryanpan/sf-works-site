@@ -110,8 +110,7 @@ for (const f of pagesUnder(DIST)) {
     pairs++;
     if (!e.nextElementSibling?.querySelector(`a.code-link[href="${codeHref(t)}"]`)) problems.push(`${rel}: the framed ${e.getAttribute("data-block")} has no Code link under it`);
   }
-  const want = [...d.querySelectorAll(".sm-story[data-story]")].map((e) => STORY_TOOLS[e.getAttribute("data-story")])
-    .concat([...d.querySelectorAll("iframe.md-embed")].map((e) => FRAME_TOOLS[e.getAttribute("data-block")]).filter(Boolean));
+  const want = [...d.querySelectorAll(".sm-story[data-story]")].map((e) => STORY_TOOLS[e.getAttribute("data-story")]);
   for (const t of want) {
     pairs++;
     if (!d.querySelector(`.tool-code a.code-link[href="${codeHref(t)}"]`)) problems.push(`${rel}: the framed ${t} has no Code link under it`);

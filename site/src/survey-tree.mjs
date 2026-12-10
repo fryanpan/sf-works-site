@@ -11,7 +11,7 @@
 // four leaves in one row, and Shorter trips carries the faster-transit polls.
 //
 // No figure is typed here. Each result names a survey and a row in
-// src/survey-blocks.mjs SURVEYS (each survey's own report, read 2026-10-23),
+// src/survey-blocks.mjs SURVEYS or TREE_SURVEYS (read from each survey's own report),
 // or the City Survey's citywide night safety share in
 // data/city-survey-night.json, and the build fails if a row is missing. A
 // leaf no citywide poll measured says so. The polls asked different
@@ -22,7 +22,7 @@
 
 import fs from "node:fs";
 import nodePath from "node:path";
-import { SURVEYS } from "./survey-blocks.mjs";
+import { SURVEYS, SURVEYS_READ, TREE_SURVEYS } from "./survey-blocks.mjs";
 import { esc } from "./html.mjs";
 import { FONTS } from "./layout.mjs";
 
@@ -41,11 +41,8 @@ const LINK = "#1f5fa8";
 const SHORT = {
   "GrowSF Pulse poll": "GrowSF poll",
   "SFCTA School Access Plan caregiver survey": "SFCTA caregivers",
-  "SFMTA citywide survey": "SFMTA citywide poll",
+  "SFMTA Muni rider survey": "SFMTA rider survey",
 };
-
-// The SURVEYS question where it reads as a stem ("Very or extremely important to").
-const QUESTION = { "SFMTA citywide survey": "Rated very or extremely important" };
 
 export const CITY_SURVEY = {
   name: "City Survey",
@@ -57,10 +54,10 @@ export const CITY_SURVEY = {
 
 /** A result from SURVEYS by survey name and row label, shown under `text`. */
 function poll(survey, row, text) {
-  const s = SURVEYS.find((x) => x.name === survey);
+  const s = [...SURVEYS, ...TREE_SURVEYS].find((x) => x.name === survey && x.rows.some(([label]) => label === row));
   const r = s && s.rows.find(([label]) => label === row);
   if (!r) throw new Error(`survey-tree: no row "${row}" in survey "${survey}" (src/survey-blocks.mjs)`);
-  return { pct: r[1], text, src: `${SHORT[survey] ?? survey}, ${s.when.slice(-4)}`, survey: s };
+  return { pct: r[1], text, src: `${SHORT[survey] ?? survey}, ${s.when.slice(-4)}`, survey: { ...s, read: s.read ?? SURVEYS_READ } };
 }
 
 function citySurveyNight() {
@@ -69,8 +66,8 @@ function citySurveyNight() {
   return { pct: Math.round(v), text: "Feel unsafe walking alone at night", src: `City Survey, ${CITY_SURVEY.when}`, survey: CITY_SURVEY };
 }
 
-// To move a row to another survey: add the survey to SURVEYS in src/survey-blocks.mjs (or put it in place of the old
-// one there), then change the row's poll() line here. Its figure, year, link, source line and the About page follow.
+// The rows mix what people want with how they rate it now, and voters with riders, so each one says who and what.
+// To move a row to another survey: add the survey to TREE_SURVEYS in src/survey-blocks.mjs, then change the row's poll() line here. Its figure, year, link, source line and the About page follow.
 export function tree() {
   return [
     {
@@ -79,15 +76,15 @@ export function tree() {
         {
           k: "Low traffic stress",
           res: [
-            poll("GrowSF Pulse poll", "Pedestrian safety", "Invest in pedestrian safety"),
-            poll("SFMTA citywide survey", "Street safety for walking", "Street safety for walking"),
-            poll("GrowSF Pulse poll", "Protected bike lanes", "Invest in protected bike lanes"),
+            poll("GrowSF Pulse poll", "Pedestrian safety", "Voters who call investing in pedestrian safety very important"),
+            poll("GrowSF Pulse poll", "Unsafe at a crosswalk", "Voters who feel unsafe crossing at a crosswalk"),
+            poll("GrowSF Pulse poll", "Protected bike lanes", "Voters who call investing in protected bike lanes very important"),
           ],
         },
         {
           k: "Low risk of crime",
           res: [
-            poll("SFMTA Travel Decision Survey", "Safety onboard or waiting", "Safety on board or waiting would get them riding more"),
+            poll("SFMTA Muni rider survey", "Safety from crime onboard or waiting", "Muni riders who rate safety from crime on board or waiting good or excellent"),
             citySurveyNight(),
           ],
         },
@@ -100,15 +97,15 @@ export function tree() {
           k: "Shorter trips",
           res: [
             poll("SFCTA School Access Plan caregiver survey", "Long trips", "Long trips make the school trip stressful"),
-            poll("SFMTA citywide survey", "Quick, convenient transit to all of SF", "Quick, convenient transit to all of SF"),
-            poll("SFMTA citywide survey", "Fewer Muni delays", "Fewer Muni delays"),
+            poll("GrowSF Pulse poll", "Speeding up transit times", "Voters who call investing in faster transit very important"),
+            poll("SFMTA Muni rider survey", "Reliability (on-time performance)", "Muni riders who rate on-time service good or excellent"),
           ],
         },
         {
           k: "More frequent transit",
           res: [
-            poll("GrowSF Pulse poll", "More frequent buses and trains", "Invest in more frequent buses and trains"),
-            poll("SFMTA Travel Decision Survey", "More frequent service", "More frequent service would get them riding more"),
+            poll("GrowSF Pulse poll", "More frequent, reliable buses and trains", "Voters who call investing in transit frequency and reliability very important"),
+            poll("SFMTA Muni rider survey", "Providing frequent service", "Muni riders who rate frequency good or excellent"),
           ],
         },
       ],
@@ -265,17 +262,20 @@ export function narrowSVG(T = tree(), links = false) {
 
 const link = (href, text) => `<a href="${esc(href)}">${esc(text)}</a>`;
 
-/** The surveys the tree's rows come from, in the order it shows them. */
+/** The surveys the tree's rows come from, in the order it shows them, one for each name, with every question it asked. */
 export function treeSurveys(T = tree()) {
   const seen = new Map();
-  for (const root of T) for (const k of root.kids) for (const n of [k, ...(k.kids ?? [])]) for (const r of n.res) seen.set(r.survey.name, r.survey);
+  for (const root of T) for (const k of root.kids) for (const n of [k, ...(k.kids ?? [])]) for (const r of n.res) {
+    const s = r.survey;
+    const had = seen.get(s.name);
+    seen.set(s.name, had ? { ...had, read: had.read > s.read ? had.read : s.read, questions: [...new Set([...had.questions, s.question])] } : { ...s, questions: [s.question] });
+  }
   return [...seen.values()];
 }
 
 /** The line under the tree: each poll, linked, with the question it asked. */
 export function sourceLine(T = tree()) {
-  const q = (s) => QUESTION[s.name] ?? s.question;
-  const parts = treeSurveys(T).map((s) => `${link(s.url, s.name)} (${esc(s.when)}): ${esc(q(s))}`);
+  const parts = treeSurveys(T).map((s) => `${link(s.url, s.name)} (${esc(s.when)}): ${esc(s.questions.join("; "))}`);
   return `<p class="chart-source">Each share answers its own survey's question. ${parts.join(". ")}.</p>`;
 }
 

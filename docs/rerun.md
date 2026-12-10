@@ -124,7 +124,7 @@ $P tools/travel/convenience-map-rerun.py --periods am --from routes --cores 16 -
 
 Our map covers four times of day. Use `--periods am,pm,md,ev` for all of them. R5 uses about 3.6 GB of memory per worker. Add `--r5-workers 3` on a smaller computer.
 
-### 5. Check it
+### 4. Check it
 
 ```sh
 $P $MAP --check          # the totals add up

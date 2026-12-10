@@ -8,6 +8,7 @@ import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { esc } from "../html.mjs";
 import { data, detail, BASE, CSS, span, sig2, tgtPct, minutes, DRAFT_NOTE } from "../muni.mjs";
+import { ABOUT_CREDITS } from "../data-credits.mjs";
 import { crowdedCommutes, ROUTED_FLOOR, MIN_COVER } from "../muni-crowded-commutes.mjs";
 
 export const path = "/transportation/muni/about";
@@ -206,7 +207,7 @@ ${DRAFT_NOTE}
     title: "About the Muni Data",
     description: "How the excess wait, speed and service figures on the Muni pages are made.",
     path,
-    body,
+    body: `${body}\n${ABOUT_CREDITS}`,
     sources: SOURCES,
     directory: false,
   });

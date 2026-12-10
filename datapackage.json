@@ -1078,7 +1078,7 @@
      "path": "https://www.sfmta.com/media/35298/download?inline"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "No license found. We haven't checked inside the report.",
    "sections": [
     "1.4",
     "1.7"
@@ -1326,7 +1326,7 @@
      "path": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "No license found.",
    "sections": [
     "1.6"
    ],
@@ -1575,7 +1575,7 @@
      "path": "https://www.arcgis.com/home/item.html?id=b85ba4d43f9843128d3542260d9a2f1f"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "No license found. MTC says to use it for planning only. The land use file is from ActivitySim, which uses the BSD 3-Clause License.",
    "sections": [
     "1.4",
     "1.6"
@@ -1637,7 +1637,7 @@
     "data/sfusd-residence/schools-2025-26.csv",
     "data/sfusd-residence/zip-by-school-2025-26.csv"
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "No license found. We couldn't read SFUSD's dashboard for terms.",
    "sections": [
     "1.6"
    ],
@@ -1655,7 +1655,7 @@
      "path": "https://enrollinschool.org/msf/"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "No license found.",
    "sections": [
     "1.6"
    ],
@@ -1674,7 +1674,7 @@
      "path": "https://www.sfusd.edu/schools/enroll/resources/school-start-and-end-times"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "No license found.",
    "sections": [
     "1.5"
    ],
@@ -1726,7 +1726,7 @@
      "path": "https://data.sfgov.org/d/nc68-ngbr"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "Public domain.",
    "sections": [
     "1.4",
     "1.6"
@@ -2856,7 +2856,7 @@
      "path": "https://data.sfgov.org/d/abhw-ffzx"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "Public domain.",
    "sections": [
     "1.4",
     "1.6"
@@ -2874,7 +2874,7 @@
      "path": "https://data.sfgov.org/d/sevw-6tgi"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "Public domain.",
    "sections": [
     "1.4"
    ],
@@ -2891,7 +2891,7 @@
      "path": "https://data.sfgov.org/d/nc68-ngbr"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "Public domain.",
    "sections": [
     "1.4",
     "1.6"
@@ -2909,7 +2909,7 @@
      "path": "https://data.sfgov.org/d/acdm-wktn"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "Public domain.",
    "sections": [
     "1.8"
    ],
@@ -3228,7 +3228,7 @@
      "path": "https://www.sfmta.com/media/40635"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "No license found.",
    "sections": [
     "1.4",
     "1.7"
@@ -3247,7 +3247,7 @@
      "path": "https://www.sfmta.com/media/35298/download?inline"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "No license found. We haven't checked inside the report.",
    "sections": [
     "1.4",
     "1.7"
@@ -3267,7 +3267,7 @@
      "path": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "No license found.",
    "sections": [
     "1.6"
    ],
@@ -3285,7 +3285,7 @@
      "path": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "Public domain. USGS asks for credit.",
    "sections": [
     "1.6"
    ],
@@ -3303,7 +3303,7 @@
      "path": "https://www.arcgis.com/home/item.html?id=b85ba4d43f9843128d3542260d9a2f1f"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "No license found. MTC says to use it for planning only.",
    "sections": [
     "1.4",
     "1.6"
@@ -3323,7 +3323,7 @@
      "path": "https://www.sfusd.edu/schools/enroll/resources/school-start-and-end-times"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "No license found. We couldn't read SFUSD's dashboard for terms.",
    "sections": [
     "1.5",
     "1.6"
@@ -3342,7 +3342,7 @@
      "path": "https://services3.arcgis.com/i2dkYWmb4wHvYPda/arcgis/rest/services/mtc_vmt_home_work_pba2050p/FeatureServer/0"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "No license found. MTC says to use it for planning only.",
    "sections": [
     "1.4"
    ],
@@ -3379,7 +3379,7 @@
      "path": "https://services.arcgis.com/Zs2aNLFN00jrS4gG/arcgis/rest/services/vz_hin_2017_single_line/FeatureServer/0"
     }
    ],
-   "terms": "Not listed in docs/data-licenses.md.",
+   "terms": "No license found. Its page says the city can't limit how others use it, and asks for credit.",
    "sections": [
     "1.8"
    ],

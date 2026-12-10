@@ -78,5 +78,4 @@ SFMTA's notice for its timetable:
 | --- | --- | --- |
 | Photo at the top of the white paper | [Intro](https://sf-works.org/transportation/safer-streets-whitepaper/) | By Jack Fifield, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | Photos of bike lanes | Section 1.4 | From SFMTA's survey report. No license found |
-| Stress levels drawing | Section 1.4 | By Alta Planning. No license found |
 | Screenshots of our maps | Part 1 summary | Ours. The base maps belong to Google or OpenStreetMap contributors |

@@ -108,7 +108,7 @@ const cleanup = () => { try { chrome.kill(); } catch {} server.close(); };
 process.on("exit", () => { cleanup(); try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }); } catch {} });
 
 let up = false;
-for (let i = 0; i < 75 && !up; i++) {
+for (let i = 0; i < 300 && !up; i++) { // 60 s: a busy GitHub runner may need more than 15
   await sleep(200);
   try { up = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).some((t) => t.type === "page"); } catch {}
 }

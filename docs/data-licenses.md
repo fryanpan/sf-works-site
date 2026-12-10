@@ -2,6 +2,8 @@
 
 The [README](../README.md#license) covers our own code, pages and charts. The data and photos below belong to others and keep their own terms. We read these terms on December 10, 2026. "No license found" means we looked and didn't find one, so ask the source before you reuse it.
 
+The [data catalog](../datapackage.json) lists each data file in Part 1 and its sources.
+
 ## Public domain
 
 These come from San Francisco's open data site, [DataSF](https://data.sfgov.org), under the [Public Domain Dedication and License](https://opendatacommons.org/licenses/pddl/). You can use them for anything.

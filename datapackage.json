@@ -1,0 +1,3389 @@
+{
+ "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+ "name": "sf-works-part-1",
+ "title": "Data behind Part 1 of the white paper",
+ "description": "Every dataset and data file that Part 1's pages and scripts use. Paths start at this repo's top folder. kind: page is data a page loads, data is what a script reads or makes, and source is where the data came from. folder: every file in that folder is part of the resource. sections: where Part 1 uses it. script: what makes or fetches it. terms: from docs/data-licenses.md.",
+ "homepage": "https://sf-works.org/transportation/safer-streets-whitepaper/part-1/",
+ "version": "0.1.0",
+ "resources": [
+  {
+   "name": "page-comfort-map",
+   "title": "Comfort map",
+   "kind": "page",
+   "path": "site/data/comfort-map/meta.json",
+   "folder": "site/data/comfort-map",
+   "sources": [
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    },
+    {
+     "title": "SFMTA corridor traffic counts",
+     "path": "https://www.sfmta.com/media/40635"
+    },
+    {
+     "title": "SF-CHAMP modeled traffic, from the County Transportation Authority",
+     "path": "https://api.sfcta.org"
+    },
+    {
+     "title": "Telraam traffic counts",
+     "path": "https://telraam.net/en/terms-of-use"
+    },
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    },
+    {
+     "title": "Traffic signals",
+     "path": "https://data.sfgov.org/d/ybh5-27n2"
+    },
+    {
+     "title": "Stop signs",
+     "path": "https://data.sfgov.org/d/4542-gpa3"
+    },
+    {
+     "title": "Biking Comfort Index and its survey, from SFMTA",
+     "path": "https://www.sfmta.com/projects/biking-and-rolling-plan"
+    },
+    {
+     "title": "2024 High Injury Network",
+     "path": "https://data.sfgov.org/d/enwt-3u8m"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/comfort-map.py"
+  },
+  {
+   "name": "page-convenience-map",
+   "title": "Convenience map",
+   "kind": "page",
+   "path": "site/data/convenience-map/data.json",
+   "folder": "site/data/convenience-map",
+   "description": "Each block's routes are in a release file that routes.json names.",
+   "sources": [
+    {
+     "title": "Census Bureau: residents, commutes and cars per home",
+     "path": "https://www.census.gov/data/developers/about/terms-of-service.html"
+    },
+    {
+     "title": "LODES, where people live and work, from the Census Bureau",
+     "path": "https://lehd.ces.census.gov/data/"
+    },
+    {
+     "title": "Muni's timetable, from SFMTA",
+     "path": "https://www.sfmta.com/reports/gtfs-transit-data"
+    },
+    {
+     "title": "BART's timetable",
+     "path": "https://www.bart.gov/schedules/developers/developer-license-agreement"
+    },
+    {
+     "title": "Caltrain's timetable",
+     "path": "https://www.caltrain.com/developer-resources"
+    },
+    {
+     "title": "511 SF Bay: bus arrivals and crowding",
+     "path": "https://511.org/open-data"
+    },
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    },
+    {
+     "title": "SF-CHAMP modeled traffic, from the County Transportation Authority",
+     "path": "https://api.sfcta.org"
+    },
+    {
+     "title": "SFUSD enrollment, feeder schools and bell times",
+     "path": "https://www.sfusd.edu/schools/enroll/resources/school-start-and-end-times"
+    },
+    {
+     "title": "MTC's Travel Analysis Zones",
+     "path": "https://www.arcgis.com/home/item.html?id=b85ba4d43f9843128d3542260d9a2f1f"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.6"
+   ],
+   "script": "tools/travel/convenience-map.py"
+  },
+  {
+   "name": "page-side-street-traffic",
+   "title": "Rush-hour traffic map",
+   "kind": "page",
+   "path": "site/data/side-street-traffic/data.json",
+   "folder": "site/data/side-street-traffic",
+   "sources": [
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    },
+    {
+     "title": "SFMTA corridor traffic counts",
+     "path": "https://www.sfmta.com/media/40635"
+    },
+    {
+     "title": "SF-CHAMP modeled traffic, from the County Transportation Authority",
+     "path": "https://api.sfcta.org"
+    },
+    {
+     "title": "Telraam traffic counts",
+     "path": "https://telraam.net/en/terms-of-use"
+    },
+    {
+     "title": "SFMTA's 2023 Slow Streets evaluation",
+     "path": "https://www.sfmta.com/media/35298/download?inline"
+    },
+    {
+     "title": "Travel Model 1.6 car trips, from MTC",
+     "path": "https://github.com/BayAreaMetro/travel-model-one"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.7"
+   ],
+   "script": "tools/street-safety/side-street-traffic.py"
+  },
+  {
+   "name": "page-street-safety",
+   "title": "Injury map",
+   "kind": "page",
+   "path": [
+    "site/data/street-safety/map.json",
+    "site/data/street-safety/people-2005-2020.json",
+    "site/data/street-safety/crime.json"
+   ],
+   "folder": "site/data/street-safety",
+   "sources": [
+    {
+     "title": "Traffic crashes resulting in injury",
+     "path": "https://data.sfgov.org/d/ubvf-ztfx"
+    },
+    {
+     "title": "People and vehicles in traffic crashes",
+     "path": "https://data.sfgov.org/d/8gtc-pjc6"
+    },
+    {
+     "title": "People hurt in traffic crashes",
+     "path": "https://data.sfgov.org/d/nwes-mmgh"
+    },
+    {
+     "title": "Traffic deaths",
+     "path": "https://data.sfgov.org/d/dau3-4s8f"
+    },
+    {
+     "title": "2024 High Injury Network",
+     "path": "https://data.sfgov.org/d/enwt-3u8m"
+    },
+    {
+     "title": "Police incident reports",
+     "path": "https://data.sfgov.org/d/wg3w-h783"
+    },
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.8"
+   ],
+   "script": "tools/street-safety/street-safety-map.py"
+  },
+  {
+   "name": "page-street-safety-cards",
+   "title": "Injury map: a card for each crash",
+   "kind": "page",
+   "path": "site/data/street-safety/cards/index.json",
+   "folder": "site/data/street-safety/cards",
+   "sources": [
+    {
+     "title": "Traffic crashes resulting in injury",
+     "path": "https://data.sfgov.org/d/ubvf-ztfx"
+    },
+    {
+     "title": "People and vehicles in traffic crashes",
+     "path": "https://data.sfgov.org/d/8gtc-pjc6"
+    },
+    {
+     "title": "People hurt in traffic crashes",
+     "path": "https://data.sfgov.org/d/nwes-mmgh"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.8"
+   ],
+   "script": "tools/street-safety/street-safety-cards.py"
+  },
+  {
+   "name": "page-street-safety-where-from",
+   "title": "Injury map: where traffic comes from",
+   "kind": "page",
+   "path": "site/data/street-safety/where-from/units.json",
+   "folder": "site/data/street-safety/where-from",
+   "sources": [
+    {
+     "title": "Travel Model 1.6 car trips, from MTC",
+     "path": "https://github.com/BayAreaMetro/travel-model-one"
+    },
+    {
+     "title": "SF-CHAMP modeled traffic, from the County Transportation Authority",
+     "path": "https://api.sfcta.org"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.8"
+   ],
+   "script": "tools/street-safety/where-traffic-comes-from.py"
+  },
+  {
+   "name": "page-street-safety-arrangements",
+   "title": "Injury map: how people were hit",
+   "kind": "page",
+   "path": "site/data/street-safety/arrangements/manifest.json",
+   "folder": "site/data/street-safety/arrangements",
+   "description": "A fixed snapshot. Nothing in this repo rebuilds it.",
+   "sources": [
+    {
+     "title": "People hurt in traffic crashes",
+     "path": "https://data.sfgov.org/d/nwes-mmgh"
+    },
+    {
+     "title": "People and vehicles in traffic crashes",
+     "path": "https://data.sfgov.org/d/8gtc-pjc6"
+    },
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.8"
+   ],
+   "script": null
+  },
+  {
+   "name": "page-street-safety-areas",
+   "title": "Injury map: areas with the most injuries",
+   "kind": "page",
+   "path": "site/data/street-safety/hin-areas.json",
+   "sources": [
+    {
+     "title": "People hurt in traffic crashes",
+     "path": "https://data.sfgov.org/d/nwes-mmgh"
+    },
+    {
+     "title": "Supervisor districts",
+     "path": "https://data.sfgov.org/d/cqbw-m5m3"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.8"
+   ],
+   "script": "tools/street-safety/hin-areas.py"
+  },
+  {
+   "name": "page-crowded-trips",
+   "title": "Crowded commutes and school trips",
+   "kind": "page",
+   "path": [
+    "site/data/muni-crowded-commutes.json",
+    "site/data/muni-rider-flows.json",
+    "site/data/muni-school-flows.json"
+   ],
+   "sources": [
+    {
+     "title": "511 SF Bay: bus arrivals and crowding",
+     "path": "https://511.org/open-data"
+    },
+    {
+     "title": "LODES, where people live and work, from the Census Bureau",
+     "path": "https://lehd.ces.census.gov/data/"
+    },
+    {
+     "title": "Census Bureau: residents, commutes and cars per home",
+     "path": "https://www.census.gov/data/developers/about/terms-of-service.html"
+    },
+    {
+     "title": "Muni's timetable, from SFMTA",
+     "path": "https://www.sfmta.com/reports/gtfs-transit-data"
+    },
+    {
+     "title": "SFUSD enrollment, feeder schools and bell times",
+     "path": "https://www.sfusd.edu/schools/enroll/resources/school-start-and-end-times"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.5"
+   ],
+   "script": "tools/muni/crowded-commutes.py"
+  },
+  {
+   "name": "page-muni-peak",
+   "title": "Crowding and waits on each line at rush hour",
+   "kind": "page",
+   "path": "site/data/muni-peak.json",
+   "sources": [
+    {
+     "title": "511 SF Bay: bus arrivals and crowding",
+     "path": "https://511.org/open-data"
+    },
+    {
+     "title": "Muni's timetable, from SFMTA",
+     "path": "https://www.sfmta.com/reports/gtfs-transit-data"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.5"
+   ],
+   "script": "tools/muni/muni-ewt/muni_peak_data.py"
+  },
+  {
+   "name": "page-crowding-story",
+   "title": "The crowding story's fixed copy of its data",
+   "kind": "page",
+   "path": [
+    "site/data/stories/crowding/muni-crowded-commutes.json",
+    "site/data/stories/crowding/muni-peak.json",
+    "site/data/stories/crowding/muni-rider-flows.json",
+    "site/data/stories/crowding/muni-school-flows.json"
+   ],
+   "folder": "site/data/stories/crowding",
+   "description": "Copied by hand from the same files in site/data.",
+   "sources": [
+    {
+     "title": "511 SF Bay: bus arrivals and crowding",
+     "path": "https://511.org/open-data"
+    },
+    {
+     "title": "LODES, where people live and work, from the Census Bureau",
+     "path": "https://lehd.ces.census.gov/data/"
+    },
+    {
+     "title": "Census Bureau: residents, commutes and cars per home",
+     "path": "https://www.census.gov/data/developers/about/terms-of-service.html"
+    },
+    {
+     "title": "Muni's timetable, from SFMTA",
+     "path": "https://www.sfmta.com/reports/gtfs-transit-data"
+    },
+    {
+     "title": "SFUSD enrollment, feeder schools and bell times",
+     "path": "https://www.sfusd.edu/schools/enroll/resources/school-start-and-end-times"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.5"
+   ],
+   "script": "tools/muni/crowded-commutes.py"
+  },
+  {
+   "name": "page-muni-areas",
+   "title": "Muni planner areas, for neighborhood outlines and names",
+   "kind": "page",
+   "path": [
+    "site/data/muni-area-planner/index.json",
+    "site/data/muni-area-planner/budget.json"
+   ],
+   "folder": "site/data/muni-area-planner",
+   "sources": [
+    {
+     "title": "Neighborhoods",
+     "path": "https://data.sfgov.org/d/j2bu-swwd"
+    },
+    {
+     "title": "LODES, where people live and work, from the Census Bureau",
+     "path": "https://lehd.ces.census.gov/data/"
+    },
+    {
+     "title": "Census Bureau: residents, commutes and cars per home",
+     "path": "https://www.census.gov/data/developers/about/terms-of-service.html"
+    },
+    {
+     "title": "Muni's timetable, from SFMTA",
+     "path": "https://www.sfmta.com/reports/gtfs-transit-data"
+    },
+    {
+     "title": "511 SF Bay: bus arrivals and crowding",
+     "path": "https://511.org/open-data"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.5"
+   ],
+   "script": "tools/muni/area-scenarios/area-scenario-build.py"
+  },
+  {
+   "name": "page-muni-map",
+   "title": "Muni's lines and stops",
+   "kind": "page",
+   "path": "site/data/muni-map.json",
+   "sources": [
+    {
+     "title": "Muni's timetable, from SFMTA",
+     "path": "https://www.sfmta.com/reports/gtfs-transit-data"
+    },
+    {
+     "title": "511 SF Bay: bus arrivals and crowding",
+     "path": "https://511.org/open-data"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.5",
+    "1.8"
+   ],
+   "script": "tools/muni/muni-ewt/muni_map.py"
+  },
+  {
+   "name": "page-muni",
+   "title": "Muni dashboard, for the list of frequent lines",
+   "kind": "data",
+   "path": "site/data/muni.json",
+   "sources": [
+    {
+     "title": "511 SF Bay: bus arrivals and crowding",
+     "path": "https://511.org/open-data"
+    },
+    {
+     "title": "Muni's timetable, from SFMTA",
+     "path": "https://www.sfmta.com/reports/gtfs-transit-data"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.8"
+   ],
+   "script": "tools/muni/muni-ewt/site_data.py"
+  },
+  {
+   "name": "page-supervisor-districts",
+   "title": "Supervisor districts",
+   "kind": "page",
+   "path": "site/data/supervisor-districts.json",
+   "sources": [
+    {
+     "title": "Supervisor districts",
+     "path": "https://data.sfgov.org/d/cqbw-m5m3"
+    }
+   ],
+   "terms": "Public Domain Dedication and License. Public domain.",
+   "sections": [
+    "1.4",
+    "1.5",
+    "1.8"
+   ],
+   "script": "pipeline/sources/supervisor-districts.py"
+  },
+  {
+   "name": "page-residents-travel",
+   "title": "How Residents Travel: trips people can make",
+   "kind": "page",
+   "path": "site/data/residents-travel.json",
+   "sources": [
+    {
+     "title": "Census blocks",
+     "path": "https://data.sfgov.org/d/p2fw-hsrv"
+    },
+    {
+     "title": "LODES, where people live and work, from the Census Bureau",
+     "path": "https://lehd.ces.census.gov/data/"
+    },
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    },
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    },
+    {
+     "title": "Police incident reports",
+     "path": "https://data.sfgov.org/d/wg3w-h783"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/residents-travel.py"
+  },
+  {
+   "name": "page-neighborhood-travel",
+   "title": "How Residents Travel: each census tract",
+   "kind": "page",
+   "path": "site/data/neighborhood-travel.json",
+   "sources": [
+    {
+     "title": "Census Bureau: residents, commutes and cars per home",
+     "path": "https://www.census.gov/data/developers/about/terms-of-service.html"
+    },
+    {
+     "title": "Census tracts and their neighborhoods",
+     "path": "https://data.sfgov.org/d/sevw-6tgi"
+    },
+    {
+     "title": "Car miles per resident, from MTC",
+     "path": "https://services3.arcgis.com/i2dkYWmb4wHvYPda/arcgis/rest/services/mtc_vmt_home_work_pba2050p/FeatureServer/0"
+    },
+    {
+     "title": "City Survey",
+     "path": "https://data.sfgov.org/d/nufj-bfbw"
+    },
+    {
+     "title": "People hurt in traffic crashes",
+     "path": "https://data.sfgov.org/d/nwes-mmgh"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/neighborhood-travel.py"
+  },
+  {
+   "name": "page-daily-trips",
+   "title": "Daily trips from each census block",
+   "kind": "page",
+   "path": "site/data/daily-trips.json",
+   "sources": [
+    {
+     "title": "Census blocks",
+     "path": "https://data.sfgov.org/d/p2fw-hsrv"
+    },
+    {
+     "title": "Census Bureau: residents, commutes and cars per home",
+     "path": "https://www.census.gov/data/developers/about/terms-of-service.html"
+    },
+    {
+     "title": "Muni's timetable, from SFMTA",
+     "path": "https://www.sfmta.com/reports/gtfs-transit-data"
+    },
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/daily-trips-site.py"
+  },
+  {
+   "name": "page-residential-traffic",
+   "title": "How Residents Travel: traffic on each block",
+   "kind": "page",
+   "path": "site/data/residential-traffic-map.json",
+   "sources": [
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    },
+    {
+     "title": "SFMTA corridor traffic counts",
+     "path": "https://www.sfmta.com/media/40635"
+    },
+    {
+     "title": "SF-CHAMP modeled traffic, from the County Transportation Authority",
+     "path": "https://api.sfcta.org"
+    },
+    {
+     "title": "Telraam traffic counts",
+     "path": "https://telraam.net/en/terms-of-use"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/residential-traffic-map.py"
+  },
+  {
+   "name": "page-city-survey-night",
+   "title": "Share who feel unsafe walking at night",
+   "kind": "page",
+   "path": "site/data/city-survey-night.json",
+   "sources": [
+    {
+     "title": "City Survey",
+     "path": "https://data.sfgov.org/d/nufj-bfbw"
+    }
+   ],
+   "terms": "Public Domain Dedication and License. Public domain.",
+   "sections": [
+    "1.1"
+   ],
+   "script": "tools/travel/city-survey-night.py"
+  },
+  {
+   "name": "page-survey-results",
+   "title": "Neighborhood survey results",
+   "kind": "page",
+   "path": "site/data/community-plans/survey-results.json",
+   "description": "Typed by hand from each plan.",
+   "sources": [
+    {
+     "title": "Four San Francisco Community-Based Transportation Plans, linked in the file",
+     "path": "https://sf-works.org/transportation/what-people-want/"
+    }
+   ],
+   "terms": "Not checked. We quote the numbers.",
+   "sections": [
+    "1.1"
+   ],
+   "script": null
+  },
+  {
+   "name": "page-bike-comfort-types",
+   "title": "How comfortable people say each kind of bike lane is",
+   "kind": "page",
+   "path": "site/data/embeds/bike-comfort-types.html",
+   "description": "The photos are from SFMTA's survey report.",
+   "sources": [
+    {
+     "title": "Biking Comfort Index and its survey, from SFMTA",
+     "path": "https://www.sfmta.com/projects/biking-and-rolling-plan"
+    }
+   ],
+   "terms": "No license found.",
+   "sections": [
+    "1.4"
+   ],
+   "script": null
+  },
+  {
+   "name": "page-injuries-chart",
+   "title": "Map of who's hurt on the High Injury Network",
+   "kind": "page",
+   "path": "site/data/embeds/hin-people-injuries.html",
+   "sources": [
+    {
+     "title": "Traffic crashes resulting in injury",
+     "path": "https://data.sfgov.org/d/ubvf-ztfx"
+    },
+    {
+     "title": "People hurt in traffic crashes",
+     "path": "https://data.sfgov.org/d/nwes-mmgh"
+    },
+    {
+     "title": "2024 High Injury Network",
+     "path": "https://data.sfgov.org/d/enwt-3u8m"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.8"
+   ],
+   "script": "tools/street-safety/hin-people-map.py"
+  },
+  {
+   "name": "page-side-street-traffic-saved",
+   "title": "Rush-hour traffic map, the copy on the page",
+   "kind": "page",
+   "path": "site/data/embeds/side-street-traffic.html",
+   "sources": [
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    },
+    {
+     "title": "SFMTA corridor traffic counts",
+     "path": "https://www.sfmta.com/media/40635"
+    },
+    {
+     "title": "SF-CHAMP modeled traffic, from the County Transportation Authority",
+     "path": "https://api.sfcta.org"
+    },
+    {
+     "title": "Telraam traffic counts",
+     "path": "https://telraam.net/en/terms-of-use"
+    },
+    {
+     "title": "SFMTA's 2023 Slow Streets evaluation",
+     "path": "https://www.sfmta.com/media/35298/download?inline"
+    },
+    {
+     "title": "Travel Model 1.6 car trips, from MTC",
+     "path": "https://github.com/BayAreaMetro/travel-model-one"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.7"
+   ],
+   "script": "tools/street-safety/side-street-traffic.py"
+  },
+  {
+   "name": "economic-costs",
+   "title": "Costs of crashes and driving",
+   "kind": "data",
+   "path": "analysis/economic-costs/inputs.json",
+   "description": "Typed by hand. Each input has its own link.",
+   "sources": [
+    {
+     "title": "People hurt in traffic crashes",
+     "path": "https://data.sfgov.org/d/nwes-mmgh"
+    },
+    {
+     "title": "SF Budget and Legislative Analyst, SFMTA, SFCTA, MTC, USDOT and others, linked in the file",
+     "path": "https://github.com/fryanpan/sf-works-site/blob/main/analysis/economic-costs/inputs.json"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.2"
+   ],
+   "script": "analysis/economic-costs/economic_costs.py"
+  },
+  {
+   "name": "light-injuries",
+   "title": "Every person hurt in a crash",
+   "kind": "data",
+   "path": "data/extract/street-safety/light-injuries.json",
+   "sources": [
+    {
+     "title": "People hurt in traffic crashes",
+     "path": "https://data.sfgov.org/d/nwes-mmgh"
+    },
+    {
+     "title": "People and vehicles in traffic crashes",
+     "path": "https://data.sfgov.org/d/8gtc-pjc6"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4",
+    "1.8"
+   ],
+   "script": "tools/street-safety/street-safety-light.py"
+  },
+  {
+   "name": "hin-lines",
+   "title": "High Injury Network lines: 2017, 2022 and 2024",
+   "kind": "data",
+   "path": [
+    "data/extract/access/hin-2017.json",
+    "data/extract/access/hin-2022.json",
+    "data/extract/access/hin-2024.json"
+   ],
+   "description": "The script fetches the 2017 lines. The files for 2022 and 2024 name the SFMTA layer they came from.",
+   "sources": [
+    {
+     "title": "2017 High Injury Network, from SFDPH",
+     "path": "https://services.arcgis.com/Zs2aNLFN00jrS4gG/arcgis/rest/services/vz_hin_2017_single_line/FeatureServer/0"
+    },
+    {
+     "title": "2022 High Injury Network",
+     "path": "https://data.sfgov.org/d/8vtn-qytr"
+    },
+    {
+     "title": "2024 High Injury Network",
+     "path": "https://data.sfgov.org/d/enwt-3u8m"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4",
+    "1.8"
+   ],
+   "script": "tools/street-safety/hin-versions.py"
+  },
+  {
+   "name": "hin-groups",
+   "title": "High Injury Network, worst stretches first",
+   "kind": "data",
+   "path": [
+    "out/hin-densest/hin-groups.json",
+    "out/hin-densest/hin-groups-2022.json",
+    "out/hin-densest/hin-case-segments.json",
+    "out/hin-densest/hin-case-segments-2022.json",
+    "out/hin-densest/worst-by-year.json"
+   ],
+   "sources": [
+    {
+     "title": "People hurt in traffic crashes",
+     "path": "https://data.sfgov.org/d/nwes-mmgh"
+    },
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    },
+    {
+     "title": "2024 High Injury Network",
+     "path": "https://data.sfgov.org/d/enwt-3u8m"
+    },
+    {
+     "title": "2022 High Injury Network",
+     "path": "https://data.sfgov.org/d/8vtn-qytr"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.8"
+   ],
+   "script": "tools/street-safety/hin-densest-stretches.py"
+  },
+  {
+   "name": "police-reports-extract",
+   "title": "Crime reports for the maps",
+   "kind": "data",
+   "path": "data/extract/sfpd-person-crimes/incidents.json",
+   "folder": "data/extract/sfpd-person-crimes",
+   "sources": [
+    {
+     "title": "Police incident reports",
+     "path": "https://data.sfgov.org/d/wg3w-h783"
+    }
+   ],
+   "terms": "Public Domain Dedication and License. Public domain.",
+   "sections": [
+    "1.4",
+    "1.8"
+   ],
+   "script": "tools/street-safety/sfpd-person-crimes.py"
+  },
+  {
+   "name": "traffic-death-news",
+   "title": "News articles on traffic deaths",
+   "kind": "data",
+   "path": "data/extract/vz-deaths/news.json",
+   "description": "Collected by hand.",
+   "sources": [
+    {
+     "title": "Traffic deaths",
+     "path": "https://data.sfgov.org/d/dau3-4s8f"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.8"
+   ],
+   "script": null,
+   "sourceNote": "News articles, each linked in the file."
+  },
+  {
+   "name": "block-traffic",
+   "title": "Traffic on each block",
+   "kind": "data",
+   "path": "data/extract/residential-traffic/blocks.json",
+   "sources": [
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    },
+    {
+     "title": "SFMTA corridor traffic counts",
+     "path": "https://www.sfmta.com/media/40635"
+    },
+    {
+     "title": "SF-CHAMP modeled traffic, from the County Transportation Authority",
+     "path": "https://api.sfcta.org"
+    },
+    {
+     "title": "Telraam traffic counts",
+     "path": "https://telraam.net/en/terms-of-use"
+    },
+    {
+     "title": "SFMTA's 2023 Slow Streets evaluation",
+     "path": "https://www.sfmta.com/media/35298/download?inline"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4",
+    "1.7",
+    "1.8"
+   ],
+   "script": "tools/street-safety/hin-cut-through.py"
+  },
+  {
+   "name": "modeled-traffic",
+   "title": "Modeled traffic on blocks nobody counted",
+   "kind": "data",
+   "path": "data/extract/residential-traffic/modelled.json",
+   "sources": [
+    {
+     "title": "SFMTA corridor traffic counts",
+     "path": "https://www.sfmta.com/media/40635"
+    },
+    {
+     "title": "Telraam traffic counts",
+     "path": "https://telraam.net/en/terms-of-use"
+    },
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4",
+    "1.7"
+   ],
+   "script": "tools/street-safety/block-volume-model.py"
+  },
+  {
+   "name": "traffic-model-errors",
+   "title": "How far off the traffic model is",
+   "kind": "data",
+   "path": "out/block-volume-model/cv.json",
+   "sources": [
+    {
+     "title": "SFMTA corridor traffic counts",
+     "path": "https://www.sfmta.com/media/40635"
+    },
+    {
+     "title": "Telraam traffic counts",
+     "path": "https://telraam.net/en/terms-of-use"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4",
+    "1.7"
+   ],
+   "script": "tools/street-safety/block-volume-model.py"
+  },
+  {
+   "name": "cut-through-summary",
+   "title": "Summary of rush-hour traffic",
+   "kind": "data",
+   "path": "out/hin-cut-through/summary.json",
+   "sources": [
+    {
+     "title": "SFMTA corridor traffic counts",
+     "path": "https://www.sfmta.com/media/40635"
+    },
+    {
+     "title": "SF-CHAMP modeled traffic, from the County Transportation Authority",
+     "path": "https://api.sfcta.org"
+    },
+    {
+     "title": "Telraam traffic counts",
+     "path": "https://telraam.net/en/terms-of-use"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.7",
+    "1.8"
+   ],
+   "script": "tools/street-safety/hin-cut-through.py"
+  },
+  {
+   "name": "through-traffic",
+   "title": "Share of cars just passing through",
+   "kind": "data",
+   "path": [
+    "data/extract/through-traffic/blocks.json",
+    "data/extract/through-traffic/links.json"
+   ],
+   "sources": [
+    {
+     "title": "SF-CHAMP modeled traffic, from the County Transportation Authority",
+     "path": "https://api.sfcta.org"
+    },
+    {
+     "title": "Travel Model 1.6 car trips, from MTC",
+     "path": "https://github.com/BayAreaMetro/travel-model-one"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.7",
+    "1.8"
+   ],
+   "script": "tools/street-safety/through-traffic.py"
+  },
+  {
+   "name": "telraam-counts",
+   "title": "Traffic counts from Telraam",
+   "kind": "data",
+   "path": "data/extract/telraam/segments.json",
+   "sources": [
+    {
+     "title": "Telraam traffic counts",
+     "path": "https://telraam.net/en/terms-of-use"
+    }
+   ],
+   "terms": "Telraam owns the counts and limits their use. Ask before you reuse them.",
+   "sections": [
+    "1.4",
+    "1.7"
+   ],
+   "script": "tools/street-safety/telraam-sf.py"
+  },
+  {
+   "name": "time-of-day",
+   "title": "Traffic by time of day",
+   "kind": "data",
+   "path": "data/extract/traffic-periods/factors.json",
+   "sources": [
+    {
+     "title": "SF-CHAMP modeled traffic, from the County Transportation Authority",
+     "path": "https://api.sfcta.org"
+    },
+    {
+     "title": "Telraam traffic counts",
+     "path": "https://telraam.net/en/terms-of-use"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/comfort-map.py"
+  },
+  {
+   "name": "car-speeds",
+   "title": "Car speeds on each street",
+   "kind": "data",
+   "path": "data/extract/sfcta-champ/sf-link-speeds.json",
+   "sources": [
+    {
+     "title": "SF-CHAMP modeled traffic, from the County Transportation Authority",
+     "path": "https://api.sfcta.org"
+    }
+   ],
+   "terms": "No license found.",
+   "sections": [
+    "1.4",
+    "1.6"
+   ],
+   "script": "lib/champ_speeds.py"
+  },
+  {
+   "name": "slow-street-evaluations",
+   "title": "Traffic counts on Slow Streets",
+   "kind": "data",
+   "path": "data/slow-streets/evaluations.csv",
+   "description": "Typed by hand from the report.",
+   "sources": [
+    {
+     "title": "SFMTA's 2023 Slow Streets evaluation",
+     "path": "https://www.sfmta.com/media/35298/download?inline"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.4",
+    "1.7"
+   ],
+   "script": null
+  },
+  {
+   "name": "slow-street-segments",
+   "title": "Slow Streets",
+   "kind": "data",
+   "path": "data/extract/slow-streets/segments.json",
+   "sources": [
+    {
+     "title": "Slow Streets",
+     "path": "https://data.sfgov.org/d/hkz3-itiu"
+    }
+   ],
+   "terms": "Public Domain Dedication and License. Public domain.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "pipeline/refresh-extracts.py"
+  },
+  {
+   "name": "crossings",
+   "title": "Marked crosswalks and no turn on red signs",
+   "kind": "data",
+   "path": "data/extract/crossing-markings/crossing-markings.json",
+   "sources": [
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    },
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    },
+    {
+     "title": "Marked crosswalks",
+     "path": "https://data.sfgov.org/d/g9zy-srvv"
+    },
+    {
+     "title": "Traffic signals",
+     "path": "https://data.sfgov.org/d/ybh5-27n2"
+    },
+    {
+     "title": "Street signs",
+     "path": "https://data.sfgov.org/d/m48z-6ji4"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/crossing-markings.py"
+  },
+  {
+   "name": "osm-crossings",
+   "title": "Crossings on OpenStreetMap",
+   "kind": "data",
+   "path": "data/extract/crossing-markings/osm-crossings.json",
+   "sources": [
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    }
+   ],
+   "terms": "Open Database License. Credit \"© OpenStreetMap contributors\". A database made from it takes the same license.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/crossing-markings.py"
+  },
+  {
+   "name": "curb-widths",
+   "title": "Street widths",
+   "kind": "data",
+   "path": "data/extract/curb-widths/curb-widths.json",
+   "sources": [
+    {
+     "title": "Street and sidewalk shapes",
+     "path": "https://data.sfgov.org/d/h8n7-e4ns"
+    },
+    {
+     "title": "Sidewalk widths",
+     "path": "https://data.sfgov.org/d/4g86-grxu"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4",
+    "1.6"
+   ],
+   "script": "tools/street-safety/curb-widths.py"
+  },
+  {
+   "name": "sidewalk-details",
+   "title": "Sidewalk widths, parking and trees on each block",
+   "kind": "data",
+   "path": "data/extract/walk-inputs/blocks.json",
+   "sources": [
+    {
+     "title": "Sidewalk widths",
+     "path": "https://data.sfgov.org/d/4g86-grxu"
+    },
+    {
+     "title": "Street parking",
+     "path": "https://data.sfgov.org/d/9ivs-nf5y"
+    },
+    {
+     "title": "Street trees",
+     "path": "https://data.sfgov.org/d/tkzw-k3nq"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/walk-inputs.py"
+  },
+  {
+   "name": "corner-controls",
+   "title": "Signals, stop signs, speeds and turns at each corner",
+   "kind": "data",
+   "path": "data/extract/calm-inputs/calm-inputs.json",
+   "sources": [
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    },
+    {
+     "title": "Speed humps",
+     "path": "https://data.sfgov.org/d/abhw-ffzx"
+    },
+    {
+     "title": "Traffic signals",
+     "path": "https://data.sfgov.org/d/ybh5-27n2"
+    },
+    {
+     "title": "Stop signs",
+     "path": "https://data.sfgov.org/d/4542-gpa3"
+    },
+    {
+     "title": "SFMTA corridor traffic counts",
+     "path": "https://www.sfmta.com/media/40635"
+    },
+    {
+     "title": "SFMTA's 2023 Slow Streets evaluation",
+     "path": "https://www.sfmta.com/media/35298/download?inline"
+    },
+    {
+     "title": "LODES, where people live and work, from the Census Bureau",
+     "path": "https://lehd.ces.census.gov/data/"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4",
+    "1.6"
+   ],
+   "script": "analysis/crash-profiles/calm-inputs.py"
+  },
+  {
+   "name": "signals-built",
+   "title": "Signals OpenStreetMap shows are built",
+   "kind": "data",
+   "path": "analysis/crash-profiles/osm-built-signals.json",
+   "description": "Checked by hand.",
+   "sources": [
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    }
+   ],
+   "terms": "Open Database License. Credit \"© OpenStreetMap contributors\". A database made from it takes the same license.",
+   "sections": [
+    "1.4"
+   ],
+   "script": null
+  },
+  {
+   "name": "signal-list",
+   "title": "The city's signals, as of May 2024",
+   "kind": "data",
+   "path": "data/muni-ewt/lever/signals.json",
+   "description": "No script here fetches this copy.",
+   "sources": [
+    {
+     "title": "Traffic signals",
+     "path": "https://data.sfgov.org/d/ybh5-27n2"
+    }
+   ],
+   "terms": "Public Domain Dedication and License. Public domain.",
+   "sections": [
+    "1.4",
+    "1.6"
+   ],
+   "script": null
+  },
+  {
+   "name": "signal-timings",
+   "title": "Crossing times we timed ourselves",
+   "kind": "data",
+   "path": "data/field-checks/signal-timings-2026-12-08.json",
+   "description": "Timed by hand on December 8, 2026.",
+   "sources": [
+    {
+     "title": "Our own timings",
+     "path": "https://github.com/fryanpan/sf-works-site/blob/main/data/field-checks/signal-timings-2026-12-08.json"
+    }
+   ],
+   "terms": "Ours.",
+   "sections": [
+    "1.4",
+    "1.6"
+   ],
+   "script": null
+  },
+  {
+   "name": "bike-comfort-scores",
+   "title": "Biking Comfort Index scores",
+   "kind": "data",
+   "path": "data/extract/sfmta-bci/scores.json",
+   "sources": [
+    {
+     "title": "Biking Comfort Index and its survey, from SFMTA",
+     "path": "https://www.sfmta.com/projects/biking-and-rolling-plan"
+    }
+   ],
+   "terms": "No license found.",
+   "sections": [
+    "1.4",
+    "1.8"
+   ],
+   "script": "pipeline/refresh-extracts.py"
+  },
+  {
+   "name": "bikeways",
+   "title": "Bikeways",
+   "kind": "data",
+   "path": "data/extract/sfmta-bikeway/network.json",
+   "sources": [
+    {
+     "title": "SFMTA's bikeway layer",
+     "path": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.6"
+   ],
+   "script": "pipeline/refresh-extracts.py"
+  },
+  {
+   "name": "street-network",
+   "title": "Our street network",
+   "kind": "data",
+   "path": [
+    "site/data/street-roles/streets.json",
+    "site/data/street-roles/calm.json"
+   ],
+   "sources": [
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    },
+    {
+     "title": "Speed limits",
+     "path": "https://data.sfgov.org/d/3t7b-gebn"
+    },
+    {
+     "title": "Biking Comfort Index and its survey, from SFMTA",
+     "path": "https://www.sfmta.com/projects/biking-and-rolling-plan"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4",
+    "1.6",
+    "1.7"
+   ],
+   "script": "tools/street-roles/street-roles.py",
+   "sourceNote": "Also SFMTA's traffic lanes layer, MTA.CTA_trafficlanes. The repo doesn't record a link to it."
+  },
+  {
+   "name": "commutes",
+   "title": "Commutes inside San Francisco",
+   "kind": "data",
+   "path": "site/data/street-roles/commutes.json",
+   "sources": [
+    {
+     "title": "LODES, where people live and work, from the Census Bureau",
+     "path": "https://lehd.ces.census.gov/data/"
+    },
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4",
+    "1.5",
+    "1.6"
+   ],
+   "script": "tools/street-roles/street-roles.py"
+  },
+  {
+   "name": "all-trips",
+   "title": "Every trip residents make, modeled",
+   "kind": "data",
+   "path": [
+    "data/extract/all-trips/pairs.csv.gz",
+    "data/extract/all-trips/use.json"
+   ],
+   "description": "From a run of MTC's open source ActivitySim model. The model run isn't in this repo.",
+   "sources": [
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "analysis/crash-profiles/trip-pairs.py",
+   "sourceNote": "Mostly our run of MTC's ActivitySim model, which isn't in this repo."
+  },
+  {
+   "name": "census-2020-blocks",
+   "title": "2020 census blocks",
+   "kind": "data",
+   "path": "data/extract/census-blocks/2020.json",
+   "sources": [
+    {
+     "title": "Census blocks",
+     "path": "https://data.sfgov.org/d/p2fw-hsrv"
+    }
+   ],
+   "terms": "Public Domain Dedication and License. Public domain.",
+   "sections": [
+    "1.4",
+    "1.5",
+    "1.6",
+    "1.7",
+    "1.8"
+   ],
+   "script": "pipeline/refresh-extracts.py"
+  },
+  {
+   "name": "census-2020-outlines",
+   "title": "2020 census block outlines",
+   "kind": "data",
+   "path": "data/extract/census-blocks/outlines-2020.json",
+   "sources": [
+    {
+     "title": "Census Bureau: residents, commutes and cars per home",
+     "path": "https://www.census.gov/data/developers/about/terms-of-service.html"
+    }
+   ],
+   "terms": "Free to use, with conditions: say you use its API, in the words it gives.",
+   "sections": [
+    "1.4",
+    "1.7"
+   ],
+   "script": "pipeline/sources/census-block-outlines.py"
+  },
+  {
+   "name": "census-ages",
+   "title": "Residents by age",
+   "kind": "data",
+   "path": [
+    "data/extract/census-dhc/p12-blocks.json",
+    "data/extract/census-dhc/p12-blockgroups.json"
+   ],
+   "sources": [
+    {
+     "title": "Census Bureau: residents, commutes and cars per home",
+     "path": "https://www.census.gov/data/developers/about/terms-of-service.html"
+    }
+   ],
+   "terms": "Free to use, with conditions: say you use its API, in the words it gives.",
+   "sections": [
+    "1.4",
+    "1.5"
+   ],
+   "script": "tools/school-trips/census-children.py"
+  },
+  {
+   "name": "census-zip-codes",
+   "title": "ZIP code areas",
+   "kind": "data",
+   "path": "data/extract/census-zcta/sf-2020.json",
+   "sources": [
+    {
+     "title": "Census Bureau: residents, commutes and cars per home",
+     "path": "https://www.census.gov/data/developers/about/terms-of-service.html"
+    }
+   ],
+   "terms": "Free to use, with conditions: say you use its API, in the words it gives.",
+   "sections": [
+    "1.6"
+   ],
+   "script": null,
+   "scriptNote": "No script here makes it."
+  },
+  {
+   "name": "neighborhood-outlines",
+   "title": "Neighborhood outlines",
+   "kind": "data",
+   "path": "data/extract/neighborhoods/analysis-neighborhoods.geojson",
+   "sources": [
+    {
+     "title": "Neighborhoods",
+     "path": "https://data.sfgov.org/d/j2bu-swwd"
+    }
+   ],
+   "terms": "Public Domain Dedication and License. Public domain.",
+   "sections": [
+    "1.4",
+    "1.5",
+    "1.6",
+    "1.7",
+    "1.8"
+   ],
+   "script": null,
+   "scriptNote": "No script here makes it."
+  },
+  {
+   "name": "neighborhood-figures",
+   "title": "City data by neighborhood",
+   "kind": "data",
+   "path": "data/neighborhood-city-data/neighborhoods.csv",
+   "sources": [
+    {
+     "title": "Census Bureau: residents, commutes and cars per home",
+     "path": "https://www.census.gov/data/developers/about/terms-of-service.html"
+    },
+    {
+     "title": "Census tracts and their neighborhoods",
+     "path": "https://data.sfgov.org/d/sevw-6tgi"
+    },
+    {
+     "title": "Car miles per resident, from MTC",
+     "path": "https://services3.arcgis.com/i2dkYWmb4wHvYPda/arcgis/rest/services/mtc_vmt_home_work_pba2050p/FeatureServer/0"
+    },
+    {
+     "title": "City Survey",
+     "path": "https://data.sfgov.org/d/nufj-bfbw"
+    },
+    {
+     "title": "People hurt in traffic crashes",
+     "path": "https://data.sfgov.org/d/nwes-mmgh"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/neighborhood-city-data.py"
+  },
+  {
+   "name": "workplaces",
+   "title": "Jobs on each block",
+   "kind": "data",
+   "path": "data/extract/asim/lodes-wac-2023-sf.json",
+   "sources": [
+    {
+     "title": "LODES, where people live and work, from the Census Bureau",
+     "path": "https://lehd.ces.census.gov/data/"
+    }
+   ],
+   "terms": "No license found. It asks for a citation.",
+   "sections": [
+    "1.4",
+    "1.7"
+   ],
+   "script": null,
+   "scriptNote": "No script here makes it."
+  },
+  {
+   "name": "zones",
+   "title": "Travel zones and parking times",
+   "kind": "data",
+   "path": [
+    "data/extract/asim/taz1454-sf.json",
+    "data/extract/asim/example-land-use-sf.csv"
+   ],
+   "description": "The land use file is ActivitySim's MTC example.",
+   "sources": [
+    {
+     "title": "MTC's Travel Analysis Zones",
+     "path": "https://www.arcgis.com/home/item.html?id=b85ba4d43f9843128d3542260d9a2f1f"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.4",
+    "1.6"
+   ],
+   "script": null
+  },
+  {
+   "name": "school-list",
+   "title": "Schools",
+   "kind": "data",
+   "path": "data/extract/schools/cde-sf.json",
+   "sources": [
+    {
+     "title": "School directory, from the California Department of Education",
+     "path": "https://www.cde.ca.gov/re/di/cr/"
+    }
+   ],
+   "terms": "Asks you to get permission first.",
+   "sections": [
+    "1.4",
+    "1.6"
+   ],
+   "script": null,
+   "scriptNote": "No script here makes it."
+  },
+  {
+   "name": "school-grounds",
+   "title": "School grounds",
+   "kind": "data",
+   "path": [
+    "data/school-sim/grounds.json",
+    "site/data/school-sim/index.json"
+   ],
+   "sources": [
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    },
+    {
+     "title": "Parcels, for school grounds",
+     "path": "https://data.sfgov.org/d/acdm-wktn"
+    },
+    {
+     "title": "School directory, from the California Department of Education",
+     "path": "https://www.cde.ca.gov/re/di/cr/"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.8"
+   ],
+   "script": "tools/school-trips/school-grounds.py"
+  },
+  {
+   "name": "school-homes",
+   "title": "Where each school's students live",
+   "kind": "data",
+   "path": [
+    "data/sfusd-residence/schools-2025-26.csv",
+    "data/sfusd-residence/zip-by-school-2025-26.csv"
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.6"
+   ],
+   "script": "tools/school-trips/sfusd-residence-zip.py",
+   "sourceNote": "SFUSD's Public Data Dashboard, on Tableau Public."
+  },
+  {
+   "name": "school-feeders",
+   "title": "Which elementary schools feed each middle school",
+   "kind": "data",
+   "path": "data/convenience-map/sfusd-middle-feeders.csv",
+   "sources": [
+    {
+     "title": "SFUSD Enrollment Center",
+     "path": "https://enrollinschool.org/msf/"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.6"
+   ],
+   "script": null,
+   "scriptNote": "No script here makes it."
+  },
+  {
+   "name": "school-bells",
+   "title": "School start and end times",
+   "kind": "data",
+   "path": "data/muni-ewt/sfusd-bells.json",
+   "description": "Read by hand.",
+   "sources": [
+    {
+     "title": "SFUSD enrollment, feeder schools and bell times",
+     "path": "https://www.sfusd.edu/schools/enroll/resources/school-start-and-end-times"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.5"
+   ],
+   "script": null
+  },
+  {
+   "name": "park-list",
+   "title": "Parks",
+   "kind": "data",
+   "path": "data/extract/cpad/sf-units.json",
+   "sources": [
+    {
+     "title": "California Protected Areas Database",
+     "path": "https://www.calands.org"
+    }
+   ],
+   "terms": "No license found.",
+   "sections": [
+    "1.6"
+   ],
+   "script": "pipeline/sources/cpad-sf.py"
+  },
+  {
+   "name": "grocery-list",
+   "title": "Grocery stores",
+   "kind": "data",
+   "path": "data/extract/access/groceries.json",
+   "sources": [
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    }
+   ],
+   "terms": "Open Database License. Credit \"© OpenStreetMap contributors\". A database made from it takes the same license.",
+   "sections": [
+    "1.6"
+   ],
+   "script": null,
+   "scriptNote": "No script here makes it."
+  },
+  {
+   "name": "libraries",
+   "title": "Libraries",
+   "kind": "data",
+   "path": "data/extract/libraries/branches.json",
+   "sources": [
+    {
+     "title": "City buildings, for libraries",
+     "path": "https://data.sfgov.org/d/nc68-ngbr"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.4",
+    "1.6"
+   ],
+   "script": "pipeline/refresh-extracts.py"
+  },
+  {
+   "name": "destinations",
+   "title": "Places people go",
+   "kind": "data",
+   "path": "data/full-map/destinations.json",
+   "sources": [
+    {
+     "title": "School directory, from the California Department of Education",
+     "path": "https://www.cde.ca.gov/re/di/cr/"
+    },
+    {
+     "title": "City buildings, for libraries",
+     "path": "https://data.sfgov.org/d/nc68-ngbr"
+    },
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    },
+    {
+     "title": "Parks and recreation sites",
+     "path": "https://data.sfgov.org/d/gtr9-ntp6"
+    },
+    {
+     "title": "California Protected Areas Database",
+     "path": "https://www.calands.org"
+    },
+    {
+     "title": "Neighborhood business areas",
+     "path": "https://data.sfgov.org/d/667d-aah6"
+    },
+    {
+     "title": "Zoning",
+     "path": "https://data.sfgov.org/d/3i4a-hu95"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4",
+    "1.6"
+   ],
+   "script": "tools/travel/full-map-destinations.py"
+  },
+  {
+   "name": "trip-origins",
+   "title": "Where transit trips start",
+   "kind": "data",
+   "path": "data/full-map/transit-origins.json",
+   "sources": [
+    {
+     "title": "Census blocks",
+     "path": "https://data.sfgov.org/d/p2fw-hsrv"
+    },
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4",
+    "1.6"
+   ],
+   "script": "tools/travel/full-map-transit.py"
+  },
+  {
+   "name": "trip-times",
+   "title": "Trip times from each census block",
+   "kind": "data",
+   "path": [
+    "out/full-map/blocks.json",
+    "out/full-map/summary.json",
+    "out/full-map/muni-stops.json",
+    "out/full-map/transit.json",
+    "out/full-map/transit-tthird.json",
+    "out/full-map/bike/access.json",
+    "out/full-map/bike-furth1/access.json"
+   ],
+   "sources": [
+    {
+     "title": "Census blocks",
+     "path": "https://data.sfgov.org/d/p2fw-hsrv"
+    },
+    {
+     "title": "Muni's timetable, from SFMTA",
+     "path": "https://www.sfmta.com/reports/gtfs-transit-data"
+    },
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    },
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4",
+    "1.6"
+   ],
+   "script": "tools/travel/full-map.py"
+  },
+  {
+   "name": "city-hall-times",
+   "title": "Trip times to City Hall",
+   "kind": "data",
+   "path": [
+    "out/neighborhood-travel/city-hall.json",
+    "out/neighborhood-travel/bike-gaps.json"
+   ],
+   "sources": [
+    {
+     "title": "Muni's timetable, from SFMTA",
+     "path": "https://www.sfmta.com/reports/gtfs-transit-data"
+    },
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    },
+    {
+     "title": "Census blocks",
+     "path": "https://data.sfgov.org/d/p2fw-hsrv"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/neighborhood-travel.py"
+  },
+  {
+   "name": "hills",
+   "title": "How steep each block is",
+   "kind": "data",
+   "path": [
+    "data/street-grades/grades.json",
+    "data/street-grades/block-profiles.json"
+   ],
+   "sources": [
+    {
+     "title": "Elevation, from USGS 3DEP",
+     "path": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+    },
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4",
+    "1.6"
+   ],
+   "script": "tools/school-trips/street-grades.py"
+  },
+  {
+   "name": "convenience-results",
+   "title": "Trip times behind the convenience map",
+   "kind": "data",
+   "path": "out/convenience-map/map.json",
+   "folder": "out/convenience-map",
+   "sources": [
+    {
+     "title": "Census Bureau: residents, commutes and cars per home",
+     "path": "https://www.census.gov/data/developers/about/terms-of-service.html"
+    },
+    {
+     "title": "LODES, where people live and work, from the Census Bureau",
+     "path": "https://lehd.ces.census.gov/data/"
+    },
+    {
+     "title": "Muni's timetable, from SFMTA",
+     "path": "https://www.sfmta.com/reports/gtfs-transit-data"
+    },
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    },
+    {
+     "title": "SF-CHAMP modeled traffic, from the County Transportation Authority",
+     "path": "https://api.sfcta.org"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.6"
+   ],
+   "script": "tools/travel/convenience-map.py"
+  },
+  {
+   "name": "convenience-older",
+   "title": "Earlier versions of the convenience map, to compare",
+   "kind": "data",
+   "path": [
+    "out/convenience-map-older/compare.json",
+    "out/convenience-map-all-ages/compare.json"
+   ],
+   "sources": [
+    {
+     "title": "Census Bureau: residents, commutes and cars per home",
+     "path": "https://www.census.gov/data/developers/about/terms-of-service.html"
+    },
+    {
+     "title": "LODES, where people live and work, from the Census Bureau",
+     "path": "https://lehd.ces.census.gov/data/"
+    },
+    {
+     "title": "Muni's timetable, from SFMTA",
+     "path": "https://www.sfmta.com/reports/gtfs-transit-data"
+    },
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.6"
+   ],
+   "script": "tools/travel/convenience-map.py"
+  },
+  {
+   "name": "muni-crowding",
+   "title": "How full buses are",
+   "kind": "data",
+   "path": "data/muni-ewt/optimizer/crowding_levels.json",
+   "folder": "data/muni-ewt/optimizer",
+   "sources": [
+    {
+     "title": "511 SF Bay: bus arrivals and crowding",
+     "path": "https://511.org/open-data"
+    },
+    {
+     "title": "Muni's timetable, from SFMTA",
+     "path": "https://www.sfmta.com/reports/gtfs-transit-data"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.5",
+    "1.6"
+   ],
+   "script": "tools/muni/muni-ewt/crowding_update.py"
+  },
+  {
+   "name": "muni-waits",
+   "title": "How long riders wait past the timetable",
+   "kind": "data",
+   "path": "data/muni-ewt/summary/heat_line_hour.csv",
+   "folder": "data/muni-ewt/summary",
+   "sources": [
+    {
+     "title": "511 SF Bay: bus arrivals and crowding",
+     "path": "https://511.org/open-data"
+    },
+    {
+     "title": "Muni's timetable, from SFMTA",
+     "path": "https://www.sfmta.com/reports/gtfs-transit-data"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.5",
+    "1.6"
+   ],
+   "script": "tools/muni/muni-ewt/ewt_analyze.py"
+  },
+  {
+   "name": "muni-stop-waits",
+   "title": "Waits at each stop at rush hour",
+   "kind": "data",
+   "path": "data/muni-ewt/stoppeak/2026-11.csv.gz",
+   "folder": "data/muni-ewt/stoppeak",
+   "description": "One file a month.",
+   "sources": [
+    {
+     "title": "511 SF Bay: bus arrivals and crowding",
+     "path": "https://511.org/open-data"
+    },
+    {
+     "title": "Muni's timetable, from SFMTA",
+     "path": "https://www.sfmta.com/reports/gtfs-transit-data"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.5"
+   ],
+   "script": "tools/muni/muni-ewt/ewt_stop_peak.py"
+  },
+  {
+   "name": "muni-trip-points",
+   "title": "Where trips start in each area",
+   "kind": "data",
+   "path": "out/muni-area-scenarios/inputs.json",
+   "sources": [
+    {
+     "title": "Census blocks",
+     "path": "https://data.sfgov.org/d/p2fw-hsrv"
+    },
+    {
+     "title": "LODES, where people live and work, from the Census Bureau",
+     "path": "https://lehd.ces.census.gov/data/"
+    },
+    {
+     "title": "Neighborhoods",
+     "path": "https://data.sfgov.org/d/j2bu-swwd"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.5"
+   ],
+   "script": "tools/muni/area-scenarios/area-scenario-prep.py"
+  },
+  {
+   "name": "source-streets",
+   "title": "Streets",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/3psu-pn9h/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4",
+    "1.5",
+    "1.6",
+    "1.7",
+    "1.8"
+   ],
+   "script": "pipeline/refresh-socrata.py"
+  },
+  {
+   "name": "source-crashes",
+   "title": "Traffic crashes resulting in injury",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/ubvf-ztfx/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Traffic crashes resulting in injury",
+     "path": "https://data.sfgov.org/d/ubvf-ztfx"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.2",
+    "1.8"
+   ],
+   "script": "tools/street-safety/street-safety-crashes.py"
+  },
+  {
+   "name": "source-crash-parties",
+   "title": "People and vehicles in traffic crashes",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/8gtc-pjc6/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "People and vehicles in traffic crashes",
+     "path": "https://data.sfgov.org/d/8gtc-pjc6"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.2",
+    "1.8"
+   ],
+   "script": "tools/street-safety/street-safety-crashes.py"
+  },
+  {
+   "name": "source-crash-victims",
+   "title": "People hurt in traffic crashes",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/nwes-mmgh/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "People hurt in traffic crashes",
+     "path": "https://data.sfgov.org/d/nwes-mmgh"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.2",
+    "1.8"
+   ],
+   "script": "tools/street-safety/street-safety-crashes.py"
+  },
+  {
+   "name": "source-traffic-deaths",
+   "title": "Traffic deaths",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/dau3-4s8f/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Traffic deaths",
+     "path": "https://data.sfgov.org/d/dau3-4s8f"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.8"
+   ],
+   "script": "tools/street-safety/street-safety-crashes.py"
+  },
+  {
+   "name": "source-police-reports",
+   "title": "Police incident reports",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/wg3w-h783/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Police incident reports",
+     "path": "https://data.sfgov.org/d/wg3w-h783"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.8"
+   ],
+   "script": "tools/street-safety/sfpd-person-crimes.py"
+  },
+  {
+   "name": "source-high-injury-network-2024",
+   "title": "2024 High Injury Network",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/enwt-3u8m/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "2024 High Injury Network",
+     "path": "https://data.sfgov.org/d/enwt-3u8m"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.8"
+   ],
+   "script": "tools/street-safety/hin-densest-stretches.py"
+  },
+  {
+   "name": "source-high-injury-network-2022",
+   "title": "2022 High Injury Network",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/8vtn-qytr/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "2022 High Injury Network",
+     "path": "https://data.sfgov.org/d/8vtn-qytr"
+    }
+   ],
+   "terms": "No license found.",
+   "sections": [
+    "1.8"
+   ],
+   "script": "tools/street-safety/hin-densest-stretches.py"
+  },
+  {
+   "name": "source-slow-streets",
+   "title": "Slow Streets",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/hkz3-itiu/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Slow Streets",
+     "path": "https://data.sfgov.org/d/hkz3-itiu"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "pipeline/refresh-socrata.py"
+  },
+  {
+   "name": "source-speed-limits",
+   "title": "Speed limits",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/3t7b-gebn/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Speed limits",
+     "path": "https://data.sfgov.org/d/3t7b-gebn"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4",
+    "1.8"
+   ],
+   "script": "tools/street-roles/street-roles.py"
+  },
+  {
+   "name": "source-traffic-signals",
+   "title": "Traffic signals",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/ybh5-27n2/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Traffic signals",
+     "path": "https://data.sfgov.org/d/ybh5-27n2"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4",
+    "1.6"
+   ],
+   "script": "analysis/crash-profiles/calm-inputs.py"
+  },
+  {
+   "name": "source-stop-signs",
+   "title": "Stop signs",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/4542-gpa3/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Stop signs",
+     "path": "https://data.sfgov.org/d/4542-gpa3"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "analysis/crash-profiles/calm-inputs.py"
+  },
+  {
+   "name": "source-marked-crosswalks",
+   "title": "Marked crosswalks",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/g9zy-srvv/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Marked crosswalks",
+     "path": "https://data.sfgov.org/d/g9zy-srvv"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/crossing-markings.py"
+  },
+  {
+   "name": "source-painted-safety-zones",
+   "title": "Painted safety zones",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/vtn2-q8ky/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Painted safety zones",
+     "path": "https://data.sfgov.org/d/vtn2-q8ky"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4"
+   ],
+   "script": null,
+   "scriptNote": "No script here fetches it."
+  },
+  {
+   "name": "source-traffic-calming-corners",
+   "title": "Traffic calming at corners",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/bp3t-bd4t/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Traffic calming at corners",
+     "path": "https://data.sfgov.org/d/bp3t-bd4t"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "pipeline/refresh-socrata.py"
+  },
+  {
+   "name": "source-curb-ramps",
+   "title": "Curb ramps",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/ch9w-7kih/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Curb ramps",
+     "path": "https://data.sfgov.org/d/ch9w-7kih"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4"
+   ],
+   "script": null,
+   "scriptNote": "No script here fetches it."
+  },
+  {
+   "name": "source-street-signs",
+   "title": "Street signs",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/m48z-6ji4/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Street signs",
+     "path": "https://data.sfgov.org/d/m48z-6ji4"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/crossing-markings.py"
+  },
+  {
+   "name": "source-street-trees",
+   "title": "Street trees",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/tkzw-k3nq/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Street trees",
+     "path": "https://data.sfgov.org/d/tkzw-k3nq"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/walk-inputs.py"
+  },
+  {
+   "name": "source-sidewalk-widths",
+   "title": "Sidewalk widths",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/4g86-grxu/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Sidewalk widths",
+     "path": "https://data.sfgov.org/d/4g86-grxu"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/walk-inputs.py"
+  },
+  {
+   "name": "source-street-shapes",
+   "title": "Street and sidewalk shapes",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/h8n7-e4ns/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Street and sidewalk shapes",
+     "path": "https://data.sfgov.org/d/h8n7-e4ns"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/street-safety/curb-widths.py"
+  },
+  {
+   "name": "source-street-parking",
+   "title": "Street parking",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/9ivs-nf5y/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Street parking",
+     "path": "https://data.sfgov.org/d/9ivs-nf5y"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/walk-inputs.py"
+  },
+  {
+   "name": "source-muni-stops",
+   "title": "Muni stops",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/i28k-bkz6/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Muni stops",
+     "path": "https://data.sfgov.org/d/i28k-bkz6"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.5",
+    "1.6"
+   ],
+   "script": "pipeline/refresh-socrata.py"
+  },
+  {
+   "name": "source-schools",
+   "title": "Schools",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/7e7j-59qk/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Schools",
+     "path": "https://data.sfgov.org/d/7e7j-59qk"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.6"
+   ],
+   "script": "pipeline/refresh-socrata.py"
+  },
+  {
+   "name": "source-school-attendance-areas",
+   "title": "School attendance areas",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/e6tr-sxwg/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "School attendance areas",
+     "path": "https://data.sfgov.org/d/e6tr-sxwg"
+    }
+   ],
+   "terms": "No license found.",
+   "sections": [
+    "1.6"
+   ],
+   "script": "tools/travel/convenience-map.py"
+  },
+  {
+   "name": "source-parks",
+   "title": "Parks and recreation sites",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/gtr9-ntp6/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Parks and recreation sites",
+     "path": "https://data.sfgov.org/d/gtr9-ntp6"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.6"
+   ],
+   "script": "tools/travel/full-map-destinations.py"
+  },
+  {
+   "name": "source-business-areas",
+   "title": "Neighborhood business areas",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/667d-aah6/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Neighborhood business areas",
+     "path": "https://data.sfgov.org/d/667d-aah6"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.6"
+   ],
+   "script": "tools/travel/full-map-destinations.py"
+  },
+  {
+   "name": "source-zoning",
+   "title": "Zoning",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/3i4a-hu95/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Zoning",
+     "path": "https://data.sfgov.org/d/3i4a-hu95"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/full-map-destinations.py"
+  },
+  {
+   "name": "source-addresses",
+   "title": "Addresses",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/3mea-di5p/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Addresses",
+     "path": "https://data.sfgov.org/d/3mea-di5p"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.6",
+    "1.8"
+   ],
+   "script": "pipeline/sources/sf-address-points.py"
+  },
+  {
+   "name": "source-city-survey",
+   "title": "City Survey",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/nufj-bfbw/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "City Survey",
+     "path": "https://data.sfgov.org/d/nufj-bfbw"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.1"
+   ],
+   "script": "tools/travel/city-survey-night.py"
+  },
+  {
+   "name": "source-census-blocks",
+   "title": "Census blocks",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/p2fw-hsrv/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Census blocks",
+     "path": "https://data.sfgov.org/d/p2fw-hsrv"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4",
+    "1.5",
+    "1.6",
+    "1.7",
+    "1.8"
+   ],
+   "script": "pipeline/refresh-extracts.py"
+  },
+  {
+   "name": "source-neighborhoods",
+   "title": "Neighborhoods",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/j2bu-swwd/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Neighborhoods",
+     "path": "https://data.sfgov.org/d/j2bu-swwd"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4",
+    "1.5",
+    "1.6",
+    "1.7",
+    "1.8"
+   ],
+   "script": null,
+   "scriptNote": "No script here fetches it."
+  },
+  {
+   "name": "source-supervisor-districts",
+   "title": "Supervisor districts",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/cqbw-m5m3/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Supervisor districts",
+     "path": "https://data.sfgov.org/d/cqbw-m5m3"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODC-PDDL-1.0",
+     "path": "https://opendatacommons.org/licenses/pddl/",
+     "title": "Public Domain Dedication and License"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.4",
+    "1.5",
+    "1.6",
+    "1.7",
+    "1.8"
+   ],
+   "script": "pipeline/sources/supervisor-districts.py"
+  },
+  {
+   "name": "source-environmental-justice-areas",
+   "title": "Environmental justice areas",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/y6ci-vpnb/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Environmental justice areas",
+     "path": "https://data.sfgov.org/d/y6ci-vpnb"
+    }
+   ],
+   "terms": "US government public domain.",
+   "sections": [
+    "1.8"
+   ],
+   "script": "pipeline/sources/ej-communities.py"
+  },
+  {
+   "name": "source-speed-humps",
+   "title": "Speed humps",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/abhw-ffzx/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Speed humps",
+     "path": "https://data.sfgov.org/d/abhw-ffzx"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.4",
+    "1.6"
+   ],
+   "script": "analysis/crash-profiles/calm-inputs.py"
+  },
+  {
+   "name": "source-census-tracts",
+   "title": "Census tracts and their neighborhoods",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/sevw-6tgi/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Census tracts and their neighborhoods",
+     "path": "https://data.sfgov.org/d/sevw-6tgi"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/neighborhood-travel.py"
+  },
+  {
+   "name": "source-city-buildings",
+   "title": "City buildings, for libraries",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/nc68-ngbr/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "City buildings, for libraries",
+     "path": "https://data.sfgov.org/d/nc68-ngbr"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.4",
+    "1.6"
+   ],
+   "script": "pipeline/refresh-extracts.py"
+  },
+  {
+   "name": "source-parcels",
+   "title": "Parcels, for school grounds",
+   "kind": "source",
+   "path": "https://data.sfgov.org/api/views/acdm-wktn/rows.csv?accessType=DOWNLOAD",
+   "sources": [
+    {
+     "title": "Parcels, for school grounds",
+     "path": "https://data.sfgov.org/d/acdm-wktn"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.8"
+   ],
+   "script": "tools/school-trips/school-grounds.py"
+  },
+  {
+   "name": "source-osm",
+   "title": "OpenStreetMap",
+   "kind": "source",
+   "path": "https://www.openstreetmap.org/copyright",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    }
+   ],
+   "licenses": [
+    {
+     "name": "ODbL-1.0",
+     "path": "https://opendatacommons.org/licenses/odbl/",
+     "title": "Open Database License"
+    }
+   ],
+   "terms": "Credit \"© OpenStreetMap contributors\". A database made from it takes the same license.",
+   "sections": [
+    "1.4",
+    "1.5",
+    "1.6",
+    "1.7",
+    "1.8"
+   ],
+   "script": "tools/travel/osm-drive-network.py"
+  },
+  {
+   "name": "source-511",
+   "title": "511 SF Bay: bus arrivals and crowding",
+   "kind": "source",
+   "path": "https://511.org/open-data",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "511 SF Bay: bus arrivals and crowding",
+     "path": "https://511.org/open-data"
+    }
+   ],
+   "terms": "Free to use, with conditions: say \"data provided by 511.org\", with a link, and read its agreement before sharing the raw data.",
+   "sections": [
+    "1.5",
+    "1.6"
+   ],
+   "script": "tools/muni/muni-ewt/pull_all.py"
+  },
+  {
+   "name": "source-muni-timetable",
+   "title": "Muni's timetable, from SFMTA",
+   "kind": "source",
+   "path": "https://www.sfmta.com/reports/gtfs-transit-data",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "Muni's timetable, from SFMTA",
+     "path": "https://www.sfmta.com/reports/gtfs-transit-data"
+    }
+   ],
+   "terms": "Free to use, with conditions: include SFMTA's copyright notice, and don't use its logos.",
+   "sections": [
+    "1.5",
+    "1.6"
+   ],
+   "script": "tools/muni/muni-gtfs.py"
+  },
+  {
+   "name": "source-bart",
+   "title": "BART's timetable",
+   "kind": "source",
+   "path": "https://www.bart.gov/schedules/developers/developer-license-agreement",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "BART's timetable",
+     "path": "https://www.bart.gov/schedules/developers/developer-license-agreement"
+    }
+   ],
+   "terms": "Free to use, with conditions: follow its license, and don't use its logos.",
+   "sections": [
+    "1.6"
+   ],
+   "script": "tools/travel/rail-gtfs.py"
+  },
+  {
+   "name": "source-caltrain",
+   "title": "Caltrain's timetable",
+   "kind": "source",
+   "path": "https://www.caltrain.com/developer-resources",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "Caltrain's timetable",
+     "path": "https://www.caltrain.com/developer-resources"
+    }
+   ],
+   "terms": "Free to use, with conditions: follow its license, and don't use its logos.",
+   "sections": [
+    "1.6"
+   ],
+   "script": "tools/travel/rail-gtfs.py"
+  },
+  {
+   "name": "source-census",
+   "title": "Census Bureau: residents, commutes and cars per home",
+   "kind": "source",
+   "path": "https://www.census.gov/data/developers/about/terms-of-service.html",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "Census Bureau: residents, commutes and cars per home",
+     "path": "https://www.census.gov/data/developers/about/terms-of-service.html"
+    }
+   ],
+   "terms": "Free to use, with conditions: say you use its API, in the words it gives.",
+   "sections": [
+    "1.4",
+    "1.5",
+    "1.6",
+    "1.7",
+    "1.8"
+   ],
+   "script": "tools/travel/neighborhood-travel.py"
+  },
+  {
+   "name": "source-mapillary",
+   "title": "Mapillary street photos, to read crosswalk markings",
+   "kind": "source",
+   "path": "https://www.mapillary.com/terms",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "Mapillary street photos, to read crosswalk markings",
+     "path": "https://www.mapillary.com/terms"
+    }
+   ],
+   "licenses": [
+    {
+     "title": "CC BY-SA",
+     "path": "https://www.mapillary.com/terms"
+    }
+   ],
+   "terms": "Credit Mapillary. We don't share the photos.",
+   "sections": [
+    "1.4"
+   ],
+   "script": null,
+   "scriptNote": "No script here fetches it."
+  },
+  {
+   "name": "source-sf-champ",
+   "title": "SF-CHAMP modeled traffic, from the County Transportation Authority",
+   "kind": "source",
+   "path": "https://api.sfcta.org",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "SF-CHAMP modeled traffic, from the County Transportation Authority",
+     "path": "https://api.sfcta.org"
+    }
+   ],
+   "terms": "No license found.",
+   "sections": [
+    "1.4",
+    "1.6",
+    "1.7"
+   ],
+   "script": "tools/street-safety/hin-cut-through.py"
+  },
+  {
+   "name": "source-travel-model",
+   "title": "Travel Model 1.6 car trips, from MTC",
+   "kind": "source",
+   "path": "https://github.com/BayAreaMetro/travel-model-one",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "Travel Model 1.6 car trips, from MTC",
+     "path": "https://github.com/BayAreaMetro/travel-model-one"
+    }
+   ],
+   "terms": "No license found.",
+   "sections": [
+    "1.7"
+   ],
+   "script": "tools/street-safety/through-traffic.py"
+  },
+  {
+   "name": "source-lodes",
+   "title": "LODES, where people live and work, from the Census Bureau",
+   "kind": "source",
+   "path": "https://lehd.ces.census.gov/data/",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "LODES, where people live and work, from the Census Bureau",
+     "path": "https://lehd.ces.census.gov/data/"
+    }
+   ],
+   "terms": "No license found. It asks for a citation.",
+   "sections": [
+    "1.6",
+    "1.7"
+   ],
+   "script": "tools/street-roles/street-roles.py"
+  },
+  {
+   "name": "source-telraam",
+   "title": "Telraam traffic counts",
+   "kind": "source",
+   "path": "https://telraam.net/en/terms-of-use",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "Telraam traffic counts",
+     "path": "https://telraam.net/en/terms-of-use"
+    }
+   ],
+   "terms": "Telraam owns the counts and limits their use. Ask before you reuse them.",
+   "sections": [
+    "1.4",
+    "1.7"
+   ],
+   "script": "tools/street-safety/telraam-sf.py"
+  },
+  {
+   "name": "source-bike-comfort",
+   "title": "Biking Comfort Index and its survey, from SFMTA",
+   "kind": "source",
+   "path": "https://www.sfmta.com/projects/biking-and-rolling-plan",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "Biking Comfort Index and its survey, from SFMTA",
+     "path": "https://www.sfmta.com/projects/biking-and-rolling-plan"
+    }
+   ],
+   "terms": "No license found.",
+   "sections": [
+    "1.4"
+   ],
+   "script": null,
+   "scriptNote": "No script here fetches it."
+  },
+  {
+   "name": "source-school-directory",
+   "title": "School directory, from the California Department of Education",
+   "kind": "source",
+   "path": "https://www.cde.ca.gov/re/di/cr/",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "School directory, from the California Department of Education",
+     "path": "https://www.cde.ca.gov/re/di/cr/"
+    }
+   ],
+   "terms": "Asks you to get permission first.",
+   "sections": [
+    "1.6"
+   ],
+   "script": null,
+   "scriptNote": "No script here fetches it."
+  },
+  {
+   "name": "source-protected-areas",
+   "title": "California Protected Areas Database",
+   "kind": "source",
+   "path": "https://www.calands.org",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "California Protected Areas Database",
+     "path": "https://www.calands.org"
+    }
+   ],
+   "terms": "No license found.",
+   "sections": [
+    "1.6"
+   ],
+   "script": "pipeline/sources/cpad-sf.py"
+  },
+  {
+   "name": "source-growsf",
+   "title": "GrowSF poll",
+   "kind": "source",
+   "path": "https://growsf.org",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "GrowSF poll",
+     "path": "https://growsf.org"
+    }
+   ],
+   "terms": "All rights reserved. We quote the numbers.",
+   "sections": [
+    "1.1"
+   ],
+   "script": null,
+   "scriptNote": "No script here fetches it."
+  },
+  {
+   "name": "source-sfmta-counts",
+   "title": "SFMTA corridor traffic counts",
+   "kind": "source",
+   "path": "https://www.sfmta.com/media/40635",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "SFMTA corridor traffic counts",
+     "path": "https://www.sfmta.com/media/40635"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.4",
+    "1.7"
+   ],
+   "script": "tools/street-safety/hin-cut-through.py"
+  },
+  {
+   "name": "source-sfmta-slow-streets-report",
+   "title": "SFMTA's 2023 Slow Streets evaluation",
+   "kind": "source",
+   "path": "https://www.sfmta.com/media/35298/download?inline",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "SFMTA's 2023 Slow Streets evaluation",
+     "path": "https://www.sfmta.com/media/35298/download?inline"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.4",
+    "1.7"
+   ],
+   "script": null,
+   "scriptNote": "No script here fetches it."
+  },
+  {
+   "name": "source-sfmta-bikeways",
+   "title": "SFMTA's bikeway layer",
+   "kind": "source",
+   "path": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "SFMTA's bikeway layer",
+     "path": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.6"
+   ],
+   "script": "pipeline/refresh-extracts.py"
+  },
+  {
+   "name": "source-usgs-elevation",
+   "title": "Elevation, from USGS 3DEP",
+   "kind": "source",
+   "path": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "Elevation, from USGS 3DEP",
+     "path": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.6"
+   ],
+   "script": "tools/school-trips/street-grades.py"
+  },
+  {
+   "name": "source-mtc-zones",
+   "title": "MTC's Travel Analysis Zones",
+   "kind": "source",
+   "path": "https://www.arcgis.com/home/item.html?id=b85ba4d43f9843128d3542260d9a2f1f",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "MTC's Travel Analysis Zones",
+     "path": "https://www.arcgis.com/home/item.html?id=b85ba4d43f9843128d3542260d9a2f1f"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.4",
+    "1.6"
+   ],
+   "script": null,
+   "scriptNote": "No script here fetches it."
+  },
+  {
+   "name": "source-sfusd-enrollment",
+   "title": "SFUSD enrollment, feeder schools and bell times",
+   "kind": "source",
+   "path": "https://www.sfusd.edu/schools/enroll/resources/school-start-and-end-times",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "SFUSD enrollment, feeder schools and bell times",
+     "path": "https://www.sfusd.edu/schools/enroll/resources/school-start-and-end-times"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.5",
+    "1.6"
+   ],
+   "script": "tools/school-trips/sfusd-residence-zip.py"
+  },
+  {
+   "name": "source-mtc-car-miles",
+   "title": "Car miles per resident, from MTC",
+   "kind": "source",
+   "path": "https://services3.arcgis.com/i2dkYWmb4wHvYPda/arcgis/rest/services/mtc_vmt_home_work_pba2050p/FeatureServer/0",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "Car miles per resident, from MTC",
+     "path": "https://services3.arcgis.com/i2dkYWmb4wHvYPda/arcgis/rest/services/mtc_vmt_home_work_pba2050p/FeatureServer/0"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/neighborhood-travel.py"
+  },
+  {
+   "name": "source-other-surveys",
+   "title": "Other surveys in section 1.1",
+   "kind": "source",
+   "path": "https://sf-works.org/transportation/what-people-want/about/",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "Other surveys in section 1.1",
+     "path": "https://sf-works.org/transportation/what-people-want/about/"
+    }
+   ],
+   "terms": "Not checked. We quote the numbers and link to each report.",
+   "sections": [
+    "1.1"
+   ],
+   "script": null,
+   "scriptNote": "No script here fetches it."
+  },
+  {
+   "name": "source-hin-2017",
+   "title": "2017 High Injury Network, from SFDPH",
+   "kind": "source",
+   "path": "https://services.arcgis.com/Zs2aNLFN00jrS4gG/arcgis/rest/services/vz_hin_2017_single_line/FeatureServer/0",
+   "mediatype": "text/html",
+   "sources": [
+    {
+     "title": "2017 High Injury Network, from SFDPH",
+     "path": "https://services.arcgis.com/Zs2aNLFN00jrS4gG/arcgis/rest/services/vz_hin_2017_single_line/FeatureServer/0"
+    }
+   ],
+   "terms": "Not listed in docs/data-licenses.md.",
+   "sections": [
+    "1.8"
+   ],
+   "script": "tools/street-safety/hin-versions.py"
+  }
+ ]
+}

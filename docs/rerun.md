@@ -48,11 +48,16 @@ P=~/.venvs/sf-works-geo/bin/python
 
 **To see whether a step worked**, check that it ended without an error, such as `CHECK FAILED`. Then run `git diff --stat` to see what changed. City data changes daily, so recent dates and counts can differ from ours.
 
-**Injury map and crash costs**
+**Injury map**
 
 ```sh
 python3 pipeline/transportation-update.py --only osm-drive-network,muni-gtfs,street-safety-crashes,crash-augment,hin-injuries,street-safety-map
-$P analysis/crash-profiles/fix-map.py
+```
+
+**Costs**
+
+```sh
+python3 analysis/economic-costs/economic_costs.py
 ```
 
 **Rush-hour traffic map.** Run the injury map first. The first step reads road data from SFCTA's server, which timed out in our test from GitHub's computers. If that happens, try again from another network.

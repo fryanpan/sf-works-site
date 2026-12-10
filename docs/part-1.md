@@ -3,7 +3,7 @@
 [Part 1 of the white paper](https://sf-works.org/transportation/safer-streets-whitepaper/part-1/) says San Francisco should set safety goals that match what people want. This page lists the scripts, data and tests behind each section. The words are in [`part-1/`](../site/content/transportation/safer-streets-whitepaper/part-1), and the maps share the code in [`site/src/`](../site/src).
 
 - To rerun a step, see [Rerunning the data](rerun.md).
-- For each dataset's terms, see [Data sources and licenses](data-licenses.md).
+- For every data file and where it comes from, see the [data catalog](../datapackage.json). For each dataset's terms, see [Data sources and licenses](data-licenses.md).
 - Some numbers are typed into a page instead of computed. They're marked **typed** below.
 
 ## Sections
@@ -25,17 +25,19 @@
 | What | Where |
 | --- | --- |
 | Draws the charts | [survey-tree.mjs](../site/src/survey-tree.mjs), [survey-blocks.mjs](../site/src/survey-blocks.mjs) |
-| Data | **Typed** from each survey's report, in [survey-blocks.mjs](../site/src/survey-blocks.mjs). Feeling unsafe at night is in [neighborhood-travel.json](../site/data/neighborhood-travel.json) |
-| Tests | [survey-width-browser-test.mjs](../site/tests/survey-width-browser-test.mjs), layout only |
+| Feeling unsafe at night | [city-survey-night.py](../tools/travel/city-survey-night.py) |
+| Data | [city-survey-night.json](../site/data/city-survey-night.json). Other results are **typed** from each survey's report, in [survey-blocks.mjs](../site/src/survey-blocks.mjs) and [survey-results.json](../site/data/community-plans/survey-results.json) |
+| Tests | [survey-tree-test.mjs](../site/tests/survey-tree-test.mjs), [test_city_survey_night.py](../tools/travel/tests/test_city_survey_night.py), and [survey-width-browser-test.mjs](../site/tests/survey-width-browser-test.mjs) for layout |
 
 ## Costs
 
 | What | Where |
 | --- | --- |
-| Crash costs | [fix-map.py](../analysis/crash-profiles/fix-map.py), from San Francisco's crash records and federal values per injury |
-| Health, and the cost of driving | **Typed** in [economic-costs.mdx](../site/content/transportation/safer-streets-whitepaper/part-1/economic-costs.mdx), with the sources in its footnotes |
-| Data | [fix-map.json](../out/crash-augment/profiles/fix-map.json) |
-| Tests | None for the dollar figures |
+| Crashes, driving and health | [economic_costs.py](../analysis/economic-costs/economic_costs.py) |
+| Data | [inputs.json](../analysis/economic-costs/inputs.json), with a source for each number |
+| Tests | [test_economic_costs.py](../analysis/economic-costs/tests/test_economic_costs.py) |
+
+The figures on the pages are **typed**. The test checks what the script computes, but doesn't read the pages.
 
 ## Comfort
 
@@ -48,9 +50,10 @@ How many people would feel comfortable biking each block, and a walking grade fr
 | Traffic on each block | [hin-cut-through.py](../tools/street-safety/hin-cut-through.py), [block-volume-model.py](../tools/street-safety/block-volume-model.py) |
 | Street details | [walk-inputs.py](../tools/travel/walk-inputs.py), [crossing-markings.py](../tools/travel/crossing-markings.py), [calm-inputs.py](../analysis/crash-profiles/calm-inputs.py) |
 | Builds the map | [comfort-map.py](../tools/travel/comfort-map.py) |
-| How Residents Travel | [residents-travel.py](../tools/travel/residents-travel.py) |
-| Data the pages load | [comfort-map/](../site/data/comfort-map), [residents-travel.json](../site/data/residents-travel.json) |
-| Tests | [test_walk_comfort.py](../lib/tests/test_walk_comfort.py), [test_signal_comfort.py](../lib/tests/test_signal_comfort.py), [test_comfort.py](../lib/tests/test_comfort.py), [test_comfort_bike_cap.py](../tools/travel/tests/test_comfort_bike_cap.py), [comfort-map-data-test.mjs](../site/tests/comfort-map-data-test.mjs) |
+| How Residents Travel | [residents-travel.py](../tools/travel/residents-travel.py), [neighborhood-travel.py](../tools/travel/neighborhood-travel.py) |
+| Drawing of the four levels of traffic stress | [traffic-stress-levels.svg](../site/content/transportation/safer-streets-whitepaper/images/traffic-stress-levels.svg), drawn by hand |
+| Data the pages load | [comfort-map/](../site/data/comfort-map), [residents-travel.json](../site/data/residents-travel.json), [neighborhood-travel.json](../site/data/neighborhood-travel.json) |
+| Tests | [test_walk_comfort.py](../lib/tests/test_walk_comfort.py), [test_signal_comfort.py](../lib/tests/test_signal_comfort.py), [test_comfort.py](../lib/tests/test_comfort.py), [test_comfort_bike_cap.py](../tools/travel/tests/test_comfort_bike_cap.py), [comfort-map-data-test.mjs](../site/tests/comfort-map-data-test.mjs), [residents-walk-count-test.mjs](../site/tests/residents-walk-count-test.mjs) |
 
 ## Transit
 
@@ -98,3 +101,10 @@ For each kind of trip, how many people could go without a car on a route that fe
 | Tests | [safety-map-test.mjs](../site/tests/safety-map-test.mjs), [injury-view-test.mjs](../site/tests/injury-view-test.mjs) |
 
 The counts in the page's words are **typed**. The map's counts update daily.
+
+## All sections
+
+| What | Test |
+| --- | --- |
+| Each map credits its data | [map-credits-test.mjs](../site/tests/map-credits-test.mjs) |
+| The data catalog lists every file | [data-catalog-test.mjs](../site/tests/data-catalog-test.mjs) |

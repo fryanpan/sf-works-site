@@ -3,6 +3,7 @@ dist/
 .astro/
 .wrangler/
 __pycache__/
+.venv/
 .cache/
 scratch/
 .env

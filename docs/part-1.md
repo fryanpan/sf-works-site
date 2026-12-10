@@ -62,7 +62,7 @@ Who rides crowded buses, and how long they wait past the timetable.
 | What | Where |
 | --- | --- |
 | Crowding on each line | [crowding_levels.py](../tools/muni/muni-ewt/crowding_levels.py), then [muni_peak_data.py](../tools/muni/muni-ewt/muni_peak_data.py) |
-| Waits | [ewt_month.py](../tools/muni/muni-ewt/ewt_month.py), one month of 511's records at a time |
+| Waits | [ewt_month.py](../tools/muni/muni-ewt/ewt_month.py), one month of 511's records at a time. It has no test of its own; [Rerunning the data](rerun.md) shows how to compare your run with our published waits |
 | Crowded commutes and school trips | [crowded-commutes.py](../tools/muni/crowded-commutes.py) |
 | Data the pages load | [muni-crowded-commutes.json](../site/data/muni-crowded-commutes.json), [muni-peak.json](../site/data/muni-peak.json) |
 | Tests | [test_crowded_commutes.py](../tools/muni/tests/test_crowded_commutes.py), [test_crowding_levels.py](../tools/muni/tests/test_crowding_levels.py), [muni-crowded-trips-test.mjs](../site/tests/muni-crowded-trips-test.mjs), [muni-crowded-school-trips-test.mjs](../site/tests/muni-crowded-school-trips-test.mjs) |

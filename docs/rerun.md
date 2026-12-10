@@ -55,7 +55,7 @@ python3 pipeline/transportation-update.py --only osm-drive-network,muni-gtfs,str
 $P analysis/crash-profiles/fix-map.py
 ```
 
-**Rush-hour traffic map.** Run the injury map first.
+**Rush-hour traffic map.** Run the injury map first. The first step reads road data from SFCTA's server, which timed out in our test from GitHub's computers. If that happens, try again from another network.
 
 ```sh
 $P tools/street-safety/hin-cut-through.py

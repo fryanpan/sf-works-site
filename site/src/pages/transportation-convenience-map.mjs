@@ -20,7 +20,7 @@ import nodePath from "node:path";
 import crypto from "node:crypto";
 import { mapPage, DATA, readJSON, dropDialog } from "../travel-maps.mjs";
 import { draftTitle } from "../directory.mjs";
-import { EARLY_PREVIEW } from "../layout.mjs";
+import { EARLY_PREVIEW, licenseLine } from "../layout.mjs";
 import { liteData } from "../convenience-lite.mjs";
 import { STORY_HEAD, STORY_HOOK } from "../convenience-map/story.mjs";
 
@@ -73,6 +73,9 @@ export function render() {
       ['$("title").textContent = ttl;', '$("title").firstChild.nodeValue = ttl + " ";'],
       // The About dialog's link goes to the About page instead, and the script that filled and opened the dialog goes.
       ['<a href="#about" id="about-open">About this data</a>', '<a href="about/" id="about-open">About the data</a>'],
+      // The license line ends the side column; on a phone, where the column's parts are laid out one by one, the page.
+      ['<p class="note" id="key-note"></p>\n    </div>\n', `<p class="note" id="key-note"></p>\n    </div>\n    ${licenseLine()}\n`],
+      ["</head>", "<style>.side > .site-license { grid-column: 1 / -1; } @media (max-width: 760px) { .side > .site-license { order: 6; padding: 4px 12px 16px; } }</style>\n</head>"],
       ['\n  $("about-open").addEventListener("click", function (e) { e.preventDefault(); $("about").showModal(); });', ""],
       ['\n  $("about-close").addEventListener("click", function () { $("about").close(); });', ""],
       ['\n  $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();', "\n  cutText();"],

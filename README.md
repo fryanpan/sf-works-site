@@ -35,4 +35,8 @@ Settings that name private infrastructure (a cloud bucket, a review board) are o
 
 ## License
 
-MIT; see [LICENSE](LICENSE). Data from public agencies keeps its source's terms.
+The code is free to use under the MIT license; see [LICENSE](LICENSE).
+
+The pages and charts on sf-works.org (the writing, charts and maps we made) are free to reuse or remix with credit, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Other people's data, base maps and photos keep their own licenses. Each page names its sources.

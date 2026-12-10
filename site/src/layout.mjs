@@ -7,6 +7,7 @@
 
 import { pathShown } from "./features.mjs";
 import { esc } from "./html.mjs";
+import { REPO } from "./tool-code.mjs";
 
 export const SITE = "SF Works";
 
@@ -392,6 +393,10 @@ blockquote p { margin: 0; font-size: 1.02rem; }
 .dir-under { margin: -4px 0 24px; padding-left: 14px; border-left: 2px solid var(--rule); }
 .dir-under > .dir-list > li > a { color: var(--ink); text-decoration: underline; }
 .dir-list .dir-list a { font-weight: 600; color: var(--ink); text-decoration: underline; }
+.site-license { margin: 36px 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.45; }
+.site-license a { color: inherit; }
+a.code-link { color: var(--muted); font-size: 0.82rem; font-weight: 400; text-decoration: underline; }
+.tool-code { margin: 6px 0 16px; line-height: 1.3; }
 .about-link { margin: 28px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.92rem; }
 
 /* ---- Headline figures -------------------------------------------------------
@@ -645,6 +650,8 @@ export const NAV = [
  *        held (sfMap.create in maplibre.mjs reads the body's data-map-tool).
  *        A page that scrolls past its map leaves this off, so the wheel
  *        scrolls the page there and Ctrl or Cmd zooms, as Google Maps embeds do.
+ * @param {boolean} [o.license]
+ *        false on a full-screen tool that puts licenseLine() in its own panel.
  * @param {string} [o.nav] HTML for the header's nav on a page outside every section, in place of the section links
  *        (the front page's menus).
  * @param {boolean} [o.directory]
@@ -974,6 +981,10 @@ document.querySelector(".crumbs").addEventListener("sl-select", function (e) {
 /** What closes every page's body: the staging comment widget, error tracking, analytics and Feedback, each only on the build that sets it. */
 export const siteScripts = () => `${widget()}\n${errorTracking()}\n${analytics()}\n${feedback()}`;
 
+/** What may be reused, on every page (Bryan's wording, 2026-12-10): page() below puts it at the foot of the page, and a
+ *  full-screen map beside its own About link. tests/license-footer-test.mjs checks every built page has it. */
+export const licenseLine = () => `<footer class="site-license">Pages and charts free to reuse or remix with credit under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> and <a href="${REPO}">code</a> is free to use under <a href="${REPO}/blob/main/LICENSE">MIT license</a></footer>`;
+
 export function page({
   title,
   description,
@@ -990,6 +1001,7 @@ export function page({
   shareState = "",
   topLink = null,
   mapTool = false,
+  license = true,
   nav = "",
 }) {
   const fullTitle = title === SITE || /^SF Works[ :]/.test(title) ? title : `${title} — ${SITE}`;
@@ -1134,6 +1146,7 @@ ${about ? `<p class="about-link">How we built this: <a href="${about.href}">${ab
 </div>
   </main>
   ${freshness}
+  ${license ? licenseLine() : ""}
 </div>
 ${mh.scripts}
 ${siteScripts()}

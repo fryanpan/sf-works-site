@@ -7,6 +7,7 @@
 // to best, stepping through the worst four groups of 2022 to 2024 with the group chart, and each year's worst 10 miles
 // from 2020 to 2025. Kept out of the sitemap and marked noindex.
 
+import { codeLink } from "../tool-code.mjs";
 import { FONTS, CSS } from "../layout.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, STATE } from "../safety-map/index.mjs";
@@ -30,7 +31,7 @@ html, body { margin: 0; background: #fff; }
 .es { position: relative; height: 560px; }
 .es .es-map { position: absolute; inset: 0; }
 .es .es-map .sm-canvas { height: 100%; border-radius: 0; }
-.es .sm-legend .es-open { display: block; margin-top: 4px; font-size: 0.75rem; }
+.es .sm-legend .es-open, .es .sm-legend .code-link { display: inline-block; margin: 4px 10px 0 0; font-size: 0.75rem; }
 /* On a phone nothing covers the map: the headline and key, then the chart, sit below it. */
 @media (max-width: 760px) {
   .es { height: auto; display: flex; flex-direction: column; }
@@ -68,7 +69,7 @@ ${PAGE_CSS}
 <body>
 <div class="es sm-stage" data-es>
   <div class="es-map"></div>
-  <div class="sm-ov sm-legend"><p class="sm-head" data-headline aria-live="polite"></p><div class="sm-key" data-key></div><a class="es-open" target="_blank" rel="noopener" data-open href="${DASHBOARD}">Open the full map</a></div>
+  <div class="sm-ov sm-legend"><p class="sm-head" data-headline aria-live="polite"></p><div class="sm-key" data-key></div><a class="es-open" target="_blank" rel="noopener" data-open href="${DASHBOARD}">Open the full map</a>${codeLink(DASHBOARD, { newTab: true })}</div>
   <div class="sm-ov sm-chart" data-chart hidden><div class="sm-chart-slot"></div></div>
   <div class="sm-ov sm-cardslot" data-card></div>
 </div>

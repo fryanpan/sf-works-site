@@ -39,7 +39,7 @@ for (const m of menus) {
   const b = m.querySelector("button"), list = d.getElementById(b.getAttribute("aria-controls"));
   assert.equal(b.getAttribute("aria-expanded"), "false");
   assert.ok(list.hasAttribute("hidden"), "a menu starts closed");
-  assert.equal(list.querySelectorAll("a[href]").length, 6);
+  assert.equal(list.querySelectorAll("a[href]:not(.code-link)").length, 6);
 }
 assert.equal(d.querySelector("title").textContent, "SF Works: Research and Open Source Tools for Improving Our City");
 assert.doesNotMatch(html, /Mobility/, "the front page doesn't mention the unpublished Mobility page");

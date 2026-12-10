@@ -72,7 +72,7 @@ try {
       check(box.height >= 44 && box.width >= 44, `${w}: ${name} is at least 44px to tap`);
       await btn.click();
       check(await state() === "true,true", `${w}: ${name} opens`);
-      const links = await list.locator("a").evaluateAll((xs) => xs.map((a) => { const r = a.getBoundingClientRect(); return { href: a.getAttribute("href"), h: r.height, left: r.left, right: r.right, hit: a.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)) }; }));
+      const links = await list.locator("a:not(.code-link)").evaluateAll((xs) => xs.map((a) => { const r = a.getBoundingClientRect(); return { href: a.getAttribute("href"), h: r.height, left: r.left, right: r.right, hit: a.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)) }; }));
       check(links.length === 6 && links.every((l) => l.h >= 44 && l.left >= 0 && l.right <= w && l.hit), `${w}: ${name}'s six links are on screen, uncovered and 44px tall`);
       check(await over() <= 0, `${w}: ${name} open adds no sideways scroll`);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `front-${w}-${name.toLowerCase()}.png`) });
@@ -92,7 +92,7 @@ try {
     check(await page.locator("#menu-topics").isVisible() && await page.locator("#menu-dashboards").isHidden(), `${w}: opening one menu closes the other`);
 
     if (!PAGE_ONLY) {
-      const hrefs = [...new Set(await page.$$eval(".hm-list a, .card", (xs) => xs.map((a) => a.getAttribute("href"))))];
+      const hrefs = [...new Set(await page.$$eval(".hm-list a:not(.code-link), .card", (xs) => xs.map((a) => a.getAttribute("href"))))];
       for (const href of hrefs) {
         const r = await page.request.get(base + href), body = await r.text();
         check(r.ok() && !/http-equiv="refresh"/.test(body), `${w}: ${href} is a page`);

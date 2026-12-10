@@ -42,6 +42,7 @@
 
 import { NAV, DIRECTORY_MARK, CRUMBS_MARK, menu, crumbItem } from "./layout.mjs";
 import { esc } from "./html.mjs";
+import { codeLink } from "./tool-code.mjs";
 import { dateLine } from "./page-dates.mjs";
 
 const top = (p) => String(p).split("/")[1] || "";
@@ -127,7 +128,8 @@ function item(e, entries, current) {
     ...(e.views || []).map(([id, label]) => `<li><a href="${e.path}#${esc(id)}">${esc(label)}</a></li>`),
   ]);
   const here = e.path === current ? ' aria-current="page"' : "";
-  return `<li><a href="${e.path}"${here}>${esc(e.title)}</a>${e.line ? `<span class="dir-line">${esc(e.line)}</span>` : ""}${e.date ? dateLine(e.date) : ""}${under}</li>`;
+  const code = codeLink(e.path);
+  return `<li><a href="${e.path}"${here}>${esc(e.title)}</a>${code ? ` ${code}` : ""}${e.line ? `<span class="dir-line">${esc(e.line)}</span>` : ""}${e.date ? dateLine(e.date) : ""}${under}</li>`;
 }
 
 /**

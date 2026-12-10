@@ -150,10 +150,11 @@ export function crowdedCommutesMap(D = crowdedCommutes(), { view = "all" } = {})
   const sch = D.school;
   if (!sch) throw new Error("muni-crowded-commutes.json has no school trips: run tools/muni/crowded-commutes.py with --high-schools");
   const B = sch.bell;   // the bubbles' own school days, not the daily-refreshed readout's
-  // the caption, one per choice: the peaks' as before, the bells' naming who they count
-  const cap = TM.map((p) => `<span ${vis(p)}>${p.bell
-    ? `Each bubble is a neighborhood, sized by its SFUSD high schoolers with a Muni trip to school within twice the drive (${fmt(D.city.students)} of ${fmt(sch.placed)} citywide) and shaded by the share whose trip rides a bus at standing room or fuller, ${p.hours} on ${B.days} school days, ${day(B.first)} to ${day(B.last)}. We route each student to their own school by home ZIP (<a href="https://www.sfusd.edu/">SFUSD</a> 2025-26) and take the trip home on the same lines.`
-    : `Each bubble is a neighborhood, sized by its residents who commute by transit and shaded by the share whose commute rides a bus at standing room or fuller at rush hour (<a href="${RUSH_SRC}">${p.hours}</a>), ${readings(D)}. We route each commute on Muni and take the trip home on the same lines.`}</span>`).join("");
+  // the caption: the peaks share one, with only its hours switching, so its readings' weekdays are written once (the
+  // daily refresh can move the crowding map's window past this file's); the bells' name who they count
+  const rush = TM.filter((p) => !p.bell), on = rush.some((p) => p.id === PEAK_DEFAULT);
+  const cap = (rush.length ? `<span class="pk" data-pk="${rush.map((p) => p.id).join(" ")}"${on ? "" : " hidden"}>Each bubble is a neighborhood, sized by its residents who commute by transit and shaded by the share whose commute rides a bus at standing room or fuller at rush hour (<a href="${RUSH_SRC}">${rush.map((p) => `<span ${vis(p)}>${p.hours}</span>`).join("")}</a>), ${readings(D)}. We route each commute on Muni and take the trip home on the same lines.</span>` : "")
+    + TM.filter((p) => p.bell).map((p) => `<span ${vis(p)}>Each bubble is a neighborhood, sized by its SFUSD high schoolers with a Muni trip to school within twice the drive (${fmt(D.city.students)} of ${fmt(sch.placed)} citywide) and shaded by the share whose trip rides a bus at standing room or fuller, ${p.hours} on ${B.days} school days, ${day(B.first)} to ${day(B.last)}. We route each student to their own school by home ZIP (<a href="https://www.sfusd.edu/">SFUSD</a> 2025-26) and take the trip home on the same lines.</span>`).join("");
   // bubble sizes: the school view scales its students' bubbles so its busiest neighborhood is as wide as the commute
   // map's, and prints the share on bubbles down to the same width (400 commuters there)
   const most = (k) => Math.max(...D.hoods.map((h) => h[k] || 0));
@@ -276,7 +277,7 @@ export const CROWDED_COMMUTES_SCRIPT = `<script>
     if (!fig.querySelector('.mu-peak-pick button[data-pk="' + pk + '"]')) pk = DEF;
     fig.setAttribute("data-pk", pk);
     fig.querySelectorAll(".mu-peak-pick button").forEach(function (x) { x.setAttribute("aria-pressed", x.getAttribute("data-pk") === pk ? "true" : "false"); });
-    fig.querySelectorAll("span.pk").forEach(function (s) { s.hidden = s.getAttribute("data-pk") !== pk; });
+    fig.querySelectorAll("span.pk").forEach(function (s) { s.hidden = s.getAttribute("data-pk").split(" ").indexOf(pk) < 0; });
     fig.querySelectorAll(".mu-cc-lines td").forEach(function (c) { c.classList.toggle("on", c.getAttribute("data-pk") === pk); });
     if (pop) pop.remove();
     var src = map && map.getSource("cc");

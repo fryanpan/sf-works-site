@@ -11,7 +11,7 @@ Thanks for helping. Corrections to our data or math are the most useful thing yo
 1. Follow [Getting started](README.md#getting-started), then run `npm run check` in `site/`.
 2. If you fixed a mistake, add a test that would've caught it.
 3. Change the script, not the file it writes. The next run overwrites the file.
-4. If you added a dataset, say where it's from and what license it has in [docs/data-licenses.md](docs/data-licenses.md).
+4. If you added a dataset, say where it's from and what license it has in [docs/data-licenses.md](docs/data-licenses.md), and list it in [datapackage.json](datapackage.json).
 5. Leave out personal information, like private email addresses.
 
 GitHub also runs these checks, and a few more, on every pull request.

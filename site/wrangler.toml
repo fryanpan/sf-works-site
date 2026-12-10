@@ -9,9 +9,9 @@ compatibility_date = "2025-01-01"
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "404-page"
-# The embeds need the Worker's frame-ancestors header and the post's raw text
+# /transportation answers with the Worker's 301 to the front page. The embeds need the Worker's frame-ancestors header and the post's raw text
 # its content type (src/worker.mjs); every other static file skips the Worker.
-run_worker_first = ["/embed/*", "/content/posts/*", "/transportation/street-safety/data/*"]
+run_worker_first = ["/transportation", "/transportation/", "/embed/*", "/content/posts/*", "/transportation/street-safety/data/*"]
 
 [vars]
 ENVIRONMENT = "production"
@@ -36,7 +36,7 @@ ENVIRONMENT = "staging"
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "404-page"
-run_worker_first = ["/embed/*", "/content/posts/*", "/transportation/street-safety/data/*"]
+run_worker_first = ["/transportation", "/transportation/", "/embed/*", "/content/posts/*", "/transportation/street-safety/data/*"]
 
 [[env.staging.routes]]
 pattern = "staging.sf-works.org"

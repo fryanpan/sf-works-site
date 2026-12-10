@@ -61,5 +61,15 @@ for (const { address, source } of UNPUBLISHED) {
     if (link.test(text) || (f.startsWith(folder + path.sep) && relLink.test(text))) problems.push(`${path.relative(DIST, f)} links to ${address}`);
   }
 }
+
+// The Mobility index, /transportation, sends the reader to the front page, and nothing links to it or lists it. The
+// pages under it stay. Bryan, 2026-12-09: "we don't need a nested Mobility page yet -- unpublish that one."
+const index = path.join(DIST, "transportation", "index.html");
+if (!fs.existsSync(index) || !/http-equiv="refresh" content="0; url=\/"/.test(fs.readFileSync(index, "utf8"))) problems.push("/transportation should redirect to /");
+const toIndex = /(?:href|value)=["'](?:https?:\/\/(?:www\.)?sf-works\.org)?\/transportation\/?(?:[?#][^"']*)?["']|<loc>[^<]*\/transportation\/?<\/loc>/;
+for (const f of files(DIST)) {
+  const hit = fs.readFileSync(f, "utf8").match(toIndex);
+  if (hit) problems.push(`${path.relative(DIST, f)} links to /transportation: ${hit[0]}`);
+}
 assert.deepEqual(problems, [], `unpublished pages reached the built site:\n  ${problems.join("\n  ")}`);
 console.log(`unpublished-pages-test: ${UNPUBLISHED.length} address(es) absent from ${path.relative(process.cwd(), DIST) || DIST}`);

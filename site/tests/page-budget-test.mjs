@@ -44,7 +44,7 @@ const CPU = 4;
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
 // the pages timed on the phone profile: the front pages, the map tools, and one page of each long list
 const TIMED = [
-  "/", "/transportation/", "/transportation/convenience-map/?kind=grocery", "/transportation/comfort-map/",
+  "/", "/transportation/convenience-map/?kind=grocery", "/transportation/comfort-map/",
   "/transportation/street-safety/", "/transportation/street-roles/", "/transportation/bike/", "/transportation/muni/",
   "/transportation/how-residents-travel/", "/transportation/safer-streets-whitepaper/", "/transportation/repaving/",
   "/posts/sf-bike-network/",

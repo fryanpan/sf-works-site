@@ -12,6 +12,7 @@ import { page } from "../layout.mjs";
 import { draftTitle } from "../directory.mjs";
 import { DATA, readJSON, asPageText } from "../travel-maps.mjs";
 import { esc } from "../html.mjs";
+import { ABOUT_CREDITS } from "../data-credits.mjs";
 import { aboutText } from "./transportation-convenience-map.mjs";
 
 export const path = "/transportation/convenience-map/about";
@@ -45,6 +46,7 @@ export function render() {
 ${asPageText(aboutText(D.about))}
 <h2>Regions</h2>
 <p>The <a href="https://mtc.ca.gov/planning/transportation/access-equity-mobility/equity-priority-communities">MTC Equity Priority Communities</a> are the 60 San Francisco census tracts on MTC's Plan Bay Area 2050+ list. The nine neighborhoods are those of SFMTA's <a href="https://www.sfmta.com/projects/muni-service-equity-strategy">Muni Service Equity Strategy</a>, with SFMTA's own boundaries. The other neighborhoods are the city's <a href="https://data.sfgov.org/d/j2bu-swwd">Analysis Neighborhoods</a>. A block counts in a neighborhood when its center is inside.</p>
+${ABOUT_CREDITS}
 </div>`;
   return page({
     title: TITLE,

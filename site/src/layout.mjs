@@ -395,7 +395,7 @@ blockquote p { margin: 0; font-size: 1.02rem; }
 .dir-list .dir-list a { font-weight: 600; color: var(--ink); text-decoration: underline; }
 .site-license { margin: 36px 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.45; }
 .site-license a { color: inherit; }
-a.code-link { color: var(--muted); font-size: 0.82rem; font-weight: 400; text-decoration: underline; }
+a.code-link, .dir-list a.code-link { color: var(--muted); font-size: 0.82rem; font-weight: 400; text-decoration: underline; }
 .tool-code { margin: 6px 0 16px; line-height: 1.3; }
 .about-link { margin: 28px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.92rem; }
 

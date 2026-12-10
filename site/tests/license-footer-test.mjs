@@ -49,8 +49,9 @@ function* pagesUnder(dir) {
 
 assert.ok(fs.existsSync(path.join(DIST, "index.html")), `no built site at ${DIST}: run npm run build first`);
 let pages = 0, pairs = 0;
+// The Muni dashboard's list of its own pages (.muni-links) is one tool's navigation, so it has none.
 // Where a shared component links to a tool: the link's own cell, and the Code link that must be in it.
-const CELLS = [["li.tg-item", "a.tg-thumb"], ["#menu-dashboards li", "a:not(.code-link)"], [".dir-list li", ":scope > a:not(.code-link)"], [".sm-legend", "a.es-open"]];
+const CELLS = [["li.tg-item", "a.tg-thumb"], ["#menu-dashboards li", "a:not(.code-link)"], [".dir-list:not(.muni-links) li", ":scope > a:not(.code-link)"], [".sm-legend", "a.es-open"]];
 for (const f of pagesUnder(DIST)) {
   const rel = path.relative(DIST, f), html = fs.readFileSync(f, "utf8");
   if (/http-equiv="refresh"/.test(html.slice(0, 4000))) continue;   // only sends the reader on

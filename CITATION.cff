@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this white paper, its data or its code, please cite it as below."
+type: software
+title: "Safer Streets Using a Community-wide Approach"
+abstract: "A white paper on street safety in San Francisco, with the tools, scripts and data behind it. Pages and charts are under CC BY 4.0. Code is under the MIT license. Data from other sources keeps its own terms."
+authors:
+  - name: "SF Works"
+version: "0.1"
+date-released: "2026-12-10"
+license:
+  - MIT
+  - CC-BY-4.0
+url: "https://sf-works.org/transportation/safer-streets-whitepaper/"
+repository-code: "https://github.com/fryanpan/sf-works-site"

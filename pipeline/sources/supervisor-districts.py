@@ -15,6 +15,10 @@ districts can overlap or leave a sliver of a few feet along a shared edge; the
 browser treats a point in two districts, or in none, as "near a boundary" and
 sends the reader to the city's own lookup rather than guessing.
 
+THE FARALLON ISLANDS. District 4's legal boundary takes in the water around
+them, 30 miles out. That polygon is dropped, so a map of the district shows
+the Sunset.
+
 PRIVACY. The file is bundled into the embed page, and the lookup runs in the
 reader's browser. The reader's location never leaves the page.
 
@@ -50,9 +54,9 @@ FXF = "cqbw-m5m3"
 MARKER = "socrata:" + FXF
 TOLERANCE = 0.0001  # degrees
 OUT = os.path.join(ROOT, "site", "data", "supervisor-districts.json")
-# San Francisco's bounding box, with the Farallon Islands (District 4) and
-# Treasure and Yerba Buena Islands (District 6).
-BBOX = (-123.2, 37.6, -122.3, 37.9)
+# San Francisco's bounding box, with Treasure and Yerba Buena Islands (District 6).
+BBOX = (-122.6, 37.6, -122.3, 37.9)
+WEST = -122.6  # a polygon wholly west of this is the Farallon Islands' water (District 4), left off every map
 # One point well inside each district, (lon, lat), to prove the lookup.
 LANDMARKS = {
     1: ("Clement St and 6th Ave", -122.4645, 37.7830),
@@ -73,6 +77,11 @@ def _round(mp):
     return [[[[round(p[0], 5), round(p[1], 5)] for p in ring] for ring in poly] for poly in mp]
 
 
+def _city(mp):
+    """The polygons with the Farallon Islands left off (Bryan, 2026-12-10: District 4 shouldn't include them)."""
+    return [poly for poly in mp if any(p[0] >= WEST for p in poly[0])]
+
+
 def fetch():
     r = sfdata.fetch(FXF, select="sup_dist,sup_name,simplify_preserve_topology(multipolygon, %s) as geom" % TOLERANCE,
                      refresh=True, floor=11)
@@ -82,7 +91,7 @@ def fetch():
         if g.get("type") not in ("MultiPolygon", "Polygon"):
             raise ValueError("%s district %r has no polygon" % (FXF, row.get("sup_dist")))
         coords = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
-        out.append({"district": int(float(row["sup_dist"])), "supervisor": row.get("sup_name"), "coords": _round(coords)})
+        out.append({"district": int(float(row["sup_dist"])), "supervisor": row.get("sup_name"), "coords": _city(_round(coords))})
     out.sort(key=lambda x: x["district"])
     return out
 

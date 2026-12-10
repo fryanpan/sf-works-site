@@ -13,7 +13,7 @@
 // No figure is typed here. Each result names a survey and a row in
 // src/survey-blocks.mjs SURVEYS (each survey's own report, read 2026-10-23),
 // or the City Survey's citywide night safety share in
-// data/neighborhood-travel.json, and the build fails if a row is missing. A
+// data/city-survey-night.json, and the build fails if a row is missing. A
 // leaf no citywide poll measured says so. The polls asked different
 // questions, so the source line under the tree gives each one's question.
 //
@@ -24,8 +24,10 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { SURVEYS } from "./survey-blocks.mjs";
 import { esc } from "./html.mjs";
+import { FONTS } from "./layout.mjs";
 
-const NT = JSON.parse(fs.readFileSync(nodePath.join(import.meta.dirname, "..", "data", "neighborhood-travel.json"), "utf8"));
+// Written by tools/travel/city-survey-night.py from the City Survey's newest wave.
+const NIGHT = JSON.parse(fs.readFileSync(nodePath.join(import.meta.dirname, "..", "data", "city-survey-night.json"), "utf8"));
 
 // Observable 10's first two colours, as the grid below uses them.
 const COLOR = { Safety: "#efb118", Convenience: "#4269d0" };
@@ -33,23 +35,24 @@ const INK = "#15181c";
 const MUTED = "#59626f";
 const LINE = "#9aa1ab";
 const RULE = "#d5d8dd";
+const LINK = "#1f5fa8";
 
-// Short names on the leaves; the source line carries the full name and link.
+// Short names on the leaves, before the year the survey's `when` ends in; the source line carries the full name and link.
 const SHORT = {
-  "GrowSF Pulse poll": "GrowSF poll, 2024",
-  "SFCTA School Access Plan caregiver survey": "SFCTA caregivers, 2023",
-  "SFMTA Travel Decision Survey": "SFMTA Travel Decision Survey, 2021",
-  "SFMTA citywide survey": "SFMTA citywide poll, 2021",
+  "GrowSF Pulse poll": "GrowSF poll",
+  "SFCTA School Access Plan caregiver survey": "SFCTA caregivers",
+  "SFMTA citywide survey": "SFMTA citywide poll",
 };
 
 // The SURVEYS question where it reads as a stem ("Very or extremely important to").
 const QUESTION = { "SFMTA citywide survey": "Rated very or extremely important" };
 
-const CITY_SURVEY = {
+export const CITY_SURVEY = {
   name: "City Survey",
-  when: NT.asof.city_survey,
-  url: "https://data.sfgov.org/d/nufj-bfbw",
-  question: "Feel unsafe walking alone at night, rated 1 or 2 of 5",
+  when: NIGHT.wave,
+  url: NIGHT.source,
+  read: NIGHT.read,
+  question: "Feel unsafe or very unsafe walking alone in their neighborhood at night",
 };
 
 /** A result from SURVEYS by survey name and row label, shown under `text`. */
@@ -57,15 +60,17 @@ function poll(survey, row, text) {
   const s = SURVEYS.find((x) => x.name === survey);
   const r = s && s.rows.find(([label]) => label === row);
   if (!r) throw new Error(`survey-tree: no row "${row}" in survey "${survey}" (src/survey-blocks.mjs)`);
-  return { pct: r[1], text, src: SHORT[survey] ?? `${survey}, ${s.when}`, survey: s };
+  return { pct: r[1], text, src: `${SHORT[survey] ?? survey}, ${s.when.slice(-4)}`, survey: s };
 }
 
 function citySurveyNight() {
-  const v = NT.city?.night;
-  if (typeof v !== "number") throw new Error("survey-tree: data/neighborhood-travel.json has no city.night");
+  const v = NIGHT.unsafe_or_very;
+  if (typeof v !== "number") throw new Error("survey-tree: data/city-survey-night.json has no unsafe_or_very");
   return { pct: Math.round(v), text: "Feel unsafe walking alone at night", src: `City Survey, ${CITY_SURVEY.when}`, survey: CITY_SURVEY };
 }
 
+// To move a row to another survey: add the survey to SURVEYS in src/survey-blocks.mjs (or put it in place of the old
+// one there), then change the row's poll() line here. Its figure, year, link, source line and the About page follow.
 export function tree() {
   return [
     {
@@ -135,8 +140,8 @@ const LAB = 12.5;
 const SRC = 11;
 const FIG_W = 40;
 
-/** One leaf's box at (x, y), width w: its height and its SVG. */
-function box(node, g, x, y, w) {
+/** One leaf's box at (x, y), width w: its height and its SVG. With `links`, each source name opens its survey. */
+function box(node, g, x, y, w, links = false) {
   const out = [];
   let cy = y + PAD + TITLE;
   for (const line of wrap(node.k, w - 2 * PAD - 4, TITLE)) {
@@ -161,7 +166,8 @@ function box(node, g, x, y, w) {
       ly += LAB + 3;
     }
     for (const line of wrap(r.src, tw, SRC)) {
-      out.push(`<text x="${x + PAD + 4 + FIG_W}" y="${ly}" font-size="${SRC}" fill="${MUTED}">${esc(line)}</text>`);
+      const src = (look) => `<text x="${x + PAD + 4 + FIG_W}" y="${ly}" font-size="${SRC}" ${look}>${esc(line)}</text>`;
+      out.push(links ? `<a href="${esc(r.survey.url)}" target="_blank" rel="noopener">${src(`fill="${LINK}" text-decoration="underline"`)}</a>` : src(`fill="${MUTED}"`));
       ly += SRC + 3;
     }
     cy = Math.max(ly, top + FIG + 4) + 5;
@@ -200,7 +206,7 @@ const svgOpen = (cls, W, H, T) =>
  * (Bryan, 2026-12-06: "Let the survey results range a bit wider (e.g. up to
  * 1200px) on wider screens"), drawn at that width so its text stays the same size.
  */
-export function wideSVG(T = tree(), W = 680, cls = "wide") {
+export function wideSVG(T = tree(), W = 680, cls = "wide", links = false) {
   const gap = 12;
   const cw = (W - 3 * gap) / 4;
   const colX = (i) => i * (cw + gap);
@@ -216,12 +222,12 @@ export function wideSVG(T = tree(), W = 680, cls = "wide") {
   const cx = (colX(2) + colX(3) + cw) / 2;
   out.push(rootLabel(sx, rootY, "Safety"), rootLabel(cx, rootY, "Convenience"));
   for (let i = 0; i < 4; i++) out.push(curve(i < 2 ? sx : cx, rootY + 16, colX(i) + cw / 2, y1));
-  row1.forEach(([n, g], i) => out.push(box(n, g, colX(i), y1, cw).svg));
+  row1.forEach(([n, g], i) => out.push(box(n, g, colX(i), y1, cw, links).svg));
   return `${svgOpen(cls, W, H, T)}${out.join("")}</svg>`;
 }
 
 /** An indented list, for a phone. */
-export function narrowSVG(T = tree()) {
+export function narrowSVG(T = tree(), links = false) {
   const W = 360;
   const ind = 16;
   const out = [];
@@ -233,7 +239,7 @@ export function narrowSVG(T = tree()) {
     y += 22;
     const elbows = [];
     for (const k of root.kids) {
-      const b = box(k, root.k, ind, y, W - ind);
+      const b = box(k, root.k, ind, y, W - ind, links);
       out.push(b.svg);
       elbows.push(y + 20);
       const kidTop = y + b.h;
@@ -241,7 +247,7 @@ export function narrowSVG(T = tree()) {
       if (k.kids) {
         const sub = [];
         for (const kk of k.kids) {
-          const bb = box(kk, root.k, 2 * ind, y, W - 2 * ind);
+          const bb = box(kk, root.k, 2 * ind, y, W - 2 * ind, links);
           out.push(bb.svg);
           sub.push(y + 20);
           y += bb.h + 8;
@@ -259,12 +265,17 @@ export function narrowSVG(T = tree()) {
 
 const link = (href, text) => `<a href="${esc(href)}">${esc(text)}</a>`;
 
-/** The line under the tree: each poll, linked, with the question it asked. */
-export function sourceLine(T = tree()) {
+/** The surveys the tree's rows come from, in the order it shows them. */
+export function treeSurveys(T = tree()) {
   const seen = new Map();
   for (const root of T) for (const k of root.kids) for (const n of [k, ...(k.kids ?? [])]) for (const r of n.res) seen.set(r.survey.name, r.survey);
+  return [...seen.values()];
+}
+
+/** The line under the tree: each poll, linked, with the question it asked. */
+export function sourceLine(T = tree()) {
   const q = (s) => QUESTION[s.name] ?? s.question;
-  const parts = [...seen.values()].map((s) => `${link(s.url, s.name)} (${esc(s.when)}): ${esc(q(s))}`);
+  const parts = treeSurveys(T).map((s) => `${link(s.url, s.name)} (${esc(s.when)}): ${esc(q(s))}`);
   return `<p class="chart-source">Each share answers its own survey's question. ${parts.join(". ")}.</p>`;
 }
 
@@ -290,4 +301,49 @@ export const TREE_CSS = `
 export function treeHTML() {
   const T = tree();
   return `<figure class="md-chart">${wideSVG(T)}${wideSVG(T, XWIDE_W, "xwide")}${narrowSVG(T)}</figure>\n\n${sourceLine(T)}`;
+}
+
+/**
+ * The tree as the page a doc frames with ::scratch{block="survey-tree"}: the white paper's Part 1 does. The build
+ * draws it (src/doc-embeds.mjs), and the frame's host sizes it from the height it posts.
+ */
+export function treePage() {
+  const T = tree();
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>What citywide surveys found people want, by need</title>
+<base target="_blank">
+<link rel="stylesheet" href="${FONTS}">
+<style>
+html, body { margin: 0; background: #ffffff; }
+body { color: ${INK}; font: 16px/1.5 "Public Sans", ui-sans-serif, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+.md-page { max-width: 640px; margin: 0 auto; padding: 4px 12px 8px; box-sizing: border-box; }
+.md-page .md-chart { margin: 0; }
+.md-page .survey-tree { display: block; max-width: 100%; height: auto; margin: 4px 0 10px; }
+.md-page .survey-tree.narrow { display: none; }
+@media (max-width: 559px) {
+  .md-page .survey-tree.wide { display: none; }
+  .md-page .survey-tree.narrow { display: block; }
+}
+</style>
+</head>
+<body>
+<div class="md-page">
+<figure class="md-chart">${wideSVG(T, 680, "wide", true)}${narrowSVG(T, true)}</figure>
+</div>
+<script>
+(function () {
+  function post() { parent.postMessage({ type: "sfworks:height", block: "survey-tree", height: document.documentElement.scrollHeight }, "*"); }
+  window.addEventListener("load", post);
+  window.addEventListener("resize", post);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(post);
+})();
+</script>
+</body>
+</html>
+`;
 }

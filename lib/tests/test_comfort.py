@@ -199,8 +199,8 @@ class Network(unittest.TestCase):
     def test_block(self):
         net = toy()
         b = net.block("1")
-        self.assertAlmostEqual(b["bike"], C.bike_type_share(C.bike_segment_utility(50, 18.0 * C.KMH_PER_MPH, "flex"),
-                                                            "flex"))
+        self.assertAlmostEqual(b["bike"], min(C.CAR_FREE_BIKE_SHARE, C.bike_type_share(   # never above a car-free street
+            C.bike_segment_utility(50, 18.0 * C.KMH_PER_MPH, "flex"), "flex")))
         # uncounted: the posted limit times the counted blocks' median ratio (here the one counted block, 18 / 25)
         self.assertAlmostEqual(net.speed_ratio["res"], 18.0 / 25)
         self.assertAlmostEqual(net.block("2")["bike"], C.bike_type_share(

@@ -34,6 +34,8 @@ INPUTS
   champ     SFCTA SF-CHAMP hwynet_weekday DAILY link volumes (v_1, both directions added) on hwy_base2020 links, from
             api.sfcta.org (sources/sfcta-champ-hwynet.md): an undated run of mid-2019 or earlier. Cached in RUNS.
   housing   data/extract/census-blocks/2020.json and outlines-2020.json: 2020 Census housing units per census block.
+  lanes     site/data/street-roles/streets.json from tools/street-roles/street-roles.py: SFMTA's lanes a direction on
+            each block, read for one thing, which collector streets are small (small_collectors()).
   vehicles  ACS 2020-24 5-year B25044 (vehicles available) by tract, from api.censusreporter.org, cached in RUNS.
   people    scratch/runs/hin-injuries/points.geojson from tools/street-safety/hin-injury-kinds.py: people severely injured or
             killed, 2022 to 2024.
@@ -79,8 +81,8 @@ RULES
   count like any count.
   Modelled. SF-CHAMP link within MATCH_FT of the block's midpoint, within ANGLE degrees of parallel, with the same
   street name. The model ran high against the counts on the residential blocks with both, so its daily volume is
-  scaled by their median count/model ratio, computed here. The refit to SFMTA's counts since 2022 that classcode 4 main
-  streets get (below) was tested here too and not applied: it doesn't lower the holdout error, and the Telraam counters and Slow
+  scaled by their median count/model ratio, computed here. The refit to SFMTA's counts since 2022 that small
+  collector streets get (below) was tested here too and not applied: it doesn't lower the holdout error, and the Telraam counters and Slow
   Streets figures both read further from it (summary champ_vs_count.refit_since_2020). A block the model codes as a major road (MAJOR_FT), and any
   block named RAMP or TUNL, is a main street's block and leaves the residential layer.
   Carried. From each counted block, walk the same street block by block through shared centerline nodes. Each next
@@ -103,12 +105,17 @@ RULES
   (carriageways()), and both halves take the pair's two-way figure (two counts summed, one doubled). Card caveats
   (caveats()) mark a main-street Telraam figure, a winter-only counter and a block whose counts disagree. The model is scaled per band of its own volume (MAIN_BANDS) by the median count/model
   ratio on main blocks with a 2014 to 2019 count, because the ratio falls as volume rises; it is applied as one curve
-  fitted on logs (Theil-Sen), with the band medians kept as its check. On classcode 4 the curve is then multiplied
+  fitted on logs (Theil-Sen), with the band medians kept as its check. On small collector streets the curve is then multiplied
   by one factor (lib/volume_refit.py): the median over streets of each street's median SFMTA count from 2022 on over
   the curve. Those counts are all classcode 4 and read about half the curve, though the same class's 2014 to 2019
   counts sat near it, and no main block was counted in both eras, so the gap may be which streets were counted as much
-  as a change in traffic (summary refit_since_2020.by_class_era). Telraam joins later, so the counters are its check.
-  Classcode 2 and 3 have no count since 2022 and keep the curve, and the parallel-street estimate reads the curve
+  as a change in traffic (summary refit_since_2020.by_class_era). Telraam joins later. Its counters on main streets sit
+  mostly on streets that keep the curve, and read about half of it (main_vs_next_model_blocks).
+  A small collector street (is_small(): classcode 4, mostly one lane a direction, no SFMTA count or typical estimate
+  above the highest in the fit, and any counts nearer the refit than the curve) takes the factor on its one-lane blocks
+  with no estimate above the fit's; every other main
+  block keeps the curve, since the counts since 2022 are all on such streets (Bryan, 2026-12-10 UTC, "Small streets
+  only"). The held-out test of that split is summary refit_since_2020.small_holdout. And the parallel-street estimate reads the curve
   without the factor, since SPILL was set on it. Bryan approved the refit on 2026-12-02 ("Refit now"). SFMTA's
   SF-CHAMP 2019 Base run (DTX_URL, links of 5,001 a day and up) is compared link by link as a vintage check only.
   Residents. Housing units fronting each block x RES_RATE peak-hour trips per unit. Peak minus that is the remainder
@@ -167,6 +174,7 @@ COUNTS = SCR / "runs/citywide-speed/sfmta-corridor-counts.csv"
 COUNTS_URL = "https://www.sfmta.com/media/40635"   # SFMTA's corridor counts CSV, rows dated 2010 to 2023
 RUNS = SCR / "runs/hin-cut-through"
 POINTS = SCR / "runs/hin-injuries/points.geojson"
+STREETS = ROOT / "site/data/street-roles/streets.json"       # from tools/street-roles/street-roles.py; lanes a direction only
 SLOW = ROOT / "data/slow-streets/evaluations.csv"
 HU = ROOT / "data/extract/census-blocks/2020.json"
 OUTLINES = ROOT / "data/extract/census-blocks/outlines-2020.json"
@@ -185,6 +193,7 @@ CLASSES = [(0, 90, "under 1.5 a minute"), (90, 180, "1.5 to 3 a minute"), (180, 
 KINDS = ("measured", "modelled", "carried", "estimated")
 MATCH_FT, ANGLE, PAR_FT, NEAR_FT, CELL = 60, 20, 660, 60, 500
 OPPOSED = 30     # degrees off antiparallel that two one-way halves of a divided road may run
+ONE_LANE_SHARE = 2 / 3   # of a collector street's length with one lane a direction, to be small (small_collectors())
 DISAGREE = 3     # count-days on one block this many times apart are not averaged (measured())
 # SFMTA's CSV counts from November 2019 to February 2020 (rebuilt dates), all Quality Counts with no peak columns, read
 # low on some blocks and not others, with no unit slip that would move them alike: of the 17 batch blocks with another
@@ -354,6 +363,81 @@ def fold_dir(d):
 
 def pandemic(key):
     return (key[0] == 2020 and key[1] >= 3) or key[0] == 2021
+
+
+def small_collectors(blocks, lanes_dir, curve, counts, top, factor):
+    """The streets the refit to SFMTA's counts since 2022 applies to: collector streets like the 11 it was fitted on. A
+    street is the classcode 4 blocks of one full name; the four rules are is_small()'s. counts: cnn -> SFMTA's day
+    count on main blocks outside the pandemic months and the low batch. A block on such a street that has more than one
+    lane a direction itself, or whose own estimate is above the highest in the fit, is left out."""
+    streets = collections.defaultdict(list)
+    for c, b in blocks.items():
+        if b["cls"] == "4":
+            streets[b["name"]].append(c)
+    return {c for cs in streets.values() if is_small(cs, blocks, lanes_dir, curve, counts, top, factor)
+            for c in cs if c in curve and lanes_dir.get(c) == 1 and curve[c] <= top["curve"] + 0.5}
+
+
+def low_batch(m):
+    """Whether a count's days are in the batch that reads low (LOW_BATCH)."""
+    return any(LOW_BATCH[0] <= k <= LOW_BATCH[1] for k in m.get("keys") or ())
+
+
+def is_small(street, blocks, lanes_dir, curve, counts, top, factor):
+    """Whether one collector street, given as its classcode 4 blocks, is small:
+      1. one lane a direction over at least ONE_LANE_SHARE of its length (lanes_dir: cnn -> lanes a direction)
+      2. no SFMTA count on it above the highest in the fit (top["count"])
+      3. its blocks' median estimate before the refit (curve) no higher than the highest in the fit (top["curve"])
+      4. where it has counts, they sit nearer the refit than the curve: their median count / curve is under the square
+         root of the factor. A street with none rests on the first three."""
+    ft = sum(blocks[x]["len"] for x in street)
+    est = [curve[x] for x in street if x in curve]
+    if not est or sum(blocks[x]["len"] for x in street if lanes_dir.get(x) == 1) < ONE_LANE_SHARE * ft:
+        return False
+    held = [x for x in street if x in counts]
+    if any(counts[x] > top["count"] + 0.5 for x in held) or statistics.median(est) > top["curve"] + 0.5:
+        return False
+    rs = [counts[x] / curve[x] for x in held if x in curve]
+    return not rs or statistics.median(rs) < math.sqrt(factor)
+
+
+def small_holdout(blocks, lanes_dir, curve, meas_main, top):
+    """The rule's test on every counted classcode 4 block with an SF-CHAMP figure, SFMTA counts outside the pandemic
+    months and the low batch (LOW_BATCH): is the block small with every count on its street hidden, as on a street
+    SFMTA never counted, and how far off are the curve and the refit there? The refit factor comes from the other
+    streets' counts since 2022. Each error is street by street (volume_refit.typical_error on each street's median
+    count / estimate), by whether the rule calls the block small, and by the count's era."""
+    ok = {x: m for x, m in meas_main.items() if not m["pandemic"] and blocks[x]["cls"] == "4" and x in curve and not low_batch(m)}
+    post = [(blocks[x]["name"], m["daily"] / curve[x]) for x, m in ok.items() if is_post(m)]
+    rows = []
+    for x in sorted(ok, key=int):
+        name = blocks[x]["name"]
+        groups = collections.defaultdict(list)
+        for s, r in post:
+            if s != name:
+                groups[s].append(r)
+        f = statistics.median(statistics.median(v) for v in groups.values())
+        street = {c: b for c, b in blocks.items() if b["cls"] == "4" and b["name"] == name}
+        r = ok[x]["daily"] / curve[x]
+        rows.append((name, x in small_collectors(street, lanes_dir, curve, {}, top, f),
+                     "2022 on" if is_post(ok[x]) else "before 2022", r, r / f))
+
+    def errs(rs):
+        c, r = collections.defaultdict(list), collections.defaultdict(list)
+        for n, _, _, a, b in rs:
+            c[n].append(a)
+            r[n].append(b)
+        return {"blocks": len(rs), "streets": len(c),
+                "median_count_over_curve": round(statistics.median(statistics.median(v) for v in c.values()), 3),
+                "error_curve": volume_refit.typical_error([statistics.median(v) for v in c.values()]),
+                "error_refit": volume_refit.typical_error([statistics.median(v) for v in r.values()])} if rs else {"blocks": 0}
+
+    return {"small": errs([r for r in rows if r[1]]), "other": errs([r for r in rows if not r[1]]),
+            "by_era": {"%s, %s" % (lab, era): errs([r for r in rows if r[1] == sm and r[2] == era])
+                       for lab, sm in (("small", True), ("other", False)) for era in ("2022 on", "before 2022")},
+            "rule_error": volume_refit.typical_error([r[4] if r[1] else r[3] for r in rows]),
+            "refit_everywhere_error": volume_refit.typical_error([r[4] for r in rows]),
+            "curve_everywhere_error": volume_refit.typical_error([r[3] for r in rows])}
 
 
 def is_post(m):
@@ -1423,13 +1507,28 @@ def main():
                                           and blocks[x]["cls"] == cc) for cc in ("2", "3", "4")}
     check(MAIN_REFIT["streets"] >= 8, "main streets with a count since 2022 and SF-CHAMP >= 8 (%d)" % MAIN_REFIT["streets"])
     check(0.3 <= MAIN_REFIT["factor"] <= 1.2, "main-street refit factor within 0.3 to 1.2 (%.3f)" % MAIN_REFIT["factor"])
-    # Applied on classcode 4 only, the class every block in the fit is. Classcode 2 and 3 and the residential-class
-    # main blocks have no count since 2022, and their 2014 to 2019 counts sit at or above the curve (by_class_era),
-    # so they keep it.
+    # Applied only on small collector streets like the ones it was fitted on (Bryan, 2026-12-10 UTC: "Small streets
+    # only"; small_collectors() holds the rule). Every other main block keeps the curve: its 2014 to 2019 counts sit
+    # at it, and half of it would put 16th St's blocks at a third of SFMTA's counts beside them.
     mscale_pre = mscale
-    REFIT_ON = {"4"}
-    MAIN_REFIT["applied_to"] = "classcode 4; classcode 2 and 3 and residential-class main blocks keep the 2014 to 2019 fit"
-    mscale_at = lambda cnn, v: mscale_pre(v) * (MAIN_REFIT["factor"] if blocks[cnn]["cls"] in REFIT_ON else 1.0)  # noqa: E731
+    curve_at = {x: m["daily"] * mscale_pre(m["daily"]) for x, m in mod_main.items() if x in mains}
+    lane_rows = json.load(open(STREETS, encoding="utf-8"))["blocks"]
+    LANES_DIR = dict(zip(lane_rows["cnn"], lane_rows["dir"]))
+    main_counts = {x: m["daily"] for x, m in mmeas.items() if not m["pandemic"] and not low_batch(m)}
+    fitted = [x for x in sorted(mains, key=int) if x in mmeas and x in mod_main and is_post(mmeas[x])]
+    REFIT_MAX = {"count": max(mmeas[x]["daily"] for x in fitted), "curve": max(curve_at[x] for x in fitted)}
+    SMALL = small_collectors(blocks, LANES_DIR, curve_at, main_counts, REFIT_MAX, MAIN_REFIT["factor"])
+    MAIN_REFIT["applied_to"] = ("small collector streets only (small_collectors()); every other main block keeps the "
+                                "2014 to 2019 fit")
+    MAIN_REFIT["small"] = {"max_count": round(REFIT_MAX["count"]), "max_estimate": round(REFIT_MAX["curve"]),
+                           "one_lane_share": ONE_LANE_SHARE}
+    MAIN_REFIT["small_holdout"] = small_holdout(blocks, LANES_DIR, curve_at, mmeas, REFIT_MAX)
+    h_ = MAIN_REFIT["small_holdout"]
+    check(h_["small"]["error_refit"] < h_["small"]["error_curve"], "on counted small collectors the refit misses by less than the curve (%.2f, %.2f)"
+          % (h_["small"]["error_refit"], h_["small"]["error_curve"]))
+    check(h_["other"]["error_curve"] < h_["other"]["error_refit"], "on the other counted collectors the curve misses by less than the refit (%.2f, %.2f)"
+          % (h_["other"]["error_curve"], h_["other"]["error_refit"]))
+    mscale_at = lambda cnn, v: mscale_pre(v) * (MAIN_REFIT["factor"] if cnn in SMALL else 1.0)  # noqa: E731
     by_ce = collections.defaultdict(list)
     for x in sorted(mains, key=int):
         m = mmeas.get(x)
@@ -1652,11 +1751,11 @@ def main():
             m = mod_main[cnn]
             sc, kk = mscale_at(cnn, m["daily"]), kmain(cnn)
             row.update(kind="modelled", daily=round(m["daily"] * sc), peak=round(m["daily"] * sc * kk),
-                       raw_daily=round(m["daily"]),
+                       raw_daily=round(m["daily"]), refit=1 if cnn in SMALL else None,
                        src="SF-CHAMP weekday daily, link%s %s, undated run (mid-2019 or earlier), x %.2f (count/model on main "
                            "streets, fitted on model volume%s) x %.3f (main-street peak share, classcode %s)"
                            % ("s" if m["links"] > 1 else "", m["a_b"], sc,
-                              ", at the level of SFMTA's counts since 2022" if blocks[cnn]["cls"] in REFIT_ON else "",
+                              ", at the level of SFMTA's counts since 2022" if cnn in SMALL else "",
                               kk, blocks[cnn]["cls"]),
                        source={"type": "sf_champ", "link": m["a_b"], "scale": round(sc, 3), "url": champ_url(m["a_b"])})
         else:
@@ -1841,7 +1940,7 @@ def main():
     nosrc = [r["cnn"] for r in out_rows if r["kind"] in KINDS
              and not ((r.get("source") or {}).get("url") or (r["source"].get("count") or r["source"].get("main_source") or {}).get("url"))]
     check(not nosrc, "every block with a figure has a source record with a link, its own or its source count's (%d without: %s)" % (len(nosrc), nosrc[:5]))
-    write_text(OUT_BLOCKS, json.dumps({"about": summary["about"], "k": kinfo["k"], "spill": SPILL, "champ_scale": round(CHAMP_SCALE, 3), "main_curve": [round(A, 4), round(B, 4)], "main_refit": MAIN_REFIT["factor"], "k_main": {c: round(v, 4) for c, v in KM.items()},
+    write_text(OUT_BLOCKS, json.dumps({"about": summary["about"], "k": kinfo["k"], "spill": SPILL, "champ_scale": round(CHAMP_SCALE, 3), "main_curve": [round(A, 4), round(B, 4)], "main_refit": MAIN_REFIT["factor"], "main_refit_small": MAIN_REFIT["small"], "k_main": {c: round(v, 4) for c, v in KM.items()},
                                        "count_rule": {"rule": COUNT_RULE, "text": COUNT_RULE_TEXT[COUNT_RULE], "min_season_days": OVERRIDE_MIN_DAYS,
                                                       "read": tel_read},
                                        "classes": [c[2] for c in CLASSES], "blocks": out_rows}, indent=0, sort_keys=True) + "\n")

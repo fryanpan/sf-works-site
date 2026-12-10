@@ -99,7 +99,7 @@ function stepScroll(o) {
     if (t > 2000 || (t > 900 && now() - wheelAt > 120)) hold = null;
     return !!hold;
   }
-  // On a touch screen the browser's own snapping carries a swipe to the next step and stops it there, and a step is a
+  // On a touch screen the browser's own snapping carries a swipe to the next step and stops it there, and a step is
   // half a screen of scroll. So this only shows the step the swipe is headed for, and never moves the page.
   function swiped() {
     clearTimeout(settle);

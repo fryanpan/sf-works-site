@@ -13,9 +13,11 @@ residents requested speed humps and where we've built them and not built them".
 Bryan, same day, on the full map: "Let's actually show a map of rush-hour traffic on all streets for which we have a
 count." And on 2026-12-06: "This map should show through traffic on residential and non-residential streets. Please
 color main streets too". So the full map colours every street on one scale: a count (SFMTA's corridor counts, its 2023
-Slow Streets evaluation, or a resident's Telraam counter) solid, a modelled figure dashed and lighter. On a main street
-the modelled figure is the traffic layer's SF-CHAMP assignment scaled to SFMTA's counts, or one carried along the
-street from a count. The embed keeps the residential view only, main streets grey.
+Slow Streets evaluation, or a resident's Telraam counter), a modelled figure or our estimate, every block a plain solid
+line (Bryan, 2026-12-09: "The styles make the map hard to read. Instead don't use dots and give me a range filter to
+choose which counts to include. Actuals, SF-CHaMp model, our estimates"), so a Show filter picks which of the three
+are drawn. On a main street the modelled figure is the traffic layer's SF-CHAMP assignment scaled to SFMTA's counts.
+Each block's card names and links its exact source (hin-cut-through.py `source`, data.json `src` and `ps`). The embed keeps the residential view only, main streets grey.
 
 Nothing here recomputes traffic: it reads the comfort map's published layer.
 
@@ -40,7 +42,7 @@ INPUTS
   through  data/extract/through-traffic/blocks.json from tools/street-safety/through-traffic.py, for the summary only.
   modelled data/extract/residential-traffic/modelled.json from tools/street-safety/block-volume-model.py: a modelled daily
            figure and 80% range for every residential block with no counted, SF-CHAMP or carried figure (Bryan,
-           2026-12-05, "Model our own"). Drawn dashed in the same ramp, labelled modelled on tap, and never counted in
+           2026-12-05, "Model our own"). Drawn in the same ramp, in the "Our estimates" group, and never counted in
            the totals. Its rush hour is its daily figure times RUSH_SHARE, the median rush-hour share of the daily count
            over counted residential blocks, so it reads on the same scale as a counted block.
 
@@ -59,8 +61,9 @@ RULES
   every block within 60 ft. Headline counts use mid-block injuries; the "or corner" counts are the upper bound.
   Residential also leaves out the class 5 blocks hin-cut-through.py moved to its main-street layer (road main).
   Main street: DataSF classcode 2 to 4, or class 5 with a Muni line or on the main-street layer.
-  Drawing, every street alike: solid when the block's traffic-layer kind is measured (a count), dashed and lighter for
-  any other figure (SF-CHAMP, carried, or our block model), grey with none.
+  Drawing, every street alike: a solid line in the block's class colour, grey with no figure. The Show filter's groups:
+  actual counts (kind measured), SF-CHAMP (modelled), our estimates (carried, which hin-cut-through.py estimates from a
+  count further along the street, and our block model).
   Counted (the summary's counted blocks): any streets.json block whose traffic-layer kind is measured, whatever its
   class or Muni flag. Its source is the layer's `src`: Telraam when it starts "Telraam", the Slow Streets evaluation
   when it names it, else SFMTA's corridor counts; its year is the layer's `year`.
@@ -333,10 +336,10 @@ def build():
                 "training_blocks": Mo["training_blocks"], "importance": Mo["importance"],
                 "held_out_shown": Mo["conservative"]["held_out_scaled_nested"], "extra_factor": Mo["conservative"]["extra_factor"],
                 "about": "Residential blocks with no counted, SF-CHAMP or carried figure, given block-volume-model.py's modelled "
-                         "daily figure; drawn dashed and left out of every total."}
+                         "daily figure; drawn in the Our estimates group and left out of every total."}
     # Main streets: every drawn block that isn't residential (DataSF classes 2 to 4, and class 5 with a Muni line or
-    # moved to the main-street layer). Coloured where the traffic layer has a figure of the block's own: a count drawn
-    # solid, an SF-CHAMP or carried figure dashed (Bryan, 2026-12-06: "Please color main streets too").
+    # moved to the main-street layer). Coloured where the traffic layer has a figure of the block's own: a count
+    # or an SF-CHAMP figure (Bryan, 2026-12-06: "Please color main streets too").
     main = [i for i in range(nb) if B["cls"][i] in (2, 3, 4) or (B["cls"][i] == 5 and (B["muni"][i] or main_tag[i]))]
     main_set = set(main)
     mains = {"blocks": len(main), "by_kind": {k: sum(1 for i in main if kind[i] == k) for k in sorted(set(kind[i] for i in main))},
@@ -344,8 +347,8 @@ def build():
              "modelled": sum(1 for i in main if kind[i] in ("modelled", "carried")),
              "no_figure": sum(1 for i in main if kind[i] not in FIGURE),
              "about": "Main and bus street blocks: DataSF classes 2 to 4, and class 5 with a Muni line or on the main-street "
-                      "layer. Counted is SFMTA's count; modelled is SF-CHAMP scaled to SFMTA's counts, or carried along the "
-                      "street from a count; no figure is drawn grey."}
+                      "layer. Counted is SFMTA's count; modelled is SF-CHAMP scaled to SFMTA's counts, or estimated from a count "
+                      "further along the same street; no figure is drawn grey."}
     assert mains["counted"] >= 500 and mains["modelled"] >= 3000, f"main streets: {mains}"
     cov = [i for i in cnt_all if rush[i] > THRESHOLD]
     counted = {"blocks": len(cnt_all), "miles": round(sum(B["ft"][i] for i in cnt_all) / 5280, 1),
@@ -414,6 +417,37 @@ def build():
                       sum(rush[i] > e for e in CLASSES) if kind[i] == "measured" else -1]
                      + ([[mod_i[i]["daily"], mod_i[i]["lo"], mod_i[i]["hi"]]] if ours else [])
                      + ([sum(rush[i] > e for e in CLASSES) if kind[i] in FIGURE else -1] if i in main_set else []))
+    # Each block's source (hin-cut-through.py `source`), one table of records the blocks point into (D.ps, -1 for none):
+    # a count is one record however many blocks share it, an estimate from a count further along the street points to
+    # that count's record, and every SF-CHAMP block shares one record. Bryan, 2026-12-09: "Can you represent sources in
+    # the dataset and link each count to a source? And make the sources make sense in plain English."
+    def crec(r):
+        if r["type"] == "sfmta":
+            return {"t": "sfmta", "st": title(r["street"]), "a": title(r["from"]), "b": title(r["to"]), "d": r["dates"], "u": r["url"]}
+        if r["type"] == "slow_streets":
+            return {"t": "slow", "st": title(r["street"]), "a": title(r["from"]), "b": title(r["to"]), "u": r["url"], "pg": r["page"]}
+        if r["type"] == "telraam":
+            return {"t": "telraam", "id": r["segment"], "n": r["days"], "a": r["first"], "b": r["last"], "u": r["url"]}
+        return {"t": "champ", "l": r["link"].split("+")[0]}
+    key = lambda r: json.dumps(r, sort_keys=True)  # noqa: E731
+    bsrc = {}
+    for i in pos:
+        r = T.get(B["cnn"][i], {}).get("source")
+        if r and kind[i] in FIGURE:
+            bsrc[i] = r
+    base_recs = sorted({key(crec(r["count"] if r["type"] == "from_count" else r)) for r in bsrc.values()})
+    bix = {k: n for n, k in enumerate(base_recs)}
+    walk_recs = sorted({key({"t": "along", "c": bix[key(crec(r["count"]))], "n": r["blocks"], "ft": r["ft"], "dir": r["direction"]})
+                        for r in bsrc.values() if r["type"] == "from_count"})
+    srcs = [json.loads(k) for k in base_recs + walk_recs]
+    six = {k: n for n, k in enumerate(base_recs + walk_recs)}
+    ps = [-1] * len(props)
+    for i, k in pos.items():
+        r = bsrc.get(i)
+        if r and props[k][2] != OURS:
+            ps[k] = six[key({"t": "along", "c": bix[key(crec(r["count"]))], "n": r["blocks"], "ft": r["ft"], "dir": r["direction"]})
+                        if r["type"] == "from_count" else key(crec(r))]
+    assert all(ps[k] >= 0 for k in range(len(props)) if props[k][2] in (0, 1, 2)), "a block with a figure has no source record"
     reqs = []
     for c in sorted(on_net, key=int):
         if req[c] == "other":
@@ -432,7 +466,7 @@ def build():
         if t.get("low_batch"):
             low.append([k, t["set_aside_daily"], t["set_aside_month"], t["set_aside_why"]])
     assert len(low) >= 20, f"only {len(low)} blocks with a count set aside drawn"
-    data = {"lines": enc(lines), "p": props, "req": reqs, "names": names, "low": low,
+    data = {"lines": enc(lines), "p": props, "ps": ps, "src": srcs, "req": reqs, "names": names, "low": low,
             "inj": {"pts": C["pts"], "level": C["level"]},
             "bounds": [[-122.514, 37.707], [-122.357, 37.822]],
             "fig": {k: meta["residential"][k] for k in ("over", "with_figure", "over_with_request", "over_with_injury",
@@ -458,15 +492,18 @@ html, body { margin: 0; }
 body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
 .app { display: grid; grid-template-columns: 260px minmax(0, 1fr); height: 100vh; }
 .embed .app { height: 640px; grid-template-columns: 230px minmax(0, 1fr); }
-/* In a doc the map takes the full width and most of the height: the panel becomes a band above it (Bryan, 2026-12-07: "make sure that the map goes wider and taller"). */
+/* In a doc the map is 860px tall (Bryan, 2026-12-07: "make sure that the map goes wider and taller"), with the legend and layers in an accordion on its left (Bryan, 2026-12-09). */
 @media (min-width: 761px) {
-  .embed .app { display: flex; flex-direction: column; height: auto; }
-  .embed .side { display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: 0 28px; border-right: 0; border-bottom: 1px solid var(--rule); overflow: visible; padding: 8px 12px 6px; }
-  .embed .rest { display: block; columns: 2; column-gap: 28px; }
-  .embed .rest .lay, .embed .rest .key { break-inside: avoid; }
-  .embed .rest h2 { break-after: avoid; }
+  .embed .app { height: 860px; grid-template-columns: 250px minmax(0, 1fr); }
   .embed .mapbox { height: 860px; }
 }
+.acc { border-top: 1px solid var(--rule); }
+.acc summary { display: flex; align-items: center; gap: 8px; padding: 9px 0; font: 700 14px/1.2 Archivo, system-ui, sans-serif; cursor: pointer; list-style: none; }
+.acc summary::-webkit-details-marker { display: none; }
+.acc summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); flex: none; }
+.acc[open] summary::before { transform: rotate(45deg); }
+.acc > h2:first-of-type, .acc .lay:first-of-type h2 { margin-top: 0; }
+.acc > :last-child { margin-bottom: 10px; }
 .side { overflow-y: auto; padding: 12px 14px 16px; }
 .side { border-right: 1px solid var(--rule); }
 .mapbox { position: relative; min-width: 0; min-height: 0; }
@@ -481,8 +518,6 @@ h2 { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacin
 .key li { display: flex; align-items: center; gap: 7px; margin: 0 0 4px; }
 .key .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sw { width: 22px; height: 5px; border-radius: 2px; flex: none; }
-/* Modelled blocks: the same ramp, dashed and lighter, so a guess never reads as a count. */
-.sw.dash { background: repeating-linear-gradient(90deg, #6a51a3 0 5px, transparent 5px 8px); opacity: 0.8; border-radius: 0; }
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; margin: 0 6px; }
 .ctx label { display: flex; gap: 7px; align-items: center; font-size: 13px; margin: 0 0 6px; cursor: pointer; }
 .ctx input { margin: 0; accent-color: var(--muted); }
@@ -490,9 +525,13 @@ h2 { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacin
 .embed .src { display: none; }
 .src { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
 .src a { color: inherit; }
+/* What grey means, as method under the key rather than a key row (Bryan, 2026-12-09: no labels on keys). */
+.keynote { font-size: 12px; line-height: 1.35; color: var(--muted); margin: 4px 0 10px; }
 .maplibregl-popup-content h3 { font: 700 14px/1.25 Archivo, system-ui, sans-serif; margin: 0 0 6px; }
 .row { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 2px 0; border-bottom: 1px solid var(--rule); }
 .row span:first-child { color: var(--muted); }
+.maplibregl-popup-content .srcl { font-size: 12px; color: var(--muted); margin: 3px 0 2px; }
+.maplibregl-popup-content .srcl a { color: inherit; }
 .hint { font-size: 12.5px; color: var(--muted); }
 .aboutlink { font-size: 12px; margin: 10px 0 0; }
 /* The title sits on the map, Share beside it (site/src/maplibre.mjs MAP_CSS .map-title, the site's standard for a map
@@ -514,8 +553,7 @@ dialog#about button { font: inherit; float: right; }
   /* the map's buttons go to its bottom right, clear of the title */
   .mapbox .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }
   .side > .rest { order: 2; padding: 8px 10px; display: flex; flex-direction: column; }
-  .rest .lay { order: -1; }
-  .rest .lay h2 { margin-top: 0; }
+  .rest #acc-layers { order: -1; }
   /* the figure has its own lines, above the sources sentence */
   .fig { margin-bottom: 6px; }
   .fig b { font-size: 22px; }
@@ -531,16 +569,28 @@ dialog#about button { font: inherit; float: right; }
    <p class="src" id="src"></p>
   </div>
   <div class="rest">
+   <details class="acc" id="acc-legend" open><summary>Legend</summary>
    <h2 id="kvt">Cars at rush hour, all streets</h2>
    <ul class="key" id="kv"></ul>
+   <p class="keynote" id="keynote">Grey blocks have no figure.</p>
+   </details>
+   <details class="acc" id="acc-layers" open><summary>Layers</summary>
    <div class="lay">
-   <h2>Layers</h2>
    <div class="ctx">
     <label><input type="checkbox" id="lreq" checked>Speed hump requests</label>
     <label><input type="checkbox" id="linj">People hurt since 2021</label>
    </div>
    <ul class="key" id="kr"></ul>
    </div>
+   <div class="lay">
+   <h2>Show figures from</h2>
+   <div class="ctx" id="fsrc">
+    <label><input type="checkbox" id="fa" checked>Actual counts</label>
+    <label><input type="checkbox" id="fm" checked>SF-CHAMP model</label>
+    <label><input type="checkbox" id="fe" checked>Our estimates</label>
+   </div>
+   </div>
+   </details>
    <p class="aboutlink" id="aboutlink"></p>
   </div>
  </div>
@@ -566,33 +616,45 @@ function start() {
   var RC = ["#4269d0", "#efb118", "#efb118"], RL = ["Built", "Accepted, not built", "Not yet reviewed"];
   var date = new Date(D.updated + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   $("#upd").textContent = date;
-  // Every street on one scale (Bryan, 2026-12-06: "Please color main streets too"). A block's class k is its cars a
-  // minute class, -1 for no figure of its own (grey), -2 a bus or main street the embed draws grey, -9 not drawn; m is
-  // 1 when the figure is anything but a count (SF-CHAMP, carried, or our block model), which draws it dashed and
-  // lighter on every street alike. A main street carries its
-  // class in p[8] as a number; a residential block's class is p[0], and p[2] 4 marks our block model's figure.
+  // Every street on one scale (Bryan, 2026-12-06: "Please color main streets too"), every block a plain solid line
+  // (Bryan, 2026-12-09: "The styles make the map hard to read. Instead don't use dots and give me a range filter to
+  // choose which counts to include"). A block's class k is its cars a minute class, -1 for no figure of its own (grey),
+  // -2 a bus or main street the embed draws grey, -9 not drawn. g is the figure's group for the Show filter: 0 an
+  // actual count (SFMTA, Slow Streets, Telraam), 1 SF-CHAMP, 2 our estimates (from a count further along the street, or
+  // our block model), -1 none. A main street carries its class in p[8] as a number; a residential block's class is
+  // p[0], and p[2] is the figure's kind: 0 count, 1 SF-CHAMP, 2 from a count along the street, 3 none, 4 our block model.
   // The embed keeps the whitepaper's residential view: main streets grey or left off.
   // BEGIN blockStyle (tests/side-street-traffic-test.mjs reads this function)
   function blockStyle(p, embed) {
-    var main = typeof p[8] === "number";
-    if (!main) return { k: p[0], m: p[0] >= 0 && p[2] !== 0 ? 1 : 0, main: 0 };
-    if (embed) return { k: p[0] === -2 ? -2 : -9, m: 0, main: 1 };
-    return { k: p[8], m: p[8] >= 0 && p[2] !== 0 ? 1 : 0, main: 1 };
+    var main = typeof p[8] === "number", k = !main ? p[0] : embed ? (p[0] === -2 ? -2 : -9) : p[8];
+    return { k: k, g: k < 0 ? -1 : [0, 1, 2, -1, 2][p[2]], main: main ? 1 : 0 };
   }
   // END blockStyle
   var ST = D.p.map(function (p) { return blockStyle(p, embed); });
-  var cnt = [0, 0, 0, 0, 0], nofig = 0, bus = 0, ours = 0;
-  ST.forEach(function (t) { if (t.k >= 0 && t.m) ours++; else if (t.k >= 0) cnt[t.k]++; else if (t.k === -1) nofig++; else if (t.k === -2) bus++; });
+  // A key row counts every block drawn in its colour, counted or modelled, but not our block model's (p[2] 4), which
+  // is never in the totals, so the rows over 2 a minute add up to the headline. Both follow the Show filter (groups,
+  // shownGroups()); with every group on, the headline is D.fig.over.
+  var cnt = [0, 0, 0, 0, 0], bus = 0;
+  // BEGIN legendCounts (tests/side-street-traffic-test.mjs reads this function)
+  function legendCounts(groups) {
+    var c = [0, 0, 0, 0, 0], b = 0, over = 0;
+    ST.forEach(function (t, i) { if (t.k >= 0 && D.p[i][2] !== 4) { if (groups.indexOf(t.g) >= 0) c[t.k]++; } else if (t.k === -2) b++; });
+    D.p.forEach(function (p) { var t = blockStyle(p, true); if (t.k >= 2 && p[2] !== 4 && groups.indexOf(t.g) >= 0) over++; });
+    return { cnt: c, bus: b, over: over };
+  }
+  // END legendCounts
   if (embed) $("#kvt").textContent = "Cars at rush hour, residential streets";
   var mon = function (d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }); };
   // One sourced line; the per-source split is in About.
   $("#src").innerHTML = n0(D.cnt.blocks) + ' blocks have a count, from <a href="https://www.sfmta.com/TrafficCounts" target="_blank" rel="noopener">SFMTA</a> (' + D.cnt.years.sfmta[0] + " to " + Math.max(D.cnt.years.sfmta[1], D.cnt.years.slow_streets[1]) + ') and residents\' <a href="https://telraam.net" target="_blank" rel="noopener">Telraam</a> counters (' + mon(D.cnt.tel[0]) + " to " + mon(D.cnt.tel[1]) + ").";
   function legendV() {
-    $("#fig").textContent = n0(D.fig.over) + " residential blocks";
+    var L = legendCounts(shownGroups());
+    cnt = L.cnt; bus = L.bus;
+    $("#fig").textContent = n0(L.over) + " residential blocks";
     $("#figt").textContent = " over 2 cars a minute";
     $("#kv").innerHTML = VC.map(function (col, i) { return '<li><i class="sw" style="background:' + col + '"></i>' + VL[i] + '<span class="n">' + n0(cnt[i]) + "</span></li>"; }).join("") +
-      '<li><i class="sw dash"></i>Modelled, not counted<span class="n">' + n0(ours) + "</span></li>" +
-      (nofig ? '<li><i class="sw" style="background:' + GREY + '"></i>Not measured<span class="n">' + n0(nofig) + "</span></li>" : "") +
+      // No key rows for modelled or unmeasured blocks (Bryan, 2026-12-09: "Estimated" in titles only, no labels on
+      // keys or panels); the note under the key and About say what grey means.
       (bus ? '<li><i class="sw" style="background:' + GREY + '"></i>Bus or main street<span class="n">' + n0(bus) + "</span></li>" : "");
   }
   function legendReq() {
@@ -610,19 +672,65 @@ function start() {
   var Q = new URLSearchParams(location.search);
   if (!embed && Q.get("req") === "0") $("#lreq").checked = false;
   if (!embed && Q.get("inj") === "1") $("#linj").checked = true;
+  // The Show filter: which groups of figures are drawn, all three by default; ?show=actual,champ in a shared link.
+  // BEGIN showFilter (tests/side-street-traffic-test.mjs reads this block)
+  var FBOX = ["fa", "fm", "fe"], GKEY = ["actual", "champ", "ours"];
+  if (!embed && Q.get("show")) { var want = Q.get("show").split(","); FBOX.forEach(function (id, g) { $("#" + id).checked = want.indexOf(GKEY[g]) >= 0; }); }
+  function shownGroups() { return [0, 1, 2].filter(function (g) { return $("#" + FBOX[g]).checked; }); }
+  function stFilter() { return ["all", [">=", ["get", "c"], 0], ["in", ["get", "g"], ["literal", shownGroups()]]]; }
+  // END showFilter
   legendReq(); legendV();
   var map = sfMap.create($("#map"), { bounds: D.bounds, padding: function () { var t = $("#maptitle"); return { top: (t ? t.offsetTop + t.offsetHeight : 0) + 12, bottom: 12, left: 12, right: 12 }; } });
   if (!map) return;
-  var SRC = ["counted", "SF-CHAMP model", "carried", "not measured", "modelled"];
   var s2 = function (v) { return n0(v); };
+  // Each block's source in plain words, naming and linking the exact count or model it comes from (D.src, D.ps; Bryan,
+  // 2026-12-09: "link each count to a source? And make the sources make sense in plain English").
+  // BEGIN sourceLine (tests/side-street-traffic-test.mjs reads this function)
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  function andList(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+  function day(d) { return +d.slice(8, 10) + " " + MONTHS[+d.slice(5, 7) - 1] + " " + d.slice(0, 4); }
+  function days(ds) {
+    if (!ds || !ds.length) return "";
+    var ym = ds[0].slice(0, 7);
+    if (ds.every(function (d) { return d.slice(0, 7) === ym; })) return andList(ds.map(function (d) { return String(+d.slice(8, 10)); })) + " " + MONTHS[+ym.slice(5, 7) - 1] + " " + ym.slice(0, 4);
+    if (ds.length <= 2) return andList(ds.map(day));
+    var f = ds[0], l = ds[ds.length - 1];
+    return ds.length + " days, " + (f.slice(0, 4) === l.slice(0, 4) ? MONTHS[+f.slice(5, 7) - 1] : month(f)) + " to " + month(l);
+  }
+  function a(href, text) { return '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + text + "</a>"; }
+  function month(d) { return MONTHS[+d.slice(5, 7) - 1] + " " + d.slice(0, 4); }
+  function pdf(r) { return r.u + (r.pg ? "#page=" + r.pg : ""); }
+  // A link's daily volume in SFCTA's SF-CHAMP API (hin-cut-through.py champ_url()).
+  function CHAMP(l) { var ab = l.split("_"); return "https://api.sfcta.org/api/hwynet_weekday?a=eq." + ab[0] + "&b=eq." + ab[1] + "&time_period=eq.DAILY&select=a,b,time_period,v_1"; }
+  // One short sentence and its link per source (Bryan, 2026-12-09: "Too much explanatory text"); the method is on About.
+  function sourceLine(p, i) {
+    // The site page's About is beside it; the embed sits in a doc or the white paper, so it names sf-works.org.
+    if (p[2] === 4) return (embed ? a("https://sf-works.org/transportation/side-street-traffic/about/", "Our estimate") : '<a href="about/">Our estimate</a>') + ", from a model of counted blocks.";
+    if (p[2] === 3) return "No figure yet.";
+    var r = D.src[D.ps[i]];
+    if (!r) return "";
+    // The figure is the comfort map's rush hour, shaped by time of day from the count, so it reads "Based on" the count.
+    if (r.t === "sfmta") return "Based on " + a(r.u, "SFMTA's count") + ", " + days(r.d) + ".";
+    if (r.t === "slow") return "Based on " + a(pdf(r), "SFMTA's Slow Streets count") + ", 2023.";
+    if (r.t === "telraam") return "Based on a " + a(r.u, "resident's Telraam counter") + ", " + month(r.a) + " to " + month(r.b) + ".";
+    if (r.t === "champ") return "Based on the " + a(CHAMP(r.l), "SF-CHAMP") + " travel model, adjusted to SFMTA's counts.";
+    if (r.t === "along") {
+      var c = D.src[r.c], away = (r.n === 1 ? "the next block " : r.n + " blocks ") + r.dir;
+      var what = c.t === "telraam" ? "a " + a(c.u, "Telraam count") + " on" : c.t === "slow" ? "the " + a(pdf(c), "2023 Slow Streets count") + " on" : a(c.u, "SFMTA's " + c.d[0].slice(0, 4) + " count");
+      return "From " + what + " " + away + ", less residents' parked cars.";
+    }
+    return "";
+  }
+  // END sourceLine
   function blockHtml(p, i) {
     var n = p[6].map(function (k) { return D.names[k]; });
     var to = n.length > 1 && !/^Unnamed/.test(n[1]) && !/^Unnamed/.test(n[2]);
     return "<h3>" + esc(n[0] + (to ? ", " + n[1] + " to " + n[2] : "")) + "</h3>" +
       (typeof p[8] === "number" ? '<div class="row"><span>Bus or main street</span><span>Not in the totals</span></div>' : "") +
-      (p[2] === 4 ? '<div class="row"><span>Cars a day</span><span>About ' + s2(p[8][0]) + ", modelled; range " + s2(p[8][1]) + " to " + s2(p[8][2]) + "</span></div>" +
-        '<div class="row"><span>Rush hour</span><span>About ' + (p[1] / 60).toFixed(1) + " a minute, modelled</span></div>"
-      : '<div class="row"><span>Rush hour</span><span>' + (p[2] === 3 ? "Not measured" : (p[1] / 60).toFixed(1) + " a minute, " + SRC[p[2]]) + "</span></div>") +
+      (p[2] === 4 ? '<div class="row"><span>Cars a day</span><span>About ' + s2(p[8][0]) + ", range " + s2(p[8][1]) + " to " + s2(p[8][2]) + "</span></div>" +
+        '<div class="row"><span>Rush hour</span><span>About ' + (p[1] / 60).toFixed(1) + " cars a minute</span></div>"
+      : '<div class="row"><span>Rush hour</span><span>' + (p[2] === 3 ? "No figure" : "About " + (p[1] / 60).toFixed(1) + " cars a minute") + "</span></div>") +
+      '<div class="srcl">' + sourceLine(p, i) + "</div>" +
       (LOW[i] ? '<div class="g">We set aside SFMTA\'s count here from ' + mon(LOW[i][1] + "-15") + ", " + n0(LOW[i][0]) + " cars a day. " +
         (LOW[i][2] === "other" ? "It read under half of the block's other counts, so the map uses those." : "That's under 4 a day for each home on the block, too few to be right.") + "</div>" : "") +
       '<div class="row"><span>Hurt here since 2021</span><span>' + (p[3] + p[5]) + "</span></div>";
@@ -642,15 +750,11 @@ function start() {
   map.on("load", function () {
     var b = sfMap.under(map), runs = sfMap.decode(D.lines);
     var w = function (a, c, d) { return ["interpolate", ["linear"], ["zoom"], 11, a, 14, c, 17, d]; };
-    // c is a block's class on every street's scale (blockStyle), m 1 for a modelled figure.
-    map.addSource("st", { type: "geojson", data: sfMap.collection(sfMap.features(runs).map(function (f, i) { f.properties = { i: i, c: ST[i].k, m: ST[i].m }; return f; })) });
+    // c is a block's class on every street's scale (blockStyle), g its group for the Show filter.
+    map.addSource("st", { type: "geojson", data: sfMap.collection(sfMap.features(runs).map(function (f, i) { f.properties = { i: i, c: ST[i].k, g: ST[i].g }; return f; })) });
     map.addLayer({ id: "st-grey", type: "line", source: "st", filter: ["all", ["<", ["get", "c"], 0], [">=", ["get", "c"], -2]], paint: { "line-color": GREY, "line-width": w(0.6, 1.2, 3) } }, b);
-    // Modelled blocks under the counted ones: the same ramp, dashed and lighter.
-    map.addLayer({ id: "st-mod", type: "line", source: "st", filter: ["all", ["==", ["get", "m"], 1], [">=", ["get", "c"], 0]], layout: { "line-sort-key": ["get", "c"] },
-      paint: { "line-color": ["match", ["get", "c"], 0, VC[0], 1, VC[1], 2, VC[2], 3, VC[3], VC[4]], "line-opacity": 0.8, "line-dasharray": [1.6, 1.1],
-        "line-width": ["interpolate", ["linear"], ["zoom"], 11, ["match", ["get", "c"], 0, 0.8, 1, 1, 4, 1.8, 1.4], 14, ["match", ["get", "c"], 0, 1.6, 1, 2, 4, 3.2, 2.6], 17, ["match", ["get", "c"], 0, 4, 1, 5, 4, 7, 6]] } }, b);
     var k = ["get", "c"];
-    map.addLayer({ id: "st", type: "line", source: "st", filter: ["all", [">=", k, 0], ["==", ["get", "m"], 0]], layout: { "line-cap": "round", "line-sort-key": k },
+    map.addLayer({ id: "st", type: "line", source: "st", filter: stFilter(), layout: { "line-cap": "round", "line-sort-key": k },
       paint: { "line-color": ["match", k, 0, VC[0], 1, VC[1], 2, VC[2], 3, VC[3], VC[4]],
         "line-width": ["interpolate", ["linear"], ["zoom"], 11, ["match", k, 0, 0.8, 1, 1, 4, 2.4, 1.8], 14, ["match", k, 0, 1.6, 1, 2, 4, 4, 3.2], 17, ["match", k, 0, 4, 1, 5, 4, 9, 7]] } }, b);
     var inj = sfMap.points(D.inj.pts);
@@ -670,17 +774,22 @@ function start() {
     function writeUrl() {
       if (embed) return;
       var c = map.getCenter(), q = new URLSearchParams();
+      if (shownGroups().length < 3) q.set("show", shownGroups().map(function (g) { return GKEY[g]; }).join(",") || "none");
       if (!$("#lreq").checked) q.set("req", "0");
       if ($("#linj").checked) q.set("inj", "1");
+      if (pinned) q.set("pin", pinned[0].toFixed(5) + "," + pinned[1].toFixed(5) + (pinned[2] ? ",r" : ""));
       q.set("v", c.lng.toFixed(4) + "," + c.lat.toFixed(4) + "," + map.getZoom().toFixed(2));
       history.replaceState(null, "", location.pathname + "?" + q.toString());
     }
     function layers() {
+      map.setFilter("st", stFilter());
+      legendV();
       map.setLayoutProperty("req", "visibility", $("#lreq").checked ? "visible" : "none");
       map.setLayoutProperty("inj", "visibility", $("#linj").checked ? "visible" : "none");
       legendReq(); writeUrl();
     }
     $("#lreq").addEventListener("change", layers);
+    FBOX.forEach(function (id) { $("#" + id).addEventListener("change", layers); });
     $("#linj").addEventListener("change", layers);
     var v = (Q.get("v") || "").split(",").map(Number);
     if (!embed && v.length === 3 && v.every(isFinite)) map.jumpTo({ center: [v[0], v[1]], zoom: v[2] });
@@ -703,7 +812,18 @@ function start() {
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(function () { done("Link copied"); }, old); else old();
     });
     // A tap opens one card for a block: its traffic and injuries, then its request if it has one.
-    var pop = new maplibregl.Popup({ focusAfterOpen: false, maxWidth: "220px", offset: 14 }), sel = null;
+    // The picked block is in the address as a point (?pin=lng,lat, with ",r" for a request dot), so a link still finds
+    // it after the block list is rebuilt.
+    var pop = new maplibregl.Popup({ focusAfterOpen: false, closeOnClick: false, maxWidth: "220px", offset: 14 }), pinned = null, swapping = false;
+    function mid(r) { var k = Math.floor((r.length - 1) / 2), p = r[k], q = r[k + 1] || p; return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; }
+    function dot(k) { return [D.req[k][0] / 1e5, D.req[k][1] / 1e5]; }
+    function openCard(bi, k, at) {
+      map.setFilter("sel", ["==", ["get", "i"], bi]);
+      swapping = true; pop.setLngLat(at).setHTML(card(bi, k)).addTo(map); swapping = false;
+      pinned = k !== undefined ? dot(k).concat("r") : mid(runs[bi]);
+      writeUrl();
+    }
+    pop.on("close", function () { if (swapping) return; pinned = null; map.setFilter("sel", ["==", ["get", "i"], -1]); writeUrl(); });
     map.addLayer({ id: "sel", type: "line", source: "st", filter: ["==", ["get", "i"], -1], layout: { "line-cap": "round" }, paint: { "line-color": "#15181c", "line-width": w(3, 5, 9), "line-opacity": 0.9 } }, "req");
     function nearest(pt, layers, r) {
       var f = map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: layers }), best = null, bd = 1e9;
@@ -716,18 +836,22 @@ function start() {
     }
     map.on("click", function (e) {
       var z = map.getZoom(), rr = z <= 11 ? 2.2 : z >= 17 ? 7 : z <= 14 ? 2.2 + (z - 11) * 0.6 : 4 + (z - 14);
-      var on = map.getLayoutProperty("req", "visibility") !== "none", h;
+      var on = map.getLayoutProperty("req", "visibility") !== "none";
       // Below zoom 12 the dots are specks, so the street under the finger wins; closer in, a dot hit wins.
       var f = on && z >= 12 ? nearest(e.point, ["req"], rr + 1.5) : null;
-      if (!f) f = sfMap.near(map, e.point, ["st", "st-mod", "st-grey"])[0];
+      if (!f) f = sfMap.near(map, e.point, ["st", "st-grey"])[0];
       if (!f && on) f = nearest(e.point, ["req"], rr + 1.5);
-      if (!f) { pop.remove(); map.setFilter("sel", ["==", ["get", "i"], -1]); return; }
+      if (!f) { pop.remove(); return; }
       var bi = f.layer.id === "req" ? D.req[f.properties.i][5] : f.properties.i;
-      h = card(bi, f.layer.id === "req" ? f.properties.i : undefined);
-      map.setFilter("sel", ["==", ["get", "i"], bi]);
-      pop.setLngLat(e.lngLat).setHTML(h).addTo(map);
+      openCard(bi, f.layer.id === "req" ? f.properties.i : undefined, e.lngLat);
     });
-    ["req", "st", "st-mod"].forEach(function (l) { map.on("mouseenter", l, function () { map.getCanvas().style.cursor = "pointer"; }); map.on("mouseleave", l, function () { map.getCanvas().style.cursor = ""; }); });
+    var pin = (Q.get("pin") || "").split(",");
+    if (!embed && pin.length > 1) {
+      var want = [+pin[0], +pin[1]], best = -1, bd = 0.0005, pts = pin[2] === "r" ? D.req.map(function (r, k) { return dot(k); }) : runs.map(function (r, i) { return ST[i].k >= -2 ? mid(r) : null; });
+      pts.forEach(function (c, i) { if (!c) return; var d = Math.hypot((c[0] - want[0]) * 0.79, c[1] - want[1]); if (d < bd) { bd = d; best = i; } });
+      if (best >= 0) { if (pin[2] === "r") openCard(D.req[best][5], best, want); else openCard(best, undefined, want); }
+    }
+    ["req", "st"].forEach(function (l) { map.on("mouseenter", l, function () { map.getCanvas().style.cursor = "pointer"; }); map.on("mouseleave", l, function () { map.getCanvas().style.cursor = ""; }); });
     map.once("idle", function () { window.__ready = 1; });
   });
 }
@@ -740,7 +864,8 @@ if (D) start(); else fetch("data.json").then(function (r) { return r.json(); }).
   var lastH = 0;
   function post() {
     var app = document.querySelector(".app");
-    var h = Math.ceil(Math.max(app ? app.getBoundingClientRect().height : 0, document.documentElement.scrollHeight)) + 4;
+    // The page's own height, never documentElement.scrollHeight: that is at least the frame's height, so the frame could only grow.
+    var h = Math.ceil((app || document.body).getBoundingClientRect().height) + 4;
     if (Math.abs(h - lastH) < 2) return; lastH = h;
     try { parent.postMessage({ type: "sfworks:height", block: new URLSearchParams(location.search).get("block") || "side-street-traffic", height: h }, "*"); } catch (e) {}
   }
@@ -763,10 +888,10 @@ def about(meta):
     K = meta["counted"]
     M = meta["main"]
     return f"""<p>The counts cover {R['blocks']:,} residential blocks: DataSF's street class 5 (residential) without a Muni line on it and not treated as a main street by the comfort map. Bus and main streets are left out of the counts, because they stay open as through routes, but the map colours them on the same scale.</p>
-<p><b>Cars at rush hour</b> are the <a href="/transportation/comfort-map/">comfort map</a>'s figures: two-way cars in the average hour of the busier of the weekday morning peak (6 to 9 am) and evening peak (3:30 to 6:30 pm). A block's figure is counted by SFMTA or a resident's Telraam counter, modelled from SFCTA's SF-CHAMP travel model scaled to those counts, or carried along the street from a counted block. Only a counted block is drawn solid; every other figure is dashed and lighter. {R['with_figure']:,} blocks have one. Of the {R['over']:,} over 2 cars a minute, {R['over_by_source']['measured']:,} are counted and {R['over_by_source']['modelled'] + R['over_by_source']['carried']:,} are modelled or carried. In the morning peak alone, {R['over_am']:,} blocks are over the line.</p>
-<p><b>Our block model</b> covers the {Mo['blocks']:,} residential blocks with no count, no SF-CHAMP figure and no count to carry. Park, private and car-free roads ({Mo['grey_not_modelled']:,} blocks) stay grey. We gave each one a rough daily figure from our own model, fitted to the counted blocks, and a range that held the count on about 8 in 10 counted blocks when we tested it. We scale the modelled figures down in two steps. First, so that 3 in 4 counted blocks carry at least the model's figure. Then we cut every figure by another quarter, because the quietest counted blocks still read high. On counted blocks the model didn't see, {pct(Mo['held_out_shown']['over_share'])} carry less than the figure shown, and the typical figure is {pct(Mo['held_out_shown']['median_estimate_over_count'])} of the count. They're never in the totals above. The model follows <a href="https://arxiv.org/html/2510.18548v1">Yao and Graham's method</a> for minor roads in England and Wales. It's a quantile random forest over each block's street class, lanes, one-way status and speed limit, where it sits in the street network (how many shortest trips within a mile and three miles pass along it, and how far it is to an arterial), the busiest main street nearby, the nearest counts, people and jobs within a quarter mile and two thirds of a mile (2020 Census, LEHD 2023 jobs), the travel zone's land use (MTC), Muni lines and schools nearby, fitted to {Mo['training_blocks']:,} counted blocks (<a href="https://github.com/fryanpan/sf-works-site/blob/main/tools/street-safety/block-volume-model.py">the code</a>). We tested it by hiding one neighborhood's counts at a time and predicting them from the rest. On counted residential blocks it explains {pct(Mo['cv']['r2_log'])} of the variation in log traffic, where the street class's median alone explains none, and the typical miss is {pct(Mo['cv']['median_error_share'])} ({Mo['cv']['median_error_cars']:,} cars a day). It's weakest at the ends: it puts the quietest blocks too high and the busiest too low. SFMTA counted many streets because residents asked for calming, so counted blocks lean busy and the quietest grey blocks probably read high too. A dashed block's colour is a guess; its range on tap says how rough.</p>
-<p><b>Main and bus streets</b> ({M['blocks']:,} blocks) are solid where SFMTA counted them ({M['counted']:,} blocks) and dashed where the figure is the <a href="/transportation/comfort-map/about">comfort map</a>'s SFCTA SF-CHAMP model scaled to SFMTA's counts, or carried along the street from a count ({M['modelled']:,}); the {M['no_figure']:,} with neither are grey.</p>
-<p><b>Counted blocks</b>, {K['blocks']:,} of them on every kind of street, are drawn solid: {K['by_source']['sfmta']:,} from SFMTA's <a href="https://www.sfmta.com/TrafficCounts">traffic counts</a> ({K['years']['sfmta'][0]} to {K['years']['sfmta'][1]}), {K['by_source']['slow_streets']:,} from its <a href="https://www.sfmta.com/project-updates/2023-slow-streets-evaluation-report">2023 Slow Streets evaluation</a> and {K['by_source']['telraam']:,} from residents' <a href="https://telraam.net">Telraam</a> counters. Main streets carry far more than side streets, so the scale has a top class of 10 or more cars a minute. {K['over']:,} counted blocks are over 2 cars a minute.</p>
+<p><b>Cars at rush hour</b> are the <a href="/transportation/comfort-map/">comfort map</a>'s figures: two-way cars in the average hour of the busier of the weekday morning peak (6 to 9 am) and evening peak (3:30 to 6:30 pm). A block's figure is an actual count (SFMTA's traffic counts, its 2023 Slow Streets evaluation, or a resident's Telraam counter), SFCTA's SF-CHAMP travel model adjusted to match SFMTA's counts, or our estimate. Where a block has no count but a block further along the same street does, we start from that count and take off the cars the homes in between could park, assuming every one of their cars comes home in that hour. Tap a block to see its source, with a link to the count or model. The Show filter picks which of the three kinds of figure the map draws. {R['with_figure']:,} blocks have one. Of the {R['over']:,} over 2 cars a minute, {R['over_by_source']['measured']:,} are counted and {R['over_by_source']['modelled'] + R['over_by_source']['carried']:,} are SF-CHAMP or estimated from a count further along the street. In the morning peak alone, {R['over_am']:,} blocks are over the line.</p>
+<p><b>Our block model</b> covers the {Mo['blocks']:,} residential blocks with no count, no SF-CHAMP figure and no count further along the street. Park, private and car-free roads ({Mo['grey_not_modelled']:,} blocks) stay grey. We gave each one a rough daily figure from our own model, fitted to the counted blocks, and a range that held the count on about 8 in 10 counted blocks when we tested it. We scale the modelled figures down in two steps. First, so that 3 in 4 counted blocks carry at least the model's figure. Then we cut every figure by another quarter, because the quietest counted blocks still read high. On counted blocks the model didn't see, {pct(Mo['held_out_shown']['over_share'])} carry less than the figure shown, and the typical figure is {pct(Mo['held_out_shown']['median_estimate_over_count'])} of the count. They're never in the totals above. The model follows <a href="https://arxiv.org/html/2510.18548v1">Yao and Graham's method</a> for minor roads in England and Wales. It's a quantile random forest over each block's street class, lanes, one-way status and speed limit, where it sits in the street network (how many shortest trips within a mile and three miles pass along it, and how far it is to an arterial), the busiest main street nearby, the nearest counts, people and jobs within a quarter mile and two thirds of a mile (2020 Census, LEHD 2023 jobs), the travel zone's land use (MTC), Muni lines and schools nearby, fitted to {Mo['training_blocks']:,} counted blocks (<a href="https://github.com/fryanpan/sf-works-site/blob/main/tools/street-safety/block-volume-model.py">the code</a>). We tested it by hiding one neighborhood's counts at a time and predicting them from the rest. On counted residential blocks it explains {pct(Mo['cv']['r2_log'])} of the variation in log traffic, where the street class's median alone explains none, and the typical miss is {pct(Mo['cv']['median_error_share'])} ({Mo['cv']['median_error_cars']:,} cars a day). It's weakest at the ends: it puts the quietest blocks too high and the busiest too low. SFMTA counted many streets because residents asked for calming, so counted blocks lean busy and the quietest grey blocks probably read high too. A dashed block's colour is a guess; its range on tap says how rough.</p>
+<p><b>Main and bus streets</b> ({M['blocks']:,} blocks) have an actual count on {M['counted']:,} blocks and the <a href="/transportation/comfort-map/about">comfort map</a>'s SFCTA SF-CHAMP model, adjusted to match SFMTA's counts, on {M['modelled']:,}; the {M['no_figure']:,} with neither are grey.</p>
+<p><b>Counted blocks</b>, {K['blocks']:,} of them on every kind of street: {K['by_source']['sfmta']:,} from SFMTA's <a href="https://www.sfmta.com/TrafficCounts">traffic counts</a> ({K['years']['sfmta'][0]} to {K['years']['sfmta'][1]}), {K['by_source']['slow_streets']:,} from its <a href="https://www.sfmta.com/project-updates/2023-slow-streets-evaluation-report">2023 Slow Streets evaluation</a> and {K['by_source']['telraam']:,} from residents' <a href="https://telraam.net">Telraam</a> counters. Main streets carry far more than side streets, so the scale has a top class of 10 or more cars a minute. {K['over']:,} counted blocks are over 2 cars a minute.</p>
 <p>{R['over_with_request']:,} of the busy blocks have a speed hump request. Compared like for like (counted against counted, modelled against modelled), quieter blocks have requests about as often. SFMTA counted many streets because residents applied, so the data can't say whether busy streets draw more requests.</p>
 <p><b>Speed hump requests</b> are SFMTA's resident applications in <a href="https://data.sfgov.org/d/abhw-ffzx">DataSF's mid-block traffic calming list</a>, as of {q['as_of']}. Built means the devices are in. Accepted means the request passed SFMTA's screening and waits for design or construction. Not yet reviewed means SFMTA hasn't measured the street. Requests SFMTA turned down aren't in the data, so the map can't show them. SFMTA stopped taking new applications in July 2025.</p>
 <p><b>People hurt</b> are everyone in a police crash report from {meta['injuries']['from'][:4]} to {meta['injuries']['to']}, from <a href="https://data.sfgov.org/d/nwes-mmgh">DataSF nwes-mmgh</a>. A person counts toward a block mid-block when they were hurt within 60 feet of it, nearer it than any other block, and more than {CORNER_FT} feet from either end. Most reports are placed at an intersection, so a person hurt within {CORNER_FT} feet of a corner counts toward every block meeting there. {R['over_with_injury']:,} busy blocks had someone hurt mid-block since 2021, and {R['over_with_injury_or_corner']:,} counting corners.</p>
@@ -786,7 +911,7 @@ def main():
     head = subprocess.run(["node", "--input-type=module", "-e", "import {MAP_HEAD} from './site/src/maplibre.mjs'; process.stdout.write(MAP_HEAD)"],
                           cwd=ROOT, capture_output=True, text=True, check=True, env=env).stdout
     tokens = re.search(r":root\s*\{[^}]*\}", (ROOT / "site/src/layout.mjs").read_text()).group(0)
-    html = (page.replace("__TITLE__", "Rush-Hour Traffic on Residential Streets").replace("__MAP_HEAD__", head).replace("__ROOT_TOKENS__", tokens).replace("__MODE__", "embed")
+    html = (page.replace("__TITLE__", "Estimated Rush-Hour Traffic on Residential Streets").replace("__MAP_HEAD__", head).replace("__ROOT_TOKENS__", tokens).replace("__MODE__", "embed")
             .replace("var D = __DATA__;", "var D = " + js(data) + ";"))
     EMBED.parent.mkdir(parents=True, exist_ok=True)
     EMBED.write_text(html)

@@ -21,8 +21,11 @@ THE FORMAT  Every number array of six or more values that are all multiples of 0
         # packs into scratch/convenience-routes/ and prints the sizes; changes nothing tracked
     python3 tools/travel/convenience-routes-pack.py --routes <folder> --publish
         # also uploads the archive as release convenience-routes-<stamp> and writes site/data/convenience-map/routes.json
+    python3 tools/travel/convenience-routes-pack.py --routes <folder> --pointer
+        # writes routes.json and uploads nothing: the archive must be uploaded before the site is next published
 
-Checks (a failure exits 1 and writes nothing tracked): one file per block in the site page's data.json, in its
+Checks (a failure exits 1 and writes nothing tracked): the route files are of the same run as the page's data.json (the
+run stamp, lib/convenience_run.py); one file per block in the site page's data.json, in its
 order; every file decodes back to the original; no block file over MAX_GZ bytes gzipped (the per-tap budget in
 the sf-works repo's docs/product/tool-ux-guidelines.md). Idempotent: the same route files give the same archive,
 byte for byte (sorted names, zero times), and the same stamp, so a rerun publishes nothing and changes no file.
@@ -30,6 +33,7 @@ byte for byte (sorted names, zero times), and the same stamp, so a rerun publish
 import pathlib, sys  # noqa: E401
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
 from lib import paths  # noqa: E402
+from lib.convenience_run import run_stamp  # noqa: E402
 import argparse
 import gzip
 import hashlib
@@ -124,8 +128,13 @@ def geoid_hash(geoid):
 
 
 def build(routes, page_data):
-    geoid = json.loads(page_data.read_text())["geoid"]
-    v = json.loads((routes / "version.json").read_text())["v"]
+    page = json.loads(page_data.read_text())
+    geoid, run = page["geoid"], run_stamp(page)
+    ver = json.loads((routes / "version.json").read_text())
+    v = ver["v"]
+    if ver.get("run") != run:
+        sys.exit("CHECK FAILED: the route files are of run %s and the page's data.json of run %s: re-export them from "
+                 "the page's run (convenience-map.py --html)" % (ver.get("run"), run))
     places = json.loads((routes / "places.json").read_text())
     pl = {k: {r[0]: r for r in rows} for k, rows in places.items()}
     n = len(geoid)
@@ -161,7 +170,7 @@ def build(routes, page_data):
     stats = {"blocks": n, "raw_mb": round(raw_total / 1e6, 1), "packed_mb": round(sum(len(b) for b in files.values()) / 1e6, 1),
              "gz_median_kb": round(gz[n // 2] / 1024, 1), "gz_p95_kb": round(gz[int(n * 0.95)] / 1024, 1),
              "gz_max_kb": round(gz[-1] / 1024, 1)}
-    return v, geoid_hash(geoid), files, stats
+    return v, geoid_hash(geoid), run, files, stats
 
 
 def archive(files):
@@ -181,8 +190,9 @@ def main():
     ap.add_argument("--routes", required=True, type=pathlib.Path, help="write_routes()' routes/ folder")
     ap.add_argument("--page-data", type=pathlib.Path, default=SITE_DATA / "data.json", help="the site page's data.json")
     ap.add_argument("--publish", action="store_true", help="upload the archive as a release and write routes.json")
+    ap.add_argument("--pointer", action="store_true", help="write routes.json without uploading the archive")
     a = ap.parse_args()
-    v, gh, files, stats = build(a.routes, a.page_data)
+    v, gh, run, files, stats = build(a.routes, a.page_data)
     blob = archive(files)
     sha = hashlib.sha256(blob).hexdigest()
     name = "convenience-routes-%s.tar.gz" % v
@@ -190,11 +200,13 @@ def main():
     (SCR / name).write_bytes(blob)
     stats["archive_mb"] = round(len(blob) / 1e6, 1)
     print(json.dumps(dict(stats, v=v, archive=str(SCR / name)), indent=1))
-    if not a.publish:
+    if not (a.publish or a.pointer):
         return
     tag = "convenience-routes-" + v
     url = "https://github.com/%s/releases/download/%s/%s" % (REPO, tag, name)
-    if subprocess.run(["gh", "release", "view", tag, "-R", REPO], capture_output=True).returncode != 0:
+    if not a.publish:
+        print("not uploaded: the site can't be published until release %s holds the archive" % tag)
+    elif subprocess.run(["gh", "release", "view", tag, "-R", REPO], capture_output=True).returncode != 0:
         subprocess.run(["gh", "release", "create", tag, str(SCR / name), "-R", REPO, "--latest=false",
                         "--title", "Convenience map routes " + v,
                         "--notes", "The convenience map's per-block route files, build %s. Written by "
@@ -202,7 +214,7 @@ def main():
                         "(site/scripts/convenience-routes.mjs)." % v], check=True)
     else:
         print("release %s already exists: not uploaded again" % tag)
-    pointer = {"v": v, "url": url, "sha256": sha, "bytes": len(blob), "geoid": gh, "blocks": stats["blocks"]}
+    pointer = {"v": v, "url": url, "sha256": sha, "bytes": len(blob), "geoid": gh, "run": run, "blocks": stats["blocks"]}
     txt = json.dumps(pointer, indent=1, sort_keys=True) + "\n"
     if not POINTER.exists() or POINTER.read_text() != txt:
         POINTER.write_text(txt)

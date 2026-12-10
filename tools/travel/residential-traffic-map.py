@@ -66,7 +66,7 @@ def source(r):
         return "SF-CHAMP model"
     if k == "carried":
         m = re.match(r"carried from the count on ([^,]+),", src)
-        return "Carried from the %s count on %s" % (r.get("year", ""), title(m.group(1)) if m else "the same street")
+        return "From a %s count further along %s" % (r.get("year", ""), title(m.group(1)) if m else "the same street")
     if src.startswith("Telraam"):
         return "Telraam counter, %s" % r.get("year", "")
     if "Slow Streets" in src:

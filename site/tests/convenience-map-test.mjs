@@ -260,5 +260,48 @@ test("R28 every time of day the page offers has its data, and switching back res
   }
 });
 
+// Bryan, 2026-12-08, on Part 1.6: "Please make sure all map titles for convenience map say
+// "Estimated Safe and Convenient Trips from Each Community"". A picked district takes the place of "Each Community"
+// (R16), so the title keeps its place and its "Estimated".
+const MAP_TITLE = "Estimated Safe and Convenient Trips from Each Community";
+const convPage = await import(path.join(ROOT, "site/src/pages/transportation-convenience-map.mjs"));
+test("R16 every convenience map title reads 'Estimated Safe and Convenient Trips from Each Community'", () => {
+  C.setDistrict(0);
+  assert.equal(C.title(), MAP_TITLE, "the core's title");
+  C.setDistrict(3);
+  assert.equal(C.title(), "Estimated Safe and Convenient Trips from District 3", "the core's title with a district");
+  // Bryan, 2026-12-09: the equity priority regions come first in the picker, under "Equity Priority"
+  const opts = C.districtOptions();
+  assert.ok(/^<option value="0">All of SF<\/option><optgroup label="Equity Priority">/.test(opts) && opts.indexOf("Equity Priority") < opts.indexOf("Supervisor Districts"), "equity priority regions come first");
+  // and "Add 'Other Neighborhoods' after districts": the last group
+  const after = opts.slice(opts.indexOf('<optgroup label="Supervisor Districts">')), other = after.slice(after.indexOf('<optgroup label="Other Neighborhoods">'));
+  assert.ok(other.length < after.length && (other.match(/<option/g) || []).length === 28 && />Noe Valley</.test(other) && !/>Bayview</.test(other), "other neighborhoods come after the districts");
+  // "take a full second to transition": a picked region zooms over 1,000 ms
+  assert.ok(/if \(moved && !timed\) dur = 1000;/.test(fs.readFileSync(path.join(ROOT, "site/data/convenience-map/page.html"), "utf8")), "a region's zoom takes a second");
+  for (const r of C.REGIONS) {
+    assert.equal(C.parseDistrict(r.id), r.id, `${r.id} reads from a link`);
+    C.setDistrict(r.id);
+    const n = C.IN.filter(Boolean).length;
+    assert.ok(n > 5 && n < C.IN.length / 2 && C.DBOX[r.id][0] < C.DBOX[r.id][2], `${r.name} holds ${n} blocks`);
+  }
+  C.setDistrict("epc");
+  assert.equal(C.title(), "Estimated Safe and Convenient Trips from Equity Priority Communities");
+  console.log("ok   equity regions: " + C.REGIONS.map((r) => { C.setDistrict(r.id); return r.id + " " + C.IN.filter(Boolean).length; }).join(", "));
+  C.setDistrict(0);
+  C.setDistrict(0);
+  const files = ["tools/travel/convenience-map.html", "tools/travel/convenience-overview.html", "site/data/convenience-map/page.html",
+    "site/data/embeds/convenience-overview.html", "site/data/embeds/convenience-highlights.html"];
+  for (const t of files) {
+    const s = fs.readFileSync(path.join(ROOT, t), "utf8");
+    const h1 = /<h1 class="title" id="title">([^<]*)<\/h1>/.exec(s);
+    assert.equal(h1 && h1[1].trim(), MAP_TITLE, `${t}: the map's heading`);
+    assert.equal(/<title>([^<]*)<\/title>/.exec(s)?.[1], MAP_TITLE, `${t}: the page title`);
+  }
+  const page = String(convPage.render());
+  const h1 = /<h1 class="title" id="title">([^<]*)</.exec(page);
+  assert.equal(h1 && h1[1].trim(), MAP_TITLE, "the site page's map heading");
+  assert.ok(page.includes(`<title>${MAP_TITLE} (Draft)`) || page.includes(`<title>${MAP_TITLE} —`), "the site page's <title>");
+});
+
 console.log(failed ? `${failed} failed, ${n} passed` : `all ${n} passed`);
 process.exit(failed ? 1 : 0);

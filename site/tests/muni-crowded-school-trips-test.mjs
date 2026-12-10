@@ -65,7 +65,7 @@ const html = fs.readFileSync(path.join(ROOT, "site", "data", "embeds", "muni-cro
 const count = (re) => (html.match(re) || []).length;
 assert.equal(count(/class="mu-cc-map\b/g), 1, "exactly one map");
 assert.equal(count(/<figure\b/g), 1, "only the one figure");
-assert.match(html, /<h2[^>]*>Who has crowded school trips<\/h2>/, "the map's heading");
+assert.match(html, /<h2[^>]*>Who rides standing-room buses to school<\/h2>/, "the map's heading");
 assert.equal(count(/<h[1-6]\b/g), 1, "no other heading");
 assert.match(html, /<script type="application\/json" id="mu-cc-data">\{/, "the data is inside the page");
 assert.doesNotMatch(html, /fetch\([^)]*(muni|crowd|\.json)/, "the data is not fetched: a board frame is sandboxed");

@@ -38,4 +38,5 @@ export const ARTICLES = [
   "/transportation/safer-streets-whitepaper/part-1/comfort", // Part 1's section pages with a scroll story
   "/transportation/safer-streets-whitepaper/part-1/transit",
   "/transportation/safer-streets-whitepaper/part-1/convenience",
+  "/transportation/safer-streets-whitepaper/part-1/injuries",
 ];

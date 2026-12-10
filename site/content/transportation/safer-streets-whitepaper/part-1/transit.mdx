@@ -1,32 +1,20 @@
 ---
-title: "Inconvenient Transit: Where and When are Delays and Crowding Happening?"
+title: Transit Convenience by Community
 status: published
 draft: true
 crumb: "Transit Delays & Crowding"
 order: 5
 ---
 
-# Inconvenient Transit: Where and When are Delays and Crowding Happening?
+# Transit Convenience by Community
 
-From research, we know that time spent on a bus or train that’s on time and not crowded is reasonably stress-free, but each minute spent on a crowded bus or train or waiting longer than expected at a stop feels twice as bad as a minute of riding on an uncrowded train.
+Transit is an essential part of the city's transportation network.  About 59% of residents use it at least once a week, and 20% use transit daily.^[SF Controller, [2026 City Survey](https://media.api.sf.gov/documents/2026_City_Survey_Findings.pdf), 2,504 residents, asked how often they use public transportation such as Muni or BART. 59% is the weighted share answering daily (20.3%), 3 to 6 days a week (21.3%) or 1 to 2 days a week (17.1%), from the survey's [dataset](https://data.sfgov.org/d/nufj-bfbw).] Many riders want more convenient transit, with shorter trips, less wait time, and less crowding.  And research shows that more convenient transit leads to higher ridership.
 
-We’ve started archiving SFMTA crowding readings from SFMTA to understand when and where crowding happens.  Plus we’re using the same "exces wait" definition as Transport for London to assess delays.  Excess wait counts how much longer people had to wait than expected.  For example, if the scheduled gap is 6 minutes, like on the 38R, then the expected wait time if you arrive randomly at a bus stop is 3 minutes.  If the actual gap between buses is 8 minutes, the average wait is 4 minutes, so riders, on average, wait 1 minute longer than expected.
+For a broader overview of Muni performance, see the [full Muni dashboard](https://sf-works.org/transportation/muni/).  It pulls together data from [511.org](http://511.org) and SFMTA.  
 
-SFMTA’s usual criteria for “on-time” performance is that if the gap is no more than 5 minutes longer than the scheduled gap, it’s okay.  Unfortunately, this hides delays and is no longer best practice.
+For the analyses below, we look into how transit trips feel in each community for two common trip types: commutes and getting to school.
 
-For an overview of Muni performance using crowding and excess wait metrics, see the [full Muni dashboard](https://sf-works.org/transportation/muni/).  It pulls together data from [511.org](http://511.org) and SFMTA.
-
-Also we can see which communities are most affected by delays and crowding by combining the following:
-
-- Census data about how many people commute to work by transit
-- SFCTA SF-CHAMP transportation model data on where they go to work
-- the data we’ve gathered about which lines experience delays and crowding
-
-This gives us maps like the following, where we can see how residents in each community experience crowding during commutes and school trips.
-
-## Riders in Thirteen SF Neighborhoods Experience Crowded Busses on Commutes More than 50% of the Time
-
-<MapStory map="crowding" learningsTitle="Key Learnings: Crowded Buses" learnings={["On a typical rush-hour trip, 45% of San Francisco's transit commuters ride a crowded bus.", "The far ends of the busiest lines are hit hardest: 81% ride a crowded bus in the Outer Richmond, against 19% in the Financial District.", "The average transit commuter spends 10.2 minutes a day on crowded buses and waits 3.2 minutes a day longer than the timetable promises.", "High schoolers have it worse: 58% are on a crowded bus on a typical trip at the bell."]}>
+<MapStory map="crowding" learningsTitle="Key Learnings: Standing-Room Buses" learnings={["On a typical rush-hour trip, 59% of San Francisco's transit commuters ride a bus or train with standing room only.", "The far ends of the busiest lines are hit hardest: 81% ride a standing-room bus or train in the Outer Richmond, against 23% in the Financial District.", "The average transit commuter spends 13.2 minutes a day on standing-room buses and trains and waits 3.2 minutes a day longer than the timetable promises.", "High schoolers have it worse: 61% are on a standing-room bus or train on a typical trip at the bell."]}>
 <MapStep state={{"layer": "dest", "district": 11, "box": "top-left"}}>
 
 **Where District 11 Commutes**
@@ -59,14 +47,14 @@ Doing this for every neighborhood shows who gets hit hardest: the far ends of th
 
 **Share on a Crowded Ride**
 
-On a typical rush-hour trip, 45% of San Francisco's transit commuters ride a crowded bus. In the Outer Richmond it's 81%, and in the Financial District it's 19%. These figures cover commutes where Muni takes under 1.5 times as long as driving.
+On a typical rush-hour trip, 59% of San Francisco's transit commuters ride a crowded bus or train. In the Outer Richmond it's 81%, and in the Financial District it's 23%. These figures cover commutes where Muni takes under 1.5 times as long as driving.
 
 </MapStep>
 <MapStep state={{"layer": "areas", "measure": "crowd", "box": "top-right"}}>
 
 **Crowded Minutes a Day**
 
-That adds up to 10.2 minutes a day on crowded buses for the average transit commuter. Four neighborhoods top 20 minutes, led by the Outer Richmond at 31.1, while the Financial District is under 2. We count train minutes as uncrowded, since trains don't send crowding readings.
+That adds up to 13.2 minutes a day on crowded buses and trains for the average transit commuter. Four neighborhoods top 20 minutes, led by the Outer Richmond at 31.1, while the Financial District is at 2.4. Muni Metro trains count from their own occupancy readings. BART isn't in Muni's feed, so its minutes don't count.
 
 </MapStep>
 <MapStep state={{"layer": "areas", "measure": "ewt", "box": "top-right"}}>
@@ -80,14 +68,14 @@ Transit commuters also wait 3.2 minutes a day longer than the timetable promises
 
 **School Trips**
 
-High schoolers have it worse. Of the 8,474 SFUSD high schoolers whose Muni trip to school takes under twice as long as driving, 58% are on a crowded bus on a typical trip at the bell.
+High schoolers have it worse. Of the 8,474 SFUSD high schoolers whose Muni trip to school takes under twice as long as driving, 61% are on a crowded bus or train on a typical trip at the bell.
 
 </MapStep>
 <MapStep state={{"layer": "areas", "group": "school", "measure": "crowd", "box": "top-left"}}>
 
 **Crowded Minutes on School Trips**
 
-They spend 12.7 minutes a day on crowded buses and wait 3.6 minutes a day longer than the timetable promises. The Portola is worst, at 27.5 crowded minutes a day.
+They spend 13.4 minutes a day on crowded buses and trains and wait 3.6 minutes a day longer than the timetable promises. The Portola is worst, at 27.5 crowded minutes a day.
 
 </MapStep>
 </MapStory>

@@ -228,8 +228,8 @@ html:has(.sm-story) { overflow-x: clip; }
 .sm-learn ul { margin: 0; padding-left: 1.2em; }
 .sm-learn li { margin: 0 0 12px; font-size: 1.15rem; line-height: 1.4; font-weight: 500; color: var(--ink); }
 .sm-learn li::marker { color: var(--seq-3); }
-.sm-learn .sm-replay { margin-top: 6px; font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--seq-3); background: var(--paper, #fff); color: var(--seq-3); cursor: pointer; }
-.sm-learn .sm-replay:hover { background: #fff; }
+.sm-learn .sm-replay { margin-top: 6px; font: inherit; font-weight: 600; min-height: 44px; padding: 0 22px; border-radius: 10px; border: 0; background: var(--btn, #2f7d76); color: #fff; cursor: pointer; }
+.sm-learn .sm-replay:hover { background: var(--btn-dark, #256660); }
 .sm-story.fs-fade:not(.fs-collapsed) > .sm-learn { display: none; }
 .sm-story.fs-collapsed { width: auto; margin: 24px 0; }
 .sm-story.fs-collapsed > .sm-story-graphic, .sm-story.fs-collapsed > .sm-story-steps { display: none; }

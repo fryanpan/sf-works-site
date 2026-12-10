@@ -129,9 +129,10 @@
       return la - lb || (la ? 0 : b[0].value - a[0].value) || a[1] - b[1];
     }).map(function (x) { return x[0]; });
   }
+  var PIN_VIEWS = ["stress", "through", "crime"];
   var DEFAULTS = {
     view: "injuries", camera: null, near: "half", ends: "from", thru: false, hin: ["2024"], color: "people", rank: "2020-2024", worst: null,
-    filter: { user: [], other: [], cause: [], years: [INLINE_FROM, NEWEST_YEAR], severity: "severe", hinGroup: [], hin: "all", at: "all", time: [], days: [], area: null, bci: [], crimeYears: null, crimeKinds: [] }, highlight: null, crash: null, card: null, chart: null,
+    filter: { user: [], other: [], cause: [], years: [INLINE_FROM, NEWEST_YEAR], severity: "severe", hinGroup: [], hin: "all", at: "all", time: [], days: [], area: null, bci: [], crimeYears: null, crimeKinds: [] }, highlight: null, crash: null, card: null, pin: null, chart: null,
   };
   // The filters that take one value.
   var FILTER_VALUES = { severity: SEVERITIES.map(function (x) { return x[0]; }), hin: ["all", "on", "off"], at: ["all", "intersection", "midblock"] };
@@ -252,6 +253,8 @@
     if (s.crash) out.crash = String(s.crash);
     // The where-from view's open card: a bubble's name, or "own" for the chosen area's ring.
     if (s.card && out.view === "from" && out.filter.area) out.card = String(s.card);
+    // A tapped street or corner whose card is open, [lng, lat], in the views whose cards have no name of their own.
+    if (PIN_VIEWS.indexOf(out.view) >= 0 && Array.isArray(s.pin) && s.pin.length === 2 && s.pin.map(Number).every(isFinite)) out.pin = [round(Number(s.pin[0]), 5), round(Number(s.pin[1]), 5)];
     var c = s.chart;
     if (c && typeof c.id === "string" && (c.id === "none" || CHARTS[out.view].indexOf(c.id) >= 0)) out.chart = { id: c.id };
     if (out.chart && c.top && c.id === "by-cause" && out.filter.cause.length === 1 && out.filter.cause[0].indexOf("/") < 0) out.chart.top = true;
@@ -298,6 +301,7 @@
     if (h && h.circle) q.push("ring=" + h.circle.center[0].toFixed(5) + "," + h.circle.center[1].toFixed(5) + "," + Math.round(h.circle.feet));
     if (s.crash) q.push("crash=" + encodeURIComponent(s.crash));
     if (s.card) q.push("card=" + encodeURIComponent(s.card));
+    if (s.pin) q.push("pin=" + s.pin.map(function (v) { return v.toFixed(5); }).join(","));
     if (top) q.push("pick=" + encodeURIComponent(s.filter.cause[0]));
     else if (s.chart) q.push("chart=" + s.chart.id);
     return q.length ? "#" + q.join("&") : "";
@@ -336,6 +340,7 @@
     else if (kv.ring) { var r = kv.ring.split(",").map(Number); s.highlight = { circle: { center: [r[0], r[1]], feet: r[2] } }; }
     if (kv.crash) s.crash = kv.crash;
     if (kv.card) s.card = kv.card;
+    if (kv.pin) s.pin = kv.pin.split(",").map(Number);
     if (kv.chart) s.chart = { id: kv.chart };
     // pick=<cause>: that cause picked on the cause chart's top level (see `chart` above).
     if (kv.pick) { s.filter.cause = [kv.pick]; s.chart = { id: "by-cause", top: true }; }

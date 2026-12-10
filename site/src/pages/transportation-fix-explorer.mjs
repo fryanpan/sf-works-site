@@ -27,6 +27,11 @@ export const dataUpdated = read().match(/"read_on":"(\d{4}-\d{2}-\d{2})"/)[1];
 const SLASH = `<script>if (!/\\/$/.test(location.pathname)) history.replaceState(null, "", location.pathname + "/" + location.search + location.hash);</script>`;
 const CSS = `<style>
 ${EARLY_PREVIEW_CSS}
+/* On a phone the title and the three views wrap inside the screen rather than run past its right edge. */
+@media (max-width: 760px) {
+  body > header:not(.masthead) h1 { white-space: normal; flex: 1 1 100%; min-width: 0; }
+  body > header:not(.masthead) nav { flex-wrap: wrap; overflow: visible; }
+}
 </style>`;
 
 export function render() {
@@ -37,7 +42,7 @@ export function render() {
   };
   put(`<title>${TITLE}</title>`, `${SLASH}\n<title>${draftTitle(TITLE)} — SF Works</title>`);
   put("</head>", `${CSS}\n</head>`);
-  put(`<h1>${TITLE}</h1>`, `<h1>${TITLE} ${EARLY_PREVIEW}</h1>`);
+  put(`<h1>${TITLE}</h1>`, `<h1>Estimated ${TITLE} ${EARLY_PREVIEW}</h1>`);
   // the site's header above the tool's own bar (src/travel-maps.mjs)
   return withSiteHeader(html, { path, where: "fix-explorer/page.html" });
 }

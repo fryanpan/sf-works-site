@@ -34,7 +34,7 @@ export const CUTS = [0.2, 0.3, 0.4, 0.5, 0.6];
 /** A neighborhood with fewer transit commuters than this is grey: its share rests on a handful of people. */
 export const FEW = 100;
 /** A neighborhood whose riders' ride minutes, every mode, are under this share on a bus stretch with a crowding figure
- * is grey too: it mostly rides trains, which send no readings, or its lines send too few (Treasure Island's 25) for a
+ * is grey too: it mostly rides the F, cable cars or BART, which send no readings, or its lines send too few (Treasure Island's 25) for a
  * share to mean anything. */
 export const MIN_COVER = 0.5;
 /** A neighborhood where under this share of its riders (or high schoolers) have a Muni trip of their own routed, Muni
@@ -65,6 +65,23 @@ export function hoodOutlines() {
   const B = JSON.parse(fs.readFileSync(nodePath.join(AREAS, "budget.json"), "utf8"));
   return B.hoods.flatMap((h) => JSON.parse(fs.readFileSync(nodePath.join(AREAS, `${h.slug}.json`), "utf8")).outline
     .map((r) => thin(r, 0.0002).map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)])));
+}
+
+const HOODS = {};
+/** The same 41 outlines one neighborhood at a time, [{ name, rings }], thinned to `tol` degrees (hoodOutlines()'s
+ * 0.0002, about 60 ft, by default), each ring wound clockwise (as d3-geo draws a polygon's inside) and degenerate
+ * slivers dropped, for the overview's small maps and their flow map. */
+export function hoodShapes(tol = 0.0002) {
+  if (HOODS[tol]) return HOODS[tol];
+  const B = JSON.parse(fs.readFileSync(nodePath.join(AREAS, "budget.json"), "utf8"));
+  const area = (r) => r.reduce((s, p, i) => (i ? s + r[i - 1][0] * p[1] - p[0] * r[i - 1][1] : 0), 0) / 2;
+  return (HOODS[tol] = B.hoods.map((h) => ({
+    name: h.name,
+    rings: JSON.parse(fs.readFileSync(nodePath.join(AREAS, `${h.slug}.json`), "utf8")).outline
+      .map((r) => thin(r, tol).map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)]))
+      .filter((r) => r.length >= 4 && Math.abs(area(r)) > 1e-7)
+      .map((r) => (area(r) > 0 ? r.slice().reverse() : r)),
+  })));
 }
 
 const fmt = (n) => Math.round(n).toLocaleString("en-US");
@@ -98,8 +115,8 @@ export const NAMED = [["29", "29 Sunset"], ["14R", "14R Mission Rapid"]];
 
 /** One peak's citywide line, the count first and the share smaller (Bryan, 2026-10-08: counts of people first). */
 const cityLine = (C, p, def = PEAK_DEFAULT) => `<span class="pk" data-pk="${p.id}"${p.id === def ? "" : " hidden"}>${p.bell
-  ? `<b>${fmt(C[p.id][0])}</b> of ${fmt(C.students)} high schoolers with a Muni trip to school would ride a crowded bus`
-  : `<b>${fmt(C[p.id][0])}</b> of ${fmt(C.riders)} transit commuters citywide ride a crowded bus`} <small>${pc(C[p.id][1])}%</small></span>`;
+  ? `<b>${fmt(C[p.id][0])}</b> of ${fmt(C.students)} high schoolers with a Muni trip to school would ride a standing-room bus`
+  : `<b>${fmt(C[p.id][0])}</b> of ${fmt(C.riders)} transit commuters citywide ride a standing-room bus`} <small>${pc(C[p.id][1])}%</small></span>`;
 
 /** One cell of the readout: crowded trips a day of trips a day, the share smaller. */
 const cell = (v) => `<span class="n"><b>${fmt(v[0] / v[2])}</b> of ${fmt(v[1] / v[2])}</span> <small>${pc(v[0] / v[1])}%</small>`;
@@ -114,10 +131,10 @@ export function namedLines(P = peak()) {
   }).join("");
   const B = P.bell;
   return `<div class="mu-cc-lines"><table>
-<caption>Crowded trips a day on the 29 and 14R</caption>
+<caption>Standing-room trips a day on the 29 and 14R</caption>
 <thead><tr><th scope="col">Line</th>${head}</tr></thead>
 <tbody>${rows}</tbody></table>
-<p class="key-line">A trip counts as crowded when the bus is at standing room or fuller in at least 1 in 10 of its readings in that window. The morning bell window runs from 45 minutes before the first <a href="${B.source}">SFUSD middle or high school</a> start bell to the last, and the afternoon one from the first end bell to 45 minutes after the last (${by.bell_pm.hours.includes("Wednesdays") ? by.bell_pm.hours.replace(/^.*\(Wednesdays (.*)\)$/, "$1 on Wednesdays") : "the same every day"}). Every column counts the same ${B.days} <a href="${B.calendar}">school days</a>. The readings count everyone on board, so they can't tell students from other riders.</p>
+<p class="key-line">A trip counts as standing room when the bus is at standing room or fuller in at least 1 in 10 of its readings in that window. The morning bell window runs from 45 minutes before the first <a href="${B.source}">SFUSD middle or high school</a> start bell to the last, and the afternoon one from the first end bell to 45 minutes after the last (${by.bell_pm.hours.includes("Wednesdays") ? by.bell_pm.hours.replace(/^.*\(Wednesdays (.*)\)$/, "$1 on Wednesdays") : "the same every day"}). Every column counts the same ${B.days} <a href="${B.calendar}">school days</a>. The readings count everyone on board, so they can't tell students from other riders.</p>
 </div>`;
 }
 
@@ -268,7 +285,7 @@ export const CROWDED_COMMUTES_SCRIPT = `<script>
         var p = fs.sort(function (a, b) { return a.properties.n - b.properties.n; })[0].properties, pk = fig.getAttribute("data-pk");
         var who = pk.indexOf("bell") === 0 ? " high schoolers with a Muni trip to school" : " transit commuters";
         var does = pk.indexOf("bell") === 0 ? ") would ride a bus at standing room or fuller, " + HOURS[pk] + " on school days" : ") ride a bus at standing room or fuller, " + HOURS[pk];
-        pop.setLngLat(e.lngLat).setHTML("<b>" + esc(p.name) + "</b><br>" + (p.unrouted ? fmt(p.n) + who + "; too few of them have a Muni trip close enough to the drive's time for us to route, so no share" : p.thin ? fmt(p.n) + who + "; their bus lines send too few crowding readings for a share" : p.few ? fmt(p.n) + who + ", too few for a share" :
+        pop.setLngLat(e.lngLat).setHTML("<b>" + esc(p.name) + "</b><br>" + (p.unrouted ? fmt(p.n) + who + "; too few of them have a Muni trip close enough to the drive's time for us to route, so no share" : p.thin ? fmt(p.n) + who + "; their bus lines send too few occupancy readings for a share" : p.few ? fmt(p.n) + who + ", too few for a share" :
           fmt(p.c) + " of " + fmt(p.n) + who + " (" + Math.round(100 * p.s) + does)).addTo(map);
       });
     });

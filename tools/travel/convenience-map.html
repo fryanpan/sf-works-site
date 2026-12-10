@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Safe and Convenient Trips from Each Community</title>
+<title>Estimated Safe and Convenient Trips from Each Community</title>
 <!-- Written by tools/travel/convenience-map.py in sf-works-site; edit the template there, not this file. -->
 __MAP_HEAD__
 <style>
@@ -85,6 +85,10 @@ dialog#about::backdrop { background: rgba(0,0,0,.3); }
 dialog#about p, dialog#about li { font-size: 13.5px; }
 dialog#about .close { position: sticky; top: 0; float: right; font: inherit; font-weight: 600; border: 1px solid var(--rule); background: var(--paper); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
 .hint { font-size: 12.5px; color: var(--muted); }
+.spkey { font-size: 12.5px; margin: 8px 0; }
+.spkey b { display: block; margin: 0 0 2px; }
+.spkey span { display: inline-block; white-space: nowrap; margin: 0 10px 1px 0; }
+.spkey .chip { width: 11px; height: 11px; border-radius: 50%; margin: 0 5px 0 0; border-color: rgba(0,0,0,.45); }
 /* the 1.1x line stays out of the grid's key, whose height squeezes every tile row; the drilled-in key and About carry it */
 #multi .kn { display: none; }
 .route { font-size: 12.5px; margin: 0 0 8px; }
@@ -152,7 +156,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       <label class="pick" for="kind">Trip</label>
       <select id="kind"></select>
       <div class="row2">
-        <div><label class="pick" for="where">Choose District</label>
+        <div><label class="pick" for="where">Choose Region</label>
         <select id="where"></select></div>
         <div id="period-w"></div>
         <div id="modes-w"></div>
@@ -170,7 +174,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   </div>
   <div class="stage">
     <div class="stage-head">
-      <h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>
+      <h1 class="title" id="title">Estimated Safe and Convenient Trips from Each Community</h1>
       <p class="sub" id="sub">Estimated percent of residents who are free to choose not to drive.</p>
     </div>
     <div class="stage-body">
@@ -235,6 +239,9 @@ __CORE_JS__
     return ft / 5280;
   }
   // a stop's name without its street types ("Geary Blvd & 33rd Ave" -> "Geary & 33rd"), so a stop label stays short
+  // a ride's line as the rider reads it: "Muni: 14R", or "BART Yellow-S" and "Caltrain Local Weekday" for the rail
+  // feeds' prefixed route ids (tools/travel/rail-gtfs.py)
+  function lineLabel(r) { r = String(r || ""); return /^BART:/.test(r) ? "BART " + r.slice(5) : /^CT:/.test(r) ? "Caltrain " + r.slice(3) : "Muni: " + (r || "line"); }
   function shortStop(n) { return String(n).replace(/\s+(St|Street|Ave|Avenue|Blvd|Boulevard|Dr|Drive|Way|Rd|Road|Ter|Terrace|Pl|Place)\b\.?/g, ""); }
   function fmtM(m) { return m == null ? "—" : Math.round(m) + " min"; }
   // a walk with no time is a walk past the hour the map times, not a missing figure
@@ -365,7 +372,7 @@ __CORE_JS__
     map.addLayer({ id: "sp-a", type: "symbol", source: "rt", filter: ["==", ["get", "t"], "spa"], layout: { "icon-image": "cm-arrow", "icon-size": ["get", "s"], "icon-rotate": ["get", "b"], "icon-rotation-alignment": "map", "icon-offset": ["get", "o"], "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-color": "#3a4049", "icon-opacity": 0.9 } });
     map.addLayer({ id: "sp-t", type: "symbol", source: "rt", filter: ["all", ["==", ["get", "t"], "sp"], ["has", "n"]], layout: { "text-field": ["get", "n"], "text-size": 11.5, "text-font": ["Noto Sans Bold"], "text-variable-anchor": ["left", "right", "top", "bottom", "top-left", "top-right", "bottom-left", "bottom-right"], "text-radial-offset": ["+", 0.3, ["/", ["get", "r"], 11.5]], "text-justify": "auto", "text-max-width": 9, "text-padding": 2, "symbol-sort-key": ["get", "k"] }, paint: { "text-color": "#15181c", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
     ["sp-c", "sp-c-b"].forEach(function (id) {
-      map.on("click", id, tapOnly(function (e) { var f = e.features && e.features[0]; if (!f || id !== "sp-c" + RT_SUF[ACT]) return; S.spSel = f.properties.j; drawRoute(!(S.kind === "high" && RT && RT.data.high && RT.data.high.paths)); card(S.sel); syncURL(); }));
+      map.on("click", id, tapOnly(function (e) { var f = e.features && e.features[0]; if (!f || id !== "sp-c" + RT_SUF[ACT]) return; S.spSel = f.properties.j; linkView = null; drawRoute(!(S.kind === "high" && RT && RT.data.high && RT.data.high.paths)); card(S.sel); syncURL(); }));
       map.on("mouseenter", id, function () { map.getCanvas().style.cursor = "pointer"; });
     });
     // what each drawn line is ("Walk", "Bike", "Muni: N") along it, and the destination's name beside its marker
@@ -658,6 +665,9 @@ __CORE_JS__
     // spot that rules it out, so the detour explains itself (Bryan, 2026-12-04, on a 24-minute walk to a school four
     // blocks away).
     var am = m === "walk_c" ? "walk" : m === "bike_c" ? "bike" : null, ya = am && rec[am], va = am && mv(am);
+    // Walks count by time alone (Bryan, 2026-12-08: "I think we were overreaching by using walking comfort scores to
+    // remove convenient routes"), so the walk drawn is the shortest, with no comfort spot marked or named.
+    var byTime = am === "walk" && !!(ya && ya.l);
     // The ride drawn is the most comfortable one at most 25% longer than the shortest ride (write_routes' bike_m:
     // the highest worst-spot share, the shorter of two that tie), labelled with its least comfortable spot (Bryan,
     // 2026-12-06: "show the most comfortable route that's available from that source location that still no more
@@ -669,16 +679,16 @@ __CORE_JS__
     info.noTier = !most && !!am && mv(m) != null && !(rec[m] && rec[m].l) && !!(ya && ya.l);
     // The comfortable figure is the most comfortable ride within 1.5x the drive (comfort_pick()), so it can stand
     // where the 70% level has no route: the shortest route is drawn as the trip then, with its least comfortable spot.
-    if (!most && ya && ya.l && va != null && !info.noTier && (mv(m) == null || mv(m) - va >= 1)) {
+    if (!most && !byTime && ya && ya.l && va != null && !info.noTier && (mv(m) == null || mv(m) - va >= 1)) {
       ya.l.forEach(function (seg) { var c = pairs(seg.slice(1)); if (c.length < 2) return; line(seg[0] === 2 ? "agap" : "alt", c, seg[0] === 2 ? {} : { lab: am === "walk" ? "Shortest walk" : "Shortest ride" }); });
       if (ya.w) { if (ya.w.t === "corner") pt("worstp", ya.w.g); else line("worstl", pairs(ya.w.g)); }
       var pla = placeOf(ya.d), la = ya.l[ya.l.length - 1];
       info.alt = { m: am, v: va, w: ya.w, place: pla ? pla[3] : null };
       if (pla) { pt("adest", la[0] !== 2 ? [la[la.length - 2], la[la.length - 1]] : [pla[1], pla[2]]); f[f.length - 1].properties.n = pla[3]; }
     }
-    var y = most || (m && (info.noTier ? ya : rec[m])); if (!y || (m !== "transit" && mv(m) == null && !most)) return { f: f, info: info };   // no trip by that mode
+    var y = most || (m && (info.noTier || byTime ? ya : rec[m])); if (!y || (m !== "transit" && mv(m) == null && !most)) return { f: f, info: info };   // no trip by that mode
     if (m === "transit") {
-      y.legs.forEach(function (g) { var c = pairs(g[2]); if (c.length < 2) return; if (g[0] === "WALK") line("walk", c, { lab: "Walk" }); else line("muni", c, { r: g[1], lab: "Muni: " + (g[1] || "line") }); });
+      y.legs.forEach(function (g) { var c = pairs(g[2]); if (c.length < 2) return; if (g[0] === "WALK") line("walk", c, { lab: "Walk" }); else line("muni", c, { r: g[1], lab: lineLabel(g[1]) }); });
       // each boarding and alighting stop: a dot and its name; the first boarding and the last stop off rank first
       var rides = y.legs.filter(function (g) { return g[0] !== "WALK" && g[2].length >= 4; });
       rides.forEach(function (g, j) {
@@ -692,7 +702,7 @@ __CORE_JS__
       info.walked = y.l.some(function (seg) { return seg[0] === 0; });
       // the drawn route's own least comfortable spot is always named; it is marked on the map only where the shortest
       // route's spot isn't, so one yellow mark means one thing
-      if (y.w) { if (!info.alt) { if (y.w.t === "corner") pt("worstp", y.w.g); else line("worstl", pairs(y.w.g)); } info.worst = y.w; info.worstDot = !info.alt; }
+      if (y.w && !byTime) { if (!info.alt) { if (y.w.t === "corner") pt("worstp", y.w.g); else line("worstl", pairs(y.w.g)); } info.worst = y.w; info.worstDot = !info.alt; }
       info.mins = mv(m);
     }
     var pl = placeOf(y.d);
@@ -843,6 +853,9 @@ __CORE_JS__
     map.once("idle", releaseBlockers); setTimeout(releaseBlockers, 2000);
   }
   function fmt1(v) { return (Math.round(v * 10) / 10).toFixed(1); }
+  // a link that gives a block and a map view: the block whose route lands without refitting the map, until the reader
+  // picks something (url-selection-browser-test.mjs)
+  var linkView = null;
   function drawRoute(noFit) {
     if (!ready) return;
     // a block whose route file is still loading keeps the old route up (loadRoute() redraws when it lands), so a
@@ -874,7 +887,7 @@ __CORE_JS__
       map.setPaintProperty("b-fill", "fill-opacity", spv ? 0.25 : ["interpolate", ["linear"], ["zoom"], 11, 0.85, 15, 0.6]);
     };
     if (xfWait) xfAfter = under; else under();
-    if (!rf || !rf.f.length || noFit) return;
+    if (!rf || !rf.f.length || noFit || (linkView != null && linkView === S.sel)) return;
     // bring the whole trip into view if part of it is off screen
     // labels need room beside the line on a laptop; a phone's map is too narrow to give up 100 px a side
     var mx = map.getCanvas().clientWidth < 600 ? 16 : 100;
@@ -920,6 +933,7 @@ __CORE_JS__
     var sh = C.tierShare(S.sel, S.kind, n.mode); if (sh == null) return "";
     var v = Math.round(100 * sh); if (v < 1) return "";
     var x = cell(S.sel, S.kind), cut = C.cutFor(S.kind);
+    if (n.mode === "walk_c") return "<p class=\"route\">Counts for everyone: a walk within " + cut + "× the drive</p>";   // by time alone
     var drawn = !!n.worst || n.mins != null;
     var other = drawn && ((n.worst && Math.round(100 * n.worst.s) < v) || (n.mins != null && x && x[MI.car] && n.mins > cut * x[MI.car] + 1e-9));
     return "<p class=\"route\">Counts for " + v + "% of people: a " + nm + " within " + cut + "× the drive on streets at least " + v + "% of people find comfortable" +
@@ -946,6 +960,9 @@ __CORE_JS__
   // visits in 2024, about two a year per US resident, where renter households that use a laundromat average about 30
   // visits a year (Coin Laundry Association, 2013 Renters Survey). Its map stays one pick away in the Trip menu.
   var GRID_KINDS = C.ORDER.filter(function (k) { return k !== "post"; });
+  // A story's grid holds nine, so all of them fit a laptop's screen at once (Bryan, 2026-12-09: "all of the maps we
+  // decide to show on this page appear on desktop and laptop screens at once").
+  if (document.documentElement.classList.contains("cm-story")) GRID_KINDS = ["work", "elementary", "high", "major", "pizza", "clinic", "ggp", "bart", "caltrain"].filter(function (k) { return LABEL[k]; });
   // The tiles' size, from the room the grid has (Bryan, 2026-12-07: "On bigger screens, please increase map size to take
   // up more of the screen -- the goal is to have roughly 15 maps fit into the browser window in the current aspect
   // ratio"): the column count, of those whose rows hold 15 to 17 tiles, that gives the largest tile which still fits
@@ -960,13 +977,21 @@ __CORE_JS__
       var W = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
       var gx = parseFloat(cs.columnGap) || 0, gy = parseFloat(cs.rowGap) || 0;
       var head = tile.offsetHeight - cw.offsetHeight, side = tile.offsetWidth - cw.offsetWidth, TALL = 1.08;
-      var want = STORY_MODE ? n : Math.min(15, n);
+      if (STORY_MODE) {   // a story's tiles fill the frame, whatever their shape, in the columns that draw the city largest
+        var sc = null;
+        for (var k = 1; k <= n; k++) { var rr = Math.ceil(n / k), sw = (W - gx * (k - 1)) / k, sh = (H - gy * (rr - 1)) / rr - head - 1, sz = Math.min(sw - side, sh); if (!sc || sz > sc[0]) sc = [sz, k, sw, sh]; }
+        if (sc[0] < 70) { box.style.gridTemplateColumns = ""; box.style.removeProperty("--cw-ar"); return box.style.gridTemplateColumns !== was; }
+        box.style.gridTemplateColumns = "repeat(" + sc[1] + ", minmax(0, 1fr))"; box.style.justifyContent = "";
+        box.style.setProperty("--cw-ar", Math.floor(sc[2] - side) + " / " + Math.floor(sc[3]));
+        return box.style.gridTemplateColumns !== was || box.dataset.ar !== (box.dataset.ar = box.style.getPropertyValue("--cw-ar"));
+      }
+      var want = Math.min(15, n);
       for (var c = 1; c <= want; c++) {
         var r = Math.ceil(want / c); if (c * r > want + 2) continue;
         var tw = Math.floor(Math.min((W - gx * (c - 1)) / c, (H - gy * (r - 1)) / r / TALL) - 0.5);
         if (!best || tw > best[1]) best = [c, tw];
       }
-      if (best && best[1] < (STORY_MODE ? 100 : 120)) best = null;
+      if (best && best[1] < 120) best = null;
     }
     box.style.gridTemplateColumns = best ? "repeat(" + best[0] + ", " + best[1] + "px)" : "";
     box.style.justifyContent = best ? "center" : "";
@@ -1082,6 +1107,13 @@ __CORE_JS__
     rows.forEach(function (o, j) { o.pct = fl[j]; o.n = W >= 1 ? Math.round(o.v * W) : null; });
     return { rows: rows, W: W, n: trips ? trips.length : null };
   }
+  // the circles' key: their colours are rcolor()'s bands, the trip's time against driving's
+  function spKey() {
+    var b = RBANDS.filter(function (b) { return !(b[0] === 1.5 && C.CUT < 1.5); }).map(function (b) { return [b[1], b[2]]; });
+    if (RT.data[S.kind].trips.some(function (t) { return spRatio(t) == null; })) b.push([NONE, "No trip within " + P.limit_min + " min"]);
+    return '<div class="spkey"><b>Circles: trip time against driving</b>' +
+      b.map(function (x) { return '<span><i class="chip" style="background:' + x[0] + '"></i>' + x[1] + "</span>"; }).join(" ") + "</div>";
+  }
   function spSummary(i) {
     var s = spSplit(i), k = S.kind, noun = k === "work" ? "commuters" : "students";
     if (!s) return "<p>No data for this block</p>";
@@ -1090,6 +1122,7 @@ __CORE_JS__
       s.rows.map(function (o) { return o.pct ? '<span style="width:' + o.pct + "%;background:" + o.c + '"></span>' : ""; }).join("") + "</div>";
     h += '<table class="sum"><tr><th>Best option</th>' + (counts ? '<th class="v">' + noun.charAt(0).toUpperCase() + noun.slice(1) + "</th>" : "") + '<th class="v">Share</th></tr>' +
       s.rows.map(function (o) { return '<tr data-sm="' + o.m + '"><td><span class="chip" style="background:' + o.c + '"></span>' + esc(o.lab) + (o.m === "car" ? ' <span class="hint">(not free to not drive)</span>' : "") + "</td>" + (counts ? '<td class="v">' + n0(o.n) + "</td>" : "") + '<td class="v">' + o.pct + "%</td></tr>"; }).join("") + "</table>";
+    if (s.n != null) h += spKey();
     h += '<p class="hint">' + (s.n != null ? "Across " + n0(s.n) + " " + (k === "work" ? "destinations" : "schools") + ". " : "Loading the destinations… ") + '<span class="h-click">Click</span><span class="h-tap">Tap</span> a circle for its times and routes</p>';
     if (k === "high") h += '<p class="hint">' + MIX_NOTE + "</p>";
     return h;
@@ -1245,7 +1278,7 @@ __CORE_JS__
   // optional (null clears one in a merge):
   //   kind      a trip type, or "all" (the default)          overview  "multiples" (the grid of small maps) or "count"
   //   mode      "best" (default), "transit", "walk_c", ...   modes     "muni", "bike", "walk" or a comma list
-  //   car       "1" for the car-access switch                 district  1 to 11, or 0 for all of SF
+  //   car       "1" for the car-access switch                 district  1 to 11, an Equity Priority region's id, or 0 for all of SF
   //   block     a home block, its geoid less "06075"          dest      a spread trip's destination, by index
   //   route     a mode whose route the map draws              time      a period the build carries
   //   camera    {center: [lng, lat], zoom} or {bounds: [[w, s], [e, n]]}
@@ -1275,6 +1308,7 @@ __CORE_JS__
     if (st.modes) u.set("modes", st.modes);
     if (st.overview && st.overview !== "multiples") u.set("overview", st.overview);
     if (st.kind && st.kind !== "all") u.set("kind", st.kind);
+    if (st.mode && st.mode !== "best") u.set("mode", st.mode);
     if (st.block != null) u.set("block", st.block);
     if (st.block != null && st.dest != null) u.set("dest", st.dest);
     if (st.block != null && st.route) u.set("route", st.route);
@@ -1299,13 +1333,15 @@ __CORE_JS__
     var st = o.merge ? getViewState() : {};
     if (o.merge && patch && !("camera" in patch)) delete st.camera;
     Object.keys(patch || {}).forEach(function (k) { if (patch[k] == null) delete st[k]; else st[k] = patch[k]; });
-    var dur = o.animate === false ? 0 : o.duration == null ? 250 : o.duration;
+    var dur = o.animate === false ? 0 : o.duration == null ? 250 : o.duration, timed = o.animate === false || o.duration != null;
     var kind = st.kind === "major_park" || st.kind === "park15" ? "park50" : st.kind;
     S.kind = kind && LABEL[kind] ? kind : "all";
     S.overview = st.overview === "count" ? "count" : "multiples";
     S.mode = st.mode || "best";
     var d = C.parseDistrict(String(st.district || "")), moved = d !== S.district;
     // the counts are recounted over every block only when the area or the modes change, not on a tap that picks a block
+    // a new region takes a full second to zoom to (Bryan, 2026-12-09: "so you don't lose track of where things are")
+    if (moved && !timed) dur = 1000;
     S.district = d; if (moved || C.district !== d) setIN(); C.district = d; if (syncWhere) syncWhere();
     var mk = C.parseModes(st.modes || null); if ((mk || 7) !== C.mask) C.setModes(mk); if (syncModes) syncModes();
     var car = C.parseCar(st.car == null ? null : String(st.car));
@@ -1315,6 +1351,7 @@ __CORE_JS__
     if (st.block != null) { var bi = D.geoid.indexOf("06075" + st.block); if (bi >= 0) S.sel = bi; }
     S.spSel = S.sel != null && SPREAD[S.kind] && st.dest != null && /^\d+$/.test(String(st.dest)) ? +st.dest : null;
     S.rm = S.sel != null && ROUTE_MODES.indexOf(st.route) >= 0 ? st.route : null;
+    linkView = !o.merge && !STORY_MODE && st.camera && st.camera.center ? S.sel : null;
     modeOptions();
     var done = [];
     gridAnim = moved ? dur : 0;
@@ -1327,7 +1364,7 @@ __CORE_JS__
     if (map) {
       if (cam && cam.center) map[dur ? "flyTo" : "jumpTo"]({ center: cam.center, zoom: cam.zoom || 14, duration: dur });
       else if (cam && cam.bounds) map.fitBounds(cam.bounds, { padding: pad, maxZoom: 16, duration: dur });
-      else if (o.fit === true || (o.fit !== false && moved)) fitWhere(o.animate === false || o.duration != null ? dur : null, pad);
+      else if (o.fit === true || (o.fit !== false && moved)) fitWhere(timed || (moved && !$("app").classList.contains("multi")) ? dur : null, pad);
     }
     return Promise.all(done.map(function (p) { return Promise.resolve(p).catch(function () {}); }));
   }
@@ -1351,7 +1388,7 @@ __CORE_JS__
   // a picked block stays picked across trip types, its new route cross-fading in; All trip types clears it
   $("kind").addEventListener("change", function (e) { var p = { kind: e.target.value, dest: null, route: null }; if (p.kind === "all") p.block = null; setViewState(p, { merge: true, fit: false }); });
   function pickRoute(e) {
-    var tr = e.target.closest && e.target.closest("tr[data-rm]"); if (!tr) return false; S.rm = tr.dataset.rm; drawRoute(); card(S.sel); syncURL(); return true;
+    var tr = e.target.closest && e.target.closest("tr[data-rm]"); if (!tr) return false; S.rm = tr.dataset.rm; linkView = null; drawRoute(); card(S.sel); syncURL(); return true;
   }
   $("panel").addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && pickRoute(e)) e.preventDefault(); });
   $("panel").addEventListener("click", function (e) {
@@ -1359,6 +1396,8 @@ __CORE_JS__
     if (e.target.closest("a.tosum")) { e.preventDefault(); S.spSel = null; S.rm = null; drawRoute(); card(S.sel); syncURL(); return; }
     if (pickRoute(e)) return; var a = e.target.closest("a[data-k]"); if (!a) return; e.preventDefault(); setViewState({ kind: a.dataset.k, mode: null }, { merge: true, fit: false }); });
   var rz = null;
+  // a story's words and key settle after the first draw, which changes the room the grid has
+  if (STORY_MODE && window.ResizeObserver) { var rzm = 0; new ResizeObserver(function () { clearTimeout(rzm); rzm = setTimeout(function () { if ($("app").classList.contains("multi")) drawMulti(); }, 60); }).observe($("multi")); }
   window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { if ($("app").classList.contains("multi")) drawMulti(); }, 150); });
   // the subtitle's date: the day Muni's schedule was read, as "15 Nov 2026"
   function subDate() { var d = String(D.updated.transit_read); return +d.slice(8, 10) + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+d.slice(5, 7) - 1] + " " + d.slice(0, 4); }

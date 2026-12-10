@@ -42,7 +42,7 @@ function riders(line, w) {
 const CS = data.crowdShare || { lines: {} };
 const crowdTitle = `Share of weekday readings at standing room only or fuller, SFMTA's live occupancy levels ${crowdDaysText(CS)}, the same whatever the period. The weekdays: ${CS.list}`;
 const crowdCell = (line) => `<span class="ml-val"><b title="${esc(crowdTitle)}">${CS.lines[line] != null ? `${Math.round(CS.lines[line])}%` : "–"}</b></span>`;
-const crowdHead = `<button type="button" data-sort="c" title="${esc(crowdTitle)}">Crowded</button>`;
+const crowdHead = `<button type="button" data-sort="c" title="${esc(crowdTitle)}">Standing Room</button>`;
 // One table for every line (Bryan, 2026-11-16), one figure a line, TfL's way (Bryan, 2026-11-17,
 //   : "Report TfL's way"): a frequent line shows its excess wait in the hours it runs every 10
 //   minutes or better, and any other line shows how often its buses are on time, in SFMTA's window of 1 minute early
@@ -54,6 +54,35 @@ const waitCell = (r) => (r.show === "wait"
   ? `<span class="ml-val"><b title="${esc(ewtTitle(r))}">${esc(minutes(r.now))}</b>${changeHtml(change(r.now, r.before, true), "")}</span>`
   : r.show === "none" ? `<span class="ml-val"><b title="No wait shown: 511 tracks too few of the cable cars' trips">–</b></span>`
   : `<span class="ml-val"><b title="${esc(otTitle(r))}">${Math.round(100 * r.onTime)}%</b><span class="ml-pct">on time</span></span>`);
+// A row's sparkline, slimmed from Plot's SVG to its one path and end dot (the styles are in PAGE_CSS, once): the page
+// carried some 840 of them at 1.2 kB each, most in the periods not shown. The default period's are drawn in the page,
+// so it reads with no control touched; another period's carry the same path in data-sp and LIST_SCRIPT draws them the
+// first time that period is shown.
+// A sparkline the same as the default period's (the monthly ones cover the same 12 months in 30, 90 and 365 days) is
+// copied from that row rather than written twice (data-same).
+const defRow = (line) => data.allService.windows[DEFAULT].lines.find((r) => r.line === line);
+const esSpark = (line, show, p) => (show === "wait" ? sparkWaitAll(line, p) : show === "none" ? "" : sparkOnTime(line, p));
+function sparkCell(cls, svg, w, def) {
+  if (!svg) return `<span class="ml-spark ${cls}"></span>`;
+  if (w !== DEFAULT && svg === def) return `<span class="ml-spark ${cls}" data-same></span>`;
+  const d = /<path d="([^"]*)"/.exec(svg)?.[1], cx = /<circle[^>]* cx="([^"]*)"/.exec(svg)?.[1], cy = /<circle[^>]* cy="([^"]*)"/.exec(svg)?.[1];
+  const label = /aria-label="([^"]*)"/.exec(svg)?.[1] || "";
+  if (!d || cx == null || cy == null) throw new Error(`sparkCell: a sparkline without its path or dot (${label})`);
+  const c = `${+(+cx).toFixed(1)},${+(+cy).toFixed(1)}`;
+  const code = w === DEFAULT ? null : packPath(d);
+  return code == null ? `<span class="ml-spark ${cls}">${slimSpark(d, c, label)}</span>` : `<span class="ml-spark ${cls}" data-sp="${code}|${c}" data-sl="${label}"></span>`;
+}
+// A path of M and L steps as whole tenths of a pixel, each counted from the point before ("M30,86 66,-37 ..."), which
+// is how Plot rounds them; LIST_SCRIPT's unpack turns it back into the same path. Any other path is drawn in the page.
+function packPath(d) {
+  if (!/^([ML]-?\d+(\.\d)?,-?\d+(\.\d)?)+$/.test(d)) return null;
+  let x0 = 0, y0 = 0;
+  return [...d.matchAll(/([ML])(-?[\d.]+),(-?[\d.]+)/g)].map(([, m, x, y]) => {
+    const X = Math.round(+x * 10), Y = Math.round(+y * 10), t = `${m === "M" ? "M" : ""}${X - x0},${Y - y0}`;
+    x0 = X; y0 = Y; return t;
+  }).join(" ");
+}
+const slimSpark = (d, c, label) => { const [cx, cy] = c.split(","); return `<svg class="spark" viewBox="0 0 80 34" width="80" height="34" role="img" aria-label="${label}"><path d="${d}"/><circle r="2.2" cx="${cx}" cy="${cy}"/></svg>`; };
 function list(w) {
   const x = data.allService.windows[w];
   // Excess wait sorts and shows in minutes (Bryan, 2026-11-16: "Let's sort excess wait by number of
@@ -66,11 +95,11 @@ function list(w) {
     const sp = lineSpeed(detail.lines[r.line]?.[w]?.period), cover = detail.lines[r.line]?.[w]?.period?.cover;
     return `<li data-line="${esc(r.line)}" data-g="${gi}" data-i="${i}" data-r="${data.ridership.byLine?.[w]?.[r.line] ?? ""}" data-e="${r.now ?? ""}" data-s="${sp ?? ""}" data-c="${CS.lines[r.line] ?? ""}"><a class="ml-name" href="${BASE}/lines/${encodeURIComponent(r.line)}">${esc(lineName(r.line))}</a>
 <span class="ml-val"><b>${riders(r.line, w) || "–"}</b></span>
-<span class="ml-spark ml-rs">${sparkRiders(r.line, w)}</span>
+${sparkCell("ml-rs", sparkRiders(r.line, w), w, defRow(r.line) && sparkRiders(r.line, DEFAULT))}
 ${waitCell(r)}
-<span class="ml-spark ml-es">${r.show === "wait" ? sparkWaitAll(r.line, w) : r.show === "none" ? "" : sparkOnTime(r.line, w)}</span>
+${sparkCell("ml-es", esSpark(r.line, r.show, w), w, defRow(r.line) && esSpark(r.line, defRow(r.line).show, DEFAULT))}
 <span class="ml-val"><b${!sp && cover != null && cover < MINCOVER ? ` title="The timetable's timepoints cover only ${Math.round(100 * cover)}% of this line's measured miles, too little for a line speed"` : ""}>${sp ? esc(mph(sp)) : "–"}</b></span>
-<span class="ml-spark ml-ss">${sparkFor(r.line, "mph", w, "Average speed over the period")}</span>
+${sparkCell("ml-ss", sparkFor(r.line, "mph", w, "Average speed over the period"), w)}
 ${crowdCell(r.line)}
 </li>`;
   }).join("")}</ol>`).join("");
@@ -193,10 +222,21 @@ ${forPeriod((w) => `<p>One line per Muni line. Hover a line to see which it is, 
 ${cite("By hour", "by-hour", [SRC_511, SRC_GTFS])}
 `;
 
+// The map's data, kept small because it is inline in the page (a board frame can't fetch reliably): each stop is
+// [lon, lat, name, lines, wait in each of PERIODS], with lon and lat as hundred-thousandths of a degree counted from the
+// stop before, and each wait rounded to the two figures its popup prints. Route shapes are coded the same way.
+const q5 = (x) => Math.round(x * 1e5);
+function deltas(pts) {
+  let x0 = 0, y0 = 0;
+  return pts.map(([x, y]) => { const X = q5(x), Y = q5(y), d = [X - x0, Y - y0]; x0 = X; y0 = Y; return d; });
+}
+const sig = (v) => (v == null ? null : Number((+v).toPrecision(2)));
+const stopXY = deltas(map.stops.map((s) => [s.lon, s.lat]));
 const MAPDATA = {
-  stops: map.stops.map((s) => ({ c: [s.lon, s.lat], n: s.name, l: s.lines, e: s.ewt })),
+  w: PERIODS,
+  stops: map.stops.map((s, i) => [...stopXY[i], s.name, s.lines.join(" "), ...PERIODS.map((w) => sig(s.ewt?.[w]))]),
   // p: the periods that list the line, so a line listed only over 5 years or Max (the KT, the 28) isn't drawn in the others
-  lines: Object.fromEntries(Object.entries(map.lines).map(([k, v]) => [k, { s: v.shape, n: lineName(k), c: v.color, t: v.text, y: v.type,
+  lines: Object.fromEntries(Object.entries(map.lines).map(([k, v]) => [k, { s: (v.shape || []).map(deltas), n: lineName(k), c: v.color, t: v.text, y: v.type,
     p: ` ${Object.entries(data.windows).filter(([, x]) => x.lines.some((r) => r.line === k)).map(([w]) => w).join(" ")} ` }])),
   ramp: RAMP,
 };
@@ -205,10 +245,12 @@ const SCRIPT = `<script type="application/json" id="ml-data">${inlineJson(MAPDAT
 <script>
 (function () {
   var D = JSON.parse(document.getElementById("ml-data").textContent), el = document.querySelector(".ml-map");
+  function undelta(pts) { var x = 0, y = 0; return pts.map(function (d) { x += d[0]; y += d[1]; return [x / 1e5, y / 1e5]; }); }
+  Object.keys(D.lines).forEach(function (k) { D.lines[k].s = D.lines[k].s.map(undelta); });
   var b = [[-122.52, 37.70], [-122.355, 37.815]];
   var map = sfMap.create(el, { bounds: b, padding: function () { return 8; }, onReset: function () { pick(null); } });
   if (!map) return;
-  var cur = null;
+  var cur = null, shownW = null;
   // The picked line (?line=) and the map's view (sfMap.viewTo) in the address, so a shared link opens on them
   var Q0 = new URLSearchParams(location.search);
   function writeUrl() {
@@ -224,26 +266,36 @@ const SCRIPT = `<script type="application/json" id="ml-data">${inlineJson(MAPDAT
     var r = D.ramp, t = r.tokens.map(sfMap.token);
     return ["interpolate", ["linear"], ["get", "e" + w], r.domain[0], t[0], r.domain[1], t[1], r.domain[2], t[2]];
   }
-  function stops() {
-    return sfMap.collection(D.stops.map(function (s) {
-      var p = { n: s.n, l: s.l.join(" ") };
-      for (var k in s.e) p["e" + k] = s.e[k];
-      return { type: "Feature", properties: p, geometry: { type: "Point", coordinates: s.c } };
-    }));
-  }
-  function paint() {
+  var X = 0, Y = 0, FEATS = D.stops.map(function (s) {
+    X += s[0]; Y += s[1];
+    var p = { n: s[2], l: s[3] };
+    D.w.forEach(function (w, i) { if (s[4 + i] != null) p["e" + w] = s[4 + i]; });
+    return { type: "Feature", properties: p, geometry: { type: "Point", coordinates: [X / 1e5, Y / 1e5] } };
+  });
+  // The period's filter and colours, set only when the period changes: a data-driven colour re-evaluates every stop.
+  function paintPeriod() {
     var w = window.muniDays();
+    if (w === shownW) return;
+    shownW = w;
     map.setFilter("stops", ["has", "e" + w]);
     map.setPaintProperty("stops", "circle-color", color(w));
-    map.setFilter("stops-on", cur ? ["all", ["has", "e" + w], ["in", " " + cur + " ", ["concat", " ", ["get", "l"], " "]]] : ["==", ["get", "l"], "__none__"]);
     map.setPaintProperty("stops-on", "circle-color", color(w));
+  }
+  function paintPick() {
     // a less frequent line isn't in any period's p, so it is drawn only while it is picked
-    var inP = ["in", " " + w + " ", ["get", "p"]], isCur = ["==", ["get", "r"], cur || ""];
+    var w = window.muniDays(), inP = ["in", " " + w + " ", ["get", "p"]], isCur = ["==", ["get", "r"], cur || ""];
+    map.setFilter("stops-on", cur ? ["all", ["has", "e" + w], ["in", " " + cur + " ", ["concat", " ", ["get", "l"], " "]]] : ["==", ["get", "l"], "__none__"]);
     map.setFilter("routes", cur ? ["any", inP, isCur] : inP);
     map.setFilter("route-badges", cur ? isCur : inP);
   }
+  // The picked line's stops and routes, and the period's colours only when the period changed.
+  function paint() { paintPeriod(); paintPick(); }
   // Draws one line bold and fades the rest, or restores the map when line is empty. Used by a pick and by hover.
+  var looked;
   function look(line) {
+    line = line || null;
+    if (line === looked) return;
+    looked = line;
     var only = line ? ["==", ["get", "r"], line] : null;
     map.setPaintProperty("routes", "line-opacity", line ? ["case", only, 0.9, 0.12] : 0.8);
     map.setPaintProperty("routes", "line-width", line ? ["case", only, 4, 1.4] : ["interpolate", ["linear"], ["zoom"], 11, 1.6, 14, 3, 17, 5]);
@@ -252,7 +304,8 @@ const SCRIPT = `<script type="application/json" id="ml-data">${inlineJson(MAPDAT
   function pick(line, fit) {
     cur = line;
     writeUrl();
-  document.querySelectorAll(".ml-list li").forEach(function (li) { li.classList.toggle("on", li.dataset.line === line); });
+    document.querySelectorAll(".ml-list li.on").forEach(function (li) { li.classList.remove("on"); });
+    if (line) document.querySelectorAll('.ml-list li[data-line="' + line.replace(/["\\\\]/g, "") + '"]').forEach(function (li) { li.classList.add("on"); });
     var L = line && D.lines[line];
     look(line);
     paint();
@@ -266,7 +319,7 @@ const SCRIPT = `<script type="application/json" id="ml-data">${inlineJson(MAPDAT
   }
   map.once("load", function () {
     var before = sfMap.under(map);
-    map.addSource("stops", { type: "geojson", data: stops() });
+    map.addSource("stops", { type: "geojson", data: sfMap.collection(FEATS) });
     map.addSource("lines", { type: "geojson", data: muniRoutes.feats(D.lines) });
     muniRoutes.add(map, "lines", before);
     map.addLayer({ id: "stops", type: "circle", source: "stops", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2.4, 14, 4.8, 17, 8], "circle-opacity": 1, "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, 0.6, 14, 1.2], "circle-stroke-color": "#fff" } }, before);
@@ -299,6 +352,31 @@ const SCRIPT = `<script type="application/json" id="ml-data">${inlineJson(MAPDAT
 // (Bryan, 2026-11-10: "66 Quintara doesn't open, but has a pointer cursor").
 const LIST_SCRIPT = `<script>
 (function () {
+  // Another period's sparklines, drawn from their data-sp the first time the period shows (sparkCell)
+  function esc(t) { return t.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
+  function unpack(code) {
+    var x = 0, y = 0;
+    return code.split(" ").map(function (t, i) {
+      var m = t.charAt(0) === "M", xy = (m ? t.slice(1) : t).split(",");
+      x += +xy[0]; y += +xy[1];
+      return (m || i === 0 ? "M" : "L") + (x / 10).toFixed(1).replace(/\\.0$/, "") + "," + (y / 10).toFixed(1).replace(/\\.0$/, "");
+    }).join("");
+  }
+  function sparks(w) {
+    document.querySelectorAll('.ml-side > .wv[data-w="' + w + '"] [data-sp]').forEach(function (s) {
+      var p = s.getAttribute("data-sp").split("|"), c = p[1].split(",");
+      s.innerHTML = '<svg class="spark" viewBox="0 0 80 34" width="80" height="34" role="img" aria-label="' + esc(s.getAttribute("data-sl")) + '"><path d="' + unpack(p[0]) + '"/><circle r="2.2" cx="' + c[0] + '" cy="' + c[1] + '"/></svg>';
+      s.removeAttribute("data-sp"); s.removeAttribute("data-sl");
+    });
+    document.querySelectorAll('.ml-side > .wv[data-w="' + w + '"] [data-same]').forEach(function (s) {
+      var li = s.closest("li"), cls = s.classList.contains("ml-rs") ? "ml-rs" : s.classList.contains("ml-es") ? "ml-es" : "ml-ss";
+      var src = document.querySelector('.ml-side > .wv[data-w="${DEFAULT}"] li[data-line="' + li.dataset.line + '"] .' + cls + " svg");
+      if (src) s.appendChild(src.cloneNode(true));
+      s.removeAttribute("data-same");
+    });
+  }
+  sparks(window.muniDays());
+  window.addEventListener("muni:days", function (e) { sparks(e.detail); });
   // Sort: the first click on Wait / On Time puts the longest waits first (lines judged on time after them), on Speed the
   // slowest lines first, on Crowded the most crowded first, on Line A to Z.
   // A second click on the same header reverses it. Every period's list and every group sorts together.
@@ -388,6 +466,8 @@ h3.sub { font-size: 0.95rem; margin: 14px 0 0; }
 .ml-val .chg { font-size: 0.74rem; }
 .ml-pct { font-size: 0.74rem; color: var(--muted); }
 .ml-speed { color: var(--muted); font-size: 0.8rem; text-align: right; }
+.ml-spark svg path { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.ml-spark svg circle { fill: var(--ink); }
 .ml-spark svg { margin: 0; display: block; width: 100%; max-width: 64px; height: auto; }
 .ml-head button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; white-space: nowrap; }
 .ml-head button:nth-child(2), .ml-head button:nth-child(4), .ml-head button:nth-child(6), .ml-head button:nth-child(8) { text-align: right; }
@@ -414,7 +494,11 @@ h3.sub { font-size: 0.95rem; margin: 14px 0 0; }
   .ml-more { display: block; }
   .ml-map { height: 340px; }
   /* On a phone the riders keep their figure and drop their sparkline, so the name keeps some room. */
-  .ml-list li, .ml-head { grid-template-columns: minmax(0, 1fr) 34px 92px 54px 38px; gap: 2px 7px; }
+  .ml-list li, .ml-head { grid-template-columns: minmax(0, 1fr) 42px 80px 56px 52px; gap: 2px 6px; }
+  /* a heading wraps in its own column rather than running past the page's edge ("Standing Room") */
+  .ml-head { align-items: end; }
+  .ml-head button { white-space: normal; }
+  .ml-head button:last-child { text-align: right; }
   /* and Speed drops its sparkline for the Crowded column (Bryan, 2026-11-16), and Wait / On Time
      its sparkline */
   .ml-rs, .ml-ss, .ml-es { display: none; }

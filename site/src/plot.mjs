@@ -21,10 +21,13 @@ export { Plot };
 /**
  * Render a Plot specification to an SVG string.
  * `className` is added beside Plot's own class; `label` is the chart's
- * aria-label, read in place of the drawing (role="img").
+ * aria-label, read in place of the drawing (role="img"). `decorate(svg)`, if
+ * given, runs on the drawn element before it becomes markup, to add
+ * attributes Plot has no option for (a data-* key a page script reads).
  */
-export function plotSVG(options, { className = "", label = "" } = {}) {
+export function plotSVG(options, { className = "", label = "", decorate = null } = {}) {
   const el = Plot.plot({ ...options, document });
+  if (decorate) decorate(el);
   if (className) el.setAttribute("class", `${el.getAttribute("class")} plot-chart ${className}`.trim());
   else el.setAttribute("class", `${el.getAttribute("class")} plot-chart`);
   el.setAttribute("role", "img");

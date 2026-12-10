@@ -29,6 +29,7 @@ import crowding_levels  # noqa: E402
 import optimizer_crowding  # noqa: E402
 
 LINE = "38R"
+METRO = "N"
 BLANK = dt.datetime(2026, 12, 8, 15, 9)  # Pacific: 23:09 UTC, the snapshot 511 sent with no routes
 VEHICLES = {0: "8898", 1: "8899"}  # motor coaches, one a direction
 
@@ -52,6 +53,8 @@ def archive(path):
             rows.append((t.strftime("%Y-%m-%d %H:%M:%S"), trip, sday if in_service else None, route, direction, veh,
                          seq if in_service else None, f"s{seq}" if in_service else None, st))
         t += dt.timedelta(minutes=3)
+    # a Muni Metro train, which the stop-level crowding files count and the hour and tenth files leave out
+    rows += [(*r[:1], r[1] and r[1] + "_n", r[2], r[3] and METRO, r[4], "2016", *r[6:]) for r in rows if r[5] == "8898"]
     con = duckdb.connect()
     con.execute("""CREATE TABLE r (lt VARCHAR, trip_id VARCHAR, start_date VARCHAR, route_id VARCHAR, direction_id INTEGER,
         vehicle_id VARCHAR, current_stop_sequence INTEGER, stop_id VARCHAR, occupancy_status VARCHAR)""")
@@ -101,12 +104,12 @@ class BlankRoute(unittest.TestCase):
             rows = read_csv(path)
             self.assertTrue(rows, path.name)
             self.assertEqual([r for r in rows if not r["line"]], [], path.name)
-            self.assertEqual({r["line"] for r in rows}, {LINE}, path.name)
+            self.assertEqual({r["line"] for r in rows}, {LINE, METRO} if path == peak else {LINE}, path.name)
 
     def test_optimizer_rows_all_name_a_line(self):
         rows, errors, _ = optimizer_crowding.summarise(self.files, [LINE])
         self.assertEqual(errors, [])
-        self.assertEqual({r["line"] for r in rows}, {LINE})
+        self.assertEqual({r["line"] for r in rows}, {LINE, METRO})
 
 
 if __name__ == "__main__":

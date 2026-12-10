@@ -12,7 +12,10 @@ CRUSHED_STANDING_ROOM_ONLY never. A read with any other level stops the run.
 
 Rules are crowding_by_hour.py's and optimizer_crowding.py's, imported, not restated: an in-service read has a trip_id
 and an occupancy_status; lines with no passenger counter (NO_COUNTER) and vehicles that read EMPTY at every in-service
-read are left out; only buses (trolley and motor coaches, MODE_SQL); a clock hour counts when the archive holds SNAP_HOUR
+read are left out; buses (trolley and motor coaches, MODE_SQL) and, in the three stop and route files only (--peak-stops,
+--bell-stops, --route-periods), Muni Metro trains (crowding_by_hour.COUNTED_SQL), whose one reading per train stands
+for the whole train; the hour and tenth files stay buses only, as crowding_by_hour.py's, for the optimizer and the
+bus pages; a clock hour counts when the archive holds SNAP_HOUR
 of its 20 snapshots, a service day when MIN_GOOD_HOURS of its 21 hours 04:00 to 01:00 do, and a counted day's short
 hours are dropped with the rest of the day kept (optimizer_crowding.service_hours). Hours are Pacific wall-clock hours.
 The hours CSV's `days` is the counted days of that day type with in-service reads in that hour, as crowding_by_hour.py's;
@@ -94,7 +97,7 @@ def bell_sql(W, col="mins", day="wd"):
 def summarise(files, hours_path, along_path, json_path, peak_path=None, bell_path=None, route_path=None, bell_json=None):
     import duckdb
     from optimizer_crowding import CROWDED, GOOD_SQL, NO_COUNTER, READ_SQL, service_hours
-    from crowding_by_hour import MODE_SQL
+    from crowding_by_hour import MODE_SQL, COUNTED_SQL
     con = duckdb.connect()
     con.execute("SET threads=1")
     src = ", ".join(f"'{f}'" for f in sorted(files))
@@ -124,8 +127,10 @@ def summarise(files, hours_path, along_path, json_path, peak_path=None, bell_pat
     if other:
         errors.append(f"occupancy levels this script doesn't know: {other}")
     con.execute("CREATE TABLE nocount AS SELECT vehicle_id FROM s GROUP BY 1 HAVING bool_and(st = 'EMPTY')")
-    con.execute(f"""CREATE TABLE b AS SELECT s.*, trips.n_trip, trips.mx FROM s JOIN trips USING (trip_id, start_date, vehicle_id)
-        WHERE route_id NOT IN ({nc}) AND vehicle_id NOT IN (SELECT vehicle_id FROM nocount) AND vmode IN ('trolley', 'motor')""")
+    # buses and Muni Metro trains; bus marks the buses, which the hour and tenth files keep to (docstring)
+    con.execute(f"""CREATE TABLE b AS SELECT s.*, trips.n_trip, trips.mx, vmode IN ('trolley', 'motor') AS bus
+        FROM s JOIN trips USING (trip_id, start_date, vehicle_id)
+        WHERE route_id NOT IN ({nc}) AND vehicle_id NOT IN (SELECT vehicle_id FROM nocount) AND {COUNTED_SQL}""")
     cols = ", ".join(f"sum((st = '{k}')::int) AS \"{v}\"" for k, v in LEVELS.items())
     counts = f"count(*) n, {cols}"
 
@@ -140,10 +145,10 @@ def summarise(files, hours_path, along_path, json_path, peak_path=None, bell_pat
                         "days": nd(k), "reads": int(n), **dict(zip(LEVELS.values(), lv))})
         return out
 
-    hours = rows_of(f"SELECT route_id, direction_id, dtype, hr, {counts} FROM b GROUP BY ALL ORDER BY 1, 2, 3, 4",
+    hours = rows_of(f"SELECT route_id, direction_id, dtype, hr, {counts} FROM b WHERE bus GROUP BY ALL ORDER BY 1, 2, 3, 4",
                     ("day_type", "hour"), lambda k: hdays[(k[0], int(k[1]))])
     along = rows_of(f"""SELECT route_id, direction_id, least(9, floor(10 * (seq - 1) / (mx - 1)))::int tenth, {counts} FROM b
-          WHERE dtype = 'weekday' AND seq IS NOT NULL AND seq >= 1 AND n_trip >= {MIN_READS} AND mx > 1 GROUP BY ALL ORDER BY 1, 2, 3""",
+          WHERE bus AND dtype = 'weekday' AND seq IS NOT NULL AND seq >= 1 AND n_trip >= {MIN_READS} AND mx > 1 GROUP BY ALL ORDER BY 1, 2, 3""",
                     ("tenth",), lambda k: ndays["weekday"])
     peak = []
     if peak_path:
@@ -157,6 +162,9 @@ def summarise(files, hours_path, along_path, json_path, peak_path=None, bell_pat
                        ("period", "stop"), lambda k: ndays["weekday"] - len(hol))
         if not peak:
             errors.append("no peak-hour rows")
+        from crowding_by_hour import METRO_LINES
+        if not {r["line"] for r in peak} & set(METRO_LINES):
+            errors.append("no Muni Metro rows in the peak-hour stop file (its trains send readings; did the vehicle filter drop them?)")
     bell, routes, school = [], [], []
     if bell_path or route_path:
         import school_bells

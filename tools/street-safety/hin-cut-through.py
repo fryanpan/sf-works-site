@@ -120,7 +120,14 @@ RULES
 
 OUTPUTS
   data/extract/residential-traffic/blocks.json   one row per block: cnn, road (res or main), kind (measured, modelled,
-                                                 carried, estimated, none), class, peak, daily, source, year, low, high.
+                                                 carried, estimated, none), class, peak, daily, src, year, low, high,
+                                                 and `source`, a record of the figure's exact source (count_source()):
+                                                 sfmta (the row's street, cross streets, dates, DATA_SOURCE, the CSV's
+                                                 URL), slow_streets (segment, report URL and page), telraam (segment
+                                                 and its telraam.net page), sf_champ (link a_b, scale, API URL),
+                                                 from_count (the counted block carried from, blocks and feet away, its
+                                                 direction, the cars taken off, and that count's own record) or
+                                                 main_share (the parallel main block, feet away, its own record).
   out/hin-cut-through/summary.json               class counts, miles and people by kind, coverage, K, checks.
 
 Checks (stop on failure): >= 8,000 count rows, no count-day summing more than one opposing pair of directions, >= 9,000 residential blocks, >= 1,000 residential count-days with peak
@@ -157,7 +164,7 @@ from lib import volume_refit  # noqa: E402
 # needs a file there opens it, and stops naming the file when it is missing.
 SCR = Path(os.environ.get("SF_WORKS_SCRATCH") or ROOT / "scratch")
 COUNTS = SCR / "runs/citywide-speed/sfmta-corridor-counts.csv"
-COUNTS_URL = "https://www.sfmta.com/media/40635"   # corridor_counts_2014-2022.csv
+COUNTS_URL = "https://www.sfmta.com/media/40635"   # SFMTA's corridor counts CSV, rows dated 2010 to 2023
 RUNS = SCR / "runs/hin-cut-through"
 POINTS = SCR / "runs/hin-injuries/points.geojson"
 SLOW = ROOT / "data/slow-streets/evaluations.csv"
@@ -189,6 +196,22 @@ DISAGREE = 3     # count-days on one block this many times apart are not average
 LOW_BATCH = ((2019, 11, 1), (2020, 2, 29))
 BATCH_VS_OTHER, BATCH_PER_HOME = 0.5, 4.0
 SET_ASIDE = {}   # cnn -> (daily, (y, m), why) for each block whose batch days set_aside() drops, filled by measured()
+# (cnn, (y, m, d)) -> the count rows' own labels, (street, cross street 1, cross street 2, SFMTA's DATA_SOURCE), filled
+# by read_counts(), so each counted block's `source` record names the count SFMTA filed. The CSV carries no count id
+# and no link to a count sheet, so the record cites the file and the row's street, cross streets and dates.
+COUNT_LABEL = collections.defaultdict(set)
+# (cnn, (y, m, d)) -> the dates the count rows themselves carry (YEAR, MONTH, DAY_OF_MONTH), which a source record
+# cites so a reader finds the row in the linked file. count_years() repairs some rows' YEAR from their weekday for the
+# computation; the record still cites the date as filed.
+FILE_DATE = collections.defaultdict(set)
+
+
+def file_date(r):
+    """The date a count row carries, YYYY-MM-DD, or None when its fields don't make one."""
+    try:
+        return "%04d-%02d-%02d" % (int(float(r["YEAR"])), int(float(r["MONTH"])), int(float(r["DAY_OF_MONTH"])))
+    except (TypeError, ValueError, KeyError):
+        return None
 SPAN_MAX = 3     # blocks a count row with cross streets that aren't one block's ends may span (span_place())
 # A count on a frontage road or the main road beside it, as a share of the main road's SF-CHAMP daily, that says which
 # roadway was counted (frontage_roads(), main()). Octavia's misfiled counts read 0.05 and 0.65 of the model; the middle
@@ -581,6 +604,9 @@ def read_counts(blocks):
                 stats["placed_by_walking_the_street" if cnns else "unplaced"] += 1
         key = years[i]
         for cnn in cnns:
+            if file_date(r):
+                FILE_DATE[(cnn, key)].add(file_date(r))
+            COUNT_LABEL[(cnn, key)].add(tuple((r.get(f) or "").strip() for f in ("PRIMARY_STREET", "CROSS_STREET_1", "CROSS_ST_2", "DATA_SOURCE")))
             if zero:
                 failed[cnn].add(key)
                 continue
@@ -744,7 +770,7 @@ def measured(days, failed, blocks, nodes, Kof, units):
         hows = sorted({f[2] for f in figs})
         raw[cnn] = {"daily": statistics.mean(f[0] for f in figs), "peak": statistics.mean(f[1] for f in figs), "year": year,
                     "keys": set(wk), "dirs": set(next(iter(dd[k] for k in wk))), "n_days": len(wk), "how": "; ".join(hows),
-                    "pandemic": all(pandemic(k) for k in wk)}
+                    "pandemic": all(pandemic(k) for k in wk), "count_of": cnn}
     out = {}
     for cnn, m in raw.items():
         m = dict(m)
@@ -987,6 +1013,41 @@ def tel_fields(m):
     return out
 
 
+def iso(k):
+    return "%04d-%02d-%02d" % k
+
+
+def count_source(m):
+    """A counted figure's `source` record: which count, where it was filed and when, and a link to the record. For an
+    SFMTA corridor count, the row's own street and cross streets as SFMTA wrote them (COUNT_LABEL), its dates and the
+    CSV's DATA_SOURCE; the file has no per-count id or count sheet, so `url` is the file. `dates` are the dates the
+    rows carry as filed, not count_years()'s repaired ones. For a Slow Streets figure, the evaluation report's segment
+    and page. For a Telraam counter, its segment's page on telraam.net."""
+    if m.get("telraam"):
+        return {"type": "telraam", "segment": str(m["telraam"]), "url": "https://telraam.net/en/location/%s" % m["telraam"],
+                "days": m["n_days"], "first": m["first"], "last": m["last"]}
+    if m.get("slow"):
+        a = m["slow_at"]
+        return {"type": "slow_streets", "street": a["street"], "from": a["from"], "to": a["to"], "year": 2023,
+                "url": a["url"], "page": a["page"]}
+    keys = sorted(m["keys"])
+    lab = sorted(set().union(*(COUNT_LABEL.get((m["count_of"], k), set()) for k in keys)) or {("", "", "", "")})[0]
+    return {"type": "sfmta", "street": lab[0], "from": lab[1].replace("\\", "/"), "to": lab[2].replace("\\", "/"),
+            "dates": sorted({d for k in keys for d in (FILE_DATE.get((m["count_of"], k)) or {iso(k)})}), "filed_by": lab[3], "count_cnn": m["count_of"], "url": COUNTS_URL}
+
+
+def champ_url(a_b):
+    """The SF-CHAMP daily volume record of a link (its first, where a block sums several), from SFCTA's API."""
+    a, b = a_b.split("+")[0].split("_")
+    return CHAMP_API + "hwynet_weekday?a=eq.%s&b=eq.%s&time_period=eq.DAILY&select=a,b,time_period,v_1" % (a, b)
+
+
+def compass(a, b):
+    """The compass direction, of eight, from point a to point b (both in feet, x east, y north)."""
+    ang = math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])) % 360
+    return ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][int((ang + 22.5) // 45) % 8]
+
+
 def aside_fields(cnn):
     """A row's record of a batch count set aside (set_aside()): low_batch 1, the figure, its month and why."""
     if cnn not in SET_ASIDE:
@@ -1029,7 +1090,9 @@ def slow_streets(blocks, K):
         v = num(r["daily_vehicles"])
         for cnn in cn:
             out[cnn] = {"daily": v, "peak": v * K, "year": 2023, "n_days": None, "how": "Slow Streets 2023 weekday daily x K",
-                        "pandemic": False, "note": "", "slow": True}
+                        "pandemic": False, "note": "", "slow": True,
+                        "slow_at": {"street": r["street"], "from": r["segment_from"], "to": r["segment_to"],
+                                    "url": r["source_url"], "page": int(r["pdf_page"]) if (r.get("pdf_page") or "").isdigit() else None}}
     return out, unmatched
 
 
@@ -1440,10 +1503,11 @@ def main():
     counted = {c for c in meas if c in res and c not in main_like}
 
     def walk(src, start_peak):
+        """nx -> (peak, blocks walked from src, feet between the two blocks' midpoints along the street)."""
         out = {}
-        stack = [(src, start_peak)]
+        stack = [(src, start_peak, 0, 0.0)]
         while stack:
-            cur, val = stack.pop()
+            cur, val, steps, ft = stack.pop()
             for n in blocks[cur]["nodes"]:
                 if n in main_node:
                     continue
@@ -1451,17 +1515,18 @@ def main():
                     if nx == cur or nx not in res or nx in main_like or res[nx]["street"] != res[cur]["street"] or nx in counted:
                         continue
                     v = val - cars.get(nx, 0.0)
-                    if v < 90 or out.get(nx, 0) >= v:
+                    if v < 90 or out.get(nx, (0,))[0] >= v:
                         continue
-                    out[nx] = v
-                    stack.append((nx, v))
+                    f = ft + (blocks[cur]["len"] + blocks[nx]["len"]) / 2
+                    out[nx] = (v, steps + 1, f)
+                    stack.append((nx, v, steps + 1, f))
         return out
 
     carried = {}
     for src in sorted(counted, key=int):
-        for nx, v in walk(src, meas[src]["peak"]).items():
+        for nx, (v, steps, f) in walk(src, meas[src]["peak"]).items():
             if nx not in carried or v > carried[nx][0]:
-                carried[nx] = (v, src)
+                carried[nx] = (v, src, steps, f)
     # Validation: counted blocks next to another counted block on the same street.
     floor_ok = floor_n = floor_ok90 = floor_n90 = 0
     for c in sorted(counted, key=int):
@@ -1524,18 +1589,23 @@ def main():
                                                         ", " + m["note"] if m["note"] else "",
                                                         ", pandemic-era count" if m["pandemic"] else "")
             row.update(kind="measured", daily=round(m["daily"]), peak=round(m["peak"]), year=m["year"], src=src,
-                       pandemic=1 if m["pandemic"] else 0)
+                       pandemic=1 if m["pandemic"] else 0, source=count_source(m))
             row.update(tel_fields(m))
         elif cnn in mod:
             m = mod[cnn]
             row.update(kind="modelled", daily=round(m["daily"] * CHAMP_SCALE), peak=round(m["daily"] * CHAMP_SCALE * K),
                        raw_daily=round(m["daily"]), raw_cls=cls_of(m["daily"] * K),
                        src="SF-CHAMP weekday daily, link %s, undated run (mid-2019 or earlier), x %.2f (count/model) x K"
-                           % (m["a_b"], CHAMP_SCALE))
+                           % (m["a_b"], CHAMP_SCALE),
+                       source={"type": "sf_champ", "link": m["a_b"], "scale": round(CHAMP_SCALE, 3), "url": champ_url(m["a_b"])})
         elif cnn in carried:
-            v, s0 = carried[cnn]
+            v, s0, steps, f = carried[cnn]
             row.update(kind="carried", peak=round(v), daily=round(v / K), low=round(v), high=round(meas[s0]["peak"]),
                        year=meas[s0]["year"], from_cnn=s0,
+                       source={"type": "from_count", "cnn": s0, "street": blocks[s0]["name"], "from": blocks[s0]["fname"],
+                               "to": blocks[s0]["tname"], "blocks": steps, "ft": int(round(f, -1)),
+                               "direction": compass(b["mid"], blocks[s0]["mid"]), "less_parked": round(meas[s0]["peak"] - v),
+                               "count": count_source(meas[s0])},
                        src="carried from the count on %s, %s to %s (%d), less every car the homes between could park"
                            % (blocks[s0]["name"], blocks[s0]["fname"], blocks[s0]["tname"], meas[s0]["year"]))
         else:
@@ -1547,7 +1617,12 @@ def main():
                 daily = mv * SPILL["central"]
                 row.update(kind="estimated", daily=round(daily), peak=round(daily * K),
                            low=round(mv * SPILL["low"] * K), high=round(mv * SPILL["high"] * K),
-                           src="%d%% of the parallel main street's %s volume" % (round(SPILL["central"] * 100), mk))
+                           src="%d%% of the parallel main street's %s volume" % (round(SPILL["central"] * 100), mk),
+                           source={"type": "main_share", "share": SPILL["central"], "cnn": c, "street": blocks[c]["name"],
+                                   "from": blocks[c]["fname"], "to": blocks[c]["tname"], "ft": int(round(d, -1)),
+                                   "direction": compass(b["mid"], blocks[c]["mid"]), "main_figure": mk,
+                                   "main_source": count_source(mmeas[c]) if mk == "counted" else
+                                   {"type": "sf_champ", "link": mod_main[c]["a_b"], "url": champ_url(mod_main[c]["a_b"])}})
         if "peak" in row:
             row["cls"] = cls_of(row["peak"])
             row["excess"] = round(row["peak"] - row["res_peak"])
@@ -1567,7 +1642,7 @@ def main():
         if cnn in mmeas:
             m = mmeas[cnn]
             row.update(kind="measured", daily=round(m["daily"]), peak=round(m["peak"]), year=m["year"],
-                       pandemic=1 if m["pandemic"] else 0,
+                       pandemic=1 if m["pandemic"] else 0, source=count_source(m),
                        src=m["how"] if m.get("telraam") else
                        "SFMTA count, %s day%s, %s%s%s" % (m["n_days"], "" if m["n_days"] == 1 else "s", m["how"],
                                                           ", " + m["note"] if m["note"] else "",
@@ -1582,7 +1657,8 @@ def main():
                            "streets, fitted on model volume%s) x %.3f (main-street peak share, classcode %s)"
                            % ("s" if m["links"] > 1 else "", m["a_b"], sc,
                               ", at the level of SFMTA's counts since 2022" if blocks[cnn]["cls"] in REFIT_ON else "",
-                              kk, blocks[cnn]["cls"]))
+                              kk, blocks[cnn]["cls"]),
+                       source={"type": "sf_champ", "link": m["a_b"], "scale": round(sc, 3), "url": champ_url(m["a_b"])})
         else:
             row.update(kind="none")
         if "peak" in row:
@@ -1762,6 +1838,9 @@ def main():
                                                   if tel_main_vs_model else None, "rows": tel_main_vs_model}},
     }
     out_rows = [{k: v for k, v in r.items() if v is not None} for r in [dict(r, road="res") for r in rows if r["kind"] != "main"] + mrows_all]
+    nosrc = [r["cnn"] for r in out_rows if r["kind"] in KINDS
+             and not ((r.get("source") or {}).get("url") or (r["source"].get("count") or r["source"].get("main_source") or {}).get("url"))]
+    check(not nosrc, "every block with a figure has a source record with a link, its own or its source count's (%d without: %s)" % (len(nosrc), nosrc[:5]))
     write_text(OUT_BLOCKS, json.dumps({"about": summary["about"], "k": kinfo["k"], "spill": SPILL, "champ_scale": round(CHAMP_SCALE, 3), "main_curve": [round(A, 4), round(B, 4)], "main_refit": MAIN_REFIT["factor"], "k_main": {c: round(v, 4) for c, v in KM.items()},
                                        "count_rule": {"rule": COUNT_RULE, "text": COUNT_RULE_TEXT[COUNT_RULE], "min_season_days": OVERRIDE_MIN_DAYS,
                                                       "read": tel_read},

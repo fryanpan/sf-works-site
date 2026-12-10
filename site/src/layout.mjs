@@ -184,6 +184,12 @@ export const CSS = `
      category. */
   --seq-3: #2f7d76;
   --seq-2: #c8a25e;
+  /* buttons: filled teal for the main action, pale teal for the rest (Bryan, 2026-12-09: "calm but modern primary
+     and secondary theme colors for buttons") */
+  --btn: #2f7d76;
+  --btn-dark: #256660;
+  --btn-soft: #e6f2f0;
+  --btn-ink: #1f5f59;
   --seq-1: #9c5f3c;
   --seq-3-soft: #e6f0ef;
   --seq-2-soft: #f7f0e2;
@@ -978,6 +984,7 @@ export function page({
   sourcesNote = "",
   validThrough = null,
   dataUpdated = null,
+  dataLabel = "Data updated",
   views = null,
   about = null,
   directory = true,
@@ -1027,10 +1034,12 @@ export function page({
   // have up top a very short blurb that just says when the data was last updated". `dataUpdated` is the date the
   // page's data was last read with a change (the newest of the dates passed), set right under the <h1>; the
   // scheduled refresh (pipeline/site-refresh/run.sh) checks it daily, and an unchanged source keeps its date.
+  // `dataLabel` replaces "Data updated" where the date is how current the data is rather than when it was read
+  // (the Street Safety Map: "Injuries through <date>", its newest crash).
   const updatedIso = [].concat(dataUpdated || []).filter(Boolean).map((d) => String(d).slice(0, 10)).sort().pop();
   const withUpdated = (html) => {
     if (!updatedIso) return html;
-    const line = `<p class="data-updated">Data updated ${longDate(updatedIso)}</p>`;
+    const line = `<p class="data-updated">${esc(dataLabel)} ${longDate(updatedIso)}</p>`;
     const h1 = html.indexOf("</h1>");
     return h1 === -1 ? line + html : html.slice(0, h1 + 5) + "\n" + line + html.slice(h1 + 5);
   };

@@ -3,7 +3,7 @@
 // get hurt? ... Most people are here as viewers. And I want to give power users the full power of the tool."
 //
 //   <MapStory map="comfort">
-//   <MapStep state={{"mode": "bike", "ctx": ["fac"]}}>
+//   <MapStep state={{"ctx": ["fac"]}}>
 //
 //   One to three sentences, with figures from the map's own data: {{ map.bike_ok_miles }}.
 //
@@ -18,16 +18,19 @@
 // the screen, so a reader without JavaScript reads every step over a plain grey stage and never loads the map's data.
 //
 // A step's state, each key optional and laid over the defaults (so scrolling back up lands on the same map):
-//   mode     "walk" (default) or "bike"
+//   mode     "bike" (default) or "walk": walking draws each corner's grade, A (calmest) to F
 //   t        a time of day from meta.json's periods ("am", "nt", ...); default the map's default, the AM peak
 //   d        a supervisor district, 1 to 11: the map dims the rest and frames it
-//   lay      "both" (default), "streets" or "corners": what the map draws
-//   ctx      layers by id: "hin", "inj" (the mode's injuries), "fac" (the all-ages bike network), "bci", and "vph" (traffic
-//            and speed in place of the comfort scores); the comfort scores are on otherwise
-//   top      "none" to show the HIN and injuries with no comfort scores or traffic
+//   min      biking only: the lowest % comfortable shown in colour (70 shows 70% and up)
+//   streets  street names to highlight, as the data writes them ("17th St")
+//   ctx      layers by id: "hin", "inj" (injuries to people walking or biking, by mode), "fac" (the all-ages bike network), "bci", and "vph"
+//            (traffic and speed in place of the comfort scores); the comfort scores are on otherwise
+//   top      "traffic" or "bci" in place of the comfort scores
 //   camera   {"bounds": [[west, south], [east, north]]} or {"center": [lng, lat], "zoom": z}, in place of the city's
 //            or the district's extent
-//   corner   [lng, lat]: the corner nearest it is picked, its moves drawn as a click draws them
+//   corner   [lng, lat], walking only: the corner nearest it is picked, its crossings drawn as a click draws them
+//   panel    true with corner: the corner's panel beside the map, wider than a phone only
+// Walking draws corners alone and biking blocks alone (drawn()); an older step's lay key is ignored.
 //
 // Figures: {{ map.<key> }} from comfortFigures() below, computed at build time from the data files the map serves
 // (site/data/comfort-map/), so a refresh that moves the data moves the sentence with it.
@@ -69,29 +72,15 @@ function miles(run) {
 export const OK = 700;
 const pct = (x) => Math.round(x * 100);
 
-let figures = null, hardestSignals = null;
-
-// corners.json pts: delta-coded [lng, lat] pairs at 1e5 steps, one per corner (sfMap.points).
-function cornerPoints(c) {
-  const out = [];
-  let x = 0, y = 0;
-  for (let i = 0; i < c.pts.length; i += 2) { x += c.pts[i]; y += c.pts[i + 1]; out.push([x / STEP, y / STEP]); }
-  return out;
-}
-
-/** The ten signalled corners hardest to walk across, hardest first: where each is and whether it's on 19th Avenue. */
-export function comfortHardestSignals() {
-  comfortFigures();
-  return hardestSignals;
-}
+let figures = null;
 
 /**
- * The figures a comfort story prints, from the map's data: block miles by lane type and corners, at the map's default
- * time (blocks.json and corners.json carry it), and the same counts late at night (periods/nt.json).
+ * The figures a comfort story prints, from the map's data: biking block miles by lane type, at the map's default time
+ * (blocks.json carries it), and the same count late at night (periods/nt.json).
  */
 export function comfortFigures() {
   if (figures) return figures;
-  const b = json("blocks.json"), c = json("corners.json"), S = json("strings.json");
+  const b = json("blocks.json");
   const night = json("periods", "nt.json");
   // The story's words say "at the morning peak" for these figures; a new default time stops the build until they change.
   const meta = json("meta.json");
@@ -104,7 +93,7 @@ export function comfortFigures() {
   };
   const SEP = [type("Separated lane (flex posts)"), type("Path or hard barrier")];
   const PAINT = [type("Painted lane"), type("Painted lane on an arterial")];
-  // Biking: each block's ridden parts, each a share of the block, a lane type and a score per direction.
+  // Each block's ridden parts, each a share of the block, a lane type and a score per direction.
   let all = 0, ok = 0, okNight = 0;
   const by = (ts) => ({ ts, mi: 0, ok: 0 });
   const sep = by(SEP), paint = by(PAINT);
@@ -118,25 +107,6 @@ export function comfortFigures() {
       for (const g of [sep, paint]) if (g.ts.includes(p[1])) { g.mi += w; if (p[2] >= OK) g.ok += w; }
     });
   });
-  // Walking: blocks to walk along, and corners, each scored by the worst crossing a walk is charged there.
-  let walkMin = Infinity;
-  b.walk.forEach((v, i) => { if (mi[i] && v != null) walkMin = Math.min(walkMin, v); });
-  const scored = c.walk.map((v, k) => k).filter((k) => c.walk[k] != null);
-  const SIGNAL = c.states.indexOf("signal");
-  if (SIGNAL < 0) throw new Error("comfort-map/corners.json: no signal state");
-  const signals = scored.filter((k) => c.state[k] === SIGNAL);
-  // The ten signalled corners hardest to walk across, and how many of them are on 19th Avenue (the corner's tile names
-  // the streets of every crossing there).
-  const tiles = {};
-  const streets = (k) => {
-    const key = b.tiles[c.ct[k]];
-    const t = (tiles[key] ??= json("tiles", `${key}.json`));
-    const cd = t.c[String(c.node[k])];
-    return new Set(cd.r.flatMap((r) => [S.s[r[0]], S.s[r[1]]]));
-  };
-  const hardest = [...signals].sort((x, y) => c.walk[x] - c.walk[y] || x - y).slice(0, 10);
-  const pts = cornerPoints(c);
-  hardestSignals = hardest.map((k) => ({ at: pts[k], on19th: streets(k).has("19TH AVE") }));
   figures = {
     ok_pct: OK / 10,
     bike_miles: Math.round(all),
@@ -144,14 +114,6 @@ export function comfortFigures() {
     bike_ok_miles_night: Math.round(okNight),
     ok_separated_pct: pct(sep.ok / ok),
     painted_ok_pct: pct(paint.ok / paint.mi),
-    walk_block_min_pct: Math.floor(walkMin / 10),
-    walk_corners: scored.length,
-    walk_corners_hard: scored.filter((k) => c.walk[k] < OK).length,
-    walk_corners_hard_night: scored.filter((k) => night.cw[k] != null && night.cw[k] < OK).length,
-    signals: signals.length,
-    signals_hard: signals.filter((k) => c.walk[k] < OK).length,
-    signals_hard_night: signals.filter((k) => night.cw[k] != null && night.cw[k] < OK).length,
-    hardest_signals_19th: hardest.filter((k) => streets(k).has("19TH AVE")).length,
   };
   return figures;
 }

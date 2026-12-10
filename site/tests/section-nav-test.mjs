@@ -67,8 +67,13 @@ for (const [i, at] of EXPECTED.entries()) {
 {
   const d = doc(renderPage(part, { feedbackOn: false }));
   assert.equal(d.querySelector("nav.sec-rail"), null, "the intro has no section rail");
-  const linked = hrefs(d.querySelectorAll("article a")).filter((h) => EXPECTED.includes(h));
+  const linked = hrefs([...d.querySelectorAll("article a")].filter((a) => !a.closest("nav.sec-pager"))).filter((h) => EXPECTED.includes(h));
   assert.deepEqual(linked, EXPECTED, "the intro links every section in order");
+  // Bryan, 2026-12-09: "Part 1 should have a next". The intro ends on a Next link to the first section, and no Previous.
+  const pager = d.querySelector("nav.sec-pager");
+  assert.ok(pager, "the intro ends with a pager");
+  assert.deepEqual(hrefs(pager.querySelectorAll("a.next")), [EXPECTED[0]], "the intro's Next goes to the first section");
+  assert.equal(pager.querySelector("a.prev"), null, "the intro has no Previous");
 }
 
 // A supporting page under Part 1 (no order) carries no section navigation.
@@ -83,13 +88,15 @@ for (const p of pages.filter((x) => x.path.startsWith(`${PART}/`) && typeof x.fr
 for (const at of EXPECTED) {
   const html = renderPage(pages.find((x) => x.path === at), { feedbackOn: false });
   assert.equal((html.match(/shoelace-autoloader\.js/g) || []).length, 1, `${at}: Shoelace loads once`);
-  if (!/<sl-drawer/.test(html) || /<wa-(button|drawer|progress-bar)/.test(html)) assert.fail(`${at}: the navigation uses Shoelace's components`);
+  // (a map story's own buttons may be Web Awesome's, as the injury story's are)
+  const navWa = doc(html).querySelectorAll(["rail", "bar", "drawer"].flatMap((c) => ["button", "drawer", "progress-bar"].map((e) => `.sec-${c} wa-${e}, wa-${e}.sec-${c}`)).join(", "));
+  if (!/<sl-drawer/.test(html) || navWa.length) assert.fail(`${at}: the navigation uses Shoelace's components`);
   if (!/data-sec-nav/.test(html) || (!/MapStory|sm-story/.test(html) && /webawesome\.loader/.test(html))) assert.fail(`${at}: a section page without a story loads no Web Awesome`);
 }
 
 // The pages with a map story still draw it, with the navigation beside it.
 // Each story's Key Learnings panel is titled by its subject (Bryan, 2026-12-07: "Key Learnings: Comfort Score").
-const LEARN_TITLES = { comfort: "Key Learnings: Comfort Score", transit: "Key Learnings: Crowded Buses", convenience: "Key Learnings: Convenience" };
+const LEARN_TITLES = { comfort: "Key Learnings: Comfort Score", transit: "Key Learnings: Standing-Room Buses", convenience: "Key Learnings: Convenience" };
 for (const s of ["comfort", "transit", "convenience"]) {
   const html = renderPage(pages.find((x) => x.path === `${PART}/${s}`), { feedbackOn: false });
   assert.match(html, /class="[^"]*\bmap-story\b|data-story|scrollama/i, `${s}: the map story is drawn`);
@@ -110,17 +117,17 @@ for (const at of EXPECTED) {
   assert.match(html, /\.sec-rail\.under/, "the rail steps aside for wide figures");
 }
 
-// The map section was folded into Convenient Safe Routes (Bryan, 2026-12-07: "Merge this with 1.7"): it is an h3
-// there now, and its old address sends readers to that heading rather than breaking.
+// The map section was folded into Convenient Safe Routes (Bryan, 2026-12-07: "Merge this with 1.7"): it has its own
+// heading there now, and its old address sends readers to that heading rather than breaking.
 {
   const conv = doc(renderPage(pages.find((x) => x.path === `${PART}/convenience`), { feedbackOn: false }));
-  const h3 = conv.querySelector("h3#a-safety-and-convenience-map");
-  assert.equal(h3?.textContent.replace(/#$/, "").trim(), "A Safety & Convenience Map", "the map is an h3 on the merged page");
+  const h3 = conv.querySelector("h2#demo-of-the-safety-and-convenience-map");
+  assert.equal(h3?.textContent.replace(/#$/, "").trim(), "Demo of the Safety & Convenience Map", "the map has its own heading on the merged page");
   assert.ok(!pages.some((x) => x.path === `${PART}/convenience-map`), "no separate map section page");
   const moved = await import("../src/pages/whitepaper-part-1-convenience-map-moved.mjs");
   assert.equal(moved.path, `${PART}/convenience-map`);
-  assert.equal(moved.redirect, `${PART}/convenience#a-safety-and-convenience-map`);
-  assert.match(moved.render(), /http-equiv="refresh" content="0; url=\/transportation\/safer-streets-whitepaper\/part-1\/convenience#a-safety-and-convenience-map"/);
+  assert.equal(moved.redirect, `${PART}/convenience#demo-of-the-safety-and-convenience-map`);
+  assert.match(moved.render(), /http-equiv="refresh" content="0; url=\/transportation\/safer-streets-whitepaper\/part-1\/convenience#demo-of-the-safety-and-convenience-map"/);
 }
 
 console.log(`section-nav-test: ok (${EXPECTED.length} sections)`);

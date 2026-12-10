@@ -1376,7 +1376,8 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   assert.ok(!text.includes("<iframe"));
   assert.ok(text.includes('data-comfort="/transportation/comfort-map/?story"'));
   assert.ok(!/\{\{/.test(text), "every {{ map.<key> }} is filled");
-  // Every key a step sets is one the map's story mode reads, and every value is one it accepts.
+  // Every key a step sets is one the map's story mode reads, and every value is one it accepts. lay is read and
+  // ignored: walking draws corners and biking blocks (Bryan, 2026-12-08).
   const page = fs.readFileSync(path.join(ROOT, "site/data/comfort-map/page.html"), "utf8");
   assert.equal(page, fs.readFileSync(path.join(ROOT, "tools/travel/comfort-map.html"), "utf8"), "page.html is the template, as comfort-map.py --site copies it");
   for (const t of ["sfworks:comfort-state", "sfworks:comfort-ready", "sfworks:comfort-idle"]) assert.ok(page.includes(t), `the map's story mode handles ${t}`);
@@ -1401,7 +1402,8 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   assert.equal(F.ok_pct, 70);
   // The intro sits outside the story block, where figures aren't filled, so it types the line and this holds it to OK.
   assert.ok(md.includes(`at least ${comfortStory.OK / 10}% of people`) && !/three in four|75%/.test(md));
-  assert.ok([...page.matchAll(/(walk|bike): \{ BREAKS: \[([^\]]*)\]/g)].every((m) => m[2].split(",").map(Number).includes(comfortStory.OK)), "both modes' classes have an edge at the story's line");
+  // biking's classes have an edge at the story's line; walking is graded A to F and has no percent line
+  assert.ok(page.match(/bike: \{ BREAKS: \[([^\]]*)\]/)[1].split(",").map(Number).includes(comfortStory.OK), "biking's classes have an edge at the story's line");
   // Bryan's script for Part 1 (2026-12-07), word for word, each with the view its brackets name; the District 3 step
   // and the 17th St steps keeping the 70% filter came with the Advanced filter for named streets.
   const steps = storyMod.parseSteps(block, "story.md");
@@ -1417,13 +1419,21 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
     "bike 0 both 0  am 17th",            // 7. Biking. Same view of 17th, intersections shown, weekday AM peak.
   ]);
   const said = block.split("<MapStep").slice(1).map((x) => x.slice(x.indexOf("}}>") + 3, x.indexOf("</MapStep>")).trim());
-  assert.deepEqual(said.map((x) => x.match(/^\*\*([^*]+)\*\*/)[1]), ["Walking Comfort Score.", "District 3.", "High Injury Network.", "Traffic.", "Intro to Biking Comfort Map.", "All-Ages and Abilities.", "17th St.", "Intersections."]);
+  assert.deepEqual(said.map((x) => x.match(/^\*\*([^*]+)\*\*/)[1]), ["Intro to Walking Comfort Map.", "District 3.", "High Injury Network.", "Traffic.", "Intro to Biking Comfort Map.", "All-Ages and Abilities.", "17th St.", "Intersections."]);
   assert.ok(said[3].includes("walking stress only depend on traffic and street characteristics, so it\u2019s easier to report frequently on comfort using live traffic counts. And easier to use in scenario planning."));
   assert.ok(said[5].includes("more than 70% of people might be comfortable biking, we\u2019re left with a few car-free streets like JFK"));
   // Steps 6 and 7 share one view, and it is 17th Street's separated stretch.
   assert.deepEqual(steps[6].state.camera, steps[7].state.camera);
-  assert.ok(F.signals_hard > F.signals / 2, "most signals are hard to cross");
-  assert.ok(F.walk_corners_hard <= F.walk_corners && F.walk_corners_hard_night <= F.walk_corners && F.signals_hard <= F.signals && F.signals_hard_night <= F.signals);
+  // Part 1's comfort story opens on "Our Walking Comfort Score", a walking step, so the map draws the graded
+  // intersections there (Bryan, 2026-12-08: it showed the bike map), and the map honours mode.
+  const p1 = fs.readFileSync(path.join(ROOT, "site/content/transportation/safer-streets-whitepaper/part-1/comfort.mdx"), "utf8");
+  const p1steps = storyMod.parseSteps(p1.slice(p1.indexOf("<MapStory"), p1.indexOf("</MapStory>")), "comfort.mdx");
+  const wcs = p1steps.find((x) => /Our Walking Comfort Score/.test(x.md));
+  assert.ok(wcs && wcs.state.mode === "walk", "Part 1's Our Walking Comfort Score step is a walking step");
+  assert.match(page, /function drawn\(\) \{ return mode === "walk" \? "corners" : "streets"; \}/, "walking draws the corners");
+  assert.match(page, /setMode\(st\.mode === "walk" \? "walk" : "bike"\)/, "a step's mode is applied");
+  // No percent figure for walking (Bryan, 2026-12-08): the story's figures carry no walking or corner share.
+  assert.ok(!Object.keys(F).some((k) => /walk|signal|corner/.test(k)), `no walking or corner percent figures (${Object.keys(F).join(", ")})`);
   // A comfort-only page carries its own glue and Scrollama, not the Street Safety map's data or component.
   const a = storyMod.storyAssets(["comfort"]);
   assert.ok(a.scripts.includes('.sm-story[data-story="comfort"]') && a.scripts.includes("scrollama"));
@@ -1455,6 +1465,28 @@ test("a convenience story frames the full map, fills its figures and carries onl
   // the map page takes the story's steps: its hook is in the published page
   const html = convPage.render();
   assert.ok(html.includes('m.type !== "sfworks:cm-state"') && html.includes('classList.add("cm-story")'));
+});
+
+// Bryan, 2026-12-09: "The updated date should reflect how current the injury data is. Not when
+// we last checked". The line under the title, the lists' date and the downloaded image's source line give the newest
+// crash the map shows, police row or fatality-log death, not the day the data was read.
+const ssPage = await import(path.join(ROOT, "site/src/pages/transportation-street-safety.mjs"));
+const { resolveDate } = await import(path.join(ROOT, "site/src/page-dates.mjs"));
+test("the street safety page dates its data by the newest crash, not the read date", () => {
+  const D = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/street-safety/map.json"), "utf8"));
+  const L = D.light, day = (dd) => new Date(Date.parse(L.d0 + "T00:00:00Z") + dd * 864e5).toISOString().slice(0, 10);
+  const newest = [...D.people.map((p) => p.d), day(Math.max(...L.dd))].sort().pop();
+  assert.equal(D.meta.injuries_through, newest, "meta.injuries_through is the newest crash in map.json");
+  assert.notEqual(newest, D.meta.read, "the fixture tells the two dates apart");
+  assert.equal(ssPage.dataUpdated, newest);
+  const long = new Date(newest + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const line = ssPage.render().match(/<p class="data-updated">([^<]*)<\/p>/);
+  assert.ok(line, "the page has a date line under its title");
+  assert.equal(line[1], `Injuries through ${long}`);
+  const about = ssPage.pages().find((p) => String(p.file || p.path || "").includes("about"));
+  if (about && about.html) assert.ok(about.html.includes(`Injuries through ${long}`), "the About page gives the same line");
+  assert.deepEqual(resolveDate({ path: ssPage.path, dataUpdated: ssPage.dataUpdated, dataLabel: ssPage.dataLabel }), { label: "Injuries through", date: newest });
+  assert.ok(ssPage.render().includes(`UPDATED = ${JSON.stringify(newest)}`) && ssPage.render().includes('injuries through " + new Date(UPDATED'), "the downloaded image's source line gives the same date");
 });
 
 console.log(`safety-map-test: ${n} passed`);

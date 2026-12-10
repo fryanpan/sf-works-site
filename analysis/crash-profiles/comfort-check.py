@@ -10,7 +10,9 @@ comfort.BIKE_TYPE_SHIFT (the inputs have moved since the shifts were fitted), or
 
 Bryan, 2026-11-29 (docs/decisions/street-safety.md in sf-works): the calm metric is a continuous comfort score, and
 "Calibrate to SF". The method (lib/comfort.py, CALIBRATED TO SF): each direction of a ridden block reads as one of
-EMC's six pictures, the type's level is EMC's share, and Jensen's model ranks blocks within the type.
+EMC's six pictures, the type's level is EMC's share, and Jensen's model ranks blocks within the type, its utility
+scaled by comfort.BIKE_SLOPE (0.41 of Jensen's slope, from UC Davis's videos). The 1 shift and Danish columns are read
+on the same slope.
 
 EMC SHARES. EMC Research for SFMTA, Active Communities Plan resident survey, 2023, pp. 27-29 (Q21-29), "how
 comfortable you think you would be using each", 1 to 5; comfortable is 4 or 5, over a denominator that includes
@@ -109,51 +111,10 @@ def street_share(net, name, mode="bike"):
     return sum(s * f for s, f in xs) / sum(f for _, f in xs)
 
 
-def crossings(net):
-    """Every straight-through turn's uncontrolled crossings, trip-weighted: the share comfortable and whether it
-    agrees in order with HCM's mean wait."""
-    out = {}
-    for mode in ("walk", "bike"):
-        rows = []
-        B = net.B
-        for j, p, i, t in net.inputs["modes"][mode]["turns"]:
-            if B["name"][j] != B["name"][i] or not B["name"][j]:
-                continue
-            groups = {}
-            for k in net.at[p]:
-                if k not in (i, j) and B["name"][k] != B["name"][j]:
-                    groups.setdefault(B["name"][k], []).append(k)
-            for g in groups.values():
-                c = net.crossing(mode, j, p, tuple(g))
-                if c["share"] is not None and c["control"] == "none":   # HCM wait is for uncontrolled crossings
-                    rows.append((c["share"], c["hcm_wait_s"], c["calm"], t))
-        mean = lambda rs: sum(r[0] * r[3] for r in rs) / sum(r[3] for r in rs) if rs else None  # noqa: E731
-        out[mode] = {"crossings": len(rows), "trips": round(sum(r[3] for r in rows)), "share": mean(rows),
-                     "share_hcm_calm": mean([r for r in rows if r[2]]),
-                     "share_hcm_not_calm": mean([r for r in rows if not r[2]]), "rank_agreement": rank_agreement(rows)}
-    return out
-
-
-def rank_agreement(rows):
-    """Share of pairs of crossings with different waits where the longer wait has the lower comfort share
-    (Kendall-style concordance on a sample of about 4,000 rows, so it runs in a second)."""
-    xs = sorted(set((round(r[0], 6), r[1]) for r in rows))[:: max(1, len(rows) // 4000)]
-    c = d = 0
-    for a in range(len(xs)):
-        for b in range(a + 1, len(xs)):
-            if xs[a][1] == xs[b][1] or xs[a][0] == xs[b][0]:
-                continue
-            if (xs[a][0] - xs[b][0]) * (xs[a][1] - xs[b][1]) < 0:
-                c += 1
-            else:
-                d += 1
-    return c / (c + d) if c + d else None
-
-
 def validate(net=None):
     """The six rows at the network's shifts, the single-shift and Danish comparisons, the order of the types, the
     parallel routes and the refit."""
-    net = net or comfort.load(simple=False)   # the per-crossing models this check tests
+    net = net or comfort.load(simple=False)   # Jensen's ranking of shared streets, the fit's inputs
     pools = {}
     rows = []
     one = {t: comfort.BIKE_CUTOFF_SHIFT for t in comfort.EMC_SHARE}
@@ -194,7 +155,6 @@ def main():
         print("BIKE_TYPE_SHIFT = %s" % json.dumps(fit(net)))
         return
     v = validate(net)
-    v["crossings"] = crossings(net)
     if "--json" in sys.argv:
         print(json.dumps(v, indent=1, sort_keys=True))
         sys.exit(0 if v["passes"] else 1)
@@ -213,11 +173,6 @@ def main():
     for r in v["parallel"]:
         print("%-12s %s  vs  %-13s %s  -> %s" % (r["pick"], pct(r["pick_score"]), r["over"], pct(r["over_score"]),
                                                 "ranks the riders' choice first" if r["ranks_right"] else "WRONG"))
-    for m, c in v["crossings"].items():
-        print("crossings, %s (not calibrated): %d uncontrolled crossings on %d trips; mean share %s; %s where HCM "
-              "wait passes, %s where it fails; order agrees with the HCM wait on %s of pairs"
-              % (m, c["crossings"], c["trips"], pct(c["share"]), pct(c["share_hcm_calm"]), pct(c["share_hcm_not_calm"]),
-                 pct(c["rank_agreement"])))
     print("ridden blocks with no traffic volume, given their class's median: %d (%d miles)" % (v["no_volume"]["blocks"],
                                                                                 v["no_volume"]["miles"]))
     print("refit shifts %s" % ("match the stored ones" if v["shift_stable"] else "DIFFER: %s" % json.dumps(v["refit"])))

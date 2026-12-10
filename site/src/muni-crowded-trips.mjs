@@ -1,6 +1,8 @@
 // "Who rides crowded buses": one neighborhood map of transit commuters' and SFUSD high schoolers' Muni trips, with two
 // controls, Commutes or School trips, and a measure: the share of their rush-hour trips on a crowded bus, the minutes a
-// day they spend on crowded buses, or the minutes a day they wait longer than the timetable promises. Bryan, by voice,
+// day they spend on crowded buses, or the minutes a day they wait for Muni (the timetable's wait plus the excess wait;
+// Bryan, 2026-12-09, by voice: "plot in the story and dashboard average wait time per rider (expected wait plus excess
+// wait)", then "Replace the excess wait one"). Bryan, by voice,
 // 2026-12-07: "update our chart that shows percentage of people that experience a crowded ride on commutes ... to be
 // able to show either commutes or school trips, and be able to show either percent of people that experience crowded
 // ride and the average number of minutes that they're on a crowded ride", and then "another map that shows excess
@@ -15,7 +17,8 @@
 //   areas   the neighborhoods, the explorable map's only layer
 //
 // A step's state, each key optional and laid over DEFAULT_STATE (so scrolling back up lands on the same map):
-//   layer "areas" | "dest" | "lines";  group "commute" | "school";  measure "share" | "crowd" | "ewt";
+//   layer "areas" | "dest" | "lines";  group "commute" | "school";  measure "share" | "crowd" | "wait" ("ewt", the
+//   measure's old name, shows "wait");
 //   metric "crowd" | "ewt" (the lines' colour);  district 1 to 11;  camera {"bounds": [[w, s], [e, n]]}
 //
 // The data is site/data/muni-crowded-commutes.json (tools/muni/crowded-commutes.py says how each figure is made) and,
@@ -30,6 +33,8 @@ import { CSS as SITE_CSS, FONTS } from "./layout.mjs";
 import { CROWD_COLORS, CROWD_MAP_COLORS, crowdScale, peak } from "./muni-peak-maps.mjs";
 import { crowdedCommutes, hoodOutlines, FEW, MIN_COVER, ROUTED_FLOOR } from "./muni-crowded-commutes.mjs";
 import { frameStoryGlue, FRAME_STORY_CSS } from "./safety-map/frame-story.mjs";
+import { tripShare, greyReason, tripRow, panelData, panelSlot, areaKey, RIDERS_JS, RIDERS_CSS, NO_READINGS_LABEL } from "./muni-riders.mjs";
+import { schoolFlows, schoolName, riderFlows } from "./muni-riders.mjs";
 
 const DATA = nodePath.join(import.meta.dirname, "..", "data");
 const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
@@ -42,11 +47,17 @@ export const GROUPS = [
 ];
 /** The measures, each with its shade steps' lower edges. Lightness carries the order on one viridis ramp. */
 export const MEASURES = [
-  { id: "share", label: "Share on a crowded ride", short: "Share", cuts: [0.2, 0.3, 0.4, 0.5, 0.6], unit: "%" },
-  { id: "crowd", label: "Crowded minutes a day", short: "Crowded minutes", cuts: [3, 6, 10, 15, 20], unit: "min" },
-  { id: "ewt", label: "Excess wait a day", short: "Excess wait", cuts: [2.5, 3, 3.5, 4, 4.5], unit: "min" },
+  { id: "share", label: "Share on a standing-room bus", short: "Share", cuts: [0.2, 0.3, 0.4, 0.5, 0.6], unit: "%" },
+  { id: "crowd", label: "Standing-room minutes a day", short: "Standing-room minutes", cuts: [3, 6, 10, 15, 20], unit: "min" },
+  { id: "wait", label: "Average wait a day", short: "Average wait", cuts: [12, 15, 18, 21, 24], unit: "min" },
 ];
-export const DEFAULT_STATE = { layer: "areas", group: "commute", measure: "crowd", metric: "crowd", district: null };
+/** A measure name a story step or an address may carry, as the page reads it: the old "ewt" is the average wait. */
+export const measureId = (m) => (m === "ewt" ? "wait" : m);
+// The school trips story adds a fourth layer:
+//   flow    a riders' flow alone: with "school" (a high school's short name, "Lincoln High") its students on their way
+//           there, the school ringed; with a district, that district's riders of the step's group (Bryan, 2026-12-09,
+//           on the school trips story: "Highlight school Lincoln High and show sankey network of students to that school")
+export const DEFAULT_STATE = { layer: "areas", group: "commute", measure: "crowd", metric: "crowd", district: null, flow: null, school: null };
 /** A district's key lines on the map: those carrying at least this share of its riders' morning ride minutes, at most KEY_MAX. */
 export const KEY_SHARE = 0.03;
 export const KEY_MAX = 6;
@@ -54,28 +65,8 @@ export const KEY_MAX = 6;
 const EWT_COLORS = ["#2f7d76", "#c8a25e", "#9c5f3c"];
 
 const r1 = (v) => Math.round(10 * v) / 10;
-const r3 = (v) => Math.round(1000 * v) / 1000;
-/** The share of a group's rush-hour trips on a crowded bus: the way there's and the way home's chance, averaged, each on
- * the window the trip rides in (a commute's morning on the 7:55 to 9:30 window its 8 AM departure rides in, am_trip;
- * a school trip's at the bells). */
-export const tripShare = (x, group) => {
-  const [a, b, n] = group === "school" ? [x.bell_am, x.bell_pm, x.students] : [x.am_trip || x.am, x.pm, x.riders];
-  return n ? (a[0] + b[0]) / (2 * n) : null;
-};
-
-/** Why a neighborhood's bubble is grey on a measure, or null when it carries a figure. A row is tripsData()'s
- * [riders, share, crowded minutes, excess wait, cover, bus minutes, ecover, routed]: grey with under `few` riders, with
- * under `floor` of them routed (on every measure), on the crowding measures with under `cover` of their ride minutes
- * on a bus stretch with a reading (so a neighborhood riding mostly trains is grey there), and on excess wait with
- * under `cover` of their boardings carrying an excess wait figure. The page's script runs this same function. */
-export function greyReason(r, measure, few, cover, floor) {
-  var v = r[{ share: 1, crowd: 2, ewt: 3 }[measure]];
-  if (!(r[0] >= few)) return "few";
-  if (!(r[7] >= floor)) return "routed";
-  if (measure === "ewt" ? !(r[6] >= cover) : !(r[4] >= cover)) return measure === "ewt" ? "ewt" : "cover";
-  if (v == null) return "none";
-  return null;
-}
+// the figures' one definition, shared with the Muni dashboard's small multiples (src/muni-riders.mjs)
+export { tripShare, greyReason };
 
 /** The dest layer's flow arrows (Bryan, 2026-12-07, on the story's first step: "Show light curved arrows from middle of
  * D11 to different directions"): one light curve from the middle of the district to each neighborhood outside it where
@@ -168,6 +159,8 @@ const shortName = (l) => l.split(" ")[0];
 /** A district's key lines, as GTFS short names, from its riders' morning ride minutes. */
 export const keyLines = (d) => d.lines.filter(([, s]) => s >= KEY_SHARE).slice(0, KEY_MAX).map(([r]) => r);
 
+export { tripRow };
+
 /** Everything the map draws, cut to what it needs. */
 export function tripsData(D = crowdedCommutes(), P = peak()) {
   const hoods = D.hoods.filter((h) => h.at && (h.riders > 0 || h.students > 0));
@@ -178,21 +171,18 @@ export function tripsData(D = crowdedCommutes(), P = peak()) {
   const lineIx = [...want].filter((r) => names.includes(r)).sort();
   const segs = P.seg.filter((r) => want.has(names[r[0]])).map((r) => [lineIx.indexOf(names[r[0]]), r[5], r[10] ?? null, r[6]]);
   const sc = crowdScale(P);
-  const row = (x, g) => {
-    const m = g === "school" ? x.smin : x.min, s = tripShare(x, g);
-    return [g === "school" ? x.students || 0 : x.riders, s == null ? null : r3(s), m ? m[0] : null, m ? m[2] : null,
-      (g === "school" ? x.scover : x.cover) ?? 0, m ? m[1] : null, (g === "school" ? x.secover : x.ecover) ?? 0,
-      (g === "school" ? x.srouted : x.routed) ?? 0];
-  };
+  const row = tripRow;
   return {
     measures: MEASURES.map((m) => ({ id: m.id, cuts: m.cuts })), colors: CROWD_COLORS, few: FEW, cover: MIN_COVER,
     routed: ROUTED_FLOOR, cuts: D.cuts,
     // school trips' bubbles scaled so the busiest neighborhood is as wide as the commute map's, labelled down to the
     // same width (src/muni-crowded-commutes.mjs does the same for its school view)
     scale: { commute: 1, school: +(Math.max(...hoods.map((h) => h.riders)) / Math.max(...hoods.map((h) => h.students || 0))).toFixed(3) },
-    hoods: hoods.map((h) => [h.name, h.at, row(h, "commute"), row(h, "school")]),
+    hoods: hoods.map((h) => [h.name, h.at, row(h, "commute"), row(h, "school"), areaKey("hood", h.name)]),
     city: { commute: row(D.city, "commute"), school: row(D.city, "school") },
     outlines: hoodOutlines(),
+    // each high school with a flow: [short name, [lon, lat], students riding Muni there, flow file key]
+    schools: ((schoolFlows() || { schools: [] }).schools).map((s, i) => [schoolName(s.name), s.at, s.students, areaKey("school", schoolName(s.name)), i]),
     flow: { min: FLOW_MIN, max: FLOW_MAX },
     districts: Object.fromEntries(D.districts.map((d) => {
       const outline = (SD.find((s) => String(s.district) === d.id) || { coords: [] }).coords.map((poly) => poly[0]);
@@ -218,6 +208,8 @@ export function figures(D = crowdedCommutes(), P = peak()) {
     out[`city_${g}_crowd_min`] = m[0];
     out[`city_${g}_bus_min`] = m[1];
     out[`city_${g}_ewt_min`] = m[2];
+    out[`city_${g}_wait_min`] = m[5];
+    out[`city_${g}_sched_wait_min`] = m[4];
   }
   for (const d of D.districts) {
     const k = `d${d.id}`;
@@ -225,23 +217,58 @@ export function figures(D = crowdedCommutes(), P = peak()) {
     out[`${k}_share_pc`] = pc(tripShare(d, "commute"));
     out[`${k}_crowd_min`] = d.min[0];
     out[`${k}_ewt_min`] = d.min[2];
+    out[`${k}_wait_min`] = d.min[5];
     d.dest.slice(0, 3).forEach(([h, n], i) => { out[`${k}_dest${i + 1}`] = h; out[`${k}_dest${i + 1}_n`] = n; });
     out[`${k}_line1`] = d.lines[0][0];
     out[`${k}_line1_pc`] = pc(d.lines[0][1]);
+    out[`${k}_bus_min`] = d.min[1];
+    // its high schoolers riding Muni: how many, how many and what share get a standing-room bus on the morning bell
+    // trip, and their standing-room minutes a day
+    if (d.students) {
+      out[`${k}_school_n`] = d.students;
+      out[`${k}_school_bell_n`] = d.bell_am[0];
+      out[`${k}_school_bell_pc`] = pc(d.bell_am[1]);
+      out[`${k}_school_crowd_min`] = d.smin[0];
+    }
+  }
+  out.city_school_bell_pc = pc(D.city.bell_am[1]);
+  // the riders' flows (muni-rider-flows.json): each district's routed riders and their top lines' riders
+  const RF = riderFlows();
+  for (const [id, gs] of Object.entries(RF.areas.district)) {
+    for (const [g, a] of Object.entries(gs)) {
+      out[`d${id}_${g}_routed`] = a.n;
+      out[`d${id}_${g}_lines`] = a.lines.map(([r]) => r);
+      for (const [r, n] of a.lines) out[`d${id}_${g}_line_${r}_n`] = n;
+    }
+  }
+  // each high school's students riding Muni there (muni-school-flows.json), by short name
+  for (const s of (schoolFlows() || { schools: [] }).schools) {
+    const k = schoolName(s.name).toLowerCase().replace(/[^a-z]+/g, "_").replace(/^_|_$/g, "");
+    out[`school_${k}_n`] = s.students;
+    out[`school_${k}_bell_pc`] = s.bell_am[1] == null ? null : pc(s.bell_am[1]);
+    out[`school_${k}_crowd_min`] = s.smin ? s.smin[0] : null;
   }
   for (const h of D.hoods) {
     if (!h.min) continue;
     const k = h.name.toLowerCase().replace(/[^a-z]+/g, "_").replace(/^_|_$/g, "");
     out[`${k}_crowd_min`] = h.min[0];
     out[`${k}_ewt_min`] = h.min[2];
+    out[`${k}_wait_min`] = h.min[5];
     out[`${k}_share_pc`] = pc(tripShare(h, "commute"));
+    out[`${k}_riders`] = h.riders;
+    out[`${k}_share_n`] = Math.round(tripShare(h, "commute") * h.riders);
     if (h.smin) out[`${k}_school_crowd_min`] = h.smin[0];
   }
+  out.city_commute_share_n = Math.round(tripShare(D.city, "commute") * D.city.riders);
   // per line: crowded morning rush trips a day and trips a day (muni-peak.json routes), and the mean morning excess
   // wait over its stops
   for (const [ln, r] of Object.entries(P.routes)) {
     out[`line_${ln}_am_crowded_trips`] = Math.round(r.am[0] / r.am[2]);
     out[`line_${ln}_am_trips`] = Math.round(r.am[1] / r.am[2]);
+    if (r.bell_am) {
+      out[`line_${ln}_bell_crowded_trips`] = Math.round(r.bell_am[0] / r.bell_am[2]);
+      out[`line_${ln}_bell_trips`] = Math.round(r.bell_am[1] / r.bell_am[2]);
+    }
   }
   const names = P.lines.map(shortName), e = {};
   for (const r of P.seg) if (r[6] != null) (e[names[r[0]]] ||= []).push(r[6]);
@@ -251,7 +278,9 @@ export function figures(D = crowdedCommutes(), P = peak()) {
   const shownOn = (g, m) => T.hoods.filter((h) => !greyReason(h[g === "school" ? 3 : 2], m, FEW, MIN_COVER, ROUTED_FLOOR));
   out.hoods_over_20_crowd_min = shownOn("commute", "crowd").filter((h) => h[2][2] > 20).length;
   out.hoods_shown = shownOn("commute", "crowd").length;
-  out.ewt_top = shownOn("commute", "ewt").sort((a, b) => b[2][3] - a[2][3]).map((h) => [h[0], h[2][3]]);
+  out.ewt_top = shownOn("commute", "wait").sort((a, b) => b[2][8] - a[2][8]).map((h) => [h[0], h[2][8]]);
+  out.wait_top = shownOn("commute", "wait").sort((a, b) => b[2][3] - a[2][3]).map((h) => [h[0], h[2][3]]);
+  out.school_wait_top = shownOn("school", "wait").sort((a, b) => b[3][3] - a[3][3]).map((h) => [h[0], h[3][3]]);
   out.school_crowd_top = shownOn("school", "crowd").sort((a, b) => b[3][2] - a[3][2]).map((h) => [h[0], h[3][2]]);
   out.share_shown = shownOn("commute", "share").map((h) => h[0]);
   // who the figures cover: commutes routed where Muni is within this many times the drive, high school trips within
@@ -283,20 +312,22 @@ export function crowdedTripsFigure(D = crowdedCommutes()) {
 <div class="cct-key" aria-live="polite"></div>
 <div class="cct-wrap">
 <div class="map-title cct-title"><p class="cct-city"></p></div>
-<div class="cct-map glmap" role="img" aria-label="Map of San Francisco's neighborhoods: a bubble for each, sized by its transit riders and shaded by how crowded or late their Muni trips are"></div>
+<div class="cct-map glmap" role="img" aria-label="Map of San Francisco's neighborhoods: a bubble for each, sized by its transit riders and shaded by how much of their Muni riding is at standing room or how late it is. Hover a bubble for its riders' figures; click it for their trips along the lines."></div>
 </div>
-<figcaption class="key-line cct-cap">We route each trip on Muni (<a href="https://www.sfmta.com/reports/gtfs-transit-data">SFMTA's schedule</a>, Conveyal R5), leaving at 8 AM, and take the trip home on the same lines. A bus counts as crowded at standing room or fuller in <a href="https://511.org/open-data/transit">511 readings</a> from ${days}: 7:55 to 9:30 AM on school days on the way there, and 4 to 7 PM on weekdays (commutes) or the afternoon bell (school trips) on the way home. Train, F and cable car minutes count as uncrowded, since they send no crowding readings. Excess wait is how much longer riders wait than the timetable promises, by line and hour, ${D.ewt.months.replace("..", " to ")}; cable cars have none. Commuters are <a href="https://lehd.ces.census.gov/data/">Census LODES</a> SF-to-SF commutes times each tract's <a href="https://censusreporter.org/tables/B08301/">ACS transit share</a>, routed where Muni takes under ${D.cuts.commute} times the drive; students are SFUSD high schoolers by home ZIP whose Muni trip takes under ${D.cuts.school === 2 ? "twice" : D.cuts.school + " times"} the drive. Grey bubbles have too few riders, routed trips or readings for a figure (<a href="${BASE}/transportation/muni/about/#crowded-trips">About the data</a>).</figcaption>
+${panelSlot("cct-panel")}
+<figcaption class="key-line cct-cap">We route each trip on Muni (<a href="https://www.sfmta.com/reports/gtfs-transit-data">SFMTA's schedule</a>, Conveyal R5), leaving at 8 AM, and take the trip home on the same lines. A bus or Muni Metro train counts as standing room when it reads standing room only or fuller in <a href="https://511.org/open-data/transit">511 readings</a> from ${days}: 7:55 to 9:30 AM on school days on the way there, and 4 to 7 PM on weekdays (commutes) or the afternoon bell (school trips) on the way home. F, cable car and BART minutes don't count toward standing room, since they send no occupancy readings. Average wait is the timetable's wait at each boarding, by line and hour, plus how much longer riders waited than that, ${D.ewt.months.replace("..", " to ")}; cable cars have none. Commuters are <a href="https://lehd.ces.census.gov/data/">Census LODES</a> SF-to-SF commutes times each tract's <a href="https://censusreporter.org/tables/B08301/">ACS transit share</a>, routed where Muni takes under ${D.cuts.commute} times the drive; students are SFUSD high schoolers by home ZIP whose Muni trip takes under ${D.cuts.school === 2 ? "twice" : D.cuts.school + " times"} the drive. Grey bubbles have too few riders, routed trips or readings for a figure (<a href="${BASE}/transportation/muni/about/#crowded-trips">About the data</a>).</figcaption>
 <script type="application/json" id="cct-data">${inlineJson(data)}</script>
+<script type="application/json" id="cct-panel-data">${inlineJson(panelData(["hood", "district"], D))}</script>
 </figure>`;
 }
 
-export const CROWDED_TRIPS_CSS = `<style>
+export const CROWDED_TRIPS_CSS = `${RIDERS_CSS}<style>
 .cct { margin: 0; }
 .cct-top { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 2px 0 6px; }
 .cct .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
 .cct .seg button { font: inherit; font-size: 0.88rem; padding: 5px 11px; border: 0; background: var(--paper); color: var(--ink); cursor: pointer; }
 .cct .seg button + button { border-left: 1px solid var(--rule); }
-.cct .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 600; }
+.cct .seg button[aria-pressed="true"] { background: var(--btn, #2f7d76); color: #fff; font-weight: 600; }
 .cct-key { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; font-size: 0.82rem; margin: 0 0 6px; }
 .cct-key b { font-weight: 600; margin-right: 2px; }
 .cct-key span { display: inline-flex; align-items: center; gap: 5px; }
@@ -313,7 +344,7 @@ export const CROWDED_TRIPS_CSS = `<style>
 /* Story mode: the map fills the frame, the key sits over it, the controls and caption go. */
 html.cc-story, html.cc-story body { margin: 0; height: 100%; overflow: hidden; }
 html.cc-story #wrap { padding: 0; height: 100%; }
-html.cc-story .cc-h, html.cc-story .cc-sub, html.cc-story .src, html.cc-story .cct-top, html.cc-story .cct-cap, html.cc-story .maplibregl-ctrl-top-right { display: none !important; }
+html.cc-story .cc-h, html.cc-story .cc-sub, html.cc-story .src, html.cc-story .cct-top, html.cc-story .cct-cap, html.cc-story .cct-panel, html.cc-story .maplibregl-ctrl-top-right { display: none !important; }
 html.cc-story .cct, html.cc-story .cct-wrap { position: absolute; inset: 0; }
 html.cc-story .cct-map { height: 100%; border: 0; border-radius: 0; }
 html.cc-story .cct .map-title { left: calc(var(--cc-title-l, var(--cc-pad-l, 0px)) + 12px); right: var(--cc-title-r, 280px); }
@@ -328,11 +359,14 @@ html.cc-story .cct-key { position: absolute; z-index: 4; top: 12px; right: 12px;
 
 /** Draws the map, runs the two controls (?group=school&measure=share in the address; the defaults are left out), and in
  * story mode takes each step's state from the page framing it. */
-export const CROWDED_TRIPS_SCRIPT = `<script>
+export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
 (function () {
   var fig = document.querySelector("figure.cct");
   if (!fig) return;
   var D = JSON.parse(document.getElementById("cct-data").textContent);
+  var GREY_LABEL = ${JSON.stringify(NO_READINGS_LABEL)};
+  var PD = JSON.parse(document.getElementById("cct-panel-data").textContent), panelEl = fig.querySelector(".cct-panel");
+  var KEY = {}; D.hoods.forEach(function (h) { KEY[h[0]] = h[4]; });
   var STORY = /[?&]story=1(&|$)/.test(location.search), root = document.documentElement;
   if (STORY) root.classList.add("cc-story");
   var DEF = ${JSON.stringify(DEFAULT_STATE)}, S = Object.assign({}, DEF);
@@ -340,13 +374,13 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var fmt = function (n) { return Math.round(n).toLocaleString("en-US"); };
   var bin = function (v, cuts) { var k = 0; while (k < cuts.length && v >= cuts[k]) k++; return k; };
-  var COL = { share: 1, crowd: 2, ewt: 3 };
+  var COL = { share: 1, crowd: 2, wait: 3 };
   // a grey bubble's popup says why (greyReason)
   var WHY = {
     few: function () { return "Too few riders for a figure."; },
     routed: function (p) { return "Only " + Math.round(100 * p.routed) + "% of them have a Muni trip within " + (S.group === "school" ? "twice" : D.cuts.commute + " times") + " the drive's time, the trips we route, so no figure."; },
-    cover: function () { return "Most of their riding is on trains or lines with too few crowding readings, so no crowding figure."; },
-    ewt: function () { return "Too few of their boardings have an excess wait figure."; },
+    cover: function () { return "Most of their riding is on the F, cable cars, BART or lines with too few occupancy readings, so no standing room figure."; },
+    wait: function () { return "Too few of their boardings have a wait figure."; },
     none: function () { return "No figure."; },
   };
   ${greyReason.toString()}
@@ -355,8 +389,8 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
   var show = function (m, v) { return m === "share" ? Math.round(100 * v) + "%" : (Math.round(10 * v) / 10).toFixed(1); };
   var said = function (m, v, who) {
     return m === "share" ? Math.round(100 * v) + "% of " + who + "' rush-hour trips ride a bus at standing room or fuller"
-      : m === "crowd" ? who.charAt(0).toUpperCase() + who.slice(1) + " spend " + show(m, v) + " minutes a day on crowded buses"
-      : who.charAt(0).toUpperCase() + who.slice(1) + " wait " + show(m, v) + " minutes a day longer than the timetable promises";
+      : m === "crowd" ? who.charAt(0).toUpperCase() + who.slice(1) + " spend " + show(m, v) + " minutes a day on standing-room buses"
+      : who.charAt(0).toUpperCase() + who.slice(1) + " wait " + show(m, v) + " minutes a day for Muni, there and back";
   };
   function areaFeatures() {
     var gi = S.group === "school" ? 3 : 2, cuts = MS[S.measure].cuts;
@@ -364,7 +398,7 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
       var r = h[gi], n = r[0], v = r[COL[S.measure]], why = greyReason(r, S.measure, D.few, D.cover, D.routed);
       var few = !!why, k = few ? -1 : bin(v, cuts);
       return { type: "Feature", geometry: { type: "Point", coordinates: h[1] },
-        properties: { name: h[0], n: n, s: n * D.scale[S.group], v: v == null ? -1 : v, few: few ? 1 : 0, why: why || "", routed: r[7], fill: few ? "#d6dde4" : D.colors[k],
+        properties: { name: h[0], key: h[4], n: n, s: n * D.scale[S.group], v: v == null ? -1 : v, few: few ? 1 : 0, why: why || "", routed: r[7], fill: few ? "#d6dde4" : D.colors[k],
           ink: k >= 3 ? "#ffffff" : "#15181c", label: few ? "" : show(S.measure, v) } };
     }) };
   }
@@ -392,12 +426,37 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
     });
     return { type: "FeatureCollection", features: out };
   }
+  // the riders' flow on the map: the clicked neighborhood's (S.flow), or in the story the district's on its crowding step
+  // the school a step names (D.schools' row), or null
+  var schoolOf = function () { if (S.school == null) return null; for (var i = 0; i < D.schools.length; i++) if (D.schools[i][0] === S.school) return D.schools[i]; return null; };
+  function flowKey() {
+    if (S.flow) return S.flow;
+    if (S.layer === "flow" && S.school != null) { var sc = schoolOf(); return sc ? sc[3] : null; }
+    if (S.layer === "flow" || (S.layer === "lines" && S.metric === "crowd")) return S.district != null ? "district-" + S.district : null;
+    return null;
+  }
+  var storyFlow = function () { return !S.flow && !!flowKey(); };
+  // which riders the flow draws: a clicked area's in the map's group; a school's students; else the step's group on the
+  // flow layer, commuters on the lines
+  var flowGroup = function () { return S.flow ? S.group : S.layer === "flow" ? (S.school != null ? "school" : S.group) : "commute"; };
+  function flowTitle() {
+    var sc = schoolOf();
+    if (S.layer === "flow" && sc) return "Students on board on their way to " + esc(sc[0]) + ", morning bell";
+    if (flowGroup() === "school") return "District " + esc(S.district) + "'s high schoolers on board, morning bell trip to school";
+    return "District " + esc(S.district) + "'s commuters on board, 8 AM trip to work";
+  }
   function keyHtml() {
     var sw = function (c, l, ln) { return '<span><i class="' + (ln ? "ln" : "") + '" style="background:' + c + '"></i>' + l + "</span>"; };
     if (S.layer === "dest") return "<b>Where District " + esc(S.district) + "'s transit commuters work</b>" + sw("#4269d0", "Bubble size: riders");
+    if (storyFlow()) {
+      var FL = D.lines.crowd, fe = [0].concat(FL.cuts).concat([FL.top]);
+      return "<b>" + flowTitle() + "</b>" + sw("#6b7682", "Width: riders", 1) +
+        FL.colors.map(function (c, i) { return sw(c, Math.round(100 * fe[i]) + (fe[i + 1] != null ? "\u2013" + Math.round(100 * fe[i + 1]) : "+") + "%", 1); }).join("") +
+        sw("#b8c0c9", GREY_LABEL, 1) + "<span>Colour: readings 7:55 to 9:30 AM at standing room or fuller. Labels: where riders arriving together split, each way's riders.</span>";
+    }
     if (S.layer === "lines") {
       var L = D.lines[S.metric], e = [0].concat(L.cuts).concat(S.metric === "crowd" ? [L.top] : []);
-      var lab = S.metric === "crowd" ? L.colors.map(function (c, i) { return sw(c, Math.round(100 * e[i]) + (e[i + 1] != null ? "\\u2013" + Math.round(100 * e[i + 1]) : "+") + "%", 1); }).join("") + sw("#b8c0c9", "No readings (trains)", 1)
+      var lab = S.metric === "crowd" ? L.colors.map(function (c, i) { return sw(c, Math.round(100 * e[i]) + (e[i + 1] != null ? "\\u2013" + Math.round(100 * e[i + 1]) : "+") + "%", 1); }).join("") + sw("#b8c0c9", GREY_LABEL, 1)
         : L.colors.map(function (c, i) { return sw(c, i === 0 ? "Under " + L.cuts[0] + " min" : i < L.cuts.length ? L.cuts[i - 1] + "\\u2013" + L.cuts[i] + " min" : L.cuts[i - 1] + " min+", 1); }).join("");
       return "<b>" + (S.metric === "crowd" ? "Readings 7:55 to 9:30 AM at standing room or fuller" : "Morning rush excess wait at each stop") + "</b>" + lab;
     }
@@ -408,8 +467,23 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
   function cityHtml() {
     if (S.layer === "dest") { var d = D.districts[S.district]; return d ? "<b>" + fmt(d.riders) + "</b> transit commuters live in District " + esc(S.district) : ""; }
     if (S.layer === "lines") return "District " + esc(S.district) + "'s key lines: " + esc((D.districts[S.district] || { lines: [] }).lines.join(", "));
+    if (S.layer === "flow") {
+      var sc = schoolOf(), pa = PD.areas["district-" + S.district];
+      if (sc) return "<b>" + fmt(sc[2]) + "</b> SFUSD high schoolers ride Muni to " + esc(sc[0]);
+      if (pa && pa[flowGroup()]) return "<b>" + fmt(pa[flowGroup()][0]) + "</b> " + (flowGroup() === "school" ? "District " + esc(S.district) + " high schoolers ride Muni to school" : "transit commuters live in District " + esc(S.district));
+      return "";
+    }
     var r = D.city[S.group], v = r[COL[S.measure]];
     return v == null ? "" : "Citywide: " + said(S.measure, v, GS[S.group].who);
+  }
+  // the hover panel under the map: the hovered neighborhood, else the clicked one, else the city
+  var hoverKey = null, flowData = null;
+  function renderPanel() {
+    if (STORY || !panelEl) return;
+    var k = hoverKey || S.flow;
+    sfRiders.panel(panelEl, PD, k, S.group, { flow: hoverKey && hoverKey !== S.flow ? null : (S.flow && flowData ? flowData[S.group] : null),
+      onClose: function () { S.flow = null; push(); apply({ fit: false }).then(function () { map.fitBounds(CITY, { padding: defPad(), duration: 500 }); }); },
+      hint: "Hover a neighborhood for its figures; click it to see its riders' trips along the lines." });
   }
   function lib() {
     if (window.maplibregl) return Promise.resolve();
@@ -424,8 +498,14 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
   var CITY = [[Math.min.apply(null, lons) - 0.01, Math.min.apply(null, lats) - 0.01], [Math.max.apply(null, lons) + 0.01, Math.max.apply(null, lats) + 0.01]];
   var defPad = function () { var p = el.clientWidth < 500 ? 10 : 18; return { top: p + (el.clientWidth < 500 ? 40 : 24), bottom: p, left: p, right: p }; };
   function extend(b, pts) { pts.forEach(function (p) { b[0][0] = Math.min(b[0][0], p[0]); b[0][1] = Math.min(b[0][1], p[1]); b[1][0] = Math.max(b[1][0], p[0]); b[1][1] = Math.max(b[1][1], p[1]); }); return b; }
-  function boundsFor() {
+  function boundsFor(F) {
     if (S.camera && S.camera.bounds) return S.camera.bounds;
+    if (F && F.bounds && storyFlow()) {
+      var fb = [[F.bounds[0][0], F.bounds[0][1]], [F.bounds[1][0], F.bounds[1][1]]], sc = S.layer === "flow" ? schoolOf() : null;
+      if (sc) extend(fb, [sc[1]]); else (D.districts[S.district] || { outline: [] }).outline.forEach(function (r) { extend(fb, r); });
+      return fb;
+    }
+    if (S.flow) return CITY;
     var d = D.districts[S.district];
     if (!d || S.layer === "areas") return CITY;
     var b = [[180, 90], [-180, -90]];
@@ -442,7 +522,24 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
     fig.querySelector(".cct-key").innerHTML = keyHtml();
     fig.querySelector(".cct-city").innerHTML = cityHtml();
     if (pop) pop.remove();
+    renderPanel();
     if (!map || !map.sfReady) return Promise.resolve();
+    var fk = flowKey();
+    if (!fk) { flowData = null; sfRiders.clear(map); fig.removeAttribute("data-flow"); }
+    else return sfRiders.load(fk).then(function (e) { if (flowKey() === fk) { flowData = e; renderPanel(); } return draw2(opts); }, function () { flowData = null; return draw2(opts); });
+    return draw2(opts);
+  }
+  function draw2(opts) {
+    var F = flowData ? sfRiders.show(map, flowData, flowGroup()) : null;
+    // the school a flow step names, ringed and labelled
+    var sc = S.layer === "flow" ? schoolOf() : null;
+    map.getSource("cc-school").setData({ type: "FeatureCollection", features: sc ? [{ type: "Feature", geometry: { type: "Point", coordinates: sc[1] }, properties: { name: sc[0] } }] : [] });
+    if (!F) sfRiders.clear(map);
+    // under an open flow the bubbles fade, so the lines read; the clicked one keeps its colour
+    var fl = !!(F && S.flow);
+    map.setPaintProperty("cc", "circle-opacity", fl ? ["case", ["==", ["get", "key"], S.flow], 0.85, 0.18] : 0.9);
+    map.setPaintProperty("cc", "circle-stroke-opacity", fl ? 0.3 : 1);
+    map.setLayoutProperty("cc-label", "visibility", fl || S.layer !== "areas" ? "none" : "visible");
     map.getSource("cc").setData(areaFeatures());
     map.getSource("cc-dest").setData(destFeatures());
     // the arrows stop at the bubbles' edge at the zoom the camera is about to fly to
@@ -451,12 +548,14 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
     map.getSource("cc-lines").setData(lineFeatures());
     var d = D.districts[S.district];
     map.getSource("cc-district").setData({ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: d && S.layer !== "areas" ? d.outline : [] } });
-    var vis = { cc: "areas", "cc-label": "areas", "cc-flow": "dest", "cc-flow-head": "dest", "cc-dest": "dest", "cc-dest-label": "dest", "cc-lines": "lines" };
-    for (var id in vis) map.setLayoutProperty(id, "visibility", vis[id] === S.layer ? "visible" : "none");
-    if (opts.fit !== false) map.fitBounds(boundsFor(), { padding: opts.padding || defPad(), duration: opts.duration == null ? 0 : opts.duration });
+    var vis = { cc: "areas", "cc-flow": "dest", "cc-flow-head": "dest", "cc-dest": "dest", "cc-dest-label": "dest", "cc-lines": "lines" };
+    for (var id in vis) map.setLayoutProperty(id, "visibility", vis[id] === S.layer && !(id === "cc-lines" && storyFlow()) ? "visible" : "none");
+    if (opts.fit !== false) map.fitBounds(boundsFor(F), { padding: opts.padding || defPad(), duration: opts.duration == null ? 0 : opts.duration });
     return new Promise(function (ok) { map.once("idle", function () {
       var ids = S.layer === "areas" ? ["cc"] : S.layer === "dest" ? ["cc-dest"] : ["cc-lines"];
-      fig.setAttribute("data-drawn", map.queryRenderedFeatures({ layers: ids }).length); ok();
+      fig.setAttribute("data-drawn", storyFlow() ? (F ? F.fc.features.length : 0) : map.queryRenderedFeatures({ layers: ids }).length);
+      if (F) fig.setAttribute("data-flow", F.fc.features.length);
+      ok();
     }); map.triggerRepaint(); });
   }
   function draw() {
@@ -490,13 +589,37 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
         paint: { "circle-radius": RS, "circle-color": ["get", "fill"], "circle-opacity": 0.9, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.2 } });
       map.addLayer({ id: "cc-label", type: "symbol", source: "cc", filter: [">=", ["get", "s"], 400],
         layout: { "text-field": ["get", "label"], "text-size": 11, "text-font": ["Noto Sans Bold"], "text-allow-overlap": true }, paint: { "text-color": ["get", "ink"] } });
-      map.on("mousemove", function (e) { map.getCanvas().style.cursor = sfMap.near(map, e.point, ["cc", "cc-dest", "cc-lines"]).length ? "pointer" : ""; });
+      // the riders' flow over everything (src/muni-riders.mjs)
+      sfRiders.addLayers(map);
+      // a flow step's school on top: a dark ring and its name
+      map.addSource("cc-school", { type: "geojson", data: empty });
+      map.addLayer({ id: "cc-school", type: "circle", source: "cc-school",
+        paint: { "circle-radius": 9, "circle-color": "#ffffff", "circle-stroke-color": "#15181c", "circle-stroke-width": 3 } });
+      map.addLayer({ id: "cc-school-label", type: "symbol", source: "cc-school",
+        layout: { "text-field": ["get", "name"], "text-size": 13, "text-font": ["Noto Sans Bold"], "text-anchor": "left", "text-offset": [1.1, 0], "text-allow-overlap": true },
+        paint: { "text-color": "#15181c", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
+      var onArea = function (e) { var fs = S.layer === "areas" ? sfMap.near(map, e.point, ["cc"]) : []; return fs.length ? fs.sort(function (a, b) { return a.properties.n - b.properties.n; })[0].properties : null; };
+      map.on("mousemove", function (e) {
+        var a = onArea(e);
+        map.getCanvas().style.cursor = a || sfMap.near(map, e.point, ["cc-dest", "cc-lines"]).length ? "pointer" : "";
+        var k = a ? a.key : null;
+        if (k !== hoverKey) { hoverKey = k; renderPanel(); }
+      });
+      map.getCanvas().addEventListener("mouseleave", function () { if (hoverKey) { hoverKey = null; renderPanel(); } });
       map.on("click", function (e) {
+        // a neighborhood: its panel and its riders' flow (on touch the first tap does both); elsewhere: closes the flow
+        var a = onArea(e);
+        if (S.layer === "areas" && !STORY) {
+          hoverKey = null;
+          if (a) { S.flow = a.key; push(); apply({ fit: false }).then(flowFit); }
+          else if (S.flow) { S.flow = null; push(); apply({ fit: false }).then(function () { map.fitBounds(CITY, { padding: defPad(), duration: 500 }); }); }
+          return;
+        }
         var fs = sfMap.near(map, e.point, ["cc", "cc-dest", "cc-lines"]);
         if (!fs.length) { pop.remove(); return; }
         var p = fs.sort(function (a, b) { return (a.properties.n || 0) - (b.properties.n || 0); })[0].properties, who = GS[S.group].who, html;
         if (S.layer === "dest") html = "<b>" + esc(p.name) + "</b><br>" + fmt(p.n) + " of District " + esc(S.district) + "'s transit commuters work here";
-        else if (S.layer === "lines") html = "<b>" + esc(p.l) + "</b><br>" + (p.v < 0 ? "No crowding readings" : S.metric === "crowd" ? Math.round(100 * p.v) + "% of readings 7:55 to 9:30 AM at standing room or fuller" : (+p.v).toFixed(1) + " min morning rush excess wait");
+        else if (S.layer === "lines") html = "<b>" + esc(p.l) + "</b><br>" + (p.v < 0 ? "No occupancy readings" : S.metric === "crowd" ? Math.round(100 * p.v) + "% of readings 7:55 to 9:30 AM at standing room or fuller" : (+p.v).toFixed(1) + " min morning rush excess wait");
         else html = "<b>" + esc(p.name) + "</b><br>" + (p.few ? fmt(p.n) + " " + who + ". " + (WHY[p.why] ? WHY[p.why](p) : "Too few for a figure") : fmt(p.n) + " " + who + ". " + said(S.measure, p.v, "they").replace(/^They/, "They"));
         pop.setLngLat(e.lngLat).setHTML(html).addTo(map);
       });
@@ -505,8 +628,11 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
     }); });
   }
   function go() { return loaded || (loaded = lib().then(draw, function () { el.textContent = "The map didn't load."; })); }
+  var MID = ${measureId.toString()};
   function setState(st, opts) {
     S = Object.assign({}, DEF, st || {});
+    S.measure = MID(S.measure);
+    if (S.flow && !PD.areas[S.flow]) S.flow = null;
     if (!MS[S.measure]) S.measure = DEF.measure;
     if (!GS[S.group]) S.group = DEF.group;
     if (S.district != null) S.district = String(S.district);
@@ -542,17 +668,37 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
   // the explorable map: its two controls, the choice kept in the address
   var q = new URLSearchParams(location.search);
   S.group = GS[q.get("group")] ? q.get("group") : DEF.group;
-  S.measure = MS[q.get("measure")] ? q.get("measure") : DEF.measure;
+  S.measure = MS[MID(q.get("measure"))] ? MID(q.get("measure")) : DEF.measure;
+  if (PD.areas[q.get("pick")]) S.flow = q.get("pick");   // the neighborhood a link picks
   apply({});
   function push() {
+    if (STORY) return;
     var u = new URLSearchParams(location.search);
     ["group", "measure"].forEach(function (k) { if (S[k] === DEF[k]) u.delete(k); else u.set(k, S[k]); });
+    if (S.flow) u.set("pick", S.flow); else u.delete("pick");
+    sfMap.viewTo(u, map);
     var s = u.toString() ? "?" + u.toString() : "";
     try { history.replaceState(null, "", location.pathname + s + location.hash); } catch (e) {}
   }
   fig.querySelectorAll(".cct-group button").forEach(function (b) { b.addEventListener("click", function () { S.group = b.getAttribute("data-v"); push(); apply({ fit: false }); }); });
+  renderPanel();
   fig.querySelectorAll(".cct-measure button").forEach(function (b) { b.addEventListener("click", function () { S.measure = b.getAttribute("data-v"); push(); apply({ fit: false }); }); });
-  function first() { go().then(function () { apply({}); }); }
+  var flowFit = function () { var F = map && flowData && sfRiders.features(flowData, S.group); if (F && F.bounds) map.fitBounds(F.bounds, { padding: defPad(), duration: 600, maxZoom: 14 }); };
+  function first() {
+    go().then(function () {
+      var v = map && sfMap.keepView(map, push);   // the map's view in the address, and back from it
+      apply({ fit: !v && !S.flow }).then(function () { if (!v && S.flow) flowFit(); });
+    });
+  }
+  // Share, on the page itself: a frame's host has its own address
+  var share = document.getElementById("share");
+  try { if (share && window.top === window.self) share.hidden = false; } catch (e) {}
+  if (share) share.addEventListener("click", function () {
+    var url = location.href, done = function (t) { share.textContent = t; setTimeout(function () { share.textContent = "Share"; }, 1800); };
+    if (navigator.share && window.matchMedia("(max-width: 760px)").matches) { navigator.share({ title: document.title, url: url }).catch(function () {}); return; }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(function () { done("Link copied"); }, function () { window.prompt("Copy this link", url); });
+    else window.prompt("Copy this link", url);
+  });
   if (!("IntersectionObserver" in window)) { first(); return; }
   var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); first(); } }, { rootMargin: "200px 0px" });
   io.observe(fig);
@@ -566,7 +712,7 @@ export function crowdedTripsPage(D = crowdedCommutes(), { block = "muni-crowded-
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Who Rides Crowded Buses — SF Works</title>
+<title>Who Rides Standing-Room Buses — SF Works</title>
 <script>if (/[?&]story=1(&|$)/.test(location.search)) document.documentElement.classList.add("cc-story");</script>
 <link rel="stylesheet" href="${FONTS}">
 <style>
@@ -577,13 +723,16 @@ body { margin: 0; font: 15px/1.45 "Public Sans", system-ui, -apple-system, "Sego
 h2.cc-h { font: 700 21px/1.15 Archivo, system-ui, sans-serif; margin: 4px 0 2px; }
 p.cc-sub { font-size: 0.92rem; color: var(--muted); margin: 0 0 8px; }
 .src { font-size: 0.8rem; color: var(--muted); margin: 6px 0 0; }
+.cc-share { float: right; margin: 4px 0 0 10px; padding: 3px 10px; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--ink); background: var(--raised, #f4f6f8); border: 1px solid var(--rule, #dfe3e9); border-radius: 4px; cursor: pointer; }
+html.cc-story .cc-share { display: none; }
 .src a, .cct-cap a { color: inherit; }
 </style>
 ${MAP_CSS}
 ${CROWDED_TRIPS_CSS}
 <script>${BROWSER}</script>
 </head><body><div id="wrap">
-<h2 class="cc-h">Who Rides Crowded Buses</h2>
+<button type="button" id="share" class="cc-share" hidden aria-live="polite">Share</button>
+<h2 class="cc-h">Estimated: Who Rides Standing-Room Buses</h2>
 <p class="cc-sub">Data updated ${read()}. Each bubble is a neighborhood, sized by its riders.</p>
 ${crowdedTripsFigure(D)}
 <p class="src">Source: <a href="https://sf-works.org/transportation/muni/" target="_blank" rel="noopener">SF Works, Muni dashboard</a>.</p>
@@ -605,7 +754,7 @@ height(); addEventListener("load", height); new ResizeObserver(height).observe(d
 
 // ---- The site's story block (src/safety-map/story.mjs <MapStory map="crowding">) --------------------------------
 
-const GLUE = frameStoryGlue({ story: "crowding", stage: ".cc-story-stage", src: "data-frame", title: "Map of who rides crowded buses, set by the step being read",
+const GLUE = frameStoryGlue({ story: "crowding", stage: ".cc-story-stage", src: "data-frame", title: "Map of who rides standing-room buses, set by the step being read",
   state: "sfworks:cc-state", ready: "sfworks:cc-ready", idle: "sfworks:cc-idle" });
 
 export const MAP = {

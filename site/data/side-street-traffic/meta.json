@@ -6,32 +6,32 @@
   "by_source_request_rate": {
    "carried": {
     "over": [
-     39,
-     660
+     40,
+     659
     ],
     "under": [
-     21,
-     263
+     20,
+     264
     ]
    },
    "measured": {
     "over": [
-     217,
-     624
+     209,
+     609
     ],
     "under": [
-     267,
-     665
+     275,
+     680
     ]
    },
    "modelled": {
     "over": [
      14,
-     941
+     933
     ],
     "under": [
      3,
-     350
+     358
     ]
    }
   },
@@ -41,57 +41,57 @@
    "modelled": 1291
   },
   "miles_with_figure": 255.9,
-  "no_figure_over_assumed": 5356,
+  "no_figure_over_assumed": 5340,
   "no_figure_with_request": [
-   217,
+   216,
    7394
   ],
-  "over": 2225,
-  "over_am": 1409,
+  "over": 2201,
+  "over_am": 1440,
   "over_by_source": {
-   "carried": 660,
-   "measured": 624,
-   "modelled": 941
+   "carried": 659,
+   "measured": 609,
+   "modelled": 933
   },
-  "over_miles": 152.7,
-  "over_people_hurt": 1032,
-  "over_pm": 2219,
+  "over_miles": 151.5,
+  "over_people_hurt": 1043,
+  "over_pm": 2194,
   "over_request_status": {
-   "accepted": 60,
-   "built": 181,
+   "accepted": 59,
+   "built": 175,
    "other": 3,
    "unreviewed": 29
   },
-  "over_street_blocks": 2185,
-  "over_with_injury": 524,
-  "over_with_injury_or_corner": 1734,
-  "over_with_ksi": 83,
-  "over_with_ksi_or_corner": 578,
-  "over_with_request": 270,
-  "over_with_request_and_injury": 47,
+  "over_street_blocks": 2161,
+  "over_with_injury": 531,
+  "over_with_injury_or_corner": 1732,
+  "over_with_ksi": 84,
+  "over_with_ksi_or_corner": 582,
+  "over_with_request": 263,
+  "over_with_request_and_injury": 48,
   "people_hurt": 2264,
   "requests": {
    "accepted": 158,
    "built": 480,
-   "other": 9,
-   "unreviewed": 140
+   "other": 10,
+   "unreviewed": 139
   },
   "requests_on_blocks_with_figure": 561,
-  "under_with_figure": 1278,
-  "under_with_injury": 189,
-  "under_with_injury_or_corner": 831,
-  "under_with_request": 291,
+  "under_with_figure": 1302,
+  "under_with_injury": 182,
+  "under_with_injury_or_corner": 833,
+  "under_with_request": 298,
   "with_figure": 3503
  },
  "counted": {
   "about": "Blocks whose figure is a count (traffic-layer kind measured), any street class; the comfort map's rush-hour figure, the busier of the AM and PM peaks' average hour.",
   "blocks": 1705,
   "by_class": [
-   386,
-   303,
-   376,
-   332,
-   308
+   402,
+   304,
+   352,
+   341,
+   306
   ],
   "by_source": {
    "sfmta": 1617,
@@ -100,11 +100,11 @@
   },
   "main_or_bus": 629,
   "miles": 153.0,
-  "over": 1016,
+  "over": 999,
   "residential": 1076,
   "telraam_window": [
-   "2025-12-05",
-   "2026-12-05"
+   "2025-12-07",
+   "2026-12-07"
   ],
   "years": {
    "sfmta": [
@@ -121,7 +121,7 @@
    ]
   }
  },
- "data_updated": "2026-11-30",
+ "data_updated": "2026-12-07",
  "injuries": {
   "at_corners": 15276,
   "count": 21449,
@@ -132,7 +132,7 @@
   "to": "2026-10-31"
  },
  "main": {
-  "about": "Main and bus street blocks: DataSF classes 2 to 4, and class 5 with a Muni line or on the main-street layer. Counted is SFMTA's count; modelled is SF-CHAMP scaled to SFMTA's counts, or carried along the street from a count; no figure is drawn grey.",
+  "about": "Main and bus street blocks: DataSF classes 2 to 4, and class 5 with a Muni line or on the main-street layer. Counted is SFMTA's count; modelled is SF-CHAMP scaled to SFMTA's counts, or estimated from a count further along the same street; no figure is drawn grey.",
   "blocks": 5974,
   "by_kind": {
    "carried": 166,
@@ -146,7 +146,7 @@
   "no_figure": 1056
  },
  "modelled": {
-  "about": "Residential blocks with no counted, SF-CHAMP or carried figure, given block-volume-model.py's modelled daily figure; drawn dashed and left out of every total.",
+  "about": "Residential blocks with no counted, SF-CHAMP or carried figure, given block-volume-model.py's modelled daily figure; drawn in the Our estimates group and left out of every total.",
   "blocks": 6247,
   "cv": {
    "blocks": 1076,
@@ -251,28 +251,28 @@
    "to_collector_ft": 0.0065
   },
   "miles": 456.3,
-  "rush_share_of_daily": 0.0792,
+  "rush_share_of_daily": 0.0788,
   "training_blocks": 1705
  },
  "requests": {
-  "as_of": "2026-11-30",
+  "as_of": "2026-12-07",
   "blocks": 887,
   "fy21_rows": 123,
   "on_streets": 879,
-  "read": "[DataSF abhw-ffzx \u2014 queried 2026-12-06]",
+  "read": "[DataSF abhw-ffzx \u2014 queried 2026-12-09]",
   "rows": 902,
   "status_blocks": {
-   "accepted": 200,
-   "built": 519,
-   "other": 10,
-   "unreviewed": 158
+   "accepted": 199,
+   "built": 520,
+   "other": 11,
+   "unreviewed": 157
   },
   "status_rows": {
-   "Complete": 522,
+   "Complete": 523,
    "Data collection and evaluation": 1,
-   "Obsolete": 7,
-   "Pending construction": 90,
-   "Pending data collection and evaluation": 161,
+   "Obsolete": 8,
+   "Pending construction": 89,
+   "Pending data collection and evaluation": 160,
    "Pending design review and approval": 117,
    "none": 4
   }
@@ -284,31 +284,31 @@
    "carried": {
     "over": [
      30,
-     532
+     526
     ],
     "under": [
      17,
-     225
+     231
     ]
    },
    "measured": {
     "over": [
-     180,
-     457
+     172,
+     437
     ],
     "under": [
-     249,
-     619
+     257,
+     639
     ]
    },
    "modelled": {
     "over": [
      5,
-     302
+     299
     ],
     "under": [
      3,
-     174
+     177
     ]
    }
   },
@@ -318,33 +318,33 @@
    "modelled": 476
   },
   "miles_with_figure": 176.8,
-  "no_figure_over_assumed": 4852,
+  "no_figure_over_assumed": 4839,
   "no_figure_with_request": [
    193,
    6712
   ],
-  "over": 1291,
-  "over_am": 723,
+  "over": 1262,
+  "over_am": 744,
   "over_by_source": {
-   "carried": 532,
-   "measured": 457,
-   "modelled": 302
+   "carried": 526,
+   "measured": 437,
+   "modelled": 299
   },
-  "over_miles": 90.9,
-  "over_people_hurt": 358,
-  "over_pm": 1288,
+  "over_miles": 89.1,
+  "over_people_hurt": 359,
+  "over_pm": 1258,
   "over_request_status": {
-   "accepted": 38,
-   "built": 155,
+   "accepted": 36,
+   "built": 149,
    "other": 3,
    "unreviewed": 22
   },
-  "over_street_blocks": 1276,
-  "over_with_injury": 221,
-  "over_with_injury_or_corner": 954,
+  "over_street_blocks": 1247,
+  "over_with_injury": 222,
+  "over_with_injury_or_corner": 946,
   "over_with_ksi": 27,
-  "over_with_ksi_or_corner": 265,
-  "over_with_request": 215,
+  "over_with_ksi_or_corner": 266,
+  "over_with_request": 207,
   "over_with_request_and_injury": 32,
   "people_hurt": 1255,
   "requests": {
@@ -354,17 +354,17 @@
    "unreviewed": 124
   },
   "requests_on_blocks_with_figure": 484,
-  "under_with_figure": 1018,
-  "under_with_injury": 130,
-  "under_with_injury_or_corner": 635,
-  "under_with_request": 269,
+  "under_with_figure": 1047,
+  "under_with_injury": 129,
+  "under_with_injury_or_corner": 643,
+  "under_with_request": 277,
   "with_figure": 2309
  },
  "threshold_per_hour": 120,
  "through": {
   "about": "Routed car-trip miles on the residential blocks SF-CHAMP's network carries whose trip neither starts nor ends within the distance of the block (through-traffic.py), weighted by block length. Most residential blocks aren't on the network and have no share.",
   "blocks_with_share": 543,
-  "over_with_share": 352,
+  "over_with_share": 349,
   "share_of_routed_car_miles": {
    "3q": 0.275,
    "half": 0.428,

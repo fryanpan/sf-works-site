@@ -17,7 +17,7 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 const read = `${+data.read.slice(8, 10)} ${MONTHS[+data.read.slice(5, 7) - 1]} ${data.read.slice(0, 4)}`;
 const DATE = new RegExp(`\\b\\d{1,2} (${MONTHS.join("|")}) \\d{4}\\b`, "g");
 
-for (const f of ["transportation-muni.mjs", "transportation-muni-lines.mjs", "transportation-muni-line.mjs", "transportation-muni-about.mjs"]) {
+for (const f of ["transportation-muni.mjs", "transportation-muni-performance.mjs", "transportation-muni-lines.mjs", "transportation-muni-line.mjs", "transportation-muni-about.mjs"]) {
   const html = (await import(P(f))).render();
   const h1 = html.indexOf("</h1>");
   assert.ok(h1 > -1, `${f}: no <h1>`);

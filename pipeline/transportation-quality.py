@@ -1460,6 +1460,38 @@ def census_children_checks(root):
     ]
 
 
+def census_seniors_checks(root):
+    """tools/travel/census-seniors.py: Census 2020 DHC P12 residents 65 and over per block group, for the Comfort
+    Map's local seniors' share (lib/signal_comfort.py, docstring 3)."""
+    bg, points = records("census-dhc", "p12-blockgroups"), records("census-blocks", "2020")
+
+    def county(r):
+        x = bg(r)
+        if x is None:
+            return None
+        return [{"total": sum(y["total"] for y in x), "a65": sum(y["a65"] for y in x)}]
+
+    def blocks_in_groups(r):
+        x, p = bg(r), points(r)
+        if x is None or p is None:
+            return None
+        have = {y["geoid"] for y in x}
+        return [dict(b, bg=b["geoid"][:12], ok=b["geoid"][:12] in have) for b in p if b["pop"]]
+    return [
+        Table("census-dhc/p12-blockgroups", bg, floor=670, max_drop=0.0, key="geoid", required=["geoid", "total", "a65"]),
+        extract_read("census-dhc", "p12-blockgroups"),
+        Each("census-dhc/a65-within-total", bg, lambda x: "%s: 65+ %s of %s" % (x["geoid"], x["a65"], x["total"])
+             if not 0 <= x["a65"] <= x["total"] else None, "each block group's 65+ count is within its total"),
+        # The published total (research/sources/census-dhc-p12-block-groups.md): San Francisco County, 873,965
+        # residents, 65,137 men and 76,962 women 65 and over.
+        Each("census-dhc/county-total", county, lambda x: None if x == {"total": 873965, "a65": 142099}
+             else "block groups add to %s" % x, "the block groups add to the county's published P12 figures"),
+        Each("census-dhc/blocks-in-groups", blocks_in_groups, lambda x: None if x["ok"]
+             else "block %s has residents and no block group %s" % (x["geoid"], x["bg"]),
+             "every 2020 block with residents falls in a block group the extract holds"),
+    ]
+
+
 def supervisor_districts_checks(root):
     """pipeline/sources/supervisor-districts.py: the 11 Supervisor District outlines the contact-officials block reads."""
     rows = json_rows("site/data/supervisor-districts.json", "districts")
@@ -1743,6 +1775,11 @@ def school_case_checks(root):
 def muni_gtfs_checks(root):
     """tools/muni/muni-gtfs.py: SFMTA's GTFS feed (every core file, and the joins between them) and site/data/muni-schools.json."""
     return _script_module("muni-gtfs").checks(root)
+
+
+def rail_gtfs_checks(root):
+    """tools/travel/rail-gtfs.py: BART's and Caltrain's cleaned feeds (core files, joins, prefixed route ids) and trips on the convenience map's service date."""
+    return _script_module("rail-gtfs").checks(root)
 
 
 def muni_frequency_checks(root):
@@ -2625,6 +2662,13 @@ def muni_peak_checks(root):
         c = {x["line"] for x in rows if x["crowd"] is not None}
         return None if len(e) >= 30 and len(c) >= 30 else "%d lines with excess wait, %d with crowding, want 30 each" % (len(e), len(c))
 
+    def metro_ok(h):
+        # Muni Metro's trains send occupancy readings and the crowding map counts them (Bryan, 2026-12-09, thread
+        # bnvi4grrfpl7); a refresh on older, bus-only code would drop them without tripping the row-count floors
+        c = {x["line"].split(" ")[0] for x in (segs(root) or []) if x["crowd"] is not None}
+        miss = sorted({"J", "K", "L", "M", "N", "T"} - c)
+        return "no crowding on Muni Metro lines %s" % ", ".join(miss) if miss else None
+
     def dates_ok(h):
         today = _dt.date.fromisoformat(date_today())
         bad = []
@@ -2663,6 +2707,7 @@ def muni_peak_checks(root):
         Each("muni-peak/stretch", segs, seg_ok,
              "a figure on every stretch, excess wait -5 to 30 min, crowded share 0 to 1, two points or more inside San Francisco"),
         Each("muni-peak/maps", head, maps_ok, "at least 30 lines on each map"),
+        Each("muni-peak/metro", head, metro_ok, "every Muni Metro line carries crowding (its trains send readings)"),
         Each("muni-peak/bell", head, bell_ok, "school days inside the crowding window; the 29 and 14R with 50 or more trips in each period"),
         Each("muni-peak/dates", head, dates_ok,
              "read not after today and after the newest crowding day; that day at most %d days old on the VM; "
@@ -2780,6 +2825,9 @@ SPECS = {
     "census-children": Spec(["data/extract/census-dhc/*.json"], census_children_checks,
                             "the vintage: the 2020 DHC is a final decennial release, so a table on disk is current by definition",
                             "a table missing from disk; nothing once it is held", "tools/school-trips/census-children.py --update"),
+    "census-seniors": Spec(["data/extract/census-dhc/p12-blockgroups.json"], census_seniors_checks,
+                           "the vintage: the 2020 DHC is a final decennial release, so a table on disk is current by definition",
+                           "a table missing from disk or short; nothing once it is held", "tools/travel/census-seniors.py --update"),
     "supervisor-districts": Spec(["site/data/supervisor-districts.json"], supervisor_districts_checks,
                                  "DataSF rowsUpdatedAt for cqbw-m5m3, against the one recorded in the file",
                                  "all 11 simplified outlines when rowsUpdatedAt moved; nothing otherwise",
@@ -2889,6 +2937,12 @@ SPECS = {
                       "the zip's SHA-256 when they move",
                       "the whole zip (about 10 MB) when either marker moved, kept only if its bytes differ and it passes; the school file every run, from disk",
                       "tools/muni/muni-gtfs.py --update"),
+    "rail-gtfs": Spec([".cache/rail-gtfs/*"], rail_gtfs_checks,
+                      "the final address, Last-Modified and ETag from one HEAD request per feed (redirects followed), "
+                      "against the held copy's; the zip's SHA-256 when they move",
+                      "the whole zip (BART about 1 MB, Caltrain about 0.2 MB) when a marker moved, kept only if its bytes "
+                      "differ and the cleaned copy passes",
+                      "tools/travel/rail-gtfs.py --update"),
     "school-enrolment": Spec(["data/school-case/enrolment.json"], school_enrolment_checks,
                              "none published: DataQuest is asked for each public school's years after the one held, "
                              "up to the school year containing today",
@@ -3020,6 +3074,7 @@ SOURCE_NAMES = {
     "osm-drive-network": "OpenStreetMap drivable ways in San Francisco (Overpass)",
     "census-block-outlines": "Census 2010 and 2020 block outlines (TIGERweb)",
     "census-children": "Census 2020 DHC table P12, children by block (data.census.gov)",
+    "census-seniors": "Census 2020 DHC table P12, residents 65 and over by block group (data.census.gov)",
     "school-enrolment": "CDE DataQuest, Enrollment by Grade, school level, for the case study's public schools",
     "school-gravity": "CDE Census Day enrolment files (cdenroll), every SF school; SFUSD's annual assignment highlights (requests per seat)",
     "ej-communities": "SF Planning's Environmental Justice Communities map, DataSF y6ci-vpnb",
@@ -3027,6 +3082,7 @@ SOURCE_NAMES = {
     "supervisor-districts": "Current Supervisor Districts, DataSF cqbw-m5m3",
     "sf-address-points": "Addresses with Units - Enterprise Addressing System, DataSF 3mea-di5p",
     "muni-gtfs": "SFMTA GTFS Transit Data (muni_gtfs-current.zip), scheduled Muni service",
+    "rail-gtfs": "BART GTFS (bart.gov/schedules/developers/gtfs) and Caltrain GTFS (caltrain.com/developer-resources), scheduled service",
     "muni-511": "511 SF Bay historic stop observations, Muni, monthly (processed on the VM)",
     "muni-service-delivered": "Controller's scorecard measures, DataSF kc49-udxn, measure 441 (SFMTA service hours delivered)",
     "sfpd-crime": "DataSF wg3w-h783, Police Department Incident Reports: 2018 to Present",

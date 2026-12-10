@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/muni/crowded-commutes.py: the crowded minutes and excess wait a day it adds to each neighborhood and district
+"""tools/muni/crowded-commutes.py: the crowded minutes, excess wait and average wait a day it adds to each neighborhood and district
 (Bryan, 2026-12-07: "the average number of minutes that they're on a crowded ride" and "the average excess wait per
 day"), and the checks that stop a bad build.
 
@@ -57,22 +57,42 @@ class LegMatch(unittest.TestCase):
         self.assertEqual(cc.leg_match(self.S, "99", self.coords, "am", False), (None, 0.0))
 
     def test_minutes(self):
-        E = {("9", 8): 1.0, ("9", 17): 2.0, ("N", 9): 0.5}
-        rides = [["BUS", "9", self.coords, "08:10", 10.0, 2.0], ["TRAM", "N", line(-122.43, -122.42), "08:30", 6.0, 1.0]]
+        E = {("9", 8): (1.0, 5.0), ("9", 17): (2.0, 4.0), ("F", 9): (0.5, 3.0)}
+        rides = [["BUS", "9", self.coords, "08:10", 10.0, 2.0], ["TRAM", "F", line(-122.43, -122.42), "08:30", 6.0, 1.0]]
         m = cc.minutes(rides, lambda r, co, p: cc.leg_match(self.S, r, co, p, p in cc.BACK), E, cc.PEAKS, 17)
         frac = cc.leg_match(self.S, "9", self.coords, "am", False)[1]
-        # crowded: only the morning bus leg has a figure (the evening's runs the other way); the tram counts uncrowded
+        # crowded: only the morning bus leg has a figure (the evening's runs the other way); the F counts uncrowded
         self.assertAlmostEqual(m[0], 10.0 * frac, places=6)
         self.assertEqual(m[1], 20.0)            # bus minutes, out and back
         self.assertEqual(m[3], 32.0)            # all ride minutes, out and back
-        # excess wait: 9 at 8 am 1.0, N at 8 am none so 9 am's 0.5, 9 at 5 pm 2.0, N at 5 pm none within an hour
+        # excess wait: 9 at 8 am 1.0, F at 8 am none so 9 am's 0.5, 9 at 5 pm 2.0, F at 5 pm none within an hour
         self.assertAlmostEqual(m[2], 3.5)
         self.assertEqual((m[4], m[5]), (4, 3))
+        # scheduled wait on the same three boardings, from the same hours: 5.0 + 3.0 + 4.0
+        self.assertAlmostEqual(m[6], 12.0)
+
+    def test_metro_legs_count(self):
+        """Muni Metro sends occupancy readings, so a J to T leg is scored on its line's stretches like a bus leg (Bryan,
+        2026-12-09: "Does nobody take BART? or Muni train lines?"); the F, cable cars and BART
+        send none and stay uncrowded."""
+        self.assertTrue(all(cc.counted("TRAM", r) for r in ("J", "K", "L", "M", "N", "T")))
+        self.assertTrue(cc.counted("SUBWAY", "N") and cc.counted("BUS", "14R"))
+        for mode, r in (("TRAM", "F"), ("CABLE_CAR", "PH"), ("SUBWAY", "BART-Red"), ("RAIL", "Caltrain")):
+            self.assertFalse(cc.counted(mode, r), r)
+            self.assertTrue(cc.unread(mode, r), r)
+        self.assertFalse(cc.unread("TRAM", "N"))
+        S = {"N": self.S["9"]}
+        rides = [["TRAM", "N", self.coords, "08:10", 10.0, 2.0], ["TRAM", "F", line(-122.43, -122.42), "08:30", 6.0, 1.0]]
+        m = cc.minutes(rides, lambda r, co, p: cc.leg_match(S, r, co, p, p in cc.BACK), {}, cc.PEAKS, 17)
+        frac = cc.leg_match(S, "N", self.coords, "am", False)[1]
+        self.assertGreater(frac, 0)
+        self.assertAlmostEqual(m[0], 10.0 * frac, places=6)   # the N's morning minutes count crowded by its stretches
+        self.assertEqual(m[1], 20.0)                           # minutes with readings: the N, out and back, not the F
 
     def test_ewt_at(self):
-        E = {("14R", 8): 0.99}
-        self.assertEqual(cc.ewt_at(E, "14R", 8), 0.99)
-        self.assertEqual(cc.ewt_at(E, "14R", 9), 0.99)
+        E = {("14R", 8): (0.99, 3.1)}
+        self.assertEqual(cc.ewt_at(E, "14R", 8), (0.99, 3.1))
+        self.assertEqual(cc.ewt_at(E, "14R", 9), (0.99, 3.1))
         self.assertIsNone(cc.ewt_at(E, "14R", 11))
 
     def test_untracked_lines_have_no_excess_wait(self):
@@ -80,6 +100,8 @@ class LegMatch(unittest.TestCase):
         for r in json.loads(cc.PEAK.read_text())["ewt"]["untracked"]:
             self.assertFalse([k for k in E if k[0] == r], r)
         self.assertIn(("14R", 8), E)
+        ewt, swt = E[("14R", 8)]
+        self.assertTrue(0 < swt < 20 and ewt < swt, E[("14R", 8)])
 
 
 class Busier(unittest.TestCase):
@@ -105,7 +127,7 @@ class Checks(unittest.TestCase):
     def test_fields(self):
         for x in self.d["hoods"] + self.d["districts"] + [self.d["city"]]:
             if x["riders"]:
-                self.assertEqual(len(x["min"]), 4)
+                self.assertEqual(len(x["min"]), 7)
                 self.assertLessEqual(x["min"][0], x["min"][1])
         for x in self.d["districts"]:
             self.assertTrue(x["dest"] and x["lines"])
@@ -171,6 +193,32 @@ class Checks(unittest.TestCase):
         self.assertTrue(self.bad(lambda d: d["city"]["min"].__setitem__(2, 99)))
         self.assertTrue(self.bad(lambda d: d["city"]["smin"].__setitem__(2, -1)))
 
+    def test_average_wait_is_scheduled_plus_excess(self):
+        """Average wait per rider (Bryan, 2026-12-09: "expected wait plus excess wait"): min[5] is min[4], the
+        timetable's wait, plus min[2], the excess wait, in every area for both groups, never under the excess wait, and
+        the city's commute figure is in a sane range."""
+        n = 0
+        for x in self.d["hoods"] + self.d["districts"] + [self.d["city"]]:
+            for k in ("min", "smin"):
+                m = x.get(k)
+                if not m:
+                    continue
+                n += 1
+                self.assertLessEqual(abs(m[5] - (m[4] + m[6])), 0.11, (x.get("name") or x.get("id"), k, m))
+                self.assertGreaterEqual(m[5], m[6], (x.get("name") or x.get("id"), k, m))
+                # a boarding with no figure counts at the average, so scaling never lowers the excess wait
+                self.assertGreaterEqual(m[6], m[2] - 0.1, (x.get("name") or x.get("id"), k, m))
+                self.assertGreaterEqual(m[4], 0)
+        self.assertGreater(n, 80)
+        self.assertTrue(cc.CITY_WAIT[0] <= self.d["city"]["min"][5] <= cc.CITY_WAIT[1], self.d["city"]["min"])
+
+    def test_average_wait_check_fails(self):
+        self.assertTrue(self.bad(lambda d: d["city"]["min"].__setitem__(5, d["city"]["min"][5] + 2)))      # not the sum
+        self.assertTrue(self.bad(lambda d: d["hoods"][0]["min"].__setitem__(4, -3)))                         # negative
+        self.assertTrue(self.bad(lambda d: d["city"].__setitem__("min", d["city"]["min"][:4])))              # missing
+        self.assertTrue(self.bad(lambda d: d["city"]["min"].__setitem__(6, d["city"]["min"][2] - 1)))        # scaled under raw
+        self.assertTrue(self.bad(lambda d: d["city"]["min"].__setitem__(5, 99) or d["city"]["min"].__setitem__(4, 99 - d["city"]["min"][6])))
+
     def test_share_over_one_fails(self):
         self.assertTrue(self.bad(lambda d: d["hoods"][0]["am"].__setitem__(1, 1.2)))
 
@@ -185,6 +233,102 @@ class Checks(unittest.TestCase):
 
     def test_missing_minutes_fails(self):
         self.assertTrue(self.bad(lambda d: d["districts"][0].__setitem__("min", None)))
+
+
+class Flows(unittest.TestCase):
+    """The riders' flow file (flows(), flow_checks()) and its branch labels (branches(), partings())."""
+
+    def test_two_lines_parting_get_labels(self):
+        # two lines run east together along one street for 2,000 ft, then one turns north: a parting there, labelled
+        # with each way's riders and its share of the two
+        lat, step = 37.76, 1 / cc.FT_LON
+        together = [(-122.45 + i * 200 * step, lat) for i in range(11)]
+        east = together + [(-122.45 + (10 + i) * 200 * step, lat) for i in range(1, 8)]
+        north = together[:] + [(together[-1][0], lat + i * 200 / cc.FT_LAT) for i in range(1, 8)]
+        side = [("14R", [(east, 900)]), ("49", [(north, 300)])]
+        found = cc.partings(side, 30)
+        self.assertTrue(found)
+        labels = sorted(found[0][2], key=lambda x: -x[2])
+        self.assertEqual([l[2] for l in labels], [900, 300])
+        self.assertEqual([l[3] for l in labels], [75, 25])
+
+    def test_side_by_side_without_parting_has_none(self):
+        lat, step = 37.76, 1 / cc.FT_LON
+        street = [(-122.45 + i * 200 * step, lat) for i in range(15)]
+        self.assertEqual(cc.partings([("14R", [(street, 900)]), ("14", [(street, 300)])], 30), [])
+
+    def test_riders_splitting_at_a_transfer(self):
+        # 400 riders arrive at a point; 300 go on east, 100 north: one branch, two labels
+        lat, step = 37.76, 1 / cc.FT_LON
+        arrive = [(-122.45, lat), (-122.45 + 1000 * step, lat)]
+        p = arrive[-1]
+        east = [p, (p[0] + 1500 * step, lat)]
+        north = [p, (p[0], lat + 1500 / cc.FT_LAT)]
+        br = cc.branches([[(arrive, east, 300), (arrive, north, 100)]], 1000)
+        self.assertEqual(sorted(b[2:4] for b in br), [[100, 25], [300, 75]])
+
+    def test_two_streams_crossing_get_no_label(self):
+        # one stream arrives going east and goes on east, another arrives going north and goes on north, their
+        # stretches ending at the same corner: two streams crossing, not one splitting, so no branch label
+        lat, step = 37.76, 1 / cc.FT_LON
+        p = (-122.45, lat)
+        from_west, east = [(p[0] - 1500 * step, lat), p], [p, (p[0] + 1500 * step, lat)]
+        from_south, north = [(p[0], lat - 1500 / cc.FT_LAT), p], [p, (p[0], lat + 1500 / cc.FT_LAT)]
+        self.assertEqual(cc.branches([[(from_west, east, 149), (from_south, north, 144)]], 2348), [])
+
+    def test_a_split_labels_sum_to_100(self):
+        # 420 riders arrive going east; 300 go on east, 100 north, 20 south (under the floor, so no label): the two
+        # labels are shares of the 400 on the labelled ways and sum to 100
+        lat, step = 37.76, 1 / cc.FT_LON
+        arrive = [(-122.45, lat), (-122.45 + 1000 * step, lat)]
+        p = arrive[-1]
+        east = [p, (p[0] + 1500 * step, lat)]
+        north = [p, (p[0], lat + 1500 / cc.FT_LAT)]
+        south = [p, (p[0], lat - 1500 / cc.FT_LAT)]
+        br = cc.branches([[(arrive, east, 300), (arrive, north, 100), (arrive, south, 20)]], 1000)
+        self.assertEqual(sorted(b[2:4] for b in br), [[100, 25], [300, 75]])
+        self.assertEqual(sum(b[3] for b in br), 100)
+        # three even ways round to 34, 33 and 33, not 33 three times
+        br = cc.branches([[(arrive, east, 101), (arrive, north, 101), (arrive, south, 101)]], 1000)
+        self.assertEqual(sum(b[3] for b in br), 100)
+
+    def test_a_parting_counts_every_line_on_the_street(self):
+        # the 14R (900) and the 14 (200) run east together, the 49 (300) with them until it turns north: the stream
+        # splits 1,100 going on east, 300 north, and the labels sum to 100
+        lat, step = 37.76, 1 / cc.FT_LON
+        together = [(-122.45 + i * 200 * step, lat) for i in range(11)]
+        east = together + [(-122.45 + (10 + i) * 200 * step, lat) for i in range(1, 8)]
+        north = together[:] + [(together[-1][0], lat + i * 200 / cc.FT_LAT) for i in range(1, 8)]
+        side = [("14R", [(east, 900)]), ("49", [(north, 300)]), ("14", [(east, 200)])]
+        found = cc.partings(side, 30)
+        self.assertTrue(found)
+        for _, _, labels in found:
+            self.assertEqual(sorted((l[2], l[3]) for l in labels), [(300, 21), (1100, 79)])
+
+    def test_repeated_stretches_read_once(self):
+        # muni-peak.json's 15 repeats its Hunters Point loop under two "toward" names: one stretch for the flow
+        seg = [[4, 194, 210, 0, 0, [1, 2, 3, 4]], [4, 195, 210, 0, 0, [1, 2, 3, 4]], [4, 194, 211, 0, 0, [1, 2, 3, 5]]]
+        self.assertEqual(cc.stretch_twins(seg), {0: 0, 1: 0, 2: 2})
+
+    def test_repeated_stretch_in_the_flow_fails(self):
+        F = json.loads(cc.FLOWS.read_text())
+        F["st"].append(copy.deepcopy(F["st"][0]))
+        self.assertTrue(any("draw twice" in b for b in cc.flow_checks(F, json.loads(cc.OUT.read_text()))))
+
+    def test_branch_labels_not_summing_to_100_fail(self):
+        F = json.loads(cc.FLOWS.read_text())
+        a = F["areas"]["district"]["11"]["commute"]
+        a["br"] = [[-122.45, 37.75, 149, 51, 0], [-122.44, 37.75, 70, 24, 0]]
+        self.assertTrue(any("one stream" in b for b in cc.flow_checks(F, json.loads(cc.OUT.read_text()))))
+
+    def test_flow_file_on_disk_passes(self):
+        self.assertEqual(cc.flow_checks(json.loads(cc.FLOWS.read_text()), json.loads(cc.OUT.read_text())), [])
+
+    def test_stretch_over_its_riders_fails(self):
+        F = json.loads(cc.FLOWS.read_text())
+        a = F["areas"]["district"]["11"]["commute"]
+        a["f"][0][1] = a["n"] + 50
+        self.assertTrue(cc.flow_checks(F, json.loads(cc.OUT.read_text())))
 
 
 if __name__ == "__main__":

@@ -42,6 +42,16 @@ export function boxPad(box, W, H, card, base, gap) {
   return room(byEdge) > room(bySide) ? byEdge : bySide;
 }
 
+/** The step a Previous (dir -1) or Next (dir 1) click goes to from step `from`: the nearest one in that direction with
+ * words, or -1. `worded[i]` says whether step i has words. A wordless step shows the map alone with no words box, and
+ * the buttons ride in that box, so a click that landed on one would leave the reader on a blank map with no buttons
+ * (Bryan, 2026-12-08: the card after a wordless step "never appears", whether he clicked next or scrolled). The board's
+ * MapStory carries a copy, which tests/story-box-test.mjs holds to this one. */
+export function wordedStep(worded, from, dir) {
+  for (var i = from + dir; i >= 0 && i < worded.length; i += dir) if (worded[i]) return i;
+  return -1;
+}
+
 /** The glue's script. o: { story, stage, src, title, state, ready, idle } */
 export const frameStoryGlue = (o) => `<script>
 (function () {
@@ -49,12 +59,14 @@ export const frameStoryGlue = (o) => `<script>
   var BOXES = ${JSON.stringify(BOXES)};
   ${boxOf.toString()}
   ${boxPad.toString()}
+  ${wordedStep.toString()}
   document.querySelectorAll('.sm-story[data-story="${o.story}"]').forEach(function (box) {
     var slot = box.querySelector("${o.stage}"), steps = [].slice.call(box.querySelectorAll(".sm-step"));
     var frame = null, ready = false, active = 0;
     // The words box: each step's words stacked in one grid cell, so the box keeps the tallest step's height.
     var words = document.createElement("div"), textBox = document.createElement("div");
-    words.className = "fs-words";
+    // The convenience map's wide layout is a left panel, with the title and key at its head and the words at its foot.
+    words.className = "fs-words" + (/convenience-map/.test(box.getAttribute("data-frame") || "") ? " fs-panel" : "");
     textBox.className = "fs-texts";
     textBox.setAttribute("aria-live", "polite");
     words.appendChild(textBox);
@@ -70,13 +82,15 @@ export const frameStoryGlue = (o) => `<script>
     // to navigate by clicking can do that too? Exit takes you to right after the story").
     var nav = document.createElement("div");
     nav.className = "fs-nav";
-    nav.innerHTML = '<button type="button" class="fs-prev" aria-label="Previous step">\\u2190</button><button type="button" class="fs-next" aria-label="Next step">\\u2192</button><span class="fs-count"></span><a href="#" class="fs-exit" aria-label="Exit the story, to the text after it">Exit</a>';
+    nav.innerHTML = '<button type="button" class="fs-prev" aria-label="Previous step"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="fs-next" aria-label="Next step"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="fs-count"></span><a href="#" class="fs-exit" aria-label="Exit the story, to the text after it">Exit</a>';
     words.appendChild(nav);
     var prevB = nav.querySelector(".fs-prev"), nextB = nav.querySelector(".fs-next"), countE = nav.querySelector(".fs-count"), want = -1;
     var smooth = function () { return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"; };
+    // The buttons and the counter skip the steps with no words (wordedStep).
+    var worded = texts.map(function (t) { return !!t.textContent.trim(); });
     function go(i) { if (i < 0 || i >= steps.length) return; want = i; rest = i; window.scrollBy({ top: steps[i].getBoundingClientRect().top, behavior: smooth() }); }
-    prevB.addEventListener("click", function () { go((want >= 0 ? want : active) - 1); });
-    nextB.addEventListener("click", function () { go((want >= 0 ? want : active) + 1); });
+    prevB.addEventListener("click", function () { go(wordedStep(worded, want >= 0 ? want : active, -1)); });
+    nextB.addEventListener("click", function () { go(wordedStep(worded, want >= 0 ? want : active, 1)); });
     // A story with Key Learnings collapses into them when it ends: on Exit, or once the reader has scrolled past its
     // last step. It stays collapsed, so a reader scrolling back up from below meets the panel, not the story pinning
     // again, and only Replay opens it (Bryan, 2026-12-07: "collapse the story into a key learnings panel if the user
@@ -118,9 +132,16 @@ export const frameStoryGlue = (o) => `<script>
     function checkPast() { pastRaf = 0; if (!collapsed && steps[steps.length - 1].getBoundingClientRect().bottom < window.innerHeight * 0.5) collapse("past"); }
     if (collapsible) {
       window.addEventListener("scroll", function () { if (!pastRaf) pastRaf = requestAnimationFrame(checkPast); }, { passive: true });
+      // Arriving below the story (a link, a reload, the back button) finds it collapsed already.
+      checkPast();
     }
     var rest = -1;
-    function navAt(i) { want = -1; prevB.hidden = i === 0; nextB.hidden = i === steps.length - 1; countE.textContent = (i + 1) + " of " + steps.length; }
+    function navAt(i) {
+      want = -1;
+      prevB.hidden = wordedStep(worded, i, -1) < 0;
+      nextB.hidden = wordedStep(worded, i, 1) < 0;
+      countE.textContent = (worded.slice(0, i + 1).filter(Boolean).length || 1) + " of " + worded.filter(Boolean).length;
+    }
     navAt(0);
     words.classList.add("at-middle-left");
     words.setAttribute("data-box", "middle-left");
@@ -235,12 +256,14 @@ html.fs-snap { scroll-snap-type: y proximity; }
 .fs-words { position: absolute; z-index: 2; left: max(16px, calc(50vw - 640px)); top: 50%; transform: translateY(-50%); width: 340px; max-width: calc(100vw - 32px); box-sizing: border-box; display: grid; padding: 14px 16px; border: 1px solid var(--seq-3, #4b6584); border-radius: 8px; background: #fff; box-shadow: 0 2px 14px rgba(20,30,40,0.16); }
 .fs-words { display: block; }
 .fs-texts { display: grid; }
-.fs-nav { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--rule, #e3e7ec); font-size: 0.85rem; }
-.fs-nav button { font: inherit; line-height: 1; padding: 5px 10px; border: 1px solid var(--seq-3, #4b6584); border-radius: 6px; background: #fff; color: inherit; cursor: pointer; }
-.fs-nav button:hover { background: #eef1f4; }
-.fs-nav button[hidden] { display: inline-block; visibility: hidden; }
+.fs-nav { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--rule, #e3e7ec); font-size: 0.85rem; }
+/* 44 px targets and a filled Exit (Bryan, 2026-12-09: "a bigger, standard primary button", "bigger targets for mobile"). */
+.fs-nav button { font: inherit; display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 44px; padding: 0; border: 0; border-radius: 10px; background: #e6f2f0; color: #1f5f59; cursor: pointer; transition: background 120ms ease; }
+.fs-nav button:hover { background: #d3e8e4; }
+.fs-nav button[hidden] { display: inline-flex; visibility: hidden; }
 .fs-nav .fs-count { color: #5b6b7c; }
-.fs-nav a { margin-left: auto; }
+.fs-nav a.fs-exit { margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 22px; border-radius: 10px; background: #2f7d76; color: #fff !important; font: 600 1rem/1 "Public Sans", system-ui, sans-serif; text-decoration: none !important; transition: background 120ms ease; }
+.fs-nav a.fs-exit:hover { background: #256660; }
 .fs-text { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 350ms ease, visibility 0s linear 350ms; }
 .fs-text.is-on { opacity: 1; visibility: visible; transition: opacity 350ms ease, visibility 0s; }
 .fs-text p { margin: 0 0 8px; }
@@ -251,8 +274,15 @@ html.fs-snap { scroll-snap-type: y proximity; }
 .fs-words.is-empty { opacity: 0; pointer-events: none; }
 .fs-words.is-moving { opacity: 0; transition: none; }
 @media (min-width: 761px) {
+  /* A wide screen's card hugs its step's words, starts at the top, and keeps its buttons in one place at its head (Bryan, 2026-12-09: "The layout is really weird on desktop and laptop screen sizes"). */
+  .fs-words.at-middle-left { top: 16px; transform: none; }
+  .fs-words { display: flex; flex-direction: column; }
+  .fs-nav { order: -1; margin: 0 0 10px; padding: 0 0 10px; border-top: 0; border-bottom: 1px solid #e3e7ec; }
+  .fs-texts { position: relative; }
+  .fs-text:not(.is-on) { position: absolute; left: 0; right: 0; top: 0; }
   .fs-words.at-top-left, .fs-words.at-top-right { top: 16px; transform: none; }
   .fs-words.at-bottom-left, .fs-words.at-bottom-right { top: auto; bottom: 16px; transform: none; }
+  .fs-words.fs-panel { left: 16px; right: auto; top: auto !important; bottom: 16px; width: 320px; transform: none; }
   .fs-words.at-top-right, .fs-words.at-bottom-right { left: auto; right: max(16px, calc(50vw - 640px)); }
 }
 @media (prefers-reduced-motion: reduce) { .fs-words { transition: none; } }

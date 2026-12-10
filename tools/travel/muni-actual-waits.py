@@ -48,7 +48,7 @@ Buses only: light rail, the F and cable cars send no passenger counts in that fe
 A line-direction-hour with fewer than MIN_READS reads is left unadjusted and counted.
 
 Writes per trip the three adjustments above, or null (no Muni trip), plus coverage counts over each picked trip's rides
-(boardings, no_ewt, not_bus, bus_no_dir, bus_no_reads, bus_crowding) and trips the adjustment pushes past LIMIT_MIN
+(boardings, rail_schedule, no_ewt, not_bus, bus_no_dir, bus_no_reads, bus_crowding) and trips the adjustment pushes past LIMIT_MIN
 (past_limit_*), which drop off the map as no Muni trip.
 Checks (a failure exits 1 and keeps the old file): transit-only.json's and muni-legs.json's GTFS hash matches --gtfs;
 every trip carries an adjustment made with this Adjuster (its key), so a file routed before can't pass; a direction on
@@ -102,8 +102,16 @@ def ukdft_factor(load):
 
 LEVEL_FACTOR = {k: round(ukdft_factor(v), 4) for k, v in LEVEL_LOAD.items()}
 BUS_MODES = {"BUS"}
+# BART and Caltrain (convenience-map.py --rail): a ride on either waits by its own timetable, which R5 already times,
+# and gets none of Muni's measured excess wait or crowding (neither railroad publishes real-time crowding; the scope
+# note, 2026-12-08). A ride is theirs by its route id's prefix (tools/travel/rail-gtfs.py prefixes every route) or by
+# its mode: Muni runs no SUBWAY or RAIL route types (its Metro is TRAM), and BART's own route ids "1" to "20" are Muni's.
+RAIL_PREFIXES = ("BART:", "CT:")
+RAIL_MODES = {"SUBWAY", "RAIL"}
 CROWD_MULT = 1.4      # Bryan, 2026-12-03: "And 1.4 sounds fine." (module docstring, CROWDING)
 ADJ_VERSION = 1       # bump when Adjuster's arithmetic changes: Adjuster.key() is part of the R5 itinerary cache key
+#                       (not bumped for RAIL_*: they change no Muni-only answer, and a cache routed with rail feeds
+#                       hashes those feeds, so none predates the rule)
 LIMIT_MIN = 60        # convenience-map.py LIMIT_MIN: a trip the adjustment pushes past it drops off the map, counted here
 NEAREST_HOURS = 1     # a line with no excess wait figure in the boarding hour takes one an hour either side
 MIN_READS = 60        # crowding_by_hour.py's MIN_LINE_HOUR_READS
@@ -198,6 +206,9 @@ class Adjuster:
         for route, mode, d, board_s, ride in rides:
             hr = int(board_s // 3600)
             cov["boardings"] += 1
+            if str(route).startswith(RAIL_PREFIXES) or mode in RAIL_MODES:
+                cov["rail_schedule"] += 1
+                continue
             e, dh = self.ewt(route, hr)
             if e is None:
                 cov["no_ewt"] += 1
@@ -227,8 +238,9 @@ def adjust(a):
         sys.exit("CHECK FAILED: --gtfs is %s, transit-only.json was routed on %s" % (gsha, TO["params"]["gtfs_sha256"]))
     day = dt.date.fromisoformat(TO["params"]["departure"][:10])
     L = read(LEGS_FILE) if LEGS_FILE.exists() else None
-    if L is not None and (L["params"]["gtfs_sha256"] != gsha or L["params"]["departure"] != TO["params"]["departure"]):
-        sys.exit("CHECK FAILED: muni-legs.json was routed on another feed or departure")
+    if L is not None and (L["params"]["gtfs_sha256"] != gsha or L["params"]["departure"] != TO["params"]["departure"]
+                          or L["params"].get("rail") != TO["params"].get("rail")):
+        sys.exit("CHECK FAILED: muni-legs.json was routed on another feed, rail feeds or departure")
     ak = TO["params"].get("muni_adjust", {}).get("key")
     if ak is None:
         sys.exit("CHECK FAILED: transit-only.json was routed without measured waits (rerun convenience-map.py --transit-only)")

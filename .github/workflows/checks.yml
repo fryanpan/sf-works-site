@@ -59,15 +59,16 @@ jobs:
         run: node pipeline/check-public-repo.mjs
         env:
           PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }}
-      - name: Python tests (lib/tests, the crash fix map's and the convenience map's; test_comfort and test_walk_sides wait on data fixes)
+      - name: Python tests (lib/tests, the crash fix map's and the convenience map's; test_comfort waits on data fixes)
         run: |
           set -e
-          for t in lib/tests/test_bike_turns.py lib/tests/test_fix_scope.py lib/tests/test_fix_slugs.py lib/tests/test_hin_areas.py lib/tests/test_signal_comfort.py \
+          python3 -m pip install --quiet --break-system-packages duckdb numpy scipy  # test_crowding_levels.py runs crowding_levels.py on DuckDB; test_detour_cap.py runs convenience-map.py on scipy
+          for t in lib/tests/test_walk_sides.py lib/tests/test_corner_waits.py lib/tests/test_comfort_convenience_waits.py lib/tests/test_all_ages.py lib/tests/test_fix_scope.py lib/tests/test_fix_slugs.py lib/tests/test_hin_areas.py lib/tests/test_signal_comfort.py lib/tests/test_walk_comfort.py \
                    lib/tests/test_stop_match.py lib/tests/test_street_roles_calm.py lib/tests/test_volume_refit.py \
                    lib/tests/test_car_free_lanes.py lib/tests/test_champ_speeds.py lib/tests/test_period_factors.py lib/tests/test_period_labels.py lib/tests/test_area_kpis.py analysis/crash-profiles/tests/test_signal_corners.py \
                    analysis/crash-profiles/tests/test_market_street_result.py tools/travel/tests/test_convenience_map.py tools/travel/tests/test_bike_route_most_comfortable.py tools/travel/tests/test_convenience_corpus.py tools/travel/tests/test_comfort_map_injuries.py tools/travel/tests/test_comfort_bike_cap.py \
-                   tools/travel/tests/test_muni_stay_on.py tools/muni/tests/test_crowded_commutes.py tools/travel/tests/test_detour_cap.py \
-                   tools/street-safety/tests/test_conservative_scale.py; do
+                   tools/travel/tests/test_muni_stay_on.py tools/travel/tests/test_detour_cap.py tools/travel/tests/test_rail_gtfs.py tools/travel/tests/test_rail_waits.py tools/travel/tests/test_rail_feeds_flag.py tools/muni/tests/test_crowded_commutes.py tools/muni/tests/test_crowding_levels.py tools/muni/tests/test_ontime_month.py \
+                   tools/street-safety/tests/test_conservative_scale.py tools/school-trips/tests/test_no_busy_crossing.py tools/travel/tests/test_convenience_no_walk_comfort.py; do
             echo "== $t"; python3 "$t"
           done
       - name: Every fix slug the explorer has published is still in data/fix-slugs.json
@@ -176,6 +177,34 @@ jobs:
       - name: Map pages in a browser (Chromium with a mouse, WebKit as an iPhone with taps)
         run: node tests/map-pages-browser-test.mjs ${{ matrix.engine }}
         working-directory: site
+      - name: Every map's my location button shows, moves the map to a mocked location, and explains itself in a frame without geolocation
+        if: matrix.engine == 'chromium'
+        run: node tests/map-locate-browser-test.mjs
+        working-directory: site
+      - name: The comfort map's walking panel shows the 65+ share, the all-way stop line and street suffixes, and keeps Detailed Reasons in view at 1366x768 and 390 wide
+        if: matrix.engine == 'chromium'
+        run: node tests/comfort-walk-panel-browser-test.mjs
+        working-directory: site
+      - name: The comfort story's Stockton and Broadway step shows the corner's details panel at 1366x768 and on a phone, clear of the story's words
+        if: matrix.engine == 'chromium'
+        run: node tests/comfort-story-phone-panel-browser-test.mjs
+        working-directory: site
+      - name: The convenience story's small maps fit a phone, and nothing covers its map titles
+        if: matrix.engine == 'chromium'
+        run: node tests/convenience-story-fit-browser-test.mjs
+        working-directory: site
+      - name: The comfort map's photo dots leave with their corner
+        if: matrix.engine == 'chromium'
+        run: node tests/comfort-photo-dots-browser-test.mjs
+        working-directory: site
+      - name: Muni's lines, the Fix Explorer and How Residents Travel fit a phone
+        if: matrix.engine == 'chromium'
+        run: node tests/phone-overflow-browser-test.mjs
+        working-directory: site
+      - name: The Street Safety map's preview badge clears its count on a phone
+        if: matrix.engine == 'chromium'
+        run: node tests/street-safety-phone-title-browser-test.mjs
+        working-directory: site
       - name: The deploy's thumbnail step fails quickly, naming the page, when a page never finishes loading
         if: matrix.engine == 'chromium'
         run: node tests/thumbnails-timeout-test.mjs
@@ -200,9 +229,17 @@ jobs:
         if: matrix.engine == 'chromium'
         run: node tests/muni-overview-maps-browser-test.mjs
         working-directory: site
+      - name: The crowding story's flow labels every top line, the 14R included, at desktop and phone widths
+        if: matrix.engine == 'chromium'
+        run: node tests/muni-flow-line-badges-browser-test.mjs
+        working-directory: site
       - name: The Muni planner's line edits citywide, by district and by neighborhood, as sf-works.org and as the board's copy
         if: matrix.engine == 'chromium'
         run: node tests/muni-area-planner-browser-test.mjs
+        working-directory: site
+      - name: The Muni Lines page's weight, its first paint and opening a line, timed with the CPU slowed 4x
+        if: matrix.engine == 'chromium'
+        run: node tests/muni-lines-speed-test.mjs --browser
         working-directory: site
 
   # The built site: every page's weight in four shards, and the timed phone pages with the rendered markdown pages in a
@@ -240,6 +277,9 @@ jobs:
         if: steps.node-modules.outputs.cache-hit != 'true'
         run: npm ci
         working-directory: site
+      - name: The convenience map's route files are of the run its minutes are
+        run: node tests/convenience-routes-run-test.mjs
+        working-directory: site
       - name: The rush-hour traffic map colours main streets, dashed for every figure that isn't a count
         run: node tests/side-street-traffic-test.mjs
         working-directory: site
@@ -265,6 +305,9 @@ jobs:
       - name: Every tool keeps its view in its URL and shares it; links to a tool use the names it reads
         run: node tests/url-state-test.mjs
         working-directory: site
+      - name: A link to a tool reopens the block, street, district or crash the reader picked
+        run: node tests/url-selection-browser-test.mjs
+        working-directory: site
       - name: Footnote markers in a browser (underlined in the links' colour, at 1366 and 390)
         run: node tests/footnotes-browser-test.mjs
         working-directory: site
@@ -277,11 +320,17 @@ jobs:
       - name: Scroll stories collapse into Key Learnings in a browser (Exit, Replay, from above and below, site and board, at 1366 and 390)
         run: node tests/story-learnings-browser-test.mjs
         working-directory: site
-      - name: Who Rides Crowded Buses in a browser (the two controls switch the field each bubble prints; each crowding story step sets the framed map, at 1366 and 390)
+      - name: A scroll story's wordless step never hides the next step's words (Next skips it, the counter counts steps with words, site and board, at 1366 and 390)
+        run: node tests/story-wordless-step-browser-test.mjs
+        working-directory: site
+      - name: Who Rides Crowded Buses in a browser (the two controls switch the field each bubble prints; each step of the commute and school trips stories shows its words and sets the framed map, at 1366 and 390)
         run: node tests/crowded-trips-browser-test.mjs
         working-directory: site
       - name: Board convenience story in a browser (the grid, the district zooms, the commute step's panel, no blank frame, at 1366, 1180 and 390)
         run: node tests/board-convenience-story-browser-test.mjs
+        working-directory: site
+      - name: Board injury story in a browser (each step's words, the Street Safety map's state and counts that match the words, Key Learnings on Exit, at 1366 and 390)
+        run: node tests/board-injury-story-browser-test.mjs
         working-directory: site
       - name: Convenience map's count classes spread blocks (no class over 40% of populated blocks)
         run: node tests/convenience-count-bands-test.mjs

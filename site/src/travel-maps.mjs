@@ -13,6 +13,7 @@
 import fs from "node:fs";
 import nodePath from "node:path";
 import { MAP_HEAD } from "./maplibre.mjs";
+import { mapCreditScript } from "./data-credits.mjs";
 import { EARLY_PREVIEW_CSS, FONTS, MASTHEAD_CSS, masthead, siteScripts } from "./layout.mjs";
 
 const SRC = import.meta.dirname;
@@ -102,7 +103,7 @@ export function mapPage(dir, { edits = [], fill = {}, path = `/transportation/${
     if (!html.includes(from)) throw new Error(`${dir}/page.html: no ${JSON.stringify(from.slice(0, 60))} to replace`);
     html = html.replace(from, () => to);
   };
-  put("__MAP_HEAD__", `${SLASH}\n${MAP_HEAD}`);
+  put("__MAP_HEAD__", `${SLASH}\n${MAP_HEAD}\n${mapCreditScript(dir)}`);
   put("__ROOT_TOKENS__", ROOT_TOKENS);
   for (const [k, v] of Object.entries(fill)) put(k, v);
   put("</head>", `<style>${EARLY_PREVIEW_CSS}</style>\n</head>`);

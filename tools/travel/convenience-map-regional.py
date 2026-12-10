@@ -283,6 +283,9 @@ def build(a):
     import numpy as np
     I = read(RUN / "inputs.json")
     R = read(a.raw)
+    if not (RUN / "google-spot.json").exists():
+        sys.exit("convenience-map-regional: no %s. Google's drive times aren't kept in this repo; read your own for the named "
+                 "pairs (fit_car() and check() say which fields)." % (RUN / "google-spot.json"))
     S = read(RUN / "google-spot.json")["pairs"]
     V = R["variants"]
     peak = fit_car(S, V["car"]["spot"])

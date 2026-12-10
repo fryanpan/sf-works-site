@@ -20,7 +20,9 @@ import copy
 import importlib.util
 import json
 import pathlib
+import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location("cc", ROOT / "tools" / "muni" / "crowded-commutes.py")
@@ -185,6 +187,36 @@ class Checks(unittest.TestCase):
 
     def test_missing_minutes_fails(self):
         self.assertTrue(self.bad(lambda d: d["districts"][0].__setitem__("min", None)))
+
+
+class Refresh(unittest.TestCase):
+    """The daily refresh rebuilds this file with muni-peak.json (PR #306 failed when only muni-peak moved)."""
+
+    def test_pipeline_rebuilds_it_after_muni_peak(self):
+        src = (ROOT / "pipeline" / "transportation-update.py").read_text(encoding="utf-8")
+        self.assertIn('("muni-crowded-commutes", "build", py("crowded-commutes.py", "--update")', src)
+        self.assertLess(src.index('("muni-peak", "build"'), src.index('("muni-crowded-commutes", "build"'))
+
+    def update(self, legs):
+        d = pathlib.Path(tempfile.mkdtemp())
+        out, calls = d / "out.json", []
+        out.write_text("old")
+        with mock.patch.dict("os.environ", {"CC_LEGS": str(legs or d / "none")}), mock.patch.object(cc, "OUT", out), \
+                mock.patch.object(cc, "build", lambda *a: calls.append(a) or {"new": 1}), \
+                mock.patch.object(cc, "checks", lambda _: []), mock.patch("sys.argv", ["cc", "--update"]):
+            cc.main()
+        return out.read_text(), calls
+
+    def test_without_the_kept_routing_the_last_file_stands(self):
+        self.assertEqual(self.update(None), ("old", []))
+
+    def test_with_the_kept_routing_it_rebuilds(self):
+        legs = pathlib.Path(tempfile.mkdtemp())
+        for f in cc.ROUTING:
+            (legs / f).write_text("{}")
+        text, calls = self.update(legs)
+        self.assertEqual(json.loads(text), {"new": 1})
+        self.assertEqual([p.name for p in calls[0]], list(cc.ROUTING))
 
 
 if __name__ == "__main__":

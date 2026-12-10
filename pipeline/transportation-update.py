@@ -489,6 +489,10 @@ STEPS = [
     # the muni-crowding step's peak-stops file and the muni-511 step's newest stoppeak month; fetches nothing. Its
     # "read" date is the newest input's read date, never the run's. Interval: daily (the default), with the crowding.
     ("muni-peak", "build", py("muni-ewt/muni_peak_data.py"), ["site/data/muni-peak.json"], [], 0),
+    # Who has crowded commutes, on the Muni page under the crowding map and on the planner: the day's muni-peak.json over
+    # the routed commutes kept on the VM, so its readings cover the same weekdays as the map's (the 2026-12-09 refresh
+    # moved only the map's). Without the kept routing it keeps the last file. Interval: daily, with the crowding.
+    ("muni-crowded-commutes", "build", py("crowded-commutes.py", "--update"), ["site/data/muni-crowded-commutes.json"], [], 0),
     # The walking comfort score's per-block inputs: sidewalk widths, curb parking and street trees by cnn, from the
     # held DataSF copies the socrata step keeps current (4g86-grxu, 9ivs-nf5y, tkzw-k3nq).
     ("walk-inputs", "build", venv("walk-inputs.py"), ["data/extract/walk-inputs/blocks.json"], [], 0),

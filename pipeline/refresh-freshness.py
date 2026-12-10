@@ -99,6 +99,10 @@ PUBLISHED = [
      lambda d: _month_end(d["month"]), 40, "muni-optimizer"),
     ("site/data/muni-peak.json", 1, lambda d: d.get("read"),
      lambda d: dt.date.fromisoformat(d["crowd"]["last"]), 7, "muni-peak"),
+    # Rebuilt from muni-peak.json each run (tools/muni/crowded-commutes.py --update), so it goes stale only when the
+    # VM's kept routing is missing.
+    ("site/data/muni-crowded-commutes.json", 1, lambda d: d.get("read"),
+     lambda d: dt.date.fromisoformat(d["crowd"]["last"]), 7, "muni-crowded-commutes"),
 ]
 
 

@@ -4,6 +4,12 @@
     python3 tools/muni/crowded-commutes.py --legs <convenience map build>/muni-legs.json --routes <same>/routes.json \
         --high-schools <same>/high-schools.json
     python3 tools/muni/crowded-commutes.py --check     # the checks on the file on disk
+    python3 tools/muni/crowded-commutes.py --update    # the daily refresh's step, after muni-peak
+
+--update rebuilds the crowding from the day's muni-peak.json over the kept routing, so this file's readings cover the
+same weekdays as the crowding map's. The routing is the three files above in CC_LEGS (or ~/.local/share/sf-works/
+crowded-commutes, on the refresh VM only); it changes only when somebody copies a newer convenience map build there.
+Where they are missing it says so and keeps the last file, and pipeline/refresh-freshness.py alerts once that is old.
 
 Light; runs on the Mac. The two inputs are the convenience map build's (tools/travel/convenience-map.py, on a VM, not
 tracked): routes.json for every LODES 2023 SF-to-SF commute pair between block groups (home, work, commuters), and
@@ -82,6 +88,7 @@ import collections
 import csv
 import json
 import math
+import os
 import pathlib
 import sys
 
@@ -93,6 +100,7 @@ NT = SITE / "neighborhood-travel.json"
 COMMUTES = SITE / "street-roles" / "commutes.json"
 BUDGET = SITE / "muni-area-planner" / "budget.json"
 INPUTS = ROOT / "out" / "muni-area-scenarios" / "inputs.json"
+ROUTING = ("muni-legs.json", "routes.json", "high-schools.json")   # what --update reads, in routing_dir()
 MATCH_FT = 130
 REVERSE_FT = 800
 MIN_COVER = 0.6
@@ -640,13 +648,25 @@ def checks(d):
     return bad
 
 
+def routing_dir():
+    return pathlib.Path(os.environ.get("CC_LEGS") or "~/.local/share/sf-works/crowded-commutes").expanduser()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--legs", help="the convenience map build's muni-legs.json")
     ap.add_argument("--routes", help="the convenience map build's routes.json")
     ap.add_argument("--high-schools", help="the convenience map build's high-schools.json (the School bell views)")
     ap.add_argument("--check", action="store_true", help="run the checks on the file on disk")
+    ap.add_argument("--update", action="store_true", help="rebuild from the kept routing, or keep the last file where there is none")
     a = ap.parse_args()
+    if a.update:
+        paths = [routing_dir() / f for f in ROUTING]
+        missing = [str(p) for p in paths if not p.is_file()]
+        if missing:
+            print("crowded-commutes: no kept routing (%s), so the last file stands" % ", ".join(missing))
+            return
+        a.legs, a.routes, a.high_schools = paths
     if a.check:
         bad = checks(read(OUT))
     else:

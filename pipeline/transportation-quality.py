@@ -2670,6 +2670,26 @@ def muni_peak_checks(root):
     ]
 
 
+def muni_crowded_commutes_checks(root):
+    """tools/muni/crowded-commutes.py: site/data/muni-crowded-commutes.json, which runs its own checks (checks()) before
+    it writes. Here: at least 35 named neighborhoods and 11 districts, and no crowding day past the crowding map's."""
+    rel = "site/data/muni-crowded-commutes.json"
+
+    def part(k):
+        return lambda r: None if read_json(r, rel) is None else read_json(r, rel).get(k) or []
+
+    def window(r):
+        d, p = read_json(r, rel), read_json(r, "site/data/muni-peak.json")
+        return None if d is None or p is None else [(d["crowd"]["first"], d["crowd"]["last"], p["crowd"]["last"])]
+
+    return [
+        Table("muni-crowded-commutes/hoods", part("hoods"), floor=35, required=["name", "riders"], key="name"),
+        Table("muni-crowded-commutes/districts", part("districts"), floor=11, required=["id", "riders"], key="id"),
+        Each("muni-crowded-commutes/window", window, lambda x: None if x[0] <= x[1] <= x[2] else "%s to %s, the map to %s" % x,
+             "the crowding days run in order and end no later than the crowding map's"),
+    ]
+
+
 SPECS = {
     "socrata": Spec(["data/socrata-cache/%s-*.json" % f for f in SOCRATA], socrata_checks(SOCRATA),
                     "DataSF rowsUpdatedAt, to the second",
@@ -2843,6 +2863,9 @@ SPECS = {
     "muni-peak": Spec(["site/data/muni-peak.json"], muni_peak_checks,
                       "none: a build step, run when its inputs change", "nothing fetched",
                       "tools/muni/muni-ewt/muni_peak_data.py"),
+    "muni-crowded-commutes": Spec(["site/data/muni-crowded-commutes.json"], muni_crowded_commutes_checks,
+                                  "none: a build step, run when its inputs change", "nothing fetched",
+                                  "tools/muni/crowded-commutes.py --update"),
     "sfpd-crime": Spec(["data/extract/sfpd-person-crimes/*"], sfpd_crime_checks,
                        "DataSF rowsUpdatedAt for wg3w-h783, against the one recorded in meta.json",
                        "the newest 12 months and this year's and recent years' reports when it moved; older years from a cache of at most 90 days",

@@ -91,7 +91,7 @@ const chrome = spawn(chromePath(), ["--headless=new", "--use-angle=swiftshader",
 process.on("exit", () => { try { chrome.kill(); } catch {} try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }); } catch {} });
 
 let target;
-for (let i = 0; i < 75 && !target; i++) {
+for (let i = 0; i < 300 && !target; i++) { // 60 s: a busy GitHub runner may need more than 15
   await sleep(200);
   try { target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page"); } catch {}
 }

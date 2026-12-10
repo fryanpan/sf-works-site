@@ -28,9 +28,9 @@ import nodePath from "node:path";
 import { crowdedCommutes, FEW, MIN_COVER, ROUTED_FLOOR } from "./muni-crowded-commutes.mjs";
 import { CROWD_MAP_COLORS } from "./muni-peak-maps.mjs";
 import { ROUTE_JS } from "./muni-routes.mjs";
+import { dataPath } from "./muni-story-data.mjs";
 
 export { crowdedCommutes };
-const FLOWS = nodePath.join(import.meta.dirname, "..", "data", "muni-rider-flows.json");
 const MUNI_MAP = nodePath.join(import.meta.dirname, "..", "data", "muni-map.json");
 /** Each line's badge, from SFMTA's GTFS (site/data/muni-map.json): [route_color, route_text_color, route_type]; a line
  * the file lacks (the 1X and 30X expresses) takes the bus blue. */
@@ -42,11 +42,10 @@ const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
 /** Where each area's flow file is published. */
 export const FLOW_DIR = "/transportation/muni/crowded-trips/flows/";
 /** The flows file, read per call so a dev server shows a rebuilt one on reload. */
-export const riderFlows = () => JSON.parse(fs.readFileSync(FLOWS, "utf8"));
-const SCHOOL_FLOWS = nodePath.join(import.meta.dirname, "..", "data", "muni-school-flows.json");
+export const riderFlows = () => JSON.parse(fs.readFileSync(dataPath("muni-rider-flows.json"), "utf8"));
 /** Each SFUSD high school's students' figures and flow (tools/muni/crowded-commutes.py --schools), read per call; null
  * before that file is built. */
-export const schoolFlows = () => (fs.existsSync(SCHOOL_FLOWS) ? JSON.parse(fs.readFileSync(SCHOOL_FLOWS, "utf8")) : null);
+export const schoolFlows = () => (fs.existsSync(dataPath("muni-school-flows.json")) ? JSON.parse(fs.readFileSync(dataPath("muni-school-flows.json"), "utf8")) : null);
 /** A school's name as the story says it: "Lincoln (Abraham) HS" -> "Lincoln High". */
 export const schoolName = (n) => n.replace(/\s*\([^)]*\)/g, "").replace(/\s+HS$/, " High").replace(/\s+/g, " ").trim();
 

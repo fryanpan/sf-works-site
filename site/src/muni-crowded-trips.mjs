@@ -35,11 +35,14 @@ import { crowdedCommutes, hoodOutlines, FEW, MIN_COVER, ROUTED_FLOOR } from "./m
 import { frameStoryGlue, FRAME_STORY_CSS } from "./safety-map/frame-story.mjs";
 import { tripShare, greyReason, tripRow, panelData, panelSlot, areaKey, RIDERS_JS, RIDERS_CSS, NO_READINGS_LABEL } from "./muni-riders.mjs";
 import { schoolFlows, schoolName, riderFlows } from "./muni-riders.mjs";
+import { withStoryData } from "./muni-story-data.mjs";
 
 const DATA = nodePath.join(import.meta.dirname, "..", "data");
 const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
 /** The page's address: the explorable map, and with ?story=1 the story's frame. */
 export const TOOL_PATH = "/transportation/muni/crowded-trips/";
+// the white paper story's copy of it, on the data its words were written from (src/muni-story-data.mjs)
+export const STORY_PATH = `${TOOL_PATH}story/`;
 
 export const GROUPS = [
   { id: "commute", label: "Commutes", who: "transit commuters" },
@@ -705,7 +708,7 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
 })();
 </script>`;
 
-/** The page: the explorable map alone, or with ?story=1 the story's frame. The board's ::scratch embed of the same
+/** The page: the explorable map alone, or with ?story=1 a story's frame (the white paper's is STORY_PATH). The board's ::scratch embed of the same
  * map is this page too (the sf-works repo's scripts/muni-ewt/crowded_commutes_embed.mjs --view trips writes it). */
 export function crowdedTripsPage(D = crowdedCommutes(), { block = "muni-crowded-trips" } = {}) {
   const ROOT = SITE_CSS.match(/:root \{[\s\S]*?\n\}/)[0].replace(/\/\*[\s\S]*?\*\//g, "");
@@ -758,11 +761,11 @@ const GLUE = frameStoryGlue({ story: "crowding", stage: ".cc-story-stage", src: 
   state: "sfworks:cc-state", ready: "sfworks:cc-ready", idle: "sfworks:cc-idle" });
 
 export const MAP = {
-  attrs: ` data-frame="${BASE}${TOOL_PATH}?story=1"`,
+  attrs: ` data-frame="${BASE}${STORY_PATH}?story=1"`,
   stage: `<div class="cc-story-stage"></div>`,
   eachBlock: true,
-  figures: () => figures(),
-  read,
+  figures: () => withStoryData(() => figures()),
+  read: () => withStoryData(read),
   head: FRAME_STORY_CSS + `<style>
 .cc-story-stage { position: absolute; inset: 0; }
 .cc-story-stage iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }

@@ -24,11 +24,11 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { CDN, JS_SRI, CSS_SRI, inlineJson } from "./maplibre.mjs";
 import { CROWD_COLORS, PEAKS, PEAK_DEFAULT, peak } from "./muni-peak-maps.mjs";
+import { dataPath } from "./muni-story-data.mjs";
 
-const FILE = nodePath.join(import.meta.dirname, "..", "data", "muni-crowded-commutes.json");
 const AREAS = nodePath.join(import.meta.dirname, "..", "data", "muni-area-planner");
 /** The file, read per call so a dev server shows a rebuilt one on reload. */
-export const crowdedCommutes = () => JSON.parse(fs.readFileSync(FILE, "utf8"));
+export const crowdedCommutes = () => JSON.parse(fs.readFileSync(dataPath("muni-crowded-commutes.json"), "utf8"));
 /** The shade steps' lower edges (shares): under 20%, then every ten points to 60% and over. */
 export const CUTS = [0.2, 0.3, 0.4, 0.5, 0.6];
 /** A neighborhood with fewer transit commuters than this is grey: its share rests on a handful of people. */

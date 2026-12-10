@@ -9,7 +9,9 @@
 --update rebuilds the crowding from the day's muni-peak.json over the kept routing, so this file's readings cover the
 same weekdays as the crowding map's. The routing is the three files above in CC_LEGS (or ~/.local/share/sf-works/
 crowded-commutes, on the refresh VM only); it changes only when somebody copies a newer convenience map build there.
-Where they are missing it says so and keeps the last file, and pipeline/refresh-freshness.py alerts once that is old.
+Where they are missing it says so and keeps the last files, and pipeline/refresh-freshness.py alerts once those are
+old. It reads muni-peak.json first either way, so the orchestrator runs it again whenever that moves, and a day without
+the routing doesn't leave it skipped for good.
 
 Light; runs on the Mac. The two inputs are the convenience map build's (tools/travel/convenience-map.py, on a VM, not
 tracked): routes.json for every LODES 2023 SF-to-SF commute pair between block groups (home, work, commuters), and
@@ -1216,15 +1218,16 @@ def main():
     ap.add_argument("--routes", help="the convenience map build's routes.json")
     ap.add_argument("--high-schools", help="the convenience map build's high-schools.json (the School bell views)")
     ap.add_argument("--check", action="store_true", help="run the checks on the file on disk")
-    ap.add_argument("--update", action="store_true", help="rebuild from the kept routing, or keep the last file where there is none")
+    ap.add_argument("--update", action="store_true", help="rebuild from the kept routing, or keep the last files where there is none")
     ap.add_argument("--schools", action="store_true",
                     help="write only SCHOOLS (each high school's students' figures and flow), leaving OUT and FLOWS as they are")
     a = ap.parse_args()
     if a.update:
+        read(PEAK)   # the step's input even on a day it can't build: see the docstring
         paths = [routing_dir() / f for f in ROUTING]
         missing = [str(p) for p in paths if not p.is_file()]
         if missing:
-            print("crowded-commutes: no kept routing (%s), so the last file stands" % ", ".join(missing))
+            print("crowded-commutes: no kept routing (%s), so the last files stand" % ", ".join(missing))
             return
         a.legs, a.routes, a.high_schools = paths
     if a.schools:

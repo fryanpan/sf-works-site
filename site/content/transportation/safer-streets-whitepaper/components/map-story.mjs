@@ -32,7 +32,7 @@
 const MAPS = {
   comfort: { path: '/transportation/comfort-map/?story', state: 'sfworks:comfort-state', ready: 'sfworks:comfort-ready', idle: 'sfworks:comfort-idle' },
   convenience: { path: '/transportation/convenience-map/?story=1', state: 'sfworks:cm-state', ready: 'sfworks:cm-ready', idle: 'sfworks:cm-idle' },
-  crowding: { path: '/transportation/muni/crowded-trips/?story=1', state: 'sfworks:cc-state', ready: 'sfworks:cc-ready', idle: 'sfworks:cc-idle' },
+  crowding: { path: '/transportation/muni/crowded-trips/story/?story=1', state: 'sfworks:cc-state', ready: 'sfworks:cc-ready', idle: 'sfworks:cc-idle' },
   // The Street Safety map, for Part 1.8's injury story: its story frame (src/pages/embed-street-safety.mjs storyFrame()).
   'street-safety': { path: '/embed/street-safety/story/?story=1', state: 'sfworks:sm-state', ready: 'sfworks:sm-ready', idle: 'sfworks:sm-idle' },
 };

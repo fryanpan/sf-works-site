@@ -2716,9 +2716,12 @@ def muni_peak_checks(root):
 
 
 def muni_crowded_commutes_checks(root):
-    """tools/muni/crowded-commutes.py: site/data/muni-crowded-commutes.json, which runs its own checks (checks()) before
-    it writes. Here: at least 35 named neighborhoods and 11 districts, and no crowding day past the crowding map's."""
+    """tools/muni/crowded-commutes.py: site/data/muni-crowded-commutes.json and its riders' and high schools' flows, which
+    runs its own checks (checks(), flow_checks(), school_checks()) before it writes. Here: at least 35 named
+    neighborhoods and 11 districts, 1,000 flow stretches and 10 high schools with neither down by over a third, the
+    three files from one build, and no crowding day past the crowding map's."""
     rel = "site/data/muni-crowded-commutes.json"
+    flows, schools = "site/data/muni-rider-flows.json", "site/data/muni-school-flows.json"
 
     def part(k):
         return lambda r: None if read_json(r, rel) is None else read_json(r, rel).get(k) or []
@@ -2727,9 +2730,22 @@ def muni_crowded_commutes_checks(root):
         d, p = read_json(r, rel), read_json(r, "site/data/muni-peak.json")
         return None if d is None or p is None else [(d["crowd"]["first"], d["crowd"]["last"], p["crowd"]["last"])]
 
+    def one_build(r):
+        d, f, s = (read_json(r, x) for x in (rel, flows, schools))
+        return None if None in (d, f, s) else [{"days": (d["crowd"]["first"], d["crowd"]["last"]), "read": d["read"],
+                                                "flow_days": (f["crowd"]["first"], f["crowd"]["last"]), "school_read": s["read"]}]
+
+    def rows(f, k):
+        return lambda r: None if read_json(r, f) is None else [{"x": x} for x in read_json(r, f).get(k) or []]
+
     return [
+        Table("muni-crowded-commutes/flows", rows(flows, "st"), floor=1000, max_drop=0.33),
+        Table("muni-crowded-commutes/schools", rows(schools, "schools"), floor=10, max_drop=0.33),
         Table("muni-crowded-commutes/hoods", part("hoods"), floor=35, required=["name", "riders"], key="name"),
         Table("muni-crowded-commutes/districts", part("districts"), floor=11, required=["id", "riders"], key="id"),
+        Each("muni-crowded-commutes/one-build", one_build,
+             lambda x: None if x["days"] == x["flow_days"] and x["read"] == x["school_read"] else "the three files' dates differ: %s" % x,
+             "the neighborhoods, the riders' flows and the high schools' flows come from one build"),
         Each("muni-crowded-commutes/window", window, lambda x: None if x[0] <= x[1] <= x[2] else "%s to %s, the map to %s" % x,
              "the crowding days run in order and end no later than the crowding map's"),
     ]
@@ -2911,7 +2927,8 @@ SPECS = {
     "muni-peak": Spec(["site/data/muni-peak.json"], muni_peak_checks,
                       "none: a build step, run when its inputs change", "nothing fetched",
                       "tools/muni/muni-ewt/muni_peak_data.py"),
-    "muni-crowded-commutes": Spec(["site/data/muni-crowded-commutes.json"], muni_crowded_commutes_checks,
+    "muni-crowded-commutes": Spec(["site/data/muni-crowded-commutes.json", "site/data/muni-rider-flows.json",
+                                   "site/data/muni-school-flows.json"], muni_crowded_commutes_checks,
                                   "none: a build step, run when its inputs change", "nothing fetched",
                                   "tools/muni/crowded-commutes.py --update"),
     "sfpd-crime": Spec(["data/extract/sfpd-person-crimes/*"], sfpd_crime_checks,

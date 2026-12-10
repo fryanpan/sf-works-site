@@ -12,22 +12,34 @@ day"), and the checks that stop a bad build.
     cover passes its non-rail share;
   - the commute's way there reads the morning bell window, as the routed 8 AM departure does; the routed cuts are the
     convenience map's; a line's busier direction is picked as the dashboard picks it;
+  - the daily refresh's step: it runs after muni-peak, keeps the last files without the routing, its quality checks
+    fail on bad files, and a failure puts the last files back and stops nothing else;
   - the citywide figures are held to ranges and relations, not pinned, so a daily muni-peak refresh passes.
 
     python3 tools/muni/tests/test_crowded_commutes.py
 """
+import contextlib
 import copy
 import importlib.util
+import io
 import json
 import pathlib
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-spec = importlib.util.spec_from_file_location("cc", ROOT / "tools" / "muni" / "crowded-commutes.py")
-cc = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(cc)
+
+
+def load(name, rel):
+    spec = importlib.util.spec_from_file_location(name, ROOT / rel)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+cc = load("cc", "tools/muni/crowded-commutes.py")
 
 
 def line(x0, x1, y=37.76):
@@ -238,33 +250,113 @@ class Checks(unittest.TestCase):
 
 
 class Refresh(unittest.TestCase):
-    """The daily refresh rebuilds this file with muni-peak.json (PR #306 failed when only muni-peak moved)."""
+    """The daily refresh's step (PR #306 failed when only muni-peak moved): pipeline/transportation-update.py's
+    muni-crowded-commutes, which runs crowded-commutes.py --update and then transportation-quality.py's checks."""
+
+    FILES = ("muni-crowded-commutes.json", "muni-rider-flows.json", "muni-school-flows.json")
+
+    def setUp(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp())
+        state = mock.patch.dict("os.environ", {"PIPELINE_STATE_DIR": str(self.tmp / "data" / "pipeline-state")})
+        state.start()
+        self.addCleanup(state.stop)
+        self.tu = load("transportation_update_cc", "pipeline/transportation-update.py")
+        self.tu.pipeline_state.PATH = str(self.tmp / "data" / "pipeline-state" / "sources.json")
 
     def test_pipeline_rebuilds_it_after_muni_peak(self):
-        src = (ROOT / "pipeline" / "transportation-update.py").read_text(encoding="utf-8")
-        self.assertIn('("muni-crowded-commutes", "build", py("crowded-commutes.py", "--update")', src)
-        self.assertLess(src.index('("muni-peak", "build"'), src.index('("muni-crowded-commutes", "build"'))
+        names = [s[0] for s in self.tu.STEPS]
+        self.assertLess(names.index("muni-peak"), names.index("muni-crowded-commutes"))
+        step = self.tu.STEPS[names.index("muni-crowded-commutes")]
+        self.assertTrue(step[2][-2].endswith("crowded-commutes.py"))
+        self.assertEqual(step[2][-1], "--update")
+        self.assertEqual(step[3], ["site/data/" + f for f in self.FILES])
+        # every file it writes is put back when a check fails
+        self.assertEqual(self.tu.QUALITY.SPECS["muni-crowded-commutes"].paths, step[3])
 
     def update(self, legs):
-        d = pathlib.Path(tempfile.mkdtemp())
-        out, calls = d / "out.json", []
-        out.write_text("old")
-        with mock.patch.dict("os.environ", {"CC_LEGS": str(legs or d / "none")}), mock.patch.object(cc, "OUT", out), \
+        d, calls, opened = pathlib.Path(tempfile.mkdtemp()), [], []
+        for k, f in zip(("OUT", "FLOWS", "SCHOOLS"), self.FILES):
+            (d / f).write_text("old")
+            p = mock.patch.object(cc, k, d / f)
+            p.start()
+            self.addCleanup(p.stop)
+        real = cc.read
+        with mock.patch.dict("os.environ", {"CC_LEGS": str(legs or d / "none")}), \
+                mock.patch.object(cc, "read", lambda p: opened.append(p) or real(p)), \
                 mock.patch.object(cc, "build", lambda *a: calls.append(a) or {"new": 1}), \
-                mock.patch.object(cc, "checks", lambda _: []), mock.patch("sys.argv", ["cc", "--update"]):
+                mock.patch.object(cc, "flows", lambda *a, **k: {"new": 2}), \
+                mock.patch.object(cc, "schools_file", lambda *a: {"new": 3}), \
+                mock.patch.multiple(cc, checks=lambda _: [], flow_checks=lambda *_: [], school_checks=lambda _: []), \
+                mock.patch("sys.argv", ["cc", "--update"]), contextlib.redirect_stdout(io.StringIO()):
             cc.main()
-        return out.read_text(), calls
+        self.assertIn(cc.PEAK, opened)   # so the orchestrator reruns it when muni-peak moves, routing or not
+        return [(d / f).read_text() for f in self.FILES], calls
 
-    def test_without_the_kept_routing_the_last_file_stands(self):
-        self.assertEqual(self.update(None), ("old", []))
+    def test_without_the_kept_routing_the_last_files_stand(self):
+        self.assertEqual(self.update(None), (["old"] * 3, []))
 
     def test_with_the_kept_routing_it_rebuilds(self):
         legs = pathlib.Path(tempfile.mkdtemp())
         for f in cc.ROUTING:
             (legs / f).write_text("{}")
-        text, calls = self.update(legs)
-        self.assertEqual(json.loads(text), {"new": 1})
+        texts, calls = self.update(legs)
+        self.assertEqual([json.loads(t) for t in texts], [{"new": 1}, {"new": 2}, {"new": 3}])
         self.assertEqual([p.name for p in calls[0]], list(cc.ROUTING))
+
+    def root(self):
+        """A root holding the step's files, with nothing else of the repo."""
+        for f in self.FILES + ("muni-peak.json",):
+            dst = self.tmp / "site" / "data" / f
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes((ROOT / "site" / "data" / f).read_bytes())
+        return str(self.tmp)
+
+    def broken(self, f, edit):
+        root = pathlib.Path(self.root())
+        p = root / "site" / "data" / f
+        d = json.loads(p.read_text())
+        edit(d)
+        p.write_text(json.dumps(d))
+        q = self.tu.QUALITY
+        return [r.check for r in q.run(q.SPECS["muni-crowded-commutes"].checks(str(root)), str(root), str(ROOT)) if not r.ok]
+
+    def test_quality_checks_fail_on_bad_files(self):
+        self.assertEqual(self.broken(self.FILES[0], lambda d: None), [])
+        for f, edit, check in (
+                (self.FILES[0], lambda d: d.__setitem__("hoods", d["hoods"][:20]), "hoods.rows"),
+                (self.FILES[0], lambda d: d["districts"].pop(), "districts.rows"),
+                (self.FILES[0], lambda d: d["crowd"].__setitem__("last", "2099-01-01"), "window.each"),
+                (self.FILES[1], lambda d: d["crowd"].__setitem__("last", "2026-01-01"), "one-build.each"),
+                (self.FILES[1], lambda d: d.__setitem__("st", d["st"][:2000]), "flows.rows"),
+                (self.FILES[2], lambda d: d.__setitem__("schools", []), "schools.rows")):
+            with self.subTest(check):
+                self.assertIn("muni-crowded-commutes/" + check, self.broken(f, edit))
+
+    def test_a_failure_holds_back_nothing_else(self):
+        # the whole orchestrator: the step writes a bad file, its last good file goes back, the build after it still
+        # runs, and the run exits 2 (ships the rest), not 1 (stops)
+        root, tu = pathlib.Path(self.root()), self.tu
+        good = root / "site" / "data" / self.FILES[0]
+        before, after = good.read_bytes(), root / "after.txt"
+        bad = "import json; p = %r; d = json.load(open(p)); d['hoods'] = []; json.dump(d, open(p, 'w'))" % str(good)
+        spec, guard = tu.QUALITY.SPECS["muni-crowded-commutes"], ["site/data/" + f for f in self.FILES]
+        steps = [("muni-crowded-commutes", "build", [sys.executable, "-c", bad], guard, [], 0),
+                 ("muni-map", "build", [sys.executable, "-c", "open(%r, 'w').write('built')" % str(after)], [], [], 0)]
+        buf = io.StringIO()
+        with mock.patch.multiple(tu, ROOT=str(root), STATE=str(root / "data" / "pipeline-state" / "steps.json"),
+                                 SNAPSHOTS=str(root / "snaps"), STEPS=steps), \
+                mock.patch.object(tu.QUALITY, "SPECS", {"muni-crowded-commutes": spec}), \
+                mock.patch("sys.argv", ["tu", "--all"]), contextlib.redirect_stdout(buf), self.assertRaises(SystemExit) as e:
+            (root / "data" / "pipeline-state").mkdir(parents=True, exist_ok=True)
+            tu.main()
+        out = buf.getvalue()
+        self.assertEqual(e.exception.code, 2, out)
+        self.assertEqual(good.read_bytes(), before)
+        self.assertTrue(after.exists(), out)
+        self.assertIn("muni-crowded-commutes/hoods.rows", out)
+        self.assertRegex(out, r"REFRESH FAILED[^$]*muni-crowded-commutes +quality:muni-crowded-commutes")
+        self.assertNotIn("STOPPED", out)
+        self.assertEqual(tu.pipeline_state.load()["step:muni-crowded-commutes"]["status"], "failed")
 
 
 class Flows(unittest.TestCase):

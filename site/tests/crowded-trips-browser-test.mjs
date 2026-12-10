@@ -5,9 +5,9 @@
 // create a story around it".
 //
 // The explorable map, at 1366 by 768 and 390 by 844:
-//   - it opens on Commutes and crowded minutes, and each bubble prints its area's figure (the Outer Richmond's 31.1);
-//   - the measure control switches the field the bubbles print and shade (81% on share, 2.3 on excess wait), and the
-//     group control switches to school trips (the Portola's 27.5 crowded minutes), each in the address;
+//   - it opens on Commutes and crowded minutes, and each bubble prints its area's figure from the data;
+//   - the measure control switches the field the bubbles print and shade, and the
+//     group control switches to school trips, each in the address;
 //   - on a phone the key sits above the map, covering none of it.
 // Step 2 (District 11, lines by crowding) draws the district's riders' flow, tested in tests/muni-rider-flow-browser-test.mjs.
 // The story, at 1366 by 768 and 390 by 844, as the board draws it (a stand-in board, as in
@@ -35,11 +35,12 @@ if (blocks.length !== 2) throw new Error(`the fixture has ${blocks.length} <MapS
 const STORIES = blocks.map((b) => parseSteps(b[1], "crowding-part-1-story.mdx"));
 
 const pg = await import("../src/pages/transportation-muni-crowded-trips.mjs");
-const { measureId } = await import("../src/muni-crowded-trips.mjs");
+const { measureId, tripShare } = await import("../src/muni-crowded-trips.mjs");
 const { crowdedCommutes } = await import("../src/muni-crowded-commutes.mjs");
-const PAGE = pg.render();
-const TOOL = pg.path + "/";
-const FLOWS = new Map(pg.pages().map((f) => [f.path, f.html]));
+const sp = await import("../src/pages/transportation-muni-crowded-trips-story.mjs");
+const PAGE = pg.render(), STORY_PAGE = sp.render();
+const TOOL = pg.path + "/", STORY_TOOL = sp.path + "/";
+const FLOWS = new Map([...pg.pages(), ...sp.pages()].map((f) => [f.path, f.html]));
 const DOOR = "/workspaces/test/apps/site";
 
 const HOST = (steps) => `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -74,7 +75,7 @@ const server = http.createServer((req, res) => {
   if (u === TOOL) return send(PAGE, "text/html; charset=utf-8");
   const fl = FLOWS.get(u);
   if (fl) return send(fl, "text/javascript");
-  if (u === DOOR + TOOL) return send(PAGE, "text/html; charset=utf-8", { "content-security-policy": "sandbox allow-scripts" });
+  if (u === DOOR + STORY_TOOL) return send(STORY_PAGE, "text/html; charset=utf-8", { "content-security-policy": "sandbox allow-scripts" });
   res.writeHead(404);
   res.end();
 });
@@ -112,19 +113,21 @@ try {
     if (!drew) { console.log(errors.join("\n")); await page.close(); continue; }
     let v = await page.evaluate(VIEW, NAMES);
     check(v.group === "commute" && v.measure === "crowd", `${w}: opens on Commutes and crowded minutes (${v.group}, ${v.measure})`);
-    check(v.label["Outer Richmond"] === "31.1", `${w}: the Outer Richmond's bubble prints its 31.1 crowded minutes (${v.label["Outer Richmond"]})`);
-    const cityMin = crowdedCommutes().city.min[0];
+    const D = crowdedCommutes(), hood = (n) => D.hoods.find((h) => h.name === n);
+    const orMin = hood("Outer Richmond").min[0].toFixed(1), orShare = `${Math.round(100 * tripShare(hood("Outer Richmond"), "commute"))}%`, poMin = hood("Portola").smin[0].toFixed(1);
+    check(v.label["Outer Richmond"] === orMin, `${w}: the Outer Richmond's bubble prints its ${orMin} crowded minutes (${v.label["Outer Richmond"]})`);
+    const cityMin = D.city.min[0];
     check(/Citywide/.test(v.city) && v.city.includes(`${cityMin} minutes a day`), `${w}: the map's title gives the city's ${cityMin} crowded minutes (${v.city})`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `map-${w}.png`) });
     const click = async (sel) => { await page.click(sel); await page.waitForTimeout(400); return page.evaluate(VIEW, NAMES); };
     v = await click('.cct-measure button[data-v="share"]');
-    check(v.measure === "share" && v.label["Outer Richmond"] === "81%" && /Share on a standing-room bus/.test(v.key), `${w}: Share switches the field: Outer Richmond 81% (${v.label["Outer Richmond"]})`);
+    check(v.measure === "share" && v.label["Outer Richmond"] === orShare && /Share on a standing-room bus/.test(v.key), `${w}: Share switches the field: Outer Richmond ${orShare} (${v.label["Outer Richmond"]})`);
     v = await click('.cct-measure button[data-v="wait"]');
     const orWait = (crowdedCommutes().hoods.find((h) => h.name === "Outer Richmond").min[5]).toFixed(1);
     check(v.measure === "wait" && v.label["Outer Richmond"] === orWait && /Average wait/.test(v.key), `${w}: Average wait switches the field: Outer Richmond ${orWait} (${v.label["Outer Richmond"]})`);
     v = await click('.cct-measure button[data-v="crowd"]');
     v = await click('.cct-group button[data-v="school"]');
-    check(v.group === "school" && v.label["Portola"] === "27.5" && /high schoolers/.test(v.city), `${w}: School trips switches the riders: Portola 27.5 (${v.label["Portola"]})`);
+    check(v.group === "school" && v.label["Portola"] === poMin && /high schoolers/.test(v.city), `${w}: School trips switches the riders: Portola ${poMin} (${v.label["Portola"]})`);
     check(/[?&]group=school/.test(page.url()), `${w}: the choice is in the address (${page.url().replace(base, "")})`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `map-school-${w}.png`) });
     const cover = await page.evaluate(() => {

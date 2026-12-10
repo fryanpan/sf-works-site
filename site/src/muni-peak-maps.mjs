@@ -25,13 +25,12 @@
 // the grey basemap and no step is red. The excess wait map keeps the white paper's three bins.
 
 import fs from "node:fs";
-import nodePath from "node:path";
 import { CDN, JS_SRI, CSS_SRI, MAP_CSS, BROWSER } from "./maplibre.mjs";
 import { seqKeyHtml, seqKeyAttrs, SEQ_KEY_HEAD } from "./seq-key.mjs";
+import { dataPath } from "./muni-story-data.mjs";
 
-const PEAK = nodePath.join(import.meta.dirname, "..", "data", "muni-peak.json");
 // Read per call, so a dev server shows the daily refresh's file on reload.
-export const peak = () => JSON.parse(fs.readFileSync(PEAK, "utf8"));
+export const peak = () => JSON.parse(fs.readFileSync(dataPath("muni-peak.json"), "utf8"));
 const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
 
 /** The crowding map's colours, emptiest to fullest: viridis at 0.75, 0.6, 0.45, 0.3, 0.15 and 0. */

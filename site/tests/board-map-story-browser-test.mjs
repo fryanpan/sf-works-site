@@ -130,6 +130,13 @@ try {
     const loaded = await page.waitForFunction(() => document.querySelector(".ms-graphic").dataset.shown, null, { timeout: 90000 }).then(() => true, () => false);
     check(loaded, `${w}: the framed map loads its data through the door and draws a step`);
     if (!loaded) console.log(await frame().evaluate(() => { const m = document.getElementById("map").sfGL; return { cls: document.documentElement.className, loaded: m && m.loaded(), tiles: m && m.areTilesLoaded(), styleLoaded: m && m.isStyleLoaded() }; }).catch((e) => e.message));
+    // The step i is the one read and sits at the top of the view. A move redraws the map, which on CI's software
+    // renderer holds the page for up to 1.5 seconds, so wait for the step instead of a fixed time; a step that is never
+    // reached fails the check that follows.
+    const settled = (i) => page.waitForFunction((i) => {
+      const sc = document.querySelector(".prose"), st = document.querySelectorAll(".ms-step"), active = [...st].findIndex((s) => s.classList.contains("is-active"));
+      return active === i && Math.abs(st[i].getBoundingClientRect().top - sc.getBoundingClientRect().top) <= 2;
+    }, i, { timeout: 15000 }).catch(() => {});
     for (let i = 0; i < steps.length; i++) {
       await page.evaluate((i) => {
         // To the step's start, where the doc snaps.
@@ -137,6 +144,7 @@ try {
         sc.scrollTop += step.getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0);
       }, i);
       await page.waitForTimeout(700);
+      await settled(i);
       const at = await page.evaluate(() => {
         const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
         const sc = document.querySelector(".prose"), cs = getComputedStyle(sc);
@@ -240,10 +248,12 @@ try {
         sc.scrollTop += document.querySelectorAll(".ms-step")[i].getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0);
       }, from);
       await page.waitForTimeout(600);
+      await settled(from);
       const stepH = await page.evaluate(() => document.querySelector(".ms-step").getBoundingClientRect().height);
       await page.mouse.move(w / 2, h / 2);
       await page.mouse.wheel(0, Math.round(stepH * 2.5));
       await page.waitForTimeout(1500);
+      await settled(from + 1);
       const land = await page.evaluate(() => {
         const sc = document.querySelector(".prose"), cs = getComputedStyle(sc), top = sc.getBoundingClientRect().top + 0;
         const st = [...document.querySelectorAll(".ms-step")];
@@ -273,23 +283,20 @@ try {
         };
       });
       await page.evaluate(() => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelectorAll(".ms-step")[0].getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0); });
-      await page.waitForTimeout(700);
+      await settled(0);
       let at = await where();
       check(at.active === 0 && !at.prev && at.next && at.labels, `${w}: on step 1 the card shows next and no previous, each button labelled (${JSON.stringify(at)})`);
-      await page.click(".ms-next"); await page.waitForTimeout(900);
+      await page.click(".ms-next"); await settled(1);
       at = await where();
       check(at.on === 1 && at.active === 1 && at.prev, `${w}: next scrolls to step 2 (on ${at.on + 1}, active ${at.active + 1})`);
-      await page.click(".ms-next"); await page.waitForTimeout(900);
-      await page.click(".ms-prev"); await page.waitForTimeout(900);
+      await page.click(".ms-next"); await settled(2);
+      await page.click(".ms-prev"); await settled(1);
       at = await where();
       check(at.on === 1 && at.active === 1, `${w}: previous scrolls back to step 2 (on ${at.on + 1}, active ${at.active + 1})`);
       await page.evaluate((n) => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelectorAll(".ms-step")[n].getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0); }, steps.length - 1);
-      // A jump across the whole story redraws the map, which on CI's software renderer can hold the page past any fixed
-      // wait, so wait for the card to reach the last step and then read its buttons.
-      const t0 = Date.now();
-      await page.waitForFunction((n) => document.querySelectorAll(".ms-step")[n].classList.contains("is-active"), steps.length - 1, { timeout: 15000 }).catch(() => {});
+      await settled(steps.length - 1);
       at = await where();
-      check(at.active === steps.length - 1 && !at.next && at.prev, `${w}: on the last step the card shows previous and no next (after ${Date.now() - t0} ms, ${JSON.stringify(at)})`);
+      check(at.active === steps.length - 1 && !at.next && at.prev, `${w}: on the last step the card shows previous and no next (${JSON.stringify(at)})`);
       await page.click(".ms-exit"); await page.waitForTimeout(900);
       at = await where();
       check(Math.abs(at.belowAt) <= 2 && at.storyEnd <= 2 && at.mapEnd <= 2, `${w}: Exit, inside the board's wrappers, scrolls past the import lines to the text right after the story, with the map off screen (its top ${at.belowAt}px from the view's top, story ends at ${at.storyEnd}px, map at ${at.mapEnd}px)`);

@@ -11,6 +11,7 @@
 
 import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { esc } from "../html.mjs";
+import { codeLink } from "../tool-code.mjs";
 import { data, CSS, both, cite, SRC_RIDERS, SRC_RIDERS_SYS, SRC_SAT, ridersByDayChart, satisfactionChart, PAGES, DRAFT_NOTE, DATA_READ_ISO, span } from "../muni.mjs";
 import {
   ridership, satHead, access, hardestSchool, riders, ridersHead, columns, peopleCol, minutesCol, whyNone, roundK, fmt,
@@ -42,8 +43,8 @@ export const OLD_IDS = ["performance", "top", "overview", "wait-times", "how-oft
 const OLD_LINKS = `<script>(function(){var ids=${JSON.stringify(OLD_IDS)},h=location.hash.slice(1),q=new URLSearchParams(location.search);if(ids.indexOf(h)>=0||q.has("days")||q.has("view"))location.replace(${JSON.stringify(`${BASE}${performance.path}/`)}+location.search+location.hash);})();</script>`;
 
 // The dashboard's other pages, under the title (Bryan, 2026-11-21: "make sure the front dashboard has links to the line
-// page and upgrade page"). Names only: a line under each ran past five words (UX review, 2026-12-07).
-const link = (m) => `<li><a href="${m.path}/">${esc(m.listing.title)}</a>${m.listing.draft ? ' <span class="tag">Draft</span>' : ""}</li>`;
+// page and upgrade page"), each with a Code link. Names only: a line under each ran past five words (UX review, 2026-12-07).
+const link = (m) => `<li><a href="${m.path}/">${esc(m.listing.title)}</a>${m.listing.draft ? ' <span class="tag">Draft</span>' : ""} ${codeLink(m.path)}</li>`;
 const LINKS_HTML = `<ul class="dir-list muni-links">\n${[performance, lines, optimizer].map(link).join("\n")}\n</ul>`;
 
 // hrefs take the base path from the build (scripts/site-files.mjs withBase); only the script above adds it itself

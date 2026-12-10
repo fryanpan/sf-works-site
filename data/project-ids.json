@@ -627,6 +627,12 @@
   ],
   "listed": true
  },
+ "456313": {
+  "id": "dotmaps:69188",
+  "name": "Various Locations Pavement Renovation No 107",
+  "pages": [],
+  "listed": true
+ },
  "460e9f": {
   "id": "dotmaps:61339",
   "name": "Broad Street and Randolph Street Sewer Replacement",
@@ -2272,7 +2278,7 @@
   "pages": [
    "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4529"
   ],
-  "listed": true,
+  "listed": false,
   "formerIds": [
    "dotmaps:7976"
   ]

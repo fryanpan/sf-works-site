@@ -1,7 +1,7 @@
 {
- "generated": "2026-12-07",
+ "generated": "2026-12-10",
  "coordination": "site/data/coordination.json",
- "coordinationGenerated": "2026-12-07",
+ "coordinationGenerated": "2026-12-10",
  "C1": [
   {
    "body": "SFMTA engineering hearings",
@@ -9,7 +9,7 @@
    "read": true,
    "first": "2019-08-16",
    "last": "2026-11-13",
-   "daysSinceLast": 24,
+   "daysSinceLast": 27,
    "held": 148,
    "missing": 1,
    "missingShare": 0.0068,
@@ -27,11 +27,11 @@
    "read": true,
    "first": "2019-01-15",
    "last": "2026-12-01",
-   "daysSinceLast": 6,
+   "daysSinceLast": 9,
    "held": 187,
-   "missing": 2,
-   "missingShare": 0.0107,
-   "items": 3717,
+   "missing": 1,
+   "missingShare": 0.0053,
+   "items": 3732,
    "fullTitles": true,
    "startsBy2019": true,
    "notes": [
@@ -44,11 +44,11 @@
    "mirror": "bos-meetings",
    "read": true,
    "first": "2019-01-07",
-   "last": "2026-12-07",
+   "last": "2026-12-10",
    "daysSinceLast": 0,
-   "held": 1670,
-   "missing": 7,
-   "missingShare": 0.0042,
+   "held": 1674,
+   "missing": 11,
+   "missingShare": 0.0066,
    "items": 32474,
    "fullTitles": true,
    "startsBy2019": true,
@@ -62,12 +62,12 @@
    "mirror": "sfpuc-commission",
    "read": true,
    "first": "2019-01-22",
-   "last": "2026-11-10",
-   "daysSinceLast": 27,
-   "held": 182,
+   "last": "2026-12-08",
+   "daysSinceLast": 2,
+   "held": 183,
    "missing": 1,
    "missingShare": 0.0055,
-   "items": 5075,
+   "items": 5111,
    "fullTitles": true,
    "startsBy2019": true,
    "notes": [
@@ -81,7 +81,7 @@
    "read": true,
    "first": "2022-07-28",
    "last": "2026-11-12",
-   "daysSinceLast": 25,
+   "daysSinceLast": 28,
    "held": 80,
    "missing": 1,
    "missingShare": 0.0125,
@@ -102,12 +102,12 @@
    "mirror": "sfcta-board",
    "read": true,
    "first": "2019-01-29",
-   "last": "2026-11-17",
-   "daysSinceLast": 20,
-   "held": 173,
+   "last": "2026-12-08",
+   "daysSinceLast": 2,
+   "held": 174,
    "missing": 1,
-   "missingShare": 0.0058,
-   "items": 2224,
+   "missingShare": 0.0057,
+   "items": 2237,
    "fullTitles": true,
    "startsBy2019": true,
    "notes": [
@@ -122,7 +122,7 @@
    "read": true,
    "first": "2019-01-17",
    "last": "2026-11-19",
-   "daysSinceLast": 18,
+   "daysSinceLast": 21,
    "held": 97,
    "missing": 0,
    "missingShare": 0.0,
@@ -136,18 +136,18 @@
   }
  ],
  "C2": {
-  "major": 98,
+  "major": 97,
   "threeOrMore": 10,
-  "share": 0.102,
+  "share": 0.1031,
   "distribution": {
    "3": 10,
-   "1": 17,
+   "1": 16,
    "0": 61,
    "2": 10
   },
   "byDepartment": {
    "Public Works": {
-    "major": 44,
+    "major": 43,
     "threeOrMore": 0
    },
    "SFMTA": {
@@ -501,11 +501,6 @@
     "dates": 1
    },
    {
-    "name": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
-    "department": "Public Works",
-    "dates": 1
-   },
-   {
     "name": "No Turn on Red Downtown Expansion Project",
     "department": "SFMTA",
     "dates": 1
@@ -672,12 +667,12 @@
  },
  "C4": {
   "withStart": 215,
-  "withPriorRecord": 62,
-  "share": 0.2884,
+  "withPriorRecord": 61,
+  "share": 0.2837,
   "byDepartment": {
    "Public Works": {
     "withStart": 122,
-    "without": 93
+    "without": 94
    },
    "SFMTA": {
     "withStart": 64,
@@ -1290,6 +1285,22 @@
     "shouldDecide": "Public Works Commission (contract award)"
    },
    {
+    "name": "Various Locations Pavement Renovation No 105",
+    "department": "Public Works",
+    "start": "2029-11-02",
+    "phase": "Planning",
+    "cityRecordsAfterStart": 0,
+    "shouldDecide": "Public Works Commission (contract award)"
+   },
+   {
+    "name": "Cesar Chavez St from Hampshire St to Guerrero St Pavement Renovation",
+    "department": "Public Works",
+    "start": "2029-11-03",
+    "phase": "Planning",
+    "cityRecordsAfterStart": 0,
+    "shouldDecide": "Public Works Commission (contract award)"
+   },
+   {
     "name": "Geneva Ave and Sloat Blvd Pavement Renovation",
     "department": "Public Works",
     "start": "2029-12-29",
@@ -1333,14 +1344,6 @@
     "name": "OShaughnessy and Woodside Ave Pavement Renovation",
     "department": "Public Works",
     "start": "2031-12-29",
-    "phase": "Planning",
-    "cityRecordsAfterStart": 0,
-    "shouldDecide": "Public Works Commission (contract award)"
-   },
-   {
-    "name": "Cesar Chavez St from Hampshire St to Guerrero St Pavement Renovation",
-    "department": "Public Works",
-    "start": "2031-12-30",
     "phase": "Planning",
     "cityRecordsAfterStart": 0,
     "shouldDecide": "Public Works Commission (contract award)"
@@ -1394,14 +1397,6 @@
     "shouldDecide": "Public Works Commission (contract award)"
    },
    {
-    "name": "Various Locations Pavement Renovation No 105",
-    "department": "Public Works",
-    "start": "2033-10-28",
-    "phase": "Planning",
-    "cityRecordsAfterStart": 0,
-    "shouldDecide": "Public Works Commission (contract award)"
-   },
-   {
     "name": "Various Locations Pavement Renovation Under Overhead Contact System No 3",
     "department": "Public Works",
     "start": "2034-01-28",
@@ -1413,6 +1408,14 @@
     "name": "Various Locations Pavement Renovation Concrete No 97",
     "department": "Public Works",
     "start": "2034-02-28",
+    "phase": "Planning",
+    "cityRecordsAfterStart": 0,
+    "shouldDecide": "Public Works Commission (contract award)"
+   },
+   {
+    "name": "Various Locations Pavement Renovation No 107",
+    "department": "Public Works",
+    "start": "2034-03-28",
     "phase": "Planning",
     "cityRecordsAfterStart": 0,
     "shouldDecide": "Public Works Commission (contract award)"
@@ -1916,12 +1919,12 @@
   ],
   "pass": false,
   "startedByToday": {
-   "withStart": 105,
-   "withPriorRecord": 52,
-   "share": 0.4952
+   "withStart": 104,
+   "withPriorRecord": 51,
+   "share": 0.4904
   },
   "notYetStarted": {
-   "withStart": 110,
+   "withStart": 111,
    "withPriorRecord": 10
   }
  }

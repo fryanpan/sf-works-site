@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-01",
+ "generated": "2026-12-10",
  "source": "https://maps.sfdpw.org/arcgis/rest/services/Capital_Projects/Paving/MapServer",
  "page": "https://sfpublicworks.org/street-resurfacing",
  "contracts": [
@@ -442,7 +442,7 @@
    "projectedYear": "FY28-29",
    "estStart": "Spring 2029",
    "estEnd": "Summer 2030",
-   "blocks": 25
+   "blocks": 26
   },
   {
    "contract": "Brotherhood Way Pavement Renovation",
@@ -566,8 +566,8 @@
    "jo": null,
    "phase": "Planning",
    "projectedYear": "FY30-31",
-   "estStart": "Winter 2031",
-   "estEnd": "Spring 2033",
+   "estStart": "Fall 2029",
+   "estEnd": "Winter 2031",
    "blocks": 34
   },
   {
@@ -674,8 +674,8 @@
    "jo": null,
    "phase": "Planning",
    "projectedYear": "FY28-29",
-   "estStart": "Spring 2029",
-   "estEnd": "Summer 2031",
+   "estStart": "Fall 2029",
+   "estEnd": "Winter 2030",
    "blocks": 42
   },
   {
@@ -3527,9 +3527,18 @@
    "jo": null,
    "phase": "Planning",
    "projectedYear": "FY32-33",
-   "estStart": "Fall 2033",
-   "estEnd": "Winter 2035",
-   "blocks": 64
+   "estStart": "Fall 2029",
+   "estEnd": "Winter 2031",
+   "blocks": 52
+  },
+  {
+   "contract": "Various Locations Pavement Renovation No 107",
+   "jo": null,
+   "phase": "Planning",
+   "projectedYear": "FY32-33",
+   "estStart": "Spring 2034",
+   "estEnd": "Summer 2035",
+   "blocks": 19
   },
   {
    "contract": "Various Locations Pavement Renovation No 12",
@@ -3995,8 +4004,8 @@
    "jo": "10042206",
    "phase": "Planning",
    "projectedYear": "FY31-32",
-   "estStart": "Winter 2033",
-   "estEnd": "Spring 2034",
+   "estStart": "Winter 2029",
+   "estEnd": "Spring 2030",
    "blocks": 70
   },
   {

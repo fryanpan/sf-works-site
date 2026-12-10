@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-05",
+ "generated": "2026-12-10",
  "since": "2010-01-01",
  "windows": {
   "engineering order": "since 2010-01-01",
@@ -9,9 +9,9 @@
   "SFMTA engineering hearing (every item, by name)": "2019-08-16 to 2026-11-13",
   "SFMTA Board of Directors (every item, by name)": "2019-01-15 to 2026-12-01",
   "Board of Supervisors (every item, by name)": "2019-01-07 to 2026-12-10",
-  "SFPUC Commission (every item, by name)": "2019-01-22 to 2026-11-10",
+  "SFPUC Commission (every item, by name)": "2019-01-22 to 2026-12-08",
   "Public Works Commission (every item, by name)": "2022-07-28 to 2026-11-12",
-  "SFCTA Board (every item, by name)": "2019-01-29 to 2026-11-17",
+  "SFCTA Board (every item, by name)": "2019-01-29 to 2026-12-08",
   "Recreation and Park Commission (every item, by name)": "2019-01-17 to 2026-11-19"
  },
  "means": {
@@ -26,7 +26,7 @@
  "counts": {
   "records": 639,
   "unmatched": 124,
-  "jobsWithRecord": 78
+  "jobsWithRecord": 77
  },
  "byDotmapsId": {
   "8138": [
@@ -200,22 +200,6 @@
      "named as \u201c13th st safety improvement project\u201d"
     ],
     "means": "the Public Works Commission acted on this project by name"
-   }
-  ],
-  "69184": [
-   {
-    "date": "2025-05-13",
-    "kind": "sfpuc",
-    "item": "7a",
-    "title": "Award Contract No. WW-754, West SOMA, Panhandle, and Inner Sunset Sewer Improvements, to responsible bidder that submitted the lowest responsive bid, Precision Engineering, Inc., in the amount $17,912",
-    "url": "https://www.sfpuc.gov/sites/default/files/about-us/commission/5.13.2025_M.pdf",
-    "decision": "approve the Consent Calendar",
-    "grade": "exact",
-    "matchedOn": [
-     "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
-     "named as \u201cww754\u201d"
-    ],
-    "means": "the SFPUC Commission acted on this project by name"
    }
   ],
   "8066": [

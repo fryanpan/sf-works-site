@@ -1,7 +1,7 @@
 {
  "source": "sfmta-board",
  "key": "since-2019-01-01",
- "fetched_on": "2026-12-02",
+ "fetched_on": "2026-12-10",
  "meta": {
   "site": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=55",
   "since": "2019-01-01"
@@ -12,8 +12,9 @@
     {
      "date": "2026-12-01",
      "clipId": "53671",
-     "agenda": null,
-     "minutes": null
+     "agenda": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=55&clip_id=53671",
+     "minutes": null,
+     "itemCount": 15
     },
     {
      "date": "2026-11-17",
@@ -2676,6 +2677,13 @@
    ],
    "agendas": [
     {
+     "date": "2026-12-01",
+     "clipId": "53671",
+     "agenda": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=55&clip_id=53671",
+     "minutes": null,
+     "itemCount": 15
+    },
+    {
      "date": "2026-11-17",
      "clipId": "53604",
      "agenda": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=55&clip_id=53604",
@@ -5213,7 +5221,7 @@
      "parent": "Director’s Report (For discussion only) -Special Recognition -Update on Vision Zero -Ongoing Activities Candace Sue, acting Director of Transportation, recognized Janis Yuen, Public Relations Officer, Communications and Marketing. Tom Maguire, Director, Sustainable Streets updated the Board on Vision Zero efforts including work on Valencia, Townsend and Howard streets. Acting Director Sue noted th"
     }
    ],
-   "fetched": 186,
+   "fetched": 187,
    "failed": [],
    "unparsed": [],
    "minutesIndex": {

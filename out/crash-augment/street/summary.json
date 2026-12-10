@@ -941,14 +941,14 @@
    "all": {
     "by_basis": {
      "current_state_only": {
-      "rows": 52730,
-      "share": 0.7871,
-      "with_value": 52730
+      "rows": 52735,
+      "share": 0.7872,
+      "with_value": 52735
      },
      "dated": {
-      "rows": 13089,
-      "share": 0.1954,
-      "with_value": 13089
+      "rows": 13084,
+      "share": 0.1953,
+      "with_value": 13084
      },
      "unknown": {
       "rows": 1172,
@@ -971,14 +971,14 @@
    "ksi": {
     "by_basis": {
      "current_state_only": {
-      "rows": 4162,
-      "share": 0.7755,
-      "with_value": 4162
+      "rows": 4163,
+      "share": 0.7757,
+      "with_value": 4163
      },
      "dated": {
-      "rows": 1086,
-      "share": 0.2023,
-      "with_value": 1086
+      "rows": 1085,
+      "share": 0.2022,
+      "with_value": 1085
      },
      "unknown": {
       "rows": 119,
@@ -1190,20 +1190,20 @@
    "all": {
     "by_basis": {
      "dated": {
-      "rows": 66138,
+      "rows": 66137,
       "share": 0.9873,
-      "with_value": 66138
+      "with_value": 66137
      },
      "unknown": {
-      "rows": 853,
+      "rows": 854,
       "share": 0.0127,
       "with_value": 0
      }
     },
     "non_null": 0.9873,
     "values": {
-     "": 853,
-     "false": 65140,
+     "": 854,
+     "false": 65139,
      "true": 998
     }
    },
@@ -1274,18 +1274,18 @@
   },
   "speed_limits": {
    "id": "3t7b-gebn",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-08",
    "rows": 16083
   },
   "streets": {
    "id": "3psu-pn9h",
-   "read_on": "2026-12-06",
+   "read_on": "2026-12-09",
    "rows": 17176
   },
   "traffic_calming": {
    "id": "abhw-ffzx",
-   "read_on": "2026-12-01",
-   "rows": 1687
+   "read_on": "2026-12-08",
+   "rows": 1694
   }
  },
  "street_block_join": {

@@ -2008,6 +2008,35 @@ def telraam_checks(root):
     ]
 
 
+def crossing_markings_checks(root):
+    """tools/travel/crossing-markings.py (which also runs its own checks before writing): OSM crossing nodes, the legs
+    they join, continental corners and no-turn-on-red signals."""
+    osm = rows_of("data/extract/crossing-markings/osm-crossings.json", "rows")
+    out = "data/extract/crossing-markings/crossing-markings.json"
+
+    def legs(r):
+        d = read_json(r, out)
+        return None if d is None else [{"leg": "%d:%d" % (k, n), "marked": m} for k, n, m in d["legs"]]
+
+    def osm_rows(r):
+        d = osm(r)
+        return None if d is None else [{"id": x[0], "lon": x[1], "lat": x[2]} for x in d]
+
+    def stats_ok(rows):
+        d = read_json(root, out) or {}
+        s = d.get("stats", {})
+        a = s.get("agreement", {})
+        ok = (s.get("continental_on_network", 0) >= 2500 and s.get("ntor_signal_nodes", 0) >= 250
+              and a and a["at_continental"][0] / max(1, a["at_continental"][1]) > a["elsewhere"][0] / max(1, a["elsewhere"][1]))
+        return ok, "continental corners %s, no-turn-on-red signals %s, agreement %s" % (
+            s.get("continental_on_network"), s.get("ntor_signal_nodes"), a)
+    return [
+        Table("crossing-markings/osm", osm_rows, floor=15000, max_drop=0.1, key="id", required=["id", "lon", "lat"]),
+        Table("crossing-markings/legs", legs, floor=8000, max_drop=0.1, key="leg", required=["leg", "marked"]),
+        Rule("crossing-markings/sources-agree", legs, stats_ok),
+    ]
+
+
 def sfpd_crime_checks(root):
     """tools/street-safety/sfpd-person-crimes.py (which also checks its own reads before writing): the newest 12 months of person
     crimes, and every report since 2018 by place, each against a floor and the previous copy."""
@@ -2894,6 +2923,11 @@ SPECS = {
                     "one is re-read once per window end, and a snapshot every 14 days finds new segments",
                     "each segment's open chunk (the 3 months holding today), and every chunk of a segment not seen before",
                     "tools/street-safety/telraam-sf.py --update"),
+    "crossing-markings": Spec(["data/extract/crossing-markings/*.json"], crossing_markings_checks,
+                              "an Overpass tag query has no cheap change marker, so the bound is time: the whole SF box "
+                              "re-read at most weekly; the two DataSF tables through lib/sfdata.py's held copies",
+                              "every OSM crossing node in the SF box (about 21,000, one request)",
+                              "tools/travel/crossing-markings.py --update"),
     "muni-satisfaction": Spec(["data/muni-ewt/satisfaction.csv"], muni_satisfaction_checks,
                               "SFMTA's Tableau download carries no change marker, so the bound is the whole file",
                               "the whole CSV (about 200 bytes) every run, written only when its rows differ",
@@ -3058,6 +3092,8 @@ SOURCE_NAMES = {
                      "pipeline/crash-augment/street/ reads",
     "street-safety-cards": "DataSF ubvf-ztfx, 8gtc-pjc6 and nwes-mmgh (Traffic Crashes Resulting in Injury: crashes, parties, victims), one query a year from 2005",
     "telraam": "Telraam API v1 (telraam-api.net): residents' window traffic counters in SF, hourly per segment",
+    "crossing-markings": "OpenStreetMap crossing nodes (Overpass), DataSF g9zy-srvv (Continental Crosswalks) and "
+                         "m48z-6ji4 (Street Signs, no-turn-on-red)",
     "muni-satisfaction": "SFMTA, Customer rating: Overall customer satisfaction with Muni (transtat.sfmta.com)",
     "muni-ridership": "SFMTA, Average Daily Muni Boardings by Route and Month (transtat.sfmta.com); DataSF kc49-udxn measure 428",
     "sfmta-crowding": "SFMTA, Percent of daily Muni trips crowded by route and month (transtat-public.sfmta.com CrowdingbyRoute.csv)",

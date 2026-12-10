@@ -88,6 +88,12 @@ class Feeds(unittest.TestCase):
         RG.adopt("bart", raw, {"sha256": "x"}, carry=True, root=self.root, day=DAY)
         self.assertIsNone(json.loads((RG.cache(self.root) / "meta.json").read_text())["bart"]["carried"])
 
+    def test_pipeline_step_carries_an_ended_feed_forward(self):
+        # 2026-12-10: the refresh VM held no copy, BART's calendar ended before the service date, and the step failed
+        src = (ROOT / "pipeline" / "transportation-update.py").read_text(encoding="utf-8")
+        step = next(line for line in src.splitlines() if line.strip().startswith('("rail-gtfs", "source"'))
+        self.assertIn('"--carry-forward"', step)
+
     def test_clean_drops_flex_files_and_is_byte_stable(self):
         raw = feed(self.root / "in.zip", end="20270131", flex=True)
         a, b = self.root / "a.zip", self.root / "b.zip"

@@ -2982,7 +2982,7 @@ SPECS = {
                       "against the held copy's; the zip's SHA-256 when they move",
                       "the whole zip (BART about 1 MB, Caltrain about 0.2 MB) when a marker moved, kept only if its bytes "
                       "differ and the cleaned copy passes",
-                      "tools/travel/rail-gtfs.py --update"),
+                      "tools/travel/rail-gtfs.py --update --carry-forward"),
     "school-enrolment": Spec(["data/school-case/enrolment.json"], school_enrolment_checks,
                              "none published: DataQuest is asked for each public school's years after the one held, "
                              "up to the school year containing today",

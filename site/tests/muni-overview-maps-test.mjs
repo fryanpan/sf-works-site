@@ -104,6 +104,16 @@ assert.equal(new Set(spans).size, spans.length, `the Crowding section should nam
   assert.deepEqual([...F.matchAll(/<i class="dot" style="background:(#[0-9a-f]{6})"><\/i>/g)].map((m) => m[1]), CROWD_COLORS, "the key is the crowding map's ramp");
   assert.match(html, /CROWDED_COMMUTES|mu-cc-data/, "the map's data is inside the page");
   assert.match(html, /q\.set\("commute", pk\)/, "the picked peak is kept in the address");
+  // when the crowding map's window has moved past this file's (the 2026-12-09 refresh, PR #306), the caption names its own
+  // weekdays, once, whichever peak is picked; when they match it names none
+  {
+    const { crowdedCommutesMap } = await import(path.join(ROOT, "site", "src", "muni-crowded-commutes.mjs"));
+    const spanRe = /on \d+ weekdays, \d{1,2} [A-Z][a-z]+ to \d{1,2} [A-Z][a-z]+ \d{4}/g;
+    const P = JSON.parse(fs.readFileSync(path.join(ROOT, "site", "data", "muni-peak.json"), "utf8")).crowd;
+    const withCrowd = (crowd) => crowdedCommutesMap({ ...D, crowd: { ...D.crowd, ...crowd } }).match(spanRe) || [];
+    assert.deepEqual(withCrowd({ days: 19, first: "2026-11-02", last: "2026-11-27" }), ["on 19 weekdays, 2 November to 27 November 2026"], "a different window is written once");
+    assert.deepEqual(withCrowd({ first: P.first, last: P.last }), [], "the same window as the map above isn't repeated");
+  }
   console.log("muni-overview-maps-test: crowded commutes ok");
 }
 

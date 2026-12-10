@@ -74,3 +74,11 @@ out/project-detail/index.html
 # area scenario planner: per-variant routing cache and run timings (tools/muni/area-scenarios/)
 out/muni-area-scenarios/library/.cache-*/
 out/muni-area-scenarios/library/*.timing.json
+
+# Google's route results (tools/school-trips/google-routes/README.md): anyone with a key can fetch them, and they
+# stay out of this repo. pipeline/check-google-results.py fails CI if one is tracked.
+google-check/
+a8-google-check/
+google-spot.json
+data/school-case/route-spot-check.json
+site/data/school-case-checks.json

@@ -39,6 +39,7 @@ function method() {
 const SOURCES = [
   { label: "SFMTA and Toole Design, 2023 draft Bike Comfort Index", href: "https://services6.arcgis.com/bom7L4u7y1k0qkF1/arcgis/rest/services/Bike_Comfort_Index_Score/FeatureServer/4", read: META.bci_read },
   { label: "SFMTA and SFDPH, 2024 High Injury Network", read: META.hin_read },
+  { label: "OpenStreetMap contributors: crosswalks and streets", href: "https://www.openstreetmap.org/copyright", read: "2026-12-10" },
 ].filter((s) => s.read);
 
 export function render() {

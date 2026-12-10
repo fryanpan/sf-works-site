@@ -59,6 +59,10 @@ jobs:
         run: node pipeline/check-public-repo.mjs
         env:
           PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }}
+      - name: No stored Google route results are tracked (and the check itself works)
+        run: |
+          python3 pipeline/check-google-results-test.py
+          python3 pipeline/check-google-results.py
       - name: Python tests (lib/tests, the crash tables' matching, the crash fix map's and the convenience map's)
         run: |
           set -e

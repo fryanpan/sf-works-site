@@ -55,10 +55,10 @@ export default function mount(el, props) {
     img.src = src;
     img.alt = it.label;
     img.loading = 'lazy';
-    img.style.cssText = 'display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top left;border:1px solid #dde1e6;border-radius:6px;background:#fff';
+    img.style.cssText = 'display:block;width:100%;aspect-ratio:16/10;object-fit:contain;object-position:center;border:1px solid #dde1e6;border-radius:6px;background:#fff';
     const label = document.createElement('span');
     label.textContent = it.label;
-    label.style.cssText = 'display:block;margin-bottom:6px;font-size:14px;line-height:1.3;font-weight:600';
+    label.style.cssText = 'display:block;margin-bottom:6px;font-size:14px;line-height:1.3;font-weight:600;height:2.6em;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2';
     a.append(label, img);
     li.append(a);
     ul.append(li);

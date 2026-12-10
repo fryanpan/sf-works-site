@@ -190,9 +190,9 @@ textarea.co-field { resize: vertical; min-height: 12em; field-sizing: content; }
 .co-to-line { color: var(--ink); margin-top: 12px; overflow-wrap: anywhere; }
 .co-hint.co-found { color: var(--ink); }
 .co-btn { display: inline-flex; align-items: center; justify-content: center; font: inherit; font-weight: 600; font-size: 0.98rem; line-height: 1.2; padding: 9px 16px; border-radius: 4px; border: 1px solid var(--ink); cursor: pointer; text-decoration: none; }
-.co-btn-main { background: var(--ink); color: #ffffff; }
-.co-btn-main:hover { background: var(--grey-dark); }
-.co-btn-quiet { background: var(--paper); color: var(--ink); }
+.co-btn-main { background: var(--btn, #2f7d76); color: #ffffff; }
+.co-btn-main:hover { background: var(--btn-dark, #256660); }
+.co-btn-quiet { background: var(--btn-soft, #e6f2f0); color: var(--btn-ink, #1f5f59); }
 .co-btn-quiet:hover { background: var(--rule); }
 .co-link { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 .co-send { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }

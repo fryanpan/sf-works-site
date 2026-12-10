@@ -52,7 +52,7 @@ for (const x of hours) {
 }
 assert.ok(differ >= 5, `the busier direction should differ from pooled in most hours, differs in ${differ}`);
 
-const { render } = await import(path.join(ROOT, "site", "src", "pages", "transportation-muni.mjs"));
+const { render } = await import(path.join(ROOT, "site", "src", "pages", "transportation-muni-performance.mjs"));
 const html = render();
 const i = html.indexOf('id="crowd-hours"');
 assert.ok(i >= 0, "no crowding-by-hour chart");

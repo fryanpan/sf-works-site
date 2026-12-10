@@ -348,6 +348,53 @@ export const BROWSER = `
     if (gated()) return false;
     return typeof opts.cooperative === "boolean" ? opts.cooperative : !toolPage();
   }
+  // The "my location" button (Bryan, 2026-12-08, on the comfort map: "can you let me show and zoom in on my current
+  // location by tapping a button like in bike map?"): MapLibre's own GeolocateControl, one tap to show the reader's
+  // dot and zoom to it, no following. Where the browser can't give a location (a frame that doesn't delegate
+  // geolocation, an insecure page, or the reader said no), MapLibre disables the button and titles it "Location not
+  // available"; we keep it tappable and say so in one short line over the map instead of a dead button.
+  function locate(map, el, corner) {
+    if (!maplibregl.GeolocateControl || !navigator.geolocation) return;
+    var geo = new maplibregl.GeolocateControl({ trackUserLocation: false, showUserLocation: true, showAccuracyCircle: true,
+      fitBoundsOptions: { maxZoom: 16 }, positionOptions: { enableHighAccuracy: true, timeout: 10000 } });
+    map.addControl(geo, corner);
+    map.sfLocate = geo;
+    var msg = null, hide = 0;
+    function framed() { try { return gated() || window.top !== window.self; } catch (e) { return true; } }
+    function say() {
+      if (!msg) { msg = document.createElement("div"); msg.className = "sf-locate-msg"; msg.setAttribute("role", "status"); el.appendChild(msg); }
+      msg.textContent = framed() ? "Your location isn't available in this frame. Open the page in its own tab to use it." : "Your location isn't available. Check that this site may use it.";
+      msg.hidden = false; clearTimeout(hide); hide = setTimeout(function () { msg.hidden = true; }, 5000);
+    }
+    geo.on("error", say);
+    // A frame whose host doesn't delegate geolocation (allow="geolocation") can't have it, and Chrome logs an error
+    // for every attempt, so the button there says so without asking. Browsers without a policy API ask and fail.
+    var pp = document.permissionsPolicy || document.featurePolicy, off = false;
+    try { off = !!(pp && pp.allowsFeature && !pp.allowsFeature("geolocation")); } catch (e) {}
+    var b = el.querySelector(".maplibregl-ctrl-geolocate"), box = b && b.parentNode;
+    if (!b) return;
+    box.classList.add("sf-locate");
+    if (off) b.classList.add("sf-locate-off");
+    box.addEventListener("click", function (e) { if (off) { e.stopPropagation(); e.preventDefault(); say(); } }, true);
+    // MapLibre disables the button when the browser refuses (the reader said no, or no location at all): keep it
+    // tappable so the tap explains.
+    var NA = map._getUIString ? map._getUIString("GeolocateControl.LocationNotAvailable") : "Location not available";
+    new MutationObserver(function () {
+      if (!b.disabled || b.title !== NA) return;
+      off = true; b.disabled = false; b.classList.add("sf-locate-off");
+    }).observe(b, { attributes: true, attributeFilter: ["title", "disabled"] });
+  }
+  // Only the full map gets the button (Bryan, 2026-12-08, on a map story: "Current location should not be shown on
+  // these maps. Only make that available in the full map and default to off until the user decides they want to see
+  // location."). So no button, and so no location, on a map story's frame (?story), in a frame a board doc draws
+  // (cw-embed=1), on a page that isn't a tool page, or in a frame other than the board's own app view (cw-frame=1),
+  // such as an article's embed. Where it shows, nothing asks for a location until the reader taps it.
+  function locates(opts) {
+    if (typeof opts.locate === "boolean") return opts.locate;
+    if (gated() || !toolPage() || /[?&]story(=|&|$)/.test(location.search)) return false;
+    var top = true; try { top = window.top === window.self; } catch (e) { top = false; }
+    return top || /[?&]cw-frame=1(&|$)/.test(location.search);
+  }
   function create(el, opts) {
     if (!supported()) { fallback(el); return null; }
     // a map with the site's title on it (MAP_CSS .map-title, in the map's box or a wrapper up to two levels up)
@@ -381,12 +428,16 @@ export const BROWSER = `
     if (map.touchZoomRotate) map.touchZoomRotate.disableRotation();
     if (map.keyboard) map.keyboard.disableRotation();
     if (opts.interactive !== false) {
+      // the location button heads the stack, above + and −, as the bike map's sits above its zoom buttons
+      if (locates(opts)) locate(map, el, opts.controls || "top-right");
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), opts.controls || "top-right");
       var home = function () { map.fitBounds(opts.bounds, { padding: opts.padding ? opts.padding() : 0, duration: 400 }); };
       map.addControl({
         onAdd: function () {
           var d = document.createElement("div"); d.className = "maplibregl-ctrl maplibregl-ctrl-group sf-reset";
           d.innerHTML = '<button type="button" aria-label="Show all of San Francisco">Reset</button>';
+          // the page's own words for the button, opts.resetLabel: [its text, its label for a screen reader]
+          if (opts.resetLabel) { d.firstChild.textContent = opts.resetLabel[0]; d.firstChild.setAttribute("aria-label", opts.resetLabel[1]); }
           d.firstChild.addEventListener("click", function () { home(); if (opts.onReset) opts.onReset(); });
           return d;
         }, onRemove: function () {},
@@ -475,6 +526,10 @@ export const MAP_CSS = `<style>
 /* Reset is as wide as its word on every site map, .glmap or not (a narrower button clips it at the map's edge). */
 .maplibregl-ctrl-group.sf-reset button, .glmap .sf-reset button { width: auto; padding: 0 9px; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--ink); }
 .glmap .maplibregl-ctrl-attrib { font-size: 0.68rem; }
+/* The "my location" line, shown for five seconds when the browser can't give a location (sfMap locate()). */
+.sf-locate-msg { position: absolute; z-index: 4; left: 50%; bottom: 34px; transform: translateX(-50%); max-width: min(320px, calc(100% - 24px)); padding: 6px 10px; border-radius: 4px; background: rgba(255,255,255,0.95); box-shadow: 0 1px 4px rgba(0,0,0,0.25); font-size: 0.85rem; line-height: 1.3; color: var(--ink, #1d232b); text-align: center; pointer-events: none; }
+.sf-locate-msg[hidden] { display: none; }
+.maplibregl-ctrl button.sf-locate-off .maplibregl-ctrl-icon { opacity: 0.45; }
 .glmap .maplibregl-cooperative-gesture-screen { font-size: 0.95rem; }
 /* Phones: the + / − / Reset buttons in one small row, as the SVG maps had
    them, and the attribution on one short line, so both cover less map. */

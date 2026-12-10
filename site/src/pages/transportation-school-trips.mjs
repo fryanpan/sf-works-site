@@ -526,7 +526,7 @@ ${wedgeView(WEDGE_T)}
   <div class="tr-cmain">
     <div class="tr-top3">
     <section class="tr-csec tr-mapcol" aria-labelledby="tr-map-h">
-      <h2 id="tr-map-h">Where Students Live and How They Get to School</h2>
+      <h2 id="tr-map-h">Estimated: Where Students Live and How They Get to School</h2>
       <p class="tr-hint tr-scope">SFUSD, charter and private school students.</p>
       <p class="tr-kline" data-city-kpi></p>
       <div class="tr-cmid">

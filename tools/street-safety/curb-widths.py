@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Each street block's curb-to-curb width in feet, right of way less sidewalks, for the seniors' walk-time term at signals (lib/signal_comfort.py), in data/extract/curb-widths/curb-widths.json.
+"""Each street block's curb-to-curb width in feet, right of way less sidewalks, for each signal's minimum crossing time (lib/corner_waits.py), in data/extract/curb-widths/curb-widths.json.
 
     ~/.venvs/sf-works-geo/bin/python -I tools/street-safety/curb-widths.py --cache <sf-works>/.cache/lane-room
 
@@ -13,7 +13,7 @@ The rule is sf-works' scripts/muni-ewt/lane_room.py, read from its cache (defaul
 Curb to curb = right of way less sidewalks. On a divided street each carriageway has its own polygon but the
 sidewalk row covers the whole street, so a carriageway the traffic layer pairs (data/extract/residential-traffic,
 divided_with) loses one sidewalk, half the pair's total, not both. Under MIN_FT or above MAX_FT is a polygon or sidewalk error (divided
-roadways and odd shapes give these) and is left out, so lib/signal_comfort.py falls back to lanes x 11 ft + 16 ft.
+roadways and odd shapes give these) and is left out, so lib/corner_waits.py falls back to lanes x 11 ft + 16 ft.
 lane_room.py's next-block sidewalk fallback and its hand-measured blocks are not carried over.
 
 Both sources are 2014 surveys the city hasn't refreshed, so this is a one-off read, not an updater: rerun it if

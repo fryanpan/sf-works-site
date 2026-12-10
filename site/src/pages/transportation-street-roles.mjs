@@ -181,6 +181,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     var q = editQuery(), s = q.toString();
     try { if (s) localStorage.setItem(KEY, s); else localStorage.removeItem(KEY); } catch (x) {}
     if (st.view !== "roles") q.set("view", st.view);
+    if (sel.length && S) q.set("sel", S.blocks.cnn[sel[0]]);   // the street whose card is open
     sfMap.viewTo(q, map);
     s = q.toString() ? "?" + q.toString() : "";
     history.replaceState(null, "", location.pathname + s + location.hash);
@@ -346,8 +347,8 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     card.style.top = clamp(top, 8, Math.max(8, H - ch - 8)) + "px";
   }
   function pick(i) {
-    if (i === null) { sel = []; card.hidden = true; light(); return; }
-    sel = stretch(i); say(); card.hidden = false; light(); place();
+    if (i === null) { sel = []; card.hidden = true; light(); setUrl(); return; }
+    sel = stretch(i); say(); card.hidden = false; light(); place(); setUrl();
     if (model) model();   // a picked street is a step from an edit, so the recount's figures start loading
     if (narrow.matches) card.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
@@ -364,6 +365,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     if (e.target.closest(".sr-x")) { pick(null); return; }
     if (e.target.closest("[data-reset]") && S) { st.edits = {}; pick(null); recount(); controls(); paint(); setUrl(); }
   });
+  var picked0 = new URLSearchParams(location.search).get("sel");   // a link's open street, before setUrl() rewrites the address
   controls(); setUrl();
 
   var load = function (p) { return fetch(p).then(function (r) { if (!r.ok) throw new Error(p + " " + r.status); return r.json(); }); };
@@ -409,6 +411,8 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
       });
       map.on("mousemove", function (e) { map.getCanvas().style.cursor = sfMap.near(map, e.point, ["sr-hit"]).length ? "pointer" : ""; });
       map.on("move", function () { if (sel.length && !card.hidden) place(); });
+      var i0 = !picked0 ? -1 : S.blocks.cnn.map(String).indexOf(picked0);
+      if (i0 >= 0) pick(i0);
     }).catch(function () {});
   });
 })();
@@ -434,7 +438,7 @@ export function render() {
   </div>
   <div class="sr-stage">
     <div class="map-title sr-title" data-site-share>
-      <h1>Street Roles Map ${EARLY_PREVIEW}</h1>
+      <h1>Estimated Street Roles Map ${EARLY_PREVIEW}</h1>
     </div>
     <div class="glmap sr-map" id="sr-map" role="region" aria-label="Map of San Francisco streets colored by their role or by bike traffic stress"></div>
     <div class="sr-card" hidden aria-live="polite"></div>

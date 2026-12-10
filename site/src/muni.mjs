@@ -683,7 +683,7 @@ export function speedHourChart(rows, W, { label = "Average bus speed" } = {}) {
 // 1b9on6wr4q9i: "Please keep all of the original categories"), each with the ink its label takes inside the band.
 export const LEVELS = [
   ["not_accepting", "Not accepting riders", "#0f2350", "#fff"], ["full", "Full", "#1b3470", "#fff"], ["crushed", "Crushed standing", "#24438c", "#fff"],
-  ["standing_room", "Standing room", "#3a5fb0", "#fff"], ["few_seats", "Few seats", "#7d9fdf", "var(--ink)"], ["many_seats", "Many seats", "#b4c8ee", "var(--ink)"],
+  ["standing_room", "Seats full, standing", "#3a5fb0", "#fff"], ["few_seats", "Few seats", "#7d9fdf", "var(--ink)"], ["many_seats", "Many seats", "#b4c8ee", "var(--ink)"],
   ["empty", "Empty", "#e2eaf8", "var(--ink)"],
 ];
 const swatch = ([, name, c]) => `<span class="sw" style="background:${c}"></span>${name}`;
@@ -1124,7 +1124,8 @@ export const cite = (fors, how, items) =>
 // the top breadcrumbs and keep that as standard practice"), so the tab bar it replaces is gone. A line's own page,
 // and the Line Detail page, sit under Lines.
 export const DASH = "Muni Performance Dashboard";
-export const PAGES = [[BASE, "Overview"], [`${BASE}/lines`, "Lines", [`${BASE}/line`]], [`${BASE}/optimizer`, "Upgrade a Bus Line"], [`${BASE}/about`, "About This Data"]];
+// Bryan, 2026-12-07: the front page is the community one, and the technical figures are the second page, Performance.
+export const PAGES = [[BASE, "Overview"], [`${BASE}/performance`, "Performance"], [`${BASE}/lines`, "Lines", [`${BASE}/line`]], [`${BASE}/optimizer`, "Upgrade a Bus Line"], [`${BASE}/about`, "About This Data"]];
 
 /** The key to the two causes' colours, for charts that don't label them in place. */
 export const CAUSE_KEY = `<span class="sw" style="background:${C.spacing}"></span>Uneven spacing <span class="sw" style="background:${C.missing}"></span>Missing buses`;
@@ -1156,7 +1157,7 @@ html[data-view="dist"] .vv[data-v="dist"] { display: block; }
 .period { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
 .period button, .seg button { font: inherit; font-size: 0.88rem; padding: 5px 11px; border: 0; background: var(--paper); color: var(--ink); cursor: pointer; }
 .period button + button, .seg button + button { border-left: 1px solid var(--rule); }
-.period button[aria-pressed="true"], .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 600; }
+.period button[aria-pressed="true"], .seg button[aria-pressed="true"] { background: var(--btn, #2f7d76); color: #fff; font-weight: 600; }
 .k-scale { display: block; font-size: 0.8rem; color: var(--ink); margin: 2px 0 2px; line-height: 1.3; }
 .ontime { font-size: 0.82rem; color: var(--muted); margin: 0 0 4px; }
 .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 4px 0 6px; }

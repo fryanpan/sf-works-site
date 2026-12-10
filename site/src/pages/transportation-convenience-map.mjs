@@ -1,4 +1,4 @@
-// Safe and Convenient Trips from Each Community: for each trip type, whether a comfortable walk, ride or Muni trip from
+// Estimated Safe and Convenient Trips from Each Community: for each trip type, whether a comfortable walk, ride or Muni trip from
 // each census block is competitive with driving.
 //
 // Bryan, 2026-12-03: "release ... both the comfort score map and also ... the safety and convenience map as drafts
@@ -67,8 +67,8 @@ export function render() {
   return dropDialog("convenience-map", mapPage("convenience-map", {
     fill: { "(function () {\n  var D = __DATA__;": "window.__cmStart = (function (D) {" },
     edits: [
-      ["<title>Safe and Convenient Trips from Each Community</title>", `<title>${draftTitle("Safe and Convenient Trips from Each Community")} — SF Works</title>`],
-      ['<h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>', `<h1 class="title" id="title">Safe and Convenient Trips from Each Community ${EARLY_PREVIEW}</h1>`],
+      ["<title>Estimated Safe and Convenient Trips from Each Community</title>", `<title>${draftTitle("Estimated Safe and Convenient Trips from Each Community")} — SF Works</title>`],
+      ['<h1 class="title" id="title">Estimated Safe and Convenient Trips from Each Community</h1>', `<h1 class="title" id="title">Estimated Safe and Convenient Trips from Each Community ${EARLY_PREVIEW}</h1>`],
       // The map rewrites its title as the district in view changes; it rewrites only the title's text, so the label stays.
       ['$("title").textContent = ttl;', '$("title").firstChild.nodeValue = ttl + " ";'],
       // The About dialog's link goes to the About page instead, and the script that filled and opened the dialog goes.

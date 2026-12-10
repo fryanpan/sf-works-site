@@ -109,3 +109,4 @@ site/data/side-street-traffic/data.json filter=lfs diff=lfs merge=lfs -text
 site/data/convenience-map/data-ev.js filter=lfs diff=lfs merge=lfs -text
 site/data/convenience-map/data-md.js filter=lfs diff=lfs merge=lfs -text
 site/data/convenience-map/data-pm.js filter=lfs diff=lfs merge=lfs -text
+site/data/embeds/side-street-traffic.html filter=lfs diff=lfs merge=lfs -text

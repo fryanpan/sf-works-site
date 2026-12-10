@@ -73,7 +73,7 @@ a { color: inherit; text-underline-offset: 2px; text-decoration-color: var(--mut
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .seg button { font: 0.85rem/1 "Public Sans", system-ui, sans-serif; border: 0; background: #fff; color: var(--muted); padding: 7px 11px; cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--line); }
-.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.seg button[aria-pressed="true"] { background: var(--btn, #2f7d76); color: #fff; }
 #map { height: 560px; }
 .note { font-size: 0.82rem; color: var(--muted); margin: 6px 0 0; max-width: 60em; }
 .chart { max-width: 900px; margin: 10px 0 4px; }

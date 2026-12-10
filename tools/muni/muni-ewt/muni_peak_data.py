@@ -11,8 +11,9 @@ Peak hours are SFMTA's weekday peak periods, "AM (6am-9am) and PM (4pm-7pm)" (20
 Load methodology, PDF p. 55, https://www.sfmta.com/media/43785/download). Both inputs are already cut to those hours:
 
 - Crowding: data/muni-ewt/optimizer/crowding_levels_peak_stops.csv (crowding_levels.py --peak-stops, the newest four
-  weeks of SFMTA's live occupancy levels in our 511 vehicle-position archive, buses only, weekdays without the holidays
-  Muni runs a Sunday timetable on). A stretch's figure is the share of the peak-hour readings of buses at or heading to
+  weeks of SFMTA's live occupancy levels in our 511 vehicle-position archive, buses and Muni Metro trains (one reading
+  per train, standing for the whole train; the F and cable cars have no working counter), weekdays without the
+  holidays Muni runs a Sunday timetable on). A stretch's figure is the share of the peak-hour readings of buses at or heading to
   its end stop that sit at standing room or fuller (standing_room, crushed, full, not_accepting), AM and PM together,
   so a layover at the first stop colours nothing. Stops with under MIN_READS readings are left out.
 - Excess wait: data/muni-ewt/stoppeak/<newest month>.csv.gz (ewt_stop_peak.py, 511's stop observations for the newest

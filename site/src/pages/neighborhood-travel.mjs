@@ -132,7 +132,7 @@ function key(k, { hi = RANGE[k], city = CITY[k], cityLabel = "SF" } = {}) {
   const x = city == null ? null : Math.max(0, Math.min(1, city / hi));
   const none = D.metrics[k].some((v) => v == null);
   const over = D.metrics[k].some((v) => v != null && v > hi);
-  return `<div class="nt-key"><span>${fmt(k, 0)}</span><span class="nt-ramp" style="background:${grad}">${x == null ? "" : `<span class="tick" style="left:calc(${(100 * x).toFixed(1)}% - 1px)"></span>`}</span><span>${over ? fmt(k, hi).replace(/^([\d.]+%?)/, "$1+") : fmt(k, hi)}</span>${x == null ? "" : `<span>| ${cityLabel} ${fmt(k, city)}</span>`}${none ? `<span class="none"></span><span>no figure</span>` : ""}</div>`;
+  return `<div class="nt-key"><span>${fmt(k, 0)}</span><span class="nt-ramp" style="background:${grad}">${x == null ? "" : `<span class="tick" style="left:calc(${(100 * x).toFixed(1)}% - 1px)"></span>`}</span><span>${over ? fmt(k, hi).replace(/^([\d.]+%?)/, "$1+") : fmt(k, hi)}</span>${x == null ? "" : `<span>| ${cityLabel} ${fmt(k, city)}</span>`}${none ? `<span class="nd"><span class="none"></span>no figure</span>` : ""}</div>`;
 }
 const mapEl = (k, hi, label) => `<div class="glmap" data-ntmap="${k}" data-hi="${hi}" role="region" aria-label="${esc(label)}"></div>`;
 // One map at the width of the text.
@@ -196,6 +196,8 @@ const CSS = `<style>
 .nt-key { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-size: 0.78rem; color: var(--muted); margin: 0 0 5px; font-variant-numeric: tabular-nums; }
 .nt-ramp { position: relative; flex: 0 1 200px; min-width: 120px; height: 10px; border-radius: 2px; }
 .nt-ramp .tick { position: absolute; top: -3px; width: 2px; height: 16px; background: var(--ink); }
+/* a swatch and its words stay on one line */
+.nt-key .nd { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .nt-key .none { display: inline-block; width: 11px; height: 10px; background: ${NONE}; border-radius: 2px; margin-left: 4px; }
 .nt-grid { display: grid; gap: 10px; margin: 10px 0 6px; }
 .nt-grid.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -439,7 +441,7 @@ ${toc}
 <p>Each trip scores as its least comfortable block or crossing: the share of people who'd be comfortable on it, set to San Franciscans' answers in ${a("https://www.sfmta.com/media/36093/download?inline", "SFMTA's 2023 survey")}. Walking also counts each block's sidewalk width, parked cars, street trees and median.</p>
 
 <h4 id="cars-on-residential-streets">Cars on Residential Streets</h4>
-<p>Of ${miles(TM.miles)} of residential street, ${miles(TM.real_miles)} (${pct(TM.real_miles, TM.miles)}) have a real rush-hour figure: an ${a("https://www.sfmta.com/media/40635", "SFMTA count")} or ${a("https://telraam.net/", "resident's Telraam counter")}, the ${a("https://www.sfcta.org/tools-data/tools/sf-champ", "SF-CHAMP model")}, or a count carried along the same street. On ${pct(TM.over_miles, TM.real_miles)} of those miles, more than ${TM.over} cars pass in the busiest hour, both ways together. SFMTA counts where it suspects traffic, so counted blocks lean busy, and gray streets are unknown, not calm.</p>
+<p>Of ${miles(TM.miles)} of residential street, ${miles(TM.real_miles)} (${pct(TM.real_miles, TM.miles)}) have a real rush-hour figure: an ${a("https://www.sfmta.com/media/40635", "SFMTA count")} or ${a("https://telraam.net/", "resident's Telraam counter")}, the ${a("https://www.sfcta.org/tools-data/tools/sf-champ", "SF-CHAMP model")}, or an estimate from a count further along the same street. On ${pct(TM.over_miles, TM.real_miles)} of those miles, more than ${TM.over} cars pass in the busiest hour, both ways together. SFMTA counts where it suspects traffic, so counted blocks lean busy, and gray streets are unknown, not calm.</p>
 <figure class="nt-one">
 <p class="nt-legend-line">${[[TM_LABEL[0], TM.over_miles], [TM_LABEL[1], TM.real_miles - TM.over_miles], [TM_LABEL[2], TM.miles - TM.real_miles]].map(([l, mi], c) => `<span><span class="sw" style="background:${TM_COLOR[c]}"></span>${l}: <b>${miles(mi)}</b></span>`).join("")}</p>
 <link rel="nt-traffic" href="${TRAFFIC_PATH}"><div class="glmap nt-tm" data-ntmap="res-traffic" role="region" aria-label="Map of San Francisco residential blocks by rush-hour car count, gray where there is no real figure"></div>
@@ -462,7 +464,7 @@ ${workGrid()}
 <h4 id="feel-unsafe-walking-at-night">Feel Unsafe Walking at Night</h4>
 <p>${Math.round(R.night.city)}% of residents feel unsafe walking alone in their neighborhood at night.</p>
 <figure class="nt-one">
-<div class="nt-key"><span>0%</span><span class="nt-ramp" style="background:${grad}"><span class="tick" style="left:calc(${(100 * R.night.city / NIGHT_HI).toFixed(1)}% - 1px)"></span></span><span>${NIGHT_HI}%</span><span>| SF ${Math.round(R.night.city)}%</span><span class="none"></span><span>too few answers</span></div>
+<div class="nt-key"><span>0%</span><span class="nt-ramp" style="background:${grad}"><span class="tick" style="left:calc(${(100 * R.night.city / NIGHT_HI).toFixed(1)}% - 1px)"></span></span><span>${NIGHT_HI}%</span><span>| SF ${Math.round(R.night.city)}%</span><span class="nd"><span class="none"></span>too few answers</span></div>
 ${mapEl("night-areas", NIGHT_HI, "Map of San Francisco neighborhoods by the share who feel unsafe walking alone at night")}
 <figcaption class="nt-src">${a("https://data.sfgov.org/d/nufj-bfbw", "City Survey")} 2023, rating it 1 or 2 of 5. Each figure is within about 10 points.</figcaption>
 </figure>
@@ -485,7 +487,7 @@ ${mapEl("stops", CRIME_HI, "Map of Muni stops by violent crime reports within 20
 <p>Minutes to City Hall at 8 AM: Muni with the walk and wait (${a("https://www.sfmta.com/reports/gtfs-transit-data", "SFMTA's schedule")}), biking at ${P.ride_mph} mph, driving at ${a("https://api.sfcta.org/api/inrix_rt_hourly_exp?date=eq.2026-09&period=eq.8", "SFCTA's morning speed")} plus 3 minutes to park, and walking at 2 mph.</p>
 <div class="fig wide">${key("cityhall_muni", { hi: CH_HI, city: null })}<div class="nt-grid g4">${chPanels}</div></div>
 
-<h3 id="muni-frequency-near-home">Muni Frequency Near Home</h3>
+<h3 id="muni-frequency-near-home">Estimated Muni Frequency Near Home</h3>
 <p>How often the most frequent route comes within a quarter mile of home, 7 to 9 AM (${a("https://www.sfmta.com/reports/gtfs-transit-data", "SFMTA's schedule")}).</p>
 <figure class="nt-one">
 <p class="nt-legend-line">${MB_LABEL.map((l, b) => `<span><span class="sw" style="background:${MB_COLOR[b]}"></span>${l}: <b>${sig2(R.muni.residents[b])}</b> (${pct(R.muni.residents[b], R.residents)})</span>`).join("")}</p>

@@ -346,7 +346,26 @@
     var cardKey = "", fromCardHtml = null;   // build() sets fromCardHtml
     function closeFromCard() {
       cardKey = ""; setFromHl("pin", null);
-      if (cur.card) { cur = S.merge(cur, { card: null }); emit("card"); }
+      if (cur.card || cur.pin) { cur = S.merge(cur, { card: null, pin: null }); emit("card"); }
+    }
+    // A tapped street's or corner's card, kept in the state by its point (`pin`) so a link reopens it. It opens after
+    // the last card's own close-on-click has run.
+    var pinHtml = null;   // build() sets it: a rendered feature to its card
+    function tapCard(lngLat, html) {
+      if (opts.story) { show(lngLat, html); return; }
+      setTimeout(function () { show(lngLat, html); cur = S.merge(cur, { pin: [lngLat.lng, lngLat.lat] }); emit("card"); }, 0);
+    }
+    var PIN_LAYERS = { stress: ["stress-meas", "stress-mod", "stress-est"], through: ["through-low", "through"], crime: ["crime-dots"] }, pinT = 0;
+    // The card a link's pin names: tried until the view's data has drawn at that point, for up to 15 seconds.
+    function pinSoon(n) {
+      clearTimeout(pinT);
+      if (!cur.pin || opts.story || (pop && pop.isOpen())) return;
+      n = n || 0;
+      var ls = (PIN_LAYERS[cur.view] || []).filter(function (l) { return map.getLayer(l); }), f = null, html = "";
+      var q = map.project(cur.pin), off = q.x < 0 || q.y < 0 || q.x > mapEl.clientWidth || q.y > mapEl.clientHeight;
+      if (off && n === 0) map.jumpTo({ center: cur.pin });
+      try { f = ls.length ? map.queryRenderedFeatures(map.project(cur.pin), { layers: ls })[0] : null; html = f && pinHtml ? pinHtml(f) : ""; } catch (e) { html = ""; /* its data is still loading */ }
+      if (html) show(cur.pin, html); else if (n < 50) pinT = setTimeout(function () { pinSoon(n + 1); }, 300);
     }
     function syncFromCard() {
       var want = cur.view === "from" && cur.card ? cur.card : null;
@@ -428,6 +447,12 @@
           if (Math.abs(pt.y - want) > 20) map.panBy([pt.x - mapEl.clientWidth / 2, pt.y - want], { duration: 400 });
         }
         CC.open(items, start, mapEl, { deathCard: deathCard, host: opts.cardHost || null, noScroll: !!opts.story,
+          // paging to another crash here puts that one in the address
+          onShow: function (i) {
+            var ks = (items[i] ? items[i].ps : []).map(keyOf);
+            if (opts.story || !ks.length || ks.indexOf(key) >= 0 || cardFor !== key || cur.crash !== key) return;
+            key = cardFor = ks[0]; cur = S.merge(cur, { crash: key }); emit("card");
+          },
           onClose: function () { if (cardFor === key && cur.crash === key) { cardFor = null; cur = S.merge(cur, { crash: null }); emit("card"); } } });
       }).catch(function (e) {   // no cards to show: say so in the console and let the figures back
         if (window.console) console.warn("safety map: crash cards unavailable", e && e.message);
@@ -626,8 +651,9 @@
       p.fadeIn.forEach(function (l) { fade(l, 1, ms); });
       if (p.camera || reframe) moveCamera(ms);   // a camera already null doesn't change, but the frame does
       if (p.crash) { if (cur.crash) openCard(cur.crash); else closeCard(); }
-      if (p.fadeOut.length || p.fadeIn.length) clearPop();
+      if (p.fadeOut.length || p.fadeIn.length) { clearPop(); if (cur.pin && !(partial && partial.pin)) cur = S.merge(cur, { pin: null }); }
       applyFrom(); syncFromCard();
+      if (partial && partial.pin) pinSoon();
       emit("set");
       return Promise.resolve();
     };
@@ -667,13 +693,10 @@
             '"></i>Area-based network</span>' : "");
       }
       // Traffic stress: one row of blocks, each class its own block with its own label (Bryan, 2026-11-19, thread
-      // h0p9mkzup4ww: "a heat-map like single row of blocks that shows each item separately"), then how each block's
-      // figure was found under its own header ("Data Source").
+      // h0p9mkzup4ww: "a heat-map like single row of blocks that shows each item separately"). No measured/modelled key: "Estimated" goes in the title only and measured figures stay plain
+      // (Bryan, 2026-12-09, docs/decisions/site.md); each block's card names its source.
       if (s.view === "stress") return '<span class="sm-key-h">Cars a minute, busiest hour</span><span class="sm-blocks">' +
-        RT.map(function (c, i) { return '<span title="' + esc(RT_LAB[i]) + '"><b style="background:' + c + '"></b>' + esc(RT_SHORT[i]) + "</span>"; }).join("") + "</span>" +
-        '<span class="sm-key-h">Data source</span>' +
-        '<span><i class="ln" style="background:' + RT[4] + ';height:5px"></i>Measured</span><span><i class="ln" style="background:' + RT[4] + ';opacity:.75"></i>Modelled</span>' +
-        '<span><i class="ln dash"></i>Estimated</span>';
+        RT.map(function (c, i) { return '<span title="' + esc(RT_LAB[i]) + '"><b style="background:' + c + '"></b>' + esc(RT_SHORT[i]) + "</span>"; }).join("") + "</span>";
       if (s.view === "through") return '<span class="sm-key-h">Car trips with neither end within ' + nearPhrase() + "</span>" +
         TT.map(function (c, i) { return '<span><i class="ln" style="background:' + c + '"></i>' + TT_LAB[i] + "</span>"; }).join("") +
         '<span><i class="ln dash" style="background:repeating-linear-gradient(90deg,' + TT[2] + ' 0 7px,transparent 7px 10px)"></i>Rough figure</span>' +
@@ -1470,7 +1493,6 @@
       } else if (id === "stress-mix") {
         var m = stressMix();
         rows = [["Under 1.5", 0], ["1.5 to 3", 1], ["3 to 6", 2], ["6 to 12", 3], ["12 to 24", 4], ["24 to 48", 5], ["48 or more", 6]].map(function (x) { return { label: x[0], value: m.cls[x[1]] }; });
-        note = "Measured, modelled or estimated.";
       } else if (id === "through-mix") {
         // Two stacked bars, main streets and residential, each split by class in the map's own colours.
         var tm = throughMix(), trows = [];
@@ -1777,7 +1799,7 @@
         if (!p.mi) { var k = p.s.join(","); (bySpot[k] = bySpot[k] || []).push(i); }
         prepPerson(p);
       });
-      map = B.create(mapEl, { bounds: D.bounds, padding: function () { return 4; }, cooperative: opts.cooperative, interactive: opts.interactive !== false,
+      map = B.create(mapEl, { resetLabel: opts.resetLabel, bounds: D.bounds, padding: function () { return 4; }, cooperative: opts.cooperative, interactive: opts.interactive !== false,
         onReset: function () { ctl.setState({ camera: null }, { duration: 400 }); } });
       if (!map) { rejectReady(new Error("no WebGL")); return; }
       // In a story on a phone the step cards and the crash card fill the lower part, so every step's camera centres
@@ -2005,8 +2027,8 @@
         pointer(l);
       });
       pointer("minor"); pointer("minor-fan");
-      ["stress-meas", "stress-mod", "stress-est"].forEach(function (l) { map.on("click", l, function (e) { show(e.lngLat, stressCard(TR.p[e.features[0].properties.i], e.features[0].properties.i)); }); pointer(l); });
-      ["through", "through-low"].forEach(function (l) { map.on("click", l, function (e) { show(e.lngLat, throughCard(e.features[0].properties.r, e.features[0].properties.j)); }); pointer(l); });
+      ["stress-meas", "stress-mod", "stress-est"].forEach(function (l) { map.on("click", l, function (e) { tapCard(e.lngLat, pinHtml(e.features[0])); }); pointer(l); });
+      ["through", "through-low"].forEach(function (l) { map.on("click", l, function (e) { tapCard(e.lngLat, pinHtml(e.features[0])); }); pointer(l); });
       // A tap on overlapping bubbles opens the smallest under it, which the bigger ones would otherwise hide.
       map.on("click", function (e) {
         if (cur.view !== "from" || drawing) return;
@@ -2021,19 +2043,27 @@
         setFromHl("hover", b ? (b.top ? b.g : "rest") : null);
       });
       map.on("mouseleave", "from-bubbles", function () { setFromHl("hover", null); });
-      map.on("click", "crime-dots", function (e) {
-        if (!CR) return;
-        var i = e.features[0].properties.i, g = placeGroups(i), gs = crimeSel().gs, n = 0;
+      function crimeCard(i) {
+        if (!CR) return "";
+        var g = placeGroups(i), gs = crimeSel().gs, n = 0;
         g.forEach(function (v, j) { if (!gs || gs.indexOf(j) >= 0) n += v; });
         var w = S.whenLabel(cur.filter), when = w ? ", " + w + " only" : "";
-        show(e.lngLat, '<div class="pop"><b>' + n0(n) + " SFPD report" + (n === 1 ? "" : "s") + " at this intersection</b><br>" +
+        return '<div class="pop"><b>' + n0(n) + " SFPD report" + (n === 1 ? "" : "s") + " at this intersection</b><br>" +
           CR.groups.map(function (gn, j) { return g[j] && (!gs || gs.indexOf(j) >= 0) ? '<i class="dot" style="background:' + CG[j] + '"></i>' + esc(gn) + ": " + g[j] : ""; }).filter(Boolean).join("<br>") +
-          '<br><span class="g">' + esc(crimeSpan()) + when + (gs ? "" : ", any kind of report") + "</span></div>"); });
+          '<br><span class="g">' + esc(crimeSpan()) + when + (gs ? "" : ", any kind of report") + "</span></div>";
+      }
+      map.on("click", "crime-dots", function (e) { var h = crimeCard(e.features[0].properties.i); if (h) tapCard(e.lngLat, h); });
       pointer("crime-dots");
+      pinHtml = function (f) {
+        var q = f.properties, id = f.layer.id;
+        return id === "crime-dots" ? crimeCard(q.i) : id.indexOf("stress") === 0 ? stressCard(TR.p[q.i], q.i) : throughCard(q.r, q.j);
+      };
       // Zoomed out, the people are a heat map with nothing to tap, so a tap zooms in to where each crash shows.
       map.on("click", function (e) {
         if (cur.view !== "injuries" || cur.color !== "people" || map.getZoom() >= ICON_Z || drawing) return;
-        map.easeTo({ center: e.lngLat, zoom: 15.2, duration: 600 });
+        // the state's camera, as a pan is, so the address reopens the view it zooms to
+        if (opts.story) map.easeTo({ center: e.lngLat, zoom: 15.2, duration: 600 });
+        else ctl.setState({ camera: { center: [e.lngLat.lng, e.lngLat.lat], zoom: 15.2, bearing: map.getBearing() } }, { duration: 600 });
       });
       map.on("zoomend", function () { emit("zoom"); });
 
@@ -2069,6 +2099,7 @@
       map.once("idle", function () { if (cur.filter.area) fitArea(0); });
       if (cur.crash) openCard(cur.crash);
       fromCardHtml = fromCard; syncFromCard();
+      pinSoon();
       // The bubbles' labels go above every line layer (the chosen area's outline ran over a label's first letter).
       map.moveLayer("from-labels");
       built = true;
@@ -2153,8 +2184,8 @@
         // A Slow Streets figure is a day count; its busiest hour is worked out from the day, so the card leads with the day.
         var slow = p[7] === 1 || (p[7] === 6 && p[18] === 1), sfDaily = p[7] === 5 && p[18] === 1;
         var est = p[7] === 3 || p[7] === 4, h = '<div class="pop">' + (TR.names[p[8]] ? "<b>" + esc(TR.names[p[8]]) + "</b><br>" : "") + (p[10] ? "Main street" : "Residential street") + "<br>";
-        if (slow) h += "Measured: about " + n0(p[3]) + " cars a day. About " + n0(p[2]) + " at the busiest hour (" + perMin(p[2]) + " a minute), worked out from the day count";
-        else h += (est ? "Estimated: about " : p[7] === 2 ? "Modelled: about " : "Measured: ") + n0(p[2]) + " cars an hour at the busiest hour (" + perMin(p[2]) + " a minute)" + (p[3] ? ", about " + n0(p[3]) + " a day" : "");
+        if (slow) h += "About " + n0(p[3]) + " cars a day. About " + n0(p[2]) + " at the busiest hour (" + perMin(p[2]) + " a minute), worked out from the day count";
+        else h += (est || p[7] === 2 ? "About " : "") + n0(p[2]) + " cars an hour at the busiest hour (" + perMin(p[2]) + " a minute)" + (p[3] ? ", about " + n0(p[3]) + " a day" : "");
         if (est) h += ", range " + n0(p[5]) + " to " + n0(p[6]) + " an hour";
         var tel = function (i) { return '<a href="https://telraam.net/en/location/' + esc(p[i]) + '" target="_blank" rel="noopener">Telraam counter</a>'; };
         var span = function () { return "the median of " + esc(p[12]) + " Tuesday to Thursday rush hours, " + esc(p[13]) + " to " + esc(p[14]); };
@@ -2162,7 +2193,7 @@
         var g = { 0: '<a href="https://www.sfmta.com/TrafficCounts" target="_blank" rel="noopener">SFMTA traffic count</a>, ' + esc(p[4]) + (p[9] ? ", during the pandemic" : ""),
           1: SLOW,
           2: '<a href="https://api.sfcta.org/api/" target="_blank" rel="noopener">SF-CHAMP</a>, undated run of 2019 or earlier, scaled to the counts',
-          3: "Carried along the street from a " + esc(p[4]) + " count, less every car the homes between could park",
+          3: "Estimated from a " + esc(p[4]) + " count further along the street, less cars parked by homes in between",
           4: Math.round(TR.spill.central * 100) + "% of the parallel main street's traffic, a rough guess for the area",
           // A block with both counts uses the one hin-cut-through.py's COUNT_RULE picks (map.json traffic.rule); the
           // card gives the other beside it. Where SFMTA's side is the Slow Streets day count, the two are compared by the day.

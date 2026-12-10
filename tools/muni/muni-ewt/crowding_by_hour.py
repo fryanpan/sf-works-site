@@ -59,6 +59,16 @@ MODE_SQL = ("CASE WHEN NOT regexp_matches(coalesce(vehicle_id, ''), '^[0-9]{4}$'
             "WHEN left(vehicle_id, 2) IN ('57', '58', '72') THEN 'trolley' ELSE 'motor' END")
 
 
+# Muni Metro's lines. Their trains (vehicle numbers 2xxx) send occupancy readings, one per train however many cars it
+# runs (research/notes/muni-reliability-2026-11/2026-12-09-metro-occupancy-readings.md in the sf-works repo).
+# crowding_levels.py's stop-level files count them; this file and crowding_levels.py's hour and tenth files stay buses
+# only, for the optimizer and the bus pages.
+METRO_LINES = ("J", "K", "L", "M", "N", "T", "KT")
+# a read the stop-level crowding files count: a bus, or a Muni Metro train; needs vmode (MODE_SQL) and route_id
+COUNTED_SQL = ("(vmode IN ('trolley', 'motor') OR (vmode = 'rail' AND route_id IN (%s)))"
+               % ", ".join("'%s'" % x for x in METRO_LINES))
+
+
 def window_of(h):
     for k, r in WINDOWS.items():
         if h in r:

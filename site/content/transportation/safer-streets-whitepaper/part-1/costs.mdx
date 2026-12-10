@@ -1,23 +1,23 @@
 ---
-title: "Economic Costs"
+title: Economic Costs of San Francisco’s Transportation Network
 status: published
 draft: true
 crumb: "Economic Costs"
 order: 2
 ---
 
-# Economic Costs
+# Economic Costs of San Francisco’s Transportation Network
 
 Severe injuries and deaths are a serious problem, and they have a large economic impact; however, if we look at the broader economic costs caused by San Francisco’s transportation network [(detailed report)](economic-costs.mdx), we have other major challenges:
 
 <PlotChart
-  title="Economic Costs of San Francisco's Transportation Network"
+  title="Yearly Costs of SF's Transportation Network, by Cause"
   data={{"a": [{"k": "KSI collisions", "v": 0.85, "lab": "$847M"}, {"k": "All other collisions", "v": 0.68, "lab": "$682M"}, {"k": "Health, if 40% of trips were by car", "v": 1.48, "lab": "$1.5B"}, {"k": "Other: congestion, climate, air, noise", "v": 0.71, "lab": "$705M"}]}}
   marks={[{"mark": "barX", "data": "a", "options": {"y": "k", "x": "v", "fill": "#4269d0"}}, {"mark": "text", "data": "a", "options": {"y": "k", "x": "v", "text": "lab", "dx": 6, "textAnchor": "start", "fontSize": 14, "fill": "#15181c"}}]}
   options={{"style": {"fontFamily": "inherit", "color": "#59626f", "fontSize": "14px"}, "width": 640, "height": 200, "marginLeft": 250, "marginRight": 110, "marginTop": 8, "marginBottom": 36, "x": {"label": "Billions of dollars a year (2024 $)", "labelAnchor": "left", "labelArrow": false, "grid": true, "tickSize": 0, "domain": [0, 2]}, "y": {"label": null, "domain": ["KSI collisions", "All other collisions", "Health, if 40% of trips were by car", "Other: congestion, climate, air, noise"], "tickSize": 0}}}
 />
 
-The Board of Supervisors’ own Budget and Legislative Analyst put crash costs at about $505 million a year in April 2025, counting money spent like medical care, lost work and property damage.  On top of this, we also accounted for quality adjusted years of life lost to injury or death.
+The Board of Supervisors’ own Budget and Legislative Analyst put crash costs at about $505 million a year in April 2025, counting money spent on medical care, lost work, and property damage.  We also accounted for quality-adjusted years of life lost to injury or death.
 
 Less severe collisions (with minor injuries or no injuries) cost almost as much in medical costs, lost productivity, property damage, and quality-adjusted life years lost.
 

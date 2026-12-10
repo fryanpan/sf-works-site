@@ -8,39 +8,94 @@ order: 9
 
 # Expanding the High Injury Network with a Detailed Injury Analysis
 
-The Department of Public Health (SFDPH) has built and improved a High Injury Network map.  From the most recent published iteration, the [2024 HIN from March 2026](https://www.sf.gov/2024-high-injury-network-hin-map), the purpose of the map is the following:
+## Goal
 
-> Its primary goal is to provide the most comprehensive analysis to date of the locations where a majority of severe and fatal injuries occur, enabling the City to make more targeted street safety investments.
+We already have a [2024 High Injury Network](https://www.sf.gov/2024-high-injury-network-hin-map) (HIN) from the Department of Public Health that shows us where the worst street segments are in the city, locations where "a majority of severe and fatal injuries occur."
 
-This is a critical piece of the puzzle, but to truly understand injuries, the HIN is an incomplete tool.  All of these details get lost when we look only at worst segments:
+However, the HIN doesn't say anything about root cause or about the people involved and why they were traveling.
 
-- Why did people crash into each other (or by themselves)? When?  How?
-- Where were people coming from or going to?
-- What happened to all of the injuries the HIN didn’t cover?
-- Where are people having near misses?
-- Where are people feeling unsafe from crime on daily trips?
+The main reason why we built a tool to supplement the HIN is so we can answer this question: 
 
-We’ve tried to build a better tool for understanding injury data from 2005 to the present from DataSF.  Here were some of the key design goals we went after in this prototype
+> **Key Question**
+>
+> Using what we know about the people in the collision and why it the crash happened, what could we have done to give everyone involved a lower-risk way to get where they needed to go?
 
-1. **Center individual people.** 
-   - We represent every person injured and each person who died on our streets
-2. **Focus on top problem categories.** 
-   - We include key details from the police report and related news articles. You have access to the details when needed.
-   - You can summarize injuries by category, like who was hurt, how and where, to see the top problems 
-3. **Help consider international best practices**. 
-   - SFMTA’s Safe Systems approach is missing key international best practices, like how to shift people to lower risk routes or modes of travel 
-   - e.g. by separating through-traffic from local traffic.
+This question is one of the best practices in the Netherlands, where the [Sustainable Safety](https://www.swov.nl/node/17085/) approach says the first line of defense is to cut people's exposure to risk, for example by giving cyclists their own routes and keeping through-traffic off local side streets. [WHO's Global Plan for road safety](https://www.who.int/publications/m/item/global-plan-for-the-decade-of-action-for-road-safety-2021-2030) also suggests that when someone shifts to walking, cycling or transit (with safe enough streets), they reduce risk for themselves and for others.  For example, in our own analysis, riding Muni has about 1/10th the injury risk per trip as driving in San Francisco!
 
-Here’s a simplified version of our injury map below (for the full map, see [here](https://sf-works.org/transportation/street-safety/))
+Some of the Dutch Sustainable Safety approach made it into US Safe Systems approaches, but we kept mostly the Swedish part and dropped key principles from the Dutch side.  As a result, SFMTA’s Safe Systems, which builds on the US version, is missing some best practices from elsewhere in the world.
+
+P.S. Also see Transpomaps "[San Francisco Traffic Fatalities](https://transpomaps.org/projects/san-francisco/traffic-fatalities/map)" map.  It was created long before this tool, and they do a much better job telling the stories of individual people who died on our streets.
+
+## Methods
+
+1. **Center individual people and their communities**We try to represent every person injured and each person who died on our streets, and understand more about the community they were traveling to or from.
+2. **Provide ways to understand top problem categories and find solutions**We provide a few basic ways to look at issue categories, like police-reported causes, to find top causes and propose solutions.
+
+## Demo
+
+Here’s a simplified version of our injury map below and a few insights we've learned so far (for the full map, see [here](https://sf-works.org/transportation/street-safety/))
+
+<MapStory map="street-safety" learningsTitle="Key Learnings: Injuries" learnings={["The Dutch start by giving people a calmer route, away from through traffic.", "Since 2021, 1,412 of the 1,753 people killed or severely injured on our streets were walking, biking or riding a scooter or motorcycle.", "454 people, about 1 in 4, were hurt off the High Injury Network, so a plan built only on it misses them.", "Crashes police blamed on unsafe speed killed or severely injured 370 people, and late-night crashes 442."]}>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026]}}}>
+
+**Every Person Hurt**
+
+Each icon on this map is one person killed or severely injured on our streets since 2021. We built it to ask what could have given each of them a lower-risk way to get where they were going.
+
+</MapStep>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "user": ["Walking", "Biking", "Motorcycle or moped", "Scooter or board"]}, "chart": {"id": "by-user"}}}>
+
+**Who Was Hurt**
+
+Since 2021, 1,412 people walking, biking or riding a scooter or motorcycle were killed or severely injured, out of 1,753 in all. People walking were the largest group, at 597.
+
+</MapStep>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "camera": {"center": [-122.4135, 37.7838], "zoom": 16.4}, "filter": {"years": [2021, 2026]}}}>
+
+**One Person at a Time**
+
+Up close, each icon is one person. On the full map, click one to read the police report's account of what happened, where we have it.
+
+</MapStep>
+<MapStep state={{"view": "injuries", "hin": [], "filter": {"years": [2021, 2026], "cause": ["unsafe-speed"]}, "chart": {"id": "by-cause", "top": true}}}>
+
+**Speed**
+
+Police reports blamed unsafe speed for crashes that killed or severely injured 370 people. Of those, 38 were killed. We think slower streets help, like lower speed limits and speed cameras.
+
+</MapStep>
+<MapStep state={{"view": "injuries", "hin": [], "filter": {"years": [2021, 2026], "time": ["night"]}, "chart": {"id": "by-time"}}}>
+
+**Late at Night**
+
+Crashes between 10 pm and 6 am killed or severely injured 442 people, and 75 of them were killed. We think these need more than street design, like late-night enforcement or a safer ride home.
+
+</MapStep>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "hin": "off"}, "chart": {"id": "by-hin"}}}>
+
+**Off the Network**
+
+The High Injury Network is the city's map of the streets where most severe and fatal injuries happen. 454 people, about 1 in 4, were hurt off those streets, so a plan that fixes only them won't reach these people.
+
+</MapStep>
+<MapStep state={{"view": "through"}}>
+
+**Through Traffic**
+
+On 2,731 of the 4,971 blocks the travel model covers, most car trips are just passing through, starting and ending more than half a mile away ([regional travel model, our method](https://sf-works.org/transportation/street-safety/about/)). The Dutch [Sustainable Safety](https://sustainablesafety.nl/content/1-about/10-years-of-sustainable-safety.pdf) approach keeps through traffic on a few through roads, so people walking and biking get calm streets to where they're going.
+
+</MapStep>
+</MapStory>
 
 ::scratch{block="hin-people-injuries"}
 
 > ### Key Learnings
 >
 > Understanding root cause is important to apply effective solutions
->
-> -
 
 <PrevNext prev="/transportation/safer-streets-whitepaper/part-1/through-traffic" prevTitle="Through-Traffic" next="/transportation/safer-streets-whitepaper/part-1/whats-next" nextTitle="What's Next" />
 
 import PrevNext from '../components/prev-next.mjs'
+
+import MapStory from '../components/map-story.mjs'
+import MapStep from '../components/map-step.mjs'

@@ -10,41 +10,47 @@ order: 3
 
 Both our community feedback and economic data show we should pursue a broader vision for how transportation can improve our city’s health and safety.
 
-After visiting Seoul to see how their transportation system works, Supervisor Melgar admired how Seoul 
-
-To try to make sure this whitepaper shows how to operate with clarity, we will use this goal for the rest of the paper:
+To try to make sure this white paper shows operates with clarity, we will use this goal for the rest of the paper:
 
 > ### Objective
 >
 > Make biking, walking, and transit feel safe and convenient enough for people of all ages and abilities, so they have the freedom to choose not to drive.
 
-And if we want to go after all of the most important public health and safety goals, then we need to manage traffic stress, convenience, injuries, and VMT:
+Going after this goal also helps with all of the most important public health and safety goals outcomes:
 
 ```mermaid
 flowchart TD
-  TS[Lower traffic stress] --> MS[More people walk, bike and take Muni]
-  CV[Better convenience] --> MS
-  TS --> FI[Fewer injuries]
-  MS --> VMT[Lower VMT]
-  MS --> IA[Less inactivity]
-  IA --> PD[Fewer premature deaths]
+  TS[Lower traffic stress]
+  CV[Better convenience]
+  MS[More people walk, bike and take Muni]
+  IA[Less inactivity]
+  VMT[Lower VMT]
+  FI[Fewer injuries]
+  PD[Fewer premature deaths]
+  CL[Mitigate climate change]
+  TS --> MS
+  CV --> MS
+  TS --> FI
+  MS --> VMT
+  MS --> IA
+  IA --> PD
   VMT --> FI
-  VMT --> CL[Mitigate climate change]
-  classDef lever fill:#e3eafa,stroke:#4269d0,color:#1f2a44
-  classDef shift fill:#fcf1d4,stroke:#c99512,color:#3d2f08
-  classDef outcome fill:#e1f3ee,stroke:#3f9b86,color:#173d34
-  class TS,CV lever
-  class MS,VMT shift
-  class FI,IA,PD,CL outcome
+  VMT --> CL
 ```
 
-To do this, let’s start diving into data and get a more accurate, holistic picture of safety and convenience by studying the following:
+## How We Use Data
+
+To deliver on the outcomes above, the city will need to make many decisions: which communities need the most support, which problems to tackle, and how to deploy resources wisely to get results sooner.
+
+For us, being data-driven is about using data to help stakeholders make better decisions faster.  Part of this means building open tools we can all use, based on public data, that update often enough (ideally daily) to support faster decision-making.
+
+Let’s start diving into data and get a more holistic overview of safety and convenience by investigating the following:
 
 - Stress frameworks to estimate biking and walking stress in San Francisco
 - How Muni performance affects people in each community
-- Convenience frameworks to estimate who's free to choose not to drive in each community
+- Convenience frameworks to estimate who’s free to choose not to drive in each community
 - Estimates for through-traffic and where residents have asked for more protection
-- A deep dive into all injuries, to go beyond what we know from the High Injury Network
+- A deep dive into SFPD data on all injury collisions, to go beyond what we know from the High Injury Network
 
 These help us see how San Francisco is doing today and provide a foundation for discussing and prioritizing changes later in the whitepaper.
 

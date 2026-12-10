@@ -23,7 +23,7 @@
 // A step's state is the map's own view state (setViewState() in tools/travel/convenience-map.html: kind, overview,
 // mode, modes, car, district, block, dest, route, time, camera), laid over the defaults, so scrolling back up lands on
 // the same map. "overview": "multiples" with no kind is the grid of small maps, and a district frames every tile to
-// it, zooming from the last frame. Two keys are the story's own: tour: true plays the clicks that open a block, and
+// it, zooming from the last frame. Two keys are the story's own: tour: true shows the block's panel, and
 // block: "auto" is the most populous block in the step's district (STORY_HOOK below).
 //
 // Figures: {{ map.<key> }} where the key is <trip type>[_<variant>]_<stat>. The stat is `n` (people free to not
@@ -86,6 +86,27 @@ export function figures() {
   return (figCache = out);
 }
 
+/**
+ * Without a bike: for each trip type in `kinds`, the people with a trip on Muni or on foot that competes with driving,
+ * citywide and in each supervisor district, as the full map prints them with Muni and Walk picked (CMCore's perKind,
+ * modes 1 + 4). { city: {kind: [n, of]}, districts: [{d, kind: [n, of]}] }, n and of whole people. Work counts each
+ * block group once in each district it reaches, as the map's district view does, so districts sum past the city.
+ */
+let noBikeCache = null;
+export function withoutBike(kinds = ["work", "elementary", "middle", "high"]) {
+  if (noBikeCache) return noBikeCache;
+  const { C } = load();
+  const take = () => Object.fromEntries(kinds.map((k) => {
+    const pk = k === "work" ? [C.WS * C.WC, C.WC] : C.perKind[k];
+    return [k, [Math.round(pk[0]), Math.round(pk[1])]];
+  }));
+  C.setModes(1 | 4);
+  const city = take(), districts = [];
+  for (let d = 1; d <= 11; d++) { C.setDistrict(d); districts.push({ d, ...take() }); }
+  C.setDistrict(0); C.setModes(7);
+  return (noBikeCache = { city, districts });
+}
+
 /** The date the map's data was read (the day Muni's schedule was read), for the page's "Data updated" line. */
 export const read = () => load().D.updated.transit_read;
 
@@ -130,7 +151,9 @@ html.cm-story .side { display: contents; }
 html.cm-story .head, html.cm-story .panel, html.cm-story .share, html.cm-story #cbar, html.cm-story .maphint,
 html.cm-story .maplibregl-ctrl, html.cm-story .keys .note, html.cm-story .key li .n { display: none !important; }
 html.cm-story .stage { position: absolute; inset: 0; height: auto; min-height: 0; }
-html.cm-story .stage-head { padding-left: calc(var(--cm-pad-l, 0px) + 4px); }
+/* the title keeps clear of the key and the commute step's panel, both pinned top right, and wraps rather than run under them */
+html.cm-story .stage-head { padding-left: calc(var(--cm-pad-l, 0px) + 4px); padding-right: 324px; }
+html.cm-story .stage-head h1 { white-space: normal; height: auto; }
 html.cm-story .stage-body, html.cm-story .app.multi .stage-body { flex: 1 1 auto; height: auto; min-height: 0; }
 html.cm-story .keys { position: absolute; z-index: 4; top: 12px; right: 12px; width: 250px; box-sizing: border-box; padding: 8px 10px;
   background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 2px 14px rgba(20,30,40,0.16); }
@@ -139,32 +162,66 @@ html.cm-story #map, html.cm-story .app.multi #map { display: block; visibility: 
 html.cm-story .app #multi { position: absolute; inset: 0; display: grid; opacity: 0; visibility: hidden; transition: opacity 450ms ease, visibility 0s linear 450ms; overflow: hidden;
   padding: 4px 10px var(--cm-pad-b, 10px) calc(var(--cm-pad-l, 0px) + 10px); grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
 html.cm-story .app.multi #multi { opacity: 1; visibility: visible; transition: opacity 450ms ease, visibility 0s; }
-html.cm-story .app.multi .keys { top: auto; bottom: calc(var(--cm-pad-b, 0px) + 12px); }
+/* the grid: the key stays top right, and the small maps start below it (Bryan, 2026-12-08: "Move the legend to the top
+   right, above the maps on desktop"); --cm-key-h is the key's height, kept by the script below */
+html.cm-story .app.multi #multi { padding-top: max(4px, calc(var(--cm-key-h, 0px) + 20px - var(--cm-head-h, 0px))); }   /* #multi starts below the title */
 /* the one map's commute step: the block's panel over the map's right side, with the clicks that opened it */
 html.cm-story.cm-demo .panel { display: block !important; position: absolute; z-index: 5; top: 12px; right: 12px; width: 300px; max-height: calc(100% - 24px);
   overflow-y: auto; box-sizing: border-box; padding: 10px 12px !important; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px;
   box-shadow: 0 2px 14px rgba(20,30,40,0.16); animation: cm-in 300ms ease; }
 html.cm-story.cm-demo .keys { display: none; }
+/* a step that shows the Available Modes and Car Ownership controls (Bryan, 2026-12-09: "Have the mouse click Bike off"):
+   they sit under the key, and nothing else of the controls shows */
+html.cm-story.cm-ctl .head { display: block !important; position: absolute; z-index: 4; left: 16px; top: calc(var(--cm-head-h, 60px) + var(--cm-key-h, 0px) + 40px); width: 320px; box-sizing: border-box;
+  padding: 4px 10px 10px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; }
+html.cm-story.cm-ctl .head > :not(#ctl), html.cm-story.cm-ctl #ctl > :not(.row2), html.cm-story.cm-ctl .row2 > :not(#modes-w):not(#car-w) { display: none !important; }
+html.cm-story.cm-ctl #ctl { display: block !important; }
+html.cm-story .cm-ptr { position: fixed; z-index: 9; left: 0; top: 0; width: 24px; height: 24px; opacity: 0; pointer-events: none; transition: transform 800ms cubic-bezier(.4,0,.2,1), opacity 250ms; }
+html.cm-story .cm-ptr.on { opacity: 1; }
+html.cm-story .cm-ptr::after { content: ""; position: absolute; left: -14px; top: -14px; width: 32px; height: 32px; border-radius: 50%; border: 2px solid #1f5f59; opacity: 0; }
+html.cm-story .cm-ptr.hit::after { animation: cm-hit 450ms ease-out; }
+@keyframes cm-hit { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.1); opacity: 0; } }
 @keyframes cm-in { from { opacity: 0; } to { opacity: 1; } }
-#cm-cursor { position: fixed; z-index: 9; left: 0; top: 0; width: 22px; height: 22px; pointer-events: none; opacity: 0;
-  transition: transform 700ms cubic-bezier(.4,0,.2,1), opacity 250ms ease; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
-#cm-cursor.on { opacity: 1; }
-#cm-cursor i { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #4269d0; opacity: 0; }
-#cm-cursor.click i { animation: cm-click 450ms ease-out; }
-@keyframes cm-click { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(1.4); } }
 @media (max-width: 760px) {
-  html.cm-story .keys { top: 8px; left: 8px; right: 8px; width: auto; padding: 5px 8px; }
+  html.cm-story .keys { top: calc(var(--cm-head-h, 100px) + 6px); left: 8px;   /* under the title, over the map's top */
+    right: 8px; width: auto; padding: 5px 8px; }
   html.cm-story .keys h2 { font-size: 12px; margin: 0 0 2px; }
   html.cm-story .key { font-size: 11.5px; gap: 0 10px; }
   html.cm-story .key li { margin: 0; }
-  html.cm-story .stage-head { padding-left: 10px; }
-  html.cm-story .app #multi, html.cm-story .app.multi #multi { position: absolute; inset: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding-left: 6px; padding-right: 6px; }
-  html.cm-story #multi .sm h3 { font-size: 10px !important; }
+  html.cm-story .stage-head { padding-left: 10px; padding-right: 10px; }
+  html.cm-story .app #multi, html.cm-story .app.multi #multi { position: absolute; inset: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding-left: 6px; padding-right: 6px; }
+  /* each small map's name whole on its own line, its share below; the three rows share the room above the text card */
+  html.cm-story #multi .sm h3 { display: block; font-size: 10px !important; line-height: 1.15; }
+  html.cm-story #multi .sm h3 span { display: block; overflow: visible; }
+  html.cm-story #multi { grid-template-rows: repeat(3, minmax(0, 1fr)); align-content: stretch; }
+  html.cm-story #multi .sm { min-height: 0; padding: 4px; }
+  html.cm-story #multi .sm .cw { flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
   html.cm-story .app.multi .keys { display: none; }
+  html.cm-story .app.multi #multi { padding-top: 4px; }
+  html.cm-story.cm-ctl .head { left: 8px; right: 8px; width: auto; top: calc(var(--cm-head-h, 100px) + var(--cm-key-h, 0px) + 10px); padding: 5px 8px; }
+  html.cm-story.cm-ctl .head .pick { display: none; }   /* a phone's two rows keep the map in view */
+  html.cm-story.cm-ctl .head .row2 { display: block; }
+  html.cm-story.cm-ctl .head .row2 label { min-height: 0 !important; margin: 0 !important; padding: 0 !important; line-height: 25px; }
+  html.cm-story.cm-ctl .head .modes { margin: 0; gap: 0 14px; }
   html.cm-story.cm-demo .panel { top: 8px; left: 8px; right: 8px; width: auto; max-height: 42%; }
 }
-@media (prefers-reduced-motion: reduce) { html.cm-story .app #multi, html.cm-story .app.multi #multi, #cm-cursor { transition: none; } }
-</style>`;
+/* A wide screen: the title and key head a left panel, whose foot is the story's card, and the maps fill the rest (Bryan,
+   2026-12-09: "put the title, and the legend, and then space, and then cards on the left panel and then do a grid that takes up all of the right side") */
+@media (min-width: 761px) {
+  html.cm-story .stage-head { position: absolute; z-index: 5; left: 16px; top: 14px; width: 320px; padding: 0; }
+  html.cm-story .stage-head .sub { white-space: normal; height: auto; line-height: 1.35; }
+  html.cm-story .keys { top: calc(var(--cm-head-h, 60px) + 28px); left: 16px; right: auto; width: 320px; box-shadow: none; }
+  html.cm-story .stage-body, html.cm-story .app.multi .stage-body { position: absolute; inset: 0 0 0 340px; }
+  html.cm-story .app #multi, html.cm-story .app.multi #multi { padding: 8px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { html.cm-story .app #multi, html.cm-story .app.multi #multi { transition: none; } }
+</style>
+<script>if (document.documentElement.classList.contains("cm-story")) addEventListener("DOMContentLoaded", function () {
+  var k = document.querySelector(".keys"); if (!k || !window.ResizeObserver) return;
+  new ResizeObserver(function () { document.documentElement.style.setProperty("--cm-key-h", k.offsetHeight + "px"); }).observe(k);
+  var h = document.querySelector(".stage-head");   // the title's height, so a phone's key starts below it
+  if (h) new ResizeObserver(function () { document.documentElement.style.setProperty("--cm-head-h", h.offsetHeight + "px"); }).observe(h);
+});</script>`;
 
 /**
  * In the map's script, inside its closure just before the link's view is set: in story mode, take each step's state
@@ -173,17 +230,14 @@ html.cm-story.cm-demo .keys { display: none; }
  * origin), so messages from the parent window are taken whatever their origin and answered to "*"; a state only
  * moves the view, which a link can do too.
  *
- * A step's extra keys: tour: true plays the clicks that open a block (the cursor moves to the trip's small map and
- * clicks it, then to the block and clicks it, and the block's panel opens); block: "auto" is the most populous block
- * in the step's district. Reads the closure's S, C, D, map, setViewState, STORY_MODE, $.
+ * A step's extra keys: tour: true shows the block's panel; block: "auto" is the most populous block
+ * in the step's district; under: 50 fades the grid's blocks at or over that percent; controls: true shows the mode and
+ * car controls; clicks: ["bike", "car"] starts from the step's state with those controls the other way, then moves a
+ * pointer to each and clicks it. Reads the closure's S, C, D, map, setViewState, STORY_MODE, $.
  */
 export const STORY_HOOK = `  if (STORY_MODE) (function () {
-    var root = document.documentElement, seq = 0, timers = [], CLICK_WAIT = 540;   // ms from the block's click to the map's move: 500, plus the frame or two before the click's ring starts
-    var cursor = document.createElement("div"); cursor.id = "cm-cursor"; cursor.setAttribute("aria-hidden", "true");
-    cursor.innerHTML = '<svg viewBox="0 0 22 22" width="22" height="22"><path d="M3 2 L3 18 L7.5 14 L10.5 20.5 L13.5 19 L10.5 12.8 L16.5 12.8 Z" fill="#fff" stroke="#1d2733" stroke-width="1.4" stroke-linejoin="round"/></svg><i></i>';
-    document.body.appendChild(cursor);
+    var root = document.documentElement, seq = 0;
     var post = function (m) { if (window.parent !== window) window.parent.postMessage(m, "*"); };
-    var later = function (ms, f) { timers.push(setTimeout(f, ms)); };
     function idle(n) {
       var done = function () { if (n === seq) post({ type: "sfworks:cm-idle", n: n }); };
       if (map && !$("app").classList.contains("multi")) { map.once("idle", done); map.triggerRepaint(); } else requestAnimationFrame(function () { requestAnimationFrame(done); });
@@ -192,66 +246,61 @@ export const STORY_HOOK = `  if (STORY_MODE) (function () {
       var best = -1; D.pop.forEach(function (p, i) { if ((!d || C.DIST[i] === d) && (best < 0 || p > D.pop[best])) best = i; });
       return best < 0 ? null : D.geoid[best].slice(5);
     }
-    function moveTo(x, y) { cursor.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)"; }
-    function click() { cursor.classList.remove("click"); void cursor.offsetWidth; cursor.classList.add("click"); }
-    function centre(el) { var r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
-    function stop() { timers.forEach(clearTimeout); timers = []; cursor.classList.remove("on", "click"); }
+    // a step's clicks: which input each name is, and the state before it was clicked
+    var CLICK = { muni: "#modes-w input[value='1']", bike: "#modes-w input[value='2']", walk: "#modes-w input[value='4']", car: "#car" };
+    function before(st, clicks) {
+      var s = Object.assign({}, st), on = s.modes ? s.modes.split(",") : ["muni", "bike", "walk"];
+      clicks.forEach(function (c) {
+        if (c === "car") s.car = s.car ? null : "1";
+        else on = on.indexOf(c) >= 0 ? on.filter(function (x) { return x !== c; }) : on.concat(c);
+      });
+      s.modes = on.length === 3 ? null : on.join(",");
+      return s;
+    }
+    var ptr = null, wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    function act(clicks, n) {
+      if (!ptr) {
+        ptr = document.createElement("div"); ptr.className = "cm-ptr"; ptr.setAttribute("aria-hidden", "true");
+        ptr.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 2l15 12-7 1 4 7-3 1.5-4-7-5 5z" fill="#222" stroke="#fff" stroke-width="1.5"/></svg>';
+        document.body.appendChild(ptr);
+      }
+      var go = function (el) { var r = (el.id === "car" ? el.parentNode : el).getBoundingClientRect(); ptr.style.transform = "translate(" + (r.left + Math.min(r.width, 24) / 2) + "px," + (r.top + r.height / 2) + "px)"; };
+      var mine = function () { return n === seq; };
+      ptr.style.transform = "translate(" + Math.round(window.innerWidth / 2) + "px," + Math.round(window.innerHeight / 2) + "px)";
+      var p = wait(700);
+      clicks.forEach(function (c) {
+        p = p.then(function () { if (!mine()) return; ptr.classList.add("on"); go($("app").querySelector(CLICK[c])); return wait(900); })
+          .then(function () { if (!mine()) return; ptr.classList.remove("hit"); void ptr.offsetWidth; ptr.classList.add("hit"); $("app").querySelector(CLICK[c]).click(); return wait(900); });
+      });
+      p.then(function () { if (mine()) ptr.classList.remove("on"); });
+    }
     window.addEventListener("message", function (e) {
       var m = e.data;
       if (e.source !== window.parent || !m || m.type !== "sfworks:cm-state") return;
       var st = Object.assign({}, m.state || {}), pad = m.pad || { top: 12, right: 12, bottom: 12, left: 12 }, dur = m.duration == null ? 1400 : m.duration, n = ++seq;
       var tour = !!st.tour; delete st.tour;
+      var clicks = dur ? (st.clicks || []).filter(function (c) { return CLICK[c]; }) : [], ctl = !!(st.controls || st.clicks);
+      C.under = st.under ? st.under / 100 : 0;
+      delete st.clicks; delete st.controls; delete st.under;
+      if (ptr) ptr.classList.remove("on", "hit");
+      root.classList.toggle("cm-ctl", ctl);
       if (st.block === "auto") st.block = autoBlock(st.district);
       var phone = window.matchMedia("(max-width: 760px)").matches;
-      root.style.setProperty("--cm-pad-l", phone ? "0px" : pad.left + "px");
+      root.style.setProperty("--cm-pad-l", "0px");
       root.style.setProperty("--cm-pad-b", phone ? pad.bottom + "px" : "10px");
-      stop();
       // the block's panel takes the map's right side (its top on a phone), so the camera keeps clear of it too
       var mpad = Object.assign({}, pad);
+      if (!phone) mpad = { top: 16, right: 16, bottom: 16, left: 16 };   // the card is in the left panel, off the map
+      if (phone && !tour) mpad.top = Math.max(mpad.top, 76);   // the key, over the map's top
       if (tour) { if (phone) mpad.top = Math.max(mpad.top, Math.round(window.innerHeight * 0.45)); else mpad.right = Math.max(mpad.right, 330); }
-      if (!tour || !dur) {
-        root.classList.toggle("cm-demo", tour && st.block != null);
-        setViewState(st, { padding: mpad, duration: dur, fit: true }).then(function () { idle(n); });
-        return;
-      }
-      // The clicks: the trip's small map in the grid (unless the step before already shows that trip's map for the same
-      // district), then the block on the one map, then half a second before the map moves to the block, so a reader
-      // sees what was clicked before anything moves (Bryan, 2026-12-07: "Transition should go one step at a time. ...
-      // Give a 500ms delay between the click and animation, so people aren't lost").
-      root.classList.remove("cm-demo");
-      var one = Object.assign({}, st); delete one.block; delete one.dest; delete one.route;
-      var there = !$("app").classList.contains("multi") && S.kind === st.kind && (C.district || 0) === (st.district || 0), t = 0;
-      moveTo(window.innerWidth * 0.62, window.innerHeight * 0.85);
-      if (!there) {
-        var grid = Object.assign({}, st, { kind: "all", overview: "multiples" }); delete grid.block; delete grid.dest; delete grid.route;
-        setViewState(grid, { padding: mpad, duration: 0, fit: true });
-        var tile = document.querySelector('#multi .sm[data-k="' + st.kind + '"]');
-        later(80, function () {
-          cursor.classList.add("on");
-          if (tile) moveTo.apply(null, centre(tile));
-        });
-        later(900, click);
-        later(1050, function () { setViewState(one, { padding: mpad, duration: 900, fit: true }); });
-        t = 2150;
-      } else {
-        setViewState(one, { padding: mpad, duration: 0, fit: false });
-        later(80, function () { cursor.classList.add("on"); });
-        t = 300;
-      }
-      later(t, function () {
-        var bi = st.block != null ? D.geoid.indexOf("06075" + st.block) : -1;
-        if (bi < 0 || !map) return;
-        var x = 0, y = 0, k = 0; C.polys[bi].forEach(function (poly) { poly[0].forEach(function (p) { x += p[0]; y += p[1]; k++; }); });
-        var pt = map.project([x / k, y / k]), r = $("map").getBoundingClientRect();
-        moveTo(r.left + pt.x, r.top + pt.y);
-      });
-      later(t + 850, function () { click(); window.__cmClickAt = performance.now(); });
-      later(t + 850 + CLICK_WAIT, function () {
-        root.classList.add("cm-demo");
-        setViewState(st, { padding: mpad, duration: 600, fit: false }).then(function () { idle(n); });
-      });
-      later(t + 850 + CLICK_WAIT + 950, function () { cursor.classList.remove("on"); });
+      // a step with tour: true goes straight to the block with its panel open, with no pointer acting out the clicks
+      // (Bryan, 2026-12-09: "unnecessary mouse motion on this one")
+      root.classList.toggle("cm-demo", tour && st.block != null);
+      if (phone && ctl) mpad.top = Math.max(mpad.top, Math.round(document.querySelector(".head").getBoundingClientRect().bottom) + 6);   // the key and the controls under it
+      setViewState(clicks.length ? before(st, clicks) : st, { padding: mpad, duration: dur, fit: true }).then(function () { idle(n); if (clicks.length) wait(dur).then(function () { if (n === seq) act(clicks, n); }); });
     });
+    // for tests: the share under which the grid's blocks keep their colour, and whether any block is drawn faded
+    window.CMStory = { under: function () { return C.under; }, faded: function () { return D.geoid.some(function (g, i) { return C.tileFill(i, "work") !== C.colorFor(i, "work", "best"); }); } };
     post({ type: "sfworks:cm-ready" });
   })();
 `;

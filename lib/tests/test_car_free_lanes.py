@@ -55,15 +55,11 @@ class CarFree(unittest.TestCase):
         # a time-of-day factor leaves a closed block closed
         self.assertEqual(net.with_changes(factor=[0.5, 0.5, 0.5], tod=True).mot(1), 0.0)
 
-    def test_no_cars_is_a_path(self):
+    def test_no_cars_rides_above_buses(self):
         B, inputs = tiny(lanes=(4, 4, 4), dirs=(2, 2, 2))
         net = C.ComfortNetwork(B, inputs, {0: 400.0}, {}, car_free={1: (0.0, "closed"), 2: (200.0, "buses")})
-        self.assertTrue(net.no_cars([1]))
-        self.assertFalse(net.no_cars([2]))   # buses still run
-        self.assertFalse(net.no_cars([0, 1]))
         # four lanes, but no car on them: the shared curve at zero traffic, above the bus street's
         self.assertGreater(net.shared_share(1), net.shared_share(2))
-        self.assertIsNone(net.crossing_model("walk", 0, 1, [1])["share"])
 
     def test_a_count_since_the_ban_beats_the_estimate(self):
         B, _ = tiny()
@@ -166,32 +162,16 @@ class CarFreePaths(unittest.TestCase):
             self.assertEqual(shown["bike"][ix[c]], [[100, 1, 810]], c)
         self.assertEqual(shown["bike"][ix["8051101"]], [[100, 1, 810]])
 
-    def test_crossing_a_car_free_street_is_crossing_a_path(self):
-        net = self.net()
-        # a stop sign left on it, or a signal: no car behind either
-        for mode in ("walk", "bike"):
-            self.assertIsNone(net.crossing_model(mode, 0, 2, [1, 2, 3])["share"])
-            self.assertIsNone(net.crossing_model(mode, 4, 3, [2, 3])["share"])
-        # at the corner where the name runs on open to cars, the car-free arm is a street of its own
-        net.corner_mode = "two"
-        keys = net.corner_streets(3)
-        self.assertEqual(sorted(keys), ["GREAT HWY", "GREAT HWY (car-free)"])
-        self.assertIsNone(net.street_score("walk", 3, "GREAT HWY (car-free)"))
-        self.assertIsNone(net.street_score("bike", 3, "GREAT HWY (car-free)"))
-
     def test_map_sunset_dunes_scores_as_jfk_promenade(self):
-        """The published map: Sunset Dunes reads as JFK Promenade for walking and biking, and its panel counts no
+        """The published map: Sunset Dunes reads as JFK Promenade for biking, and its panel counts no
         drive lanes (Bryan saw "4 (both carriageways): four or more counts against")."""
         cnn = jload(C.STREETS)["blocks"]["cnn"]
         ix = {c: i for i, c in enumerate(cnn)}
         shown = jload(os.path.join(ROOT, "site/data/comfort-map/blocks.json"))
-        self.assertEqual(len(shown["walk"]), len(cnn))
-        jfk_walk = {shown["walk"][ix[c]] for c in JFK_PROMENADE}
+        self.assertEqual(len(shown["bike"]), len(cnn))
         jfk_bike = {json.dumps(shown["bike"][ix[c]]) for c in JFK_PROMENADE}
-        self.assertEqual(len(jfk_walk), 1, jfk_walk)
         self.assertEqual(len(jfk_bike), 1, jfk_bike)
         for c in SUNSET_DUNES:
-            self.assertEqual({shown["walk"][ix[c]]}, jfk_walk, c)
             self.assertEqual({json.dumps(shown["bike"][ix[c]])}, jfk_bike, c)
         # the click panel's rows for those blocks, in the map's tiles
         rows = {}
@@ -215,15 +195,6 @@ class CarFreePaths(unittest.TestCase):
             self.assertEqual(len(jfk), 1, (mode, jfk))
             for c in SUNSET_DUNES:
                 self.assertEqual(round(net.score(ix[c], mode), 9), next(iter(jfk)), (mode, c))
-        # Lincoln Way (node 5727) and Sloat Blvd (5728): crossing Sunset Dunes counts no lanes and charges nothing,
-        # while the Great Highway open to cars beyond each corner keeps its own score
-        for p in (5727, 5728):
-            streets = net.corner_streets(p)
-            self.assertIn("GREAT HWY (car-free)", streets)
-            self.assertEqual(sorted(net.B["cnn"][k] for k in streets["GREAT HWY (car-free)"]), sorted(SUNSET_DUNES))
-            for mode in ("walk", "bike"):
-                self.assertIsNone(net.street_score(mode, p, "GREAT HWY (car-free)"), (p, mode))
-            self.assertIsNotNone(net.street_score("walk", p, "GREAT HWY"))
 
 
 class OneWayLanes(unittest.TestCase):

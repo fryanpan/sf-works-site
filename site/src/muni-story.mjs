@@ -151,8 +151,8 @@ const SCRIPT = `<script>
       c: SEQ, l: ["Under " + Math.round(100 * D.crowd.bins[0]) + "%", Math.round(100 * D.crowd.bins[0]) + " to " + Math.round(100 * D.crowd.bins[1]) + "%", Math.round(100 * D.crowd.bins[1]) + "% or more"] },
     ewt: { t: "Extra wait over the schedule", w: "Weekdays, " + MON[+D.ewt.month.slice(5, 7) - 1] + " " + D.ewt.month.slice(0, 4),
       c: SEQ, l: ["Under " + D.ewt.bins[0] + " min", D.ewt.bins[0] + " to " + D.ewt.bins[1] + " min", D.ewt.bins[1] + " min or more"] },
-    split: { t: "Crowded or long wait", w: "Weekday rush hour",
-      c: SPLIT, l: [Math.round(100 * D.crowd.bins[1]) + "% or more crowded", D.ewt.bins[1] + " min or more extra wait", "Both"] },
+    split: { t: "Standing room or long wait", w: "Weekday rush hour",
+      c: SPLIT, l: [Math.round(100 * D.crowd.bins[1]) + "% or more standing room", D.ewt.bins[1] + " min or more extra wait", "Both"] },
   };
   function key(metric) {
     var k = KEYS[metric];

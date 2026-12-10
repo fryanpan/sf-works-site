@@ -32,8 +32,11 @@ const IMAGE_SOURCES = { injuries: "SFPD crash reports via DataSF (nwes-mmgh)", s
 
 const M = dataMeta();
 const HA = hinAreasData();
-// The date the lists show beside this page, the same one its "Data updated" line gives (src/page-dates.mjs).
-export const dataUpdated = M.read;
+// The date the lists show beside this page, the same one the line under its title gives (src/page-dates.mjs): the
+// newest crash the map shows, not the day we read the data (Bryan, 2026-12-09: "The updated
+// date should reflect how current the injury data is. Not when we last checked").
+export const dataUpdated = M.injuries_through;
+export const dataLabel = "Injuries through";
 const BCI = mapData().bci;
 const F = M.figures;
 const LT = mapData().light;
@@ -267,7 +270,7 @@ html:has(.ss) { overflow-x: clip; }
   .ss .ss-maptitle .map-title-row { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 4px; }
   .ss .ss-maptitle .data-updated { margin: 0; font-size: 0.68rem; }
   /* The Early preview label sits in the corner beside the data date, so it adds no line over the map. */
-  .ss .ss-maptitle .early-preview { position: absolute; right: 8px; bottom: 6px; font-size: 0.6rem; }
+  .ss .ss-maptitle .early-preview { position: absolute; right: 8px; bottom: 1px; font-size: 0.6rem; }
   .ss .ss-maptitle .data-updated { padding-right: 84px; }
   .ss .ss-maptitle .ss-count { margin: 1px 0 0; font-size: 0.8rem; }
   .ss .ss-maptitle .ss-only { margin: 0; font-size: 0.7rem; }
@@ -280,6 +283,9 @@ html:has(.ss) { overflow-x: clip; }
   .ss .sm-chart { max-height: calc(100% - 150px); }
   .ss .sm-chart-fold { display: inline-flex; }
   .ss:not([data-from-area]) .sm-chart.folded > :not(.sm-chart-head) { display: none; }
+  /* The folded chart sits in the bottom right corner, so the map's buttons stand on top of it rather than under it
+     (Bryan, 2026-12-08: it covered Reset view). --ss-chart-h is the chart box's height, kept by the fold script. */
+  .ss:not([data-from-area]):has(.sm-chart.folded) .glmap .maplibregl-ctrl-top-right { bottom: calc(var(--ss-chart-h, 50px) + 12px); }
   /* The where-from layer's name is the longest: its card runs the map's width so the name isn't cut. */
   .ss[data-view="from"] .ss-layer { right: 6px; }
   .ss[data-view="from"] .ss-layer wa-select { width: 100%; }
@@ -409,7 +415,8 @@ const scriptPage = (preset) => `<script>
   if (AREA_HIN) root.querySelectorAll(".ss-hin").forEach(function (c) { var o = document.createElement("wa-option"); o.value = "areas";
     o.innerHTML = '<i slot="start" class="hinsq"></i>Area based (70%)'; c.appendChild(o); });
   else SafetyMapState.hideAreas();
-  var ctl = SafetyMap.create(root.querySelector(".ss-map"), { lib: maplibregl, basemap: sfMap, cards: CrashCards, state: SafetyMapState, routes: window.muniRoutes, districts: ${JSON.stringify(districtsData())}, hinAreas: AREA_HIN ? ${JSON.stringify(hinAreasData())} : null,
+  // The map's own Reset button moves the camera only (to the chosen area, or all of SF); on this page it says so.
+  var ctl = SafetyMap.create(root.querySelector(".ss-map"), { resetLabel: ["Reset view", "Reset the view to the chosen area"], lib: maplibregl, basemap: sfMap, cards: CrashCards, state: SafetyMapState, routes: window.muniRoutes, districts: ${JSON.stringify(districtsData())}, hinAreas: AREA_HIN ? ${JSON.stringify(hinAreasData())} : null,
     dataUrl: ${JSON.stringify(DATA_URL)}, crashesUrl: ${JSON.stringify(CRASHES_URL)}, hash: true,
     cardHost: $("[data-card]"), sheetHost: $("[data-sheet]"), onChange: sync, fitPadding: fitPadding,
     keyBox: function () { var e = root.querySelector(".sm-legend"); return e && !e.hidden && e.offsetWidth ? e.getBoundingClientRect() : null; } });
@@ -423,6 +430,9 @@ const scriptPage = (preset) => `<script>
     function set(f) { box.classList.toggle("folded", f); b.textContent = f ? "Show" : "Hide"; b.setAttribute("aria-expanded", String(!f)); }
     b.addEventListener("click", function () { set(!box.classList.contains("folded")); });
     head.appendChild(b); set(true);
+    // the chart's height, for the CSS that stands the map's buttons on the folded chart
+    function h() { root.style.setProperty("--ss-chart-h", box.offsetHeight + "px"); }
+    h(); if (window.ResizeObserver) new ResizeObserver(h).observe(box);
   })();
   var arr = SafetyArrangements.attach($("[data-arr]"));
   var syncing = false, u = function (v) { return String(v).replace(/ /g, "_"); }, un = function (v) { return String(v).replace(/_/g, " "); };
@@ -515,13 +525,13 @@ const scriptPage = (preset) => `<script>
   // drawer's header, one place per fact.
   var NOUN = { killed: "Deaths", severe: "Severe Injuries and Deaths", visible: "Visible Injuries and Deaths", pain: "All Reported Injuries and Deaths" };
   var VIEW_TITLE = { stress: "Traffic Stress", through: "Through Traffic", bike: "Bike Comfort", crime: "Crime" };
-  var VIEW_SPAN = { stress: "", through: " (2023 Model)", bike: " (2023)" };
+  var VIEW_SPAN = { stress: " (Estimated)", through: " (Estimated, 2023)", bike: " (Estimated, 2023)" };
   // The crime view's title follows its Years filter (Bryan, 2026-11-19).
   var span = function (y, all) { y = y || all; return " (" + (y[0] === y[1] ? y[0] : y[0] + "–" + y[1]) + ")"; };
   var ENDS_TITLE = { from: "Where Traffic Comes From", to: "Where Traffic Goes", both: "Where Traffic Comes From and Goes" };
   var THRU_TITLE = { from: "Where Through Traffic Comes From", to: "Where Through Traffic Goes", both: "Where Through Traffic Comes From and Goes" };
   function mapTitle(s) {
-    if (s.view === "from") { var ar = s.filter.area; return (s.thru && ar && !ar.polygon ? THRU_TITLE : ENDS_TITLE)[s.ends] + (ar ? (ar.hood ? " for " + ar.hood : ar.district ? " for District " + ar.district : " for a Drawn Area") : "") + " (2023 Model)"; }
+    if (s.view === "from") { var ar = s.filter.area; return (s.thru && ar && !ar.polygon ? THRU_TITLE : ENDS_TITLE)[s.ends] + (ar ? (ar.hood ? " for " + ar.hood : ar.district ? " for District " + ar.district : " for a Drawn Area") : "") + " (Estimated, 2023)"; }
     if (s.view === "crime") return "Map of Crime in San Francisco" + span(s.filter.crimeYears, [S.CRIME_YEARS[0], S.CRIME_YEARS[S.CRIME_YEARS.length - 1]]);
     if (s.view !== "injuries") return "Map of " + VIEW_TITLE[s.view] + " in San Francisco" + VIEW_SPAN[s.view];
     var y = s.filter.years || [S.YEARS[0], S.YEARS[S.YEARS.length - 1]];
@@ -792,7 +802,7 @@ const scriptPage = (preset) => `<script>
   // the corner chart, and a source line, as one PNG (Bryan, 2026-11-19: "let people share and export the map -- then
   // they have a built-in title"). The basemap tiles are OpenFreeMap's, served with CORS, so the canvas can be read. The
   // map's drawing buffer is read inside a render event, the one moment it still holds the frame.
-  var SOURCES = ${JSON.stringify(IMAGE_SOURCES)}, UPDATED = ${JSON.stringify(M.read)};
+  var SOURCES = ${JSON.stringify(IMAGE_SOURCES)}, UPDATED = ${JSON.stringify(M.injuries_through)};
   var pop = document.getElementById("share-pop");
   if (pop) {
     var dl = document.createElement("button");
@@ -804,7 +814,7 @@ const scriptPage = (preset) => `<script>
     var s = ctl.getState(), map = ctl.map(), D = ctl.data();
     var sum = summary(s), title = mapTitle(s) + (sum ? " · " + sum : "");
     var head = ($("[data-headline]").textContent || "").replace(/\\s+/g, " ").trim();
-    var src = "SF Works street safety map \u00b7 data: " + (SOURCES[s.view] || "") + " \u00b7 data updated " + new Date(UPDATED.slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    var src = "SF Works street safety map \u00b7 data: " + (SOURCES[s.view] || "") + " \u00b7 injuries through " + new Date(UPDATED.slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
     var mapShot = new Promise(function (res) { map.once("render", function () { res(map.getCanvas().toDataURL("image/png")); }); map.triggerRepaint(); });
     var svg = root.querySelector("[data-chart]:not([hidden]) .sm-chart-slot svg");
     var chartShot = !svg ? Promise.resolve(null) : new Promise(function (res) {
@@ -838,8 +848,6 @@ const scriptPage = (preset) => `<script>
     });
   }
   window.__snapshot = snapshot;   // for a check script
-  // The map's own Reset button moves the camera only (to the chosen area, or all of SF); on this page it says so.
-  ctl.ready.then(function () { var r = root.querySelector('button[aria-label="Show all of San Francisco"]'); if (r) { r.textContent = "Reset view"; r.setAttribute("aria-label", "Reset the view to the chosen area"); } });
   ctl.ready.then(function () { sync(ctl.getState()); window.__ready = 2; }, function () { window.__ready = 2; });
   window.__ctl = ctl;   // for scripts/street-safety-check.mjs
 })();
@@ -897,6 +905,7 @@ ${scriptPage(preset)}`;
     path: preset ? `${path}/view/${preset[0]}` : path,
     body,
     dataUpdated,
+    dataLabel,
     directory: false,
     topLink: { href: ABOUT, label: "About the data" },
   });
@@ -925,7 +934,7 @@ function aboutPage() {
 <p>Each crash card's drawing shows the city's street centrelines around the crash, north up. The arrows are each party's direction of travel as the report records it. The record doesn't say whether a turning party's direction is before or after the turn, so a turn is drawn as a curve where only one reading fits the streets, dashed where both fit, and as a straight arrow with the turn named where neither does. Each vehicle is drawn on its street, on the right-hand side for its direction. The city's file pulls the two halves of a divided street together at each junction, so we draw each half straight through instead. A party whose recorded street or direction fits no street in the drawing is listed under it with an asterisk and an arrow for the recorded direction. The dashed ring is where the report places the crash; the record names no crosswalk and no point of impact. A party with someone hurt takes the map's colour for the worst injury in it, and the rest are grey.</p>
 <p>A death in the <a href="https://data.sfgov.org/d/dau3-4s8f">Vision Zero fatality log</a> that the police have also reported is one person on the map, drawn where the log puts it, with the police report's cause, other party and place. ${n0(F.deaths_outside_police_reports)} deaths, from the log or the news, have no police report we can match yet. They're drawn on the map but left out of every count, chart and heat map, and they carry no cause, other party, neighborhood or place type, so those filters take them off the map.</p>
 <h2>Traffic Stress</h2>
-<p>Cars both ways in the busiest weekday hour on every surface street block. Measured blocks are <a href="https://www.sfmta.com/TrafficCounts">SFMTA counts</a> from 2014 to 2023, which SFMTA mostly takes where someone asked, so they lean toward problem streets, and residents' <a href="https://telraam.net/">Telraam</a> window counters, the median Tuesday to Thursday rush hour over each counter's April to September days, or over all its days where it has fewer than five in those months. ${M.countRule} The 2023 Slow Streets evaluation counted whole days, so on those blocks the busiest hour is worked out as ${Math.round(M.k * 100)}% of the day. Modelled blocks are <a href="https://api.sfcta.org/api/">SFCTA's SF-CHAMP</a>, an undated run of 2019 or earlier, scaled to the counts. Estimated blocks are residential only: a count carried along its street, or a share of the parallel main street's traffic, which is a rough guess for the area.</p>
+<p>Cars both ways in the busiest weekday hour on every surface street block. Measured blocks are <a href="https://www.sfmta.com/TrafficCounts">SFMTA counts</a> from 2014 to 2023, which SFMTA mostly takes where someone asked, so they lean toward problem streets, and residents' <a href="https://telraam.net/">Telraam</a> window counters, the median Tuesday to Thursday rush hour over each counter's April to September days, or over all its days where it has fewer than five in those months. ${M.countRule} The 2023 Slow Streets evaluation counted whole days, so on those blocks the busiest hour is worked out as ${Math.round(M.k * 100)}% of the day. Modelled blocks are <a href="https://api.sfcta.org/api/">SFCTA's SF-CHAMP</a>, an undated run of 2019 or earlier, scaled to the counts. Estimated blocks are residential only: estimated from an SFMTA count further along the same street, or a share of the parallel main street's traffic, which is a rough guess for the area. On the map, measured blocks are drawn solid, modelled blocks fainter and estimated blocks dashed.</p>
 <h2 id="through-traffic">Through Traffic</h2>
 <p>Each block's colour is the share of its car trips passing through: trips with neither end within half a mile of the block, or within the quarter, three quarters or one mile the slider picks. A distance replaced the block's Analysis Neighborhood, which counted almost every trip on Third Street as local because Bayview is so big. The trips are every car trip, for any purpose, in the <a href="https://mtc.ca.gov/">Metropolitan Transportation Commission</a>'s regional travel model for 2023 (<a href="https://github.com/BayAreaMetro/modeling-website/wiki/IndividualTrip">Travel Model 1.6</a>), counted as cars: two people sharing a ride are one car. We sent each down its fastest route on <a href="https://api.sfcta.org/api/">SFCTA's SF-CHAMP</a> road network, at the travel times for its hour, so the time of day filter changes this view. SFCTA doesn't publish SF-CHAMP's own trip table, so we use MTC's, whose zones in SF are about five times bigger; a trip end is shared over SF-CHAMP's zones inside each one by their homes and jobs. Trucks, visitors' and airport trips aren't in it, so a block's volume is residents' car trips, about half of all traffic on SF-CHAMP's network; read the share, not the volume. Night is the model's 10 pm to midnight and 5 to 6 am. A trip end is the middle of its SF-CHAMP zone, a few blocks across in SF, and MTC's own zones are bigger still, so read a block's colour, not its exact percentage. Every trip takes its fastest route, which favours the freeways, so on a street beside one the share is a floor.</p>
 <p>The fastest route alone puts a whole corridor's traffic on whichever street wins by a few seconds, so we route every trip ${T.runs} times, each time with every street's travel time nudged by a random amount up to ${Math.round((T.jitter[1] - 1) * 100)}% either way, and average the runs. A block is dashed, a rough figure, where two halves of the runs, each averaged, put it in different colours, or where its routed trips come to more than SF-CHAMP's own all-day traffic on it. Blocks with fewer than ${T.minCars} car trips a day, or ${T.minBin} in one time of day, aren't coloured. Market Street east of Van Ness and JFK Drive in Golden Gate Park are closed to cars in the routing, as they are today; the model's network predates both closures. Main streets are drawn wide and residential streets thin. The model's network covers ${n0(TS.main.with_figure)} of ${n0(TS.main.blocks_total)} main-street blocks but only ${n0(TS.res.with_figure)} of ${n0(TS.res.blocks_total)} residential ones, the busier residential streets it codes as collectors, so a grey residential block isn't one we know is quiet. The network is an undated run from 2019 or earlier.</p>
@@ -948,7 +957,7 @@ function aboutPage() {
 <h2>Area, Time and Day</h2>
 <p>The area filter is one of SF's 41 Analysis Neighborhoods, one of the 11 <a href="https://data.sfgov.org/d/cqbw-m5m3">Supervisor districts</a> as drawn in 2022, or a shape you draw, and it scopes every view, the headline and the chart. A person counts in the district whose outline holds their point, or, for the few just outside every outline, the nearest one, so the 11 add up to the city. A person counts in the neighborhood their crash report's point falls in, a street block in the one its midpoint falls in, and a crime report in the one its intersection falls in, all against the city's full neighborhood outlines, so each sits in exactly one; ${n0(M.figures.people)} people across the 41 add up to ${n0(M.figures.people)}. A drawn shape counts the same points. With an area picked or drawn, the headline adds its share of the people the same filters show citywide ("% of injuries") and how many that is per mile of street, counting the street blocks whose midpoint the area holds. The day filter is weekdays, weekends or any days you pick, and the time filter any of five times of day: the morning rush, 6 to 9 am; midday, 9 am to 3 pm; the evening rush, 3 to 7 pm; evening, 7 to 10 pm; and night. It reads each crash report's own hour and date, and each crime report's. Night runs from 10 pm to 6 am and the day is the calendar date, so a Saturday 1 am crash counts as a weekend crash and a Friday 11 pm one as a weekday crash. Traffic stress figures are for the busiest weekday hour, so the choice doesn't change that view. The through-traffic model is one weekday: one time of day picked applies, several show the whole day, and a weekend or single day shows weekday traffic. Every chart counts what the map shows under the filters, so its bars add up to the headline; a click on a bar filters the map to it, and a second click clears it. Where people hurt in an area were travelling to and from isn't in the crash reports, so the map can't show it yet.</p>
 <h2>Updates</h2>
-<p>The data was last read on ${M.read}. The map is a draft and we rebuild it by hand for now; it isn't on the site's daily refresh yet.</p>
+<p>The map shows injuries through ${M.injuries_through}, the newest crash in the data we last read on ${M.read}. The map is a draft and we rebuild it by hand for now; it isn't on the site's daily refresh yet.</p>
 <script>if ((new URLSearchParams(location.search).get("flags") || "").split(",").indexOf("area-hin") >= 0) document.querySelectorAll('[data-flag="area-hin"]').forEach(function (e) { e.hidden = false; });</script>`;
-  return page({ title: "About the Street Safety Map", description: "How the Street Safety Map counts and places each person hurt, and where its traffic, bike comfort and crime views come from.", path: ABOUT, body, dataUpdated, directory: false });
+  return page({ title: "About the Street Safety Map", description: "How the Street Safety Map counts and places each person hurt, and where its traffic, bike comfort and crime views come from.", path: ABOUT, body, dataUpdated, dataLabel, directory: false });
 }

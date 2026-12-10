@@ -30,14 +30,15 @@
 //     them on mobile when I scroll down"): scrolled past them, a bar of 44 px or less at the top names the current
 //     choices, and a tap opens the full controls; on a laptop the bar never shows. The comfort map's time of day
 //     picker shows each period's hours, "Weekday PM peak (3:30 to 6:30 pm)" (lib/traffic_periods.py label()).
-//   - The comfort map's layers: the HIN, the selected mode's injuries, the comfort scores (or traffic and speed) and
-//     the all-ages bike network each draw, stack in that order, and the network draws Slow Streets; each corner style
-//     draws corners and streets, each Advanced slider changes the paint, and the URL keeps them.
+//   - The comfort map's layers: the HIN, injuries to people walking or biking, the comfort scores (or traffic and speed) and
+//     the all-ages bike network each draw, stack in that order, and the network draws Slow Streets; the Advanced
+//     street width changes the paint, and the URL keeps it. Walking draws the corners alone (Bryan, 2026-12-08: no block
+//     model, HCM letter grades at corners), with no "%" in its key; biking draws the blocks alone.
 //   - The comfort map's scale (Bryan, 2026-12-06: "Terrible color scheme. The good end looks just
 //     like the bad end ... collapse 90 and 95 to just 90%+ ... let me filter to just segments better than a specific
 //     level ... No need to show stairways separately ... Is there a diverging scale we can use like color brewer
 //     8-class PuOr?", split at 70%): eight classes in ColorBrewer's PuOr, orange under 70% and purple from 70%, with no counts and no
-//     "Show" label, for walking and biking; the slider, from the keyboard, hides everything under the level and puts it
+//     "Show" label; the slider, from the keyboard, hides everything under the level and puts it
 //     in the URL; no stairway entry; each side's lightness falls away from the 70% split.
 //   - The comfort map's When menu on a laptop (Bryan, 2026-12-06: "The When dropdown has too many
 //     wrapping options on desktop"): each period, picked, shows whole on one line of the menu.
@@ -267,11 +268,13 @@ async function routeView(browser, prof, dir, onlyKinds) {
 
 // The comfort map's layer stack (Bryan, 2026-12-06: "first HIN. Then on top of that all injuries
 // involving that mode. And then on top of that our stress map", traffic and speed in one layer, and the all-ages bike
-// network with Slow Streets on top) and its three corner styles with Advanced.
+// network with Slow Streets on top) and Advanced. Walking draws the corners alone, graded A to F with no "%" anywhere
+// in its key or labels, and biking the streets alone (Bryan, 2026-12-08: HCM's letter grades at corners, no block
+// model, "Not as a comfort %"); an old link's lay= drops out of the URL.
 async function comfortLayers(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(BASE + comfort.path + "/?mode=bike&lay=both&ctx=hin,inj,fac&z=15.6&lat=37.7620&lng=-122.4215");
+  await page.goto(BASE + comfort.path + "/?mode=walk&lay=both&ctx=hin,inj,fac&z=15.6&lat=37.7620&lng=-122.4215");
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
   const at = (z, lng, lat) => page.evaluate(async ([z, lng, lat]) => {
     const map = document.getElementById("map").sfGL;
@@ -279,54 +282,56 @@ async function comfortLayers(browser, prof) {
     await new Promise((ok) => { map.once("idle", ok); map.triggerRepaint(); });
     const n = (id) => (map.getLayer(id) ? map.queryRenderedFeatures({ layers: [id] }).length : 0);
     const on = (id) => !!map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none";
-    return { hin: n("hin"), inj: n("inj"), heat: on("inj-heat"), bike: n("bike"), walk: n("walk"), corners: n("corners"), vph: n("vph"),
+    const key = [document.getElementById("key-title"), document.getElementById("wscale"), document.getElementById("cleg")]
+      .filter((e) => e && !e.hidden).map((e) => e.textContent).join(" ");
+    return { hin: n("hin"), inj: n("inj"), heat: on("inj-heat"), bike: n("bike"), vph: n("vph"), corners: n("corners"), walkLine: on("walk"), key, pctKey: getComputedStyle(document.getElementById("scale")).display !== "none",
       fac: n("fac"), slow: map.queryRenderedFeatures({ layers: ["fac"] }).filter((f) => f.properties.sl === 1).length,
       order: map.getStyle().layers.map((l) => l.id) };
   }, [z, lng, lat]);
   let r = await at(15.6, -122.4215, 37.762);
   check(r.hin > 0, `${prof.label}: the HIN draws (${r.hin})`);
-  check(r.inj > 0, `${prof.label}: injuries to people biking draw as rings at street zoom (${r.inj})`);
-  check(r.bike > 0 && r.corners > 0, `${prof.label}: the comfort scores draw over them (${r.bike} blocks, ${r.corners} corners)`);
+  check(r.inj > 0, `${prof.label}: injuries to people walking draw as rings at street zoom (${r.inj})`);
+  check(r.corners > 0 && r.bike === 0 && !r.walkLine, `${prof.label}: walking draws the graded intersections alone (${r.corners} corners, ${r.bike} blocks)`);
+  // the biking % key and its slider are gone on the walking map (Bryan's screenshot review, 2026-12-08)
+  check(!r.pctKey, `${prof.label}: the walking map shows no biking % key or slider`);
+  check(/Grade A \(calmest\) to F/.test(r.key) && !/%/.test(r.key), `${prof.label}: the walking key is grades A to F with no % (${r.key.replace(/\s+/g, " ").slice(0, 80)})`);
+  await page.waitForFunction(() => !/lay=/.test(location.search), null, { timeout: 3000 }).catch(() => {});
+  check(!/lay=/.test(page.url()), `${prof.label}: the URL drops the old lay key (${page.url()})`);
+  await page.evaluate(() => window.comfortMap.setViewState({ mode: "bike" }, { merge: true, animate: false }));
+  r = await at(15.6, -122.4215, 37.762);
+  check(r.bike > 0 && r.corners === 0, `${prof.label}: biking draws the blocks alone (${r.bike} blocks, ${r.corners} corners)`);
   check(r.fac > 0, `${prof.label}: the all-ages bike network draws (${r.fac})`);
   const ix = (id) => r.order.indexOf(id);
-  // the HIN is a band over the comfort and traffic lines, under the bike network, the corners and the injury points
-  const stack = ["inj-heat", "vph", "bike", "hin", "fac", "corners", "inj"];
-  check(stack.every((id, k) => ix(id) >= 0 && (k === 0 || ix(stack[k - 1]) < ix(id))), `${prof.label}: the stack runs injury shading, traffic, comfort, HIN, bike network, corners, injury rings (${stack.map(ix).join(" ")})`);
+  // the HIN is a band over the comfort and traffic lines, under the bike network and the injury points
+  const stack = ["inj-heat", "vph", "bike", "hin", "fac", "inj"];
+  check(stack.every((id, k) => ix(id) >= 0 && (k === 0 || ix(stack[k - 1]) < ix(id))), `${prof.label}: the stack runs injury shading, traffic, comfort, HIN, bike network, injury rings (${stack.map(ix).join(" ")})`);
   r = await at(12.3, -122.44, 37.76);
   check(r.heat, `${prof.label}: at city zoom the injuries are a shading`);
   check(r.slow > 0, `${prof.label}: the bike network draws Slow Streets (${r.slow} pieces)`);
-  // only the selected mode's injuries: the filter follows the Walking / Biking switch
   const injFilter = () => page.evaluate(() => JSON.stringify(document.getElementById("map").sfGL.getFilter("inj")));
-  check((await injFilter()).includes(",1]"), `${prof.label}: the injury layer shows people biking on the biking map`);
-  await page.evaluate(() => document.getElementById("m-walk").click());
-  check((await injFilter()).includes(",0]"), `${prof.label}: and people walking on the walking map`);
-  check(/walking/.test(await page.textContent("#lt-inj")), `${prof.label}: its label says walking`);
+  check((await injFilter()).includes(",1]"), `${prof.label}: the injury layer shows people biking`);
+  check(/biking/.test(await page.textContent("#lt-inj")), `${prof.label}: its label says biking`);
   // the Map Type buttons pick Traffic or the Comfort Score; there is always one of them
   const pickTop = (t) => page.evaluate((t) => document.querySelector(`#top button[data-top="${t}"]`).click(), t);
   await pickTop("traffic");
   r = await at(13.5, -122.42, 37.765);
-  check(r.vph > 0 && r.walk === 0 && r.corners === 0, `${prof.label}: Traffic replaces the comfort scores (${r.vph} traffic lines, ${r.walk} blocks, ${r.corners} corners)`);
+  check(r.vph > 0 && r.bike === 0, `${prof.label}: Traffic replaces the comfort scores (${r.vph} traffic lines, ${r.bike} blocks)`);
   check(await page.evaluate(() => { const k = document.getElementById("tkey"); return !k.hidden && k.getBoundingClientRect().height > 0; }), `${prof.label}: the traffic view shows its key`);
   const w = await page.evaluate(() => JSON.stringify(document.getElementById("map").sfGL.getPaintProperty("vph", "line-width")));
   check(w.includes('"mph"'), `${prof.label}: the traffic layer's width is speed`);
   await pickTop("comfort");
   await page.waitForFunction(() => !/top=/.test(location.search), null, { timeout: 3000 }).catch(() => {});
   check(/top=/.test(page.url()) === false, `${prof.label}: the comfort scores are the URL's default (${page.url()})`);
-  // one corner style, Corners first, with no selector (Bryan, 2026-12-06: "use Corners first mode and drop the corners
-  // selector"), and Advanced changes the paint
-  check(await page.evaluate(() => !document.getElementById("cst") && !!document.getElementById("map").sfGL.getLayer("corners")), `${prof.label}: no corner-style selector, and the corners draw`);
-  await page.evaluate(() => document.getElementById("m-bike").click());
-  const paint = () => page.evaluate(() => { const m = document.getElementById("map").sfGL; return JSON.stringify([m.getPaintProperty("corners", "circle-radius"), m.getPaintProperty("corners", "circle-opacity"), m.getPaintProperty("corners", "circle-stroke-width"), m.getPaintProperty("bike", "line-width")]); });
-  for (const [k, v] of [["cs", 2], ["co", 0.2], ["f0", 13], ["f1", 16], ["cw", 2.5], ["sw", 2]]) {
-    const before = await paint();
-    await page.evaluate(([k, v]) => { const x = document.getElementById("adv-" + k); x.value = v; x.dispatchEvent(new Event("input")); }, [k, v]);
-    check((await paint()) !== before, `${prof.label}: Advanced ${k} changes the map's paint`);
-  }
-  await page.waitForFunction(() => /cs=2/.test(location.search) && /sw=2/.test(location.search), null, { timeout: 15000 }).catch(() => {});
-  check(/cs=2/.test(page.url()) && /sw=2/.test(page.url()), `${prof.label}: the style and Advanced values are in the URL (${page.url()})`);
+  // Advanced's street width changes the paint and goes into the URL
+  const paint = () => page.evaluate(() => JSON.stringify(document.getElementById("map").sfGL.getPaintProperty("bike", "line-width")));
+  const before = await paint();
+  await page.evaluate(() => { const x = document.getElementById("adv-sw"); x.value = 2; x.dispatchEvent(new Event("input")); });
+  check((await paint()) !== before, `${prof.label}: Advanced street width changes the map's paint`);
+  await page.waitForFunction(() => /sw=2/.test(location.search), null, { timeout: 15000 }).catch(() => {});
+  check(/sw=2/.test(page.url()), `${prof.label}: the street width is in the URL (${page.url()})`);
   await page.goto(page.url());
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
-  check(await page.evaluate(() => document.getElementById("adv-cs").value === "2"), `${prof.label}: a shared link restores them`);
+  check(await page.evaluate(() => document.getElementById("adv-sw").value === "2"), `${prof.label}: a shared link restores it`);
   check(!errors.length, `${prof.label}: no script errors on the layers (${errors.slice(0, 2).join("; ")})`);
   await page.close();
 }
@@ -637,6 +642,9 @@ async function wheelZooms(browser, prof, path) {
 // chart nor the map's buttons, on a laptop or a phone.
 async function safetyLayout(browser, prof) {
   const page = await browser.newPage(prof.ctx);
+  // the Reset button's words as it first appears: renamed later, it widened under the reader (and failed the chart tab
+  // check below on a slow machine)
+  await page.addInitScript(() => { new MutationObserver(() => { const b = document.querySelector(".sf-reset button"); if (b && window.__reset0 == null) window.__reset0 = b.textContent; }).observe(document, { childList: true, subtree: true }); });
   await page.goto(BASE + safety.path + "/");
   await page.waitForFunction(() => { const c = document.querySelector("[data-chart]"); return c && !c.hidden && c.querySelector(".sm-chart-pick option"); }, null, { timeout: 60000 });
   await settle(page, 1500);
@@ -644,6 +652,8 @@ async function safetyLayout(browser, prof) {
   const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
   const vw = page.viewportSize().width, vh = page.viewportSize().height;
   const title = await box("[data-maptitle]"), ctrls = await box(".ss .maplibregl-ctrl-top-right"), chart = await box("[data-chart]");
+  const reset = await page.evaluate(() => [window.__reset0, document.querySelector(".sf-reset button").textContent]);
+  check(reset[0] === reset[1] && reset[1] === "Reset view", `${prof.label}: the map's Reset button appears with the words it keeps (${reset.join(", then ")})`);
   const look = await page.$eval("[data-maptitle]", (e) => { const s = getComputedStyle(e); return { bg: s.backgroundColor, border: s.borderTopWidth + " " + s.borderRightWidth + " " + s.borderBottomWidth + " " + s.borderLeftWidth, shadow: s.boxShadow }; });
   check(look.bg === "rgba(0, 0, 0, 0)" && look.border === "0px 0px 0px 0px" && look.shadow === "none", `${prof.label}: the Street Safety title sits on the map with no card (${JSON.stringify(look)})`);
   check(!overlap(title, ctrls), `${prof.label}: the Street Safety title clears the map's buttons (${JSON.stringify([title, ctrls])})`);
@@ -745,59 +755,6 @@ function okLab(css) {
 }
 const okL = (css) => okLab(css)[0];
 const okH = (css) => { const [, a, b] = okLab(css); return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360; };
-// Walking draws the intersections alone, biking the streets and intersections (Bryan, 2026-12-06: "On walking mode,
-// all the streets are basically fine, so they're useless information. Just show intersections and don't show
-// streets"), and the mode survives the URL.
-async function comfortWalkCorners(browser, prof) {
-  const page = await browser.newPage(prof.ctx);
-  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-  const drawn = () => page.evaluate(async () => {
-    const map = document.getElementById("map").sfGL;
-    map.jumpTo({ center: [-122.4194, 37.7599], zoom: 15.5 });
-    await new Promise((ok) => map.once("idle", ok));
-    const n = (id) => (map.getLayoutProperty(id, "visibility") === "none" ? 0 : map.queryRenderedFeatures({ layers: [id] }).length);
-    return { walk: n("walk"), bike: n("bike"), corners: n("corners"), menu: !document.getElementById("lay").hidden && document.getElementById("lay").getBoundingClientRect().height > 0 };
-  });
-  for (const m of ["walk", "bike"]) {
-    // (biking opens on Streets, so the link names Both to see the two drawn together)
-    await page.goto(BASE + comfort.path + "/?mode=" + m + (m === "bike" ? "&lay=both" : ""));
-    await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
-    const r = await drawn();
-    if (m === "walk") check(r.walk === 0 && r.bike === 0 && r.corners > 0 && !r.menu, `${prof.label}: walking draws intersections only, no streets, no Map menu (${r.walk} blocks, ${r.corners} corners)`);
-    else check(r.bike > 0 && r.corners > 0 && r.menu, `${prof.label}: biking draws streets and intersections (${r.bike} blocks, ${r.corners} corners)`);
-    if (m === "bike") {
-      // biking's corners: 1.3 times their old radius (5.25 px at zoom 15, the old Balanced style), above the street lines
-      const z = await page.evaluate(async () => {
-        const map = document.getElementById("map").sfGL, ids = map.getStyle().layers.map((l) => l.id);
-        map.jumpTo({ zoom: 15 });
-        await new Promise((ok) => map.once("idle", ok));
-        const f = map.queryRenderedFeatures({ layers: ["corners"] }).find((x) => x.properties.b >= 0 && x.properties.st !== 1);
-        return { r: f ? f.layer.paint["circle-radius"] : null, above: ids.indexOf("corners") > ids.indexOf("bike") };
-      });
-      check(z.r >= 1.25 * 5.25 - 0.01 && z.above, `${prof.label}: biking's corners are 1.25 times their old size or more at zoom 15 (${z.r} px) and above the streets`);
-    }
-    check(new URL(page.url()).searchParams.get("mode") === (m === "walk" ? null : "bike") || new URL(page.url()).searchParams.get("mode") === m, `${prof.label}: the mode stays in the URL (${page.url()})`);
-  }
-  // biking's Streets / Intersections / Both switch: three buttons, each drawing what it names, in the URL
-  const opts = await page.$$eval("#lay button", (b) => b.map((x) => x.textContent.trim()));
-  check(opts.join("|") === "Streets|Intersections|Both", `${prof.label}: biking's switch is Streets, Intersections, Both (${opts.join(", ")})`);
-  for (const [lay, want] of [["streets", [true, false]], ["corners", [false, true]], ["both", [true, true]]]) {
-    await tapEl(page, prof, page.locator(`#lay button[data-lay="${lay}"]`));
-    await settle(page, 500);
-    const r = await drawn();
-    check((r.bike > 0) === want[0] && (r.corners > 0) === want[1], `${prof.label}: ${lay} draws ${r.bike} blocks and ${r.corners} corners`);
-    check((new URL(page.url()).searchParams.get("lay") || "streets") === lay, `${prof.label}: ${lay} is in the URL, Streets being the default (${page.url()})`);
-  }
-  // on a phone the switch covers neither the map's title nor the key
-  const ov = await page.evaluate(() => {
-    const a = document.getElementById("lay").getBoundingClientRect();
-    return ["maptitle", "scale"].map((id) => { const e = document.getElementById(id); if (!e) return 0; const b = e.getBoundingClientRect(); return Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); });
-  });
-  check(ov.every((x) => x === 0), `${prof.label}: the switch overlaps neither the map title nor the key (${ov.join(", ")})`);
-  check(!errors.length, `${prof.label} comfort walk/bike: no script errors (${errors.slice(0, 2).join("; ")})`);
-  await page.close();
-}
-
 async function comfortScale(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
@@ -821,15 +778,13 @@ async function comfortScale(browser, prof) {
   const bare = (l) => l.counts === 0 && !/Show|Blocks|Corners|\d+(\.\d)?k\b/.test(l.scale);
   check(bare(L), `${prof.label}: the scale has no block or corner counts and no "Show" label (${L.scale.replace(/\s+/g, " ")})`);
   check(!/stair/i.test(L.text), `${prof.label}: no stairway entry on the biking map`);
-  // Bryan, 2026-12-06: "Drop the corner, signal, not scored legend. Just show one legend item for intersection."
-  const ck = await page.$$eval("#key-corners li", (e) => e.map((x) => x.textContent.trim()));
-  check(ck.filter((x) => x === "Intersection").length === 1 && !/Not scored|Signal/.test(L.text), `${prof.label}: one legend item for intersections, no Signal or Not scored (${ck.join(", ")})`);
+  check(!/Intersection|Not scored|Signal/.test(L.text), `${prof.label}: no Intersection, Signal or Not scored legend (blocks only, 2026-12-08)`);
   // the slider, from the keyboard: up until the level is 70%; streets under it stay drawn, in grey, under the rest
   const shares = () => page.evaluate(async () => {
     const map = document.getElementById("map").sfGL;
     map.jumpTo({ center: [-122.44, 37.76], zoom: 12 });
     await new Promise((ok) => map.once("idle", ok));
-    return { b: map.queryRenderedFeatures({ layers: ["bike"] }).map((f) => f.properties.s), c: map.queryRenderedFeatures({ layers: ["corners"] }).map((f) => f.properties.b) };
+    return { b: map.queryRenderedFeatures({ layers: ["bike"] }).map((f) => f.properties.s) };
   });
   const before = await shares();
   check(before.b.some((s) => s < 700), `${prof.label}: at first the map draws blocks under 70%`);
@@ -841,257 +796,61 @@ async function comfortScale(browser, prof) {
   check(after.b.length > 0 && after.b.some((s) => s >= 700), `${prof.label}: at 70% the map still draws the blocks at 70% or more (${after.b.length} drawn)`);
   check(new URL(page.url()).searchParams.get("min") === "70", `${prof.label}: the level is in the URL (${page.url()})`);
   check((await page.$eval("#lvl", (e) => e.getAttribute("aria-valuetext"))) === "70% or more", `${prof.label}: the slider says what it shows`);
-  // walking: still no counts
-  await tapEl(page, prof, page.locator("#m-walk"));
-  await settle(page, 600);
-  L = await legend();
-  check(bare(L), `${prof.label}: walking, the scale has no counts either (${L.scale.replace(/\s+/g, " ")})`);
   check(!errors.length, `${prof.label} comfort scale: no script errors (${errors.slice(0, 2).join("; ")})`);
   await page.close();
 }
 
-// A picked corner draws one rating per street crossed (Bryan, 2026-12-06: "Why do we still have left turn and
-// straight through ratings? It's too complicated? I requested just to show one intersection rating for each
-// roadway"): every mark is a two-point bar, and no left, right or straight-through move anywhere on the page.
-// The UX review of 2026-12-06: the share prints once, in the panel, not on the bars; every bar is labelled with the
-// street it crosses; the panel shows no internal node id.
-// The crossings (Bryan, 2026-12-06: "The crossing details are a disorganized mess. Please update the UX show the %
-// shows up there, plus reasons why when expanded"): one row per street crossed, collapsed to its name and one share,
-// the hardest first, each opening (a native details) to label and value lines for the control, traffic, lanes and
-// speed, hidden until opened.
-async function comfortCornerRatings(browser, prof) {
-  const page = await browser.newPage(prof.ctx);
-  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-  for (const mode of ["bike", "walk"]) {
-    // biking opens on Streets alone (Bryan, 2026-12-07), so its corners are asked for with lay=both
-    await page.goto(BASE + comfort.path + `/?mode=${mode}${mode === "bike" ? "&lay=both" : ""}&z=16.5&lat=37.76330&lng=-122.42190`);   // Valencia and 17th
-    await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
-    await settle(page, 800);
-    const k = await page.evaluate(() => {
-      const map = document.getElementById("map").sfGL, c = map.project(map.getCenter());
-      const f = map.queryRenderedFeatures({ layers: ["corners"] }).filter((x) => x.properties.k != null);
-      f.sort((a, b) => { const d = (x) => { const p = map.project(x.geometry.coordinates); return Math.hypot(p.x - c.x, p.y - c.y); }; return d(a) - d(b); });
-      return f.length ? f[0].properties.k : null;
-    });
-    check(k != null, `${prof.label} ${mode}: a corner at Valencia and 17th to pick`);
-    if (k == null) continue;
-    await page.goto(BASE + comfort.path + `/?mode=${mode}&corner=${k}`);
-    await page.waitForFunction(() => document.querySelectorAll("#panel details.xing").length > 0, null, { timeout: 30000 }).catch(() => {});
-    await settle(page, 1200);
-    const r = await page.evaluate(() => {
-      const F = document.getElementById("map").sfGL.getSource("moves").serialize().data.features;
-      const xs = [...document.querySelectorAll("#panel details.xing")].map((d) => {
-        const sm = d.querySelector("summary"), dl = d.querySelector(".rs");
-        return { name: sm.querySelector(".xn").textContent, sum: sm.textContent, open: d.open, hard: d.classList.contains("hard"),
-          shown: !!(dl && (dl.checkVisibility ? dl.checkVisibility() : dl.getClientRects().length)), labels: [...d.querySelectorAll(".rs > details > summary > span:first-child, .rs > .fx3 > .fl")].map((e) => e.textContent) };
-      });
-      return { lines: F.filter((f) => f.geometry.type === "LineString").map((f) => f.geometry.coordinates.length),
-        labs: F.filter((f) => f.geometry.type === "Point").map((f) => f.properties.t), xs,
-        panel: document.getElementById("panel").textContent, keys: document.querySelector(".keys").textContent };
-    });
-    const names = r.xs.map((x) => x.name), pcts = (t) => (t.match(/\d+%/g) || []).length;
-    check(r.lines.length > 0 && r.lines.every((n) => n === 2), `${prof.label} ${mode}: every mark at the corner is a bar, no arrows or turn paths (${r.lines.join(",")})`);
-    check(names.length > 1 && new Set(names).size === names.length, `${prof.label} ${mode}: the panel has one row per street crossed (${names.join(" | ")})`);
-    // the share once: in the panel, never on a bar's label
-    // every bar labelled with the street it crosses
-    // no text on the map (Bryan, 2026-12-07: "Don't bother showing labels on the map"): the panel names each crossing
-    check(r.labs.length === 0, `${prof.label} ${mode}: the bars carry no labels (${r.labs.join(" | ")})`);
-    check(!/\bnode\s*\d/i.test(r.panel), `${prof.label} ${mode}: the panel shows no internal node id`);
-    check(r.xs.every((x) => pcts(x.sum) <= 1) && r.xs.some((x) => pcts(x.sum) === 1), `${prof.label} ${mode}: each collapsed row shows one share (${r.xs.map((x) => x.sum).join(" | ")})`);
-    check(!/Riding across|walking along/.test(r.panel), `${prof.label} ${mode}: no "Riding across X, along Y" prose`);
-    check(r.xs.every((x) => !x.open && !x.shown), `${prof.label} ${mode}: every row's reasons are hidden until it is opened`);
-    check(r.xs.every((x) => ["Control", "Traffic", "Lanes", "Speed"].every((l) => x.labels.includes(l))), `${prof.label} ${mode}: each row's reasons name the control, traffic, lanes and speed (${r.xs.map((x) => x.labels.join("/")).join(" | ")})`);
-    const shares = r.xs.map((x) => (x.sum.match(/(\d+)%/) || [])[1]).map((v) => (v == null ? Infinity : +v));
-    check(r.xs.length > 0 && (r.xs[0].hard ? shares[0] === Math.min(...shares) : shares[0] === Infinity), `${prof.label} ${mode}: the hardest crossing comes first (${shares.join(",")})`);
-    // opened, a row shows its reasons
-    await tapEl(page, prof, page.locator("#panel details.xing > summary").first());
-    const opened = await page.evaluate(() => { const d = document.querySelector("#panel details.xing"); const dl = d.querySelector(".rs"); return d.open && (dl.checkVisibility ? dl.checkVisibility() : true) && dl.getBoundingClientRect().height > 20; });
-    check(opened, `${prof.label} ${mode}: a tapped row opens to its reasons`);
-    check(!/Left from|Right from|Straight along|left turn/i.test(r.panel + r.keys), `${prof.label} ${mode}: no left-turn or straight-through entries in the panel or the legend`);
-  }
-  check(!errors.length, `${prof.label} comfort corner: no script errors (${errors.slice(0, 2).join("; ")})`);
-  await page.close();
-}
-
-// The corner panel at Broadway and Stockton, a signal (Bryan, 2026-12-07):
-//   - "Can you show how each factor changes the comfort score?", then "Integrate this into the reasons below" and "No
-//     need for long explanatory text. If user clicks on each row, they get more details": an opened crossing lists a
-//     best case, then each factor's row with the points it takes off, adding up to the crossing's share; a factor's row
-//     opens to its detail, and no explanatory paragraph sits in the panel.
-//   - "Say "Detailed Reasons" And drop the explanatory text. And simply say "Crossing Broadway" and "Crossing Stockton"
-//     and when you click one or hover, it highlights on the map", with no labels on the map: the hovered or opened
-//     row's bars draw in the highlight layer, above the corners, and no symbol layer draws the corner's bars.
-//   - "Show all traffic numbers in terms of cars a minute": no "an hour" in the panel or the traffic key.
-//   - "show a footnote on the how many seniors won't make it fraction": the older walkers row's marker opens a note
-//     that says how it is worked out and links its sources.
-function cornerAt(a, b) {
-  const D = nodePath.join(HERE, "..", "data", "comfort-map"), rd = (...p) => JSON.parse(fs.readFileSync(nodePath.join(D, ...p), "utf8"));
-  const c = rd("corners.json"), tiles = rd("blocks.json").tiles, S = rd("strings.json").s, cache = {};
-  for (let k = 0; k < c.node.length; k++) {
-    const t = tiles[c.ct[k]], cd = ((cache[t] ||= rd("tiles", t + ".json")).c || {})[String(c.node[k])];
-    if (!cd) continue;
-    const ns = new Set(cd.r.flatMap((r) => [S[r[0]], S[r[1]]]));
-    if (ns.has(a) && ns.has(b)) return k;
-  }
-  return null;
-}
-// Bryan, 2026-12-07, on the crossing's factor rows: "Please keep that in right column and add a middle column that says
-// traffic changes, lane changes". Broadway & Stockton walking, Crossing Broadway: Lanes reads "4 lanes" in the middle
-// and −11 on the right; every factor row has three columns, side by side, inside the panel at this width.
-async function comfortFactorColumns(browser, prof) {
-  const page = await browser.newPage(prof.ctx);
-  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-  // the corner nearest Broadway & Stockton, from the corner file's delta-coded points (1e-5 degrees)
-  const P = JSON.parse(fs.readFileSync(nodePath.join(HERE, "..", "data", "comfort-map", "corners.json"), "utf8")).pts;
-  const near = [];
-  for (let i = 0, x = 0, y = 0; i < P.length; i += 2) { x += P[i]; y += P[i + 1]; near.push([Math.hypot(x / 1e5 + 122.4078, y / 1e5 - 37.7977), i / 2]); }
-  near.sort((a, b) => a[0] - b[0]);
-  let k = -1;
-  for (const [, c] of near.slice(0, 8)) {   // the nearest few corners, until the panel names Broadway & Stockton
-    await page.goto(BASE + comfort.path + `/?mode=walk&corner=${c}`);
-    await page.waitForFunction(() => document.querySelectorAll("#panel details.xing").length > 0, null, { timeout: 60000 }).catch(() => {});
-    if (/^Broadway & Stockton St$/.test(await page.$eval("#panel h3", (e) => e.textContent).catch(() => ""))) { k = c; break; }
-  }
-  check(k >= 0, `${prof.label}: a corner panel for Broadway & Stockton St`);
-  await settle(page, 800);
-  const xing = page.locator("#panel details.xing").filter({ has: page.locator(".xn", { hasText: /^Crossing Broadway$|^Broadway$/ }) }).first();
-  check(await xing.count() > 0, `${prof.label}: corner ${k} has a Broadway crossing (${(await page.textContent("#panel")).slice(0, 80)})`);
-  if (await xing.count()) {
-    if (!(await xing.evaluate((d) => d.open))) await tapEl(page, prof, xing.locator(":scope > summary"));
-    await settle(page, 300);
-    const rows = await xing.evaluate((d) => [...d.querySelectorAll(".rs > .fx3")].map((r) => {
-      const c = [...r.children].filter((e) => e.tagName === "SPAN"), b = c.map((e) => e.getBoundingClientRect());
-      return { cols: c.map((e) => e.className), text: c.map((e) => e.textContent), box: b.map((q) => [Math.round(q.left), Math.round(q.right), Math.round(q.top)]) };
-    }));
-    const panelR = await xing.evaluate((e) => Math.round(e.getBoundingClientRect().right));
-    check(rows.length >= 3 && rows.every((r) => r.cols.join() === "fl,fv,pt"), `${prof.label}: every factor row has three columns, factor, value, points (${rows.map((r) => r.cols.join("/")).join(" ")})`);
-    check(rows.every((r) => r.box[0][1] <= r.box[1][0] && r.box[1][1] <= r.box[2][0] + 1 && r.box[2][1] <= panelR + 1), `${prof.label}: the three columns sit side by side inside the panel (${JSON.stringify(rows.map((r) => r.box))})`);
-    const lanes = rows.find((r) => r.text[0] === "Lanes");
-    check(lanes && /\b4 lanes\b/.test(lanes.text[1]) && lanes.text[2] === "\u221211", `${prof.label}: Broadway & Stockton walking: Lanes, 4 lanes, −11 (${lanes && lanes.text.join(" | ")})`);
-    const tr = rows.find((r) => r.text[0] === "Traffic");
-    check(tr && /cars a minute/.test(tr.text[1]) && /^\u2212\d+$/.test(tr.text[2]), `${prof.label}: the Traffic row gives cars a minute in the middle and its points on the right (${tr && tr.text.join(" | ")})`);
-  }
-  check(!errors.length, `${prof.label} factor columns: no script errors (${errors.slice(0, 2).join("; ")})`);
-  await page.close();
-}
-
-async function comfortCornerPanel(browser, prof) {
-  const page = await browser.newPage(prof.ctx);
-  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-  const k = cornerAt("BROADWAY", "STOCKTON ST");
-  check(k != null, `${prof.label}: the data has Broadway and Stockton`);
-  await page.goto(BASE + comfort.path + `/?corner=${k}&ctx=vph`);
-  await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
-  await page.waitForFunction(() => document.querySelectorAll("#panel details.xing").length > 0, null, { timeout: 30000 }).catch(() => {});
-  await settle(page, 1000);
-  const r = await page.evaluate(() => {
-    const map = document.getElementById("map").sfGL, P = document.getElementById("panel");
-    const h2 = [...P.querySelectorAll("h2")].find((e) => e.textContent === "Detailed Reasons");
-    const order = map.getStyle().layers.map((l) => l.id);
-    return { h2: !!h2, next: h2 && h2.nextElementSibling ? h2.nextElementSibling.tagName : null,
-      rows: [...P.querySelectorAll("details.xing .xn")].map((e) => e.textContent), top: (P.querySelector("details.xing .xv") || {}).textContent,
-      paras: [...P.querySelectorAll(".rs p")].filter((p) => p.checkVisibility ? p.checkVisibility() : p.offsetHeight).length,
-      sym: map.getStyle().layers.filter((l) => l.source === "moves" && l.type === "symbol").map((l) => l.id),
-      hlAbove: order.indexOf("xhl") > order.indexOf("corners") && order.indexOf("corners") >= 0,
-      text: P.textContent + " " + (document.getElementById("tkey") || {}).textContent };
-  });
-  check(r.h2 && r.next === "DETAILS", `${prof.label}: "Detailed Reasons" heads the crossings, with no text before them (${r.next})`);
-  check(r.rows.includes("Crossing Broadway") && r.rows.includes("Crossing Stockton") && r.rows.every((t) => /^Crossing /.test(t)), `${prof.label}: each row reads "Crossing <street>" (${r.rows.join(" | ")})`);
-  check(!r.sym.length, `${prof.label}: no text layer on the corner's bars (${r.sym.join(", ")})`);
-  check(r.hlAbove, `${prof.label}: the highlight layer draws above the corners`);
-  check(/\d cars a minute/.test(r.text) && !/an hour/.test(r.text), `${prof.label}: traffic reads in cars a minute, never an hour`);
-  check(!/Points each factor/.test(r.text) && r.paras === 0, `${prof.label}: no explanatory paragraph about the points`);
-  // hovered (mouse) or opened (tap), a row lights its bars on the map
-  const row = page.locator("#panel details.xing > summary").first();
-  if (prof.touch) await tapEl(page, prof, row); else { await row.scrollIntoViewIfNeeded(); await row.hover(); }
-  await settle(page, 300);
-  const lit = await page.evaluate(() => document.getElementById("map").sfGL.getSource("xhl").serialize().data.features.length);
-  check(lit > 0, `${prof.label}: ${prof.touch ? "tapping" : "hovering"} a crossing highlights it on the map (${lit} bars)`);
-  if (!prof.touch) await tapEl(page, prof, row);
-  // the opened crossing: best case, then a factor per row with its points, adding up to the crossing's share
-  // each row: [factor, points, kind, value]; the best case is a details, every other row three columns
-  const f = await page.evaluate(() => [...document.querySelectorAll("#panel details.xing[open] .rs > *")].map((e) => {
-    if (e.tagName === "DETAILS") { const sp = e.querySelectorAll("summary > span"); return [sp[0].textContent, sp[1].textContent, "DETAILS", ""]; }
-    const q = (c) => (e.querySelector(c) || {}).textContent || "";
-    return [q(".fl"), q(".pt"), "ROW", q(".fv")];
-  }));
-  const num = (t) => +String(t).replace(/[^\d]/g, "") * (/\u2212/.test(t) ? -1 : 1);
-  const best = f.find((x) => x[0] === "Best case"), pts = f.filter((x) => x[2] === "ROW" && x[1]);
-  check(!!best && /^\d+%$/.test(best[1]), `${prof.label}: the opened crossing starts from its best case (${best && best[1]})`);
-  check(pts.length >= 2 && pts.every((x) => /^[\u2212+]\d+$/.test(x[1])) && pts.some((x) => x[0] === "Traffic"), `${prof.label}: each factor's row prints its points (${pts.map((x) => x.join(" ")).join(" | ")})`);
-  check(best && Math.abs(num(best[1]) + pts.reduce((t, x) => t + num(x[1]), 0) - parseInt(r.top)) <= 1, `${prof.label}: the points add up to the crossing's share (${r.top})`);
-  // the middle column says what the factor is at this crossing
-  const trow = f.find((x) => x[0] === "Traffic");
-  check(trow && /cars a minute/.test(trow[3]), `${prof.label}: the Traffic row's middle column gives its figure in cars a minute (${trow && trow.join(", ")})`);
-  // the older walkers footnote, in the walk time row's middle column
-  const btn = page.locator("#panel details.xing[open] sup.fn > button").first();
-  check(await btn.count() > 0, `${prof.label}: the older walkers row has a footnote marker`);
-  if (await btn.count()) {
-    await tapEl(page, prof, btn);
-    await settle(page, 300);
-    const note = await page.evaluate(() => { const e = document.querySelector(".fn-pop"); const b = e && e.getBoundingClientRect();
-      return e ? { text: e.textContent, shown: !!(b && b.width > 0 && b.height > 0) && (!e.hasAttribute("popover") || e.matches(":popover-open")),
-        links: [...e.querySelectorAll("a")].map((a) => a.href), inView: b.left >= 0 && b.right <= innerWidth } : null; });
-    check(note && note.shown && note.inView && /Modelled, not measured/.test(note.text) && /\d+ ft, \d+% would still be in the street/.test(note.text),
-      `${prof.label}: the footnote opens, in view, with this crossing's width and share (${note ? note.text.slice(0, 60) : "none"})`);
-    check(note && ["sfcta.org", "sciencedaily.com", "data.census.gov"].every((h) => note.links.some((u) => u.includes(h))), `${prof.label}: the footnote links its sources`);
-  }
-  check(!errors.length, `${prof.label} corner panel: no script errors (${errors.slice(0, 2).join("; ")})`);
-  await page.close();
-}
-
-// A story step with panel: true (Bryan, 2026-12-07, on the Part 1 story's Broadway and Stockton card: "I was
-// expecting the full interface with the details panel and street view"): on a laptop the corner's panel shows beside the
-// map, with street imagery and the hardest crossing's reasons open, and the corner sits clear of it; the next step without panel hides it.
-// On a phone the panel stays hidden, so it never covers the map.
-async function comfortStoryPanel(browser, prof) {
+// A walking story step with a corner (mode "walk", a corner, panel: true, as Part 1's Stockton and Broadway card is)
+// draws the graded intersections at its camera, with the corner's panel beside the map on a wide screen and across the
+// top on a phone (tests/comfort-story-phone-panel-browser-test.mjs checks the phone's layout), and a story
+// key that says walking with no "%"; a biking step asking for intersections still draws no corners (Bryan,
+// 2026-12-08: corners have no biking score).
+async function comfortStoryFallback(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(BASE + comfort.path + "/?story");
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
   const pt = [-122.40864, 37.79766];
-  const send = (state) => page.evaluate((state) => new Promise((ok) => {
-    const on = (e) => { if (e.data && e.data.type === "sfworks:comfort-idle") { removeEventListener("message", on); ok(); } };
+  const send = (state) => page.evaluate((state) => new Promise((ok, no) => {
+    const on = (e) => { if (e.data && e.data.type === "sfworks:comfort-idle") { removeEventListener("message", on); ok(true); } };
     addEventListener("message", on);
+    setTimeout(() => ok(false), 30000);
     window.postMessage({ type: "sfworks:comfort-state", state, pad: { top: 8, right: 8, bottom: 8, left: innerWidth > 760 ? 420 : 8 }, duration: 0 }, "*");
   }), state);
-  await send({ mode: "walk", d: 3, corner: pt, camera: { center: pt, zoom: 17 }, panel: true });
-  await page.waitForFunction(() => document.querySelectorAll("#panel details.xing").length > 0 || innerWidth <= 760, null, { timeout: 30000 }).catch(() => {});
-  await settle(page, 800);
-  const r = await page.evaluate((pt) => {
-    const P = document.getElementById("panel"), b = P.getBoundingClientRect(), map = document.getElementById("map").sfGL, c = map.project(pt);
-    return { wide: innerWidth > 760, shown: getComputedStyle(P).display !== "none" && b.width > 0, left: b.left, x: c.x,
-      h2: [...P.querySelectorAll("h2")].map((e) => e.textContent), rows: P.querySelectorAll("details.xing").length,
-      open: !!P.querySelector("details.xing.hard[open], details.xing:first-of-type[open]") && P.querySelectorAll("details.xing[open] .rs details.fxr").length > 0 };
-  }, pt);
-  if (r.wide) {
-    check(r.shown && r.h2.includes("Detailed Reasons") && r.h2.includes("Street imagery") && r.rows > 0, `${prof.label}: a story step with panel shows the corner's panel, reasons and imagery (${r.h2.join(" | ")})`);
-    check(r.open, `${prof.label}: the story panel opens the hardest crossing's reasons, with their points ("expanded with street view and detailed score reasons")`);
-    check(r.x < r.left - 20, `${prof.label}: the corner sits clear of the story panel (corner at ${Math.round(r.x)}, panel from ${Math.round(r.left)})`);
-  } else {
-    check(!r.shown, `${prof.label}: on a phone the story panel stays hidden`);
-  }
-  await send({ mode: "walk", d: 3 });
-  await settle(page, 300);
-  const hid = await page.evaluate(() => getComputedStyle(document.getElementById("panel")).display === "none");
-  check(hid, `${prof.label}: a step without panel hides it again`);
-  check(!errors.length, `${prof.label} story panel: no script errors (${errors.slice(0, 2).join("; ")})`);
+  const idle = await send({ mode: "walk", d: 3, corner: pt, camera: { center: pt, zoom: 17 }, panel: true });
+  await settle(page, 600);
+  const r = await page.evaluate(() => {
+    const P = document.getElementById("panel"), map = document.getElementById("map").sfGL;
+    return { shown: getComputedStyle(P).display !== "none" && P.getBoundingClientRect().width > 0, spanel: document.documentElement.classList.contains("spanel"),
+      corners: map.queryRenderedFeatures({ layers: ["corners"] }).length, panel: P.textContent,
+      zoom: map.getZoom(), key: (document.getElementById("skey") || {}).textContent || "" };
+  });
+  const wide = prof.ctx.viewport.width > 760;
+  check(idle, `${prof.label}: a walking corner step draws and says it is idle`);
+  check(r.corners > 0 && Math.abs(r.zoom - 17) < 0.5, `${prof.label}: it shows the graded intersections at the step's camera (${r.corners} corners, zoom ${r.zoom.toFixed(1)})`);
+  check(r.spanel && r.shown, `${prof.label}: the corner's panel shows ${wide ? "beside the map" : "across the top"}`);
+  check(/Grade [A-F]/.test(r.panel) && !/\d%/.test(r.panel), `${prof.label}: the panel prints a grade and no percent (${r.panel.replace(/\s+/g, " ").slice(0, 80)})`);
+  check(/Walking/.test(r.key) && !/%/.test(r.key), `${prof.label}: the story key says walking, with no % (${r.key.slice(0, 40)})`);
+  const idle2 = await send({ mode: "bike", lay: "both", t: "am", streets: ["17th St"], camera: { center: [-122.4045, 37.76466], zoom: 17 } });
+  const c2 = await page.evaluate(() => { const m = document.getElementById("map").sfGL; return m.sfShown ? m.sfShown("corners") : m.getLayoutProperty("corners", "visibility") !== "none"; });
+  check(idle2 && !c2, `${prof.label}: the 17th St biking step draws no corners (shown: ${c2})`);
+  check(!errors.length, `${prof.label} story fallback: no script errors (${errors.slice(0, 2).join("; ")})`);
   await page.close();
 }
 
 // Advanced on the comfort map (Bryan, 2026-12-07: "in the advanced options make it possible to highlight a specific list
-// of streets" and "move Advanced options below the layers"): with the map drawing streets only, Advanced shows below
-// Layers, its corner sliders hidden, and its street list narrows the map to those streets and goes into the URL.
+// of streets" and "move Advanced options below the layers"): Advanced shows below Layers, and its street list narrows
+// the map to those streets and goes into the URL.
 async function comfortAdvancedStreets(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(BASE + comfort.path + "/?mode=bike");
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
   const r = await page.evaluate(() => { const c = document.getElementById("cstyle"), l = document.getElementById("ctx");
-    return { lay: (document.querySelector('#lay button[aria-pressed="true"]') || {}).textContent, hidden: c.hidden, below: !!(l.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING),
+    return { hidden: c.hidden, below: !!(l.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING),
       shown: [...c.querySelectorAll("label")].filter((x) => !x.hidden).map((x) => x.querySelector("span").textContent) }; });
-  check(r.lay === "Streets" && !r.hidden && r.below, `${prof.label}: with the map on Streets, Advanced shows below Layers (hidden ${r.hidden}, below ${r.below})`);
-  check(r.shown.includes("Highlight these streets") && !r.shown.includes("Dot size"), `${prof.label}: Advanced offers the street list and no corner sliders on Streets (${r.shown.join(", ")})`);
+  check(!r.hidden && r.below, `${prof.label}: Advanced shows below Layers (hidden ${r.hidden}, below ${r.below})`);
+  check(r.shown.includes("Highlight these streets") && !r.shown.includes("Dot size"), `${prof.label}: Advanced offers the street list and no corner sliders (${r.shown.join(", ")})`);
   await tapEl(page, prof, page.locator("#adv > summary"));
   await page.locator("#adv-streets").fill("Valencia St, 17th St");
   await page.locator("#adv-streets").press("Enter");
@@ -1112,15 +871,14 @@ async function comfortStreetView(browser, prof) {
     const errors = []; page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/comfort-map/tiles/*.json", async (route) => {
       const res = await route.fetch(), j = await res.json();
-      for (const b of Object.values(j.b || {})) for (const sm of b.m || []) for (const im of sm[2] || []) im[1] = day;
-      for (const c of Object.values(j.c || {})) for (const [n, im] of (c.m || []).entries()) im[1] = n === 1 ? "2024-02-09" : day;
+      for (const b of Object.values(j.b || {})) for (const sm of b.m || []) for (const [n, im] of (sm[2] || []).entries()) im[1] = n === 1 ? "2024-02-09" : day;
       await route.fulfill({ response: res, json: j });
     });
     await page.goto(BASE + comfort.path + "/?z=16.5&lat=37.76330&lng=-122.42190");
     await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
     await settle(page, 800);
-    const k = await page.evaluate(() => { const f = document.getElementById("map").sfGL.queryRenderedFeatures({ layers: ["corners"] }).filter((x) => x.properties.k != null); return f.length ? f[0].properties.k : null; });
-    await page.goto(BASE + comfort.path + `/?corner=${k}`);
+    const k = await page.evaluate(() => { const f = document.getElementById("map").sfGL.queryRenderedFeatures({ layers: ["bike"] }).filter((x) => x.properties.i != null); return f.length ? f[0].properties.i : null; });
+    await page.goto(BASE + comfort.path + `/?block=${k}`);
     await page.waitForFunction(() => /Street imagery/.test(document.getElementById("panel").textContent), null, { timeout: 30000 }).catch(() => {});
     const r = await page.evaluate(() => {
       const f = document.querySelector("#panel .mly-f"), d = f && f.querySelector(".mly-d"), fr = f && f.querySelector("iframe");
@@ -1129,7 +887,7 @@ async function comfortStreetView(browser, prof) {
         gsv: !!document.querySelector('#panel a[href*="google.com/maps"], #gsv-open') || /Street View/i.test(document.getElementById("panel").textContent),
         text: document.getElementById("panel").textContent, more: document.querySelectorAll("#panel .mly-b").length };
     });
-    if (/No image within/.test(r.text)) { check(false, `${prof.label}: corner ${k} has no photos to test street imagery on`); await page.close(); continue; }
+    if (/No image within/.test(r.text)) { check(false, `${prof.label}: block ${k} has no photos to test street imagery on`); await page.close(); continue; }
     check(r.frame && !r.gsv, `${prof.label}: a ${day.slice(0, 4)} photo is shown, with no Google Street View link`);
     check(r.over && r.date.includes(want), `${prof.label}: the photo's date is on the image (${r.date})`);
     if (r.more > 1) {
@@ -1214,13 +972,9 @@ for (const name of which) {
     await panelFills(browser, prof, comfort.path, "?mode=bike");
     await controlBar(browser, prof, comfort.path, COMFORT_BAR_Q, ['.seg button[aria-pressed="true"]', "#tod"], true);
     await comfortLayers(browser, prof);
-    await comfortWalkCorners(browser, prof);
     await comfortScale(browser, prof);
-    await comfortCornerRatings(browser, prof);
-    await comfortCornerPanel(browser, prof);
-    await comfortFactorColumns(browser, prof);
     await comfortAdvancedStreets(browser, prof);
-    await comfortStoryPanel(browser, prof);
+    await comfortStoryFallback(browser, prof);
     await comfortStreetView(browser, prof);
     await browser.close(); continue;
   }
@@ -1242,24 +996,13 @@ for (const name of which) {
   await periodHours(browser, prof);
   await comfortLayers(browser, prof);
   if (!prof.touch) for (const p of [safety.path, comfort.path]) await wheelZooms(browser, prof, p);
-  await comfortWalkCorners(browser, prof);
   await comfortScale(browser, prof);
-  await comfortCornerRatings(browser, prof);
-  await comfortCornerPanel(browser, prof);
-  await comfortFactorColumns(browser, prof);
   await comfortAdvancedStreets(browser, prof);
-  await comfortStoryPanel(browser, prof);
+  await comfortStoryFallback(browser, prof);
   await comfortStreetView(browser, prof);
   await browser.close();
 }
 server.close();
 fs.rmSync(DEV_ROUTES, { recursive: true, force: true });
-// The comfort map's corner panel speed (tests/comfort-corner-speed-test.mjs, its own file and page), run with the
-// Chromium job's full pass so CI checks it.
-if (process.argv[2] === "chromium" && process.argv.length === 3) {
-  const { spawnSync } = await import("node:child_process");
-  const r = spawnSync(process.execPath, [nodePath.join(HERE, "comfort-corner-speed-test.mjs")], { stdio: "inherit" });
-  check(r.status === 0, "the comfort map's corner panel speed test passes");
-}
 console.log(`${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

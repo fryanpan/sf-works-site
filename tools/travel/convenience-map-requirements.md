@@ -1,6 +1,6 @@
 # Convenience map: requirements
 
-The convenience map ("Safe and Convenient Trips from Each Community") shows, for each trip type and each populated census block, whether residents have a comfortable walk, bike ride or Muni trip that is competitive with driving. The builder is [`convenience-map.py`](convenience-map.py), the page logic is [`convenience-map-core.js`](convenience-map-core.js), and the pages are [`convenience-map.html`](convenience-map.html) and [`convenience-overview.html`](convenience-overview.html).
+The convenience map ("Estimated Safe and Convenient Trips from Each Community") shows, for each trip type and each populated census block, whether residents have a comfortable walk, bike ride or Muni trip that is competitive with driving. The builder is [`convenience-map.py`](convenience-map.py), the page logic is [`convenience-map-core.js`](convenience-map-core.js), and the pages are [`convenience-map.html`](convenience-map.html) and [`convenience-overview.html`](convenience-overview.html).
 
 Each requirement below quotes Bryan's ruling with its date. "Test" names the automated check: `py` is [`tests/test_convenience_map.py`](tests/test_convenience_map.py), which reads the builder and `out/convenience-map/map.json`, and `js` is [`../../site/tests/convenience-map-test.mjs`](../../site/tests/convenience-map-test.mjs), which runs the page logic over the site's data. Both run in CI. A requirement marked "review" is checked by eye.
 
@@ -43,7 +43,7 @@ Each requirement below quotes Bryan's ruling with its date. "Test" names the aut
 - 2026-12-03: "add a slider that says whether family already owns a car? If so, make all of the places that have a 1.5x multiplier 1.1x".
 - Test: `py` Params.test_cuts; `js` R8.
 
-**R9. A trip counts by the share of people comfortable on its route.** For each comfort level from 10% to 90% in steps of 10, the fastest walk and ride use only blocks and crossings at that level or higher, and that route stands for the 10% of people whose bar sits there. A block's figure for a trip type is its residents times the share of them whose own route is competitive (the sum over levels of 10% times `p_competitive`, a step at the cutoff for now). The map draws and times the 70% level's route. A Muni trip's walks to and from the stops are scored the same way.
+**R9. A ride counts by the share of people comfortable on its route; walks count by time.** For each comfort level from 10% to 90% in steps of 10, the fastest ride uses only blocks at that level or higher, and that route stands for the 10% of people whose bar sits there. A block's figure for a trip type is its residents times the share of them whose own route is competitive (the sum over levels of 10% times `p_competitive`, a step at the cutoff for now). The map draws and times the 70% level's route. Walks, and a Muni trip's walks to and from the stops, count by their minutes alone, with no comfort level (Bryan, 2026-12-08); corners add wait time only (lib/corner_waits.py).
 - 2026-12-02: "Uh, how are we coloring the commute bubbles? We should only be counting routes that are both safe and comfortable enough for most people."
 - 2026-12-03, on the 70% threshold: "a bit more lenient and accepts streets with hit posts as 'separated'".
 - 2026-12-04: "for bikers that are in the top 20% most comfortable, would be fine going on routes that only 20% of people feel safe on. And so on."
@@ -61,7 +61,7 @@ Each requirement below quotes Bryan's ruling with its date. "Test" names the aut
 
 ## The mode boxes
 
-**R27. Muni waits as long as riders actually wait, and a crowded bus counts longer.** Each boarding adds its line's measured excess wait in that hour (TfL's method, from SFMTA's vehicle positions over the latest twelve months). Each bus ride counts a crowded minute as 1.4 minutes (Bryan, 2026-12-03: "And 1.4 sounds fine."), scaled by the share of the line's 511 occupancy reads at standing room only or fuller in that direction and hour; MTC Travel Model One's crowding bands are kept as a comparison setting only. Each trip is the median of R5's options after every option gets its own lines' waits and crowding (Bryan, 2026-12-05: "Re-route, then switch"). Light rail, the F and cable cars carry no crowding penalty, since they send no passenger counts.
+**R27. Muni waits as long as riders actually wait, and a crowded bus counts longer.** Each boarding adds its line's measured excess wait in that hour (TfL's method, from SFMTA's vehicle positions over the latest twelve months). Each bus ride counts a crowded minute as 1.4 minutes (Bryan, 2026-12-03: "And 1.4 sounds fine."), scaled by the share of the line's 511 occupancy reads at standing room only or fuller in that direction and hour; MTC Travel Model One's crowding bands are kept as a comparison setting only. Each trip is the fastest total trip (Bryan, 2026-12-08: "For transit please use the fastest total trip, including walking, using whatever mode works"): for each departure minute of the hour the fastest trip on any feed, its wait at home included, then the median over the minutes, from R5's travel time matrix where it beats R5's own walk; the waits and crowding added to it come from one itinerary search over the hour, which can ride another line than the trip the matrix timed. Light rail, the F and cable cars carry no crowding penalty, since they send no passenger counts.
 - 2026-12-03: "let's use actual wait times per line from our excess wait analysis".
 - 2026-12-05, Bryan: "Add real waits and crowding based on time of day to the convenience map."
 - Test: `py` Params.test_muni_waits_and_crowding.
@@ -92,8 +92,9 @@ Each requirement below quotes Bryan's ruling with its date. "Test" names the aut
 
 These are checked in review, at 1366 and 390 pixels wide.
 
-**R16. Title and districts.** "Safe and Convenient Trips from Each Community", which becomes "from District N" in the same place when a district is picked, with an × to clear it. Picking a district recounts every figure for that district and moves nothing else on the page.
+**R16. Title and districts.** "Estimated Safe and Convenient Trips from Each Community", which becomes "from District N" in the same place when a district is picked, with an × to clear it. Picking a district recounts every figure for that district and moves nothing else on the page.
 - 2026-12-02: "Safe and Convenient Trips in Each Community". Then: "Please design the UX so it remains stable. When I choose a district, the whole page shouldn't shift. Keep the title the same. By Default "Safe and Convenient Trips from Each Community" is the title. Change it to "from District <x>" when district is selected and no need to provide a back arrow for district selection -- it's clear enough how to go back in the filter. Put an x in the filter for quickly clearing it." "Please make it possible to focus on specific districts too."
+- 2026-12-08, on Part 1.6: "Please make sure all map titles for convenience map say 'Estimated Safe and Convenient Trips from Each Community'".
 
 **R17. The share line reads "N% of residents free to not drive"** ("of commuters" for work, "of students" for high school).
 - 2026-12-02, his edit: "**24%** of residents free to not drive".

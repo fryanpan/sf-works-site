@@ -36,6 +36,8 @@ const MAPS = {
   comfort: { path: '/transportation/comfort-map/?story', state: 'sfworks:comfort-state', ready: 'sfworks:comfort-ready', idle: 'sfworks:comfort-idle' },
   convenience: { path: '/transportation/convenience-map/?story=1', state: 'sfworks:cm-state', ready: 'sfworks:cm-ready', idle: 'sfworks:cm-idle' },
   crowding: { path: '/transportation/muni/crowded-trips/?story=1', state: 'sfworks:cc-state', ready: 'sfworks:cc-ready', idle: 'sfworks:cc-idle' },
+  // The Street Safety map, for Part 1.8's injury story: its story frame (src/pages/embed-street-safety.mjs storyFrame()).
+  'street-safety': { path: '/embed/street-safety/story/?story=1', state: 'sfworks:sm-state', ready: 'sfworks:sm-ready', idle: 'sfworks:sm-idle' },
 };
 const SITE = 'https://sf-works.org';
 const NARROW = 640; // the story's own width below which the text box goes to the foot of the map
@@ -64,6 +66,13 @@ function boxPad(box, W, H, card, base, gap) {
   var room = function (p) { return Math.min(W - p.left - p.right, H - p.top - p.bottom); };
   return room(byEdge) > room(bySide) ? byEdge : bySide;
 }
+// The step a Previous (dir -1) or Next (dir 1) click goes to: the nearest one in that direction with words, or -1, so a
+// click never lands on a wordless step, whose map shows alone with no box and so no buttons. A copy of
+// site/src/safety-map/frame-story.mjs's, which tests/story-box-test.mjs holds it to, word for word.
+function wordedStep(worded, from, dir) {
+  for (var i = from + dir; i >= 0 && i < worded.length; i += dir) if (worded[i]) return i;
+  return -1;
+}
 
 const CSS = `
 .ms { position: relative; margin: 16px 0; }
@@ -71,13 +80,15 @@ const CSS = `
 .ms-graphic iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
 .ms-box { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: ${BOX_W}px; max-width: calc(100% - 32px); box-sizing: border-box; padding: 12px 14px; border: 1px solid #4b6584; border-radius: 8px; background: #fff; box-shadow: 0 2px 14px rgba(20,30,40,0.16); font-size: 0.95rem; line-height: 1.45; }
 .ms-texts { display: grid; }
-.ms-nav { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #e3e7ec; font-size: 0.85rem; }
-.ms-nav button { font: inherit; line-height: 1; padding: 5px 10px; border: 1px solid #4b6584; border-radius: 6px; background: #fff; color: #24384f; cursor: pointer; }
-.ms-nav button:hover { background: #eef1f4; }
+.ms-nav { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #e3e7ec; font-size: 0.85rem; }
+/* 44 px targets and a filled Exit (Bryan, 2026-12-09: "a bigger, standard primary button", "bigger targets for mobile"). */
+.ms-nav button { font: inherit; display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 44px; padding: 0; border: 0; border-radius: 10px; background: #e6f2f0; color: #1f5f59; cursor: pointer; transition: background 120ms ease; }
+.ms-nav button:hover { background: #d3e8e4; }
 .ms-nav button:focus-visible, .ms-nav a:focus-visible { outline: 2px solid #4269d0; outline-offset: 2px; }
-.ms-nav button[hidden] { display: inline-block; visibility: hidden; }
+.ms-nav button[hidden] { display: inline-flex; visibility: hidden; }
 .ms-nav .ms-count { color: #5b6b7c; }
-.ms-nav a { margin-left: auto; color: #24384f; }
+.ms-nav a.ms-exit { margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 22px; border-radius: 10px; background: #2f7d76; color: #fff !important; font: 600 1rem/1 "Public Sans", system-ui, sans-serif; text-decoration: none !important; transition: background 120ms ease; }
+.ms-nav a.ms-exit:hover { background: #256660; }
 .ms-box { transition: opacity 300ms ease; }
 .ms-box.is-empty { opacity: 0; pointer-events: none; }
 .ms-text { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity ${FADE_MS}ms ease, visibility 0s linear ${FADE_MS}ms; }
@@ -90,6 +101,14 @@ const CSS = `
 .ms-box.at-top-left, .ms-box.at-top-right { top: 16px; transform: none; }
 .ms-box.at-bottom-left, .ms-box.at-bottom-right { top: auto; bottom: 16px; transform: none; }
 .ms-box.at-top-right, .ms-box.at-bottom-right { left: auto; right: 16px; }
+/* A wide screen's card hugs its step's words, starts at the top, and keeps its buttons in one place at its head (Bryan, 2026-12-09: "The layout is really weird on desktop and laptop screen sizes"). */
+.ms:not(.is-narrow) .ms-box.at-middle-left { top: 16px; transform: none; }
+.ms:not(.is-narrow)[data-story="convenience"] .ms-box { bottom: 72px; }   /* clear of the board's own buttons in that corner */
+.ms:not(.is-narrow) .ms-box { display: flex; flex-direction: column; }
+.ms .ms-box { display: flex; flex-direction: column; }
+.ms .ms-nav { order: -1; margin: 0 0 10px; padding: 0 0 10px; border-top: 0; border-bottom: 1px solid #e3e7ec; }
+.ms:not(.is-narrow) .ms-texts { position: relative; }
+.ms:not(.is-narrow) .ms-text:not(.is-on) { position: absolute; left: 0; right: 0; top: 0; }
 .ms.is-narrow .ms-box { left: 10px; right: 10px; top: auto; bottom: 12px; transform: none; width: auto; max-width: none; font-size: 0.92rem; padding: 10px 12px; }
 @media (prefers-reduced-motion: reduce) { .ms-text, .ms-text.is-on, .ms-box { transition: none; } }
 .ms-learn { display: none; box-sizing: border-box; margin: 8px 0; padding: 20px 24px; border-left: 5px solid #2f7d76; border-radius: 10px; background: #e6f2f0; }
@@ -97,7 +116,7 @@ const CSS = `
 .ms-learn ul { margin: 0; padding-left: 1.2em; }
 .ms-learn li { margin: 0 0 12px; font-size: 1.15rem; line-height: 1.4; font-weight: 500; color: #15181c; }
 .ms-learn li::marker { color: #2f7d76; }
-.ms-learn button { margin-top: 6px; font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 8px; border: 1px solid #2f7d76; background: #fff; color: #2f7d76; cursor: pointer; }
+.ms-learn button { margin-top: 6px; font: 600 1rem/1 "Public Sans", system-ui, sans-serif; min-height: 44px; padding: 0 22px; border-radius: 10px; border: 0; background: #2f7d76; color: #fff; cursor: pointer; }
 .ms.is-collapsed { width: auto !important; margin-left: 0 !important; }
 .ms.is-collapsed > .ms-graphic, .ms.is-collapsed > .ms-steps { display: none; }
 .ms.is-collapsed > .ms-learn { display: block; }
@@ -151,16 +170,17 @@ export default function mount(el, props) {
     textBox.append(t);
     return t;
   });
+  const worded = texts.map((t) => !!t.textContent.trim());   // the steps Previous, Next and the counter stop at
   // Previous, next and Exit, for readers who'd rather click than scroll.
   const nav = document.createElement('div');
   nav.className = 'ms-nav';
   const btn = (cls, label, txt) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = cls; b.setAttribute('aria-label', label); b.textContent = txt;
+    b.type = 'button'; b.className = cls; b.setAttribute('aria-label', label); b.innerHTML = txt;
     return b;
   };
-  const prev = btn('ms-prev', 'Previous step', '\u2190');
-  const next = btn('ms-next', 'Next step', '\u2192');
+  const prev = btn('ms-prev', 'Previous step', '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  const next = btn('ms-next', 'Next step', '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>');
   const count = document.createElement('span');
   count.className = 'ms-count';
   const exit = document.createElement('a');
@@ -212,16 +232,18 @@ export default function mount(el, props) {
     const r = words.getBoundingClientRect(), g = graphic.getBoundingClientRect();
     return { left: Math.round(r.left - g.left), top: Math.round(r.top - g.top), right: Math.round(r.right - g.left), bottom: Math.round(r.bottom - g.top) };
   }
+  // The convenience map's wide layout is a left panel, with the title and key at its head and the words at its foot.
+  const boxAt = (i) => (props.map === 'convenience' ? 'bottom-left' : boxOf(JSON.parse(steps[i]?.dataset.state || '{}')).box);
   function pad(i = active) {
     const r = words.getBoundingClientRect();
     return narrow()
       ? { top: 60, right: 10, bottom: Math.round(r.height + 24), left: 10 }
-      : boxPad(boxOf(JSON.parse(steps[i]?.dataset.state || '{}')).box, graphic.clientWidth, graphic.clientHeight, cover(), { top: 70, right: 20, bottom: 24, left: 20 }, 24);
+      : boxPad(boxAt(i), graphic.clientWidth, graphic.clientHeight, cover(), { top: 70, right: 20, bottom: 24, left: 20 }, 24);
   }
   // The box goes to the step's corner: it leaves at once and fades in at its new place, while the words cross-fade.
   let at = 'middle-left';
   function place(i) {
-    const b = boxOf(JSON.parse(steps[i]?.dataset.state || '{}')).box;
+    const b = boxAt(i);
     if (b === at) return;
     words.classList.add('is-moving');
     words.classList.replace(`at-${at}`, `at-${b}`);
@@ -249,9 +271,9 @@ export default function mount(el, props) {
   function enter(i) {
     active = i;
     want = -1;
-    prev.hidden = i === 0;
-    next.hidden = i === steps.length - 1;
-    count.textContent = `${i + 1} of ${steps.length}`;
+    prev.hidden = wordedStep(worded, i, -1) < 0;
+    next.hidden = wordedStep(worded, i, 1) < 0;
+    count.textContent = `${worded.slice(0, i + 1).filter(Boolean).length || 1} of ${worded.filter(Boolean).length}`;   // steps with words
     words.classList.toggle('is-empty', !texts[i]?.textContent.trim());   // a step with no words is the map alone
     steps.forEach((s, k) => s.classList.toggle('is-active', k === i));
     texts.forEach((t, k) => {
@@ -337,8 +359,8 @@ export default function mount(el, props) {
     rest = i;   // a click's scroll is the reader's choice, not a fling to hold to one step
     scrollToY(steps[i].getBoundingClientRect().top);
   }
-  prev.addEventListener('click', () => go((want >= 0 ? want : active) - 1));
-  next.addEventListener('click', () => go((want >= 0 ? want : active) + 1));
+  prev.addEventListener('click', () => go(wordedStep(worded, want >= 0 ? want : active, -1)));
+  next.addEventListener('click', () => go(wordedStep(worded, want >= 0 ? want : active, 1)));
   let collapsed = false;
   // The block after the story, keeping its place on screen as the story's height goes; Exit brings the panel into view.
   function collapse(how) {
@@ -391,7 +413,7 @@ export default function mount(el, props) {
     }
     scrollToY(after ? after.getBoundingClientRect().top : box.getBoundingClientRect().bottom);
   });
-  let rz = 0;
+  let rz = 0, ro = null;
   function onResize() {
     clearTimeout(rz);
     rz = setTimeout(() => {
@@ -410,6 +432,12 @@ export default function mount(el, props) {
     if (gone) return;
     scroller = scrollerOf(el);
     line = layout();
+    // The doc's visible area shrinks when the board opens a bar at its foot, after the story is laid out.
+    if (scroller && window.ResizeObserver) {
+      let was = scroller.clientHeight;
+      ro = new ResizeObserver(() => { if (scroller.clientHeight !== was) { was = scroller.clientHeight; onResize(); } });
+      ro.observe(scroller);
+    }
     st = scrollama();
     st.setup({ step: steps, offset: `${line}px` }).onStepEnter((r) => {
       clearTimeout(settle);
@@ -452,6 +480,7 @@ export default function mount(el, props) {
     if (snapWas) [(scroller ?? document.documentElement).style.scrollSnapType, (scroller ?? document.documentElement).style.scrollPaddingTop] = snapWas;
     removeEventListener('message', onMessage);
     removeEventListener('resize', onResize);
+    ro?.disconnect();
     st?.destroy();
   };
 }

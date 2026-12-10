@@ -28,7 +28,7 @@ export function render() {
   return dropDialog("side-street-traffic", mapPage("side-street-traffic", {
     edits: [
       ["<title>Rush-Hour Traffic on San Francisco Streets</title>", `<title>${draftTitle("Rush-Hour Traffic on San Francisco Streets")} — SF Works</title>`],
-      ["<h1>Rush-Hour Traffic on San Francisco Streets</h1>", `<h1>Rush-Hour Traffic on San Francisco Streets ${EARLY_PREVIEW}</h1>`],
+      ["<h1>Rush-Hour Traffic on San Francisco Streets</h1>", `<h1>Estimated Rush-Hour Traffic on San Francisco Streets ${EARLY_PREVIEW}</h1>`],
       // The About dialog's link goes to the About page instead, and the script that opened the dialog goes.
       [`'<a href="#" id="ab">About the data</a>';`, `'<a href="about/">About the data</a>';`],
       ['  if (!embed) $("#ab").addEventListener("click", function (e) { e.preventDefault(); $("#about").showModal(); });\n', ""],

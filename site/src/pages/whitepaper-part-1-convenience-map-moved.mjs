@@ -6,6 +6,6 @@ import { redirectPage } from "../redirect.mjs";
 
 export const path = "/transportation/safer-streets-whitepaper/part-1/convenience-map";
 export const file = "transportation/safer-streets-whitepaper/part-1/convenience-map/index.html";
-export const redirect = "/transportation/safer-streets-whitepaper/part-1/convenience#a-safety-and-convenience-map";
+export const redirect = "/transportation/safer-streets-whitepaper/part-1/convenience#demo-of-the-safety-and-convenience-map";
 
 export const render = () => redirectPage(redirect, "Convenient Safe Routes");

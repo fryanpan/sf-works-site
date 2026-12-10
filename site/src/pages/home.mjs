@@ -81,7 +81,7 @@ const CSS = `<style>
 .hm-btn[aria-expanded="true"]::after { transform: rotate(225deg); margin-bottom: 0; }
 .hm-btn:hover, .hm-btn[aria-expanded="true"] { background: var(--raised); }
 .hm-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.hm-list { position: absolute; z-index: 20; top: 100%; left: 0; margin: 4px 0 0; padding: 6px; list-style: none; min-width: 250px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); }
+.hm-list { position: absolute; z-index: 20; top: 100%; left: 0; margin: 4px 0 0; padding: 6px; list-style: none; min-width: 310px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); }
 .hm-list[hidden] { display: none; }
 .hm-list a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px; color: var(--ink); text-decoration: none; }
 .hm-list li { display: flex; }

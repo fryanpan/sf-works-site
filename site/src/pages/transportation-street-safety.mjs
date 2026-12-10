@@ -13,7 +13,7 @@
 // right side. On a phone the panel starts hidden. The whole state is in the address (#view=stress&hood=...), so a view
 // can be linked.
 
-import { licenseLine, page, EARLY_PREVIEW } from "../layout.mjs";
+import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
 import { NAMED_VIEWS, viewTitle } from "../safety-map/views.mjs";
 import { ARR_CSS, ARR_SCRIPT, arrangementsHTML } from "../safety-map/arrangements.mjs";
@@ -101,6 +101,9 @@ const CSS = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@awesome.
 <style>
 html:has(.ss) { overflow-x: clip; }
 .ss { position: relative; width: 100vw; margin-left: calc(50% - 50vw); height: calc(100dvh - var(--ss-top, 76px)); min-height: 420px; border-top: 1px solid var(--rule); }
+/* The license line sits just under the map, in the room the page already leaves there. */
+.wrap:has(.ss) { padding-bottom: 40px; }
+.wrap:has(.ss) .site-license { margin: 10px 0 0; }
 .ss { --ss-panel-w: 300px; }
 .ss-panel { background: #fff; left: 10px; top: 10px; width: var(--ss-panel-w); max-height: calc(100% - 20px); display: flex; flex-direction: column; z-index: 5; font-size: var(--wa-font-size-s); }
 .ss-panel .ss-top { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; padding: var(--wa-space-xs) var(--wa-space-s) var(--wa-space-xs) var(--wa-space-m); }
@@ -108,7 +111,6 @@ html:has(.ss) { overflow-x: clip; }
    caret is oddly disassociated from the title"; 2026-11-20: "Keep the title as Filters"), and a click folds it. The
    filters in force are the subtitle on the map's title card (.ss-only). */
 .ss-panel .ss-sum { grid-row: 1; justify-self: start; max-width: 100%; display: inline-flex; align-items: center; gap: var(--wa-space-2xs); font: inherit; font-weight: var(--wa-font-weight-semibold); color: var(--sm-ink); background: none; border: 0; padding: 2px 0; cursor: pointer; text-align: left; }
-.ss-panel .site-license { margin: 0; font-size: 0.68rem; }
 .ss-panel .ss-sum-text { min-width: 0; }
 .ss-panel .ss-sum wa-icon { flex: none; transition: rotate var(--wa-transition-fast, 150ms); }
 .ss-panel.collapsed .ss-sum wa-icon { rotate: -90deg; }
@@ -377,7 +379,6 @@ const panel = `<div class="sm-ov ss-panel" data-panel>
       <wa-slider data-filter="crimeYears" class="ss-cyears" range size="small" label="Years" min="${CY0}" max="${Y1}" step="1" min-value="${CY0}" max-value="${Y1}" with-markers with-tooltip><span slot="reference">${CY0}</span><span slot="reference">${Y1} so far</span></wa-slider>
     </div>
     </div>
-    ${licenseLine()}
   </div>
 </div>`;
 
@@ -899,7 +900,6 @@ ${CHART_SCRIPT}
 ${scriptPage(preset)}`;
   return page({
     mapTool: true,
-    license: false,   // in the Filters panel
     title: vt || TITLE,
     description: "Every person severely injured or killed on San Francisco streets from 2022 to 2024, with the High Injury Network, traffic stress, bike comfort and crime as views of the same map.",
     path: preset ? `${path}/view/${preset[0]}` : path,

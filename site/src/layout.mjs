@@ -650,8 +650,6 @@ export const NAV = [
  *        held (sfMap.create in maplibre.mjs reads the body's data-map-tool).
  *        A page that scrolls past its map leaves this off, so the wheel
  *        scrolls the page there and Ctrl or Cmd zooms, as Google Maps embeds do.
- * @param {boolean} [o.license]
- *        false on a full-screen tool that puts licenseLine() in its own panel.
  * @param {string} [o.nav] HTML for the header's nav on a page outside every section, in place of the section links
  *        (the front page's menus).
  * @param {boolean} [o.directory]
@@ -1001,7 +999,6 @@ export function page({
   shareState = "",
   topLink = null,
   mapTool = false,
-  license = true,
   nav = "",
 }) {
   const fullTitle = title === SITE || /^SF Works[ :]/.test(title) ? title : `${title} — ${SITE}`;
@@ -1146,7 +1143,7 @@ ${about ? `<p class="about-link">How we built this: <a href="${about.href}">${ab
 </div>
   </main>
   ${freshness}
-  ${license ? licenseLine() : ""}
+  ${licenseLine()}
 </div>
 ${mh.scripts}
 ${siteScripts()}

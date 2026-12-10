@@ -2,6 +2,7 @@
 
 Inputs:
   research/school-trips-2026-10/google-check/results-drive-{dropoff,pickup}.jsonl
+      (not in this repo: tools/school-trips/google-routes/README.md says how to fetch your own)
       Google Routes API door-to-door drive times for SF home-to-school trips, queried 2026-10-08 for departures on 2026-10-13 at the morning and
       afternoon bells. Trips of 2 to 4 miles (Google's route length) are pooled into one speed with traffic (gMin)
       and one without (gStaticMin). Minutes over the no-traffic time count as driving in congestion.
@@ -56,7 +57,11 @@ def google_drive():
     """Pooled speed with and without traffic over Google's 2 to 4 mile drives, and the local hours they departed."""
     rows = []
     for bell in ("dropoff", "pickup"):
-        rows += [json.loads(l) for l in open(os.path.join(GOOGLE, f"results-drive-{bell}.jsonl")) if l.strip()]
+        path = os.path.join(GOOGLE, f"results-drive-{bell}.jsonl")
+        if not os.path.exists(path):
+            sys.exit(f"felt-minutes: no {os.path.relpath(path, ROOT)}. Google's drive times aren't kept in this repo; "
+                     "tools/school-trips/google-routes/README.md says how to fetch your own.")
+        rows += [json.loads(l) for l in open(path) if l.strip()]
     keep = [r for r in rows if r.get("gMeters") and r.get("gMin") and r.get("gStaticMin") and 2 <= r["gMeters"] / MI <= 4]
     if len(keep) < 50:
         sys.exit(f"felt-minutes: only {len(keep)} Google drives of 2 to 4 miles")

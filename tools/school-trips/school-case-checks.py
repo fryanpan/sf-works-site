@@ -22,7 +22,8 @@ rather than from a hand edit.
     speed override did nothing.
   * Route spot check. data/school-case/route-spot-check.json, read by hand in
     Google Maps (walking and cycling directions, no API) on the date it
-    records. This script only joins each row to the model's block (its
+    records. Google's times aren't kept in this repo, so without your own
+    copy of that file the spot check is left out. This script only joins each row to the model's block (its
     shortest walk in feet, minutes and safe share) so the page prints both
     sides from one file.
 
@@ -128,6 +129,8 @@ def main():
             b, r = kb["blocks"][row["block"]], kb["today"]["brp"][row["block"]]
             assert [b[0], b[1]] == row["from"], "spot check block %d moved; re-pick it" % row["block"]
             row["model"] = {"walkFt": b[3], "kids": b[2], "min": r[0] / 10.0 if r else None, "safePct": r[1] if r else None}
+    else:
+        print("  no %s: Google's times aren't kept in this repo, so the route spot check is left out" % os.path.relpath(SPOT, ROOT))
     stable.write_json(OUT, {"rideMph": list(SPEEDS), "walkMph": stt.WALK_MPH, "speed": speed, "spotCheck": spot},
                       indent=1, sort_keys=True)
     print("  wrote %s" % os.path.relpath(OUT, ROOT))

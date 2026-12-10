@@ -23,7 +23,7 @@ kind, the 4 Dec blocks left out, 8 AM drive, walk and bike, 360 calls), which `f
 the map's car and bike calibration; and the 5 Dec held-out retest (seed 202, 3 per kind, both earlier samples' blocks
 left out, 5 random Muni departures per period, two runs of 483 and 232 calls).
 
-Usage: GOOGLE_ROUTES_KEY=... python3 scripts/research/convenience-map-a8-google-check.py pairs|fetch|report|remeasure|fit
+Usage: GOOGLE_ROUTES_KEY=... python3 tools/travel/convenience-map-a8-check.py pairs|fetch|report|remeasure|fit
   pairs      draw the sample;  fetch  call Google;  report  score it (a8-results.json)
   remeasure  ours again for pairs already drawn: the car on A8_SITE's code, and with A8_REFRESH=1 every mode from its
              data.json and route files (A8_SPREAD: the build's spread.json, when the route files predate it)
@@ -36,6 +36,8 @@ Usage: GOOGLE_ROUTES_KEY=... python3 scripts/research/convenience-map-a8-google-
   A8_WALK_PACE  "<built>/<new>" feet a minute: report times our walks at the new pace when the map's data.json was
              built at another (walk minutes are the route's feet over the pace, so the rescale is exact; Muni's walk
              legs are rerouted by R5 and aren't rescaled here)
+
+Google's answers aren't kept in this repo: tools/school-trips/google-routes/README.md covers the key and the cost.
 """
 import datetime as dt
 import json
@@ -366,7 +368,13 @@ def ours_for(p, mode, per):
     return p["ours"].get(mode) if per == "am" else None
 
 
+NO_RUN = ("convenience-map-a8-check: no %s. Google's answers aren't kept in this repo; run `pairs` and `fetch` with your own key "
+          "first (tools/school-trips/google-routes/README.md).")
+
+
 def report():
+    if not PAIRS.exists() or not GDIR.is_dir():
+        sys.exit(NO_RUN % (GDIR if PAIRS.exists() else PAIRS))
     check_knobs()
     pairs = json.load(open(PAIRS))
     out = {}
@@ -460,6 +468,8 @@ def fit():
     on our bike minutes at the map's 10 mph, over every run directory given in A8_FIT (comma-separated)."""
     rows = {"car": [], "bike": [], "walk": []}
     for d in [pathlib.Path(x) for x in os.environ["A8_FIT"].split(",")]:
+        if not (d / "google").is_dir():
+            sys.exit(NO_RUN % (d / "google"))
         for i, p in enumerate(json.load(open(d / "pairs.json"))):
             o = p["ours"]
             for m, f in (("car", "drive-am-%d"), ("bike", "bike-%d"), ("walk", "walk-%d")):

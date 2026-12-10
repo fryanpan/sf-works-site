@@ -2,11 +2,22 @@
 
 The source of [sf-works.org](https://sf-works.org): pages that use San Francisco's own data to show how the city works, the scripts and data that build them, and the research notes the pages cite.
 
+Just want to read? Go to [sf-works.org](https://sf-works.org). Found a mistake? [Tell us](CONTRIBUTING.md).
+
+## Guides
+
+| Guide | What's in it |
+| --- | --- |
+| [Part 1 of the white paper](docs/part-1.md) | The scripts, data and tests behind each section |
+| [Rerunning the data](docs/rerun.md) | How to redo our numbers on your own computer, including the big jobs we ran in the cloud |
+| [Data sources and licenses](docs/data-licenses.md) | Where the data comes from, and what you can do with it |
+| [Contributing](CONTRIBUTING.md) | How to report a mistake or send a fix |
+
 ## What's here
 
 | Path | Holds |
 | --- | --- |
-| `site/` | The website. Astro, with charts drawn by Observable Plot at build time, plus its checks and tests. |
+| `site/` | The website and its tests. It uses Astro, and Observable Plot for charts. |
 | `pipeline/` | The refresh runner that fetches each source and rebuilds what changed, its quality checks, audit and freshness check, and `pipeline/sources/` for the city base data every tool shares. |
 | `tools/` | One folder per tool on the site (street safety, school trips, bike network, Muni, travel, projects, meetings, toolkit, grand juries): the scripts that write its data. |
 | `analysis/` | Analyses that read the pipeline's outputs and write a results file, one folder each, e.g. [`analysis/crash-profiles/`](analysis/crash-profiles/README.md). |
@@ -16,22 +27,51 @@ The source of [sf-works.org](https://sf-works.org): pages that use San Francisco
 
 Each folder's README says what it holds and which command runs it.
 
-Pull requests are welcome. Each one runs the checks in `.github/workflows/checks.yml`, and a merge to `main` deploys the site.
-
 ## Getting started
 
-1. Clone, with [Git LFS](https://git-lfs.com) installed for the large data files: `git clone https://github.com/fryanpan/sf-works-site.git`
-2. Install: `cd site && npm ci`
-3. Build: `npm run build` (the pages land in `site/dist/`)
+You need [Git](https://git-scm.com), [Git LFS](https://git-lfs.com), which downloads the big data files, [Node.js](https://nodejs.org) 22 or newer, and, for the tests, [Python](https://www.python.org) 3.12 or newer. Allow about 4 GB of disk space.
 
-Maps fall back to OpenFreeMap tiles when no `GOOGLE_MAPS_KEY` is set.
+```sh
+git lfs install
+git clone https://github.com/fryanpan/sf-works-site.git
+cd sf-works-site/site
+npm ci
+npm run build
+```
 
-Refreshing the data runs `python3 pipeline/transportation-update.py` (`--dry-run` prints the plan). Most steps need only Python 3; the steps that use numpy, GeoPandas or GrowBikeNet run in a virtualenv built from the pinned requirements:
+The finished site is in `site/dist/`. To look at it, run `npx astro preview` and open the address it prints.
 
-    python3.13 -m venv ~/.venvs/sf-works-geo
-    ~/.venvs/sf-works-geo/bin/pip install -r pipeline/requirements-geo.txt -r pipeline/requirements-refresh.txt
+You don't need any accounts or keys. Without a `GOOGLE_MAPS_KEY`, the maps use a free base map from OpenFreeMap.
 
-Settings that name private infrastructure (a cloud bucket, a review board) are optional and kept out of the repo, in environment variables or a gitignored `local-settings.json`; `lib/settings.py` lists them.
+### Run the tests
+
+```sh
+npm run check
+```
+
+This takes about 15 minutes. Some other tests open a browser, which you can install with `npx playwright install chromium`. To run the Python tests, start from the repo's top folder:
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install duckdb numpy scipy
+.venv/bin/python lib/tests/test_walk_comfort.py
+```
+
+[checks.yml](.github/workflows/checks.yml) lists every test we run.
+
+## What you can rerun
+
+All the finished data is in this repo, so you can check our numbers without rerunning anything. If you'd like to redo them:
+
+| What | Where you can run it |
+| --- | --- |
+| The website, its charts and its tests | Any laptop |
+| Comfort, traffic and injury maps | Any laptop, in minutes |
+| Convenience map | We rented a cloud computer with 16 CPUs and 64 GB of memory. The morning rush takes about an hour |
+| Muni waits | The same cloud computer. Allow a few hours for one month of data |
+| Muni crowding | A small cloud computer that saves live data for at least four weeks |
+
+[Rerunning the data](docs/rerun.md) has the steps for each.
 
 ## License
 

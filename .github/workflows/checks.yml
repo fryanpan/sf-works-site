@@ -67,7 +67,7 @@ jobs:
         run: |
           set -e
           python3 -m pip install --quiet --break-system-packages duckdb numpy scipy  # test_crowding_levels.py runs crowding_levels.py on DuckDB; test_detour_cap.py runs convenience-map.py on scipy
-          for t in lib/tests/test_comfort.py pipeline/crash-augment/tests/test_crash_augment.py pipeline/crash-augment/street/tests/test_crash_street.py pipeline/crash-augment/vehicles/tests/vehicle-fields-test.py \
+          for t in analysis/economic-costs/tests/test_economic_costs.py lib/tests/test_comfort.py pipeline/crash-augment/tests/test_crash_augment.py pipeline/crash-augment/street/tests/test_crash_street.py pipeline/crash-augment/vehicles/tests/vehicle-fields-test.py \
                    lib/tests/test_walk_sides.py lib/tests/test_corner_waits.py lib/tests/test_comfort_convenience_waits.py lib/tests/test_all_ages.py lib/tests/test_fix_scope.py lib/tests/test_fix_slugs.py lib/tests/test_hin_areas.py lib/tests/test_signal_comfort.py lib/tests/test_walk_comfort.py \
                    lib/tests/test_stop_match.py lib/tests/test_street_roles_calm.py lib/tests/test_volume_refit.py \
                    lib/tests/test_car_free_lanes.py lib/tests/test_champ_speeds.py lib/tests/test_period_factors.py lib/tests/test_period_labels.py lib/tests/test_area_kpis.py analysis/crash-profiles/tests/test_signal_corners.py \

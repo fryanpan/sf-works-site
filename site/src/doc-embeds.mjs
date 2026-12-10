@@ -11,6 +11,9 @@
 // (src/md-pages.mjs, pageAssets), at /embed/figures/<name>/, so a figure
 // waiting here for an unpublished doc goes nowhere.
 //
+// One figure has no copy here: the crowding map (RENDERED below) is drawn at each
+// build from the data the site has then, since a saved copy of it went stale.
+//
 // A map page carries the basemap setting its generator ran with. The build
 // puts in the site's own (src/maplibre.mjs, BASEMAP), so the maps get the
 // site's Google monochrome tiles wherever the site has its key, and no key is
@@ -20,17 +23,24 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { BASEMAP } from "./maplibre.mjs";
 import { liteEmbed } from "./convenience-lite.mjs";
+import { crowdedTripsPage } from "./muni-crowded-trips.mjs";
 
 export const EMBEDS = nodePath.join(import.meta.dirname, "..", "data", "embeds");
 
 /** The address a figure is published at. */
 export const embedPath = (name) => `/embed/figures/${name}`;
 
+/** The figures the build draws itself, so their figures are always the site's current data's. */
+const RENDERED = { "muni-crowded-trips": () => crowdedTripsPage() };
+
+/** Whether the build draws this figure, so no saved copy of it is kept or refreshed. */
+export const isRendered = (name) => Object.hasOwn(RENDERED, name);
+
 /** The block names there are figure pages for. */
-export const embedNames = () =>
-  fs.existsSync(EMBEDS)
-    ? fs.readdirSync(EMBEDS).filter((f) => f.endsWith(".html")).map((f) => f.slice(0, -5)).sort()
-    : [];
+export const embedNames = () => [...new Set([
+  ...Object.keys(RENDERED),
+  ...(fs.existsSync(EMBEDS) ? fs.readdirSync(EMBEDS).filter((f) => f.endsWith(".html")).map((f) => f.slice(0, -5)) : []),
+])].sort();
 
 const BASEMAP_LITERAL = /\bBASEMAP = \{[^\n]*?\}(?=, GLYPHS = )/;
 
@@ -40,6 +50,7 @@ const BASEMAP_LITERAL = /\bBASEMAP = \{[^\n]*?\}(?=, GLYPHS = )/;
  * embeds/ (src/page-versions.mjs), so a published version keeps its own copy.
  */
 export function embedHTML(name, dir = EMBEDS) {
+  if (dir === EMBEDS && isRendered(name)) return RENDERED[name]();
   let html = fs.readFileSync(nodePath.join(dir, `${name}.html`), "utf8");
   // the convenience figures carry the map's light data (src/convenience-lite.mjs): the site's speed budget
   if (name.startsWith("convenience-")) html = liteEmbed(html);

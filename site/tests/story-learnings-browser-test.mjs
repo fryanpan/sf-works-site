@@ -97,6 +97,13 @@ try {
       check(!s.collapsed && !s.panelShown && s.graphicShown, `${tag}: the story opens as a story, the panel hidden`);
       await scrollTo((await boxTopY()) + 10);
       await page.waitForTimeout(400);
+      // Big targets and a filled Exit (Bryan, 2026-12-09: "a bigger, standard primary button", "bigger targets for mobile").
+      const nav = await page.evaluate((sel) => {
+        const e = document.querySelector(sel), st = getComputedStyle(e), r = (x) => x.getBoundingClientRect();
+        return { small: [e, ...e.parentElement.querySelectorAll("button")].filter((x) => r(x).height < 44 || r(x).width < 44).length, bg: st.backgroundColor, fg: st.color,
+          out: r(e).right > r(e.parentElement).right + 1, wide: e.parentElement.scrollWidth > e.parentElement.clientWidth + 1 };
+      }, k.exit);
+      check(!nav.small && nav.bg === "rgb(47, 125, 118)" && nav.fg === "rgb(255, 255, 255)" && !nav.out && !nav.wide, `${tag}: the arrows and Exit are at least 44 px and Exit is a filled button (${JSON.stringify(nav)})`);
       await page.click(k.exit);
       await page.waitForTimeout(400);
       s = await state();

@@ -5,7 +5,8 @@
 
 Writes
   site/data/street-safety/map.json      everything the map draws but the crash cards, plus `meta`: the date the data
-                                        was read and the counts the story and the figures panel print
+                                        was read, the newest crash it shows (injuries_through) and the counts the
+                                        story and the figures panel print
   (the crash cards are tools/street-safety/street-safety-cards.py's, one file per year and map cell under cards/; this script
   checks that every person here with a case number has one)
   site/data/street-safety/people-2005-2020.json  the people without cards from 2005 to 2020, in the same columns as
@@ -761,7 +762,12 @@ def main():
     F["through"] = through_sum
     # The police-report people counted and not drawn (no place in the record), for the About page.
     F["no_place"] = sum(1 for p in light if p.get("np"))
-    data["meta"] = {"read": read, "figures": F, "sources": stats["sources"], "countRule": data["traffic"]["rule"]["text"],
+    # The newest crash the map shows, police row or fatality-log death: the date the page's dated line gives
+    # (Bryan, 2026-12-09: "The updated date should reflect how current the injury data is. Not
+    # when we last checked"). `read` stays the date the extracts were queried, for the About page.
+    injuries_through = max(p["d"] for p in data["people"] + light)
+    assert re.fullmatch(r"20\d\d-\d\d-\d\d", injuries_through) and injuries_through <= read, (injuries_through, read)
+    data["meta"] = {"read": read, "injuries_through": injuries_through, "figures": F, "sources": stats["sources"], "countRule": data["traffic"]["rule"]["text"],
                     "k": data["traffic"]["k"], "muni": muni_meta,
                     "bci": {k: data["bci"][k] for k in ("matched", "unmatched", "unscored")}}
     OUT.mkdir(parents=True, exist_ok=True)

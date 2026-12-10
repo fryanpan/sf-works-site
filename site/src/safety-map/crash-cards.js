@@ -498,6 +498,7 @@ var CrashCards = (function () {
       car.addEventListener("wa-slide-change", function (e) {
         var i = e.detail && typeof e.detail.index === "number" ? e.detail.index : 0;
         count.textContent = (i + 1) + " of " + items.length + " crashes here" + (nP > items.length ? ", " + nP + " people hurt" : "");
+        if (opts && opts.onShow) opts.onShow(i);
       });
     }
     document.addEventListener("keydown", onKey);

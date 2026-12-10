@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { ROOT } from "../scripts/lib/repo.mjs";
-const html = (await import(path.join(ROOT, "site", "src", "pages", "transportation-muni.mjs"))).render();
+const html = (await import(path.join(ROOT, "site", "src", "pages", "transportation-muni-performance.mjs"))).render();
 
 /** The first element after a section's heading. */
 function after(id) {
@@ -31,7 +31,7 @@ assert.ok(ewtMap > at(/id="wait"[ >]/, "extra wait cause chart"), "the excess wa
 assert.ok(ewtMap > at(/extra wait/i, "mention of extra wait"), "the excess wait map should come after the page first explains extra wait");
 assert.ok(ewtMap < at(/id="speed"/, "Speed heading"), "the excess wait map stays in the Wait Times section");
 const crowdNext = after("crowding");
-assert.match(crowdNext, /^<h4 class="sub" id="crowd-hours">Buses are most crowded in the afternoon rush<\/h4>/, `Crowding should open on the crowding-by-hour chart, not ${crowdNext.slice(0, 80)}`);
+assert.match(crowdNext, /^<h4 class="sub" id="crowd-hours">Standing room peaks in the afternoon rush<\/h4>/, `Crowding should open on the crowding-by-hour chart, not ${crowdNext.slice(0, 80)}`);
 assert.ok(at(/data-peak="crowd"/, "crowding map") > at(/id="crowd-hours"/, "crowding-by-hour chart"), "the crowding map comes after the crowding-by-hour chart");
 for (const metric of ["crowd", "ewt"]) {
   const i = html.indexOf(`<figure class="muni-fig mu-peak" data-peak="${metric}"`);
@@ -70,9 +70,9 @@ assert.equal(new Set(spans).size, spans.length, `the Crowding section should nam
   assert.ok(fig > at(/id="crowding"/, "Crowding heading"), "the crowded commutes map is in the Crowding section");
   const end = html.indexOf("</figure>", fig), F = html.slice(fig, end);
   // a title before the chart (Bryan, 2026-12-07: "Make sure there's a title before this chart"), said once
-  const head = html.lastIndexOf('<h4 class="sub" id="crowd-commutes">Who has crowded commutes</h4>', fig);
+  const head = html.lastIndexOf('<h4 class="sub" id="crowd-commutes">Estimated: Who commutes on standing-room buses</h4>', fig);
   assert.ok(head > at(/data-peak="crowd"/, "crowding map") && /^\s*$/.test(html.slice(head, fig).replace(/<h4[^>]*>[^<]*<\/h4>/, "")), "the heading sits directly above the map");
-  assert.ok(!/Who has crowded commutes/.test(F), "the title isn't repeated on the map");
+  assert.ok(!/Who commutes on standing-room buses/.test(F), "the title isn't repeated on the map");
   assert.ok(F.indexOf("map-title") < F.indexOf("mu-cc-map"), "the citywide figure is inside the map's wrapper, before the map");
   // the city fills the frame (Bryan, 2026-12-07: "Map should zoom in more by default"): a tall map, thin fit margins
   {
@@ -163,7 +163,7 @@ console.log("muni-overview-maps-test: scale ok");
 // figures in muni-peak.json, not the two pooled.
 {
   const { peak, PEAKS } = await import(path.join(ROOT, "site", "src", "muni-peak-maps.mjs"));
-  assert.match(html, /<h4 class="sub" id="crowd-map">Crowded routes during rush hours<\/h4>\s*<figure class="muni-fig mu-peak" data-peak="crowd"/, "the crowding map's title");
+  assert.match(html, /<h4 class="sub" id="crowd-map">Standing-room routes during rush hours<\/h4>\s*<figure class="muni-fig mu-peak" data-peak="crowd"/, "the crowding map's title");
   const D = peak();
   for (const metric of ["crowd", "ewt"]) {
     const i = html.indexOf(`data-peak="${metric}"`);

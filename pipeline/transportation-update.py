@@ -182,6 +182,9 @@ STEPS = [
     ("census-block-outlines", "source", py("census-block-outlines.py", "--update"),
      ["data/extract/census-blocks/outlines-*.json"], [], 0),
     ("census-children", "source", py("census-children.py", "--update"), ["data/extract/census-dhc/*.json"], [], 0),
+    # Residents 65 and over per block group, for the Comfort Map's local seniors' share at each signal crossing
+    # (lib/signal_comfort.py, docstring 3); a final decennial release, read once. Before comfort-map, which reads it.
+    ("census-seniors", "source", py("census-seniors.py", "--update"), ["data/extract/census-dhc/p12-blockgroups.json"], [], 0),
     # CDE enrolment by grade for the school case study's public schools: the
     # mode split's grade weights and the cars at the bell.
     ("school-enrolment", "source", py("school-enrolment.py", "--update"), ["data/school-case/enrolment.json"], [], 0),
@@ -206,6 +209,8 @@ STEPS = [
     # SFMTA's GTFS schedule (Last-Modified and ETag on one HEAD), and the Muni
     # routes and bell-hour arrivals near the school case study's ten schools.
     ("muni-gtfs", "source", py("muni-gtfs.py", "--update"), [".cache/muni-gtfs/*", "site/data/muni-schools.json"], [], 0),
+    # BART's and Caltrain's timetables, cleaned for R5, for the convenience map's in-city transit routing
+    ("rail-gtfs", "source", py("rail-gtfs.py", "--update"), [".cache/rail-gtfs/*"], [], 0),
     # The Muni 511 archive, run on the VM itself (tools/muni/muni-ewt/vm_local.sh):
     # fetch any month 511 has newly posted, rebuild only the months that moved,
     # and copy the summaries into data/muni-ewt/. Off the VM it says so and
@@ -257,7 +262,8 @@ STEPS = [
     # environment; without it the last segments.json is kept and the run names telraam:segments under REFRESH FAILED.
     ("telraam", "source", py("telraam-sf.py", "--update"), ["data/extract/telraam/segments.json"], [], 7),
     # Marked crosswalks per crossing leg (OpenStreetMap, then SFMTA's continental crosswalks, g9zy-srvv) and signals
-    # with a no-turn-on-red sign (m48z-6ji4), for the walking comfort score (tools/travel/crossing-markings.py).
+    # with a no-turn-on-red sign (m48z-6ji4), for the Comfort Map's walking corner grades (tools/travel/crossing-markings.py,
+    # read by lib/walk_comfort.py; a display layer only, the convenience map counts walking by time).
     # Overpass has no cheap change marker for a tag query, so the whole SF box is re-read. Interval: weekly.
     ("crossing-markings", "source", venv("crossing-markings.py", "--update"), ["data/extract/crossing-markings/*.json"], [], 7),
     # SFPD incident reports (DataSF wg3w-h783) for the Street Safety map's crime view: every report since 2018 by place,
@@ -638,7 +644,7 @@ AFTER = {
     # muni-511 writes data/muni-ewt/stops, muni-map site/data/muni-map.json: the explorer's transit stress by place
     "fix-explorer": ("crash-profiles", "fix-reach", "fix-map", "fix-groups", "fix-cells", "fix-outcomes", "fix-deployment",
                      "muni-511", "muni-map", "supervisor-districts"),
-    "residents-travel": ("daily-trips-site", "muni-map", "sfpd-crime", "walk-inputs", "calm-inputs", "crossing-markings"),
+    "residents-travel": ("daily-trips-site", "muni-map", "sfpd-crime", "walk-inputs", "calm-inputs"),
     "residential-traffic-map": ("hin-cut-through",),
 }
 

@@ -7,7 +7,7 @@
 // board's app door sends a sandboxed page's fetches to its parent and nothing answered them. So, in a stand-in for the
 // board (a doc page with a header and a scrolling column; the embeds list naming a `site` app door; the door serving
 // the comfort map sandboxed, with a fetch bridge like the board's), at 1366 by 768 and 390 by 844, for each of the
-// comfort story's seven steps (content/transportation/comfort-map/story.md):
+// comfort story's steps (content/transportation/comfort-map/story.md):
 //   - only that step's words are showing, in one box that is whole on screen, and that step is the active one;
 //   - the map draws that step's layers (rendered features in the comfort scores, the HIN or traffic it asks for);
 //   - the map stays pinned to the top of the column and fills it, and nothing is wider than the screen.
@@ -101,16 +101,12 @@ const check = (ok, msg) => {
   if (!ok) failures.push(msg);
 };
 
-// The layers a step's state must draw: traffic in place of the scores, or the mode's blocks and (unless only the
-// streets are asked for on the biking map) the corners, and the HIN when it is asked for.
+// The layers a step's state must draw: traffic in place of the scores, or the mode's marks (walking draws the corners
+// alone and biking the blocks alone, the map's drawn(); Bryan, 2026-12-08), and the HIN when it is asked for.
 function expected(st) {
   const want = [];
   if (st.top === "traffic" || (st.ctx || []).includes("vph")) want.push("vph");
-  else {
-    // Walking draws the corners alone (the map's drawn()); biking draws what lay picks.
-    if (st.mode === "bike" && st.lay !== "corners") want.push("bike");
-    if (st.mode !== "bike" || st.lay === "both" || st.lay === "corners") want.push("corners");
-  }
+  else want.push(st.mode === "walk" ? "corners" : "bike");
   if ((st.ctx || []).includes("hin")) want.push("hin");
   return want;
 }
@@ -134,6 +130,13 @@ try {
     const loaded = await page.waitForFunction(() => document.querySelector(".ms-graphic").dataset.shown, null, { timeout: 90000 }).then(() => true, () => false);
     check(loaded, `${w}: the framed map loads its data through the door and draws a step`);
     if (!loaded) console.log(await frame().evaluate(() => { const m = document.getElementById("map").sfGL; return { cls: document.documentElement.className, loaded: m && m.loaded(), tiles: m && m.areTilesLoaded(), styleLoaded: m && m.isStyleLoaded() }; }).catch((e) => e.message));
+    // The step i is the one read and sits at the top of the view. A move redraws the map, which on CI's software
+    // renderer holds the page for up to 1.5 seconds, so wait for the step instead of a fixed time; a step that is never
+    // reached fails the check that follows.
+    const settled = (i) => page.waitForFunction((i) => {
+      const sc = document.querySelector(".prose"), st = document.querySelectorAll(".ms-step"), active = [...st].findIndex((s) => s.classList.contains("is-active"));
+      return active === i && Math.abs(st[i].getBoundingClientRect().top - sc.getBoundingClientRect().top) <= 2;
+    }, i, { timeout: 15000 }).catch(() => {});
     for (let i = 0; i < steps.length; i++) {
       await page.evaluate((i) => {
         // To the step's start, where the doc snaps.
@@ -141,6 +144,7 @@ try {
         sc.scrollTop += step.getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0);
       }, i);
       await page.waitForTimeout(700);
+      await settled(i);
       const at = await page.evaluate(() => {
         const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
         const sc = document.querySelector(".prose"), cs = getComputedStyle(sc);
@@ -169,6 +173,18 @@ try {
       check(at.text === plain(steps[i].md), `${w}: step ${n} shows its words: "${at.text.slice(0, 50)}..."`);
       check(at.box.top >= at.view.top - 1 && at.box.bottom <= at.view.bottom + 1 && at.box.left >= 0 && at.box.right <= at.vw, `${w}: step ${n}'s text box is whole on screen`);
       check(want.every((id) => got[id] > 0), `${w}: step ${n}: the map draws ${want.join(", ")} (${JSON.stringify(got)})`);
+      // A walking step (the story's opening "Intro to Walking Comfort Map", like Part 1's "Our Walking Comfort Score")
+      // draws the graded intersections and no biking blocks, and its key reads grades A to F with no % (Bryan,
+      // 2026-12-08: that step showed the bike map).
+      if (steps[i].state.mode === "walk" && !want.includes("vph")) {
+        const k = await frame().evaluate(() => {
+          const map = document.getElementById("map").sfGL;
+          // story mode fades a hidden layer to opacity 0 (sfShown) rather than setting its visibility
+          return { key: (document.getElementById("skey") || {}).textContent || "", bike: map.sfShown ? map.sfShown("bike") : map.getLayoutProperty("bike", "visibility") !== "none" };
+        });
+        check(/Walking: grade A \(calmest\) to F/.test(k.key) && !/%/.test(k.key) && !k.bike,
+          `${w}: step ${n}: walking corners graded A to F, no biking blocks, no % in the key (${JSON.stringify(k).slice(0, 120)})`);
+      }
       check(Math.abs(at.graphic.top - at.view.top) <= 2 && Math.abs(at.graphic.bottom - at.view.bottom) <= 2, `${w}: step ${n}: the map is pinned and fills the column`);
       check(at.scrollWidth <= at.vw, `${w}: step ${n}: nothing is wider than the screen`);
       // Steps naming streets (Bryan, 2026-12-07, on 17th St: "Leave the quality filter the same when we transition ...
@@ -178,14 +194,11 @@ try {
         const v = await frame().evaluate(() => {
           const map = document.getElementById("map").sfGL, vs = window.comfortMap.getViewState();
           const bike = map.queryRenderedFeatures({ layers: ["bike"] }), names = new Set(bike.map((f) => f.properties.nm));
-          const shown = map.sfShown ? map.sfShown("corners") : map.getLayoutProperty("corners", "visibility") !== "none";
-          const corners = shown ? map.queryRenderedFeatures({ layers: ["corners"] }).length : 0;
-          return { min: vs.min, lay: vs.lay, t: vs.t, streets: vs.streets || [], bike: bike.length, names: names.size, corners, cornerFilter: !!map.getFilter("corners") };
+          return { min: vs.min, t: vs.t, streets: vs.streets || [], bike: bike.length, names: names.size, corners: map.sfShown ? map.sfShown("corners") : map.getLayoutProperty("corners", "visibility") !== "none" };
         });
         const want = steps[i].state;
-        const same = (want.min || 0) === v.min && (want.lay || "streets") === v.lay && JSON.stringify(want.streets.map((x) => x.toUpperCase())) === JSON.stringify(v.streets);
-        const corners = want.lay === "both" ? v.corners > 0 && v.cornerFilter : v.corners === 0;
-        check(same && v.bike > 0 && v.names === 1 && corners, `${w}: step ${n}: the map keeps the step's comfort filter (${v.min}%) and layers (${v.lay}), and draws only ${want.streets.join(", ")} (${JSON.stringify(v)})`);
+        const same = (want.min || 0) === v.min && JSON.stringify(want.streets.map((x) => x.toUpperCase())) === JSON.stringify(v.streets);
+        check(same && v.bike > 0 && v.names === 1 && !v.corners, `${w}: step ${n}: the map keeps the step's comfort filter (${v.min}%), draws only ${want.streets.join(", ")} and no corners on the biking map (${JSON.stringify(v)})`);
       }
       // A district step frames the whole district, clear of the words, with its outline drawn (Bryan, 2026-12-07:
       // "I want D3 to fit on screen with a boundary").
@@ -207,7 +220,7 @@ try {
       }
     }
     // Scrolling past a step is hard (Bryan, 2026-12-07: "Scrolling past a section is too easy"): the doc snaps, with
-    // one snap point per step, each step is at least 1.5 heights of the view, and one hard fling from a step lands on
+    // one snap point per step, each step is one height of the view, and one hard fling from a step lands on
     // the next step's start rather than past it. And the map is big (Bryan, same day: "The map is too small").
     const snap = await page.evaluate(() => {
       const sc = document.querySelector(".prose"), cs = getComputedStyle(sc);
@@ -223,8 +236,8 @@ try {
         belowHeader: (g.width * g.height) / (innerWidth * (innerHeight - sc.getBoundingClientRect().top)),
       };
     });
-    check(/y/.test(snap.type) && snap.points === steps.length && snap.stops === steps.length, `${w}: the doc snaps once per step (${snap.points} snap points, ${snap.stops} stops, ${steps.length} steps, snap type "${snap.type}")`);
-    check(snap.minH >= 1.5, `${w}: each step is at least 1.5 heights of the view (shortest ${snap.minH.toFixed(2)})`);
+    check(snap.points === steps.length && snap.stops === steps.length, `${w}: the doc snaps once per step (${snap.points} snap points, ${snap.stops} stops, ${steps.length} steps, snap type "${snap.type}")`);
+    check(snap.minH >= 0.99, `${w}: each step is at least one height of the view (shortest ${snap.minH.toFixed(2)})`);
     check(snap.belowHeader >= 0.9, `${w}: the map covers at least 90% of the screen below the header (${(snap.belowHeader * 100).toFixed(0)}%)`);
     if (w === 1366) {
       check(snap.mapShare >= 0.7, `${w}: the map is at least 70% of the screen (${(snap.mapShare * 100).toFixed(0)}%)`);
@@ -235,10 +248,12 @@ try {
         sc.scrollTop += document.querySelectorAll(".ms-step")[i].getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0);
       }, from);
       await page.waitForTimeout(600);
+      await settled(from);
       const stepH = await page.evaluate(() => document.querySelector(".ms-step").getBoundingClientRect().height);
       await page.mouse.move(w / 2, h / 2);
       await page.mouse.wheel(0, Math.round(stepH * 2.5));
       await page.waitForTimeout(1500);
+      await settled(from + 1);
       const land = await page.evaluate(() => {
         const sc = document.querySelector(".prose"), cs = getComputedStyle(sc), top = sc.getBoundingClientRect().top + 0;
         const st = [...document.querySelectorAll(".ms-step")];
@@ -268,20 +283,21 @@ try {
         };
       });
       await page.evaluate(() => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelectorAll(".ms-step")[0].getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0); });
-      await page.waitForTimeout(700);
+      await settled(0);
       let at = await where();
       check(at.active === 0 && !at.prev && at.next && at.labels, `${w}: on step 1 the card shows next and no previous, each button labelled (${JSON.stringify(at)})`);
-      await page.click(".ms-next"); await page.waitForTimeout(900);
+      await page.click(".ms-next"); await settled(1);
       at = await where();
       check(at.on === 1 && at.active === 1 && at.prev, `${w}: next scrolls to step 2 (on ${at.on + 1}, active ${at.active + 1})`);
-      await page.click(".ms-next"); await page.waitForTimeout(900);
-      await page.click(".ms-prev"); await page.waitForTimeout(900);
+      await page.click(".ms-next"); await settled(2);
+      await page.click(".ms-prev"); await settled(1);
       at = await where();
       check(at.on === 1 && at.active === 1, `${w}: previous scrolls back to step 2 (on ${at.on + 1}, active ${at.active + 1})`);
+      await page.waitForTimeout(1000);   // the step the click went to has let go of the scroll
       await page.evaluate((n) => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelectorAll(".ms-step")[n].getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0); }, steps.length - 1);
-      await page.waitForTimeout(700);
+      await settled(steps.length - 1);
       at = await where();
-      check(at.active === steps.length - 1 && !at.next && at.prev, `${w}: on the last step the card shows previous and no next`);
+      check(at.active === steps.length - 1 && !at.next && at.prev, `${w}: on the last step the card shows previous and no next (${JSON.stringify(at)})`);
       await page.click(".ms-exit"); await page.waitForTimeout(900);
       at = await where();
       check(Math.abs(at.belowAt) <= 2 && at.storyEnd <= 2 && at.mapEnd <= 2, `${w}: Exit, inside the board's wrappers, scrolls past the import lines to the text right after the story, with the map off screen (its top ${at.belowAt}px from the view's top, story ends at ${at.storyEnd}px, map at ${at.mapEnd}px)`);
@@ -292,8 +308,10 @@ try {
 
   // No blank map between steps (Bryan, 2026-12-07: the map blinked and reloaded between steps). With motion on, as the
   // reader scrolls from each step to the next, every frame the map draws still shows data: on a grid over the canvas,
-  // some samples carry a colour (the comfort scale, traffic, the HIN), where the basemap is grey. And no step calls
-  // setStyle or removes a source or layer.
+  // some samples differ from the bare basemap of that same frame. A probe layer under the data reads the frame as the
+  // basemap left it, and the finished frame is compared with it, so a pale mark counts (walking's grade B, #d9d2c3, is
+  // close to grey) and a frame with nothing drawn over the basemap counts none. And no step calls setStyle or removes
+  // a source or layer.
   {
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
     await page.goto(url, { waitUntil: "load" });
@@ -308,14 +326,30 @@ try {
         window.__calls = { setStyle: 0, removeSource: 0, removeLayer: 0 };
         for (const k of Object.keys(window.__calls)) { const f = map[k].bind(map); map[k] = (...a) => { window.__calls[k]++; return f(...a); }; }
         window.__frames = [];
-        const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(W * H * 4);
+        const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(W * H * 4), under = new Uint8Array(W * H * 4);
+        // The data are the layers on GeoJSON sources; the basemap is the background, the vector tiles or the raster.
+        const isData = (l) => l.source && map.getSource(l.source)?.type === "geojson";
+        const first = map.getStyle().layers.find(isData);
+        let fresh = false;
+        map.addLayer({ id: "zz-probe-under", type: "custom", renderingMode: "2d",
+          render: (g) => { g.readPixels(0, 0, W, H, g.RGBA, g.UNSIGNED_BYTE, under); fresh = true; } }, first.id);
+        // (getStyle() leaves custom layers out, so the probe's place is just under the layer it was put before)
+        window.__probeAbove = () => { const ls = map.getStyle().layers, at = ls.findIndex((l) => l.id === first.id); return ls.slice(at).filter((l) => !isData(l)).map((l) => l.id); };
+        // With Google's tiles unavailable the map falls back to Positron, whose street and place names are drawn over
+        // the data on purpose (src/maplibre.mjs). Put those names under the probe, or the count below takes them for data.
+        const namesUnder = () => map.getStyle().layers.forEach((l) => { if (l.type === "symbol" && l.source === "openmaptiles") map.moveLayer(l.id, "zz-probe-under"); });
+        namesUnder();
+        map.on("sfbasemap", namesUnder);
         map.on("render", () => {
           gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          if (!fresh) return;   // a frame drawn without the probe has nothing to compare with
+          fresh = false;
           let n = 0;
-          // a 6 px grid: walking draws the corners alone, small dots a coarser grid can miss at city zoom
+          // a 6 px grid, fine enough for thin street lines at city zoom; a sample is drawn where some layer over the
+          // basemap moved one of its channels by more than 20 of 255
           for (let y = 3; y < H; y += 6) for (let x = 3; x < W; x += 6) {
-            const i = (y * W + x) * 4, r = px[i], g = px[i + 1], b = px[i + 2];
-            if (Math.max(r, g, b) - Math.min(r, g, b) > 60) n++;
+            const i = (y * W + x) * 4;
+            if (Math.abs(px[i] - under[i]) > 20 || Math.abs(px[i + 1] - under[i + 1]) > 20 || Math.abs(px[i + 2] - under[i + 2]) > 20) n++;
           }
           window.__frames.push(n);
         });
@@ -328,8 +362,11 @@ try {
         }, i);
         await page.waitForTimeout(2600);   // the flight is 1400ms and the fades 400ms
         const fr = await frame.evaluate(() => window.__frames.slice());
-        check(fr.length > 0 && Math.min(...fr) > 0, `motion: step ${i} to ${i + 1}: every frame shows data (${fr.length} frames, fewest coloured samples ${fr.length ? Math.min(...fr) : "none"})`);
+        check(fr.length > 0 && Math.min(...fr) > 0, `motion: step ${i} to ${i + 1}: every frame shows data (${fr.length} frames, fewest drawn samples ${fr.length ? Math.min(...fr) : "none"})`);
       }
+      // The probe sees the basemap only if every basemap layer is under it.
+      const above = await frame.evaluate(() => window.__probeAbove());
+      check(!above.length, `motion: no basemap layer is drawn over the data, so the probe under the data sees the whole basemap (${above.length ? above.join(", ") : "none above"})`);
       const calls = await frame.evaluate(() => window.__calls);
       check(!calls.setStyle && !calls.removeSource && !calls.removeLayer, `motion: no step calls setStyle, removeSource or removeLayer (${JSON.stringify(calls)})`);
     }
@@ -344,14 +381,15 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const base = `http://127.0.0.1:${server.address().port}${comfort.path}/`;
-  const LINK = "mode=bike&t=pm&d=3&lay=both&min=70&ctx=hin,fac&z=14.20&lat=37.79000&lng=-122.41000";
-  await page.goto(base + "?" + LINK, { waitUntil: "load" });
+  // an old link's lay= drops out of the URL it reads back as
+  const LINK = "t=pm&d=3&min=70&ctx=hin,fac&z=14.20&lat=37.79000&lng=-122.41000";
+  await page.goto(base + "?lay=both&" + LINK, { waitUntil: "load" });
   const ready = await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 }).then(() => true, () => false);
   check(ready, "full map: loads from a link with a view in it");
   if (ready) {
     const back = await page.evaluate(() => window.comfortMap.queryFromState(window.comfortMap.getViewState()).toString().replace(/%2C/g, ","));
     check(back === LINK, `full map: the link's view reads back as the same URL (${back})`);
-    const OTHER = "mode=bike&lay=corners&top=traffic&z=15.00&lat=37.76200&lng=-122.42150";
+    const OTHER = "top=traffic&z=15.00&lat=37.76200&lng=-122.42150";
     const url = await page.evaluate(async (q) => {
       const cm = window.comfortMap;
       await cm.setViewState(cm.stateFromQuery(new URLSearchParams(q)), { animate: false });

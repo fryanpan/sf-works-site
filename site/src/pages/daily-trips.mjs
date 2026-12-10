@@ -297,7 +297,7 @@ export function pages() {
 export function render() {
   const body = `${CSS}
 <div class="dt-head">
-  <h1>Daily Trips, Block by Block</h1>
+  <h1>Estimated Daily Trips, Block by Block</h1>
   <p class="lede">Pick a place and a way to get there to see how long the trip takes from every San Francisco block.</p>
 </div>
 <div class="dt" data-dt data-src="${DATA_PATH}">

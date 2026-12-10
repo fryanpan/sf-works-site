@@ -1,50 +1,80 @@
 // The comfort map's published data (site/data/comfort-map/, written by tools/travel/comfort-map.py --site).
 //
-// Bryan, 2026-12-06: "I requested just to show one intersection rating for each roadway". A biking corner's score is
-// riding straight across its streets, a stopped crossing counted as comfortable (comfort-map.py bike_crossing_min()),
-// so taking the left turns out of it must not leave more corners unscored than the 646 the map had while lefts set
-// it. In every time of day too (periods/<id>.json "cb").
+// Bryan, 2026-12-08: "Do what we were doing yesterday, but don't bother using a block model": biking blocks keep their
+// share comfortable; walking is graded at corners only, A (calmest) to F on HCM 2010's letter grades, never as a
+// percent. So blocks.json and the period files hold no walking score, corners.json holds a walking grade per corner
+// (0 for A to 5 for F, or null) and no biking score, and the tiles' crossing rows hold grades, never shares. Every
+// ridden block still has its biking share, held to the car-free street's 81%.
 import fs from "node:fs";
 import nodePath from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DIR = nodePath.join(nodePath.dirname(fileURLToPath(import.meta.url)), "..", "data", "comfort-map");
 const read = (...p) => JSON.parse(fs.readFileSync(nodePath.join(DIR, ...p), "utf8"));
-const BEFORE = 646;   // corners with no biking score in the build of 2026-12-04, when left turns set it
 let fails = 0;
 const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (!ok) fails++; };
+const grade = (g) => g === null || (Number.isInteger(g) && g >= 0 && g <= 5);
+
+const b = read("blocks.json");
+check(!("walk" in b), "blocks.json has no walking scores");
+const ridden = b.bike.filter(Boolean).length;
+check(ridden > 10000, `${ridden} blocks have a biking score`);
+const top = Math.max(...b.bike.filter(Boolean).flat().map((p) => p[2]));
+check(top <= 810, `no biking share above 81% (highest ${top / 10}%)`);
 
 const c = read("corners.json");
-const none = (a) => a.filter((v) => v == null).length;
-check(none(c.bike) <= BEFORE, `biking: ${none(c.bike)} of ${c.bike.length} corners unscored, at most ${BEFORE}`);
-for (const f of fs.readdirSync(nodePath.join(DIR, "periods")).sort()) {
+check(!("bike" in c), "corners.json has no biking scores");
+check(c.walk.every(grade), "every corner's walking grade is A to F (0 to 5) or none");
+const graded = c.walk.filter((g) => g !== null);
+check(graded.length >= 1000, `${graded.length} corners graded for walking`);
+const mix = [0, 1, 2, 3, 4, 5].map((g) => graded.filter((x) => x === g).length);
+check(mix.filter(Boolean).length >= 3, `the grades spread over at least three letters (A to F: ${mix.join(", ")})`);
+
+const periods = fs.readdirSync(nodePath.join(DIR, "periods")).sort();
+check(periods.length === 7, `seven times of day (${periods.join(", ")})`);
+for (const f of periods) {
   const p = read("periods", f);
-  check(p.cb.length === c.bike.length && none(p.cb) <= BEFORE, `${f}: ${none(p.cb)} corners unscored for biking, at most ${BEFORE}`);
+  const keys = Object.keys(p).sort().join(",");
+  check(keys === "bike,cw,mph,vph", `${f}: biking, corner walking grades, traffic and speed only (${keys})`);
+  check(p.cw.length === c.walk.length && p.cw.every(grade), `${f}: a walking grade, A to F or none, per corner`);
 }
 
-// Bryan, 2026-12-07: "Can you show how each factor changes the comfort score?" Every crossing whose share is its street's
-// own score carries its factor breakdown (comfort-map.py row_points(), lib/comfort_parts.py): [best case %, [[factor,
-// points lost], ...]], the rows adding up to best case minus the crossing's share, within a point of rounding. A biking
-// share held to the street ridden (street_share) is that street's, and a stopped street ridden across scores the car-free
-// 81% with no factors, so neither has one.
-const S = read("strings.json").s, FACTORS = new Set(["traffic", "ridden", "speed", "lanes", "width", "road", "lane", "marking", "wait", "seniors", "turns"]);
-let scored = 0, missing = 0, off = [], unknown = new Set();
-for (const f of fs.readdirSync(nodePath.join(DIR, "tiles")).sort()) {
-  for (const cd of Object.values(read("tiles", f).c || {})) {
+// the tiles: no walking rows on blocks; each corner's crossing rows carry a grade (cell [1]) and no share
+let walkRows = 0, rows = 0;
+const bad = [];
+for (const f of fs.readdirSync(nodePath.join(DIR, "tiles"))) {
+  const t = read("tiles", f);
+  walkRows += Object.values(t.b || {}).filter((v) => "w" in v).length;
+  for (const cd of Object.values(t.c || {})) {
     for (const r of cd.r) {
-      for (const [ix, x] of [[6, r[6]], [7, r[7]]]) {
-        if (!x || x[1] == null || (x[3] && "street_share" in x[3])) continue;
-        if (!x[4] && ix === 7 && x[1] === 810) continue;
-        scored++;
-        if (!x[4]) { missing++; continue; }
-        const [best, rows] = x[4], end = best - rows.reduce((t, q) => t + q[1], 0);
-        rows.forEach((q) => { if (!FACTORS.has(q[0])) unknown.add(q[0]); });
-        if (Math.abs(end - Math.round(x[1] / 10)) > 1) off.push(`${S[r[1]]}: ${best} less ${rows.map((q) => q.join(" ")).join(", ")} is not ${x[1] / 10}`);
-      }
+      rows++;
+      const cell = r[5];
+      if (cell && !grade(cell[1] ?? null)) bad.push(JSON.stringify(cell).slice(0, 80));
+      if (cell && cell[3] && Object.keys(cell[3]).some((k) => /share/.test(k))) bad.push("share in " + JSON.stringify(cell[3]).slice(0, 80));
     }
   }
 }
-check(scored > 1000 && missing === 0, `every one of ${scored} crossings scored on their street has its factor breakdown (${missing} without)`);
-check(!off.length, `each breakdown adds up to its crossing's share (${off.length} don't: ${off.slice(0, 2).join("; ")})`);
-check(!unknown.size, `every factor is one the panel names (${[...unknown].join(", ")})`);
+check(!walkRows, `no walking rows on blocks (${walkRows})`);
+check(rows > 1000 && !bad.length, `${rows} crossing rows hold grades and no shares (${bad.length} don't: ${bad.slice(0, 2).join("; ")})`);
+check(!!read("meta.json").counts.corners_walk_by_grade, "meta.json counts corners by walking grade");
+
+// Corner photos: every corner panel said "No image within 250 ft" after the 2026-12-08 VM build wrote each of the
+// 7,581 corners an empty image list. Most corners, like most blocks, carry their nearest Mapillary
+// images; a corner image is [id, "YYYY-MM-DD", pano 0/1, feet, lon 1e-5, lat 1e-5, heading, faces 0/1].
+{
+  let corners = 0, withImg = 0, blocks = 0, blocksImg = 0, far = 0;
+  for (const f of fs.readdirSync(nodePath.join(DIR, "tiles"))) {
+    const t = read("tiles", f);
+    for (const cd of Object.values(t.c || {})) {
+      corners++;
+      if (cd.m && cd.m.length) withImg++;
+      for (const im of cd.m || []) if (!(im[3] >= 0 && im[3] <= 250) || !/^\d{4}-\d{2}-\d{2}$/.test(im[1])) far++;
+    }
+    for (const bd of Object.values(t.b || {})) { blocks++; if (bd.m && bd.m.some((pt) => pt[2] && pt[2].length)) blocksImg++; }
+  }
+  check(withImg > 0, `some corner has a Mapillary image (${withImg} of ${corners})`);
+  check(withImg >= 0.8 * corners, `most corners have a Mapillary image within 250 ft (${withImg} of ${corners})`);
+  check(!far, `every corner image is within 250 ft and dated (${far} aren't)`);
+  check(blocksImg >= 0.8 * blocks, `most blocks have a Mapillary image (${blocksImg} of ${blocks})`);
+}
 process.exit(fails ? 1 : 0);

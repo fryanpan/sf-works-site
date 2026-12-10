@@ -80,7 +80,7 @@ const entries = [
   { path: "/transportation/bike", title: "Bike", line: "Line.", parent: "section", date: { label: "Data updated", date: "2026-11-12" } },
   { path: "/transportation/bike/projects", title: "Projects", line: "Line.", date: { label: "Updated", date: "2026-10-30" } },
 ];
-const html = fillDirectory(`<h3><a href="/transportation">Mobility</a></h3>\n<p>About.</p>\n${DIRECTORY_MARK}`, "/", entries);
+const html = fillDirectory(`<h3><a href="/transportation">A Section</a></h3>\n<p>About.</p>\n${DIRECTORY_MARK}`, "/", entries);
 const items = html.match(/<li>/g).length;
 assert.equal(items, 2);
 assert.equal(html.match(/class="dir-date"/g).length, items, "one date for each listed page");

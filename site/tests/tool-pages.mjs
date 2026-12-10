@@ -27,7 +27,6 @@ export const notTool = (p) => NOT_TOOL.some((r) => r.test(p.path) || r.test(p.ht
 // Pages with maps or controls that are articles: read top to bottom, with a finding up top.
 export const ARTICLES = [
   "/", // the front page's gallery
-  "/transportation", // the section's front page
   "/transportation/bike", // the Biking and Rolling Plan article
   "/transportation/bike/community-plans",
   "/transportation/how-residents-travel", // "One column article" (src/pages/neighborhood-travel.mjs)
@@ -38,4 +37,5 @@ export const ARTICLES = [
   "/transportation/safer-streets-whitepaper/part-1/comfort", // Part 1's section pages with a scroll story
   "/transportation/safer-streets-whitepaper/part-1/transit",
   "/transportation/safer-streets-whitepaper/part-1/convenience",
+  "/transportation/safer-streets-whitepaper/part-1/injuries",
 ];

@@ -19,10 +19,10 @@ import { chromium } from "playwright";
 const SELF = fileURLToPath(import.meta.url);
 const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
 const { withBase } = await import("../scripts/site-files.mjs");
-const muni = await import("../src/pages/transportation-muni.mjs");
+const muni = await import("../src/pages/transportation-muni-performance.mjs");
 const embed = await import("../src/pages/embed-muni.mjs");
 
-const files = new Map([[BASE + "/transportation/muni/", { body: withBase(muni.render()), type: "text/html; charset=utf-8" }]]);
+const files = new Map([[BASE + "/transportation/muni/performance/", { body: withBase(muni.render()), type: "text/html; charset=utf-8" }]]);
 for (const pg of embed.pages()) files.set(BASE + pg.path, { body: pg.html, type: "text/javascript" });
 const server = http.createServer((req, res) => {
   const f = files.get(new URL(req.url, "http://x").pathname);
@@ -30,7 +30,7 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": f.type }).end(f.body);
 });
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
-const url = `http://127.0.0.1:${server.address().port}${BASE}/transportation/muni/`;
+const url = `http://127.0.0.1:${server.address().port}${BASE}/transportation/muni/performance/`;
 
 const browser = await chromium.launch();
 let failed = 0;

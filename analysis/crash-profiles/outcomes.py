@@ -7,8 +7,8 @@ by the walking and biking new trips add, WHO HEAT).
 
 COMFORT (the figure the explorer ranks on). Bryan ruled on 2026-11-29 that the calm metric is a continuous comfort score
 (docs/decisions/street-safety.md in sf-works), so outcomes.json's calm and calm_range are comfort_fixes(): each fix's
-change in lib/comfort.py's share comfortable over walking and biking trip length (comfort_share()), signals scored by
-lib/signal_comfort.py rather than counted as calm, on the same blocks and corners and the same effect sizes as below
+change in lib/comfort.py's share comfortable over walking and biking trip length (comfort_share(), blocks only since
+2026-12-08, so a fix that changes only a corner moves it by nothing), on the same blocks and the same effect sizes as below
 (comfort_state() says how each change reaches the score). The pass or fail test below stays as calm_passfail.
 
 CALM ROUTES, PASS OR FAIL. Bryan's rulings (docs/decisions/street-safety.md in sf-works): a street is calm only with under 100 cars
@@ -727,11 +727,8 @@ def union_gain(gains):
 
 def comfort_share(net, mode, use, turns, cache=None, dist=None, per=None):
     """Comfort-weighted share of trip length: each block's feet x trips x its share comfortable (lib/comfort.py
-    ComfortNetwork.score()), and a trip going straight through a corner at the block's far end takes the lower of the
-    block's share and its crossings' (ComfortNetwork.crossing(), signals included), Bryan's weakest-link rule read
-    block by block on each trip's shortest route [inference -- mine: the trip layer scores a whole route by its worst
-    element; the explorer's trips are per-block use on shortest routes, so the rule applies at each block and its far
-    corner]. A crossing the score leaves unscored (None) counts as comfortable, as the trip layer counts it. dist: each
+    ComfortNetwork.score()). Corners set no share (Bryan, 2026-12-08: comfort scores blocks only), so turns and cache
+    are no longer read; they stay in the signature for the callers. dist: each
     block's supervisor district (block_districts()); then the result is {None: the city's share, district: its share
     over its own blocks}. per, a list as long as the blocks, gets each block's comfort-weighted trip-feet."""
     B = net.B
@@ -750,26 +747,6 @@ def comfort_share(net, mode, use, turns, cache=None, dist=None, per=None):
             if dist is not None:
                 dt[dist[i]] += f
                 dv[dist[i]] += f * s[i]
-    for j, p, groups, t in turns:
-        if not s[j]:
-            continue
-        c = 1.0
-        for g in groups:
-            k = (j, p, g)
-            if cache is not None and k in cache:
-                x = cache[k]
-            else:
-                x = net.crossing(mode, j, p, list(g)).get("share")
-                if cache is not None:
-                    cache[k] = x
-            if x is not None:
-                c = min(c, x)
-        if c < s[j]:
-            val -= B["ft"][j] * t * (s[j] - c)
-            if per is not None:
-                per[j] -= B["ft"][j] * t * (s[j] - c)
-            if dist is not None:
-                dv[dist[j]] -= B["ft"][j] * t * (s[j] - c)
     if dist is not None:
         out = {d: dv[d] / dt[d] for d in dt if d is not None and dt[d]}
         out[None] = val / tot
@@ -828,7 +805,7 @@ def comfort_state(today, kw, mode):
     if kw.get("cut") or kw.get("rel"):
         spd = [1.0] * n
         for i, c in kw.get("cut", {}).items():
-            s85 = today.stop_s85(i)[0]
+            s85 = today.v85[i] if today.v85[i] is not None else float(B["mph"][i])   # count, else the limit
             spd[i] = max(0.0, (s85 - c) / s85) if s85 > 0 else 1.0
         for i, r in kw.get("rel", {}).items():
             spd[i] *= 1.0 - r
@@ -862,7 +839,7 @@ def comfort_state(today, kw, mode):
         if kw.get(a):
             setattr(net, a, set(kw[a]))
     if kw.get("ntor"):
-        net.ntor = today.ntor | set(kw["ntor"])
+        net.ntor = getattr(today, "ntor", set()) | set(kw["ntor"])   # no score reads it since corners went
     return net
 
 

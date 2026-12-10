@@ -75,7 +75,7 @@ function monthly(line, w) {
   const [x0, x1] = periodDomain(d?.points) || [new Date(Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, 1)), new Date(Date.UTC(+b.slice(0, 4), +b.slice(5, 7), 0))];
   const unit = detail.units[w], chg = changesOf(line), veh = isRail(line) ? "Trains" : "Buses";
   const crowdLast = [...trend].reverse().find((t) => t.crowded != null);
-  const crowd = both((W) => monthChart(trend, [{ key: "crowded", name: "Crowded", color: "#4269d0", ink: "#2b4f9e" }], W, { x0, x1, unit, yLabel: "% of trips", pct: true, changes: chg, label: `${lineName(line)}, SFMTA's crowded trips`, empty: "SFMTA hasn't published this period's crowding yet." }));
+  const crowd = both((W) => monthChart(trend, [{ key: "crowded", name: "Over capacity", color: "#4269d0", ink: "#2b4f9e" }], W, { x0, x1, unit, yLabel: "% of trips", pct: true, changes: chg, label: `${lineName(line)}, SFMTA's trips over capacity`, empty: "SFMTA hasn't published this period's crowding yet." }));
   // The full timetable (Bryan, 2026-11-16: "Please show the full timetable, including weekend"),
   // Observable 10's colours less its red. Saturday and Sunday are one line where their timetables match in every month shown; otherwise Sunday is dashed, so it shows where it runs on Saturday's.
   const inView = (t) => new Date(Date.UTC(+t.month.slice(0, 4), +t.month.slice(5, 7), 1)) > x0 && new Date(Date.UTC(+t.month.slice(0, 4), +t.month.slice(5, 7) - 1, 1)) <= x1;
@@ -87,7 +87,7 @@ function monthly(line, w) {
   const buses = both((W) => monthChart(trend, svc, W,
     { x0, x1, unit, yLabel: `${veh} an hour`, changes: chg, outage: true, label: `${lineName(line)}, weekday ${veh.toLowerCase()} an hour each way` }));
   const vis = chg.filter((c) => new Date(`${c.at}T12:00:00Z`) >= x0 && new Date(`${c.at}T12:00:00Z`) <= x1);
-  return `${crowdLast ? `<h3 class="sub">Crowded trips, each month</h3>
+  return `${crowdLast ? `<h3 class="sub">Trips over capacity, each month (SFMTA)</h3>
 <p class="key-line">SFMTA's share of the line's trips over capacity at a tenth or more of stops, published through ${esc(span([crowdLast.month, crowdLast.month]))}.</p>
 ${crowd}` : ""}<h3 class="sub">${veh} an hour each way, each month</h3>
 <p class="key-line">From the timetable. Midday is 10am to 3pm, evening 8 to 11pm.</p>
@@ -144,19 +144,23 @@ ${both((W) => speedHourChart(sp, W, { label: `${lineName(line)}, average speed` 
 };
 // Crowding by hour and along the line come from a few weekdays of our own 511 archive, so they're the same whatever
 // period is picked; one chart per direction (Bryan, 2026-11-16).
+// Bryan, 2026-12-08, asking how "Crowded 1%" sits beside "Standing room 37%": the two are different measures, so the
+// first of these charts on the page (along the line, or by hour when there's no along) says so, once.
+const LEVELS_VS_SFMTA = `<p class="key-line">Each bus's own reading: seats full, standing, is short of SFMTA's over-capacity line.</p>`;
+const hasAlong = (line) => Object.keys(data.lines[line]?.crowdAlong?.dirs || {}).length > 0;
 const crowdNote = (c, where) => `<p class="key-line">SFMTA's live occupancy readings, ${crowdDays(c)}.</p>`;
 function crowdHours(line) {
   const c = data.lines[line]?.crowdHours;
   if (!c || !Object.keys(c.dirs).length) return "";
   return `<h3 class="sub">How full the buses are</h3>
-${crowdNote(c, "each hour")}
+${hasAlong(line) ? "" : LEVELS_VS_SFMTA}${crowdNote(c, "each hour")}
 ${levelsPair(c.dirs, { by: "hour", label: lineName(line) })}`;
 }
 function crowdAlong(line) {
   const c = data.lines[line]?.crowdAlong;
   if (!c || !Object.keys(c.dirs).length) return "";
   return `<h3 class="sub">How full the buses are</h3>
-${crowdNote(c, "along the line")}
+${LEVELS_VS_SFMTA}${crowdNote(c, "along the line")}
 ${levelsPair(c.dirs, { by: "tenth", label: lineName(line) })}`;
 }
 // Speed by tenth of the route (Bryan, 2026-11-10: "Can you show speed along the line here"), each direction.

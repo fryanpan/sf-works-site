@@ -51,7 +51,7 @@ for (let level = 1; level <= 3; level++) {
 }
 
 // both maps use the component
-const muni = (await import(path.join(ROOT, "site", "src", "pages", "transportation-muni.mjs"))).render();
+const muni = (await import(path.join(ROOT, "site", "src", "pages", "transportation-muni-performance.mjs"))).render();
 const i = muni.indexOf('data-peak="crowd"');
 const crowd = muni.slice(i, muni.indexOf("</figure>", i));
 assert.match(crowd, /<div class="seq-key" style="--n:\d+" data-sk>/, "the Muni crowding map's key is the sequential key");
@@ -65,7 +65,7 @@ assert.ok(comfort.includes("window.seqKey = "), "the comfort map carries the com
 assert.match(comfort, /<div class="seq-key" id="scale"><\/div>/, "the comfort scale is the sequential key");
 assert.match(comfort, /seqKey\.render\(el, \{ id: "lvl"/, "drawn by the component");
 assert.match(comfort, /labels: EDGES, titles: LABELS, level: level/, "with its boundary numbers, every one printed");
-// under the key's level the comfort map draws streets and corners in grey, under the rest, rather than dropping them
+// under the key's level the comfort map draws streets in grey, under the rest, rather than dropping them
 assert.match(comfort, /levelColor\("s", m, colorExpr\("s", m\)\)/, "and coloured by it");
 assert.ok(!/<input type="range" id="lvl"/.test(comfort), "the comfort map draws no slider of its own");
 const tpl = fs.readFileSync(path.join(ROOT, "tools", "travel", "comfort-map.html"), "utf8");

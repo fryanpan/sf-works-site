@@ -99,10 +99,7 @@ h3 a .tag { color: var(--muted); background: var(--raised); margin-left: 6px; }
   .share-btn { padding: 6px 6px; }
   .masthead .share-wrap { gap: 4px; }
   /* The breadcrumb on one line at 390px: Shoelace's separators carry 8px either side
-     (--sl-spacing-x-small), so they close up, and the steps' type steps down a little. A trail of
-     four steps or more also drops its second, the section, which the brand step reaches from the
-     home page: "SF Works > Muni > About This Data" fits where four steps wrapped to two lines. */
-  .crumbs sl-breadcrumb-item:nth-child(2):nth-last-child(n+3) { display: none; }
+     (--sl-spacing-x-small), so they close up, and the steps' type steps down a little. */
   .crumbs { --sl-spacing-x-small: 3px; }
   .crumbs sl-breadcrumb-item::part(separator) { margin: 0 3px; }
   .crumbs sl-breadcrumb-item::part(label), .crumbs sl-button::part(base) { font-size: 0.86rem; }
@@ -184,6 +181,12 @@ export const CSS = `
      category. */
   --seq-3: #2f7d76;
   --seq-2: #c8a25e;
+  /* buttons: filled teal for the main action, pale teal for the rest (Bryan, 2026-12-09: "calm but modern primary
+     and secondary theme colors for buttons") */
+  --btn: #2f7d76;
+  --btn-dark: #256660;
+  --btn-soft: #e6f2f0;
+  --btn-ink: #1f5f59;
   --seq-1: #9c5f3c;
   --seq-3-soft: #e6f0ef;
   --seq-2-soft: #f7f0e2;
@@ -602,13 +605,11 @@ blockquote p { margin: 0; font-size: 1.02rem; }
 }
 `;
 
-// The labels are the home page's section headings (content/home.md), so the
-// breadcrumb and the home page call each section by one name.
-// Mobility lands on the Transportation front page (Bryan, 2026-11-19: "Mobility
-// should now land on a Transportation front page that outlines the top level
-// goal and then links to the main reports and dashboards").
+// The site's sections, which src/directory.mjs builds the lists and breadcrumbs from. `index: false` marks a section
+// with no front page of its own: its pages keep their addresses, and no nav or breadcrumb links to it (Bryan,
+// 2026-12-09: "we don't need a nested Mobility page yet -- unpublish that one").
 export const NAV = [
-  { href: "/transportation", label: "Mobility" },
+  { href: "/transportation", label: "Mobility", index: false },
   { href: "/housing", label: "Homes" },
   { href: "/permits", label: "Permits" },
   { href: "/grand-juries", label: "Grand Juries" },
@@ -644,6 +645,8 @@ export const NAV = [
  *        held (sfMap.create in maplibre.mjs reads the body's data-map-tool).
  *        A page that scrolls past its map leaves this off, so the wheel
  *        scrolls the page there and Ctrl or Cmd zooms, as Google Maps embeds do.
+ * @param {string} [o.nav] HTML for the header's nav on a page outside every section, in place of the section links
+ *        (the front page's menus).
  * @param {boolean} [o.directory]
  *        false leaves out the "More On" list of the pages under this one, for a
  *        tool whose breadcrumb menu already links its pages (the Muni dashboard).
@@ -847,12 +850,13 @@ const forLabel = (fors) => (fors.length ? `<span class="for">${joinWords(fors.ma
  * full-screen tools that write their own document (src/travel-maps.mjs, the fix explorer, Through Streets), so
  * every page shows one header.
  */
-export function masthead({ path, views = null, shareState = "", topLink = null }) {
+export function masthead({ path, views = null, shareState = "", topLink = null, nav: ownNav = "" }) {
   // A tool split across several pages keeps its masthead entry lit on every
   // one of them, so the reader can see which tool they are inside before they
   // read which part of it.
   const inSection = (href) => path === href || path.startsWith(`${href}/`);
-  const nav = NAV.map(
+  const linked = NAV.filter((n) => n.index !== false);
+  const nav = ownNav || linked.map(
     (n) =>
       `<a href="${n.href}"${inSection(n.href) ? ' aria-current="page"' : ""}>${n.label}</a>`,
   ).join("");
@@ -861,7 +865,8 @@ export function masthead({ path, views = null, shareState = "", topLink = null }
   // siblings opens a menu of them (Bryan, 2026-10-13: "All of the nav stuff up top takes up too much room.
   // Can we bring in a component library and use breadcrumbs instead?"). Shoelace draws it. The home
   // page and posts, in no section, keep the plain nav.
-  // A section is matched by its first path segment, so /transportation/muni sits in Mobility.
+  // A section is matched by its first path segment, so /transportation/muni sits in Mobility. A section with no
+  // front page has no step: the trail goes from the site straight to the page.
   // The steps between the section and the view are the pages above this one in the home page's list
   // (src/directory.mjs). Only the build knows every listing, so this leaves CRUMBS_MARK and
   // scripts/site-files.mjs fills it through fillCrumbs: one list, read by both.
@@ -869,9 +874,9 @@ export function masthead({ path, views = null, shareState = "", topLink = null }
   const section = NAV.find((n) => top(n.href) === top(path));
   const steps = section
     ? [
-        NAV.length > 1
-          ? menu(section.label, NAV.map((n) => [n.href, n.label, n === section]))
-          : `<sl-breadcrumb-item href="${section.href}">${esc(section.label)}</sl-breadcrumb-item>`,
+        section.index !== false && (linked.length > 1
+          ? menu(section.label, linked.map((n) => [n.href, n.label, n === section]))
+          : `<sl-breadcrumb-item href="${section.href}">${esc(section.label)}</sl-breadcrumb-item>`),
         crumbsMark(path),
         views && menu(
           (views.items.find(([k]) => k === views.current) || views.items[0])[1],
@@ -961,7 +966,7 @@ document.querySelector(".crumbs").addEventListener("sl-select", function (e) {
 </script>`;
   return {
     head: crumbs ? `\n<link rel="stylesheet" href="${SHOELACE}/themes/light.css">\n<script type="module" src="${SHOELACE}/shoelace-autoloader.js"></script>` : "",
-    html: `<header class="masthead">\n    ${crumbs || `<a class="brand" href="/">${SITE}</a>\n    <nav>${nav}</nav>`}\n    ${share}\n  </header>`,
+    html: `<header class="masthead">\n    ${crumbs || `<a class="brand" href="/">${SITE}</a>\n    ${nav ? `<nav aria-label="Main">${nav}</nav>` : ""}`}\n    ${share}\n  </header>`,
     scripts: `${shareScript}\n${crumbScript}`,
   };
 }
@@ -978,15 +983,17 @@ export function page({
   sourcesNote = "",
   validThrough = null,
   dataUpdated = null,
+  dataLabel = "Data updated",
   views = null,
   about = null,
   directory = true,
   shareState = "",
   topLink = null,
   mapTool = false,
+  nav = "",
 }) {
-  const fullTitle = title === SITE || title.startsWith(SITE + " ") ? title : `${title} — ${SITE}`;
-  const mh = masthead({ path, views, shareState, topLink });
+  const fullTitle = title === SITE || /^SF Works[ :]/.test(title) ? title : `${title} — ${SITE}`;
+  const mh = masthead({ path, views, shareState, topLink, nav });
 
   const longDate = (iso) =>
     new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", {
@@ -1027,10 +1034,12 @@ export function page({
   // have up top a very short blurb that just says when the data was last updated". `dataUpdated` is the date the
   // page's data was last read with a change (the newest of the dates passed), set right under the <h1>; the
   // scheduled refresh (pipeline/site-refresh/run.sh) checks it daily, and an unchanged source keeps its date.
+  // `dataLabel` replaces "Data updated" where the date is how current the data is rather than when it was read
+  // (the Street Safety Map: "Injuries through <date>", its newest crash).
   const updatedIso = [].concat(dataUpdated || []).filter(Boolean).map((d) => String(d).slice(0, 10)).sort().pop();
   const withUpdated = (html) => {
     if (!updatedIso) return html;
-    const line = `<p class="data-updated">Data updated ${longDate(updatedIso)}</p>`;
+    const line = `<p class="data-updated">${esc(dataLabel)} ${longDate(updatedIso)}</p>`;
     const h1 = html.indexOf("</h1>");
     return h1 === -1 ? line + html : html.slice(0, h1 + 5) + "\n" + line + html.slice(h1 + 5);
   };

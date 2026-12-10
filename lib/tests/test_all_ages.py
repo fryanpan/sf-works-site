@@ -4,8 +4,8 @@
     python3 lib/tests/test_all_ages.py
 
 Tobler's factor is 1 on the flat and grows with grade; the farthest walk and ride become minutes at each group's
-speed; capping leaves place indexes alone; the kids' crossing rule closes only uncontrolled crossings of wide or fast
-streets; the seniors' steep rule closes only steep blocks to walking.
+speed; capping leaves place indexes alone; no crossing rule closes a corner (Bryan, 2026-12-08); the seniors' steep
+rule closes only steep blocks to walking.
 """
 import pathlib, sys  # noqa: E401
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())
@@ -50,12 +50,13 @@ class AllAges(unittest.TestCase):
         self.assertEqual(d["kinds"]["x"]["walk_c"], [None, 5])
         self.assertEqual(d["kinds"]["x"]["d"]["walk_c"], [99, 1])
 
-    def test_kids_crossings(self):
-        gc = A.GroupComfort(FakeNet(), A.ALL_AGES["kids"], {})
-        self.assertEqual(gc.crossing("walk", 0, 0, [0])["share"], 0.9)   # one lane each way, 25 mph
-        self.assertEqual(gc.crossing("walk", 0, 0, [1])["share"], 0.0)   # two lanes a direction
-        self.assertEqual(gc.crossing("bike", 0, 0, [2])["share"], 0.0)   # 30 mph
-        self.assertEqual(gc.crossing("walk", 0, 1, [1])["share"], 0.9)   # signal: not this rule
+    def test_no_crossing_rule(self):
+        # Bryan, 2026-12-08: comfort scores blocks only, so the kids' busy uncontrolled crossing rule is gone
+        for g in A.GROUPS:
+            self.assertNotIn("cross_max_mph", A.ALL_AGES[g])
+            self.assertNotIn("cross_max_lanes_dir", A.ALL_AGES[g])
+        self.assertFalse(hasattr(A.GroupComfort, "crossing"))
+        self.assertFalse(hasattr(A.GroupComfort, "barrier"))
 
     def test_seniors_steep(self):
         gc = A.GroupComfort(FakeNet(), A.ALL_AGES["seniors"], {"1": [2.0, 4.0], "2": [6.0, 12.0]})
@@ -63,7 +64,6 @@ class AllAges(unittest.TestCase):
         self.assertEqual(gc.score(1, "walk"), 0.0)
         self.assertEqual(gc.score(1, "bike"), 0.9)
         self.assertEqual(gc.score(2, "walk"), 0.9)   # no grade on file
-        self.assertEqual(gc.crossing("walk", 0, 0, [1])["share"], 0.9)   # seniors have no crossing rule here
 
 
 if __name__ == "__main__":

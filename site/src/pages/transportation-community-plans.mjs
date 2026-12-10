@@ -144,7 +144,7 @@ const CSS = `<style>
 .cp-view { display: inline-flex; margin: 0 0 6px; border: 1px solid var(--rule); border-radius: 7px; overflow: hidden; }
 .cp-view button { border: 0; border-radius: 0; padding: 5px 12px; font-size: 0.86rem; }
 .cp-view button + button { border-left: 1px solid var(--rule); }
-.cp-view button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.cp-view button[aria-pressed="true"] { background: var(--btn, #2f7d76); color: #fff; }
 .cp-stage { position: relative; }
 .cp-gl { height: max(380px, calc(100dvh - 330px)); max-height: 760px; }
 .cp-note { font-size: 0.76rem; line-height: 1.35; color: var(--muted); margin: 4px 0 0; }

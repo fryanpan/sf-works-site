@@ -1,0 +1,51 @@
+<MapStory map="street-safety" learningsTitle="Key Learnings: Injuries" learnings={["The Dutch start by giving people a calmer route, away from through traffic.", "Since 2021, 1,412 of the 1,753 people killed or severely injured on our streets were walking, biking or riding a scooter or motorcycle.", "454 people, about 1 in 4, were hurt off the High Injury Network, so a plan built only on it misses them.", "Crashes police blamed on unsafe speed killed or severely injured 370 people, and late-night crashes 442."]}>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026]}}}>
+
+**Every Person Hurt**
+
+Each icon on this map is one person killed or severely injured on our streets since 2021. We built it to ask what could have given each of them a lower-risk way to get where they were going.
+
+</MapStep>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "user": ["Walking", "Biking", "Motorcycle or moped", "Scooter or board"]}, "chart": {"id": "by-user"}}}>
+
+**Who Was Hurt**
+
+Since 2021, 1,412 people walking, biking or riding a scooter or motorcycle were killed or severely injured, out of 1,753 in all. People walking were the largest group, at 597.
+
+</MapStep>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "camera": {"center": [-122.4135, 37.7838], "zoom": 16.4}, "filter": {"years": [2021, 2026]}}}>
+
+**One Person at a Time**
+
+Up close, each icon is one person. On the full map, click one to read the police report's account of what happened, where we have it.
+
+</MapStep>
+<MapStep state={{"view": "injuries", "hin": [], "filter": {"years": [2021, 2026], "cause": ["unsafe-speed"]}, "chart": {"id": "by-cause", "top": true}}}>
+
+**Speed**
+
+Police reports blamed unsafe speed for crashes that killed or severely injured 370 people. Of those, 38 were killed. We think slower streets help, like lower speed limits and speed cameras.
+
+</MapStep>
+<MapStep state={{"view": "injuries", "hin": [], "filter": {"years": [2021, 2026], "time": ["night"]}, "chart": {"id": "by-time"}}}>
+
+**Late at Night**
+
+Crashes between 10 pm and 6 am killed or severely injured 442 people, and 75 of them were killed. We think these need more than street design, like late-night enforcement or a safer ride home.
+
+</MapStep>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "hin": "off"}, "chart": {"id": "by-hin"}}}>
+
+**Off the Network**
+
+The High Injury Network is the city's map of the streets where most severe and fatal injuries happen. 454 people, about 1 in 4, were hurt off those streets, so a plan that fixes only them won't reach these people.
+
+</MapStep>
+<MapStep state={{"view": "through"}}>
+
+**Through Traffic**
+
+On 2,731 of the 4,971 blocks the travel model covers, most car trips are just passing through, starting and ending more than half a mile away ([regional travel model, our method](https://sf-works.org/transportation/street-safety/about/)). The Dutch [Sustainable Safety](https://sustainablesafety.nl/content/1-about/10-years-of-sustainable-safety.pdf) approach keeps through traffic on a few through roads, so people walking and biking get calm streets to where they're going.
+
+</MapStep>
+</MapStory>

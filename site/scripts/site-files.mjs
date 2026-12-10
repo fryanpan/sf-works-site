@@ -94,7 +94,7 @@ const dates = new Map(); // a page's date, asked of git once a process
 function listingsOf(mods) {
   const names = moduleNames();
   const dateOf = (m, name) => {
-    if (!dates.has(m.path)) dates.set(m.path, resolveDate({ path: m.path, dataUpdated: m.dataUpdated, files: sourceFiles(name, m) }));
+    if (!dates.has(m.path)) dates.set(m.path, resolveDate({ path: m.path, dataUpdated: m.dataUpdated, dataLabel: m.dataLabel, files: sourceFiles(name, m) }));
     return dates.get(m.path);
   };
   const listed = mods
@@ -150,7 +150,7 @@ async function allModules() {
   return mods;
 }
 // The redirect page left at an archived page's address (src/features.mjs ARCHIVED_PAGES).
-const archivedPage = (p) => redirectPage(archivedTo(p), "Mobility");
+const archivedPage = (p) => redirectPage(archivedTo(p), "the SF Works front page");
 
 // A page as published: its list of the pages under it, its breadcrumb and the dates of the pages it lists
 // filled in, then the base path.
@@ -183,6 +183,13 @@ export async function renderFile(file) {
     }
     if (mod.file === file) return { file, body: finish(mod.render(), mod.path, listed) };
     if (typeof mod.pages === "function") mods.push([name, mod]);
+  }
+  // A module that can name one of its pages (pageFor, the Muni line pages) renders just that one: building a whole family
+  // to serve one file took the first line page after each edit some 13 s (Bryan, 2026-12-08: "It takes a really long
+  // time to open up a single line").
+  for (const [, mod] of mods) {
+    const p = typeof mod.pageFor === "function" ? mod.pageFor(file) : null;
+    if (p) return { file, body: Buffer.isBuffer(p.html) ? p.html : finish(p.html, p.path, listed) };
   }
   for (const [name, mod] of mods) {
     if (!families.has(name)) families.set(name, mod.pages());

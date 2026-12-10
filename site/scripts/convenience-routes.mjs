@@ -21,6 +21,7 @@ import nodePath from "node:path";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { runStamp } from "../src/convenience-run.mjs";
 
 const SITE = nodePath.dirname(nodePath.dirname(fileURLToPath(import.meta.url)));
 const POINTER = nodePath.join(SITE, "data", "convenience-map", "routes.json");
@@ -33,6 +34,10 @@ if (!fs.existsSync(POINTER)) { console.log("convenience routes: no data/convenie
 const P = JSON.parse(fs.readFileSync(POINTER, "utf8"));
 if (process.env.ROUTES_OFFLINE === "1") { console.log(`convenience routes: ROUTES_OFFLINE=1, ${P.v} not unpacked`); process.exit(0); }
 if (!fs.existsSync(OUT)) throw new Error(`convenience routes: ${OUT} is missing; run the build first`);
+
+// The site build (not the dev server's --dist) fails where the route files are of another run than the page's minutes.
+const run = runStamp(JSON.parse(fs.readFileSync(nodePath.join(SITE, "data", "convenience-map", "data.json"), "utf8")));
+if (P.run !== run && at < 0) throw new Error(`convenience routes: routes.json is of run ${P.run}, data.json of run ${run}; re-export the route files from the page's run (tools/travel/convenience-routes-pack.py)`);
 
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 fs.mkdirSync(CACHE, { recursive: true });

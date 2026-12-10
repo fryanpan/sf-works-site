@@ -5,44 +5,90 @@ content/transportation/safer-streets-whitepaper/part-1.mdx. */}
 <MapStory map="convenience">
 <MapStep state={{"overview": "multiples"}}>
 
-**Intro to Convenience Map.** This tool brings together all that we know so far about biking, walking, transit and driving and estimates how many San Franciscans have a safe and convenient enough alternative option that frees them from driving.
+**Intro to the Convenience Map**
+
+This tool brings together all that we know so far about biking, walking, transit, and driving. It estimates how many San Franciscans have a safe, convenient alternative to driving.
+
+From homes in each census tract, we evaluate top trip destinations, including work, school, parks, services, and BART & Caltrain connections.
 
 </MapStep>
 <MapStep state={{"overview": "multiples"}}>
 
-**Top Trips.** From each census tract, we evaluate top trip destinations, including work, school, parks, services, and BART & Caltrain connections.
+**Not Yet “Transit-First”**
+
+Some parts of San Francisco allow for a car-free lifestyle.
 
 </MapStep>
-<MapStep state={{"overview": "multiples"}}>
+<MapStep state={{"overview": "multiples", "under": 50}}>
 
-**Room to Improve.** San Francisco supports a car-free lifestyle in some pockets, but many residents need a car for one or more trips.
+**Not Yet “Transit-First”**
+
+But in many census tracts (in green and yellow), we estimate that more than half of residents do not have a good alternative.
+
+</MapStep>
+<MapStep state={{"overview": "multiples", "district": "epc"}}>
+
+**Not Yet “Transit-First”**
+
+And MTC Equity Priority Communities differ widely. Chinatown and the Tenderloin have plenty of options, while Bayview and Visitacion Valley have fewer than the city as a whole.
 
 </MapStep>
 <MapStep state={{"overview": "multiples", "district": 3}}>
 
-**District 3.** Different neighborhoods differ widely in how connected they are. Most destinations have good car-free alternatives for residents in District 3.
+**District 3**
 
-</MapStep>
-<MapStep state={{"overview": "multiples"}}>
+Some neighborhoods are better connected than others. Save a few exceptions like some people going to work, Golden Gate Park, or Caltrain, almost everyone has an alternative that doesn't require driving.
+
 </MapStep>
 <MapStep state={{"overview": "multiples", "district": 10}}>
 
-**District 10.** District 10 is less well connected. About half of residents don’t have a good car-free alternative for many of the top destination types.
+**District 10**
+
+District 10 is less well connected. About half of residents don't have a good car-free alternative for many destinations.
 
 </MapStep>
 <MapStep state={{"kind": "work", "district": 10}}>
 
-**Commute Analysis.** In District 10, 56% of commuters don’t have a safe and convenient car-free way to get to work.
+**Commute Analysis**
+
+In District 10, about 56% of commuters don't have a good way to get to work without driving.
 
 </MapStep>
 <MapStep state={{"kind": "work", "district": 10, "block": "auto", "tour": true}}>
 
-**One Block's Commute.** Work and high school don’t have a single destination, so we used available data to estimate where people from each block need to go.
+**One Block's Commute**
+
+Work and high school don't have a single destination, so we used available data to estimate where people from each block need to go.
+
+</MapStep>
+<MapStep state={{"kind": "work", "controls": true}}>
+
+**Personal Circumstances**
+
+Overall, about 62% of people have a viable alternative to driving.
+
+</MapStep>
+<MapStep state={{"kind": "work", "modes": "muni,walk", "clicks": ["bike"]}}>
+
+**Personal Circumstances**
+
+For those who don't bike though, it gets harder. Muni and walking only give roughly 43% of people a good alternative.
+
+</MapStep>
+<MapStep state={{"kind": "work", "car": "1", "clicks": ["bike", "car"]}}>
+
+**Personal Circumstances**
+
+And when every household member has easy access to a car, we simulate what the research tells us: all the other options need to be even better to feel viable. For car owners, only 28% have a good alternative.
 
 </MapStep>
 <MapStep state={{"overview": "count"}}>
 
-**Safe & Convenient Alternatives.** Improving who has options for top trip types is an important way to give people agency to choose how they move around. And the frameworks here let us not only see how SF is doing today, but also to simulate how we might change in the future.
+**Safe & Convenient Alternatives**
+
+Improving who has options for top trip types is an important way to give people agency to choose how they move around. The convenience framework we use here lets us not only see how SF is doing today, but also simulate how we might change in the future.
+
+To try out the full map, please go [here](https://sf-works.org/transportation/convenience-map/).
 
 </MapStep>
 </MapStory>

@@ -3,7 +3,7 @@
 same_street()), on real corners: Geary Blvd at 14th Ave and 3rd St at Clementina, where a side street's sign used to
 stop the arterial too, Alemany Blvd at Rousseau, where one Alemany approach stops, Church St at 20th St and Madrid at
 Amazon, all-way stops that must stay so, 15th St at Carolina, where 15th becomes 8th across the corner, and Harriet at
-Bryant, a SoMa alley. (Church at 18th, the corner first named for this, has a signal in DataSF ybh5-27n2.)
+Bryant, a SoMa alley; and divided streets (Diamond Heights at Clipper, West Portal at 14th, Holloway at Font). (Church at 18th, the corner first named for this, has a signal in DataSF ybh5-27n2.)
 
     python3 lib/tests/test_stop_match.py
 
@@ -54,12 +54,37 @@ CORNERS = {
                        ("8612000", 29.4, "MADRID ST")],
                       [(E, "MADRID", "AMAZON"), (N, "MADRID", "AMAZON"), (S, "MADRID", "AMAZON"),
                        (W, "MADRID", "AMAZON")], set()),
+    # divided streets, whose signs used to land on the carriageway leading away and leave the arriving one free. At
+    # Clipper the centerline names Clipper's last block (10610000) Diamond Heights
+    "clipper-diamond-heights": ([("4774201", 4, "DIAMOND HEIGHTS BLVD"), ("10610000", 68, "DIAMOND HEIGHTS BLVD"),
+                                 ("4219000", 221, "CLIPPER ST"), ("4774101", 286, "DIAMOND HEIGHTS BLVD")],
+                                [(N, "DIAMOND HEIGHTS", "CLIPPER"), (E, "CLIPPER", "DIAMOND HEIGHTS"),
+                                 (W, "CLIPPER", "DIAMOND HEIGHTS")], {"4774201"}),
+    "west-portal-14th": ([("13579101", 5, "WEST PORTAL AVE"), ("13579201", 94, "WEST PORTAL AVE"),
+                          ("576000", 138, "14TH AVE"), ("13578201", 196, "WEST PORTAL AVE"),
+                          ("13578101", 244, "WEST PORTAL AVE"), ("577000", 313, "14TH AVE")],
+                         [(N, "14TH AVE", "WEST PORTAL"), (E, "WEST PORTAL", "14TH AVE"),
+                          (S, "14TH AVE", "WEST PORTAL"), (W, "WEST PORTAL", "14TH AVE")], {"13579201", "13578101"}),
+    "font-holloway": ([("12376000", 38, "TAPIA DR"), ("5722101", 116, "FONT BLVD"), ("5722201", 158, "FONT BLVD"),
+                       ("6998202", 185, "HOLLOWAY AVE"), ("6998101", 257, "HOLLOWAY AVE"), ("5721201", 301, "FONT BLVD"),
+                       ("5721101", 336, "FONT BLVD")], [(W, "HOLLOWAY", "FONT")],
+                      {"5722201", "6998101", "5721101"}),
+    # a one-way alley whose sign faces the way out, and a street in two one-way pieces: no arriving carriageway to take
+    "minna-shaw": ([("9039000", 45, "MINNA ST"), ("11797000", 135, "SHAW ALY"), ("9038000", 225, "MINNA ST")],
+                   [(E, "MINNA", "SHAW")], {"9039000"}),
+    "monterey-westgate": ([("13586000", 58, "WESTGATE DR"), ("9286102", 161, "MONTEREY BLVD"),
+                           ("9286101", 343, "MONTEREY BLVD")], [(N, "MONTEREY", "WESTGATE")], {"9286101"}),
+    # only Crescent and one College arm stop: Mission's divided carriageways never do
+    "college-mission": ([("9147101", 27, "MISSION ST"), ("9147201", 47, "MISSION ST"), ("4263000", 60, "COLLEGE AVE"),
+                         ("9146000", 195, "MISSION ST"), ("4484000", 276, "CRESCENT AVE"),
+                         ("4264101", 287, "COLLEGE AVE"), ("4264201", 334, "COLLEGE AVE")],
+                        [(N, "COLLEGE", "CRESCENT"), (W, "CRESCENT", "MISSION")], {"9147201", "4264201"}),
 }
 
 
 def stopped(corner):
     approaches, signs, outbound = CORNERS[corner]
-    got, _ = CI.match_stops(approaches, signs, outbound)
+    got, _ = CI.match_stops(approaches, signs, outbound, CI.carriageway_twins([(c, c) for c, _, _ in approaches], outbound))
     return got
 
 
@@ -83,6 +108,16 @@ class MatchStops(unittest.TestCase):
 
     def test_alley_a_little_off_the_facing(self):
         self.assertEqual(stopped("bryant-harriet"), {"6703000"})
+
+    def test_divided_street_stops_the_arriving_carriageway(self):
+        self.assertEqual(stopped("clipper-diamond-heights"), {"10610000", "4219000", "4774101"})
+        self.assertEqual(stopped("west-portal-14th"), {"576000", "577000", "13579101", "13578201"})
+        self.assertEqual(stopped("font-holloway"), {"6998202"})
+
+    def test_sign_with_no_arriving_carriageway_stops_nothing_else(self):
+        self.assertEqual(stopped("minna-shaw"), {"9039000"})
+        self.assertEqual(stopped("monterey-westgate"), {"9286101"})
+        self.assertEqual(stopped("college-mission"), {"4263000", "4484000"})
 
     def test_sign_naming_no_street_here_stops_no_arterial(self):
         approaches, _, outbound = CORNERS["3rd-clementina"]

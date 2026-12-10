@@ -1,10 +1,10 @@
 ---
-title: "Where Muni Is Crowded and Where You Wait Longest"
-summary: "At weekday rush hour, crowded buses and long waits mostly fall on different stretches of Muni. Here's where, from SFMTA's own live data."
+title: "Where Muni Riders Stand and Where You Wait Longest"
+summary: "At weekday rush hour, standing-room buses and long waits mostly fall on different stretches of Muni. Here's where, from SFMTA's own live data."
 status: draft
 ---
 
-Here's where Muni riders hit crowding at weekday rush hour, and where they wait longest.
+Here's where Muni riders stand at weekday rush hour, and where they wait longest.
 
 <MapStory map="muni">
 <MapStep state={{"metric": "crowd"}}>
@@ -14,12 +14,12 @@ At weekday rush hour, a quarter or more of bus readings showed standing room onl
 </MapStep>
 <MapStep state={{"metric": "crowd", "lines": ["38R Geary Rapid", "14R Mission Rapid", "5R Fulton Rapid", "9R San Bruno Rapid", "28R 19th Avenue Rapid", "8AX Bayshore A Express", "8BX Bayshore B Express", "15 Bayview Hunters Point Express"]}}>
 
-The Rapid and Express lines make up **{{ map.fastCrowdedPct }}%** of the crowded miles but only {{ map.fastMilesPct }}% of route miles.
+The Rapid and Express lines make up **{{ map.fastCrowdedPct }}%** of the standing-room miles but only {{ map.fastMilesPct }}% of route miles.
 
 </MapStep>
 <MapStep state={{"metric": "crowd", "lines": ["38R Geary Rapid"]}}>
 
-On the 38R Geary Rapid's most crowded stretch, **{{ map.gearyPeak }}%** of readings showed standing room only or fuller.
+On the 38R Geary Rapid's fullest stretch, **{{ map.gearyPeak }}%** of readings showed standing room only or fuller.
 
 </MapStep>
 <MapStep state={{"metric": "ewt"}}>
@@ -34,7 +34,7 @@ On the 29 Sunset heading to the Presidio, the extra wait climbs from **{{ map.su
 </MapStep>
 <MapStep state={{"metric": "split"}}>
 
-Crowding and the longest waits rarely land on the same stretch. Of the {{ map.longWaitBusMiles }} bus route miles with 2 or more minutes of extra wait, only **{{ map.bothMiles }}** were also crowded.
+Standing room and the longest waits rarely land on the same stretch. Of the {{ map.longWaitBusMiles }} bus route miles with 2 or more minutes of extra wait, only **{{ map.bothMiles }}** also had standing room.
 
 </MapStep>
 <MapStep state={{"metric": "crowd"}}>

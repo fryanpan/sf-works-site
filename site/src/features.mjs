@@ -40,8 +40,8 @@ export const HIDDEN_PAGES = ["/embed/injuries", "/transportation/fix-explorer", 
 // works website for now", and 2026-11-19: "Archive and move aaay safer school
 // trips pages from sf works".
 export const ARCHIVED_PAGES = {
-  "/transportation/school-trips": "/transportation",
-  "/transportation/bike/schools/trips": "/transportation",
+  "/transportation/school-trips": "/",
+  "/transportation/bike/schools/trips": "/",
 };
 
 const showAll = process.env.SITE_SHOW_HIDDEN === "1";

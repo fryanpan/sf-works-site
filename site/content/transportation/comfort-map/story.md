@@ -1,15 +1,15 @@
 ---
 title: "Few San Francisco Streets Feel Comfortable to Bike, and Many Corners Feel Hard to Cross"
-summary: "We scored every block and corner in the city by the share of people who'd feel comfortable walking or riding a bike there. Riding falls short almost everywhere, and walking falls short at the crossings."
+summary: "We scored every block in the city by the share of people who'd feel comfortable riding a bike there, and graded every corner A to F for crossing on foot. Riding falls short almost everywhere, and walking falls short at the crossings."
 status: draft
 ---
 
-We scored San Francisco's blocks and corners by the share of people who'd feel comfortable walking or riding a bike there ([how we score them](/transportation/comfort-map/about/)). We call a place comfortable when at least 70% of people would be. That's our own threshold, set against [SFMTA's 2023 survey](https://www.sfmta.com/media/36093/download?inline).
+We graded San Francisco's corners A to F for crossing on foot, and scored its blocks by the share of people who'd feel comfortable riding a bike there ([how we score them](/transportation/comfort-map/about/)). We call a block comfortable to ride when at least 70% of people would be. That's our own threshold, set against [SFMTA's 2023 survey](https://www.sfmta.com/media/36093/download?inline).
 
 <MapStory map="comfort">
 <MapStep state={{"mode": "walk"}}>
 
-**Walking Comfort Score.** This is our map where each dot shows an estimate of what percent of pedestrians find the intersection comfortable, based on traffic volumes, speed, number of lanes and other factors.
+**Intro to Walking Comfort Map.** Each dot is an intersection, graded A (calmest) to F for crossing on foot on the Highway Capacity Manual's letter grades, from its traffic, speed, lanes to cross, signal or stop sign and crosswalk markings.
 
 </MapStep>
 <MapStep state={{"mode": "walk", "d": 3}}>

@@ -74,12 +74,13 @@ export const sourceFiles = (moduleName, mod) => [`src/pages/${moduleName}`, ...(
 
 /**
  * A listed page's date, as {label, date}, or null when nothing dates it.
- * `page` is {path, dataUpdated, files}; `opts.gitDate` and `opts.fallback` stand in for git and the tracked
+ * `page` is {path, dataUpdated, dataLabel, files}, dataLabel the page's own wording for its data date (default
+ * "Data updated"); `opts.gitDate` and `opts.fallback` stand in for git and the tracked
  * copy in the tests.
  */
 export function resolveDate(page, opts = {}) {
   const data = newestDate(page.dataUpdated);
-  if (data) return { label: "Data updated", date: data };
+  if (data) return { label: page.dataLabel || "Data updated", date: data };
   const fromGit = (opts.gitDate || gitDate)(page.files || []);
   const date = ISO.test(fromGit) ? fromGit.slice(0, 10) : (opts.fallback || readFallback())[page.path] || "";
   return ISO.test(date) ? { label: "Updated", date: date.slice(0, 10) } : null;

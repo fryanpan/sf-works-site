@@ -190,23 +190,40 @@ def same_street(a, b):
     return 0
 
 
-def match_stops(approaches, signs, outbound=frozenset()):
+def carriageway_twins(arms, outbound):
+    """{outbound arm: the inbound arms of the same divided leg} at one corner. arms: [(key, block CNN)]. A divided
+    street's two carriageways share a CNN base (the CNN less its last three digits) and differ in the next digit
+    (4774101 and 4774201), as carriageway_direction() reads them; 11439102 and 11439103 are one carriageway in two
+    pieces, so not twins."""
+    return {k: [m for m, d in arms if m not in outbound and d[:-3] == c[:-3] and d[-3] != c[-3]
+                and d[-3] in "12" and c[-3] in "12"]
+            for k, c in arms if k in outbound and len(c) > 3}
+
+
+def match_stops(approaches, signs, outbound=frozenset(), twins=None):
     """The approaches at one corner that face a stop sign. approaches: [(key, bearing of travel toward the corner,
     street name)]. signs: [(facing bearing, street, cross street)], street "" when the row has none. outbound: keys
     whose traffic only leaves the corner. Each sign stops arms of one street, from the first of these that has any:
     1. arms of its street (same_street(), word-for-word matches first) bringing traffic in, within FACING_TOL of its
        facing; once every sign has had that step, such arms within OWN_TOL that no sign stops yet (a SoMa alley a
        little off the N, S, E or W facing, where the arm a perpendicular facing reaches is already taken);
-    2. arms of its street within FACING_TOL whose traffic only leaves the corner;
+    2. where the arm of its street within FACING_TOL is a divided street's outbound carriageway, the inbound one of
+       that leg (twins, carriageway_twins()): the two pinch together at a corner, so the inbound one can reach it well
+       off the sign's facing; with no twin, the outbound arm;
     3. arms of its cross street within FACING_TOL, inbound first, when its street has an arm here and not every one
        arrives opposite the facing (more than 180 - FACING_TOL off: the sign's own approach is off the network,
        HAMPSHIRE facing SB where Hampshire only arrives northbound). Some rows name the pole's street;
     4. the nearest arm of its street within NAMED_TOL, inbound first.
-    A sign with no street takes the nearest arm within FACING_TOL. Once all are placed, a sign left over takes the
-    one inbound arm within FACING_TOL that no sign stops and that isn't on its cross street, if its street or cross
-    street meets the corner (a street renamed across it). More than one arm only where one street meets the corner
-    in two blocks from the same side (a split or divided leg). Returns (set of keys, number of signs that stopped
-    nothing)."""
+    A sign with no street takes the nearest arm within FACING_TOL. Then the signs left over or doubled up:
+    - a sign left over takes the one inbound arm within FACING_TOL that no sign stops and that isn't on its cross
+      street, if its street or cross street meets the corner (a street renamed across it). If instead it faces a
+      cross-street arm another sign took only by OWN_TOL, that other sign stops its own twin too (Clipper at Diamond
+      Heights, where the centerline calls Clipper's last block Diamond Heights);
+    - a sign whose arms other signs stop as well takes its own street's nearest unstopped inbound arm (named word for
+      word) within NAMED_TOL where that street is divided here, else, where the corner's signs face all four ways,
+      its cross street's one unstopped inbound arm within FACING_TOL.
+    More than one arm only where one street meets the corner in two blocks from the same side (a split or divided
+    leg). Returns (set of keys, number of signs that stopped nothing)."""
     def off(brg, f):
         d = abs(brg - f) % 360
         return min(d, 360 - d)
@@ -230,11 +247,13 @@ def match_stops(approaches, signs, outbound=frozenset()):
                       if off(b, f) <= tol and same_street(name, nm))
         return [wide[0][2]] if wide else []
 
-    stopped, rest, left = set(), [], []
+    twins = twins or {}
+    stopped, rest, left, placed = set(), [], [], []
     for f, street, cross in signs:   # first every sign whose own street brings traffic in within FACING_TOL
         pick = on(street, f, FACING_TOL, inbound=True) if street else []
         if pick:
             stopped.update(pick)
+            placed.append(((f, street, cross), pick))
         else:
             rest.append((f, street, cross))
     for f, street, cross in rest:
@@ -245,10 +264,12 @@ def match_stops(approaches, signs, outbound=frozenset()):
             own = [off(b, f) for k, b, nm in approaches if same_street(street, nm)]
             cross_ok = cross and own and not all(d > 180 - FACING_TOL for d in own)
             pick = ([k for k in on(street, f, OWN_TOL, inbound=True) if k not in stopped]
+                    or sorted({m for k in on(street, f, FACING_TOL) for m in twins.get(k, ())})
                     or on(street, f, FACING_TOL) or (cross_ok and inbound_first(on(cross, f, FACING_TOL)))
                     or nearest(street, f, NAMED_TOL))
         if pick:
             stopped.update(pick)
+            placed.append(((f, street, cross), pick))
         else:
             left.append((f, street, cross))
     unmatched = 0
@@ -258,8 +279,28 @@ def match_stops(approaches, signs, outbound=frozenset()):
                 and not (cross and same_street(cross, nm))]
         if street and here and len(free) == 1:
             stopped.add(free[0])
-        else:
-            unmatched += 1
+            continue
+        unmatched += 1
+        here = set(on(cross, f, FACING_TOL, inbound=True)) & stopped if cross else set()
+        for (f2, street2, _), pick in placed:
+            if here & set(pick) and street2 and not on(street2, f2, FACING_TOL, inbound=True):
+                stopped.update(m for k in on(street2, f2, FACING_TOL) for m in twins.get(k, ()))
+    claims = collections.Counter(k for _, pick in placed for k in pick)
+    all_ways = len({f for f, _, _ in signs}) == 4
+    for (f, street, cross), pick in placed:
+        if not street or not all(claims[k] > 1 for k in pick):
+            continue
+        divided = any(twins.get(k) for k, _, nm in approaches if same_street(street, nm) == 2)
+        own = sorted((off(b, f), k) for k, b, nm in approaches
+                     if divided and k not in stopped and k not in outbound and off(b, f) <= NAMED_TOL
+                     and same_street(street, nm) == 2)
+        free = [k for k, b, nm in approaches if all_ways and k not in stopped and k not in outbound
+                and off(b, f) <= FACING_TOL and cross and same_street(cross, nm)]
+        new = [own[0][1]] if own else free if len(free) == 1 else []
+        if new:
+            stopped.update(new)
+            for k in pick:
+                claims[k] -= 1
     return stopped, unmatched
 
 
@@ -361,7 +402,8 @@ def control(B, n_cnn, n_xy, toward, outbound):
         n = node_of.get(c)
         if n is None:
             continue
-        got, miss = match_stops(at[n], sorted(signs[c]), {i for i, _, _ in at[n] if (i, n) in outbound})
+        out = {i for i, _, _ in at[n] if (i, n) in outbound}
+        got, miss = match_stops(at[n], sorted(signs[c]), out, carriageway_twins([(i, B["cnn"][i]) for i, _, _ in at[n]], out))
         n_signs += len(signs[c])
         n_unmatched += miss
         stopped.extend([i, n] for i in sorted(got))

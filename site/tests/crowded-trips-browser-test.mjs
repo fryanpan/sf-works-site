@@ -9,6 +9,7 @@
 //   - the measure control switches the field the bubbles print and shade (81% on share, 2.3 on excess wait), and the
 //     group control switches to school trips (the Portola's 27.5 crowded minutes), each in the address;
 //   - on a phone the key sits above the map, covering none of it.
+// Step 2 (District 11, lines by crowding) draws the district's riders' flow, tested in tests/muni-rider-flow-browser-test.mjs.
 // The story, at 1366 by 768 and 390 by 844, as the board draws it (a stand-in board, as in
 // tests/board-convenience-story-browser-test.mjs): each step, scrolled to, sets the framed map's layer, district,
 // group, measure and metric to its state, and the map draws something for it.
@@ -27,16 +28,21 @@ const SHOTS = process.argv.includes("--shots") ? process.argv[process.argv.index
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const COMPONENTS = path.join(SITE, "content/transportation/safer-streets-whitepaper/components");
 const story = fs.readFileSync(path.join(SITE, "tests/fixtures/crowding-part-1-story.mdx"), "utf8");
-const block = /^<MapStory map="crowding">\n([\s\S]*?)^<\/MapStory>/m.exec(story);
-if (!block) throw new Error('the fixture has no <MapStory map="crowding"> block');
-const steps = parseSteps(block[1], "crowding-part-1-story.mdx");
+// the morning commute, then school trips (Bryan, 2026-12-09: "Please edit and fill in parts of the story and then
+// implement draft"): each its own <MapStory>, each step checked for its map layers and its words
+const blocks = [...story.matchAll(/^<MapStory map="crowding">\n([\s\S]*?)^<\/MapStory>/gm)];
+if (blocks.length !== 2) throw new Error(`the fixture has ${blocks.length} <MapStory map="crowding"> blocks, not 2`);
+const STORIES = blocks.map((b) => parseSteps(b[1], "crowding-part-1-story.mdx"));
 
 const pg = await import("../src/pages/transportation-muni-crowded-trips.mjs");
+const { measureId } = await import("../src/muni-crowded-trips.mjs");
+const { crowdedCommutes } = await import("../src/muni-crowded-commutes.mjs");
 const PAGE = pg.render();
 const TOOL = pg.path + "/";
+const FLOWS = new Map(pg.pages().map((f) => [f.path, f.html]));
 const DOOR = "/workspaces/test/apps/site";
 
-const HOST = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+const HOST = (steps) => `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 html, body { margin: 0; height: 100%; overflow: hidden; font: 16px/1.5 Georgia, serif; }
 header { height: 80px; background: #eee; }
@@ -60,11 +66,14 @@ document.getElementById("host").replaceWith(tag(MapStory, { map: "crowding" }, k
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, "http://x").pathname;
   const send = (body, t, extra = {}) => { res.writeHead(200, { "content-type": t, ...extra }); res.end(body); };
-  if (u === "/workspaces/test/docs/d") return send(HOST, "text/html; charset=utf-8");
+  const dm = /^\/workspaces\/test\/docs\/d(\d)$/.exec(u);
+  if (dm && STORIES[+dm[1]]) return send(HOST(STORIES[+dm[1]]), "text/html; charset=utf-8");
   if (u === "/workspaces/test/embeds") return send(JSON.stringify({ embeds: { site: { appDocId: "site" } } }), "application/json");
   const m = /^\/components\/([\w-]+\.mjs)$/.exec(u);
   if (m && fs.existsSync(path.join(COMPONENTS, m[1]))) return send(fs.readFileSync(path.join(COMPONENTS, m[1])), "text/javascript; charset=utf-8");
   if (u === TOOL) return send(PAGE, "text/html; charset=utf-8");
+  const fl = FLOWS.get(u);
+  if (fl) return send(fl, "text/javascript");
   if (u === DOOR + TOOL) return send(PAGE, "text/html; charset=utf-8", { "content-security-policy": "sandbox allow-scripts" });
   res.writeHead(404);
   res.end();
@@ -84,7 +93,9 @@ const VIEW = (names) => {
   const vis = (id) => map && map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none";
   return { group: fig.dataset.group, measure: fig.dataset.measure, layer: fig.dataset.layer, drawn: +fig.dataset.drawn || 0, label,
     key: fig.querySelector(".cct-key").textContent, city: fig.querySelector(".cct-city").textContent,
-    shown: ["cc", "cc-dest", "cc-lines"].filter(vis), district: map && map.getSource("cc-district").serialize().data.geometry.coordinates.length };
+    shown: ["cc", "cc-dest", "cc-lines"].filter(vis), district: map && map.getSource("cc-district").serialize().data.geometry.coordinates.length,
+    rf: map && map.getSource("rf") ? map.getSource("rf").serialize().data.features.length : 0,
+    school: map && map.getSource("cc-school") ? map.getSource("cc-school").serialize().data.features.map((f) => f.properties.name) : [] };
 };
 const NAMES = ["Outer Richmond", "Portola", "Castro/Upper Market"];
 
@@ -102,13 +113,15 @@ try {
     let v = await page.evaluate(VIEW, NAMES);
     check(v.group === "commute" && v.measure === "crowd", `${w}: opens on Commutes and crowded minutes (${v.group}, ${v.measure})`);
     check(v.label["Outer Richmond"] === "31.1", `${w}: the Outer Richmond's bubble prints its 31.1 crowded minutes (${v.label["Outer Richmond"]})`);
-    check(/Citywide/.test(v.city) && /10\.2 minutes a day/.test(v.city), `${w}: the map's title gives the city's 10.2 crowded minutes (${v.city})`);
+    const cityMin = crowdedCommutes().city.min[0];
+    check(/Citywide/.test(v.city) && v.city.includes(`${cityMin} minutes a day`), `${w}: the map's title gives the city's ${cityMin} crowded minutes (${v.city})`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `map-${w}.png`) });
     const click = async (sel) => { await page.click(sel); await page.waitForTimeout(400); return page.evaluate(VIEW, NAMES); };
     v = await click('.cct-measure button[data-v="share"]');
-    check(v.measure === "share" && v.label["Outer Richmond"] === "81%" && /Share on a crowded ride/.test(v.key), `${w}: Share switches the field: Outer Richmond 81% (${v.label["Outer Richmond"]})`);
-    v = await click('.cct-measure button[data-v="ewt"]');
-    check(v.measure === "ewt" && v.label["Outer Richmond"] === "2.3" && /Excess wait/.test(v.key), `${w}: Excess wait switches the field: Outer Richmond 2.3 (${v.label["Outer Richmond"]})`);
+    check(v.measure === "share" && v.label["Outer Richmond"] === "81%" && /Share on a standing-room bus/.test(v.key), `${w}: Share switches the field: Outer Richmond 81% (${v.label["Outer Richmond"]})`);
+    v = await click('.cct-measure button[data-v="wait"]');
+    const orWait = (crowdedCommutes().hoods.find((h) => h.name === "Outer Richmond").min[5]).toFixed(1);
+    check(v.measure === "wait" && v.label["Outer Richmond"] === orWait && /Average wait/.test(v.key), `${w}: Average wait switches the field: Outer Richmond ${orWait} (${v.label["Outer Richmond"]})`);
     v = await click('.cct-measure button[data-v="crowd"]');
     v = await click('.cct-group button[data-v="school"]');
     check(v.group === "school" && v.label["Portola"] === "27.5" && /high schoolers/.test(v.city), `${w}: School trips switches the riders: Portola 27.5 (${v.label["Portola"]})`);
@@ -125,13 +138,14 @@ try {
 
   // the story, as the board draws it
   // 720: a board story laid out wide in a frame the map alone would call a phone
-  for (const [w, h] of [[1366, 768], [720, 900], [390, 844]]) {
+  for (const [si, steps] of STORIES.entries()) for (const [w, h] of [[1366, 768], [720, 900], [390, 844]]) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto(base + "/workspaces/test/docs/d", { waitUntil: "load" });
+    const S = si ? "school trips" : "commute";
+    await page.goto(base + "/workspaces/test/docs/d" + si, { waitUntil: "load" });
     const framed = await page.waitForFunction(() => document.querySelector(".ms-graphic iframe"), null, { timeout: 15000 }).then(() => true, () => false);
-    check(framed, `${w}: the story frames the map`);
+    check(framed, `${w} ${S}: the story frames the map`);
     if (!framed) { console.log(errors.join("\n")); await page.close(); continue; }
     const frame = () => page.frames().find((f) => f.url().includes(DOOR + "/"));
     const toStep = (i) => page.evaluate((i) => {
@@ -140,7 +154,7 @@ try {
     }, i);
     await toStep(0);
     const loaded = await page.waitForFunction(() => document.querySelector(".ms-graphic").dataset.shown, null, { timeout: 90000 }).then(() => true, () => false);
-    check(loaded, `${w}: the framed map draws its first step`);
+    check(loaded, `${w} ${S}: the framed map draws its first step`);
     for (let i = 0; i < steps.length; i++) {
       const before = await page.evaluate(() => document.querySelector(".ms-graphic").dataset.shown);
       if (i) await toStep(i);
@@ -148,12 +162,20 @@ try {
       await page.waitForTimeout(400);
       const st = { layer: "areas", group: "commute", measure: "crowd", metric: "crowd", ...steps[i].state };
       const v = await frame().evaluate(VIEW, NAMES).catch((e) => ({ error: e.message.slice(0, 160) }));
-      if (v.error) { check(false, `${w}: step ${i + 1}: the frame answers (${v.error})`); continue; }
-      const want = { areas: "cc", dest: "cc-dest", lines: "cc-lines" }[st.layer];
-      check(v.layer === st.layer && v.shown.join() === want && v.drawn > 0, `${w}: step ${i + 1} shows only its ${st.layer} layer, drawn (${v.layer}, ${v.shown}, ${v.drawn} features)`);
-      if (st.layer === "areas") check(v.group === st.group && v.measure === st.measure && v.district === 0, `${w}: step ${i + 1} sets ${st.group} and ${st.measure} (${v.group}, ${v.measure})`);
-      else check(v.district > 0 && new RegExp(`District ${st.district}`).test(v.key + v.city), `${w}: step ${i + 1} outlines District ${st.district} (${v.city})`);
-      if (st.layer === "lines") check(st.metric === "crowd" ? /standing room/.test(v.key) : /excess wait/.test(v.key), `${w}: step ${i + 1}'s key is the ${st.metric} key (${v.key.slice(0, 60)})`);
+      if (v.error) { check(false, `${w} ${S}: step ${i + 1}: the frame answers (${v.error})`); continue; }
+      // the step's words are on screen: its bold title and its first words
+      const said = await page.evaluate(() => { const b = document.querySelector(".ms-box"); return b ? b.textContent.replace(/\s+/g, " ") : ""; });
+      const title = (/\*\*(.+?)\*\*/.exec(steps[i].md) || [])[1] || "", first = steps[i].md.replace(/\*\*.+?\*\*/, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim().slice(0, 40);
+      check(said.includes(title) && said.includes(first), `${w} ${S}: step ${i + 1}'s words are on screen ("${title}")`);
+      // the crowding step on the lines and the flow layer draw a riders' flow instead (src/muni-riders.mjs; Bryan's step 2 spec)
+      const flowStep = (st.layer === "lines" && st.metric === "crowd") || st.layer === "flow";
+      const want = flowStep ? "" : { areas: "cc", dest: "cc-dest", lines: "cc-lines" }[st.layer];
+      check(v.layer === st.layer && v.shown.join() === want && (flowStep ? v.rf > 0 : v.drawn > 0), `${w} ${S}: step ${i + 1} shows only its ${flowStep ? "flow" : st.layer + " layer"}, drawn (${v.layer}, ${v.shown}, ${flowStep ? v.rf : v.drawn} features)`);
+      if (st.layer === "areas") check(v.group === st.group && v.measure === measureId(st.measure) && v.district === 0, `${w} ${S}: step ${i + 1} sets ${st.group} and ${st.measure} (${v.group}, ${v.measure})`);
+      else if (st.school) check(v.school.join() === st.school && v.district === 0 && v.key.includes(st.school) && v.city.includes(st.school), `${w} ${S}: step ${i + 1} rings ${st.school} and its key and title name it (${v.school}; ${v.city})`);
+      else check(v.district > 0 && new RegExp(`District ${st.district}`).test(v.key + v.city) && !v.school.length, `${w} ${S}: step ${i + 1} outlines District ${st.district} (${v.city})`);
+      if (st.layer === "flow" && st.group === "school" && !st.school) check(/high schoolers/.test(v.key + v.city), `${w} ${S}: step ${i + 1}'s flow is the district's high schoolers (${v.city})`);
+      if (st.layer === "lines") check(st.metric === "crowd" ? /standing room/.test(v.key) : /excess wait/.test(v.key), `${w} ${S}: step ${i + 1}'s key is the ${st.metric} key (${v.key.slice(0, 60)})`);
       // the words box sits where the step puts it on a laptop, and at the foot on a phone, and covers neither the key
       // nor what the step draws; the dest step draws its flow arrows
       const lay = await page.evaluate(() => {
@@ -170,12 +192,12 @@ try {
       }, lay.rect);
       const wantBox = w > 640 ? steps[i].state.box || "middle-left" : null;
       if (wantBox) {
-        check(lay.box === wantBox && (wantBox.startsWith("top") ? lay.top < 30 : true) && (wantBox.endsWith("right") ? lay.right < 30 : lay.left < 30), `${w}: step ${i + 1}'s box sits ${wantBox} (${lay.box}, ${Math.round(lay.left)}/${Math.round(lay.top)})`);
-        check(!seen.key, `${w}: step ${i + 1}'s box covers none of the key`);
-        check(seen.covered === 0, `${w}: step ${i + 1}'s box covers none of what it draws (${seen.covered} of ${seen.total})`);
-      } else check(lay.bottom < 30 && lay.left < 20 && lay.right < 20, `${w}: step ${i + 1}'s box sits at the foot of the map`);
-      check(st.layer === "dest" ? seen.flow > 0 : seen.flow === 0, `${w}: step ${i + 1} draws flow arrows only on the dest layer (${seen.flow})`);
-      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `story-${w}-${i + 1}.png`) });
+        check(lay.box === wantBox && (wantBox.startsWith("top") ? lay.top < 30 : true) && (wantBox.endsWith("right") ? lay.right < 30 : lay.left < 30), `${w} ${S}: step ${i + 1}'s box sits ${wantBox} (${lay.box}, ${Math.round(lay.left)}/${Math.round(lay.top)})`);
+        check(!seen.key, `${w} ${S}: step ${i + 1}'s box covers none of the key`);
+        check(seen.covered === 0, `${w} ${S}: step ${i + 1}'s box covers none of what it draws (${seen.covered} of ${seen.total})`);
+      } else check(lay.bottom < 30 && lay.left < 20 && lay.right < 20, `${w} ${S}: step ${i + 1}'s box sits at the foot of the map`);
+      check(st.layer === "dest" ? seen.flow > 0 : seen.flow === 0, `${w} ${S}: step ${i + 1} draws flow arrows only on the dest layer (${seen.flow})`);
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `story${si}-${w}-${i + 1}.png`) });
     }
     check(!errors.length, `${w}: no script errors${errors.length ? ": " + errors.join("; ") : ""}`);
     await page.close();

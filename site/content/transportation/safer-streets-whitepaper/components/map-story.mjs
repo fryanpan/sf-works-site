@@ -14,10 +14,8 @@
 // area, edge to edge (Bryan, 2026-12-07: "The map is too small"), with the words in a narrow card over it. One text
 // box sits in a fixed place on it (on the left when the story is wide, at the foot when narrow), and as the reader
 // scrolls it cross-fades from one step's words to the next while the map flies to that step's view (Bryan,
-// 2026-12-07: "Have them cross fade while map transitions"). Scrollama (an IntersectionObserver, not a scroll
-// handler) says which step is being read: each step is an empty stretch of scroll, 1.75 times the box's height, that
-// the doc snaps to (scroll-snap, proximity, and a step can't be flung past), and a step changes the view only once
-// the scroll has settled on it (Bryan, 2026-12-07: "Scrolling past a section is too easy"). Each step's state goes to
+// 2026-12-07: "Have them cross fade while map transitions"). Each step is one screen of empty scroll, and the next one
+// starts as soon as the reader scrolls, then holds (stepScroll, below). Each step's state goes to
 // the map by postMessage, laid over the map's defaults, so scrolling back up lands on the same map. The card has
 // previous and next buttons that scroll to that step's snap point, and an Exit link that scrolls to just after the
 // story (Bryan, 2026-12-07: "So people that prefer to navigate by clicking can do that too").
@@ -29,20 +27,20 @@
 // The app door's page is sandboxed, and the board puts a bridge in it that sends the page's own fetches to its parent
 // to make ({cw: "relay", kind: "fetch"} with a port to answer on). The board answers that for its own app frames, not
 // for a frame a component makes, so this answers it, for addresses under the door only.
-import scrollama from 'https://esm.sh/scrollama@3.2.0';
 
 // The maps a board story may name: the tool's story-mode address and the messages its story mode speaks.
 const MAPS = {
   comfort: { path: '/transportation/comfort-map/?story', state: 'sfworks:comfort-state', ready: 'sfworks:comfort-ready', idle: 'sfworks:comfort-idle' },
   convenience: { path: '/transportation/convenience-map/?story=1', state: 'sfworks:cm-state', ready: 'sfworks:cm-ready', idle: 'sfworks:cm-idle' },
   crowding: { path: '/transportation/muni/crowded-trips/?story=1', state: 'sfworks:cc-state', ready: 'sfworks:cc-ready', idle: 'sfworks:cc-idle' },
+  // The Street Safety map, for Part 1.8's injury story: its story frame (src/pages/embed-street-safety.mjs storyFrame()).
+  'street-safety': { path: '/embed/street-safety/story/?story=1', state: 'sfworks:sm-state', ready: 'sfworks:sm-ready', idle: 'sfworks:sm-idle' },
 };
 const SITE = 'https://sf-works.org';
 const NARROW = 640; // the story's own width below which the text box goes to the foot of the map
 const BOX_W = 320;
 const FADE_MS = 350;
-const STEP_H = 1.75; // each step's scroll, in heights of the visible area
-const SETTLE_MS = 180; // a step changes the view once the scroll has rested on it this long
+const STEP_H = 1; // each step's scroll, in heights of the visible area
 // Where a step's words box sits on a wide screen: "box" in its state, one of BOXES, "middle-left" by default (Bryan,
 // 2026-12-07: "probably better layout to put these boxes up top, or move them around to highlight what we're talking
 // about"). The key is the story's, not the map's, so the map never sees it, and a narrow story keeps its box at the
@@ -64,32 +62,140 @@ function boxPad(box, W, H, card, base, gap) {
   var room = function (p) { return Math.min(W - p.left - p.right, H - p.top - p.bottom); };
   return room(byEdge) > room(bySide) ? byEdge : bySide;
 }
+// The step a Previous (dir -1) or Next (dir 1) click goes to: the nearest one in that direction with words, or -1, so a
+// click never lands on a wordless step, whose map shows alone with no box and so no buttons. A copy of
+// site/src/safety-map/frame-story.mjs's, which tests/story-box-test.mjs holds it to, word for word.
+function wordedStep(worded, from, dir) {
+  for (var i = from + dir; i >= 0 && i < worded.length; i += dir) if (worded[i]) return i;
+  return -1;
+}
+// How a reader's scroll moves a story from step to step (Bryan, 2026-12-09: "There's a big gap between when I start
+// scrolling and when things start happening. Is it possible to have things start transitioning immediately? Card fading
+// out. Next transition starting, but still snap for a second or two when I reach the next part and have some momentum").
+// The card fades from the first pixel, and within 60 pixels the next step starts, wherever the scroll is headed. The
+// step then holds through the scroll's momentum. The page jumps to the step's start, which doesn't show, because the
+// map is pinned and the steps are empty.
+// A copy of site/src/safety-map/frame-story.mjs's, which tests/story-box-test.mjs holds it to, word for word.
+function stepScroll(o) {
+  var rest = -1, hold = null, touching = false, mine = -1e9, wheelAt = -1e9, settle = 0, was = o.top(0), off = [];
+  var now = function () { return performance.now(); };
+  var on = function (k, f) { o.target.addEventListener(k, f, { passive: true }); off.push(function () { o.target.removeEventListener(k, f); }); };
+  var last = o.count - 1;
+  // While the map is pinned, moving the scroll is invisible: only the map and its card show.
+  var pinned = function () { var H = o.height(); return o.top(0) <= 0.12 * H + 1 && o.top(last) > -0.2 * H; };
+  var jump = function (i) { var d = o.top(i); if (Math.abs(d) > 1) o.scrollBy(d, "auto"); };
+  var near = function () { var b = 0; for (var i = 1; i <= last; i++) if (Math.abs(o.top(i)) < Math.abs(o.top(b))) b = i; return b; };
+  function arrive(i) {
+    rest = i;
+    o.fade(0);
+    hold = { i: i, t: now() };
+    if (!touching) jump(i);
+    if (o.active() !== i) o.enter(i);
+  }
+  // A step holds for 0.9 seconds, and up to 2 while the same scroll is still running down.
+  function held() {
+    if (!hold) return false;
+    var t = now() - hold.t;
+    if (t > 2000 || (t > 900 && now() - wheelAt > 120)) hold = null;
+    return !!hold;
+  }
+  // On a touch screen the browser's own snapping carries a swipe to the next step and stops it there, and a step is
+  // half a screen of scroll. So this only shows the step the swipe is headed for, and never moves the page.
+  function swiped() {
+    clearTimeout(settle);
+    if (!o.on() || !pinned()) { rest = -1; return o.fade(0); }
+    if (rest < 0) rest = near();
+    settle = setTimeout(function () { if (touching || !o.on() || !pinned()) return; rest = near(); o.fade(0); if (o.active() !== rest) o.enter(rest); }, 200);
+    var d = -o.top(rest), far = Math.min(60, 0.07 * o.height()), to = rest + (d > 0 ? 1 : -1), n = near();
+    if (to < 0 || to > last) to = rest;
+    if (Math.abs(d) >= far) { if (n !== rest) to = n; o.fade(0); }
+    else { to = rest; o.fade(d < 0 && rest === 0 || d > 0 && rest === last ? 0 : Math.abs(d) / far); }
+    if (o.active() !== to) o.enter(to);
+  }
+  function read() {
+    if (o.touch()) return swiped();
+    clearTimeout(settle);
+    var down = o.top(0) < was;
+    was = o.top(0);
+    if (!o.on()) { rest = -1; hold = null; return; }
+    if (held()) { if (!touching) jump(hold.i); return; }
+    if (!pinned()) { rest = -1; o.fade(0); return; }
+    // A jump by link or script goes to whichever step it lands on.
+    if (now() - mine > 800) {
+      settle = setTimeout(function () { if (!o.on() || hold || !pinned()) return; var i = near(); rest = i; o.fade(0); if (o.active() !== i) o.enter(i); }, 120);
+      return;
+    }
+    mine = now();   // the run-down of a reader's own scroll is theirs too
+    // Arriving from above goes to the first step, and from below to the last; a reader on the way out isn't called back.
+    if (rest < 0) { if (down ? o.top(0) > -0.5 * o.height() : o.top(last) < 0.5 * o.height()) arrive(down ? 0 : last); else if (o.top(0) <= 0 && o.top(last) >= 0) arrive(near()); return; }
+    var d = -o.top(rest), far = Math.min(60, 0.07 * o.height()), to = rest + (d > 0 ? 1 : -1);
+    if (to < 0 || to > last) return o.fade(0);
+    if (Math.abs(d) >= far) arrive(to);
+    else o.fade(Math.abs(d) / far);
+  }
+  // The scroll coming to rest lines up with the step on show.
+  function line() { if (!o.touch() && o.on() && rest >= 0 && !touching && pinned() && rest < last + 1 && now() - mine < 3000 && Math.abs(o.top(rest)) < 60) { jump(rest); o.fade(0); } }
+  on("wheel", function () {
+    if (hold && now() - hold.t > 900 && now() - wheelAt > 120) hold = null;   // a fresh turn, not the last one's momentum
+    mine = wheelAt = now();
+  });
+  on("touchstart", function () { touching = true; });
+  on("touchmove", function () { mine = now(); });
+  var lift = function () { touching = false; if (o.touch()) swiped(); else if (held()) jump(hold.i); };
+  on("touchend", lift);
+  on("touchcancel", lift);
+  on("keydown", function (e) { if (/^(Arrow(Up|Down)|Page(Up|Down)| )$/.test(e.key)) mine = now(); else if (e.key === "Home" || e.key === "End") { hold = null; mine = -1e9; } });
+  on("scroll", read);
+  on("scrollend", function () { clearTimeout(settle); settle = setTimeout(now() - mine > 800 ? read : line, 250); });
+  read();
+  return {
+    // A click on Previous or Next.
+    go: function (i) {
+      if (i < 0 || i > last) return;
+      if (pinned()) return arrive(i);
+      hold = null; mine = -1e9; o.scrollBy(o.top(i), "smooth"); o.enter(i);
+    },
+    free: function () { hold = null; rest = -1; mine = -1e9; o.fade(0); },   // an Exit or a Replay moves the page itself
+    stop: function () { clearTimeout(settle); off.forEach(function (f) { f(); }); },
+  };
+}
 
 const CSS = `
 .ms { position: relative; margin: 16px 0; }
 .ms-graphic { position: sticky; top: var(--ms-top, 0px); height: var(--ms-h, 80vh); z-index: 0; background: #eef1f4; overflow: hidden; }
 .ms-graphic iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
 .ms-box { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: ${BOX_W}px; max-width: calc(100% - 32px); box-sizing: border-box; padding: 12px 14px; border: 1px solid #4b6584; border-radius: 8px; background: #fff; box-shadow: 0 2px 14px rgba(20,30,40,0.16); font-size: 0.95rem; line-height: 1.45; }
-.ms-texts { display: grid; }
-.ms-nav { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #e3e7ec; font-size: 0.85rem; }
-.ms-nav button { font: inherit; line-height: 1; padding: 5px 10px; border: 1px solid #4b6584; border-radius: 6px; background: #fff; color: #24384f; cursor: pointer; }
-.ms-nav button:hover { background: #eef1f4; }
+/* The box is as tall as the words on show, on every screen (Bryan, 2026-12-09: "Make the text box dynamically resize for story content"). */
+.ms-texts { position: relative; display: grid; }
+.ms-text:not(.is-on) { position: absolute; left: 0; right: 0; top: 0; }
+.ms-nav { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #e3e7ec; font-size: 0.85rem; }
+/* 44 px targets and a filled Exit (Bryan, 2026-12-09: "a bigger, standard primary button", "bigger targets for mobile"). */
+.ms-nav button { font: inherit; display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 44px; padding: 0; border: 0; border-radius: 10px; background: #e6f2f0; color: #1f5f59; cursor: pointer; transition: background 120ms ease; }
+.ms-nav button:hover { background: #d3e8e4; }
 .ms-nav button:focus-visible, .ms-nav a:focus-visible { outline: 2px solid #4269d0; outline-offset: 2px; }
-.ms-nav button[hidden] { display: inline-block; visibility: hidden; }
+.ms-nav button[hidden] { display: inline-flex; visibility: hidden; }
 .ms-nav .ms-count { color: #5b6b7c; }
-.ms-nav a { margin-left: auto; color: #24384f; }
+.ms-nav a.ms-exit { margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 22px; border-radius: 10px; background: #2f7d76; color: #fff !important; font: 600 1rem/1 "Public Sans", system-ui, sans-serif; text-decoration: none !important; transition: background 120ms ease; }
+.ms-nav a.ms-exit:hover { background: #256660; }
 .ms-box { transition: opacity 300ms ease; }
 .ms-box.is-empty { opacity: 0; pointer-events: none; }
 .ms-text { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity ${FADE_MS}ms ease, visibility 0s linear ${FADE_MS}ms; }
 .ms-text.is-on { opacity: 1; visibility: visible; transition: opacity ${FADE_MS}ms ease, visibility 0s; }
 .ms-text p { margin: 0; }
-.ms-steps { position: relative; z-index: 1; margin-top: calc(-1 * var(--ms-h, 80vh)); pointer-events: none; }
+.ms-steps { position: relative; z-index: 1; margin-top: calc(-1 * var(--ms-h, 80vh)); padding: calc(0.12 * var(--ms-h, 80vh)) 0 calc(0.2 * var(--ms-h, 80vh)); pointer-events: none; }
 .ms-step { height: calc(${STEP_H} * var(--ms-h, 80vh)); scroll-snap-align: start; scroll-snap-stop: always; }
+@media (pointer: coarse) { .ms-step:not(:last-child) { height: calc(0.5 * var(--ms-h, 80vh)); } }
 .ms-step .ms-card { display: none; }
 .ms-box.is-moving { opacity: 0; transition: none; }
 .ms-box.at-top-left, .ms-box.at-top-right { top: 16px; transform: none; }
 .ms-box.at-bottom-left, .ms-box.at-bottom-right { top: auto; bottom: 16px; transform: none; }
 .ms-box.at-top-right, .ms-box.at-bottom-right { left: auto; right: 16px; }
+/* A wide screen's card hugs its step's words, starts at the top, and keeps its buttons in one place at its head (Bryan, 2026-12-09: "The layout is really weird on desktop and laptop screen sizes"). */
+.ms:not(.is-narrow) .ms-box.at-middle-left { top: 16px; transform: none; }
+.ms:not(.is-narrow)[data-story="convenience"] .ms-box { bottom: 72px; }   /* clear of the board's own buttons in that corner */
+.ms:not(.is-narrow) .ms-box { display: flex; flex-direction: column; }
+.ms .ms-box { display: flex; flex-direction: column; }
+.ms .ms-nav { order: -1; margin: 0 0 10px; padding: 0 0 10px; border-top: 0; border-bottom: 1px solid #e3e7ec; }
 .ms.is-narrow .ms-box { left: 10px; right: 10px; top: auto; bottom: 12px; transform: none; width: auto; max-width: none; font-size: 0.92rem; padding: 10px 12px; }
 @media (prefers-reduced-motion: reduce) { .ms-text, .ms-text.is-on, .ms-box { transition: none; } }
 .ms-learn { display: none; box-sizing: border-box; margin: 8px 0; padding: 20px 24px; border-left: 5px solid #2f7d76; border-radius: 10px; background: #e6f2f0; }
@@ -97,7 +203,7 @@ const CSS = `
 .ms-learn ul { margin: 0; padding-left: 1.2em; }
 .ms-learn li { margin: 0 0 12px; font-size: 1.15rem; line-height: 1.4; font-weight: 500; color: #15181c; }
 .ms-learn li::marker { color: #2f7d76; }
-.ms-learn button { margin-top: 6px; font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 8px; border: 1px solid #2f7d76; background: #fff; color: #2f7d76; cursor: pointer; }
+.ms-learn button { margin-top: 6px; font: 600 1rem/1 "Public Sans", system-ui, sans-serif; min-height: 44px; padding: 0 22px; border-radius: 10px; border: 0; background: #2f7d76; color: #fff; cursor: pointer; }
 .ms.is-collapsed { width: auto !important; margin-left: 0 !important; }
 .ms.is-collapsed > .ms-graphic, .ms.is-collapsed > .ms-steps { display: none; }
 .ms.is-collapsed > .ms-learn { display: block; }
@@ -141,7 +247,7 @@ export default function mount(el, props) {
   textBox.className = 'ms-texts';
   textBox.setAttribute('aria-live', 'polite');
   words.append(textBox);
-  // Each step's words, stacked in one grid cell so the box keeps the tallest step's height and never jumps.
+  // Each step's words, with the box as tall as the ones on show.
   const texts = steps.map((s) => {
     const t = document.createElement('div');
     t.className = 'ms-text';
@@ -151,16 +257,17 @@ export default function mount(el, props) {
     textBox.append(t);
     return t;
   });
+  const worded = texts.map((t) => !!t.textContent.trim());   // the steps Previous, Next and the counter stop at
   // Previous, next and Exit, for readers who'd rather click than scroll.
   const nav = document.createElement('div');
   nav.className = 'ms-nav';
   const btn = (cls, label, txt) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = cls; b.setAttribute('aria-label', label); b.textContent = txt;
+    b.type = 'button'; b.className = cls; b.setAttribute('aria-label', label); b.innerHTML = txt;
     return b;
   };
-  const prev = btn('ms-prev', 'Previous step', '\u2190');
-  const next = btn('ms-next', 'Next step', '\u2192');
+  const prev = btn('ms-prev', 'Previous step', '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  const next = btn('ms-next', 'Next step', '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>');
   const count = document.createElement('span');
   count.className = 'ms-count';
   const exit = document.createElement('a');
@@ -203,7 +310,7 @@ export default function mount(el, props) {
     return;
   }
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let frame = null, door = null, ready = false, active = 0, scroller = null, st = null, gone = false, want = -1, settle = 0, snapWas = null, line = 0, rest = -1, onEnd = null, endT = 0, flung = false;
+  let frame = null, door = null, ready = false, active = 0, scroller = null, st = null, gone = false, snapWas = null;
 
   // The room the text box takes, as camera padding, so what a step points at lands where nothing covers it.
   // On a wide story it keeps clear of the box wherever the step put it (boxPad).
@@ -212,16 +319,18 @@ export default function mount(el, props) {
     const r = words.getBoundingClientRect(), g = graphic.getBoundingClientRect();
     return { left: Math.round(r.left - g.left), top: Math.round(r.top - g.top), right: Math.round(r.right - g.left), bottom: Math.round(r.bottom - g.top) };
   }
+  // The convenience map's wide layout is a left panel, with the title and key at its head and the words at its foot.
+  const boxAt = (i) => (props.map === 'convenience' ? 'bottom-left' : boxOf(JSON.parse(steps[i]?.dataset.state || '{}')).box);
   function pad(i = active) {
     const r = words.getBoundingClientRect();
     return narrow()
       ? { top: 60, right: 10, bottom: Math.round(r.height + 24), left: 10 }
-      : boxPad(boxOf(JSON.parse(steps[i]?.dataset.state || '{}')).box, graphic.clientWidth, graphic.clientHeight, cover(), { top: 70, right: 20, bottom: 24, left: 20 }, 24);
+      : boxPad(boxAt(i), graphic.clientWidth, graphic.clientHeight, cover(), { top: 70, right: 20, bottom: 24, left: 20 }, 24);
   }
   // The box goes to the step's corner: it leaves at once and fades in at its new place, while the words cross-fade.
   let at = 'middle-left';
   function place(i) {
-    const b = boxOf(JSON.parse(steps[i]?.dataset.state || '{}')).box;
+    const b = boxAt(i);
     if (b === at) return;
     words.classList.add('is-moving');
     words.classList.replace(`at-${at}`, `at-${b}`);
@@ -248,10 +357,9 @@ export default function mount(el, props) {
   // The words cross-fade as the map starts its flight to the step's view.
   function enter(i) {
     active = i;
-    want = -1;
-    prev.hidden = i === 0;
-    next.hidden = i === steps.length - 1;
-    count.textContent = `${i + 1} of ${steps.length}`;
+    prev.hidden = wordedStep(worded, i, -1) < 0;
+    next.hidden = wordedStep(worded, i, 1) < 0;
+    count.textContent = `${worded.slice(0, i + 1).filter(Boolean).length || 1} of ${worded.filter(Boolean).length}`;   // steps with words
     words.classList.toggle('is-empty', !texts[i]?.textContent.trim());   // a step with no words is the map alone
     steps.forEach((s, k) => s.classList.toggle('is-active', k === i));
     texts.forEach((t, k) => {
@@ -282,7 +390,7 @@ export default function mount(el, props) {
     if (e.data.type === spec.idle) graphic.dataset.shown = String(e.data.n);
   }
   // The story's box is as tall as the doc's visible area and as wide as the doc's scrolling area, so the pinned map
-  // fills it. Scrollama's line is the middle of that area.
+  // fills it.
   function layout() {
     let top = 0, h = innerHeight, left = 0, w = document.documentElement.clientWidth;
     if (scroller) {
@@ -300,51 +408,26 @@ export default function mount(el, props) {
     box.style.width = `${Math.round(w)}px`;
     box.style.setProperty('--ms-h', `${Math.round(h)}px`);
     box.classList.toggle('is-narrow', box.clientWidth < NARROW);
-    return Math.round(top + h * 0.5);
-  }
-  // The step under Scrollama's line, or -1 outside the story.
-  function under() {
-    const top = scroller ? scroller.getBoundingClientRect().top : 0;
-    return steps.findIndex((s) => { const r = s.getBoundingClientRect(); return r.top - top <= line - top && r.bottom - top > line - top; });
-  }
-  // When a scroll comes to rest more than one step from where the last one rested, inside the story, it goes back to
-  // the start of the next step in its direction: a fling moves one step. Only a reader's own scroll (wheel, touch,
-  // keys) is held to one step; a jump by link or script, and scrolling out of the story, are left alone.
-  const onInput = () => { flung = true; };
-  function onRest() {
-    const at = under(), mine = flung;
-    flung = false;
-    if (mine && at >= 0 && rest >= 0 && Math.abs(at - rest) > 1) {
-      const to = rest + Math.sign(at - rest);
-      scrollToY(steps[to].getBoundingClientRect().top);
-      rest = to;
-      return;
-    }
-    rest = at;
-    // The step the scroll rests on is the one read: a fling held back to one step may have entered the step past it
-    // on the way, and Scrollama doesn't always fire again for the step the scroll comes back to.
-    if (at >= 0 && at !== active && want < 0) { clearTimeout(settle); settle = setTimeout(() => enter(at), SETTLE_MS); }
   }
   // Scroll so a point (in viewport pixels) sits at the top of the doc's visible area, where the steps snap.
-  function scrollToY(y) {
+  function scrollToY(y, how) {
     const sc = scroller ?? document.scrollingElement;
     const top = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0;
-    sc.scrollBy({ top: y - top, behavior: still() ? 'auto' : 'smooth' });
+    sc.scrollBy({ top: y - top, behavior: how ?? (still() ? 'instant' : 'smooth') });
   }
   function go(i) {
-    if (i < 0 || i >= steps.length) return;
-    want = i;
-    rest = i;   // a click's scroll is the reader's choice, not a fling to hold to one step
-    scrollToY(steps[i].getBoundingClientRect().top);
+    if (st) st.go(i);
+    else if (i >= 0) enter(i);
   }
-  prev.addEventListener('click', () => go((want >= 0 ? want : active) - 1));
-  next.addEventListener('click', () => go((want >= 0 ? want : active) + 1));
+  prev.addEventListener('click', () => go(wordedStep(worded, active, -1)));
+  next.addEventListener('click', () => go(wordedStep(worded, active, 1)));
   let collapsed = false;
   // The block after the story, keeping its place on screen as the story's height goes; Exit brings the panel into view.
   function collapse(how) {
     if (!learnings.length || collapsed) return;
     const after = el.nextElementSibling, before = after ? after.getBoundingClientRect().top : 0;
     collapsed = true;
+    st?.free();
     box.classList.add('is-collapsed');
     const sc = scroller ?? document.scrollingElement;
     if (how === 'exit') {
@@ -356,12 +439,10 @@ export default function mount(el, props) {
     if (!collapsed) return;
     collapsed = false;
     box.classList.remove('is-collapsed');
-    line = layout();
+    layout();
     const sc = scroller ?? document.scrollingElement;
     const top = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0;
-    sc.scrollBy({ top: box.getBoundingClientRect().top - top, behavior: 'auto' });
-    st?.resize();
-    rest = 0;
+    sc.scrollBy({ top: (steps[0] ?? box).getBoundingClientRect().top - top, behavior: 'auto' });
     enter(0);
   }
   replay.addEventListener('click', expand);
@@ -381,6 +462,7 @@ export default function mount(el, props) {
   exit.addEventListener('click', (e) => {
     e.preventDefault();
     if (learnings.length) return collapse('exit');
+    st?.free();
     // The editor may wrap the component, so climb until a block follows, stopping at the doc's scroller. A hidden block
     // and the doc's own import lines (which the board shows as a line of code) are passed over.
     const skip = (n) => !n.getClientRects().length || /^\s*import\s/.test(n.textContent || '');
@@ -391,14 +473,12 @@ export default function mount(el, props) {
     }
     scrollToY(after ? after.getBoundingClientRect().top : box.getBoundingClientRect().bottom);
   });
-  let rz = 0;
+  let rz = 0, ro = null;
   function onResize() {
     clearTimeout(rz);
     rz = setTimeout(() => {
       if (!st) return;
-      line = layout();
-      st.offset(`${line}px`);
-      st.resize();
+      layout();
       send(active, 0);
     }, 150);
   }
@@ -409,27 +489,32 @@ export default function mount(el, props) {
   requestAnimationFrame(() => {
     if (gone) return;
     scroller = scrollerOf(el);
-    line = layout();
-    st = scrollama();
-    st.setup({ step: steps, offset: `${line}px` }).onStepEnter((r) => {
-      clearTimeout(settle);
-      // the step under the line when the scroll has rested, which a fling's late callback for a step it passed isn't
-      settle = setTimeout(() => { const at = under(); enter(at >= 0 ? at : r.index); }, SETTLE_MS);
-    });
-    // The doc snaps to each step's start; proximity, so the doc scrolls freely away from the story.
+    layout();
+    // The doc's visible area shrinks when the board opens a bar at its foot, after the story is laid out.
+    if (scroller && window.ResizeObserver) {
+      let was = scroller.clientHeight;
+      ro = new ResizeObserver(() => { if (scroller.clientHeight !== was) { was = scroller.clientHeight; onResize(); } });
+      ro.observe(scroller);
+    }
     const target = scroller ?? window;
-    onEnd = 'onscrollend' in window
-      ? onRest
-      : () => { clearTimeout(endT); endT = setTimeout(onRest, 150); };
-    target.addEventListener('onscrollend' in window ? 'scrollend' : 'scroll', onEnd, { passive: true });
-    for (const k of ['wheel', 'touchmove', 'keydown']) target.addEventListener(k, onInput, { passive: true });
+    const head = () => (scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0);
     target.addEventListener('scroll', onPast, { passive: true });
     checkPast();
-    rest = under();
+    if (steps.length) st = stepScroll({
+      count: steps.length, target,
+      top: (i) => steps[i].getBoundingClientRect().top - head(),
+      height: () => (scroller ? scroller.clientHeight : innerHeight),
+      scrollBy: (d, how) => (scroller ?? document.scrollingElement).scrollBy({ top: d, behavior: how === 'smooth' && !still() ? 'smooth' : 'instant' }),
+      on: () => !collapsed,
+      touch: () => matchMedia('(pointer: coarse)').matches,
+      active: () => active,
+      enter,
+      fade: (v) => { words.style.opacity = v && !words.classList.contains('is-empty') ? String(1 - 0.75 * v) : ''; },
+    });
     // A step snaps to the top of the scroller's visible area, where the map pins.
     const snapper = scroller ?? document.documentElement;
     snapWas = [snapper.style.scrollSnapType, snapper.style.scrollPaddingTop];
-    snapper.style.scrollSnapType = 'y proximity';
+    if (matchMedia('(pointer: coarse)').matches) snapper.style.scrollSnapType = 'y proximity';   // stepScroll does it for a mouse or trackpad
     snapper.style.scrollPaddingTop = '0px';
     siteBase().then((base) => {
       if (gone) return;
@@ -444,14 +529,12 @@ export default function mount(el, props) {
   });
   return () => {
     gone = true;
-    clearTimeout(settle);
-    clearTimeout(endT);
-    if (onEnd) (scroller ?? window).removeEventListener('onscrollend' in window ? 'scrollend' : 'scroll', onEnd);
-    for (const k of ['wheel', 'touchmove', 'keydown']) (scroller ?? window).removeEventListener(k, onInput);
+    clearTimeout(rz);
     (scroller ?? window).removeEventListener('scroll', onPast);
     if (snapWas) [(scroller ?? document.documentElement).style.scrollSnapType, (scroller ?? document.documentElement).style.scrollPaddingTop] = snapWas;
     removeEventListener('message', onMessage);
     removeEventListener('resize', onResize);
-    st?.destroy();
+    ro?.disconnect();
+    st?.stop();
   };
 }

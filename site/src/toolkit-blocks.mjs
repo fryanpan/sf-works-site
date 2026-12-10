@@ -375,7 +375,7 @@ function programLinks() {
   return out;
 }
 
-const TABLE_TITLE = "What each street safety tool costs, what it does, and how hard it is to win in San Francisco";
+const TABLE_TITLE = "Estimated: what each street safety tool costs, what it does, and how hard it is to win in San Francisco";
 
 function tableBlock() {
   return page("toolkit-table", TABLE_TITLE, tableBody(), SCRIPT, { head: MAP_HEAD, css: TK_CSS });

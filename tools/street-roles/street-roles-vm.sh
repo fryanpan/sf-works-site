@@ -30,7 +30,7 @@ elif [ "$STAGE" = comfort ]; then
   # lib/comfort.py's inputs (comfort.load()), the trips (tools/travel/residents-travel.py trip_set()) and their code
   ( cd "$REPO" && tar -czf "$tmp/sr.tgz" lib tools/street-roles tools/travel/residents-travel.py \
       analysis/crash-profiles/crash-profiles.py analysis/crash-profiles/outcomes.py pipeline/crash-augment/street \
-      data/extract/calm-inputs/calm-inputs.json data/extract/census-blocks/2020.json data/extract/curb-widths/curb-widths.json \
+      data/extract/calm-inputs/calm-inputs.json data/extract/census-blocks/2020.json \
       data/extract/residential-traffic/blocks.json data/extract/walk-inputs/blocks.json data/full-map/destinations.json \
       data/socrata-cache/crash-augment-street data/pipeline-state/sources.json site/data/bike-history/components.json \
       site/data/street-roles site/data/residents-travel.json )

@@ -4,8 +4,9 @@
     python3 lib/tests/test_signal_comfort.py
 
 Shows the HCM terms computed from the printed equation with the island term gone, so more traffic, lanes or speed
-never helps; the grade-to-share fit matching its stored constants; the seniors' speeds reproducing Asher et al.'s
-shares; and a bigger, faster street scoring less comfortable than a quiet one, on numbers and on a toy network.
+never helps; the grade on the HCM 2010 cutoffs; the seniors' speeds reproducing Asher et al.'s shares and their
+points; the bicycle score's stored fit; and a bigger, faster street scoring worse than a quiet one, on numbers and on
+a toy network.
 """
 import pathlib, sys  # noqa: E401
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())
@@ -17,6 +18,12 @@ import unittest  # noqa: E402
 
 import signal_comfort as S  # noqa: E402
 import test_comfort as TC  # noqa: E402
+import walk_comfort as WC  # noqa: E402
+
+
+def toy(markings=None):
+    """test_comfort's plus as the Comfort Map's walking corners (lib/walk_comfort.py), with no crosswalk file read."""
+    return WC.WalkCorners.attach(TC.toy(), markings=markings)
 
 
 class HCM(unittest.TestCase):
@@ -50,28 +57,6 @@ class HCM(unittest.TestCase):
         self.assertLess(hi - lo, 0.75 / 8 + 0.01)
 
 
-class Conversion(unittest.TestCase):
-    def test_stored_fit(self):
-        self.assertEqual(S.fit_conversion(), S.FIT)
-
-    def test_anchor_and_order(self):
-        lv = S.check_levels()
-        self.assertAlmostEqual(lv[2], 0.66, places=2)
-        self.assertTrue(lv[1] > lv[2] > lv[3] > lv[4])
-        self.assertLess(lv[4], 0.5)   # CPBS: PLTS 4 "uncomfortable for most users"
-
-    def test_baseline_cuts(self):
-        cuts, mean, gaps = S.baseline_spacing()
-        self.assertAlmostEqual(S.logistic(cuts[1]), 0.66)
-        self.assertTrue(2.2 < mean < 2.9)
-
-    def test_band_brackets_central(self):
-        band = S.fit_band()
-        for name in ("jensen_segments", "cpbs_on_six_levels", "grade_is_a_level", "anchor_low", "anchor_high"):
-            self.assertIn(name, band)
-        self.assertGreater(band["table_levels_not_used"]["B"], 5 * band["central"]["B"])
-
-
 class Seniors(unittest.TestCase):
     def test_asher_shares(self):
         for sex, (mean, under) in S.ASHER.items():
@@ -82,9 +67,41 @@ class Seniors(unittest.TestCase):
     def test_wider_is_harder(self):
         f = [S.senior_cant_finish(w) for w in (24, 40, 60, 100)]
         self.assertEqual(f, sorted(f))
-        self.assertTrue(0.1 < f[0] < f[-1] < 0.6)
+        self.assertTrue(0.0 < f[0] < f[-1] < 0.6)
         self.assertAlmostEqual(S.SENIOR_SHARE, 0.163)
-        self.assertTrue(0.9 < S.senior_factor(100) < S.senior_factor(30) < 1)
+        self.assertTrue(0 < S.senior_pts(3.0, 30) < S.senior_pts(3.0, 100) < 0.5)
+
+    def test_walk_time_is_the_field_timings(self):
+        # Fable review, 2026-12-09: SFMTA's minimum set every signal's seniors' share at 0.35 to 0.42. The time to
+        # cross is Bryan's timing where he timed it, else the median of his six (32 s), never under the minimum.
+        import statistics
+        self.assertEqual(sorted(S.FIELD_WALK.values()), [23.0, 30.0, 31.0, 33.0, 40.0, 40.0])
+        self.assertEqual(S.FIELD_MEDIAN_S, statistics.median([30, 40, 23, 31, 33, 40]))
+        self.assertEqual(S.walk_time_s(40), (32.0, "median"))
+        self.assertEqual(S.walk_time_s(40, 23), (23.0, "timed"))
+        self.assertEqual(S.walk_time_s(100), (S.CW.crossing_s(100), "minimum"))   # a wide street's minimum is longer
+        self.assertLess(S.senior_cant_finish(40), 0.2)                     # was 0.38 on the minimum
+        self.assertLess(S.senior_cant_finish(40, 40.0), S.senior_cant_finish(40, 23.0))
+        c = S.crossing(2, 800, 28, 300, 39, field_s=31.0)
+        self.assertEqual((c["walk_time_s"], c["walk_time_src"]), (31.0, "timed"))
+        self.assertAlmostEqual(c["senior_cant"], S.senior_cant_finish(39, 31.0))
+
+    def test_f_is_the_hcm_threshold(self):
+        # can't-finish walkers rate it F at the HCM's own F threshold, 5.00, not 6
+        self.assertEqual(S.F_SCORE, 5.0)
+        self.assertEqual(S.F_SCORE, S.GRADES[-1][0])
+        self.assertAlmostEqual(S.senior_pts(3.0, 60), S.SENIOR_SHARE * S.senior_cant_finish(60) * 2.0)
+        self.assertEqual(S.senior_pts(5.2, 60), 0.0)
+
+    def test_field_timing_found_at_its_corner(self):
+        class Net:
+            B = {"name": ["MCALLISTER ST", "MCALLISTER ST", "BRODERICK ST", "BRODERICK ST", "STEPS"]}
+            walk_role = [False, False, False, False, True]
+            at = {7: [0, 1, 2, 3, 4]}
+        self.assertEqual(S.field_walk_s(Net, 7, (2, 3)), 23.0)    # Broderick crossed at McAllister
+        self.assertEqual(S.field_walk_s(Net, 7, (0, 1, 4)), 31.0)  # McAllister crossed at Broderick
+        Net.B = {"name": ["A ST", "A ST", "B ST", "B ST", "STEPS"]}
+        self.assertIsNone(S.field_walk_s(Net, 7, (2, 3)))
 
 
 class Examples(unittest.TestCase):
@@ -92,16 +109,15 @@ class Examples(unittest.TestCase):
         big = S.crossing(6, 6969, 37, 160, 98)    # 19th Ave at Noriega
         mid = S.crossing(2, 1673, 29, 1549, 38)   # 17th St at Clayton
         quiet = S.crossing(2, 150, 23, 100, 30)
-        self.assertTrue(big["share"] < mid["share"] < quiet["share"])
+        self.assertTrue(big["graded_score"] > mid["graded_score"] > quiet["graded_score"])
         self.assertEqual(big["grade"], "D")
-        self.assertLess(big["share"], 0.2)
 
     def test_turning_conflicts(self):
         # a scramble takes right turns on red and permissive lefts out of the walk; no turn on red only the first
         base = S.crossing(2, 1673, 29, 1549, 38)
         ntor = S.crossing(2, 1673, 29, 1549, 38, ror_share=0.0)
         excl = S.crossing(2, 1673, 29, 1549, 38, ror_share=0.0, left_share=0.0)
-        self.assertTrue(base["share"] < ntor["share"] < excl["share"])
+        self.assertTrue(base["score"] > ntor["score"] > excl["score"])
         self.assertEqual(excl["Fv"], 0.0)
 
 
@@ -131,40 +147,41 @@ class Bike(unittest.TestCase):
 
 class Network(unittest.TestCase):
     def test_walk_signal_scored(self):
-        net = TC.toy()
+        net = toy()
         net.signal.add(2)
-        c = net.crossing("walk", 0, 2, (2, 3))   # A St walker crossing B St at a signal
-        self.assertEqual(c["control"], "signal")
-        self.assertTrue(0 < c["share"] < 1)
+        c = S.score(net, 0, 2, (2, 3))   # A St walker crossing B St at a signal
+        self.assertTrue(1 < c["graded_score"] < 6)
         self.assertEqual(c["lanes"], 4)
         self.assertEqual(c["vph"], 900.0)
         self.assertEqual(c["width_src"], "lanes")
-        bike = net.crossing("bike", 0, 2, (2, 3))   # riding A St straight through the signal across B St
-        self.assertEqual(bike["control"], "signal")
+        bike = S.bike_score(net, 0, 2, (2, 3))   # riding A St straight through the signal across B St
         self.assertTrue(0 < bike["share"] < 1)
-        easier = net.crossing("walk", 2, 2, (0, 1))   # crossing quiet A St at the same signal
-        self.assertGreater(easier["share"], c["share"])
+        easier = S.score(net, 2, 2, (0, 1))   # crossing quiet A St at the same signal
+        self.assertLess(easier["graded_score"], c["graded_score"])
+        # the walking corner model sends a signal to this score and grades it on the signal cuts
+        self.assertEqual(net.crossing_model(0, 2, (2, 3))["control"], "signal")
+        self.assertIn(net.crossing(0, 2, (2, 3))["grade"], range(len(WC.GRADES)))
 
     def test_no_turn_on_red(self):
         self.assertLess(S.turning_vph(900, 50, 0.0), S.turning_vph(900, 50))
-        self.assertGreater(S.crossing(4, 900, 30, 50, 60, ror_share=0.0)["share"], S.crossing(4, 900, 30, 50, 60)["share"])
-        plain = TC.toy()
+        self.assertLess(S.crossing(4, 900, 30, 50, 60, ror_share=0.0)["score"], S.crossing(4, 900, 30, 50, 60)["score"])
+        plain = toy()
         plain.signal.add(2)
-        net = TC.toy_marked({"legs": [], "continental_nodes": [], "ntor_signal_nodes": [2]})
+        net = toy({"legs": [], "continental_nodes": [], "ntor_signal_nodes": [2]})
         net.signal.add(2)
-        a, b = plain.crossing("walk", 0, 2, (2, 3)), net.crossing("walk", 0, 2, (2, 3))
+        a, b = S.score(plain, 0, 2, (2, 3)), S.score(net, 0, 2, (2, 3))
         self.assertEqual((a["no_turn_on_red"], b["no_turn_on_red"]), (False, True))
-        self.assertGreater(b["share"], a["share"])
+        self.assertLess(b["score"], a["score"])
 
     def test_widths_used(self):
-        net = TC.toy()
+        net = toy()
         net.signal.add(2)
         net._sig = S.Inputs(net, widths={"3": 60.0, "4": 60.0})
-        c = net.crossing("walk", 0, 2, (2, 3))
+        c = S.score(net, 0, 2, (2, 3))
         self.assertEqual(c["width_ft"], 60.0)
         self.assertEqual(c["width_src"], "row")
         net._sig = S.Inputs(net, widths={"3": 12.0, "4": 12.0})   # under 20 ft on a two-way street: a data error
-        self.assertEqual(net.crossing("walk", 0, 2, (2, 3))["width_src"], "lanes")
+        self.assertEqual(S.score(net, 0, 2, (2, 3))["width_src"], "lanes")
 
     def test_divided_street(self):
         # 19th Ave at Noriega: two one-way carriageways of 3 lanes, both arms, each carriageway holding the pair's
@@ -179,9 +196,9 @@ class Network(unittest.TestCase):
         vol = {0: 100.0, 1: 4600.0, 3: 4600.0, 2: 2300.0, 4: 2300.0}
         net = C.ComfortNetwork(B, inputs, vol, {}, pairs)
         net._sig = S.Inputs(net, widths={"w1": 41.0, "w2": 41.0, "e1": 41.0, "e2": 41.0})
-        both = net.crossing("walk", 0, 0, (1, 2, 3, 4))
+        both = S.score(net, 0, 0, (1, 2, 3, 4))
         self.assertEqual((both["lanes"], both["vph"], both["width_ft"]), (6, 4600.0, 82.0))
-        one = net.crossing("walk", 0, 0, (1, 3))
+        one = S.score(net, 0, 0, (1, 3))
         self.assertEqual((one["lanes"], one["vph"], one["width_ft"]), (6, 4600.0, 82.0))
 
     def test_n15_cap(self):
@@ -199,12 +216,31 @@ class Network(unittest.TestCase):
         vol = {0: 100.0, 5: 100.0, 1: 4600.0, 3: 4600.0, 2: 4600.0, 4: 4600.0}
         net = C.ComfortNetwork(B, inputs, vol, {}, pairs)
         net._sig = S.Inputs(net, widths={"n": 36.0, "s": 36.0})
-        along = net.crossing("bike", 1, 0, (0, 5))
+        along = S.bike_score(net, 1, 0, (0, 5))
         self.assertEqual((along["approach_lanes"], along["approach_vph"]), (6, 4600.0))
         self.assertAlmostEqual(along["n15"], 4600.0 / 24)
-        across = net.crossing("bike", 0, 0, (1, 2, 3, 4))   # riding Noriega across both carriageways
-        self.assertEqual(across["width_ft"], 2 * (11 * 3 + 16))
+        across = S.bike_score(net, 0, 0, (1, 2, 3, 4))   # riding Noriega across both carriageways
+        # two lanes-rule carriageways with no parking census: the 16 ft parking allowance once, not once each (Fable
+        # review of 2026-12-09)
+        self.assertEqual(across["width_ft"], 2 * 11 * 3 + 16)
         self.assertLess(across["share"], 0.75)
+
+    def test_divided_fallback_counts_parking_once(self):
+        # 19th Ave with no curb widths: each carriageway takes 11 ft a lane; the arm adds 16 ft once where no
+        # carriageway's census shows parking, once per carriageway that does, and a single carriageway is unchanged
+        C = TC.C
+        B = {"cnn": ["n", "w1", "e1"], "name": ["NORIEGA ST", "19TH AVE", "19TH AVE"], "cls": [5, 2, 2],
+             "lanes": [2, 3, 3], "dir": [1, 2, 2], "mph": [25, 30, 30], "a": [0, 1, 3], "b": [1, 0, 0], "ft": [300] * 3}
+        inputs = {"speed": {}, "signal_nodes": [], "stopped_approaches": [], "outbound_only": [[1, 1], [2, 0]]}
+        net = C.ComfortNetwork(B, inputs, {0: 100.0, 1: 2000.0, 2: 2000.0}, {}, {1: 2, 2: 1})
+        net._sig = S.Inputs(net, widths={})
+        self.assertEqual(S.arm_figures(net, (1, 2))[2], 2 * 11 * 3 + 16)
+        net.walk_data = {"w1": {"spaces": 20}, "e1": {"spaces": 20}}   # 20 spaces on 300 ft: a parking lane each
+        self.assertTrue(S.parked(net, 1) and S.parked(net, 2))
+        self.assertEqual(S.arm_figures(net, (1, 2))[2], 2 * (11 * 3 + 16))
+        net.walk_data = {"w1": {"spaces": 20}, "e1": {"spaces": 0}}
+        self.assertEqual(S.arm_figures(net, (1, 2))[2], 2 * 11 * 3 + 16)
+        self.assertEqual(S.arm_figures(net, (0,))[2], 11 * 2 + 16)   # one carriageway: as before
 
     def test_fable_fixes(self):
         import calm
@@ -213,27 +249,97 @@ class Network(unittest.TestCase):
         # a carriageway met without its partner carries half the pair's two-way total
         self.assertEqual(calm.arm_vehicles([1], {1: 3, 3: 1}, {1: 4000.0}), 2000.0)
         self.assertEqual(calm.arm_vehicles([1, 3], {1: 3, 3: 1}, {1: 4000.0, 3: 4000.0}), 4000.0)
-        # a big street flagged stopped at a corner that isn't an all-way stop is still scored
-        net = TC.toy()
+        # a big street's legs that only lead away from a corner that isn't an all-way stop are still scored; a stop
+        # sign on it counts as a stop (Bryan, 2026-12-09)
+        net = toy()
         net.vol = {0: 50.0, 1: 50.0, 2: 1500.0, 3: 1500.0}
-        net.stopped = {(2, 2), (3, 2)}   # B St (4 lanes, 1,500 an hour) flagged; A St not
-        self.assertEqual(net.crossing("walk", 0, 2, (2, 3))["control"], "none")
+        net.stopped, net.outbound = set(), {(2, 2), (3, 2)}   # B St (4 lanes, 1,500 an hour) leads away; A St comes in
+        self.assertEqual(net.crossing_model(0, 2, (2, 3))["control"], "none")
+        net.stopped, net.outbound = {(2, 2), (3, 2)}, set()   # B St flagged
+        self.assertEqual(net.crossing_model(0, 2, (2, 3))["control"], "stop")
         net.stopped = {(0, 2), (1, 2), (2, 2), (3, 2)}   # a real all-way stop
-        self.assertEqual(net.crossing("walk", 0, 2, (2, 3))["control"], "stop")
+        self.assertEqual(net.crossing_model(0, 2, (2, 3))["control"], "stop")
+        self.assertEqual(net.crossing_today(0, 2, (2, 3))["corner_control"], "all_way")
         # a signal street with no figure takes its class's per-lane median times its lanes
-        net = TC.toy()
+        net = toy()
         net.signal.add(2)
         net.vol = {0: 50.0, 1: 50.0}
         net._sig = S.Inputs(net, widths={})
         net._sig.per_lane = {3: 100.0}
-        c = net.crossing("walk", 0, 2, (2, 3))
+        c = S.score(net, 0, 2, (2, 3))
         self.assertEqual((c["vph"], c["vol_src"]), (400.0, "class"))
 
     def test_path_corner_unscored(self):
-        net = TC.toy()
+        net = toy()
         net.signal.add(2)
         net.walk_role = [False, False, True, True]
-        self.assertIsNone(net.crossing("walk", 0, 2, (2, 3))["share"])
+        self.assertIsNone(net.crossing_model(0, 2, (2, 3))["graded_score"])
+        self.assertIsNone(net.crossing(0, 2, (2, 3))["grade"])
+
+
+
+class LocalSeniors(unittest.TestCase):
+    """Bryan, 2026-12-09: the seniors' points take the 65+ share of residents within a quarter
+    mile of the signal, not SF's 16.3% (docstring, 3)."""
+    FT = S.FT_PER_DEG_LAT
+
+    def pt(self, east_ft, north_ft):
+        lat0 = 37.76
+        return (-122.44 + east_ft / (self.FT * math.cos(math.radians(lat0))), lat0 + north_ft / self.FT)
+
+    def test_population_weighted_within_radius(self):
+        bg = {"A": 0.40, "B": 0.10, "C": 0.90}
+        blocks = [self.pt(0, 300) + (300, "A"), self.pt(1000, 0) + (100, "B"),   # inside 1,320 ft
+                  self.pt(0, 1400) + (5000, "C"),                                  # outside: left out
+                  self.pt(200, 0) + (0, "C")]                                      # nobody lives there
+        got = S.senior_shares([self.pt(0, 0)], blocks, bg)[0]
+        self.assertAlmostEqual(got, (300 * 0.40 + 100 * 0.10) / 400)
+
+    def test_nobody_within_radius_is_none(self):
+        blocks = [self.pt(0, 2000) + (500, "A")]
+        self.assertEqual(S.senior_shares([self.pt(0, 0), None], blocks, {"A": 0.2}), [None, None])
+
+    def test_share_scales_the_points(self):
+        a = S.crossing(4, 900, 30, 50, 60)
+        b = S.crossing(4, 900, 30, 50, 60, senior_share=2 * S.SENIOR_SHARE)
+        self.assertEqual(a["senior_share"], S.SENIOR_SHARE)
+        self.assertAlmostEqual(b["senior_pts"], 2 * a["senior_pts"])
+        self.assertAlmostEqual(S.senior_pts(3.0, 60, share=0.3), 0.3 * S.senior_cant_finish(60) * 2.0)
+
+    def test_network_reads_local_share_and_falls_back(self):
+        net = toy()
+        net.signal.add(2)
+        c = S.score(net, 0, 2, (2, 3))   # a test network carries no corner points: the citywide share
+        self.assertEqual((c["senior_share"], c["senior_share_src"]), (S.SENIOR_SHARE, "citywide"))
+        net = toy()
+        net.signal.add(2)
+        net.node_pts = [None, None, self.pt(0, 0), None, None]
+        senior = ([self.pt(0, 500) + (1000, "X")], {"X": 0.30})
+        net._sig = S.Inputs(net, widths={}, senior_inputs=senior)
+        c = S.score(net, 0, 2, (2, 3))
+        self.assertEqual((c["senior_share"], c["senior_share_src"]), (0.30, "local"))
+        self.assertAlmostEqual(c["senior_pts"], 0.30 * c["senior_cant"] * max(0.0, S.F_SCORE - c["score"]))
+        # the panel's Older residents row reads the share as the older term's fourth value
+        older = [t for t in net.signal_terms(c)["pts"] if t[0] == "older"][0]
+        self.assertEqual(older[2][3], 0.3)
+        # a signal with nobody within the radius takes the citywide share
+        net._sig = S.Inputs(net, widths={}, senior_inputs=([self.pt(0, 5000) + (1000, "X")], {"X": 0.30}))
+        self.assertEqual(S.local_senior_share(net, 2), (S.SENIOR_SHARE, "citywide"))
+
+    def test_held_extract_reproduces_sf(self):
+        # the block group extract adds to SF's published P12 figures, and the blocks' residents to the county
+        blocks, bg = S.load_senior_inputs()
+        total = sum(b[2] for b in blocks)
+        self.assertEqual(total, S.SF_RESIDENTS)
+        city = sum(b[2] * bg.get(b[3], 0.0) for b in blocks) / total
+        self.assertAlmostEqual(city, (S.SENIOR_MEN + S.SENIOR_WOMEN) / S.SF_RESIDENTS, places=3)
+        self.assertEqual(len(bg), 676)   # 681 block groups, 5 with no residents
+
+    def test_load_sets_corner_points(self):
+        import comfort as C
+        streets = {"nodes": 3, "blocks": {"a": [0, 1], "b": [1, 2]},
+                   "lines": {"n": [2, 2], "d": [100, 200, 10, 10, -10, -10, 50, 0]}}
+        self.assertEqual(C.node_xy(streets), [(0.001, 0.002), (0.0011, 0.0021), (0.0015, 0.002)])
 
 
 if __name__ == "__main__":

@@ -176,7 +176,7 @@ const CSS = `<style>
    the Neighborhood and District switch under it. */
 .bp-switch { pointer-events: auto; margin-top: 6px; width: max-content; display: flex; background: #fff; border: 1px solid #c9ced6; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
 .bp-switch button { font: inherit; font-size: 0.85rem; border: 0; background: #fff; padding: 5px 12px; cursor: pointer; color: var(--ink); }
-.bp-switch button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.bp-switch button[aria-pressed="true"] { background: var(--btn, #2f7d76); color: #fff; }
 .bp-key { display: flex; align-items: center; gap: 0; font-size: 0.78rem; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
 .bp-key i { display: inline-block; width: 26px; height: 10px; }
 .bp-key span { margin: 0 6px; }
@@ -254,7 +254,7 @@ export function render() {
   </div>
   <div class="bp-mapwrap">
     <div class="map-title bp-title" data-site-share>
-    <h1 class="title">Muni Planner by Budget ${EARLY_PREVIEW}</h1>
+    <h1 class="title">Estimated Muni Planner by Budget ${EARLY_PREVIEW}</h1>
     <div class="bp-switch" role="group" aria-label="Areas">
       <button type="button" data-by="hood" aria-pressed="true">Neighborhood</button>
       <button type="button" data-by="district" aria-pressed="false">District</button>

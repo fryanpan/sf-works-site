@@ -37,8 +37,9 @@ crosswalks at stop signs and signals, of course there should be higher rates tha
 uncontrolled or beacon crossing only, is HCM 2010 Chapter 19's delay with drivers yielding at US field studies' rates
 (signal_comfort.py docstring, 8; not SF counts): 0.45 on a leg with a plain marked crosswalk, 0.55 on a marked leg at
 a corner DataSF g9zy-srvv lists as continental where the street crossed is posted 30 mph or less, 0.80 at a
-rectangular rapid flashing beacon (rrfb, lib/signal_sets.py RRFB_TYPES), and 0.10 on a leg with no marking or no
-record (marked_rate(), yield_mix()). "Marked" is MARKED CROSSWALKS' reading of each leg (OpenStreetMap's crossing
+rectangular rapid flashing beacon (rrfb, lib/signal_sets.py RRFB_TYPES), and 0.10 on a leg with no marking; a crossing
+with no record on any leg takes 0.25, our assumption (Bryan, 2026-12-10: "Use 25%"; marked_rate(), yield_mix()).
+"Marked" is MARKED CROSSWALKS' reading of each leg (OpenStreetMap's crossing
 tags, then g9zy-srvv's continental corners); a crossing with no record on any leg is labelled "unknown"
 (yield_marked()). A signal (the wait for the walk) and a stopped street (no wait) never take these rates.
 STOP SIGNS. A read of a street whose legs mix approaches that face a stop sign with ones that don't is read on the legs
@@ -295,8 +296,8 @@ class WalkCorners(comfort.ComfortNetwork):
         """(share of the legs of g at corner p taken as marked for the drivers' yield rate, mark): DRIVERS YIELDING
         in the docstring. marked() per leg, except that at a beacon corner a leg with no marking record counts as
         marked, since a beacon stands at a marked crosswalk; a leg OSM tags unmarked stays unmarked. mark: "marked"
-        (every leg), "unmarked" (no leg marked, at least one known), "unknown" (no leg has a record: yield rate as
-        unmarked), "continental" (no tagged leg marked, an untagged one at a g9zy-srvv continental corner) or "part"
+        (every leg), "unmarked" (no leg marked, at least one known), "unknown" (no leg has a record:
+        signal_comfort.YIELD_NO_RECORD), "continental" (no tagged leg marked, an untagged one at a g9zy-srvv continental corner) or "part"
         (some legs marked)."""
         beacon = p in getattr(self, "beacon", ())
         vals, srcs = [], []
@@ -337,9 +338,11 @@ class WalkCorners(comfort.ComfortNetwork):
     def yield_mix(self, g, p):
         """(the drivers' yield rates over g's legs at corner p as signal_comfort.gap_wait_s() takes them,
         [(share of legs, My)], and the rate on its marked legs): the marked share of yield_marked() at marked_rate(),
-        the rest at YIELD_UNMARKED."""
-        f, _mark = self.yield_marked(g, p)
+        the rest at YIELD_UNMARKED; a crossing with no record on any leg, all at YIELD_NO_RECORD."""
+        f, mark = self.yield_marked(g, p)
         my, _kind = self.marked_rate(g, p)
+        if mark == "unknown":
+            return [(1.0, SIGNAL.YIELD_NO_RECORD)], my
         return [(f, my), (1.0 - f, SIGNAL.YIELD_UNMARKED)], my
 
     def continental_share(self):
@@ -467,9 +470,11 @@ class WalkCorners(comfort.ComfortNetwork):
         if gap:   # DRIVERS YIELDING: the wait for a gap with drivers yielding at the crossing's marking's rate
             f, mark = self.yield_marked(g, p)
             ym, my = self.yield_mix(g, p)
-            # the rate its marked legs take; a crossing with none takes the unmarked rate
+            # the rate its marked legs take; a crossing with none takes the unmarked rate, or with no record
+            # on any leg the no-record rate
             mk = f > 0
-            base.update(yield_marked=round(f, 3), yield_mark=mark, yield_rate=my if mk else SIGNAL.YIELD_UNMARKED,
+            base.update(yield_marked=round(f, 3), yield_mark=mark,
+                        yield_rate=my if mk else SIGNAL.YIELD_NO_RECORD if mark == "unknown" else SIGNAL.YIELD_UNMARKED,
                         yield_kind=self.marked_rate(g, p)[1] if mk else "none")
         sig = SIGNAL.score(self, j, p, g, all_way=not gap, gap=gap, marked=ym)
         grade, terms = hcm_grade(sig["graded_score"]), self.signal_terms(sig, gap=gap)

@@ -183,14 +183,14 @@ assert.ok(!/set by the/.test(html), "no last row without a wait grade");
 // higher rates than that"), in "in 100" since the walking panel prints no percent
 const my = tpl.match(/  function yieldNote\(mark, rate, kind\) \{[\s\S]*?\n  \}\n/);
 assert.ok(my, "the template has yieldNote()");
-ctx.D.meta.walk_grades.yield = { marked: 0.45, continental: 0.55, unmarked: 0.1, rrfb: 0.8 };
+ctx.D.meta.walk_grades.yield = { marked: 0.45, continental: 0.55, unmarked: 0.1, no_record: 0.25, rrfb: 0.8 };
 vm.runInContext(my[0] + "\nthis.yieldNote = yieldNote;", ctx);
 assert.equal(ctx.yieldNote("marked", 0.45, "plain"), "Marked, 45 in 100 drivers yield (US studies)");
 assert.equal(ctx.yieldNote("marked", 0.55, "continental"), "Continental marking, 55 in 100 drivers yield (US studies)");
 assert.equal(ctx.yieldNote("marked", 0.8, "rrfb"), "Flashing beacon, 80 in 100 drivers yield (US studies)");
 assert.equal(ctx.yieldNote("unmarked", 0.45, "plain"), "Not marked, 10 in 100 drivers yield (US studies)");
-assert.equal(ctx.yieldNote("unknown", 0.45, "plain"), "No marking record, so we assume 10 in 100 drivers yield");
-assert.match(tpl, /no record of a crosswalk's marking, the 10 in 100 is our assumption/, "the About calls the no-record rate ours, not a study's");
+assert.equal(ctx.yieldNote("unknown", 0.45, "plain"), "No marking record, so we assume 25 in 100 drivers yield");
+assert.match(tpl, /doesn't say whether a crossing is marked, we assume 25 in 100 yield\. That's our assumption, not a study's/, "the About calls the no-record rate ours, not a study's");
 assert.equal(ctx.yieldNote("part", 0.45, "plain"), "Marked on some legs, 45 in 100 drivers yield (US studies) where marked, 10 in 100 where not");
 assert.match(ctx.yieldNote("continental", 0.55, "continental"), /^Maybe marked .* 55 in 100 drivers yield \(US studies\) if so, 10 in 100 if not$/);
 for (const k of ["marked", "unmarked", "unknown", "part", "continental"]) {

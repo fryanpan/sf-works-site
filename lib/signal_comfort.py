@@ -233,8 +233,10 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
                               [inference — mine]. A leg counts as continental when it is marked at a corner DataSF
                               g9zy-srvv lists as having a continental crosswalk, though the row doesn't say which leg
                               (lib/walk_comfort.py) [inference — mine].
-     YIELD_UNMARKED     0.10  no marked crosswalk, or no marking record: Li et al.'s Minnesota video of 12 unmarked
-                              sites, 9.7%.
+     YIELD_UNMARKED     0.10  a crossing recorded as unmarked: Li et al.'s Minnesota video of 12 unmarked sites, 9.7%.
+     YIELD_NO_RECORD    0.25  a crossing with no record, on any leg, of whether it's marked. OUR ASSUMPTION, not a
+                              study's rate (Bryan, 2026-12-10: "Use 25%"): where OpenStreetMap does say, at corners
+                              not listed as continental, about 4 in 10 are marked, and 0.43 x 45% + 0.57 x 10% = 25%.
      YIELD_RRFB         0.80  a rectangular rapid flashing beacon: FHWA-HRT-15-044's study averages run 34 to 98%;
                               80% is our pick inside them [inference — mine].
                               Any other active beacon, flasher or lighted crosswalk takes its marking's rate: NCHRP 562
@@ -533,7 +535,10 @@ def yield_delay_s(vph, tc, lanes, yield_rate):
 # Bryan accepted on 2026-12-09 ("Study rates are fine"), not SF counts.
 YIELD_MARKED = 0.45        # plain marked crosswalk
 YIELD_CONTINENTAL = 0.55   # continental crosswalk on a street posted CONTINENTAL_MAX_MPH or less
-YIELD_UNMARKED = 0.10      # no marked crosswalk, or no record of one
+YIELD_UNMARKED = 0.10      # recorded as having no marked crosswalk
+# No record of whether the crosswalk is marked: our assumption, Bryan's ruling of 2026-12-10 ("Use 25%"), not a study's
+# rate: the marked and unmarked rates weighted by the share marked where OpenStreetMap does say.
+YIELD_NO_RECORD = 0.25
 YIELD_RRFB = 0.80          # rectangular rapid flashing beacon
 CONTINENTAL_MAX_MPH = 30
 

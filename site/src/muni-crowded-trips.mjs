@@ -31,6 +31,7 @@ import nodePath from "node:path";
 import { CDN, JS_SRI, CSS_SRI, MAP_CSS, BROWSER, inlineJson } from "./maplibre.mjs";
 import { CSS as SITE_CSS, FONTS } from "./layout.mjs";
 import { CROWD_COLORS, CROWD_MAP_COLORS, crowdScale, peak } from "./muni-peak-maps.mjs";
+import { mapCreditScript } from "./data-credits.mjs";
 import { crowdedCommutes, hoodOutlines, FEW, MIN_COVER, ROUTED_FLOOR } from "./muni-crowded-commutes.mjs";
 import { frameStoryGlue, FRAME_STORY_CSS } from "./safety-map/frame-story.mjs";
 import { tripShare, greyReason, tripRow, panelData, panelSlot, areaKey, RIDERS_JS, RIDERS_CSS, NO_READINGS_LABEL } from "./muni-riders.mjs";
@@ -733,6 +734,7 @@ html.cc-story .cc-share { display: none; }
 ${MAP_CSS}
 ${CROWDED_TRIPS_CSS}
 <script>${BROWSER}</script>
+${mapCreditScript("crowded-trips")}
 </head><body><div id="wrap">
 <button type="button" id="share" class="cc-share" hidden aria-live="polite">Share</button>
 <h2 class="cc-h">Estimated: Who Rides Standing-Room Buses</h2>

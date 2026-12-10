@@ -12,6 +12,7 @@ ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / 
 sys.path.insert(0, str(ROOT))
 from lib import paths  # noqa: E402,F401
 import importlib.util  # noqa: E402
+import json  # noqa: E402
 import math  # noqa: E402
 import os  # noqa: E402
 import unittest  # noqa: E402
@@ -294,6 +295,29 @@ class Changes(unittest.TestCase):
         net.bikeways["2"] = {"m": {}, "s": 2 * 300 / 5280}
         self.assertEqual([t for _, _, t in net.with_changes(slow_off=[1]).bike_types(1)], ["shared"])
         self.assertEqual([t for _, _, t in net.bike_types(1)], ["slow"])
+
+
+# The network reads a Slow Street's opening year from the crash tables' held copy of DataSF hkz3-itiu, which is
+# gitignored, so a clean checkout would ask DataSF for it. The tests read the tracked copy of the same table instead.
+sys.path.insert(0, str(ROOT / "pipeline" / "crash-augment" / "street"))
+import street_sources  # noqa: E402
+
+_HELD_READ = street_sources.held
+
+
+def _tracked(name):
+    if name != "slow_streets":
+        return _HELD_READ(name)
+    d = json.loads((ROOT / "data" / "extract" / "slow-streets" / "segments.json").read_text(encoding="utf-8"))
+    return street_sources.Source(name, d["records"], d["fetched_on"], None, "hkz3-itiu")
+
+
+def setUpModule():
+    street_sources.held = _tracked
+
+
+def tearDownModule():
+    street_sources.held = _HELD_READ
 
 
 HELD = os.path.exists(C.STREETS) and os.path.exists(C.INPUTS) and os.path.getsize(C.INPUTS) > 10000

@@ -210,7 +210,8 @@ STEPS = [
     # routes and bell-hour arrivals near the school case study's ten schools.
     ("muni-gtfs", "source", py("muni-gtfs.py", "--update"), [".cache/muni-gtfs/*", "site/data/muni-schools.json"], [], 0),
     # BART's and Caltrain's timetables, cleaned for R5, for the convenience map's in-city transit routing
-    ("rail-gtfs", "source", py("rail-gtfs.py", "--update"), [".cache/rail-gtfs/*"], [], 0),
+    # (--carry-forward: a timetable that ends before the map's service date runs its last week on to it)
+    ("rail-gtfs", "source", py("rail-gtfs.py", "--update", "--carry-forward"), [".cache/rail-gtfs/*"], [], 0),
     # The Muni 511 archive, run on the VM itself (tools/muni/muni-ewt/vm_local.sh):
     # fetch any month 511 has newly posted, rebuild only the months that moved,
     # and copy the summaries into data/muni-ewt/. Off the VM it says so and

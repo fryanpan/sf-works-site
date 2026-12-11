@@ -1,5 +1,5 @@
 ---
-title: Safer Streets Using a Community-wide Approach (Early Preview)
+title: Safer Streets Using a Community-wide Approach
 summary: Why San Francisco's street safety process has failed, and a community-wide alternative. A living white paper, with sections rolling out as they're ready.
 status: published
 draft: true
@@ -15,15 +15,9 @@ tags:
 
 # Safer Streets Using a Community-wide Approach (Early Preview)
 
-> **A Brief Summary**
->
-> If you get nothing else from this paper, remember that any time you see an outcome focused on upgrading a street segment, muni line, bikeway, worst intersection, or corridor, you're disconnected from the people who live in San Francisco.
->
-> This paper tries instead to center people and the communities they’re part of.  All data analyses, metrics, tools, and methods below focus on people.  How do we give individual people equitable access to safe and convenient ways to move around the city?  How can we deploy solutions to whole communities at a time and create community-wide outcomes?
-
 This white paper is a living document that I’ll update over time.  Sections will roll out over the next few weeks as they’re ready.  Please send me feedback on anything you’d like to see!
 
-Last updated December 9, 2026. Version 1. See the [changelog](changelog.mdx).
+Last updated December 10, 2026. Version 0.1. See the [changelog](changelog.mdx).
 
 # Introduction
 
@@ -33,86 +27,73 @@ In return, we deserve to have our money spent wisely.  We deserve an agency that
 
 ## We've Failed to Make Progress on Safety
 
-We’re not making much progress on this mission.  Over the last decade, Vision Zero and our Climate Action Plan have all barely moved the needle on high-level outcomes like reducing severe injuries and deaths and cutting vehicle miles traveled (VMT).
+We’re not making much progress on this mission.  Over the last decade, Vision Zero and our Climate Action Plan have both barely moved the needle on high-level outcomes like reducing severe injuries and deaths and cutting vehicle miles traveled (VMT).
 
 ::scratch{block="intro-core"}
 
-The SF Civil Grand Jury investigated why we’ve failed in its 2025 report, [Failed Vision](https://media.api.sf.gov/documents/2025_CGJ_Report_Failed_Vision.pdf#page=36). The Jury also recommended a different path forward, asking SFMTA to “adopt standard methods for evaluating area-based street safety,” looking at “the overall street network, not just individual intersections or corridors” (Recommendation 3.2).  By "area-based," the Grand Jury meant using an approach that "would focus on improving road safety within a specific geographic area" using tools that impact the whole area, like speed limits or traffic filters that keep through-traffic off side streets.
+The SF Civil Grand Jury investigated why we’ve failed in its 2025 report, [Failed Vision](https://media.api.sf.gov/documents/2025_CGJ_Report_Failed_Vision.pdf#page=36). The Jury recommended a different path forward, asking SFMTA to “adopt standard methods for evaluating area-based street safety,” looking at “the overall street network, not just individual intersections or corridors” (Recommendation 3.2).  By "area-based," the Grand Jury meant using an approach that "would focus on improving road safety within a specific geographic area."
 
 Mayor Lurie [responded](https://media.api.sf.gov/documents/Civil_Grand_Jury_Vision_Zero_Report_Response_Package_8.18.2025_FzkVlwG.pdf#page=6) that the recommendation “has been implemented,” because “SFMTA has developed standard methods for evaluating area-based street safety,” pointing to its Community-Based Transportation Plans (CBTPs).  
 
-Unfortunately, as this white paper shows, we’ve largely failed to implement area-based safety practices.  We have area-based plans like the Biking and Rolling Plan that [we're barely building](https://sf-works.org/transportation/bike/). The vast majority of SFMTA's safety projects, including CBTPs, get only partly implemented at a few intersections or corridors at a time.  Only a few recent initiatives, like speed limit changes in the Tenderloin, school zones, and daylighting, have targeted whole areas.
-
-Later, we’ll show how our speed cameras help a lot at the intersection where they're deployed, but they have no measurable impact two blocks away. And we propose alternative ways to [deploy speed cameras to have area-wide impact.](https://sf-works.org/transportation/speed-cameras/)
+Unfortunately, as this white paper shows, we’ve largely failed to implement area-based practices.  We have area-based plans like the Biking and Rolling Plan that [we're barely building](https://sf-works.org/transportation/bike/). Most of our safety projects, including CBTPs, get built only piecemeal, a few intersections or corridors at a time.  Only a few recent initiatives, like speed limit changes in the Tenderloin, school zones, and daylighting, have targeted whole areas.
 
 ## An Example of an Area-Based Approach from London, UK (and soon NYC)
 
-Low-traffic neighborhoods (LTNs) have been widely deployed in London and have been highly effective at reducing injuries and traffic.  These neighborhoods use carefully placed "traffic filters", often implemented using low-cost bollards, in select locations to prevent all through-traffic from going through neighborhood streets.
+Low-traffic neighborhoods (LTNs) have been widely deployed in London and have been highly effective at reducing injuries and traffic.  These neighborhoods use carefully placed "traffic filters", often implemented using low-cost bollards, in select locations to keep all through-traffic off neighborhood streets.
 
-![Wooden planters and a no motor vehicles sign close Lower Ham Road to cars, while a cyclist rides through the gap](https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Low_Traffic_Neighbourhood_%28LTN%29_trial_of_a_modal_filter_in_the_London_Borough_of_Kingston_upon_Thames.jpg/1280px-Low_Traffic_Neighbourhood_%28LTN%29_trial_of_a_modal_filter_in_the_London_Borough_of_Kingston_upon_Thames.jpg)
+![Wooden planters and a no motor vehicles sign close Lower Ham Road to cars, while a cyclist rides through the gap](https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Low_Traffic_Neighbourhood_%28LTN%29_trial_of_a_modal_filter_in_the_London_Borough_of_Kingston_upon_Thames.jpg/330px-Low_Traffic_Neighbourhood_%28LTN%29_trial_of_a_modal_filter_in_the_London_Borough_of_Kingston_upon_Thames.jpg)
 
-*A planter filter on Lower Ham Road, Kingston upon Thames, London, during the borough's 2020 LTN trial. Photo: Jack Fifield, [CC BY 2.0 (Wikimedia Commons)](https://commons.wikimedia.org/wiki/File:Low_Traffic_Neighbourhood_%28LTN%29_trial_of_a_modal_filter_in_the_London_Borough_of_Kingston_upon_Thames.jpg).*
+*Photo: Jack Fifield, [CC BY 2.0 (Wikimedia Commons)](https://commons.wikimedia.org/wiki/File:Low_Traffic_Neighbourhood_%28LTN%29_trial_of_a_modal_filter_in_the_London_Borough_of_Kingston_upon_Thames.jpg).*
 
-Here’s a sample picture showing how a few carefully placed traffic filters stop all through-traffic from rushing through neighborhood streets:
+Here’s how a few filters work to block through-traffic in a whole neighborhood:
 
 ::scratch{block="ltn-london"}
 
-In London, these filters have reduced traffic by 32% to 46% and injuries by 29 to 40% across whole neighborhoods in 113 LTNs.^[Traffic inside fell 32% to 46%, with 1% to 4% more on boundary roads ([Thomas and Aldred 2024](https://wearepossible.org/s/Changes-in-motor-traffic-inside-Londons-LTNs-and-on-boundary-roads-3.pdf)). Injuries inside fell 29% to 40% across 113 London LTNs ([Furlong et al. 2025](https://researchonline.lshtm.ac.uk/id/eprint/4676732)).]  There’s been minimal impact on local resident’s ability to reach homes.  And fire response times have largely stayed the same or improved due to less traffic.^[First engine 8 seconds slower inside Waltham Forest, within chance, and 16 seconds faster on boundary roads ([Goodman et al. 2020](https://findingspress.org/article/18198-the-impact-of-introducing-a-low-traffic-neighbourhood-on-fire-service-emergency-response-times-in-waltham-forest-london)). No change across London's 72 LTNs of 2020 ([Goodman et al. 2021](https://findingspress.org/article/23568)).] New York City’s [latest transportation plan](https://nyc.gov/StreetsPlan) also calls for piloting 25 LTNs over the next five years.
+In London, these filters have reduced traffic by 32% to 46% and injuries by 29% to 40% across whole neighborhoods.^[Traffic inside fell 32% to 46%, with 1% to 4% more on boundary roads ([Thomas and Aldred 2024](https://wearepossible.org/s/Changes-in-motor-traffic-inside-Londons-LTNs-and-on-boundary-roads-3.pdf)). Injuries inside fell 29% to 40% across 113 London LTNs ([Furlong et al. 2025](https://researchonline.lshtm.ac.uk/id/eprint/4676732)).]  There’s been minimal impact on residents’ ability to reach their homes.  And fire response times have stayed about the same.^[First engine 8 seconds slower inside Waltham Forest, within chance, and 16 seconds faster on boundary roads ([Goodman et al. 2020](https://findingspress.org/article/18198-the-impact-of-introducing-a-low-traffic-neighbourhood-on-fire-service-emergency-response-times-in-waltham-forest-london)). No change across London's 72 LTNs of 2020 ([Goodman et al. 2021](https://findingspress.org/article/23568)).] New York City’s [latest transportation plan](https://nyc.gov/StreetsPlan) also calls for piloting 25 LTNs over the next five years.
 
-Low-traffic neighborhoods are just one area-based approach among many. What this example calls for is not just to implement LTNs everywhere in SF, but to expand our toolbox.  More importantly, we need to set outcomes at a community-level and think about how to quickly and cost-effectively exceed those outcomes, instead of fixing a corridor or intersection at a time and achieving almost nothing citywide.
+## Key Ask: The City Should Set Broader Safety Goals and Achieve Them Faster by Community
 
-## Key Ask: The City Should Set Broader Safety Goals and Achieve them Faster by Community
+Low-traffic neighborhoods are just one area-based approach.  We’re advocating for a strategy that follows international best practices to plan coordinated, affordable changes for whole communities, rolled out within months.  We’re also advocating for area-based methods, in addition to existing intersection and corridor tools, and faster, more robust community feedback mechanisms.
 
-This paper outlines a path to work using area-based methods and best practices, so that we can meaningfully change whole communities instead of just corridors.  Working by community (e.g. neighborhood, school, workplace) and considering the whole transportation network they use lets you satisfy more stakeholders.  But focusing on a community lets you get changes out quickly and affordably, and measure whether they worked.
+This paper outlines how to do this, and we also share data and prototype open-source tools to start following 
 
 San Francisco should start adopting these community-based approaches:
 
-1. [**Set broader, data-driven safety goals that match what communities want**](part-1.mdx) 
-   - **Set measurable goals around key leading indicators of safety**
-     - Traffic stress, crime stress, convenience, and VMT reduction
-     - Define goals in terms of people and communities, e.g., reduce traffic stress and injuries on community trips by 30% and VMT per community member by 10%, within 1 year of starting a project
-   - **Fully investigate the economic costs of unsafe streets**
-     - Expand on the analysis the Budget and Legislative Analyst did for Supervisor Melgar to include all injuries, years lost to injury and death, public health impacts from inactivity, climate change, congestion, and noise
-   - **Identify where we fail to follow best practices for separating street functions**
-     - See where we let rush-hour through-traffic take over neighborhood streets, frustrating residents and businesses with minimal benefit to the neighborhood
-     - Use this data to drive discussions around what each road should do
-   - **Improve decision-making with real-time feedback** 
-     - Provide dashboard and streaming data updates daily on key leading indicators
-   - **Expand on High Injury Network** 
-     - Understand people in our communities and why they get hurt
-2. **Plan better using tools that work community-wide (Coming Soon!)**
-   - Build a knowledge base that adds area-based tools to our existing toolbox of intersection and corridor changes
-   - Review data to understand which tools might work most cost-effectively in San Francisco
-   - Review top bike, pedestrian, and transit challenges by community and identify the best mix of area-based, corridor and intersection level tools to consider
-3. **Use technology to have ongoing, deeper conversations with communities (Coming Soon!)** Work with the Department of Public Health, Controller's Office, SFMTA, and Mayor's Office of Innovation and other departments to do the following:
-   - Use technology to gather richer community feedback continuously before and after projects in weeks rather than months
-   - Build self-serve scenario editing tools using the full palette of options in Part 2 that let community members edit SFMTA proposals
-   - Build self-serve predictive models that given a project design can accurately predict project outcomes
-   - Using these tools, use deliberative democracy tools to let community members quickly have deeper conversations with community groups, city departments, and advocacy organizations.
-4. **Roll out faster pilots that meet the needs of multiple constituencies in each community within months (Coming Soon!)**
+1. [**Part 1: Set Broader, Data-Driven Safety Goals that Match What Communities Want**](part-1.mdx) **(**Published 2026-12-10)
+   - **Set measurable community-wide outcomes using leading indicators**
+     - Focus on leading indicators (e.g., lower traffic volume)
+     - Define community outcomes, e.g., reduce traffic volumes on trips per community member by 30% in 1 year
+   - **Improve decision-making with real-time feedback and proactive predictions**
+     - Find ways to use data to get feedback and make better decisions in weeks, instead of months to years
+     - Develop ways to accurately predict project outcomes
+   - **Fully investigate the economic impacts of our transportation system**
+     - Expand the analysis the Budget and Legislative Analyst did for Supervisor Melgar to study 
+   - **Expand on the High Injury Network** 
+     - Understand why people get hurt and how we could give them lower-risk alternatives
+   - **Identify issues with our street network**
+     - Where are we not following international best practices for separating through-traffic
+2. **Part 2: Improve Planning Using Community-Wide Gap Analysis and Tools (Coming Soon!)**
+   - **Expand the toolbox with area-based tools**
+     - Build a knowledge base from existing research that includes area, corridor, and intersection tools
+   - **Do a gap analysis and prioritization**
+     - Plan approaches citywide to see how we can cost-effectively address all top problems in 5-10 years
+3. **Use technology to have ongoing, deeper conversations with communities (Coming Soon!)** Work with Public Health, the Controller, SFMTA, the Mayor's Office of Innovation, and others to:
+   - **Gather continuous feedback**
+     - Use mobile apps, websites, AI-assisted phone lines, and paper tools to gather richer community feedback from residents and community groups on an ongoing basis
+   - **Deliberate how to reach outcomes with the community**
+     - Give the community access to easy-to-use scenario planning tools using the full toolbox from Part 2So they can edit and expand on proposals from SFMTA
+     - Develop predictive models using Part 1 to show tradeoffs vs. outcomes the community cares about
+     - Use deliberative democracy methods to have deeper conversations around solutions and tradeoffs 
+4. **Roll out faster pilots (Coming Soon!)**
    - Plan changes big enough to measure an impact community-wide in months
    - Make coordinated, affordable changes across a whole community in 6 months
-   - Use measurement protocols that let us reliably measure outcomes 6 months after that (as London does)
+   - Reliably measure outcomes 6 months after each rollout (as London does)
 
 Think of this paper as a baseline using best practices from around the world.  San Francisco should be able to do even more than this, with the data and resources it has access to.
 
-Today, even when our advocates, city departments, and leaders dream big, most projects still get built one intersection or corridor at a time.
+<PrevNext next="/transportation/safer-streets-whitepaper/part-1" nextTitle="Part 1: Broader, Data-Driven Safety Goals" />
 
-This paper explores what might be possible if, instead, we dream big and roll out community-wide solutions quickly to satisfy a wider range of constituencies.  
-
-Imagine if we could engage city departments, residents, community groups, merchants, and advocates in discussion using a broader set of tools (including area-based tools). What if we could choose more cost-effective tools that measurably improve safety and convenience outcomes in months?
-
-We’ve seen on projects like Sunset Dunes and JFK how sentiment shifts as people see what a change feels like.  Our goal is to shift what’s politically possible, not just by asking for it, but by helping build a different future.
-
-## Key Ideas & Tools
-
-### [Part 1: People Care About Broader Transportation Goals](part-1.mdx) 
-
-import ToolGallery from './components/tool-gallery.mjs'
-
-<ToolGallery items={[{"label": "What People Want", "image": "images/key-survey.webp", "frame": "https://sf-works.org/embed/figures/survey-tree/", "href": "https://sf-works.org/transportation/what-people-want/", "caption": "What San Franciscans said they want: streets that feel calm to walk and bike, low risk of crime, shorter trips and more frequent transit."}, {"label": "What Crashes and Driving Cost", "image": "images/key-costs.webp", "frame": "https://sf-works.org/transportation/safer-streets-whitepaper/part-1/economic-costs/", "shot": "figure.md-chart", "href": "https://sf-works.org/transportation/safer-streets-whitepaper/part-1/economic-costs", "caption": "What crashes and driving cost San Francisco each year, and the $1.5 billion a year in health we'd gain if 4 in 10 trips were by car instead of about half."}, {"label": "Walking and Biking Comfort", "image": "images/key-comfort.webp", "frame": "https://sf-works.org/embed/figures/comfort-map-embed/", "href": "https://sf-works.org/transportation/comfort-map/", "caption": "How comfortable each block and corner is to walk or bike, as the share of people who would feel comfortable there."}, {"label": "Muni Crowding and Waits", "image": "images/key-muni.webp", "frame": "https://sf-works.org/embed/figures/muni-key/", "href": "https://sf-works.org/transportation/muni/", "caption": "How crowded buses get at rush hour, and how much longer riders wait than the timetable promises, line by line."}, {"label": "Freedom Not to Drive", "image": "images/key-convenience.webp", "frame": "https://sf-works.org/embed/figures/convenience-highlights/", "href": "https://sf-works.org/transportation/convenience-map/", "caption": "For each kind of trip, the share of residents who could go without a car on a route that feels safe and takes no more than about 1.5 times as long as driving."}, {"label": "Rush-Hour Through-Traffic", "image": "images/key-traffic.webp", "frame": "https://sf-works.org/embed/figures/side-street-traffic/", "href": "https://sf-works.org/transportation/side-street-traffic/", "caption": "Cars at rush hour on residential streets: 1,248 blocks carry over 2 cars a minute."}, {"label": "Who Gets Hurt and Why", "image": "images/key-injuries.webp", "frame": "https://sf-works.org/embed/figures/hin-people-injuries/", "href": "https://sf-works.org/transportation/street-safety/", "caption": "Where people are severely hurt or killed on San Francisco streets, with the city's High Injury Network."}]} />
-
-### Parts 2-4: Coming Soon!
+import PrevNext from './components/prev-next.mjs'
 
 ## About Me
 

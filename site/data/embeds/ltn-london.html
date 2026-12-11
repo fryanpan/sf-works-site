@@ -9,60 +9,47 @@
 html, body { margin: 0; background: #fff; color: #15181c; }
 body { font-family: "Public Sans", ui-sans-serif, system-ui, -apple-system, sans-serif; padding: 12px 14px 16px; }
 .wrap { max-width: 760px; margin: 0 auto; }
-h3 { font-family: Archivo, "Public Sans", ui-sans-serif, system-ui, sans-serif; font-size: 1.05rem; margin: 0 0 6px; }
 .fig { display: flex; gap: 18px; align-items: center; }
-.fig svg.plan { flex: 1 1 60%; width: 100%; max-width: 520px; height: auto; display: block; }
+.fig svg.plan { flex: 1 1 60%; width: 100%; max-width: 700px; height: auto; display: block; }
 .lab { font-size: 17px; fill: #59626f; }
-.road { fill: #15181c; font-weight: 600; }
-.key { flex: 1 1 40%; list-style: none; margin: 0; padding: 0; font-size: 0.9rem; line-height: 1.35; }
-.key li { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px; }
-.key li svg { flex: none; margin-top: 3px; }
-p { font-size: 0.92rem; line-height: 1.45; margin: 10px 0 0; }
-p.note { color: #59626f; font-size: 0.8rem; margin-top: 6px; }
-a { color: inherit; text-underline-offset: 2px; text-decoration-color: #59626f; }
+.road { fill: #15181c; font-weight: 600; paint-order: stroke; stroke: #f3f1ec; stroke-width: 5px; stroke-linejoin: round; }
 @media (max-width: 560px) { .fig { flex-direction: column; align-items: stretch; gap: 8px; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-<h3>How a low traffic neighborhood works: Walthamstow Village, London</h3>
 <div class="fig">
-<svg class="plan" viewBox="0 0 520 390" role="img" aria-labelledby="t d" xmlns="http://www.w3.org/2000/svg">
+<svg class="plan" viewBox="0 0 700 390" role="img" aria-labelledby="t d" xmlns="http://www.w3.org/2000/svg">
 <title id="t">Walthamstow Village low traffic neighborhood, simplified</title>
-<desc id="d">Main roads on three sides and a rail line on the fourth. Filters on the inner streets stop drivers cutting through, so a through trip now goes around on the main roads, while a resident still drives in from the nearest main road to reach home.</desc>
-<defs><marker id="ah-b" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4269d0"/></marker><marker id="ah-y" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#efb118"/></marker></defs>
+<desc id="d">Main streets on the edges carry through traffic. Inside, neighborhood streets carry local traffic only, because traffic filters stop drivers cutting through.</desc>
 <rect x="60" y="54" width="400" height="276" fill="#f3f1ec"/>
 <line x1="20" y1="46" x2="500" y2="46" stroke="#59626f" stroke-width="3"/>
 <line x1="20" y1="46" x2="500" y2="46" stroke="#59626f" stroke-width="9" stroke-dasharray="1.5 9"/>
-<line x1="160" y1="60" x2="160" y2="330" stroke="#dcdfe3" stroke-width="10" stroke-linecap="round"/>
-<line x1="260" y1="60" x2="260" y2="330" stroke="#dcdfe3" stroke-width="10" stroke-linecap="round"/>
-<line x1="360" y1="60" x2="360" y2="330" stroke="#dcdfe3" stroke-width="10" stroke-linecap="round"/>
-<line x1="60" y1="130" x2="460" y2="130" stroke="#dcdfe3" stroke-width="10"/>
-<line x1="60" y1="220" x2="460" y2="220" stroke="#dcdfe3" stroke-width="10"/>
-<line x1="60" y1="52" x2="60" y2="376" stroke="#b9bec6" stroke-width="18"/>
-<line x1="460" y1="52" x2="460" y2="376" stroke="#b9bec6" stroke-width="18"/>
-<line x1="20" y1="330" x2="500" y2="330" stroke="#b9bec6" stroke-width="18"/>
-<path d="M430,326 H364 V134 H74" fill="none" stroke="#4269d0" stroke-width="3" stroke-dasharray="7 6" stroke-opacity="0.75" marker-end="url(#ah-b)"/>
-<path d="M430,335 H55 V60" fill="none" stroke="#4269d0" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#ah-b)"/>
-<path d="M465,64 V224 H418" fill="none" stroke="#efb118" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#ah-y)"/>
-<path d="M392,212 V200 L402,191 L412,200 V212 Z" fill="#fff" stroke="#15181c" stroke-width="1.6" stroke-linejoin="round"/>
-<text x="402" y="186" text-anchor="middle" class="lab">Home</text>
+<line x1="160" y1="60" x2="160" y2="330" stroke="#5a7fd6" stroke-width="10" stroke-linecap="round"/>
+<line x1="260" y1="60" x2="260" y2="330" stroke="#5a7fd6" stroke-width="10" stroke-linecap="round"/>
+<line x1="360" y1="60" x2="360" y2="330" stroke="#5a7fd6" stroke-width="10" stroke-linecap="round"/>
+<line x1="60" y1="130" x2="460" y2="130" stroke="#5a7fd6" stroke-width="10"/>
+<line x1="60" y1="220" x2="460" y2="220" stroke="#5a7fd6" stroke-width="10"/>
+<line x1="60" y1="52" x2="60" y2="376" stroke="#6b7380" stroke-width="18"/>
+<line x1="460" y1="52" x2="460" y2="376" stroke="#6b7380" stroke-width="18"/>
+<line x1="20" y1="330" x2="500" y2="330" stroke="#6b7380" stroke-width="18"/>
 <rect x="147.0" y="277.0" width="26" height="10" rx="5" fill="#fff" stroke="#15181c" stroke-width="1"/><circle cx="152" cy="282" r="3.4" fill="#15181c"/><circle cx="160" cy="282" r="3.4" fill="#15181c"/><circle cx="168" cy="282" r="3.4" fill="#15181c"/>
 <rect x="347.0" y="277.0" width="26" height="10" rx="5" fill="#fff" stroke="#15181c" stroke-width="1"/><circle cx="352" cy="282" r="3.4" fill="#15181c"/><circle cx="360" cy="282" r="3.4" fill="#15181c"/><circle cx="368" cy="282" r="3.4" fill="#15181c"/>
 <rect x="205.0" y="117.0" width="10" height="26" rx="5" fill="#fff" stroke="#15181c" stroke-width="1"/><circle cx="210" cy="122" r="3.4" fill="#15181c"/><circle cx="210" cy="130" r="3.4" fill="#15181c"/><circle cx="210" cy="138" r="3.4" fill="#15181c"/>
 <rect x="205.0" y="207.0" width="10" height="26" rx="5" fill="#fff" stroke="#15181c" stroke-width="1"/><circle cx="210" cy="212" r="3.4" fill="#15181c"/><circle cx="210" cy="220" r="3.4" fill="#15181c"/><circle cx="210" cy="228" r="3.4" fill="#15181c"/>
 <rect x="305.0" y="117.0" width="10" height="26" rx="5" fill="#fff" stroke="#15181c" stroke-width="1"/><circle cx="310" cy="122" r="3.4" fill="#15181c"/><circle cx="310" cy="130" r="3.4" fill="#15181c"/><circle cx="310" cy="138" r="3.4" fill="#15181c"/>
 <rect x="305.0" y="207.0" width="10" height="26" rx="5" fill="#fff" stroke="#15181c" stroke-width="1"/><circle cx="310" cy="212" r="3.4" fill="#15181c"/><circle cx="310" cy="220" r="3.4" fill="#15181c"/><circle cx="310" cy="228" r="3.4" fill="#15181c"/>
-<text x="260.0" y="34" text-anchor="middle" class="lab">Rail line</text>
-<text x="260.0" y="366" text-anchor="middle" class="lab road">Lea Bridge Road</text>
-<text transform="translate(38,208.0) rotate(-90)" text-anchor="middle" class="lab road">Hoe Street</text>
-<text transform="translate(490,228.0) rotate(90)" text-anchor="middle" class="lab road">Shernhall Street</text>
+<g class="co">
+<line x1="260" y1="352" x2="260" y2="338" stroke="#6b7380" stroke-width="1.2"/>
+<text x="260" y="372" text-anchor="middle" class="lab road" style="fill:#6b7380">Main street for through traffic</text>
+<line x1="360" y1="175" x2="502" y2="175" stroke="#5a7fd6" stroke-width="1.2"/>
+<text x="508" y="171" text-anchor="start" class="lab road" style="fill:#5a7fd6">Neighborhood street</text>
+<text x="508" y="191" text-anchor="start" class="lab road" style="fill:#5a7fd6">for local traffic</text>
+<line x1="218" y1="130" x2="246" y2="96" stroke="#15181c" stroke-width="1.2"/>
+<text x="250" y="96" text-anchor="start" class="lab road">Traffic filter</text>
+</g>
 </svg>
-<ul class="key"><li><svg width="34" height="14" aria-hidden="true"><rect x="2" y="2" width="30" height="10" rx="5" fill="#fff" stroke="#15181c"/><circle cx="9" cy="7" r="3" fill="#15181c"/><circle cx="17" cy="7" r="3" fill="#15181c"/><circle cx="25" cy="7" r="3" fill="#15181c"/></svg>Filter: bollards or planters. People on foot and bikes pass, cars don't</li><li><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="32" y2="7" stroke="#4269d0" stroke-width="3" stroke-dasharray="6 5"/></svg>Through trip before: a shortcut across the neighborhood</li><li><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="32" y2="7" stroke="#4269d0" stroke-width="4.5"/></svg>Through trip now: around on the main roads</li><li><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="32" y2="7" stroke="#efb118" stroke-width="4.5"/></svg>Resident: still drives home, in from the nearest main road</li></ul>
 </div>
-<p>Walthamstow Village is the patch of streets between Hoe Street, Lea Bridge Road, Shernhall Street and a rail line in the London borough of Waltham Forest. Drivers used it as a shortcut between Hoe Street and Lea Bridge Road, so the council closed streets to cars at key points, tried out in 2014 and built in 2015. (<a href="https://www.walthamforest.gov.uk/parking-roads-and-travel/active-and-sustainable-transport-schemes/past-schemes/walthamstow-village-transport-scheme">Waltham Forest Council</a>)</p>
-<p>In the council's <a href="https://www.walthamforest.gov.uk/sites/default/files/2024-02/Walthamstow%20Village%20-%20scheme%20review%20report%20-%202017%20%282%29.pdf">2017 review</a>, vehicle counts on streets inside the Village fell 44% on average, while traffic rose on main roads around it such as Lea Bridge Road and Hoe Street.</p>
-<p class="note">Simplified. The four edges are the real boundary; the inner streets and filter spots are drawn to show the idea, not the actual layout.</p>
 </div>
 <script>
 // Tells the page framing this figure how tall it is, so the frame fits it.

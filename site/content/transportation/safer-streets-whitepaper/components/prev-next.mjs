@@ -13,11 +13,13 @@ const CSS = `
 .pn-links { display: flex; flex-wrap: wrap-reverse; gap: 12px; margin: 36px 0 16px; }
 .pn-links a { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 18px 22px; border: 1px solid #dfe3e9; border-radius: 10px; text-decoration: none; line-height: 1.3; }
 .pn-links a .w { font-size: .9rem; }
-.pn-links a.prev { flex: 1 1 180px; color: #15181c; background: #fff; }
+.pn-links a.prev { flex: 1 1 240px; position: relative; padding-left: 64px; color: #15181c; background: #fff; }
 .pn-links a.prev .w { color: #59626f; }
-.pn-links a.next { flex: 2 1 320px; position: relative; padding-right: 64px; color: #fff; background: #2f7d76; border-color: #2f7d76; }
+.pn-links a.next { flex: 1 1 240px; position: relative; padding-right: 64px; color: #fff; background: #2f7d76; border-color: #2f7d76; }
 .pn-links a.next .t { font-size: 1.3rem; font-weight: 700; }
-.pn-links a.next::after { content: "\\2192"; position: absolute; right: 22px; top: 50%; transform: translateY(-50%); font-size: 1.8rem; line-height: 1; }
+.pn-links a.prev::before { content: "\\2190"; left: 22px; color: #2f7d76; }
+.pn-links a.next::after { content: "\\2192"; right: 22px; }
+.pn-links a.prev::before, .pn-links a.next::after { position: absolute; top: 50%; transform: translateY(-50%); font-size: 1.8rem; line-height: 1; }
 `;
 
 async function siteBase() {

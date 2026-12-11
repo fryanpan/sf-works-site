@@ -101,6 +101,18 @@ for (const at of [path.posix.dirname(PART), PART, ...EXPECTED]) {
   }
 }
 
+// Bryan, 2026-12-11: Previous and Next each take half, with mirrored arrows; and no automatic "More On" list.
+{
+  const html = renderPage(pages.find((p) => p.path === EXPECTED[0]), { feedbackOn: false });
+  for (const side of ["prev", "next"]) assert.match(html, new RegExp(`sec-pager a\\.${side} \\{ flex: 1 1 0;`), `${side} takes half`);
+  assert.match(html, /a\.prev::before \{ content: "\\2190"/, "Previous has a left arrow");
+  assert.match(html, /a\.next::after \{ content: "\\2192"/, "Next has a right arrow");
+  const { DIRECTORY_MARK } = await import("../src/layout.mjs");
+  const { fillDirectory } = await import("../src/directory.mjs");
+  const listed = pages.filter((p) => p.path.startsWith(path.posix.dirname(PART))).map((p) => ({ path: p.path, title: p.front.title }));
+  for (const at of [path.posix.dirname(PART), PART]) assert.equal(fillDirectory(DIRECTORY_MARK, at, listed), "", `${at}: no automatic list of pages`);
+}
+
 // A supporting page under Part 1 (no order) carries no section navigation.
 for (const p of pages.filter((x) => x.path.startsWith(`${PART}/`) && typeof x.front.order !== "number")) {
   assert.equal(sectionsOf(p, pages), null, `${p.path}: not a section`);

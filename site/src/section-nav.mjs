@@ -61,15 +61,17 @@ export const PAGER_CSS = `<style>
 nav.sec-pager { display: flex; gap: 12px; margin: 48px 0 24px; }
 nav.sec-pager a { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 18px 22px; border: 1px solid var(--rule); border-radius: 10px; text-decoration: none; line-height: 1.3; }
 nav.sec-pager a .w { font-size: .9rem; font-weight: 400; }
-nav.sec-pager a.prev { flex: 1 1 34%; color: var(--ink); background: var(--paper); }
+nav.sec-pager a.prev { flex: 1 1 0; position: relative; padding-left: 64px; color: var(--ink); background: var(--paper); }
 nav.sec-pager a.prev .w { color: var(--muted); }
 nav.sec-pager a.prev:hover { border-color: var(--seq-3); background: var(--seq-3-soft); }
-nav.sec-pager a.next { flex: 2 1 66%; position: relative; padding-right: 64px; color: #fff; background: var(--seq-3); border-color: var(--seq-3); }
+nav.sec-pager a.next { flex: 1 1 0; position: relative; padding-right: 64px; color: #fff; background: var(--seq-3); border-color: var(--seq-3); }
 nav.sec-pager a.next .t { font-size: 1.3rem; font-weight: 700; }
-nav.sec-pager a.next::after { content: "\\2192"; position: absolute; right: 22px; top: 50%; transform: translateY(-50%); font-size: 1.8rem; line-height: 1; }
+nav.sec-pager a.prev::before { content: "\\2190"; left: 22px; color: var(--seq-3); }
+nav.sec-pager a.next::after { content: "\\2192"; right: 22px; }
+nav.sec-pager a.prev::before, nav.sec-pager a.next::after { position: absolute; top: 50%; transform: translateY(-50%); font-size: 1.8rem; line-height: 1; }
 nav.sec-pager a.next:hover { background: color-mix(in srgb, var(--seq-3) 85%, #000); }
 nav.sec-pager a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-@media (max-width: 640px) { nav.sec-pager { flex-direction: column-reverse; } }
+@media (max-width: 640px) { nav.sec-pager { flex-direction: column-reverse; } nav.sec-pager a { flex: none !important; } }
 </style>`;
 
 export const SECTION_NAV_CSS = `<style>

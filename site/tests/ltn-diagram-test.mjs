@@ -1,4 +1,4 @@
-// The LTN diagram carries only its street labels (thread fblch63m3fuc).
+// The LTN diagram carries only its street labels.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";

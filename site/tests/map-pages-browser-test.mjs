@@ -960,6 +960,10 @@ async function mapTitles(browser) {
   }
 }
 
+// --shard i/n runs every nth of the groups of checks below, starting at the ith, so CI can split them over n machines
+const SHARD = process.argv.includes("--shard") ? process.argv[process.argv.indexOf("--shard") + 1].split("/").map(Number) : [1, 1];
+if (!(SHARD[1] >= 1 && SHARD[0] >= 1 && SHARD[0] <= SHARD[1])) throw new Error("--shard wants i/n with 1 <= i <= n");
+if (process.argv.includes("--shard")) process.argv.splice(process.argv.indexOf("--shard"), 2);
 // node tests/map-pages-browser-test.mjs [chromium|webkit] [dev-routes]: the second argument runs only the dev server check
 const which = process.argv[2] ? [process.argv[2]] : Object.keys(PROFILES);
 for (const name of which) {
@@ -978,28 +982,37 @@ for (const name of which) {
     await comfortStreetView(browser, prof);
     await browser.close(); continue;
   }
-  await safetyLayout(browser, prof);
-  await safetyChartPick(browser, prof);
-  if (ONLY_SAFETY) { await browser.close(); continue; }
-  await devServerRoutes(browser, prof);
-  if (process.argv[3] === "dev-routes") { await browser.close(); continue; }
-  await routeView(browser, prof, RVP);                 // the packed files the public site serves, every trip type
-  await routeView(browser, prof, RV, ["grocery", "work"]);   // the board copy's plain files
-  if (name === "chromium") await gridLayout(browser);
-  if (name === "chromium") await mapTitles(browser);
-  if (name === "chromium") await titleClearsControls(browser);
-  await panelFills(browser, prof, cm.path, "?kind=grocery");   // one trip type's map: all trip types opens as small multiples
-  await modesRepaint(browser, prof, cm.path);
-  await panelFills(browser, prof, comfort.path, "?mode=bike");
-  await controlBar(browser, prof, cm.path, "?kind=grocery", ["#kind", "#where"]);
-  await controlBar(browser, prof, comfort.path, COMFORT_BAR_Q, ['.seg button[aria-pressed="true"]', "#tod"], true);
-  await periodHours(browser, prof);
-  await comfortLayers(browser, prof);
-  if (!prof.touch) for (const p of [safety.path, comfort.path]) await wheelZooms(browser, prof, p);
-  await comfortScale(browser, prof);
-  await comfortAdvancedStreets(browser, prof);
-  await comfortStoryFallback(browser, prof);
-  await comfortStreetView(browser, prof);
+  if (ONLY_SAFETY) { await safetyLayout(browser, prof); await safetyChartPick(browser, prof); await browser.close(); continue; }
+  if (process.argv[3] === "dev-routes") { await devServerRoutes(browser, prof); await browser.close(); continue; }
+  const chromiumOnly = name === "chromium";
+  const groups = [
+    () => safetyLayout(browser, prof),
+    () => safetyChartPick(browser, prof),
+    () => devServerRoutes(browser, prof),
+    () => routeView(browser, prof, RVP),                 // the packed files the public site serves, every trip type
+    () => routeView(browser, prof, RV, ["grocery", "work"]),   // the board copy's plain files
+    chromiumOnly && (() => gridLayout(browser)),
+    chromiumOnly && (() => mapTitles(browser)),
+    chromiumOnly && (() => titleClearsControls(browser)),
+    () => panelFills(browser, prof, cm.path, "?kind=grocery"),   // one trip type's map: all trip types opens as small multiples
+    () => modesRepaint(browser, prof, cm.path),
+    () => panelFills(browser, prof, comfort.path, "?mode=bike"),
+    () => controlBar(browser, prof, cm.path, "?kind=grocery", ["#kind", "#where"]),
+    () => controlBar(browser, prof, comfort.path, COMFORT_BAR_Q, ['.seg button[aria-pressed="true"]', "#tod"], true),
+    () => periodHours(browser, prof),
+    () => comfortLayers(browser, prof),
+    !prof.touch && (() => wheelZooms(browser, prof, safety.path)),
+    !prof.touch && (() => wheelZooms(browser, prof, comfort.path)),
+    () => comfortScale(browser, prof),
+    () => comfortAdvancedStreets(browser, prof),
+    () => comfortStoryFallback(browser, prof),
+    () => comfortStreetView(browser, prof),
+  ].filter(Boolean);
+  for (const [k, run] of groups.entries()) if (k % SHARD[1] === SHARD[0] - 1) {
+    const t = Date.now();
+    await run();
+    console.log(`  (group ${k + 1} of ${groups.length}: ${Math.round((Date.now() - t) / 1000)} s)`);
+  }
   await browser.close();
 }
 server.close();

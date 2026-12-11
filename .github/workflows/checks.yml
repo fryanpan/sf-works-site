@@ -32,6 +32,8 @@ jobs:
         run: python3 pipeline/site-refresh/refresh-test.py
       - name: Legistar not answering keeps the last good copy
         run: python3 pipeline/legistar-outage-test.py
+      - name: Upgrade a Bus Line's month may lag as long as SFMTA's delivered share, and no longer
+        run: python3 pipeline/muni-optimizer-lag-test.py
 
   # The site's checks are split over the jobs below, which run at once; `build`, at the end, passes only when every one
   # of them passed, and it is the check main requires (ADR 0002). Each job that needs the data fetches the LFS files,

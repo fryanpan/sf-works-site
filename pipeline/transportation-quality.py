@@ -2506,7 +2506,13 @@ def muni_crowding_checks(root):
     ]
 
 
-OPTIMIZER_MAX_LAG_DAYS = 40  # the muni/newest-month bound: 511 posts a month's stop records early in the next one
+MUNI_MONTH_MAX_LAG_DAYS = 40  # 511 posts a month's stop records early in the next one (the dashboard's excess-wait month)
+# Upgrade a Bus Line keeps its last month's file until SFMTA's delivered share for the new month is in
+#   (optimizer_build.waiting_on), so while it waits its month is SFMTA's newest whole month and can lag as long as that
+#   may: the muni/delivered-by-mode bound, not 511's. SFMTA posts a month's Service Delivered rows 6 to 15 days or more
+#   after it ends (August 2025 was in by 6 September 2025, October 2026 by 15 November 2026, November 2026 not yet on
+#   11 December 2026), so a 40-day bound, one month plus nine days, stops the refresh in an ordinary month.
+OPTIMIZER_MAX_LAG_DAYS = DELIVERED_MODE_MAX_LAG_DAYS
 
 
 def muni_optimizer_newest(root):
@@ -2610,7 +2616,7 @@ def muni_peak_checks(root):
     range and at least one on each stretch, the coordinates inside San Francisco, 30 lines or more on each map, the
     read date not after today and no older than either input's, the newest crowding day at most PEAK_MAX_AGE_DAYS old on
     the VM (40 off it, where the crowding can't refresh; SF_REFRESH_TODAY sets the day, to watch it fail), and the
-    excess-wait month ending at most OPTIMIZER_MAX_LAG_DAYS before the run."""
+    excess-wait month ending at most MUNI_MONTH_MAX_LAG_DAYS before the run."""
     import datetime as _dt
     rel = "site/data/muni-peak.json"
 
@@ -2687,7 +2693,7 @@ def muni_peak_checks(root):
             bad.append("newest crowding day %s is over %d days old" % (last, limit))
         y, m = int(month[:4]), int(month[5:7])
         end = _dt.date(y + m // 12, m % 12 + 1, 1) - _dt.timedelta(days=1)
-        if (today - end).days > OPTIMIZER_MAX_LAG_DAYS:
+        if (today - end).days > MUNI_MONTH_MAX_LAG_DAYS:
             bad.append("excess-wait month %s ended %d days ago" % (month, (today - end).days))
         return "; ".join(bad) or None
 
@@ -2714,7 +2720,7 @@ def muni_peak_checks(root):
         Each("muni-peak/bell", head, bell_ok, "school days inside the crowding window; the 29 and 14R with 50 or more trips in each period"),
         Each("muni-peak/dates", head, dates_ok,
              "read not after today and after the newest crowding day; that day at most %d days old on the VM; "
-             "excess-wait month ended at most %d days back" % (PEAK_MAX_AGE_DAYS, OPTIMIZER_MAX_LAG_DAYS)),
+             "excess-wait month ended at most %d days back" % (PEAK_MAX_AGE_DAYS, MUNI_MONTH_MAX_LAG_DAYS)),
     ]
 
 

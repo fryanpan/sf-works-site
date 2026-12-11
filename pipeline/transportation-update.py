@@ -521,7 +521,8 @@ STEPS = [
     # moves, runs its own checks before it writes (a failure exits 1 and keeps the previous file) and the
     # muni-optimizer checks after. When the dashboard has moved to a month whose timetable (muni-timetable-history)
     # or delivered share (muni-delivered-by-mode) isn't in yet, it keeps the last month's file and passes; the
-    # newest-month check and pipeline/refresh-freshness.py fail once that month ended over 40 days back.
+    # newest-month check and pipeline/refresh-freshness.py fail once that month ended longer ago than SFMTA's delivered
+    # share may lag (transportation-quality.py OPTIMIZER_MAX_LAG_DAYS).
     # Interval: daily, with the scheduled run.
     ("muni-optimizer", "build", venv("muni-ewt/optimizer_build.py"), ["site/data/muni-optimizer/*.json"], [], 0),
     # One daily series from both sources (site/data/muni-daily.json): 511's records for the months it has posted,

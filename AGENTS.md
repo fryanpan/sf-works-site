@@ -65,3 +65,5 @@ While you work, run only the tests near your change. Run `npm run check` once be
 - Every publish to sf-works.org tags the next patch version (0.1.1, 0.1.2) by itself. Don't tag one by hand.
 - Only people start a new minor version, like 0.2.0.
 - The white paper has its own version, in [CITATION.cff](CITATION.cff). Don't change it unless someone asks.
+- When you publish a white paper edit, suggest an update to its [changelog](site/content/transportation/safer-streets-whitepaper/changelog.mdx): rewrite the current version's entry into a clean summary, rather than adding a line per edit. A person edits it before it goes out.
+- The current version's entry says "in progress" until a person says that version is done. Then start the next one.

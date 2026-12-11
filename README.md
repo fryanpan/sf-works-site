@@ -27,6 +27,16 @@ Just want to read? Go to [sf-works.org](https://sf-works.org). Found a mistake? 
 
 Each top folder and most tools have a README that says what they hold and which command runs them.
 
+## Not on the site yet
+
+We develop in the open, so some of what's here isn't finished. These aren't on sf-works.org, and their numbers may be wrong:
+
+- Part 2 of the white paper, and its tools (Stacking Fixes and the through streets map)
+- Housing, Permits, Grand Juries and Daily Trips
+- Safer School Trips, which we took off the site in November 2026
+
+[`site/src/features.mjs`](site/src/features.mjs) lists the hidden tools. Pages on the site marked Early Preview aren't finished either.
+
 ## Getting started
 
 You need [Git](https://git-scm.com), [Git LFS](https://git-lfs.com), which downloads the big data files, [Node.js](https://nodejs.org) 22 or newer, and, for the tests, [Python](https://www.python.org) 3.12 or newer. Allow about 4 GB of disk space.

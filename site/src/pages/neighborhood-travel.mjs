@@ -452,7 +452,7 @@ ${toc}
 <h4 id="walking">Walking</h4>
 <p>How many residents have a walk of ${P.short_min} minutes or less, at ${walkMph} mph.</p>
 ${both((w) => calmChart("walk", w))}
-<p class="nt-src">Bars are out of all ${sig2(R.residents)} residents. Work is out of the ${sig2(R.commuters)} jobs in SF held by residents (${a("https://lehd.ces.census.gov/data/", "Census LODES 2023")}). Places from ${a("/daily-trips/about", "the Daily Trips map")}. A commercial district stands in for shops and restaurants.</p>
+<p class="nt-src">Bars are out of all ${sig2(R.residents)} residents. Work is out of the ${sig2(R.commuters)} jobs in SF held by residents (${a("https://lehd.ces.census.gov/data/", "Census LODES 2023")}). Places from ${a("https://github.com/fryanpan/sf-works-site/blob/main/tools/travel/full-map.py", "our travel-time script")}. A commercial district stands in for shops and restaurants.</p>
 
 <h4 id="biking">Biking</h4>
 <p>How many residents would be comfortable on a ride of ${P.short_min} minutes or less at ${P.ride_mph} mph, of those with one that short on any street.</p>

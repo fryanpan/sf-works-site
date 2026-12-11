@@ -1,33 +1,33 @@
 ---
-title: Economic Costs of San Francisco’s Transportation Network
+title: Economic Impact of San Francisco’s Transportation Network
 status: published
 draft: true
-crumb: "Economic Costs"
+crumb: Economic Impacts
 order: 2
 ---
 
-# Economic Costs of San Francisco’s Transportation Network
+# Economic Impact of San Francisco’s Transportation Network
 
 Severe injuries and deaths are a serious problem, and they have a large economic impact; however, if we look at the broader economic costs caused by San Francisco’s transportation network [(detailed report)](economic-costs.mdx), we have other major challenges:
 
 <PlotChart
-  title="Yearly Costs of SF's Transportation Network, by Cause"
-  data={{"a": [{"k": "KSI collisions", "v": 0.85, "lab": "$847M"}, {"k": "All other collisions", "v": 0.68, "lab": "$682M"}, {"k": "Health, if 40% of trips were by car", "v": 1.48, "lab": "$1.5B"}, {"k": "Other: congestion, climate, air, noise", "v": 0.71, "lab": "$705M"}]}}
+  title="Yearly Economic Impact of SF's Transportation Network"
+  data={{"a": [{"k": "KSI collisions", "v": 0.85, "lab": "$847M"}, {"k": "All other collisions", "v": 0.68, "lab": "$682M"}, {"k": "Health we'd gain at 40% car trips", "v": 1.0, "lab": "$1.0B"}, {"k": "Other: congestion, climate, air, noise", "v": 0.71, "lab": "$705M"}]}}
   marks={[{"mark": "barX", "data": "a", "options": {"y": "k", "x": "v", "fill": "#4269d0"}}, {"mark": "text", "data": "a", "options": {"y": "k", "x": "v", "text": "lab", "dx": 6, "textAnchor": "start", "fontSize": 14, "fill": "#15181c"}}]}
-  options={{"style": {"fontFamily": "inherit", "color": "#59626f", "fontSize": "14px"}, "width": 640, "height": 200, "marginLeft": 250, "marginRight": 110, "marginTop": 8, "marginBottom": 36, "x": {"label": "Billions of dollars a year (2024 $)", "labelAnchor": "left", "labelArrow": false, "grid": true, "tickSize": 0, "domain": [0, 2]}, "y": {"label": null, "domain": ["KSI collisions", "All other collisions", "Health, if 40% of trips were by car", "Other: congestion, climate, air, noise"], "tickSize": 0}}}
+  options={{"style": {"fontFamily": "inherit", "color": "#59626f", "fontSize": "14px"}, "width": 640, "height": 200, "marginLeft": 250, "marginRight": 110, "marginTop": 8, "marginBottom": 36, "x": {"label": "Billions of dollars a year (2024 $)", "labelAnchor": "left", "labelArrow": false, "grid": true, "tickSize": 0, "domain": [0, 2]}, "y": {"label": null, "domain": ["KSI collisions", "All other collisions", "Health we'd gain at 40% car trips", "Other: congestion, climate, air, noise"], "tickSize": 0}}}
 />
 
 The Board of Supervisors’ own Budget and Legislative Analyst put crash costs at about $505 million a year in April 2025, counting money spent on medical care, lost work, and property damage.  We also accounted for quality-adjusted years of life lost to injury or death.
 
-Less severe collisions (with minor injuries or no injuries) cost almost as much in medical costs, lost productivity, property damage, and quality-adjusted life years lost.
+Less severe collisions (with minor injuries or none) cost almost as much as severe injuries and deaths.
 
-Also, when people don’t have a way to bike, walk, or take transit that feels safe and convenient enough, they’re forced to drive and lose a chance to be active.  As a result, if SF met it's climate goal of 9.3 car miles a person a day,^[[Ordinance 59-26](https://sfgov.legistar.com/LegislationDetail.aspx?ID=7933666&GUID=FBEC8581-1F91-4488-A32F-5037BB44D70D&FullText=1), Environment Code §902(b)(3): "By 2030, achieve a 25% reduction in per-capita vehicle miles traveled". 9.3 is SF Environment's 2030 figure in its [March 2026 status sheet](https://www.sfenvironment.org/files/2026-03/Item%2008.%20SF%20CAP%20Update%20Sector%20Goals%20%26%20Current%20Status.pdf). If the trips that switch are average SF car trips, about 5.7 miles, 40% of trips by car meets it whether today is SF Environment's 12 miles a person a day or SFCTA's 11.16.] people would exercise more and we'd reduce economic cost from premature deaths by $1.5 billion a year.
+Also, when people don’t have a way to bike, walk, or take transit that feels safe and convenient enough, they’re forced to drive and lose a chance to be active.  As a result, if 40% of trips were by car instead of 53%,^[We follow a [Bay Area health study](https://pmc.ncbi.nlm.nih.gov/articles/PMC3673232): the shortest car trips become walks and the next shortest become bike rides. We add transit for the rest, and use the World Health Organization's [HEAT model](https://www.rsu.lv/sites/default/files/book_download/heat.pdf). It comes to about 75 fewer deaths a year, or $0.6 to $1.3 billion. Nobody has measured which trips SF drivers would switch.] people would exercise more and we'd reduce economic cost from premature deaths by $1.0 billion a year.
 
 Plus, we take on another $700M in other costs from congestion, climate change, air quality, and noise. ^[Budget and Legislative Analyst, [Economic Costs and Fiscal Impacts of Traffic Collisions in San Francisco](https://sfbos.archive.sf.gov/sites/default/files/BLA.Traffic_Crash_Costs.042325.pdf), report to Supervisor Myrna Melgar, 2025-04-23, p. 2, Exhibit B, $2.5 billion over 2018 to 2022 in 2024 dollars. Our crash bars, $1.53 billion a year, use USDOT's values per person, which include lost quality of life.]
 
-> **Key Ask #2: The Budget And Legislative Analyst Should Expand Their Analysis**
+> **Key Ask #2: City Should do a More Robust Analysis**
 >
-> I spent a few hours estimating as accurately as I could, using the public data and resources.  The city could do a better job with the data and resources it has access to!
+> I spent a few hours on these estimates using public data and existing research.  In a few days, the city could do a much better job with the data and resources it has access to.
 
 <PrevNext prev="/transportation/safer-streets-whitepaper/part-1/surveys" prevTitle="What People Ask For" next="/transportation/safer-streets-whitepaper/part-1/data-driven-approach" nextTitle="A Data-Driven Approach" />
 

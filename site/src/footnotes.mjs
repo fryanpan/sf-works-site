@@ -145,7 +145,10 @@ export function footnotes(md, { name = "footnotes" } = {}) {
 //   it beside its first marker, as Tufte CSS's sidenotes do. They are placed
 //   by script rather than by Tufte's CSS float because a marker can sit in a
 //   table cell, whose scroll box would clip a float; a note slides down past
-//   the one above it and past any wide figure that reaches into the margin.
+//   the one above it and past any wide figure that reaches into the margin. A note is one line,
+//   with a line joining it to its marker's line of text, until a tap on it or
+//   on the marker opens it, one at a time (Bryan, 2026-12-10: "I want them to
+//   instead look and work more like what's in workspace").
 // - Elsewhere a marker opens the note in a native popover (popover="auto"),
 //   just under the marker or above it when there is no room below, so the page
 //   does not scroll; a tap outside it or Escape closes it, as the browser does
@@ -154,6 +157,14 @@ export const FOOTNOTE_UI = `<style>
 .post.fn-side { position: relative; }
 .fn-side-note { position: absolute; font-size: 0.8rem; line-height: 1.45; color: var(--muted); transition: color 0.2s; }
 .fn-side-note p { margin: 0 0 6px; }
+/* One line until a tap on it or its marker opens it, one note at a time. */
+.fn-side-note:not(.fn-open) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.fn-side-note:not(.fn-open) p { display: inline; margin: 0 4px 0 0; }
+.fn-leaders { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.fn-leaders line { stroke: var(--muted); stroke-width: 1.25; opacity: 0.45; }
+.fn-leaders line.fn-hot { stroke: var(--ink); opacity: 1; }
+sup.fn > a.fn-hot { background: var(--raised); border-radius: 3px; }
+.fn-refs > summary { cursor: pointer; color: var(--muted); }
 .fn-side-note .fn-n, .fn-pop .fn-n { font-weight: 700; color: var(--ink); margin-right: 4px; }
 .fn-side-note.fn-hot { color: var(--ink); }
 .fn-pop { position: absolute; inset: auto; margin: 0; box-sizing: border-box; width: min(360px, calc(100vw - 16px)); max-height: 45vh; overflow: auto;
@@ -168,6 +179,7 @@ export const FOOTNOTE_UI = `<style>
   var list = art && art.querySelector("ol.fn-list");
   if (!list) return;
   var refs = [].slice.call(art.querySelectorAll('sup.fn > a[href^="#fn-"]'));
+  var SVG = "http://www.w3.org/2000/svg";
   var GAP = 32, MIN = 170, MAX = 280;
   function noteHTML(a) {
     var li = document.getElementById(a.getAttribute("href").slice(1));
@@ -188,10 +200,51 @@ export const FOOTNOTE_UI = `<style>
     n.className = "fn-side-note";
     n.innerHTML = html;
     n.hidden = true;
+    n.setAttribute("aria-expanded", "false");
     art.appendChild(n);
     seen[id] = n;
-    side.push({ a: a, n: n });
+    var s = { a: a, n: n, l: document.createElementNS(SVG, "line") };
+    side.push(s);
+    n.addEventListener("mouseenter", function () { hot(s, true); });
+    n.addEventListener("mouseleave", function () { hot(s, false); });
+    n.addEventListener("click", function (e) {
+      var isOpen = n.classList.contains("fn-open");
+      // A link in an open note is followed; in a one-line note the tap opens it.
+      if (isOpen && e.target.closest("a")) return;
+      e.preventDefault();
+      if (isOpen && String(getSelection())) return; // selecting text to copy
+      expand(isOpen ? null : s);
+    });
   });
+  // A line from each marker's line of text to its note, so a reader can see
+  // which words a note belongs to.
+  var leaders = document.createElementNS(SVG, "svg");
+  leaders.setAttribute("class", "fn-leaders");
+  leaders.setAttribute("aria-hidden", "true");
+  leaders.style.display = "none";
+  side.forEach(function (s) { leaders.appendChild(s.l); });
+  art.appendChild(leaders);
+  function hot(s, on) {
+    [s.a, s.n, s.l].forEach(function (el) { el.classList.toggle("fn-hot", on); });
+  }
+  function noteOf(id) { return side.filter(function (s) { return s.n === seen[id]; })[0]; }
+  function expand(which) {
+    side.forEach(function (s) {
+      s.n.classList.toggle("fn-open", s === which);
+      s.n.setAttribute("aria-expanded", String(s === which));
+    });
+    layout();
+  }
+  // The full list at the end starts folded, and a printout shows it.
+  var allRefs = document.createElement("details");
+  allRefs.className = "fn-refs";
+  var sum = document.createElement("summary");
+  var many = list.children.length;
+  sum.textContent = many === 1 ? "Show the source" : "Show all " + many + " sources";
+  list.parentNode.insertBefore(allRefs, list);
+  allRefs.appendChild(sum);
+  allRefs.appendChild(list);
+  addEventListener("beforeprint", function () { allRefs.open = true; });
   var mode = "";
   function layout() {
     var box = art.getBoundingClientRect();
@@ -201,6 +254,7 @@ export const FOOTNOTE_UI = `<style>
       mode = on ? "side" : "pop";
       art.classList.toggle("fn-side", on);
       side.forEach(function (s) { s.n.hidden = !on; });
+      leaders.style.display = on ? "" : "none";
     }
     if (!on) return;
     var w = Math.min(MAX, room);
@@ -216,13 +270,18 @@ export const FOOTNOTE_UI = `<style>
       s.n.style.width = w + "px";
       s.n.style.left = box.width + GAP + "px";
       var h = s.n.offsetHeight;
-      var y = Math.max(s.a.getBoundingClientRect().top - box.top - 4, floor);
+      var mark = s.a.getBoundingClientRect();
+      var y = Math.max(mark.top - box.top - 4, floor);
       for (var moved = true; moved;) {
         moved = false;
         blocks.forEach(function (b) { if (y < b[1] && y + h > b[0]) { y = b[1]; moved = true; } });
       }
       s.n.style.top = y + "px";
-      floor = y + h + 12;
+      floor = y + h + (s.n.classList.contains("fn-open") ? 12 : 4);
+      s.l.setAttribute("x1", box.width + 4);
+      s.l.setAttribute("y1", mark.top - box.top + mark.height / 2);
+      s.l.setAttribute("x2", box.width + GAP - 4);
+      s.l.setAttribute("y2", y + 10);
     });
   }
   var pending = 0;
@@ -261,9 +320,8 @@ export const FOOTNOTE_UI = `<style>
     var id = a.getAttribute("href");
     if (mode === "side" && seen[id]) {
       e.preventDefault();
-      var n = seen[id];
-      n.classList.add("fn-hot");
-      setTimeout(function () { n.classList.remove("fn-hot"); }, 1600);
+      var s = noteOf(id);
+      expand(s.n.classList.contains("fn-open") ? null : s);
       return;
     }
     if (!pop) return;
@@ -282,8 +340,8 @@ export const FOOTNOTE_UI = `<style>
   });
   art.addEventListener("mouseover", function (e) {
     var a = mode === "side" && e.target.closest && e.target.closest('sup.fn > a[href^="#fn-"]');
-    var n = a && seen[a.getAttribute("href")];
-    if (n) { n.classList.add("fn-hot"); a.addEventListener("mouseleave", function () { n.classList.remove("fn-hot"); }, { once: true }); }
+    var s = a && noteOf(a.getAttribute("href"));
+    if (s) { hot(s, true); a.addEventListener("mouseleave", function () { hot(s, false); a.classList.remove("fn-hot"); }, { once: true }); }
   });
 })();
 </script>`;

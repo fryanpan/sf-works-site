@@ -12,6 +12,7 @@ Just want to read? Go to [sf-works.org](https://sf-works.org). Found a mistake? 
 | [Rerunning the data](docs/rerun.md) | How to redo our numbers on your own computer, including the big jobs we ran in the cloud |
 | [Data sources and licenses](docs/data-licenses.md) | Where the data comes from, and what you can do with it |
 | [Contributing](CONTRIBUTING.md) | How to report a mistake or send a fix |
+| [Instructions for AI agents](AGENTS.md) | How a coding agent, like Claude Code or Codex, should work in this repo |
 
 ## What's here
 

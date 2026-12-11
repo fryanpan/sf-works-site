@@ -53,7 +53,7 @@ export const SOURCES = [
   { label: "SF Works comfort score (lib/comfort.py), the one How Residents Travel uses, on the same trips", href: "/transportation/how-residents-travel/about", read: COMFORT.data_read },
   { label: "EMC Research for SFMTA, 2023 survey of residents' comfort on bike facilities", href: "https://www.sfmta.com/media/36093/download?inline", read: "2026-11-29" },
   { label: "S. U. Jensen, Pedestrian and Bicycle Level of Service on Roadway Segments (2007), and at Intersections, Roundabouts and other Crossings", href: "https://trafitec.dk/wp-content/uploads/2023/11/68-Pedestrian-and-Bicyclist-Level-of-Service-on-Roadway-Segments.pdf", read: "2026-11-29" },
-  { label: "SF Works, Daily Trips map's places (schools, libraries, parks, grocery stores and commercial districts)", href: "/daily-trips/about", read: "2026-11-29" },
+  { label: "SF Works, places for daily trips (schools, libraries, parks, grocery stores and commercial districts)", href: "https://github.com/fryanpan/sf-works-site/blob/main/tools/travel/full-map.py", read: "2026-11-29" },
   { label: "SFMTA, corridor counts (car speeds)", href: "https://www.sfmta.com/media/40635", read: "2026-11-29" },
   { label: "SFMTA, stop signs and traffic signals (DataSF)", href: "https://data.sfgov.org/d/4542-gpa3", read: "2026-12-01" },
   { label: "SFMTA, Slow Streets Evaluation Report, 2023 (traffic and speed on Slow Streets)", href: "https://www.sfmta.com/sites/default/files/reports-and-documents/2023/12/2023_slow_streets_evaluation_report_accessible.pdf", read: "2026-10-05" },

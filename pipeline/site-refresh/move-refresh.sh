@@ -55,7 +55,7 @@ fi
 # 2. The caches, at the same paths in both layouts, copied while this script holds the refresh's lock. Every one is
 # gitignored here, so the copy adds no untracked file. Nothing outside this clone has changed yet.
 for d in .cache data/socrata-cache data/store data/osm-cache data/pipeline-state data/dpw-cache data/sfmta-pages \
-         data/dept-pages-cache data/bos-meetings/meetings data/audit/cache data/cgj/pdf data/school-hour-crashes/raw \
+         data/dept-pages-cache data/bos-meetings/meetings data/audit/cache data/school-hour-crashes/raw \
          out/street-work/cache out/permit-timing/cache out/north-star/cache out/growbikenet/work; do
   if [ -d "$OLD/$d" ]; then
     mkdir -p "$NEW/$d"

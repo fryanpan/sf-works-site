@@ -1,14 +1,13 @@
-// Muni's lines and the Fix Explorer fit a phone: the page doesn't scroll sideways and nothing is cut at its edge.
+// Muni's lines fit a phone: the page doesn't scroll sideways and nothing is cut at its edge.
 //
 // Bryan, 2026-12-09, on Part 1.6: "Please update all maps and get them working well". At 390
-// wide the lines table's "Standing Room" heading ran off the page, over its neighbours, and the Fix Explorer's title
-// and last view ran past the right edge. How Residents Travel's keys split a swatch from its words.
+// wide the lines table's "Standing Room" heading ran off the page, over its neighbours. How Residents Travel's keys split a swatch from its words.
 //
 // Run: node tests/phone-overflow-browser-test.mjs. Needs Playwright's Chromium.
 import { chromium } from "playwright";
 import http from "node:http";
 
-const PAGES = [["transportation-muni-lines", ".ml-head button, .ml-list .ml-val"], ["transportation-fix-explorer", "body > header:not(.masthead) h1, body > header:not(.masthead) nav button"], ["neighborhood-travel", ".nt-key .nd"]];
+const PAGES = [["transportation-muni-lines", ".ml-head button, .ml-list .ml-val"], ["neighborhood-travel", ".nt-key .nd"]];
 const files = new Map(), at = new Map();
 const slash = (p) => (p.endsWith("/") ? p : p + "/");
 for (const [m] of PAGES) {

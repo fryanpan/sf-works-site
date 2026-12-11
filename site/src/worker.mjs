@@ -1,13 +1,4 @@
-// Serve the static build, and give each tool its own hostname on staging.
-//
-// Production is one site: sf-works.org/transportation, /housing, /permits, so the three
-// pages share a navigation and can link into each other. Staging needs the tools
-// separable — one of them can be mid-rewrite while another is being shown to
-// somebody — so <tool>.staging.sf-works.org serves the same build with that
-// tool's page at the root. One build, several front doors, no drift between them.
-
-// The transportation hostname opens the front page, as /transportation does.
-const TOOLS = ["housing", "permits"];
+// Serves the static build, with the redirects and headers below.
 
 // Who may frame /embed/*: sf-works.org's own pages (a published board doc
 // frames its figures from /embed/figures/), fryanpan.com, which runs the same
@@ -30,7 +21,6 @@ const frameAncestors = (env) =>
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const tool = TOOLS.find((t) => url.hostname.startsWith(`${t}.`));
 
     // The transportation tool lived at /streets until 2026-09-22 and links to
     // it exist. Send them to the new address, permanently.
@@ -87,11 +77,6 @@ export default {
       url.pathname = "/transportation/bike/about";
       url.hash = "";
       return Response.redirect(url.toString(), 301);
-    }
-
-    if (tool && url.pathname === "/") {
-      url.pathname = `/${tool}`;
-      return env.ASSETS.fetch(new Request(url, request));
     }
 
     let response = await env.ASSETS.fetch(request);

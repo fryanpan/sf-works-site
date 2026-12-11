@@ -651,7 +651,7 @@ def muni_bands():
     """Each Daily Trips block's band for the most frequent single route at a stop within a quarter mile on foot,
     7 to 9 AM (out/full-map/blocks.json headway_min.am[0], busiest_route): 0 every 5 minutes or better, 1 every 6
     to 10, 2 every 11 to 15, 3 less often or no stop. In site/data/daily-trips.json's block order, so the page draws
-    them on the outlines /daily-trips/blocks.json serves."""
+    them on the outlines the page's blocks.json serves."""
     fm = read(FULL_MAP)
     hw = {r[0]: r[3]["am"][0] for r in fm["blocks"]}
     dt = read(DAILY)

@@ -8,7 +8,6 @@ export const TOOLS = [
   "/transportation/convenience-map",
   "/transportation/side-street-traffic",
   "/transportation/street-safety",
-  "/transportation/fix-explorer",
   "/transportation/street-roles",
   "/transportation/street-plan-benefits",
   "/transportation/muni",
@@ -30,9 +29,7 @@ export const ARTICLES = [
   "/transportation/bike", // the Biking and Rolling Plan article
   "/transportation/bike/community-plans",
   "/transportation/how-residents-travel", // "One column article" (src/pages/neighborhood-travel.mjs)
-  "/transportation/through-streets",
   "/transportation/what-people-want",
-  "/transportation/convenience-map/story", // Who's Free to Choose as a scroll story
   "/transportation/safer-streets-whitepaper/part-1", // the white paper's Part 1, its intro and list of sections
   "/transportation/safer-streets-whitepaper/part-1/comfort", // Part 1's section pages with a scroll story
   "/transportation/safer-streets-whitepaper/part-1/transit",

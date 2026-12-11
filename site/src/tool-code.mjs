@@ -13,7 +13,6 @@ export const TOOL_FOLDERS = {
   "/transportation/comfort-map": "tools/travel",
   "/transportation/convenience-map": "tools/travel",
   "/transportation/how-residents-travel": "tools/travel",
-  "/daily-trips": "tools/travel",
   "/transportation/muni": "tools/muni",
   "/transportation/muni/performance": "tools/muni",
   "/transportation/muni/lines": "tools/muni",
@@ -24,8 +23,6 @@ export const TOOL_FOLDERS = {
   "/transportation/bike/projects": "tools/projects",
   "/transportation/bike/community-plans": "tools/bike-network",
   "/transportation/school-trips": "tools/school-trips",
-  "/transportation/fix-explorer": "analysis/crash-profiles",
-  "/grand-juries": "tools/grand-juries",
   // drawn by the site itself, with no script under tools/
   "/transportation/what-people-want": "site/src",
   "/deliberation": "site/data/deliberation",

@@ -79,7 +79,7 @@ jobs:
         run: node scripts/check-versions.mjs --dist dist
         working-directory: site
       - name: Pages taken off the site have no page and no links in the build
-        run: node tests/unpublished-pages-test.mjs dist
+        run: node tests/unpublished-pages-test.mjs dist && node tests/removed-paths-test.mjs dist
         working-directory: site
       # The rendered-page check gates the release: while it runs, the build is
       # uploaded to Cloudflare as a new version that serves no traffic, and it

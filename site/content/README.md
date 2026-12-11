@@ -1,6 +1,6 @@
 # The words on each page
 
-One file per page. `permits.html` is `sf-works.org/permits`, and so on.
+One file per page. `transportation/speed-cameras/page.mdx` is `sf-works.org/transportation/speed-cameras`, and so on.
 The front page's articles and menus are listed in `src/pages/home.mjs`.
 
 ## Editing

@@ -67,7 +67,7 @@ _DECLARED = None
 
 def declared_outputs():
     """Every output glob a step declares in pipeline/transportation-update.py's STEPS. A step may write beside its
-    own script rather than under OUTPUTS (fix-deployment writes analysis/crash-profiles/fixes/deployment.json), and
+    own script rather than under OUTPUTS, and
     what a step declares is its output, not a stray write. The refresh of 2026-12-04 stopped on that file because
     this list was kept apart from STEPS; reading STEPS means a new step can't trip the guard the same way."""
     global _DECLARED

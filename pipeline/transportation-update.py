@@ -535,16 +535,8 @@ STEPS = [
      ["out/crash-augment/profiles/results.json"], [], 0),
     # The calm routes measure's commute turns, corner control and block speeds (lib/calm.py reads them). After
     # crash-profiles' street sources; it reads the Street Roles commutes and SFMTA's fixed corridor counts.
-    # Before fix-map, which prices the LTN package's humps on the corridor blocks without humps in it (lib/ltn_corridors.py).
     ("calm-inputs", "build", [PY, os.path.join("analysis", "crash-profiles", "calm-inputs.py")],
      ["data/extract/calm-inputs/calm-inputs.json"], [], 0),
-    # The crash fix tool reads results.json and the traffic layer's calm cutoff, so it follows them: where each fix
-    # reaches, the fix map, the calm-routes and health outcomes, the crash groups, then the explorer page. fix-map and
-    # fix-groups sit in the chain because outcomes.py and fix-explorer.py read their files.
-    ("fix-reach", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-reach.py")],
-     ["out/crash-augment/profiles/fix-reach.json"], [], 0),
-    ("fix-map", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-map.py")],
-     ["out/crash-augment/profiles/fix-map.json"], [], 0),
     # How Residents Travel's calm walks and rides to daily places, City Hall by bike and car, and violent crime
     # reports at frequent Muni stops; reads daily-trips.json, muni-map.json (above), the Street Roles calm state
     # (out/all-trips/calm-state.json, which it checks against streets.json's block order), the SFPD extract and
@@ -559,21 +551,6 @@ STEPS = [
     # analysis/crash-profiles/trip-pairs-vm.sh; this step reruns the checks on the tracked files.
     ("all-trip-pairs", "build", [PY, os.path.join("analysis", "crash-profiles", "trip-pairs.py"), "check"],
      ["data/extract/all-trips/*"], [], 0),
-    ("fix-outcomes", "build", [PY, os.path.join("analysis", "crash-profiles", "outcomes.py")],
-     ["out/crash-augment/profiles/outcomes.json", "out/crash-augment/profiles/calm-blocks.json"], [], 0),
-    # fix-groups reads calm-blocks.json for the stacks' calm routes order, so it follows fix-outcomes
-    ("fix-groups", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-groups.py")],
-     ["out/crash-augment/profiles/fix-groups.json"], [], 0),
-    # Every fix's crash-by-crash cuts, packed so the explorer can recount a stack a reader builds (fix-cells.py checks
-    # its replay against fix-map.json's stacks and fix-groups.json's orders); after fix-groups, whose orders it checks
-    ("fix-cells", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-cells.py")],
-     ["out/crash-augment/profiles/fix-cells.json"], [], 0),
-    # How far SF has deployed each fix, from cached DataSF and SFMTA ArcGIS reads (FIX_DEPLOY_CACHE, default the main
-    # checkout's scratch/runs/fix-deployment-2026-12-02); the explorer's Solutions tags read it. --refresh re-reads.
-    ("fix-deployment", "build", [PY, os.path.join("analysis", "crash-profiles", "fixes", "deployment.py")],
-     ["analysis/crash-profiles/fixes/deployment.json"], [], 0),
-    ("fix-explorer", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-explorer.py")],
-     ["out/crash-augment/profiles/fix-explorer.html", "data/fix-slugs.json"], [], 0),
     # The site's own collectors are node and fast; they run every time and
     # write only when their output changes.
     ("collect-transportation", "node", node("collect-transportation.mjs"), ["site/data/transportation.json"], [], 0),
@@ -641,16 +618,7 @@ AFTER = {
     "injury-severe-why": ("street-safety-crashes", "injury-map"),
     # its calm cutoff reads the measured peak hours in hin-cut-through's blocks.json (crash-profiles.py calm_cut())
     "crash-profiles": ("hin-cut-through",),
-    "fix-reach": ("crash-profiles",),
-    "fix-map": ("crash-profiles", "fix-reach"),
-    "fix-groups": ("crash-profiles", "fix-reach", "fix-map", "fix-outcomes"),
     "calm-inputs": ("crash-profiles",),
-    "fix-outcomes": ("hin-cut-through", "fix-reach", "fix-map", "calm-inputs", "all-trip-pairs"),
-    "fix-deployment": ("fix-reach",),
-    "fix-cells": ("crash-profiles", "fix-reach", "fix-map", "fix-groups"),
-    # muni-511 writes data/muni-ewt/stops, muni-map site/data/muni-map.json: the explorer's transit stress by place
-    "fix-explorer": ("crash-profiles", "fix-reach", "fix-map", "fix-groups", "fix-cells", "fix-outcomes", "fix-deployment",
-                     "muni-511", "muni-map", "supervisor-districts"),
     "residents-travel": ("daily-trips-site", "muni-map", "sfpd-crime", "walk-inputs", "calm-inputs"),
     "residential-traffic-map": ("hin-cut-through",),
 }

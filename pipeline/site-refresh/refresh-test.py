@@ -357,15 +357,15 @@ for diff, want in [
     n += 1
 
 # is_output(): a step's declared output counts as the pipeline's, wherever it lives. The 2026-12-04 refresh stopped
-# on analysis/crash-profiles/fixes/deployment.json, which the fix-deployment step declares beside its script.
+# on a file a step declared beside its own script, outside the output folders.
 for path, want in [
         ("out/osm-compare/summary.json", True),                         # under OUTPUTS
-        ("analysis/crash-profiles/fixes/deployment.json", True),        # declared by fix-deployment
-        ("analysis/crash-profiles/fixes/deployment.py", False),         # the step's script is not its output
+        ("analysis/crash-profiles/calm-inputs.py", False),              # a step's script is not its output
         ("lib/paths.py", False),                                        # neither
         ("pipeline/transportation-update.py", False)]:
     assert R.is_output(path) is want, (path, want)
     n += 1
+assert R.is_output("analysis/x/y.json", declared=("analysis/x/y.json",))   # declared beside its script
 assert R.is_output("x/y.json", declared=("x/*",)) and not R.is_output("x/y.json", declared=())
 n += 1
 

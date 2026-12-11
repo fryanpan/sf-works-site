@@ -19,7 +19,7 @@ Just want to read? Go to [sf-works.org](https://sf-works.org). Found a mistake? 
 | --- | --- |
 | `site/` | The website and its tests. It uses Astro, and Observable Plot for charts. |
 | `pipeline/` | The refresh runner that fetches each source and rebuilds what changed, its quality checks, audit and freshness check, and `pipeline/sources/` for the city base data every tool shares. |
-| `tools/` | One folder per tool on the site (street safety, school trips, bike network, Muni, travel, projects, meetings, toolkit, grand juries): the scripts that write its data. |
+| `tools/` | One folder per tool on the site (street safety, school trips, bike network, Muni, travel, projects, meetings, toolkit): the scripts that write its data. |
 | `analysis/` | Analyses that read the pipeline's outputs and write a results file, one folder each, e.g. [`analysis/crash-profiles/`](analysis/crash-profiles/README.md). |
 | `lib/` | Python modules two or more folders import, and `paths.py`, which finds the repo root and any script by file name. |
 | `data/`, `out/` | Fetched source data and generated outputs, one folder per source or tool. Most come from DataSF, SFMTA and other public sources; each script's docstring names its source. Files of 1 MB or more are in Git LFS. |

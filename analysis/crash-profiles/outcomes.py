@@ -189,7 +189,6 @@ LOCAL_MAIN_TRAFFIC = (0.356, 0.2, 0.114)
 # A circulation plan's sectors (fixes/mode-shift.json's circulation-plan-sectors "sectors": where, the traffic factors
 # on the sector blocks and on the through blocks around them, and their sources): the Street Roles map's local and bike
 # blocks in District 3 (lib/local_mains.sectors()), at Ghent's measured fall toward its core.
-CIRC_SECTORS = json.load(open(os.path.join(HERE, "fixes", "mode-shift.json"), encoding="utf-8"))["fixes"]["circulation-plan-sectors"]["sectors"]
 LOCAL_MAIN_PARALLEL = (1.12, 1.05, 1.0)
 # Each filtering fix's own traffic effect on the streets it filters, as a factor on today's measured peak hour.
 FILTER_TRAFFIC = {
@@ -296,6 +295,12 @@ NOT_SIZED = {
     "door-zone-buffer": "it changes the door zone, not the stress rating, traffic or speed",
     "mode-shift-safety-in-numbers": "a crediting rule, not a fix",
 }
+
+
+def circ_sectors():
+    """The sectors record, read when a run needs it: the Street Roles map loads this module without fixes/."""
+    with open(os.path.join(HERE, "fixes", "mode-shift.json"), encoding="utf-8") as fh:
+        return json.load(fh)["fixes"]["circulation-plan-sectors"]["sectors"]
 
 
 def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None, per_block=None, joint=None):
@@ -940,7 +945,7 @@ def comfort_fixes(C, uses, turns, only=None, dist=None, per_block=None):
     # A circulation plan moves through traffic off the sector streets onto the main roads around them (Stad Gent,
     # Evaluatierapport Circulatieplan 2019, p. 71: traffic toward the core -37% at the peaks), so its car-trip cut
     # lowers traffic on residential streets only, not on main roads [inference -- mine]. Inside its sectors (the Street
-    # Roles map's local and bike blocks in District 3, CIRC_SECTORS) the measured fall toward Ghent's core replaces that
+    # Roles map's local and bike blocks in District 3, circ_sectors()) the measured fall toward Ghent's core replaces that
     # cut, as it holds the plan's own mode shift, and the area's through blocks take Ghent's ring road rise.
     sec_sr, ring_sr = local_mains.sectors(sr, local_mains.DEFAULT_AREA, dist or local_mains.districts(sr))
     sec_set, ring_set = {sr["blocks"]["cnn"][i] for i in sec_sr}, {sr["blocks"]["cnn"][i] for i in ring_sr}
@@ -948,8 +953,8 @@ def comfort_fixes(C, uses, turns, only=None, dist=None, per_block=None):
     res_idx = blocks(lambda i: B["cls"][i] == 5)
     circ_cut = MODE_SHIFT.get(CIRC_ID, (0.0, 0.0, 0.0))
     K[CIRC_ID] = lambda q: {"factor": {**{i: 1 - circ_cut[q] / car_trips_day / WEEKDAYS_A_YEAR for i in res_idx},
-                                       **{j: CIRC_SECTORS["ring"][Q[q]] for j in ring_idx},
-                                       **{i: CIRC_SECTORS["traffic"][Q[q]] for i in sec_idx}}}
+                                       **{j: circ_sectors()["ring"][Q[q]] for j in ring_idx},
+                                       **{i: circ_sectors()["traffic"][Q[q]] for i in sec_idx}}}
     base_net = today.with_changes()
     caches = {m: {} for m in uses}
     pb = {m: [0.0] * n for m in uses}

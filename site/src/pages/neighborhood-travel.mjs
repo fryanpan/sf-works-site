@@ -163,6 +163,9 @@ const CRIME_HI = 10;
 // along the same street), split at 100 cars, the rest gray (Bryan, 2026-11-30, "Counted blocks only").
 // site/data/residential-traffic-map.json, by tools/travel/residential-traffic-map.py; the page fetches it.
 const TRAFFIC_FILE = nodePath.join(import.meta.dirname, "..", "..", "data", "residential-traffic-map.json");
+// Every populated census block's outline and Muni frequency (tools/travel/daily-trips-site.py).
+const BLOCKS_PATH = `${path}/blocks.json`;
+const BLOCKS_FILE = nodePath.join(import.meta.dirname, "..", "..", "data", "daily-trips.json");
 const TRAFFIC_PATH = `${path}/residential-traffic.json`;
 const TM = JSON.parse(fs.readFileSync(TRAFFIC_FILE, "utf8"));
 const TM_COLOR = ["#4269d0", "#efb118", "#b4bac2"];   // observable10's two-way split, then gray for no real figure
@@ -425,9 +428,9 @@ const toc = `<ul class="nt-toc">
 <li><a href="#convenience">Convenience</a>: <a href="#how-workers-get-to-work">getting to work</a>, <a href="#time-to-get-downtown">time downtown</a>, <a href="#muni-frequency-near-home">Muni frequency</a></li>
 </ul>`;
 
-// The block map's data, fetched by the page so it draws before 600 KB arrives.
+// The block maps' data, fetched by the page so it draws before they arrive.
 export function pages() {
-  return [{ path: TRAFFIC_PATH, file: TRAFFIC_PATH.slice(1), html: fs.readFileSync(TRAFFIC_FILE), sitemap: false }];
+  return [[TRAFFIC_PATH, TRAFFIC_FILE], [BLOCKS_PATH, BLOCKS_FILE]].map(([p, f]) => ({ path: p, file: p.slice(1), html: fs.readFileSync(f), sitemap: false }));
 }
 
 export function render() {
@@ -493,7 +496,7 @@ ${mapEl("stops", CRIME_HI, "Map of Muni stops by violent crime reports within 20
 <p>How often the most frequent route comes within a quarter mile of home, 7 to 9 AM (${a("https://www.sfmta.com/reports/gtfs-transit-data", "SFMTA's schedule")}).</p>
 <figure class="nt-one">
 <p class="nt-legend-line">${MB_LABEL.map((l, b) => `<span><span class="sw" style="background:${MB_COLOR[b]}"></span>${l}: <b>${sig2(R.muni.residents[b])}</b> (${pct(R.muni.residents[b], R.residents)})</span>`).join("")}</p>
-<div class="glmap" data-ntmap="muni-bands" data-src="/daily-trips/blocks.json" role="region" aria-label="Map of San Francisco blocks by how often Muni comes nearby"></div>
+<div class="glmap" data-ntmap="muni-bands" data-src="${BLOCKS_PATH}" role="region" aria-label="Map of San Francisco blocks by how often Muni comes nearby"></div>
 <figcaption class="nt-src">Residents from the ${a("https://data.sfgov.org/d/p2fw-hsrv", "2020 Census")}. Routes aren't combined.</figcaption>
 </figure>
 </div>

@@ -41,9 +41,6 @@ const ONLY = args.filter((a) => a.startsWith("/"));
 // Controls that are not part of a shareable view, by page and the control's name as this test prints it. Each with
 // its reason.
 const EXEMPT = {
-  // An action, not a setting: picking a fix adds it to the stack and the menu goes back to "Add a fix". The stack it
-  // builds is in the URL (st=), and the reload check on the other controls carries it.
-  "/transportation/fix-explorer": { "menu #addSel": "adds a fix to the stack, then resets" },
 };
 
 // A tool's selection step: select one item the way a reader would, and return a short name for it. Optional; a map

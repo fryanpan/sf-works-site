@@ -1,18 +1,13 @@
 // Tools that are built but not yet released on sf-works.org.
 //
-// Bryan, 2026-09-28: "please feature flag and hide the housing and permits
-// parts of the site for now -- I'd like to get the biking part out ASAP and
-// refine the rest over the coming weeks."
-//
 // A hidden tool's pages are not rendered, it is left out of the navigation and
 // the sitemap, and a home-page heading linking to it is dropped with the
 // paragraph under it (src/content.mjs). Production builds hide it. Staging and the local
 // dev server set SITE_SHOW_HIDDEN=1 so the tool can still be reviewed there.
 // Releasing a tool is deleting its name from this list.
 
-// Grand Juries: built 2026-10-23.
-// Daily Trips: the full access map, built 2026-10-23.
-export const HIDDEN_TOOLS = ["housing", "permits", "grand-juries", "daily-trips"];
+// None now: an unfinished tool stays out of this repo until it's ready (tests/removed-paths-test.mjs).
+export const HIDDEN_TOOLS = [];
 
 // Single pages built but not yet released, hidden the same way while Bryan
 // reviews them on the staging server.
@@ -22,11 +17,7 @@ export const HIDDEN_TOOLS = ["housing", "permits", "grand-juries", "daily-trips"
 // works and keep just one mdx file with charts pleases"), and its map embed stays
 // hidden from production.
 //
-// /transportation/fix-explorer (Stacking Fixes for SF Crashes, with its tools-by-source table) and
-// /transportation/through-streets: the tools behind Part 2 of the safer streets white paper, taken off
-// sf-works.org with it. Bryan, 2026-12-07: "Please unpublish any part 2 tools also from sf-works."
-// tests/unpublished-pages-test.mjs checks they stay off.
-export const HIDDEN_PAGES = ["/embed/injuries", "/transportation/fix-explorer", "/transportation/through-streets"];
+export const HIDDEN_PAGES = ["/embed/injuries"];
 
 // Pages taken off the site for good, staging included, each with where its
 // address now sends the reader. Their source stays in the repo (src/pages) so
@@ -46,7 +37,7 @@ export const ARCHIVED_PAGES = {
 
 const showAll = process.env.SITE_SHOW_HIDDEN === "1";
 
-// The tool a site path belongs to: "/housing/about" → "housing".
+// The tool a site path belongs to: "/transportation/comfort-map" → "transportation".
 const toolOf = (p) => String(p).split("/").filter(Boolean)[0] || "";
 
 export const toolShown = (tool) => showAll || !HIDDEN_TOOLS.includes(tool);

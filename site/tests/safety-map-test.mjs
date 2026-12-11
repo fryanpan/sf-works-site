@@ -260,14 +260,15 @@ test("the day and time toggles: any set of days and times, written in their shor
   assert.equal(S.whenLabel(n({ time: ["am", "night"] })), "Morning rush, night");
 });
 
-// The story's steps, read from the test story, each through the address and back, and each move between neighbours.
+// The story's steps, read from Part 1's injury story, each through the address and back, and each move between neighbours.
 const { parseSteps, fillFigures } = await import(path.join(ROOT, "site/src/safety-map/story.mjs"));
-const story = fs.readFileSync(path.join(ROOT, "site/content/transportation/street-safety/story-draft.md"), "utf8");
+const PART_1 = path.join(ROOT, "site/content/transportation/safer-streets-whitepaper/part-1");
+const story = fs.readFileSync(path.join(PART_1, "injuries.mdx"), "utf8");
 const inner = story.slice(story.indexOf("<MapStory"), story.indexOf("</MapStory>"));
-const steps = parseSteps(inner, "story-draft.md");
+const steps = parseSteps(inner, "injuries.mdx");
 
 test("every story step's state is valid and round-trips through the address", () => {
-  assert.ok(steps.length >= 8, `${steps.length} steps`);
+  assert.ok(steps.length >= 4, `${steps.length} steps`);
   for (const s of steps) {
     const a = S.merge(S.DEFAULTS, s.state);
     for (const k of Object.keys(s.state)) assert.deepEqual(plain(a[k]), k === "filter" ? { ...plain(S.DEFAULTS.filter), ...s.state.filter } : k === "camera" ? { bearing: 0, ...s.state.camera } : s.state[k], `step key ${k} kept as written`);
@@ -275,10 +276,9 @@ test("every story step's state is valid and round-trips through the address", ()
   }
 });
 
-test("every step of the published HIN story keeps the chart, colour and networks it names", () => {
-  const pub = fs.readFileSync(path.join(ROOT, "site/content/transportation/street-safety/story.md"), "utf8");
-  for (const block of pub.split("<MapStory").slice(1)) {
-    for (const s of parseSteps(block.slice(0, block.indexOf("</MapStory>")), "story.md")) {
+test("every step of the published injury story keeps the chart, colour and networks it names", () => {
+  for (const block of story.split("<MapStory").slice(1)) {
+    for (const s of parseSteps(block.slice(0, block.indexOf("</MapStory>")), "injuries.mdx")) {
       const a = S.merge(S.DEFAULTS, s.state);
       if (s.state.chart) assert.equal(a.chart && a.chart.id, s.state.chart.id, JSON.stringify(s.state));
       if (s.state.color) assert.equal(a.color, s.state.color, JSON.stringify(s.state));
@@ -299,14 +299,6 @@ test("each step transition shows exactly the next step's layers, forward and bac
   }
 });
 
-test("a step with a crash opens it and the next step closes it", () => {
-  const i = steps.findIndex((s) => s.state.crash);
-  assert.ok(i > 0, "the test story opens a crash card");
-  const p = S.plan(S.merge(S.DEFAULTS, steps[i].state), S.merge(S.DEFAULTS, steps[i + 1].state));
-  assert.ok(p.crash);
-  assert.equal(S.merge(S.DEFAULTS, steps[i + 1].state).crash, null);
-});
-
 test("a malformed % in the address leaves the rest of the state", () => {
   const s = S.fromHash("#view=crime&area=Mission%ZZ");
   assert.equal(s.view, "crime");
@@ -324,6 +316,13 @@ for (const k of Object.keys(CARDS_INDEX.files).sort()) {
 }
 // The file map.js asks for, from a person's own date and point.
 const fileOf = (p) => `${p.d.slice(0, 4)}/${Math.floor(p.c[0] * 100) + 12260}-${Math.floor(p.c[1] * 100) - 3770}`;
+
+test("a step with a crash opens it and the next step closes it", () => {
+  const open = S.merge(S.DEFAULTS, { view: "injuries", crash: Object.keys(CARDS)[0] }), next = S.merge(S.DEFAULTS, { view: "injuries" });
+  assert.ok(open.crash);
+  assert.ok(S.plan(open, next).crash);
+  assert.equal(next.crash, null);
+});
 
 test("every crash a story step opens has a card", () => {
   for (const s of steps) if (s.state.crash) assert.ok(CARDS[s.state.crash], `no crash card for ${s.state.crash}`);
@@ -359,115 +358,12 @@ test("a malformed step stops the build with the page's name", () => {
   assert.throws(() => parseSteps("nothing here", "bad.md"), /bad\.md: a <MapStory> has no <MapStep>/);
 });
 
-test("the story's figures that the map's own data computes match it", () => {
+test("a story prints the map's own figures, and a figure the map lacks stops the build", () => {
   const F = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/street-safety/map.json"), "utf8")).meta.figures;
-  const c = (v) => v.toLocaleString("en-US");
-  // The residential traffic figures move with every refresh of SFMTA's counts, so the story prints them from map.json
-  // ({{ map.<key> }}, story.mjs fillFigures) rather than typing them; the text as the page draws it must carry them.
-  for (const t of ["{{ map.residential_with_figure }}", "{{ map.residential_any_90_plus }}", "{{ map.residential_blocks }}"]) {
-    assert.ok(story.includes(t), `the story should print "${t}" from map.json, not a typed number`);
-  }
-  const drawn = fillFigures(story, F, "story-draft.md");
-  for (const t of [`${c(F.on_hin_2022)} of the ${c(F.people)}`, `${c(F.off_hin_2024)} of the ${c(F.people)}`, `${c(F.residential_with_figure)} residential blocks with a measured, modelled or estimated figure, ${c(F.residential_any_90_plus)} carry`,
-    `other ${c(F.residential_blocks - F.residential_with_figure)} of the city's ${c(F.residential_blocks)} have no figure`, `240 of 338`, `${c(F.at_intersection)} of ${c(F.people)} people were hurt at an intersection`]) {
-    assert.ok(drawn.includes(t), `the story should say "${t}"`);
-  }
+  assert.equal(fillFigures("{{ map.residential_with_figure }} of {{ map.residential_blocks }}", F, "t.md"), `${F.residential_with_figure.toLocaleString("en-US")} of ${F.residential_blocks.toLocaleString("en-US")}`);
   assert.throws(() => fillFigures("{{ map.no_such_figure }}", F, "bad.md"), /bad\.md: \{\{ map\.no_such_figure \}\} names no figure/);
   assert.equal(F.walking_at_intersection, 240);
   assert.equal(F.walking, 338);
-});
-
-// The HIN story (story.md): every number in its text is either recomputed here from map.json, counted the way the
-// map counts, or listed below as one the map's data doesn't hold, with where it comes from. A number added to the
-// text fails the test until it is one or the other, so the text and the map can't drift apart again (the review of
-// 2026-11-19, rank 1: the text said 922 people where the map counted 1,700).
-test("every number in the HIN story's text is the map's own figure, or named as from elsewhere", () => {
-  const D = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/street-safety/map.json"), "utf8"));
-  const pub = fs.readFileSync(path.join(ROOT, "site/content/transportation/street-safety/story.md"), "utf8");
-  // The people as map.js builds them (lightPeople, prepPerson): the carded ones from `people`, the rest from `light`.
-  const L = D.light, d0 = Date.parse(L.d0 + "T00:00:00Z"), np = new Set(L.np || []);
-  const people = D.people.map((p) => ({ ...p }));
-  for (let i = 0; i < L.n; i++) {
-    const hd = L.hood[i];
-    people.push({ c: np.has(i) ? null : [L.x[i] / 1e5, L.y[i] / 1e5], np: np.has(i) ? 1 : 0, d: new Date(d0 + L.dd[i] * 864e5).toISOString().slice(0, 10), h: L.h[i],
-      u: L.users[L.u[i]], ck: L.cks[L.ck[i]], sk: L.sks[L.sk[i]], at: L.at[i], hood: hd >= 0 && D.hoods[hd] ? D.hoods[hd].name : "", hy: L.hy[i], hs: L.hs[i],
-      op: L.ops ? L.ops[L.op[i]] : "", sv: L.sv[i], k: L.sv[i] === 0 ? 1 : 0, mi: 1 });
-  }
-  for (const p of people) {
-    p.wd = new Date(p.d + "T12:00:00Z").getUTCDay();
-    p.yr = +p.d.slice(0, 4);
-    if (p.sv == null) p.sv = p.k ? 0 : 1;
-    D.hinGroups.windows.forEach((w) => { p["hg:" + w] = p.hs >= 0 ? D.hinGroups.g[w][p.hs] : 0; });
-  }
-  // The text's years: "2021 to August 2026", the newest police report's month. Its steps show the same years.
-  const newest = L.newest, month = new Date(newest + "T12:00:00Z").toLocaleString("en-US", { month: "long", timeZone: "UTC" });
-  const YEARS = [2021, +newest.slice(0, 4)], period = `2021 to ${month} ${YEARS[1]}`;
-  assert.ok(pub.includes(period), `the story should give its years as "${period}"`);
-  const steps = [];
-  for (const block of pub.split("<MapStory").slice(1)) {
-    for (const s of parseSteps(block.slice(0, block.indexOf("</MapStory>")), "story.md")) {
-      const a = S.merge(S.DEFAULTS, s.state);
-      if (a.view === "injuries") assert.deepEqual(plain(a.filter.years), YEARS, `a step shows other years than the text: ${JSON.stringify(s.state)}`);
-      steps.push({ a, md: s.md });
-    }
-  }
-  // The people a state's headline, chart and key count (map.js shownFor): the deaths with no police report are drawn
-  // but not counted, and the text stops at the newest police report too.
-  const shown = (st, also = () => true) => { const t = S.shownTest(st); return people.filter((p) => !p.lg && p.d <= newest && t(p) && also(p)).length; };
-  const count = (f, also) => shown({ filter: { years: YEARS, ...f } }, also);
-  // Each figure is counted under the filters of the step that prints it, so a step can't show other people than its
-  // text (the DUI step once drew 16 late-night deaths beside a sentence about 14 at any hour); its base is the same
-  // step with the one filter lifted that the figure is a share of, which is what the step's own chart shows.
-  const step = (words) => { const s = steps.find((x) => x.md.includes(words)); assert.ok(s, `no step says "${words}"`); return s.a; };
-  const lift = (st, f) => S.merge(st, { filter: f });
-  const share = (st, f) => [shown(st), shown(lift(st, f))];
-  const pct = (a, b) => `${Math.round((100 * a) / b)}%`, unit = (a, b) => Math.round(b / a);
-  const cause = (key, severity) => count({ cause: [key], ...(severity ? { severity } : {}) });
-  const byCause = (severity) => D.causes.filter((c) => !/^(other|unknown)/.test(c.key)).map((c) => [c.key, cause(c.key, severity)]).sort((x, y) => y[1] - x[1]).map((x) => x[0]);
-  assert.equal(byCause("pain")[0], "unsafe-speed", "unsafe speed should be the cause with the most injuries");
-  assert.ok(byCause("killed").indexOf("unsafe-speed") < 3, "unsafe speed should be one of the top causes of death");
-  const dui = step("as the main cause of"), speed = step("about 1 in"), ped = step("Pedestrian violations accounted"), red = step("running red lights");
-  const worst = step("only accounted for"), off = step("happen off of the HIN"), night = step("All late-night crashes");
-  const [duiN, duiBase] = share(dui, { cause: [] });
-  assert.equal(dui.filter.severity, "killed", "the DUI step shows deaths");
-  assert.deepEqual(plain(dui.filter.time), [], "the DUI step's figure is at any hour");
-  // Late night in the text is 10 pm to 4 am (its note says the map's Night runs to 6 am).
-  const late = (p) => p.h != null && p.h >= 0 && (p.h >= 22 || p.h < 4);
-  const solo = count({ severity: "killed" }, (p) => late(p) && p.op === "none");
-  const nightKilled = lift(night, { severity: "killed", time: [] }), nightKsi = lift(night, { time: [] });
-  const offAll = lift(off, { severity: "pain" });
-  const computed = [
-    `What about the 1/${unit(...share(offAll, { hin: "all" }))} of people hurt off of the HIN?`,
-    `only accounted for ${pct(...share(worst, { hinGroup: [] }))} of KSI from ${period}`,
-    `unsafe speed accounts for the most injuries, about 1 in ${unit(...share(speed, { cause: [] }))}`,
-    `Pedestrian violations accounted for ${pct(...share(lift(ped, { severity: "killed" }), { cause: [] }))} of deaths and ${pct(...share(ped, { cause: [] }))} of KSI`,
-    `About ${pct(...share(red, { cause: [] }))} of KSI came from vehicles running red lights`,
-    `the main cause of ${pct(duiN, duiBase)} of the deaths on streets from ${period} (${duiN} of ${duiBase}), at any hour`,
-    `of the ${solo} people killed late at night in crashes with only one vehicle`,
-    `more deaths (${shown(nightKilled, late)} to ${shown(lift(worst, { severity: "killed" }))}) and more KSI (${shown(nightKsi, late)} to ${shown(worst)})`,
-    `about 1/${unit(...share(offAll, { hin: "all" }))} of all injuries and 1/${unit(...share(off, { hin: "all" }))} of severe injuries and deaths happen off of the HIN`,
-  ];
-  // Numbers the map's data doesn't hold, each with its source.
-  const elsewhere = [
-    "2024 HIN from March 2026", "the 2024 HIN", "4 AM",                    // DPH's network and its date; an example
-    "November 17, 2026", "8.8 miles", "40 plus", "District 9", "400 plus", "1:20:56 and 2:06:21",   // the SFCTA hearing and its captions
-    "40 or more people killed or severely injured per mile in 2020 to 2024", "2024 network", "worst 10 miles",   // DPH's top tier; the map's groups
-    "cameras at 18 intersections only covers 4% (7 of 165)",                // SFMTA's camera list and DataSF uzmr-g2uc
-    "\"not known\" for 12", "Vision Zero 2024 End of Year Report", "Appendix C",   // the sobriety field (8gtc-pjc6); the city's report
-    "10 pm to 4 am", "10 pm to 6 am",                                       // the text's late night and the map's Night
-    "2024 [Vision Zero report]", "20mph", "1. ", "2. ", "3. ",              // LADOT's report; the Dutch limit; list numbers
-    "puts 74% of severe and fatal injuries on it",                          // SFMTA's own figure
-    "more than 60 ft", "from 2021 to now",                                  // the map's rule and its default years
-  ];
-  let prose = pub.replace(/^---[\s\S]*?\n---\n/, "").replace(/<MapStep state=\{\{[\s\S]*?\}\}>/g, "").replace(/<\/?[A-Za-z][^>]*>/g, "").replace(/\]\([^)]*\)/g, "]");
-  for (const t of computed) {
-    assert.ok(prose.includes(t), `the story should say "${t}", the figure the map counts`);
-    prose = prose.split(t).join(" ");
-  }
-  prose = prose.split(period).join(" ").replace(/\b[a-z0-9]{4}-[a-z0-9]{4}\b/g, " ");   // the checked years; DataSF ids
-  for (const t of elsewhere) prose = prose.split(t).join(" ");
-  const left = prose.split("\n").filter((l) => /\d/.test(l));
-  assert.deepEqual(left, [], "a number in the story is neither recomputed from map.json nor listed as from elsewhere");
 });
 
 test("traffic counts: a counter that passes the override gate colours its block, and one that fails it leaves SFMTA's count", () => {
@@ -1273,8 +1169,8 @@ test("a crash card says how badly each party's people were hurt, above the drawi
 // one map, whose stage moves into the block being read. Run against a stand-in page, since no browser runs here.
 const { mapStories, STORY_SCRIPTS } = await import(path.join(ROOT, "site/src/safety-map/story.mjs"));
 test("a story page with several blocks draws one map, and each block's steps move it into that block", () => {
-  const pub = fs.readFileSync(path.join(ROOT, "site/content/transportation/street-safety/story.md"), "utf8");
-  const { text, stories } = mapStories(pub, "story.md");
+  const block = `${inner}</MapStory>\n`;
+  const { text, stories } = mapStories(`${block}\nBetween the two.\n\n${block}`, "two blocks");
   assert.ok(stories >= 2, `${stories} blocks`);
   assert.equal(text.split('class="sm-story-map"').length - 1, 1, "one map element on the page");
   assert.equal(text.split('class="sm-story-stage"').length - 1, 1, "one stage on the page");
@@ -1325,32 +1221,19 @@ test("a story page with several blocks draws one map, and each block's steps mov
 const { storyAssets } = await import(path.join(ROOT, "site/src/safety-map/story.mjs"));
 const muniStoryMod = await import(path.join(ROOT, "site/src/muni-story.mjs"));
 test("a Muni story fills its figures from its own data and checks each step's state", () => {
-  const pub = fs.readFileSync(path.join(ROOT, "site/content/transportation/muni/story.md"), "utf8");
-  const { text, stories, maps } = mapStories(pub, "muni/story.md");
+  const { SUNSET_TOWARD } = muniStoryMod;
+  const step = (state, md) => `<MapStep state={${JSON.stringify(state)}}>\n\n${md}\n\n</MapStep>\n`;
+  const pub = `<MapStory map="muni">\n${step({ metric: "crowd", lines: ["38R Geary Rapid"] }, "{{ map.gearyPeak }}% of {{ map.busLines }} lines")}${step({ metric: "ewt", lines: ["29 Sunset"], toward: SUNSET_TOWARD }, "{{ map.sunsetFrom }} to {{ map.sunsetTo }}")}${step({ metric: "split" }, "{{ map.bothMiles }}")}</MapStory>\n`;
+  const { text, stories, maps } = mapStories(pub, "muni story");
   assert.equal(stories, 1);
   assert.deepEqual(maps, ["muni"]);
   assert.ok(!/\{\{\s*map\./.test(text), "every figure filled");
-  assert.equal(text.split('class="sm-step"').length - 1, 7);
+  assert.equal(text.split('class="sm-step"').length - 1, 3);
   const bad = (state) => `<MapStory map="muni">\n<MapStep state={{${state}}}>\n\nx\n\n</MapStep>\n</MapStory>\n`;
   assert.throws(() => mapStories(bad('"metric": "speed"'), "t.md"), /metric "speed"/);
   assert.throws(() => mapStories(bad('"lines": ["99 Nowhere"]'), "t.md"), /99 Nowhere/);
-  // The Rapid and Express step names every Rapid and Express line the map draws, the set its figures count.
-  const fast = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/muni-peak.json"), "utf8")).lines.filter((l) => /Rapid$|Express$/.test(l));
-  const named = JSON.parse(pub.match(/state=\{(\{"metric": "crowd", "lines": \[[^\]]*Rapid[^\]]*\]\})\}/)[1]).lines;
-  assert.deepEqual([...named].sort(), fast.sort());
-  // Pipeline review, 2026-12-06: the words each step uses about its figures hold for the data, and the step that
-  // names the 38R shows the 38R alone; the overlap sentence makes no "expected at random" claim, which held only at the
-  // 2-minute cut.
-  const { figures: muniFigures, SUNSET_TOWARD } = muniStoryMod;
-  const F = muniFigures();
-  assert.ok(F.fastCrowdedPct > F.fastMilesPct, "Rapid and Express lines carry more than their share of crowded miles");
-  assert.ok(F.sunsetTo > F.sunsetFrom && F.sunsetTo >= 2, "the 29's extra wait climbs past 2 minutes");
-  assert.ok(F.bothMiles <= 0.25 * F.longWaitBusMiles, "crowding and long waits rarely coincide");
+  const F = muniStoryMod.figures();
   assert.equal(F.busLines, new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/muni-peak.json"), "utf8")).seg.filter((s) => s[4] !== null).map((s) => s[0])).size);
-  assert.ok(pub.includes(`"toward": "${SUNSET_TOWARD}"`));
-  assert.ok(!/chanceMiles|at random|different fixes/.test(pub));
-  const geary = parseSteps(pub.slice(pub.indexOf("<MapStory"), pub.indexOf("</MapStory>")), "story.md").find((s) => s.md.includes("map.gearyPeak"));
-  assert.deepEqual(geary.state.lines, ["38R Geary Rapid"]);
   // Every key subtitle is five words or fewer (tool-ux-guidelines Fail Check 5), with the dates filled as the page fills them.
   const src = fs.readFileSync(path.join(ROOT, "site/src/muni-story.mjs"), "utf8");
   for (const [, w] of src.matchAll(/\bw: (.*),\n/g)) {
@@ -1363,13 +1246,14 @@ test("a Muni story fills its figures from its own data and checks each step's st
   assert.match(a.dates[0], /^\d{4}-\d{2}-\d{2}$/);
 });
 
-// The comfort story (content/transportation/comfort-map/story.md) frames the Walking and Biking Comfort Map, whose
+// Part 1's comfort story (part-1/comfort.mdx) frames the Walking and Biking Comfort Map, whose
 // page takes each step's state in its story mode (tools/travel/comfort-map.html, the story mode section).
 const storyMod = await import(path.join(ROOT, "site/src/safety-map/story.mjs"));
 const comfortStory = await import(path.join(ROOT, "site/src/comfort-map/story.mjs"));
 test("a comfort story frames the comfort map, with steps its story mode reads and figures from its data", () => {
-  const md = fs.readFileSync(path.join(ROOT, "site/content/transportation/comfort-map/story.md"), "utf8");
-  const { text, stories, maps } = storyMod.mapStories(md, "story.md");
+  const p1 = fs.readFileSync(path.join(PART_1, "comfort.mdx"), "utf8");
+  const block = p1.slice(p1.indexOf("<MapStory"), p1.indexOf("</MapStory>")), md = `${block}</MapStory>\n`;
+  const { text, stories, maps } = storyMod.mapStories(md, "comfort.mdx");
   assert.equal(stories, 1);
   assert.deepEqual(maps, ["comfort"]);
   // The frame is made by script, so a reader without JavaScript reads the steps and never loads the map.
@@ -1383,9 +1267,8 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   for (const t of ["sfworks:comfort-state", "sfworks:comfort-ready", "sfworks:comfort-idle"]) assert.ok(page.includes(t), `the map's story mode handles ${t}`);
   const meta = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/comfort-map/meta.json"), "utf8"));
   const ctxIds = [...page.matchAll(/\{ id: "(\w+)", label:/g)].map((m) => m[1]);
-  const block = md.slice(md.indexOf("<MapStory"), md.indexOf("</MapStory>"));
-  for (const { state } of storyMod.parseSteps(block, "story.md")) {
-    for (const k of Object.keys(state)) assert.ok(["mode", "t", "d", "lay", "min", "streets", "ctx", "top", "camera", "corner"].includes(k), `a step sets "${k}", which the map doesn't read`);
+  for (const { state } of storyMod.parseSteps(block, "comfort.mdx")) {
+    for (const k of Object.keys(state)) assert.ok(["mode", "t", "d", "lay", "min", "streets", "ctx", "top", "camera", "corner", "panel"].includes(k), `a step sets "${k}", which the map doesn't read`);
     if (state.min) assert.ok(page.match(/bike: \{ BREAKS: \[([^\]]*)\]/)[1].split(",").map(Number).includes(10 * state.min), `no class edge at min ${state.min}`);
     if (state.mode) assert.ok(["walk", "bike"].includes(state.mode));
     if (state.top) assert.ok(["none", "traffic", "bci"].includes(state.top));
@@ -1400,34 +1283,11 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   // from the code, and an edge of the full map's classes, so the key shows it.
   assert.equal(comfortStory.OK, 700);
   assert.equal(F.ok_pct, 70);
-  // The intro sits outside the story block, where figures aren't filled, so it types the line and this holds it to OK.
-  assert.ok(md.includes(`at least ${comfortStory.OK / 10}% of people`) && !/three in four|75%/.test(md));
   // biking's classes have an edge at the story's line; walking is graded A to F and has no percent line
   assert.ok(page.match(/bike: \{ BREAKS: \[([^\]]*)\]/)[1].split(",").map(Number).includes(comfortStory.OK), "biking's classes have an edge at the story's line");
-  // Bryan's script for Part 1 (2026-12-07), word for word, each with the view its brackets name; the District 3 step
-  // and the 17th St steps keeping the 70% filter came with the Advanced filter for named streets.
-  const steps = storyMod.parseSteps(block, "story.md");
-  const view = (st) => [st.mode || "walk", st.d || 0, st.lay || "both", st.min || 0, (st.ctx || []).concat(st.top ? [st.top] : []).join(","), st.t || "am", st.camera ? "17th" : "city"].join(" ");
-  assert.deepEqual(steps.map((x) => view(x.state)), [
-    "walk 0 both 0  am city",            // 1. Walking. Zoomed out, full city.
-    "walk 3 both 0  am city",            // District 3.
-    "walk 3 both 0 hin am city",         // 2. Walking. District 3. High Injury Network layer on.
-    "walk 3 both 0 traffic am city",         // 3. Walking. District 3. Traffic shown.
-    "bike 0 streets 0  am city",         // 4. Biking. Streets only, every comfort percent. Full city.
-    "bike 0 streets 70  am city",        // 5. Biking. Streets only, filtered to over 70%.
-    "bike 0 streets 70  am 17th",        // 6. Biking. Zoomed so the high comfort section of 17th fills the screen, the 70% filter kept.
-    "bike 0 both 0  am 17th",            // 7. Biking. Same view of 17th, intersections shown, weekday AM peak.
-  ]);
-  const said = block.split("<MapStep").slice(1).map((x) => x.slice(x.indexOf("}}>") + 3, x.indexOf("</MapStep>")).trim());
-  assert.deepEqual(said.map((x) => x.match(/^\*\*([^*]+)\*\*/)[1]), ["Intro to Walking Comfort Map.", "District 3.", "High Injury Network.", "Traffic.", "Intro to Biking Comfort Map.", "All-Ages and Abilities.", "17th St.", "Intersections."]);
-  assert.ok(said[3].includes("walking stress only depend on traffic and street characteristics, so it\u2019s easier to report frequently on comfort using live traffic counts. And easier to use in scenario planning."));
-  assert.ok(said[5].includes("more than 70% of people might be comfortable biking, we\u2019re left with a few car-free streets like JFK"));
-  // Steps 6 and 7 share one view, and it is 17th Street's separated stretch.
-  assert.deepEqual(steps[6].state.camera, steps[7].state.camera);
   // Part 1's comfort story opens on "Our Walking Comfort Score", a walking step, so the map draws the graded
   // intersections there (Bryan, 2026-12-08: it showed the bike map), and the map honours mode.
-  const p1 = fs.readFileSync(path.join(ROOT, "site/content/transportation/safer-streets-whitepaper/part-1/comfort.mdx"), "utf8");
-  const p1steps = storyMod.parseSteps(p1.slice(p1.indexOf("<MapStory"), p1.indexOf("</MapStory>")), "comfort.mdx");
+  const p1steps = storyMod.parseSteps(block, "comfort.mdx");
   const wcs = p1steps.find((x) => /Our Walking Comfort Score/.test(x.md));
   assert.ok(wcs && wcs.state.mode === "walk", "Part 1's Our Walking Comfort Score step is a walking step");
   assert.match(page, /function drawn\(\) \{ return mode === "walk" \? "corners" : "streets"; \}/, "walking draws the corners");
@@ -1446,8 +1306,9 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
 const conv = await import(path.join(ROOT, "site/src/convenience-map/story.mjs"));
 const convPage = await import(path.join(ROOT, "site/src/pages/transportation-convenience-map.mjs"));
 test("a convenience story frames the full map, fills its figures and carries only its own glue", () => {
-  const md = fs.readFileSync(path.join(ROOT, "site/content/transportation/convenience-map/story.md"), "utf8");
-  const { text, stories, maps } = mapStories(md, "convenience story.md");
+  const p1 = fs.readFileSync(path.join(PART_1, "convenience.mdx"), "utf8"), at = p1.indexOf('<MapStory map="convenience"');
+  const md = `{{ map.work_n }} commuters.\n\n${p1.slice(at, p1.indexOf("</MapStory>", at))}</MapStory>\n`;
+  const { text, stories, maps } = mapStories(md, "convenience.mdx");
   assert.equal(stories, 1);
   assert.deepEqual(maps, ["convenience"]);
   assert.equal(text.split('class="cm-story-stage"').length - 1, 1, "one frame slot");

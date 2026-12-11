@@ -63,12 +63,12 @@ jobs:
         run: |
           python3 pipeline/check-google-results-test.py
           python3 pipeline/check-google-results.py
-      - name: Python tests (lib/tests, the crash tables' matching, the crash fix map's and the convenience map's)
+      - name: Python tests (lib/tests, the crash tables' matching and the convenience map's)
         run: |
           set -e
           python3 -m pip install --quiet --break-system-packages duckdb numpy scipy  # test_crowding_levels.py runs crowding_levels.py on DuckDB; test_detour_cap.py runs convenience-map.py on scipy
           for t in analysis/economic-costs/tests/test_economic_costs.py lib/tests/test_comfort.py pipeline/crash-augment/tests/test_crash_augment.py pipeline/crash-augment/street/tests/test_crash_street.py pipeline/crash-augment/vehicles/tests/vehicle-fields-test.py \
-                   lib/tests/test_walk_sides.py lib/tests/test_corner_waits.py lib/tests/test_comfort_convenience_waits.py lib/tests/test_all_ages.py lib/tests/test_fix_scope.py lib/tests/test_fix_slugs.py lib/tests/test_hin_areas.py lib/tests/test_signal_comfort.py lib/tests/test_walk_comfort.py \
+                   lib/tests/test_walk_sides.py lib/tests/test_corner_waits.py lib/tests/test_comfort_convenience_waits.py lib/tests/test_all_ages.py lib/tests/test_hin_areas.py lib/tests/test_signal_comfort.py lib/tests/test_walk_comfort.py \
                    lib/tests/test_stop_match.py lib/tests/test_street_roles_calm.py lib/tests/test_volume_refit.py \
                    lib/tests/test_car_free_lanes.py lib/tests/test_champ_speeds.py lib/tests/test_period_factors.py lib/tests/test_period_labels.py lib/tests/test_area_kpis.py analysis/crash-profiles/tests/test_signal_corners.py \
                    analysis/crash-profiles/tests/test_market_street_result.py tools/travel/tests/test_convenience_map.py tools/travel/tests/test_bike_route_most_comfortable.py tools/travel/tests/test_convenience_corpus.py tools/travel/tests/test_comfort_map_injuries.py tools/travel/tests/test_comfort_bike_cap.py tools/travel/tests/test_city_survey_night.py \
@@ -76,8 +76,6 @@ jobs:
                    tools/street-safety/tests/test_conservative_scale.py tools/school-trips/tests/test_no_busy_crossing.py tools/travel/tests/test_convenience_no_walk_comfort.py; do
             echo "== $t"; python3 "$t"
           done
-      - name: Every fix slug the explorer has published is still in data/fix-slugs.json
-        run: python3 lib/fix_slugs.py --check --base "origin/${{ github.base_ref || 'main' }}"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
@@ -297,7 +295,7 @@ jobs:
         run: npm run build
         working-directory: site
       - name: Pages taken off the site have no page and no links in the build
-        run: node tests/unpublished-pages-test.mjs dist
+        run: node tests/unpublished-pages-test.mjs dist && node tests/removed-paths-test.mjs dist
         working-directory: site
       - name: Every page says what may be reused, and every link to a tool has its Code link
         run: node tests/license-footer-test.mjs dist

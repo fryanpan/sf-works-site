@@ -61,7 +61,7 @@ const fullScreen = ["transportation-street-safety", "transportation-comfort-map"
 for (const t of fullScreen) assert.match(await (await mod(t)).render(), TOOL, `${t}: the map fills the viewport, so the wheel zooms it`);
 const scrolling = ["transportation-street-roles", "transportation-muni-lines", "transportation-muni-area-planner",
   "transportation-muni-optimizer", "transportation-projects", "embed-street-safety", "transportation-community-plans",
-  "daily-trips", "neighborhood-travel"];
+  "neighborhood-travel"];
 for (const a of scrolling) {
   const html = await (await mod(a)).render();
   assert.ok(typeof html === "string" && html.includes("<body"), `${a} renders a page`);

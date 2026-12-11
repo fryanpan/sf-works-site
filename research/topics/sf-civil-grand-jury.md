@@ -36,7 +36,7 @@ All five Board responses passed on 2026-09-29. The Mayor returned them unsigned,
 
 ### [At Scale, At Risk: Upgrading Data and Oversight to Improve Homelessness Services](https://api.sf.gov/documents/59416/2026_CGJ_Rpt_At_Scale_At_Risk_-_Upgrading_Data_and_Oversight_to_Improve_Homele_woZ0ksh.pdf), 2026-06-23
 
-**Gaps found**^[2025-26 Civil Grand Jury, *At Scale, At Risk*, Findings F1 to F5, [archived text](../../data/cgj/text/2026-at-scale-at-risk.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2025-26 Civil Grand Jury, *At Scale, At Risk*, Findings F1 to F5, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2026-at-scale-at-risk.txt). [primary — read 2026-10-22]]
 
 - The homelessness department (HSH) collects thousands of critical incident reports a year but does not analyze them across the system. On a 2024 Controller recommendation to do so, the jury's "research did not reveal that any steps had been taken toward implementation".
 - Permanent supportive housing sites accounted for about 26% "of all accidental drug overdose deaths in San Francisco" in 2024.
@@ -61,7 +61,7 @@ All five Board responses passed on 2026-09-29. The Mayor returned them unsigned,
 
 ### [Fog of Warning: San Francisco's Warning System That Warns but Doesn't Inform](https://api.sf.gov/documents/59312/2026CG1_XrFf8C0.PDF), 2026-06-18
 
-**Gaps found**^[2025-26 Civil Grand Jury, *Fog of Warning*, Findings, [archived text](../../data/cgj/text/2026-fog-of-warning.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2025-26 Civil Grand Jury, *Fog of Warning*, Findings, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2026-fog-of-warning.txt). [primary — read 2026-10-22]]
 
 - City alerts rarely say who is sending, what the hazard is, where, what to do and for how long. "Not a single message in the 329-message archive contained all five elements at full presence."
 - The Department of Emergency Management (DEM) has written rules for Wireless Emergency Alerts (WEA), the messages sent to every phone in an area, for few incidents. "DEM's protocols specify WEA as a channel for only two of 38 incident types".
@@ -84,7 +84,7 @@ All five Board responses passed on 2026-09-29. The Mayor returned them unsigned,
 
 ### [The Sounds of Silence: San Francisco's Outdoor Public Warning System and the Cost of Not Deciding](https://api.sf.gov/documents/58919/2026CG1.PDF), 2026-06-16
 
-**Gaps found**^[2025-26 Civil Grand Jury, *The Sounds of Silence*, Findings and Analysis, [archived text](../../data/cgj/text/2026-sounds-of-silence.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2025-26 Civil Grand Jury, *The Sounds of Silence*, Findings and Analysis, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2026-sounds-of-silence.txt). [primary — read 2026-10-22]]
 
 - "The siren system has been inoperable since 2019 due to security vulnerabilities and deteriorating physical infrastructure without a firm commitment of resources for its restoration."
 - No one has decided to restore the sirens or retire them, and the open question costs Emergency Management (DEM) staff time.
@@ -105,11 +105,11 @@ All five Board responses passed on 2026-09-29. The Mayor returned them unsigned,
 - R2 is marked done, but its text says removing all the sirens is expected to take about two more years.
 - Of six findings put to it, the Board agreed with four (F7 and F10 to F12), partly agreed with F9 and partly disagreed with F6. It refused R1 as "not warranted or reasonable", saying the decision "needs to be made in conjunction with elected and department leadership", and reported R2 "has already been implemented".^[Board of Supervisors, Resolution 553-26, [File 260704](https://sfgov.legistar.com/LegislationDetail.aspx?ID=8073916&GUID=8B340C81-F586-42BC-BBD1-7D245EAD4F19), adopted 2026-09-29, [response](https://api.sf.gov/documents/65076/The_Sounds_of_Silence_Report_Response_BOS_102826.pdf) posted 2026-10-28. [primary — read 2026-11-19]]
 
-**Followed through?** Unknown: no follow-up found. Before the report, the Board had already urged restoration in "Resolution No. 130-26, File No. 260142".^[2025-26 Civil Grand Jury, *The Sounds of Silence*, [archived text](../../data/cgj/text/2026-sounds-of-silence.txt). [primary — read 2026-10-22]] A decision by the Mayor or the Capital Planning Committee would settle it.
+**Followed through?** Unknown: no follow-up found. Before the report, the Board had already urged restoration in "Resolution No. 130-26, File No. 260142".^[2025-26 Civil Grand Jury, *The Sounds of Silence*, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2026-sounds-of-silence.txt). [primary — read 2026-10-22]] A decision by the Mayor or the Capital Planning Committee would settle it.
 
 ### [When Making Do Doesn't Work: San Francisco Jails in Crisis](https://api.sf.gov/documents/57224/2026_CGJ_Report_When_Making_Do_Doesnt_Work_-_San_Francisco_Jails_in_Crisis.pdf), 2026-06-09
 
-**Gaps found**^[2025-26 Civil Grand Jury, *When Making Do Doesn't Work*, Findings F3, F7, F11 to F13, [archived text](../../data/cgj/text/2026-jails-in-crisis.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2025-26 Civil Grand Jury, *When Making Do Doesn't Work*, Findings F3, F7, F11 to F13, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2026-jails-in-crisis.txt). [primary — read 2026-10-22]]
 
 - The jails are near capacity, and the Sheriff "has not convened the Crowding Committee despite meeting the capacity triggers" in his own policy.
 - "For at least a decade, the City has declined to make major capital investments in jail facilities".
@@ -139,7 +139,7 @@ All five Board responses passed on 2026-09-29. The Mayor returned them unsigned,
 
 ### [Red Flag Warning: Wildfire Risk in San Francisco's Glen Canyon](https://api.sf.gov/documents/57022/2026_CGJ_Report_Red_Flag_Warning_-_Wildfire_Risk_in_San_Franciscos_Glen_Canyon.pdf), 2026-06-04
 
-**Gaps found**^[2025-26 Civil Grand Jury, *Red Flag Warning*, Findings, [archived text](../../data/cgj/text/2026-red-flag-warning.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2025-26 Civil Grand Jury, *Red Flag Warning*, Findings, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2026-red-flag-warning.txt). [primary — read 2026-10-22]]
 
 - "Four local governmental agencies manage vegetation in Glen Canyon", Recreation and Parks, Public Works, the Public Utilities Commission and the school district, with no one in charge of fire risk.
 - "City agencies with wildland properties generally lack current Wildfire Mitigation Plans."
@@ -167,7 +167,7 @@ The Controller's follow-up on this term is due "in calendar year 2026" and was n
 
 ### [Failed Vision: Revamping the Roadmap to Safer Streets](https://api.sf.gov/documents/41530/2025_CGJ_Report_Failed_Vision.pdf), 2025-06-17
 
-**Gaps found**^[2024-25 Civil Grand Jury, *Failed Vision*, Findings F1 to F5, [archived text](../../data/cgj/text/2025-failed-vision.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2024-25 Civil Grand Jury, *Failed Vision*, Findings F1 to F5, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2025-failed-vision.txt). [primary — read 2026-10-22]]
 
 - Police traffic citations "dropped by 95 percent, from more than 120,000 citations in 2014 to a little over 4,000 in 2022".
 - The jury blames priorities, not staffing: "police leadership does not prioritize traffic enforcement".
@@ -197,7 +197,7 @@ The Controller's follow-up on this term is due "in calendar year 2026" and was n
 
 ### [Techs in the City: Government's Opportunity to Seize the AI Moment](https://api.sf.gov/documents/41390/2025_CGJ_Report_AI_Techs_in_the_City.pdf), 2025-06-10
 
-**Gaps found**^[2024-25 Civil Grand Jury, *Techs in the City*, Findings F1 to F4, [archived text](../../data/cgj/text/2025-techs-in-the-city.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2024-25 Civil Grand Jury, *Techs in the City*, Findings F1 to F4, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2025-techs-in-the-city.txt). [primary — read 2026-10-22]]
 
 - "Concerns over the potential risks of AI have led to an overly cautious approach toward emerging technology."
 - "Governance of technology in the city is hindered because of a federated management structure across departments."
@@ -224,7 +224,7 @@ The Controller's follow-up on this term is due "in calendar year 2026" and was n
 
 ### [Capacity To Serve: Setting Social Services Nonprofits Up for Success](https://api.sf.gov/documents/41123/2025_CGJ_Report_Capacity_To_Serve_Setting_Social_Services_Nonprofits_Up_for_Su_kqii3f0.pdf), 2025-06-03
 
-**Gaps found**^[2024-25 Civil Grand Jury, *Capacity To Serve*, Findings F1 to F4, [archived text](../../data/cgj/text/2025-capacity-to-serve.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2024-25 Civil Grand Jury, *Capacity To Serve*, Findings F1 to F4, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2025-capacity-to-serve.txt). [primary — read 2026-10-22]]
 
 - The city spends over a billion dollars a year on social services grants, yet "San Francisco's capacity building efforts are insufficient".
 - "The lengthy, uncertain, complex process to award and approve grants drives up costs to the city".
@@ -251,7 +251,7 @@ The Controller's follow-up on this term is due "in calendar year 2026" and was n
 
 ### [Lifting the Fog: On Budgets, Innovation, Silos, and More](https://api.sf.gov/documents/29214/Lifting_the_Fog_-_On_Budgets_Innovation_Silos_and_More.pdf), 2024-06-25
 
-**Gaps found**^[2023-24 Civil Grand Jury, *Lifting the Fog*, Findings F1 to F5, [archived text](../../data/cgj/text/2024-lifting-the-fog.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2023-24 Civil Grand Jury, *Lifting the Fog*, Findings F1 to F5, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2024-lifting-the-fog.txt). [primary — read 2026-10-22]]
 
 - "As the city's budget has grown and become more complex, the Office of the Mayor encounters oversight constraints."
 - "The Charter and the Municipal Code do not meaningfully describe the City Administrator's specific role".
@@ -279,7 +279,7 @@ The Controller's follow-up on this term is due "in calendar year 2026" and was n
 
 ### [Commission Impossible? Getting the Most from San Francisco's Commissions](https://api.sf.gov/documents/29058/Commissions_Impossible_Report.pdf), 2024-06-20
 
-**Gaps found**^[2023-24 Civil Grand Jury, *Commission Impossible?*, Summary and Findings, [archived text](../../data/cgj/text/2024-commission-impossible.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2023-24 Civil Grand Jury, *Commission Impossible?*, Summary and Findings, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2024-commission-impossible.txt). [primary — read 2026-10-22]]
 
 - "We discovered there is no centralized list of commissions, and there is no department or agency that is responsible for overseeing their effectiveness."
 - "In 2023, almost 20% of commission and board meetings were canceled", often for lack of a quorum.
@@ -308,7 +308,7 @@ The Controller's follow-up on this term is due "in calendar year 2026" and was n
 
 ### [Building San Francisco: Designing, Constructing, and Maintaining City Infrastructure](https://api.sf.gov/documents/29060/Building_San_Francisco_-_Designing_Constructing_and_Maintaining_City_Infrastructure_.pdf), 2024-06-20
 
-**Gaps found**^[2023-24 Civil Grand Jury, *Building San Francisco*, Findings and Analysis, [archived text](../../data/cgj/text/2024-building-san-francisco.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2023-24 Civil Grand Jury, *Building San Francisco*, Findings and Analysis, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2024-building-san-francisco.txt). [primary — read 2026-10-22]]
 
 - "The city's significant amount of degraded assets is not properly quantified or understood, resulting in an increased cost to taxpayers".
 - "The Public Works Commission lacks appropriate reporting necessary to adequately oversee the performance" of Public Works projects.
@@ -337,7 +337,7 @@ The Controller's follow-up on this term is due "in calendar year 2026" and was n
 
 ### [Come Hell or High Water: Flood Management in a Changing Climate](https://api.sf.gov/documents/28766/Final_Copy_of_Climate_Report_20240527_0.pdf), 2024-06-11
 
-**Gaps found**^[2023-24 Civil Grand Jury, *Come Hell or High Water*, Findings F1 to F5, [archived text](../../data/cgj/text/2024-come-hell-or-high-water.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2023-24 Civil Grand Jury, *Come Hell or High Water*, Findings F1 to F5, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2024-come-hell-or-high-water.txt). [primary — read 2026-10-22]]
 
 - ClimateSF's director-level meeting "cannot execute the recommendations generated from the staff level meetings".
 - "The city infrastructure projects designed for climate resilience are not transparently identifiable, hindering management and audits."
@@ -365,7 +365,7 @@ The Controller's follow-up on this term is due "in calendar year 2026" and was n
 
 ### [Uncontrolled Burn: Dimming the Spark of Illegal Fireworks in San Francisco](https://api.sf.gov/documents/41079/Uncontrolled_Burn_-_Fireworks_Report.pdf), 2024-05-28
 
-**Gaps found**^[2023-24 Civil Grand Jury, *Uncontrolled Burn*, Findings F1 to F5, [archived text](../../data/cgj/text/2024-uncontrolled-burn.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2023-24 Civil Grand Jury, *Uncontrolled Burn*, Findings F1 to F5, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2024-uncontrolled-burn.txt). [primary — read 2026-10-22]]
 
 - The city "lacks a comprehensive and aggressive strategy for combating" illegal fireworks, and no body coordinates the departments.
 - Residents get different instructions on how to report fireworks.
@@ -390,7 +390,7 @@ The Controller's follow-up on this term is due "in calendar year 2026" and was n
 
 ### [Hitting the Performance Bullseye: Contracting for Better Outcomes in Homelessness Services](https://api.sf.gov/documents/24289/2023_CGJ_Report_Hitting_the_Performance_Bullseye_-_Contracting_for_Better_Outc_h8lGNXC.pdf), 2023-06-28
 
-**Gaps found**^[2022-23 Civil Grand Jury, *Hitting the Performance Bullseye*, Findings F1 to F3, [archived text](../../data/cgj/text/2023-hitting-the-performance-bullseye.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2022-23 Civil Grand Jury, *Hitting the Performance Bullseye*, Findings F1 to F3, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2023-hitting-the-performance-bullseye.txt). [primary — read 2026-10-22]]
 
 - HSH contracts use results-based outcome measures inconsistently. In four of ten sampled contracts, the "outcome objectives" were activities, not outcomes.
 - "the Jury was only able to confirm that HSH performed 17 on-site program audits" among 49 eligible contractors.
@@ -408,14 +408,14 @@ The Controller's follow-up on this term is due "in calendar year 2026" and was n
 - On R3, HSH said "HSH does not think that this is appropriate for reporting in the City Scorecard" and offered a separate annual report.
 - The report did not ask the Board to respond.
 
-**Followed through?** Partly, and late.^[Office of the Controller, [2022-23 status of recommendations](https://api.sf.gov/documents/48816/22-23_Status_of_the_Civil_Grand_Jury_Recommendations_2025.pdf), December 2025. 2025-26 Civil Grand Jury, *At Scale, At Risk*, [archived text](../../data/cgj/text/2026-at-scale-at-risk.txt). [primary — read 2026-10-22]]
+**Followed through?** Partly, and late.^[Office of the Controller, [2022-23 status of recommendations](https://api.sf.gov/documents/48816/22-23_Status_of_the_Civil_Grand_Jury_Recommendations_2025.pdf), December 2025. 2025-26 Civil Grand Jury, *At Scale, At Risk*, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2026-at-scale-at-risk.txt). [primary — read 2026-10-22]]
 
 - The uniform outcome measures (R1.1), due by mid-2024, are now planned through HSH's "Multi-Year Procurement Process, which initiated in FY '24-'25 and will continue through 2028."
 - The 2025-26 jury returned to HSH's nonprofit contracts in *At Scale, At Risk*, citing this report: "HSH completed on-site audits for only 17 of 49 nonprofits requiring review."
 
 ### [Time to Get to Work: San Francisco's Hiring Crisis](https://api.sf.gov/documents/24285/2023_CGJ_Report_Time_to_Get_to_Work_-_San_Franciscos_Hiring_Crisis_062123.pdf), 2023-06-21
 
-**Gaps found**^[2022-23 Civil Grand Jury, *Time to Get to Work*, Findings, [archived text](../../data/cgj/text/2023-time-to-get-to-work.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2022-23 Civil Grand Jury, *Time to Get to Work*, Findings, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2023-time-to-get-to-work.txt). [primary — read 2026-10-22]]
 
 - "The median time it takes the City to fill a job is 255 days, more than three times the reported time-to-hire".
 - "San Francisco's citywide vacancy rate is 13.7% for permanent jobs in 2023."
@@ -443,7 +443,7 @@ The Controller's follow-up on this term is due "in calendar year 2026" and was n
 
 ### [Taking Care of Business: San Francisco's Plan to Save its Small Businesses](https://api.sf.gov/documents/24279/2023_CGJ_Report_Taking_Care_of_Business_-_San_Franciscos_Plan_to_Save_its_Smal_AuH2v4H.pdf), 2023-06-21
 
-**Gaps found**^[2022-23 Civil Grand Jury, *Taking Care of Business*, Findings, [archived text](../../data/cgj/text/2023-taking-care-of-business.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2022-23 Civil Grand Jury, *Taking Care of Business*, Findings, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2023-taking-care-of-business.txt). [primary — read 2026-10-22]]
 
 - Nothing tracks which businesses qualify for Proposition H's 30-day permits, "so it is not possible to credibly assess whether Proposition H is achieving its intended goals."
 - First Year Free (FYF) waives first-year fees, yet "there were over 140 instances where City agencies have imposed fees on small businesses enrolled in the FYF program that should have been waived".
@@ -471,7 +471,7 @@ The Controller's follow-up on this term is due "in calendar year 2026" and was n
 
 ### [Not Making the Grade: San Francisco's Shortage of Credentialed Teachers](https://api.sf.gov/documents/24273/2023_CGJ_Report_Not_Making_the_Grade_-_San_Franciscos_Shortage_of_Credentialed_e7kssaM.pdf), 2023-06-15
 
-**Gaps found**^[2022-23 Civil Grand Jury, *Not Making the Grade*, Findings F1 to F6, [archived text](../../data/cgj/text/2023-not-making-the-grade.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2022-23 Civil Grand Jury, *Not Making the Grade*, Findings F1 to F6, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2023-not-making-the-grade.txt). [primary — read 2026-10-22]]
 
 - The school district (SFUSD) assigns "26% fewer clear credentialed teachers to classroom roles and 56% more misassigned teaching positions than school districts statewide".
 - The starting salary of $54,289 is below the federal affordable housing limit for the area.
@@ -500,7 +500,7 @@ The Controller's follow-up on this term is due "in calendar year 2026" and was n
 
 ### [A Progress Report about the San Francisco Department of Homelessness and Supportive Housing](https://civilgrandjury.archive.sf.gov/2021_2022/2022%20CGJ%20Report_A%20Progress%20Report%20about%20the%20San%20Francisco%20Department%20of%20Homelessness%20and%20Supportive%20Housing.pdf), 2022-06-30
 
-**Gaps found**^[2021-22 Civil Grand Jury, *A Progress Report about HSH*, Findings, [archived text](../../data/cgj/text/2022-hsh-progress-report.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2021-22 Civil Grand Jury, *A Progress Report about HSH*, Findings, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2022-hsh-progress-report.txt). [primary — read 2026-10-22]]
 
 - The one-night Point-in-Time count does not show how many people are homeless over a year.
 - Key homelessness data is spread across many dashboards and hard to find.
@@ -520,11 +520,11 @@ The Controller's follow-up on this term is due "in calendar year 2026" and was n
 - The Mayor's matrix skipped the commission (R4). The Mayor's letter said "I do not believe that additional bureaucracy will end homelessness for San Franciscans. Only housing can."
 - The Board called R4 done because it had put the question on the November 2022 ballot.
 
-**Followed through?** Yes, on the commission. The charter amendment "reached the voters as Proposition C, and it passed with 67.37% voting YES", and the first commissioners were appointed in 2023.^[2025-26 Civil Grand Jury, *At Scale, At Risk*, [archived text](../../data/cgj/text/2026-at-scale-at-risk.txt). [primary — read 2026-10-22]] The 2025-26 jury then found that commission struggled to reach a quorum in 2025.
+**Followed through?** Yes, on the commission. The charter amendment "reached the voters as Proposition C, and it passed with 67.37% voting YES", and the first commissioners were appointed in 2023.^[2025-26 Civil Grand Jury, *At Scale, At Risk*, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2026-at-scale-at-risk.txt). [primary — read 2026-10-22]] The 2025-26 jury then found that commission struggled to reach a quorum in 2025.
 
 ### [Safe and Accessible Parks for All](https://civilgrandjury.archive.sf.gov/2021_2022/2022%20CGJ%20Report_Safe%20and%20Accessible%20Parks%20for%20All.pdf), 2022-06-24
 
-**Gaps found**^[2021-22 Civil Grand Jury, *Safe and Accessible Parks for All*, Findings F1 to F3, [archived text](../../data/cgj/text/2022-safe-accessible-parks.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2021-22 Civil Grand Jury, *Safe and Accessible Parks for All*, Findings F1 to F3, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2022-safe-accessible-parks.txt). [primary — read 2026-10-22]]
 
 - Park scores "fail to reflect the true surface conditions of pathways for pedestrian and wheelchair traffic".
 - Recreation and Parks has no rule that a bad survey score triggers a pathway repair.
@@ -548,7 +548,7 @@ The Controller's follow-up on this term is due "in calendar year 2026" and was n
 
 ### [Buried Problems and a Buried Process: The Hunters Point Naval Shipyard in a Time of Climate Change](https://civilgrandjury.archive.sf.gov/2021_2022/2022%20CGJ%20Report_Buried%20Problems%20and%20a%20Buried%20Process%20-%20The%20Hunters%20Point%20Naval%20Shipyard%20in%20a%20Time%20of%20Climate%20Change.pdf), 2022-06-14
 
-**Gaps found**^[2021-22 Civil Grand Jury, *Buried Problems and a Buried Process*, Findings F1 to F6, [archived text](../../data/cgj/text/2022-hunters-point-shipyard.txt). [primary — read 2026-10-22]]
+**Gaps found**^[2021-22 Civil Grand Jury, *Buried Problems and a Buried Process*, Findings F1 to F6, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2022-hunters-point-shipyard.txt). [primary — read 2026-10-22]]
 
 - "shallow groundwater rising with sea level rise and residual hazardous substances pose serious but poorly understood risks" at the Shipyard.
 - The Navy and its regulators "have neglected to investigate how groundwater rise may lessen the effectiveness of the Navy's cleanup".
@@ -566,7 +566,7 @@ The Controller's follow-up on this term is due "in calendar year 2026" and was n
 - The Mayor answered for all departments and refused all 6 recommendations put to her. `[inference — mine]` On the study: "we disagree with the recommendation that the City commission a third-party study", and "further study is the responsibility of the Navy".
 - The Board split from the Mayor. It said it would fund the study (R2), and refused a permanent committee in favor of a short-term task force.
 
-**Followed through?** Partly. The study was funded, and its outcome is unknown.^[Office of the Controller, [2021-22 status of recommendations](https://api.sf.gov/documents/48817/21-22_Status_of_the_Civil_Grand_Jury_Recommendations_2025.pdf), December 2025. 2023-24 Civil Grand Jury, *Come Hell or High Water*, [archived text](../../data/cgj/text/2024-come-hell-or-high-water.txt). [primary — read 2026-10-22]]
+**Followed through?** Partly. The study was funded, and its outcome is unknown.^[Office of the Controller, [2021-22 status of recommendations](https://api.sf.gov/documents/48817/21-22_Status_of_the_Civil_Grand_Jury_Recommendations_2025.pdf), December 2025. 2023-24 Civil Grand Jury, *Come Hell or High Water*, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2024-come-hell-or-high-water.txt). [primary — read 2026-10-22]]
 
 - Ordinance 75-24, passed by the Board on 2024-04-16 and "approved by the Mayor on April 26, 2024", funded an independent study of sea level rise and groundwater at the Shipyard.
 - A later jury wrote that the Public Utilities Commission refused to pay from its reserve, so the Board had "to appropriate $500,000 from the City's general fund".
@@ -576,7 +576,7 @@ The Controller's follow-up on this term is due "in calendar year 2026" and was n
 
 This was the term's continuity report, meaning it checked what became of an earlier jury's recommendations. It follows up the 2015 jury report *San Francisco's City Construction Program: It Needs Work*.
 
-**Gaps found**^[2021-22 Civil Grand Jury, *Shovel Ready*, Summary and Findings, [archived text](../../data/cgj/text/2022-shovel-ready.txt), read by OCR. [primary — read 2026-10-22]]
+**Gaps found**^[2021-22 Civil Grand Jury, *Shovel Ready*, Summary and Findings, [archived text](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/text/2022-shovel-ready.txt), read by OCR. [primary — read 2026-10-22]]
 
 - The contractor performance database the city agreed to build after 2015 sits unused: "No training sessions have occurred since September 2019. No department has entered data since February 2020."
 - No department had full authority over the project, so it "lacked sufficient momentum to be completed".
@@ -604,7 +604,7 @@ This was the term's continuity report, meaning it checked what became of an earl
 ## How reports get answered
 
 - The Mayor has 60 days to answer and the Board of Supervisors 90.^[2024-25 Civil Grand Jury, [Failed Vision](https://api.sf.gov/documents/41530/2025_CGJ_Report_Failed_Vision.pdf), p. 38: "within 60 calendar days (from the Mayor) and 90 calendar days (from the Board of Supervisors)." [primary — read 2026-10-22]] Department heads are asked to answer within 60 days.
-- Each answer agrees or disagrees with each finding. It then says each recommendation has been implemented, will be implemented, requires further analysis, or will not be implemented.^[The responses archived in [`data/cgj/reports.json`](../../data/cgj/reports.json), each citing Penal Code 933 and 933.05. [primary — read 2026-10-22]]
+- Each answer agrees or disagrees with each finding. It then says each recommendation has been implemented, will be implemented, requires further analysis, or will not be implemented.^[The responses archived in [`data/cgj/reports.json`](https://github.com/fryanpan/sf-works-site/blob/66db300760cf60a69565ee97be4bb5b781aef390/data/cgj/reports.json), each citing Penal Code 933 and 933.05. [primary — read 2026-10-22]]
 - The counts on this page take one answer per recommendation, from the city's response, or from the Board where only the Board was asked. The Board's own answers are listed separately.
 - Where respondents differ, both are named.
 - In most terms the Mayor's office files one consolidated response for itself and the departments.

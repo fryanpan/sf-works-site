@@ -617,10 +617,6 @@ a.code-link, .dir-list a.code-link { color: var(--muted); font-size: 0.82rem; fo
 // 2026-12-09: "we don't need a nested Mobility page yet -- unpublish that one").
 export const NAV = [
   { href: "/transportation", label: "Mobility", index: false },
-  { href: "/housing", label: "Homes" },
-  { href: "/permits", label: "Permits" },
-  { href: "/grand-juries", label: "Grand Juries" },
-  { href: "/daily-trips", label: "Daily Trips" },
 ].filter((n) => pathShown(n.href));
 
 /**

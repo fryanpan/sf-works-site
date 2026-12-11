@@ -92,13 +92,6 @@ for (const f of fs.readdirSync(embedsDir).filter((f) => /^muni-.*\.html$/.test(f
   check(`data/embeds/${f}`, visible(fs.readFileSync(path.join(embedsDir, f), "utf8")));
 }
 
-// The Muni story's markdown: the text a reader sees, less MapStep state and template expressions
-const story = fs.readFileSync(path.join(SITE, "content", "transportation", "muni", "story.md"), "utf8")
-  .replace(/state=\{\{[\s\S]*?\}\}/g, "")
-  .replace(/\{\{[^}]*\}\}/g, "")
-  .replace(/\]\([^)]*\)/g, "]");
-check("content/transportation/muni/story.md", story.split("\n"));
-
 // Part 1's crowding story: the props we generate (learningsTitle and learnings), not Bryan's prose around them
 const transit = fs.readFileSync(path.join(SITE, "content", "transportation", "safer-streets-whitepaper", "part-1", "transit.mdx"), "utf8");
 const tag = transit.match(/<MapStory map="crowding"[^>]*>/);

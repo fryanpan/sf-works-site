@@ -7,7 +7,7 @@
 // board's app door sends a sandboxed page's fetches to its parent and nothing answered them. So, in a stand-in for the
 // board (a doc page with a header and a scrolling column; the embeds list naming a `site` app door; the door serving
 // the comfort map sandboxed, with a fetch bridge like the board's), at 1366 by 768 and 390 by 844, for each of the
-// comfort story's steps (content/transportation/comfort-map/story.md):
+// steps of Part 1's comfort story (part-1/comfort.mdx), less the ones that open one corner's panel:
 //   - only that step's words are showing, in one box that is whole on screen, and that step is the active one;
 //   - the map draws that step's layers (rendered features in the comfort scores, the HIN or traffic it asks for);
 //   - the map stays pinned to the top of the column and fills it, and nothing is wider than the screen.
@@ -24,11 +24,12 @@ import { SITE } from "../scripts/lib/repo.mjs";
 import { parseSteps } from "../src/safety-map/story.mjs";
 
 const COMPONENTS = path.join(SITE, "content/transportation/safer-streets-whitepaper/components");
-const story = fs.readFileSync(path.join(SITE, "content/transportation/comfort-map/story.md"), "utf8");
-const block = /^<MapStory map="comfort">\n([\s\S]*?)^<\/MapStory>/m.exec(story);
-if (!block) throw new Error("comfort-map/story.md has no <MapStory map=\"comfort\"> block");
-const steps = parseSteps(block[1], "comfort-map/story.md");
-const plain = (md) => md.replace(/\*\*(.+?)\*\*/g, "$1").replace(/\s+/g, " ").trim();
+const story = fs.readFileSync(path.join(SITE, "content/transportation/safer-streets-whitepaper/part-1/comfort.mdx"), "utf8");
+const block = /^<MapStory map="comfort"[^\n]*>\n([\s\S]*?)^<\/MapStory>/m.exec(story);
+if (!block) throw new Error("comfort.mdx has no <MapStory map=\"comfort\"> block");
+const steps = parseSteps(block[1], "comfort.mdx").filter((s) => !s.state.corner);
+// A step's words as the page draws them, without the spaces, which paragraphs lose.
+const plain = (md) => md.replace(/\*\*(.+?)\*\*/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\s+/g, "");
 
 const comfort = await import("../src/pages/transportation-comfort-map.mjs");
 const DOOR = "/workspaces/test/apps/site";
@@ -170,7 +171,7 @@ try {
       const n = i + 1;
       check(at.active.length === 1 && at.active[0] === i, `${w}: step ${n} is the one marked active (got ${at.active})`);
       check(at.showing.length === 1 && at.showing[0] === i, `${w}: step ${n}: only its words are showing (showing ${at.showing})`);
-      check(at.text === plain(steps[i].md), `${w}: step ${n} shows its words: "${at.text.slice(0, 50)}..."`);
+      check(at.text.replace(/\s+/g, "") === plain(steps[i].md), `${w}: step ${n} shows its words: "${at.text.slice(0, 50)}..."`);
       check(at.box.top >= at.view.top - 1 && at.box.bottom <= at.view.bottom + 1 && at.box.left >= 0 && at.box.right <= at.vw, `${w}: step ${n}'s text box is whole on screen`);
       check(want.every((id) => got[id] > 0), `${w}: step ${n}: the map draws ${want.join(", ")} (${JSON.stringify(got)})`);
       // A walking step (the story's opening "Intro to Walking Comfort Map", like Part 1's "Our Walking Comfort Score")

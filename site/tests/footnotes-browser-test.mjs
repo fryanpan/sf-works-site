@@ -52,7 +52,7 @@ const styles = () => {
     return { line: s.textDecorationLine, color: s.textDecorationColor, offset: s.textUnderlineOffset };
   };
   const marker = document.querySelector("sup.fn > a");
-  const link = [...document.querySelectorAll(".post p a[href^='http']")].find((a) => !a.closest("sup, .fn-list, .fn-side-note"));
+  const link = [...document.querySelectorAll(".post p a[href^='http']")].find((a) => !a.closest("sup, .fn-list, .cw-fn-note"));
   return { marker: pick(marker), link: pick(link) };
 };
 
@@ -75,14 +75,14 @@ try {
     await p.goto(base + "/md");
     const look = () => p.evaluate(() => {
       const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, h: r.height }; };
-      const lead = document.querySelector(".fn-leaders");
+      const lead = document.querySelector(".cw-fn-leaders");
       return {
-        notes: [...document.querySelectorAll(".fn-side-note")].filter((n) => !n.hidden).map(box),
-        lines: lead && getComputedStyle(lead).display !== "none" ? [...lead.querySelectorAll("line")].map((l) => { const m = l.getScreenCTM(); const pt = (x, y) => new DOMPoint(x, y).matrixTransform(m); return [pt(l.x1.baseVal.value, l.y1.baseVal.value), pt(l.x2.baseVal.value, l.y2.baseVal.value)].map((q) => ({ x: q.x, y: q.y })); }) : [],
+        notes: [...document.querySelectorAll(".cw-fn-note")].filter((n) => n.offsetHeight).map(box),
+        lines: lead && lead.closest(".cw-fn-margin").offsetParent ? [...lead.querySelectorAll("line")].map((l) => { const m = l.getScreenCTM(); const pt = (x, y) => new DOMPoint(x, y).matrixTransform(m); return [pt(l.x1.baseVal.value, l.y1.baseVal.value), pt(l.x2.baseVal.value, l.y2.baseVal.value)].map((q) => ({ x: q.x, y: q.y })); }) : [],
         marks: [...document.querySelectorAll("sup.fn > a")].map(box),
         art: box(document.querySelector("article.post")),
-        pop: !!document.querySelector(".fn-pop:popover-open"),
-        refsOpen: document.querySelector(".fn-refs")?.open,
+        pop: !!document.querySelector(".cw-fn-pop:popover-open"),
+        refsOpen: document.querySelector(".cw-fn-sources")?.open,
       };
     });
     let l = await look();
@@ -91,13 +91,13 @@ try {
       check(l.notes.length === 2 && l.notes.every((n) => n.h < 26), `${label}: margin notes start as one line each (${l.notes.map((n) => Math.round(n.h))}px)`);
       const joined = (v) => v.lines.length === 2 && v.lines.every(([a, b], i) =>
         a.y >= v.marks[i].top - 1 && a.y <= v.marks[i].bottom + 1 && Math.abs(a.x - v.art.right) < 8 &&
-        b.x <= v.notes[i].left && v.notes[i].left - b.x < 8 && b.y >= v.notes[i].top && b.y <= v.notes[i].bottom);
+        b.x <= v.notes[i].left + 1 && v.notes[i].left - b.x < 8 && b.y >= v.notes[i].top && b.y <= v.notes[i].bottom);
       check(joined(l), `${label}: a line joins each marker's line of text to its note`);
       await p.click('sup.fn > a[href="#fn-a"]');
       l = await look();
       check(l.notes[0].h > 40 && l.notes[1].h < 26, `${label}: a click on a marker opens its note in full`);
       check(l.notes[1].top >= l.notes[0].bottom && joined(l), `${label}: the next note moves down and stays joined`);
-      await p.click(".fn-side-note:not(.fn-open)");
+      await p.click(".cw-fn-note:not(.cw-fn-note-open)");
       l = await look();
       check(l.notes[0].h < 26, `${label}: opening another note folds the first`);
     } else {

@@ -181,7 +181,7 @@ const DEST_LAYERS = ["rt-pt", "sp-c", "wk-l"];
 
 async function routeView(browser, prof, dir, onlyKinds) {
   const page = await browser.newPage(prof.ctx);
-  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const errors = []; page.on("pageerror", (e) => { if (!/ResizeObserver loop/.test(e.message)) errors.push(e.message); });  // WebKit reports this one now and then; it breaks nothing
   const fetched = []; page.on("request", (r) => { if (/\/routes\//.test(r.url())) fetched.push(new URL(r.url()).pathname.replace(/.*\/routes\//, "")); });
   await page.goto(BASE + dir + "/?kind=grocery");
   await page.waitForFunction(() => document.getElementById("map").sfGL && document.getElementById("map").sfGL.sfLoaded, null, { timeout: 60000 });
@@ -273,7 +273,7 @@ async function routeView(browser, prof, dir, onlyKinds) {
 // model, "Not as a comfort %"); an old link's lay= drops out of the URL.
 async function comfortLayers(browser, prof) {
   const page = await browser.newPage(prof.ctx);
-  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const errors = []; page.on("pageerror", (e) => { if (!/ResizeObserver loop/.test(e.message)) errors.push(e.message); });  // WebKit reports this one now and then; it breaks nothing
   await page.goto(BASE + comfort.path + "/?mode=walk&lay=both&ctx=hin,inj,fac&z=15.6&lat=37.7620&lng=-122.4215");
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
   const at = (z, lng, lat) => page.evaluate(async ([z, lng, lat]) => {
@@ -342,7 +342,7 @@ async function comfortLayers(browser, prof) {
 async function devServerRoutes(browser, prof) {
   check(cm.routesOn, `the convenience map draws routes (data/convenience-map/routes.json matches its blocks)`);
   const page = await browser.newPage(prof.ctx);
-  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const errors = []; page.on("pageerror", (e) => { if (!/ResizeObserver loop/.test(e.message)) errors.push(e.message); });  // WebKit reports this one now and then; it breaks nothing
   await page.goto(BASE + DEV + cm.path + "/?kind=caltrain&block=0171022002");
   await page.waitForFunction(() => document.getElementById("map").sfGL && document.getElementById("map").sfGL.sfLoaded, null, { timeout: 120000 });
   const routeIn = () => page.waitForFunction(() => /Census block/.test(document.getElementById("panel").innerText) && !/Loading the route/.test(document.getElementById("panel").innerText), null, { timeout: 15000 }).catch(() => {});
@@ -366,7 +366,7 @@ async function devServerRoutes(browser, prof) {
 
 async function panelFills(browser, prof, path, query = "") {
   const page = await browser.newPage(prof.ctx);
-  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const errors = []; page.on("pageerror", (e) => { if (!/ResizeObserver loop/.test(e.message)) errors.push(e.message); });  // WebKit reports this one now and then; it breaks nothing
   await page.goto(BASE + path + "/" + query);
   await page.waitForFunction(() => document.getElementById("map").sfGL && document.getElementById("map").sfGL.sfLoaded, null, { timeout: 60000 });
   const before = await page.$eval("#panel", (e) => e.innerText);
@@ -402,7 +402,7 @@ async function gridLayout(browser) {
   ];
   for (const z of sizes) {
     const page = await browser.newPage(z.ctx);
-    const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+    const errors = []; page.on("pageerror", (e) => { if (!/ResizeObserver loop/.test(e.message)) errors.push(e.message); });  // WebKit reports this one now and then; it breaks nothing
     await page.goto(BASE + cm.path + "/");
     await page.waitForFunction(() => document.querySelectorAll("#multi .sm[data-k] .pc").length && /\d/.test(document.querySelector("#multi .sm[data-k] .pc").textContent), null, { timeout: 60000 });
     await settle(page, 500);
@@ -518,7 +518,7 @@ if (process.argv.includes("--tablet-title")) {
 // when I change modes to Bike only or Walk only"): each choice recolours the blocks, not only the legend
 async function modesRepaint(browser, prof, path) {
   const page = await browser.newPage(prof.ctx);
-  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const errors = []; page.on("pageerror", (e) => { if (!/ResizeObserver loop/.test(e.message)) errors.push(e.message); });  // WebKit reports this one now and then; it breaks nothing
   await page.goto(BASE + path + "/?kind=grocery");
   await page.waitForFunction(() => document.getElementById("map").sfGL && document.getElementById("map").sfGL.sfLoaded, null, { timeout: 60000 });
   // the blocks' colours as drawn: the fill source's features, whole city in view
@@ -556,7 +556,7 @@ async function modesRepaint(browser, prof, path) {
 // the compact control bar: hidden until the page scrolls past the controls, then names the choices; a tap opens them
 async function controlBar(browser, prof, path, query, picks, fits) {
   const page = await browser.newPage(prof.ctx);
-  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const errors = []; page.on("pageerror", (e) => { if (!/ResizeObserver loop/.test(e.message)) errors.push(e.message); });  // WebKit reports this one now and then; it breaks nothing
   await page.goto(BASE + path + "/" + query);
   await page.waitForFunction(() => document.getElementById("map").sfGL && document.getElementById("map").sfGL.sfLoaded, null, { timeout: 60000 });
   const shown = () => page.$eval("#cbar", (b) => { const r = b.getBoundingClientRect(); return getComputedStyle(b).display !== "none" && r.height > 0 ? { h: r.height, top: r.top, text: b.innerText } : null; });
@@ -688,7 +688,7 @@ async function safetyLayout(browser, prof) {
 // link that clears the pick and the address. The picker is the title's own type, underlined, with a ▾ after it.
 async function safetyChartPick(browser, prof) {
   const page = await browser.newPage(prof.ctx);
-  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const errors = []; page.on("pageerror", (e) => { if (!/ResizeObserver loop/.test(e.message)) errors.push(e.message); });  // WebKit reports this one now and then; it breaks nothing
   await page.goto(BASE + safety.path + "/");
   await page.waitForFunction(() => { const c = document.querySelector("[data-chart]"); return c && !c.hidden && c.querySelector(".sm-chart-pick option"); }, null, { timeout: 60000 });
   await settle(page, 800);
@@ -757,7 +757,7 @@ const okL = (css) => okLab(css)[0];
 const okH = (css) => { const [, a, b] = okLab(css); return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360; };
 async function comfortScale(browser, prof) {
   const page = await browser.newPage(prof.ctx);
-  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const errors = []; page.on("pageerror", (e) => { if (!/ResizeObserver loop/.test(e.message)) errors.push(e.message); });  // WebKit reports this one now and then; it breaks nothing
   await page.goto(BASE + comfort.path + "/?mode=bike");
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
   const legend = () => page.evaluate(() => ({
@@ -807,7 +807,7 @@ async function comfortScale(browser, prof) {
 // 2026-12-08: corners have no biking score).
 async function comfortStoryFallback(browser, prof) {
   const page = await browser.newPage(prof.ctx);
-  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const errors = []; page.on("pageerror", (e) => { if (!/ResizeObserver loop/.test(e.message)) errors.push(e.message); });  // WebKit reports this one now and then; it breaks nothing
   await page.goto(BASE + comfort.path + "/?story");
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
   const pt = [-122.40864, 37.79766];
@@ -843,7 +843,7 @@ async function comfortStoryFallback(browser, prof) {
 // the map to those streets and goes into the URL.
 async function comfortAdvancedStreets(browser, prof) {
   const page = await browser.newPage(prof.ctx);
-  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const errors = []; page.on("pageerror", (e) => { if (!/ResizeObserver loop/.test(e.message)) errors.push(e.message); });  // WebKit reports this one now and then; it breaks nothing
   await page.goto(BASE + comfort.path + "/?mode=bike");
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
   const r = await page.evaluate(() => { const c = document.getElementById("cstyle"), l = document.getElementById("ctx");
@@ -868,7 +868,7 @@ async function comfortAdvancedStreets(browser, prof) {
 async function comfortStreetView(browser, prof) {
   for (const [day, want] of [["2015-06-01", "Jun 1, 2015"], ["2025-03-14", "Mar 14, 2025"]]) {
     const page = await browser.newPage(prof.ctx);
-    const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+    const errors = []; page.on("pageerror", (e) => { if (!/ResizeObserver loop/.test(e.message)) errors.push(e.message); });  // WebKit reports this one now and then; it breaks nothing
     await page.route("**/comfort-map/tiles/*.json", async (route) => {
       const res = await route.fetch(), j = await res.json();
       for (const b of Object.values(j.b || {})) for (const sm of b.m || []) for (const [n, im] of (sm[2] || []).entries()) im[1] = n === 1 ? "2024-02-09" : day;

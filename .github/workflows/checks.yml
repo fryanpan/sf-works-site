@@ -37,7 +37,7 @@ jobs:
   # of them passed, and it is the check main requires (ADR 0002). Each job that needs the data fetches the LFS files,
   # from the cache where it can. Every check and test that ran in one job before still runs, in exactly one of these.
 
-  # The repo-wide private-content check, the Python tests, and `npm run check` (the static checks and the node tests).
+  # The repo-wide private-content check and the Python tests.
   unit:
     runs-on: ubuntu-latest
     steps:
@@ -78,6 +78,28 @@ jobs:
           done
       - name: Every fix slug the explorer has published is still in data/fix-slugs.json
         run: python3 lib/fix_slugs.py --check --base "origin/${{ github.base_ref || 'main' }}"
+
+  # `npm run check` from package.json (the static checks and the node tests), split over machines and run four at a
+  # time on each, less the safety map test, which runs in its own job below.
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/4", "2/4", "3/4", "4/4"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: List the LFS files this commit needs
+        run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-assets-id
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+          restore-keys: lfs-
+      - name: Fetch the LFS files the cache lacks
+        run: git lfs pull
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
@@ -92,14 +114,10 @@ jobs:
         if: steps.node-modules.outputs.cache-hit != 'true'
         run: npm ci
         working-directory: site
-      # `npm run check` from package.json, less the safety map test, which runs in its own job below at the same time
+      - name: Install the Python packages some checks use
+        run: python3 -m pip install --quiet --break-system-packages duckdb numpy scipy
       - name: Site checks and tests (npm run check, but for tests/safety-map-test.mjs)
-        run: |
-          CHECK=$(node -e '
-            const c = require("./package.json").scripts.check, t = "node tests/safety-map-test.mjs && ";
-            if (c.split(t).length !== 2) { console.error("npm run check no longer runs " + t + "once: update checks.yml"); process.exit(1); }
-            process.stdout.write(c.replace(t, ""));')
-          PATH="$PWD/node_modules/.bin:$PATH" bash -e -c "$CHECK"
+        run: node scripts/run-checks.mjs --shard ${{ matrix.shard }} --skip "node tests/safety-map-test.mjs"
         working-directory: site
 
   # The Street Safety map's tests, the longest in `npm run check` (every crash card laid out and checked).
@@ -397,12 +415,12 @@ jobs:
   # The check main requires: passes only when every job above passed (a skipped or cancelled job fails it).
   build:
     if: always()
-    needs: [unit, safety-map, browser, pages]
+    needs: [unit, checks, safety-map, browser, pages]
     runs-on: ubuntu-latest
     steps:
       - name: Every site check passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "unit, safety-map, browser, pages: $RESULTS"
+          echo "unit, checks, safety-map, browser, pages: $RESULTS"
           for r in $RESULTS; do [ "$r" = success ] || exit 1; done

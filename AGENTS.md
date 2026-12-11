@@ -59,3 +59,9 @@ While you work, run only the tests near your change. Run `npm run check` once be
 
 - Work on a branch and open a pull request. Don't push to `main`.
 - Stage files by name. Files of 1 MB or more go in Git LFS.
+
+**Versions**
+
+- Every publish to sf-works.org tags the next patch version (0.1.1, 0.1.2) by itself. Don't tag one by hand.
+- Only people start a new minor version, like 0.2.0.
+- The white paper has its own version, in [CITATION.cff](CITATION.cff). Don't change it unless someone asks.

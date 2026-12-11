@@ -89,7 +89,7 @@ import { storyAssets } from "./safety-map/story.mjs";
 import { readVersions, versionDir, pageFileIn, versionLine, olderLine, longDate } from "./page-versions.mjs";
 import { draftTitle } from "./directory.mjs";
 import { withCodeLinks } from "./tool-code.mjs";
-import { sectionsOf, sectionNav, SECTIONED, SECTION_NAV_CSS } from "./section-nav.mjs";
+import { sectionsOf, sectionNav, SECTIONED, SECTION_NAV_CSS, PAGER_CSS } from "./section-nav.mjs";
 
 const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
 const addFormats = addFormatsModule.default ?? addFormatsModule;
@@ -601,6 +601,7 @@ export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN
     // which the layout already loads for the breadcrumbs, so it adds no library.
     const nav = SECTIONED.some((a) => p.path.startsWith(`${a}/`)) ? sectionsOf(p, pagesBeside(p)) : null;
     const secNav = nav ? sectionNav(nav) : null;
+    if (body.html.includes('class="sec-pager"')) style = `${PAGER_CSS}\n${style}`;
     if (secNav) {
       style = `${SECTION_NAV_CSS}\n${style}`;
       scripts.push(secNav.script);

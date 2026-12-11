@@ -56,8 +56,13 @@ for (const [i, at] of EXPECTED.entries()) {
   const pager = d.querySelector("nav.sec-pager");
   assert.equal(pager.querySelector("a.prev").getAttribute("href"), prev, `${at}: Previous at the page end goes to ${prev}`);
   assert.equal(pager.querySelector("a.next")?.getAttribute("href") ?? null, next, `${at}: Next at the page end goes to ${next}`);
-  const railButtons = hrefs(rail.querySelectorAll(".pn sl-button"));
-  assert.deepEqual(railButtons, next ? [prev, next] : [prev], `${at}: the rail's Previous / Next link either side`);
+  // Bryan, 2026-12-11, on the left navigation: "you don't need next/prev there" and its title "Should just say
+  // 'Table of Contents'"; and it was "too close to the body", so it needs 1280px before it shows.
+  assert.equal(rail.querySelectorAll("sl-button, wa-button").length, 0, `${at}: no Previous / Next in the left navigation`);
+  assert.equal(rail.querySelector(".lbl").textContent, "Table of Contents", `${at}: the left navigation's title`);
+  const css = renderPage(p, { feedbackOn: false });
+  const [, off, width] = /\.sec-rail \{[^}]*left: max\(16px, calc\(50% - (\d+)px\)\); width: (\d+)px/.exec(css);
+  assert.ok(off - width - 337 >= 56, `${at}: at least 56px between the left navigation and the text`);
   const { prev: np, next: nn } = neighbours(sectionsOf(p, pages));
   assert.equal(np.href, prev);
   assert.equal(nn?.href ?? null, next);
@@ -81,6 +86,19 @@ for (const [i, at] of EXPECTED.entries()) {
   const front = pages.find((p) => p.path === path.posix.dirname(PART));
   const next = doc(renderPage(front, { feedbackOn: false })).querySelectorAll("nav.sec-pager a.next");
   assert.deepEqual(hrefs(next), [PART], "the front page's Next goes to Part 1");
+}
+
+// Bryan, 2026-12-11: the front page's and Part 1's Next ran into the next title, unstyled, and section pages hid theirs
+// on a laptop. Every page with a pager carries the pager's styles, keeps Next and its title apart, and never hides it.
+for (const at of [path.posix.dirname(PART), PART, ...EXPECTED]) {
+  const html = renderPage(pages.find((p) => p.path === at), { feedbackOn: false });
+  assert.match(html, /nav\.sec-pager a\.next \{[^}]*background: var\(--seq-3\)/, `${at}: the Next card is styled`);
+  assert.doesNotMatch(html, /\.sec-pager[^{}]*\{[^}]*display:\s*none/, `${at}: no rule hides Previous / Next`);
+  for (const a of doc(html).querySelectorAll("nav.sec-pager a")) {
+    const [w, t] = [a.querySelector(".w"), a.querySelector(".t")];
+    assert.ok(w && t && t.textContent.trim(), `${at}: the link has its word and its title`);
+    assert.equal(a.textContent.trim(), `${w.textContent} ${t.textContent}`, `${at}: a space parts "${w.textContent}" from the title`);
+  }
 }
 
 // A supporting page under Part 1 (no order) carries no section navigation.

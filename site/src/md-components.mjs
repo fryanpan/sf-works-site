@@ -168,7 +168,7 @@ function prevNext(line, owner) {
   const side = (cls, word, href, title) => {
     if (!href) return "";
     if (!href.startsWith("/") || href.startsWith("//")) throw new Error(`${owner}: <PrevNext> ${cls}="${href}" must be a site address starting with /`);
-    return `<a class="${cls}" href="${esc(href)}"><small>${word}</small>${esc(title || href)}</a>`;
+    return `<a class="${cls}" href="${esc(href)}"><span class="w">${word}</span> <span class="t">${esc(title || href)}</span></a>`;
   };
   return `<nav class="sec-pager" aria-label="Previous or next section">${side("prev", "Previous", attr("prev"), attr("prevTitle"))}${side("next", "Next", attr("next"), attr("nextTitle"))}</nav>`;
 }

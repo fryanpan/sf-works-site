@@ -76,6 +76,13 @@ for (const [i, at] of EXPECTED.entries()) {
   assert.equal(pager.querySelector("a.prev"), null, "the intro has no Previous");
 }
 
+// Bryan, 2026-12-10, on the front page: "add in the bar that goes to the next page and starts Part 1".
+{
+  const front = pages.find((p) => p.path === path.posix.dirname(PART));
+  const next = doc(renderPage(front, { feedbackOn: false })).querySelectorAll("nav.sec-pager a.next");
+  assert.deepEqual(hrefs(next), [PART], "the front page's Next goes to Part 1");
+}
+
 // A supporting page under Part 1 (no order) carries no section navigation.
 for (const p of pages.filter((x) => x.path.startsWith(`${PART}/`) && typeof x.front.order !== "number")) {
   assert.equal(sectionsOf(p, pages), null, `${p.path}: not a section`);

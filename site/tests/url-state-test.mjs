@@ -37,6 +37,10 @@ import { TOOLS, notTool } from "./tool-pages.mjs";
 const args = process.argv.slice(2);
 const LIST = args.includes("--list");
 const ONLY = args.filter((a) => a.startsWith("/"));
+// --shard i/n opens every nth tool page, starting at the ith, so CI can split the pages over n machines; the first
+// shard also checks the links.
+const [shardI, shardN] = args.includes("--shard") ? args[args.indexOf("--shard") + 1].split("/").map(Number) : [1, 1];
+if (!(shardN >= 1 && shardI >= 1 && shardI <= shardN)) throw new Error("--shard wants i/n with 1 <= i <= n");
 
 // Controls that are not part of a shareable view, by page and the control's name as this test prints it. Each with
 // its reason.
@@ -270,7 +274,7 @@ async function moveMap(page, i) {
 // -- the run -----------------------------------------------------------------------------------------------------
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, permissions: ["clipboard-read", "clipboard-write"] });
-const pages = ONLY.length ? toolPages.filter((p) => ONLY.some((o) => p.path === o || p.tool === o)) : toolPages;
+const pages = (ONLY.length ? toolPages.filter((p) => ONLY.some((o) => p.path === o || p.tool === o)) : toolPages).filter((_, j) => j % shardN === shardI - 1);
 console.log(`url-state-test: ${pages.length} tool pages (${pages.map((p) => p.path).join(", ")})`);
 
 for (const tp of pages) {
@@ -390,7 +394,7 @@ function reads(html) {
   for (const m of html.matchAll(/\[((?:\s*"[A-Za-z][A-Za-z0-9_-]*",?)+)\s*\]\.forEach\(function \(k\) \{ [a-z]\.delete\(k\)/g)) for (const n of m[1].matchAll(/"([^"]+)"/g)) names.add(n[1]);
   return names;
 }
-if (!LIST && !ONLY.length) {
+if (!LIST && !ONLY.length && shardI === 1) {
   const READS = new Map();
   for (const p of htmlPages) if (TOOLS.some((t) => under(p.path, t))) READS.set(p.path, reads(p.html));
   let links = 0;

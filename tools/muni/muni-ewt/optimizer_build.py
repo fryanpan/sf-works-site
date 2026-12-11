@@ -261,8 +261,9 @@ Idempotent: no run stamp; "dataUpdated" is the older of the dates the waits and 
 sorted, figures rounded. Warns (doesn't fail) when SFMTA's newest month is over STALE_MONTHS behind the waits.
 Pipeline: the muni-optimizer step in pipeline/transportation-update.py, a build that fetches nothing and reruns when an
 input moves; pipeline/transportation-quality.py's muni-optimizer checks run on the file it leaves, and
-pipeline/refresh-freshness.py fails when the newest month it covers ended over 40 days back. The timetable is read
-from .cache/muni-gtfs/feed/, which ensure_feed() unpacks from the zip the muni-gtfs step keeps whenever the zip changes.
+pipeline/refresh-freshness.py fails when the newest month it covers ended longer ago than OPTIMIZER_MAX_LAG_DAYS. The
+timetable is read from .cache/muni-gtfs/feed/, which ensure_feed() unpacks from the zip the muni-gtfs step keeps
+whenever the zip changes.
 The lever model's files under data/muni-ewt/lever/ and the hand-kept ones under data/muni-ewt/optimizer/ are tracked
 inputs. Two inputs arrive monthly through steps of their own, after the stop records the dashboard is built on:
 optimizer/timetable_month.csv (muni-timetable-history, on the VM) and lever/delivered_by_mode.csv
@@ -2117,7 +2118,9 @@ def waiting_on():
     slower inputs haven't arrived. 511's timetable for the month (timetable_month.py --update, the
     muni-timetable-history step) and SFMTA's delivered share by mode for it (fetch_delivered_by_mode.py --update) each
     come a few days after the stop records the dashboard is built on. Until both are in, the last month's file stays
-    as it is and the run passes; pipeline/refresh-freshness.py alarms when that file's month ended over 40 days back."""
+    as it is and the run passes; pipeline/refresh-freshness.py and the muni-optimizer/newest-month check alarm when
+    that file's month ended longer ago than SFMTA's delivered share may lag (OPTIMIZER_MAX_LAG_DAYS in
+    pipeline/transportation-quality.py)."""
     months = load_json(os.path.join(SITE, "muni.json"))["windows"]["90"]["monthList"]
     m, why = months[-1], []
     n = sum(1 for row in read_csv(TIMETABLE_MONTHS) if row["month"] == m and row["day"] not in ("", None))

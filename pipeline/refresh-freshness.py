@@ -86,8 +86,9 @@ def _month_end(ym):
 #  Upgrade a Bus Line (site/data/muni-optimizer/<month>.json, the newest file; tools/muni/muni-ewt/optimizer_build.py):
 #  its step runs daily, but its "Data updated" date is the older of the dates 511's newest month and SFMTA's crowding
 #  file were read, and both move about monthly, so the date itself has no daily bound (interval None); the newest month
-#  it covers may end up to 40 days back, as the dashboard's, which is the alarm for a month its build is still waiting
-#  on (optimizer_build.waiting_on). A sixth field names the step; while a step is in MANUAL its read date isn't held
+#  it covers may end as far back as SFMTA's newest whole month of delivered service may (the muni-optimizer/newest-month
+#  check's bound, OPTIMIZER_MAX_LAG_DAYS), since its build keeps the last month until that is in
+#  (optimizer_build.waiting_on). A sixth field names the step; while a step is in MANUAL its read date isn't held
 #  to an interval, since nothing reruns it, but the newest period's bound still is, so a held tool can't go stale
 #  unseen.
 #  The rush-hour maps' data (site/data/muni-peak.json, tools/muni/muni-ewt/muni_peak_data.py, the muni-key embed): its
@@ -96,7 +97,7 @@ PUBLISHED = [
     ("site/data/muni.json", 1, lambda d: d.get("read"),
      lambda d: _month_end(d["windows"]["30"]["months"][1]), 40),
     ("site/data/muni-optimizer/", None, lambda d: d.get("dataUpdated"),
-     lambda d: _month_end(d["month"]), 40, "muni-optimizer"),
+     lambda d: _month_end(d["month"]), TU.QUALITY.OPTIMIZER_MAX_LAG_DAYS, "muni-optimizer"),
     ("site/data/muni-peak.json", 1, lambda d: d.get("read"),
      lambda d: dt.date.fromisoformat(d["crowd"]["last"]), 7, "muni-peak"),
     # Rebuilt from muni-peak.json each run (tools/muni/crowded-commutes.py --update), so it goes stale only when the

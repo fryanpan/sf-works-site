@@ -120,6 +120,28 @@ jobs:
             npx wrangler versions deploy "${{ steps.upload.outputs.version }}@100%" --env="" --message "${GITHUB_SHA::12}" --yes
           fi
 
+  # Each publish gets the next patch version as a GitHub release (v0.1.1, v0.1.2).
+  # A person starts a new minor version by tagging it, for example v0.2.0. The
+  # white paper's version is separate (CITATION.cff).
+  release:
+    needs: production
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Tag the published commit with the next patch version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git tag --points-at HEAD | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then echo "Already tagged"; exit 0; fi
+          version=$(git tag -l 'v*' | node site/scripts/next-version.mjs)
+          gh release create "$version" --target "$GITHUB_SHA" --title "$version" --generate-notes --latest
+
   # Staging preview: staging.sf-works.org, with the review widget, behind a
   # Cloudflare Access login. Runs only once the repository variable
   # DEPLOY_STAGING is "true", so it does not race another deploy of the same

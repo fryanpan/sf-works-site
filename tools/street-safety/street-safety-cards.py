@@ -13,7 +13,8 @@ data/socrata-cache/street-safety-cards/ (gitignored), from 2005, the tables' fir
   crashes  ubvf-ztfx  hin_crash_cards.CRASH_FIELDS
   parties  8gtc-pjc6  hin_crash_cards.PARTY_FIELDS
   victims  nwes-mmgh  hin_crash_cards.VICTIM_FIELDS plus the geocoded point (tb_longitude, tb_latitude)
-plus the active street centrelines (3psu-pn9h, the query hin_crash_cards.load_network makes, refreshed by the socrata
+plus each party's make, model and estimated weight (.cache/crash-augment/vehicles/parties-vehicles.csv, the crash-augment
+step's; a party new since that step last ran gets its vehicle on the next run), the active street centrelines (3psu-pn9h, the query hin_crash_cards.load_network makes, refreshed by the socrata
 step), the High Injury Network editions in data/extract/access/hin-<year>.json, and site/data/street-safety/map.json,
 whose people with a police case number (the severe injuries and deaths of 2022 to 2024 and the fatality log's deaths)
 keep the point the map draws them at, so their cards are the same bytes tools/street-safety/hin-people-map.py makes.
@@ -56,7 +57,7 @@ drawings per year, the rows read per table and year, and the date the data was r
 read by the page.
 
 IDEMPOTENT AND INCREMENTAL BUILD. Each file's inputs (its crashes' rows, points and HIN editions, the centrelines its
-drawings can reach, and this script's and hin_crash_cards.py's own text) hash to one value, kept per file in
+drawings can reach, the marked crosswalks around them, and this script's and hin_crash_cards.py's own text) hash to one value, kept per file in
 data/pipeline-state/street-safety-cards.json. A file whose hash is unchanged and whose bytes are as written is not
 rebuilt; a deleted or edited file is. Output is compact JSON with sorted keys, so a run with no new data writes nothing.
 
@@ -112,6 +113,7 @@ MAX_DROP = 0.10
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 MAX_UNJOINED = 0.005
 MIN_PLACED = 0.97
+MIN_VEHICLES = 0.80    # drivers and parked vehicles with a make or a weight
 REREAD_RECENT = 2      # this year and last year are re-read on every change
 OLD_MAX_AGE = 90       # an older year's read is re-read on a change once it is this many days old
 # The years the map's carded people come from (hin_crash_cards.SINCE, 2022 on): re-read on every change, as
@@ -318,6 +320,19 @@ def plan(R, map_where, map_people):
     return (crash, parties, victims), point, at, date, {k: sorted(v) for k, v in shards.items()}, stats
 
 
+def load_vehicles(parties):
+    """hin_crash_cards.load_vehicles(), or Stop when the vehicle build's table is missing or covers too few of the
+    motor vehicles in this read, so a run never quietly drops every make and weight."""
+    if not hcc.VEHICLES.exists():
+        raise Stop("no %s: run pipeline/crash-augment/crash-augment.py first" % hcc.VEHICLES.relative_to(ROOT))
+    V = hcc.load_vehicles()
+    motor = [(c, p.get("party_number_ckey")) for c, ps in parties.items() for p in ps if p.get("party_type") in ("Driver", "Parked Vehicle")]
+    found = sum(k in V for k in motor)
+    if found < MIN_VEHICLES * len(motor):
+        raise Stop("only %d of %d drivers and parked vehicles have a make or weight" % (found, len(motor)))
+    return V
+
+
 # ---- the build, in worker processes that share the reads by fork ----
 G = {}
 
@@ -348,13 +363,14 @@ def shard_hash(key):
     for c in G["shards"][key]:
         lon, lat = G["point"][c]
         h.update(json.dumps([c, [lon, lat], G["at"][c], G["date"][c], crash[c], parties.get(c, []), victims.get(c, []),
-                             hin_fn(lon, lat), [G["lh"][i] for i in reach(lon, lat)]], sort_keys=True).encode())
+                             [G["vehicles"].get((c, p.get("party_number_ckey"))) for p in parties.get(c, [])],
+                             hcc.near_crosswalks(lon, lat, G["marks"]), hin_fn(lon, lat), [G["lh"][i] for i in reach(lon, lat)]], sort_keys=True).encode())
     return h.hexdigest()
 
 
 def build_shard(key):
     cases = {c: G["point"][c] for c in G["shards"][key]}
-    cards, _ = hcc.build(cases, hin_fn, rows=(G["rows"], G["tags"]), net=G["net"])
+    cards, _ = hcc.build(cases, hin_fn, rows=(G["rows"], G["tags"]), net=G["net"], vehicles=G["vehicles"], marks=G["marks"])
     for c, cd in cards.items():
         cd["dt"] = G["date"][c]
         cd["at"] = [list(p) for p in G["at"][c]]
@@ -394,6 +410,7 @@ def main():
         counts = check_reads(R, today, prev_counts)
         map_where, map_people = load_people()
         rows, point, at, date, shards, pstats = plan(R, map_where, map_people)
+        vehicles = load_vehicles(rows[1])
     except Stop as e:
         drop_staged()
         for name, (status, version, detail, fxf) in outcome.items():
@@ -410,7 +427,7 @@ def main():
     tags = {"crashes": "[DataSF ubvf-ztfx — queried %s]" % max(r.fetched_on for r in R["crashes"].values()),
             "parties": "[DataSF 8gtc-pjc6 — queried %s]" % max(r.fetched_on for r in R["parties"].values()),
             "victims": "[DataSF nwes-mmgh — queried %s]" % max(r.fetched_on for r in R["victims"].values())}
-    G.update(rows=rows, point=point, at=at, date=date, shards=shards, net=net, nets=nets, code=code, tags=tags,
+    G.update(vehicles=vehicles, marks=hcc.load_crosswalks(), rows=rows, point=point, at=at, date=date, shards=shards, net=net, nets=nets, code=code, tags=tags,
              lh=line_hashes(net[0]))
 
     keys = sorted(shards)

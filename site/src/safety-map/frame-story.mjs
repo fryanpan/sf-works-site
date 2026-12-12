@@ -51,6 +51,102 @@ export function wordedStep(worded, from, dir) {
   return -1;
 }
 
+// Beats: a card in several parts, each a snap stop of its own with its own map state (Bryan, 2026-12-10: "[2]" or
+// "[2, 2s]" before a paragraph, "let's support having the [?] indicators in the middle of a sentence too (which means
+// fade in that chunk of the paragraph as user scrolls)", and "All of these midpoint keyframes are places the user can
+// snap to"). The words from a marker to the next one fade in at that stop, in space the box keeps for them; "[2, 2s]"
+// also goes there by itself 2 seconds after the stop before it. The map's state at each stop is the step's
+// states={{"2": {...}}}, laid over the stop before, where null takes a key away; "after" there times a stop that has no
+// words. A card's last line "Then: cut", "Then: fade" or "Then: fly" says how the map moves on to the next card. The
+// board's components carry copies of these five, which tests/story-beats-test.mjs holds to these.
+/** HTML with each "[2]" or "[2, 2s]" in its text (never in a tag, and never a link's) swapped for an empty mark. */
+export function markBeats(html) {
+  return String(html).split(/(<[^>]*>)/).map(function (s) {
+    return s.charAt(0) === "<" ? s : s.replace(/\[([1-9]\d?)(\*?)(?:,\s*(\d+(?:\.\d+)?)\s*s)?\](?!\()[ \t]*/g, function (_, n, fresh, t, at, all) {
+      return (at && /\S/.test(all.charAt(at - 1)) ? " " : "") + '<i class="beat-mark" data-beat="' + n + '"' + (t ? ' data-after="' + t + '"' : "") + (fresh ? ' data-fresh="1"' : "") + "></i>";
+    }).replace(/\[[1-9]\d?\.([1-9]\d?)\](?!\()[ \t]*/g, function (_, m) { return '<i class="sub-mark" data-sub="' + m + '"></i>'; });
+  }).join("");
+}
+
+/** A card's text without its "Then: ..." last line, and the move that line names ("fly" when there is none). */
+export function splitThen(text) {
+  var m = /(?:^|\s)Then:\s*(cut|fade|fly)\s*$/i.exec(text);
+  return m ? { text: text.slice(0, m.index).replace(/\s+$/, ""), then: m[1].toLowerCase() } : { text: text, then: "fly" };
+}
+
+/** Takes the marks out of a card, tags what each one brings in, and returns the last beat and the timed ones. */
+export function wrapBeats(root) {
+  var cur = 1, max = 1, after = {}, page = 1;
+  var paged = [].slice.call(root.querySelectorAll(".beat-mark")).some(function (m) { return m.getAttribute("data-fresh"); });
+  var bold = root.querySelector("strong"), title = bold && bold.parentNode;   // a first line all in bold
+  if (title && (title !== root.querySelector("p") || title.textContent.trim() !== bold.textContent.trim())) title = null;
+  (function walk(node) {
+    [].slice.call(node.childNodes).forEach(function (c) {
+      if (c.nodeType === 1 && c.classList.contains("beat-mark")) {
+        cur = Number(c.getAttribute("data-beat"));
+        max = Math.max(max, cur);
+        if (c.getAttribute("data-fresh")) page = cur;
+        if (c.getAttribute("data-after")) after[cur] = Number(c.getAttribute("data-after"));
+        node.removeChild(c);
+      } else if (c === title) return;
+      else if (c.nodeType === 1 && (cur === 1 || c.querySelector(".beat-mark"))) walk(c);
+      else if ((cur > 1 || paged) && (c.nodeType === 1 || (c.nodeType === 3 && c.textContent.trim()))) {
+        var el = c;
+        if (c.nodeType === 3) { el = document.createElement("span"); node.replaceChild(el, c); el.appendChild(c); }
+        el.classList.add("beat");
+        el.setAttribute("data-beat", cur);
+        if (paged) el.setAttribute("data-page", page);
+      }
+    });
+  })(root);
+  return { max: max, after: after };
+}
+
+/** A card's stops: [{ state, after }], its own state first. `after` is the seconds before the story goes there itself. */
+export function beatStops(state, states, marks) {
+  var more = states || {}, out = [];
+  var n = Math.max.apply(null, [marks.max].concat(Object.keys(more).map(function (key) { return Math.floor(Number(key)); })));
+  function lay(st, at) { Object.keys(at).forEach(function (key) { if (at[key] === null) delete st[key]; else st[key] = at[key]; }); return st; }
+  // A stop's "2.1", "2.2" ...: changes to the map that come in by themselves, each over the one before.
+  function stop(k, st, after) {
+    var s = { state: st, after: after }, last = st;
+    var subs = Object.keys(more).filter(function (key) { return key.indexOf(k + ".") === 0; }).sort(function (a, b) { return a.split(".")[1] - b.split(".")[1]; });
+    if (subs.length) s.subs = subs.map(function (key) {
+      var at = Object.assign({}, more[key]), wait = at.after || 1.5;
+      delete at.after;
+      last = lay(Object.assign({}, last), at);
+      return { state: last, after: wait };
+    });
+    out.push(s);
+    return last;
+  }
+  var end = stop(1, Object.assign({}, state), 0);
+  for (var k = 2; k <= n; k++) {
+    var st = Object.assign({}, end), at = Object.assign({}, more[k]), after = marks.after[k] || at.after || 0;
+    delete st.click;   // a click is acted out once, at its own beat
+    delete at.after;
+    end = stop(k, lay(st, at), after);
+  }
+  return out;
+}
+
+/** Shows a card's words up to beat n, keeping the room the later ones take. "[3*]" starts the text fresh on a phone: the
+ * words of every other fresh start get is-gone, which only the phone's CSS hides (Bryan, 2026-12-10: "keep the same title
+ * and panel, but swap out all of the text and start fresh"). n = 99 is reduced motion's: every word. */
+export function showBeats(root, n) {
+  var bs = [].slice.call(root.querySelectorAll(".beat")), page = 1;
+  bs.forEach(function (b) {
+    var k = Number(b.getAttribute("data-beat"));
+    b.classList.toggle("is-later", k > n);
+    if (k <= n) page = Math.max(page, Number(b.getAttribute("data-page")) || 1);
+  });
+  bs.forEach(function (b) { var p = Number(b.getAttribute("data-page")); b.classList.toggle("is-gone", !!p && p !== page && n < 99); });
+  [].slice.call(root.querySelectorAll("p")).forEach(function (p) {   // a paragraph left with nothing to show
+    var has = [].slice.call(p.childNodes).filter(function (c) { return c.textContent.trim(); });
+    if (!p.classList.contains("beat")) p.classList.toggle("is-gone", has.length > 0 && has.every(function (c) { return c.nodeType === 1 && c.classList.contains("is-gone"); }));
+  });
+}
+
 // How a reader's scroll moves a story from step to step (Bryan, 2026-12-09: "There's a big gap between when I start
 // scrolling and when things start happening. Is it possible to have things start transitioning immediately? Card fading
 // out. Next transition starting, but still snap for a second or two when I reach the next part and have some momentum").
@@ -150,9 +246,13 @@ export const frameStoryGlue = (o) => `<script>
   ${boxPad.toString()}
   ${wordedStep.toString()}
   ${stepScroll.toString()}
+  ${wrapBeats.toString()}
+  ${beatStops.toString()}
+  ${showBeats.toString()}
   document.querySelectorAll('.sm-story[data-story="${o.story}"]').forEach(function (box) {
-    var slot = box.querySelector("${o.stage}"), steps = [].slice.call(box.querySelectorAll(".sm-step"));
-    var frame = null, ready = false, active = 0;
+    var slot = box.querySelector("${o.stage}"), cards = [].slice.call(box.querySelectorAll(".sm-step")), steps = [];
+    var frame = null, ready = false, active = 0, came = -1, acting = false, move = "fly", timer = 0;
+    var cardOf = [], beatOf = [], afterOf = [], thenOf = cards.map(function (s) { return s.getAttribute("data-then") || "fly"; });
     // The words box: each step's words, with the box as tall as the ones on show.
     var words = document.createElement("div"), textBox = document.createElement("div");
     // The convenience map's wide layout is a left panel, with the title and key at its head and the words at its foot.
@@ -160,14 +260,23 @@ export const frameStoryGlue = (o) => `<script>
     textBox.className = "fs-texts";
     textBox.setAttribute("aria-live", "polite");
     words.appendChild(textBox);
-    var texts = steps.map(function (s) {
+    var texts = cards.map(function (s, c) {
       var t = document.createElement("div");
       t.className = "fs-text";
       t.setAttribute("aria-hidden", "true");
       t.innerHTML = s.querySelector(".sm-step-card").innerHTML;
       textBox.appendChild(t);
+      // The card's stops: itself, then one more screen of scroll for each beat.
+      var marks = wrapBeats(t), at = s;
+      beatStops(JSON.parse(s.getAttribute("data-state")), JSON.parse(s.getAttribute("data-states") || "{}"), marks).forEach(function (b, k) {
+        if (k) { var el = document.createElement("div"); el.className = "sm-step sm-beat"; at.after(el); at = el; }
+        at.setAttribute("data-state", JSON.stringify(b.state));
+        steps.push(at); cardOf.push(c); beatOf.push(k + 1); afterOf.push(b.after);
+      });
       return t;
     });
+    var still = function () { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
+    var textOf = function (i) { return texts[cardOf[i]]; };
     // Previous, next and Exit, for readers who'd rather click than scroll (Bryan, 2026-12-07: "So people that prefer
     // to navigate by clicking can do that too? Exit takes you to right after the story").
     var nav = document.createElement("div");
@@ -177,59 +286,67 @@ export const frameStoryGlue = (o) => `<script>
     var prevB = nav.querySelector(".fs-prev"), nextB = nav.querySelector(".fs-next"), countE = nav.querySelector(".fs-count");
     var smooth = function () { return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"; };
     // The buttons and the counter skip the steps with no words (wordedStep).
-    var worded = texts.map(function (t) { return !!t.textContent.trim(); });
+    var worded = steps.map(function (s, i) { return !!textOf(i).textContent.trim(); });
     var scroll = null;
     function go(i) { if (scroll) scroll.go(i); else if (i >= 0) enter(i); }
     prevB.addEventListener("click", function () { go(wordedStep(worded, active, -1)); });
     nextB.addEventListener("click", function () { go(wordedStep(worded, active, 1)); });
-    // A story with Key Learnings collapses into them when it ends: on Exit, or once the reader has scrolled past its
-    // last step. It stays collapsed, so a reader scrolling back up from below meets the panel, not the story pinning
-    // again, and only Replay opens it (Bryan, 2026-12-07: "collapse the story into a key learnings panel if the user
-    // clicks Exit? Normally the story ends, collapses, and transitions to the key learnings panel next", and "users
-    // coming from either direction can easily get out and continue on their way").
-    var learn = box.querySelector(":scope > .sm-learn"), replay = learn && learn.querySelector(".sm-replay");
-    var collapsible = !!(learn && learn.querySelector("li")), collapsed = false;
+    // Exit, or scrolling past the last step, collapses the story to a small still of its map with a button to open it
+    // again, and Exit goes on to what follows it (Bryan, 2026-12-10: "'Exit' always collapses the story to just show a
+    // small thumbnail and takes you to the Key Asks or Learnings section right after"). It stays collapsed, so a reader
+    // scrolling back up from below meets the thumbnail (Bryan, 2026-12-07: "users coming from either direction can
+    // easily get out and continue on their way").
+    var replay = box.querySelector(":scope > .sm-replay"), graphic = box.querySelector(":scope > .sm-story-graphic"), collapsed = false, size = null;
     var nextBlock = function () { var a = box.nextElementSibling; while (a && !a.getClientRects().length) a = a.nextElementSibling; return a; };
+    // The map as it stands, drawn small: the frame keeps its size, so nothing in it lays out again, and is scaled down.
+    function thumb() {
+      var W = size[0], H = size[1], s = (phone() ? 200 : 260) / W, y = phone() ? -0.26 * H : 0;   // a tall map's thumbnail starts below its key
+      graphic.style.width = Math.round(W * s) + "px";
+      graphic.style.height = Math.round(Math.min(150, H * s)) + "px";
+      if (frame) { frame.style.width = W + "px"; frame.style.height = H + "px"; frame.style.transformOrigin = "0 0"; frame.style.transform = "scale(" + s + ") translateY(" + y + "px)"; }
+    }
     function collapse(how) {
-      if (!collapsible || collapsed) return;
-      // The text after the story keeps its place on screen as the story's height goes, so nothing jumps under the
-      // reader; Exit brings the panel itself into view.
+      if (collapsed) return;
+      // Scrolling past, the text after the story keeps its place on screen as the story's height goes, so nothing
+      // jumps under the reader; Exit brings the thumbnail to the top, with what follows it just below.
       var after = nextBlock(), before = after ? after.getBoundingClientRect().top : 0;
+      size = [graphic.clientWidth, graphic.clientHeight];
       collapsed = true;
+      clearTimeout(timer);
       if (scroll) scroll.free();
       box.classList.add("fs-collapsed");
-      if (how === "exit") window.scrollBy({ top: learn.getBoundingClientRect().top - 80, behavior: "auto" });
-      else if (after) window.scrollBy({ top: after.getBoundingClientRect().top - before, behavior: "auto" });
+      thumb();
+      if (how === "exit") window.scrollBy({ top: box.getBoundingClientRect().top - (phone() ? 64 : 16), behavior: "instant" });
+      else if (after) window.scrollBy({ top: after.getBoundingClientRect().top - before, behavior: "instant" });
       box.dispatchEvent(new CustomEvent("sfworks:story-collapsed", { bubbles: true, detail: how }));
     }
     function expand() {
       if (!collapsed) return;
       collapsed = false;
+      size = null;
       box.classList.remove("fs-collapsed");
-      window.scrollBy({ top: steps[0].getBoundingClientRect().top, behavior: "auto" });   // the first step's snap point
+      graphic.style.width = graphic.style.height = "";
+      if (frame) frame.style.width = frame.style.height = frame.style.transform = "";
+      var up = function () { if (!collapsed) window.scrollBy({ top: steps[0].getBoundingClientRect().top, behavior: "instant" }); };   // the first step's snap point
+      up();
+      // Again until it holds: as the story grows back, the browser may move the page to keep the text below in place.
+      [0, 60, 150, 300].forEach(function (ms) { setTimeout(function () { if (!collapsed && active === 0 && Math.abs(steps[0].getBoundingClientRect().top) < window.innerHeight) up(); }, ms); });
+      came = -1;
       enter(0);
     }
-    if (replay && collapsible) { replay.hidden = false; replay.addEventListener("click", expand); }
+    if (replay) { replay.hidden = false; replay.addEventListener("click", expand); }
+    graphic.addEventListener("click", expand);
     box.sfCollapse = collapse;
     box.sfExpand = expand;
-    nav.querySelector(".fs-exit").addEventListener("click", function (e) {
-      e.preventDefault();
-      if (collapsible) return collapse("exit");
-      var after = nextBlock();
-      if (scroll) scroll.free();
-      window.scrollBy({ top: after ? after.getBoundingClientRect().top : box.getBoundingClientRect().bottom, behavior: smooth() });
-    });
+    nav.querySelector(".fs-exit").addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); collapse("exit"); });
     var pastRaf = 0;
     function checkPast() { pastRaf = 0; if (!collapsed && steps[steps.length - 1].getBoundingClientRect().bottom < window.innerHeight * 0.5) collapse("past"); }
-    if (collapsible) {
-      window.addEventListener("scroll", function () { if (!pastRaf) pastRaf = requestAnimationFrame(checkPast); }, { passive: true });
-      // Arriving below the story (a link, a reload, the back button) finds it collapsed already.
-      checkPast();
-    }
+    window.addEventListener("scroll", function () { if (!pastRaf) pastRaf = requestAnimationFrame(checkPast); }, { passive: true });
     function navAt(i) {
       prevB.hidden = wordedStep(worded, i, -1) < 0;
       nextB.hidden = wordedStep(worded, i, 1) < 0;
-      countE.textContent = (worded.slice(0, i + 1).filter(Boolean).length || 1) + " of " + worded.filter(Boolean).length;
+      var ws = texts.filter(function (t) { return t.textContent.trim(); });   // the counter counts cards, not their beats
+      countE.textContent = (texts.slice(0, cardOf[i] + 1).filter(function (t) { return ws.indexOf(t) >= 0; }).length || 1) + " of " + ws.length;
     }
     navAt(0);
     words.classList.add("at-middle-left");
@@ -238,11 +355,12 @@ export const frameStoryGlue = (o) => `<script>
     box.classList.add("fs-fade");
     // Arriving below the story (a link, a reload, the back button) finds it collapsed already; measured once the story
     // has its full scrolling height, so a story near the top of a page doesn't collapse on load.
-    if (collapsible) checkPast();
+    checkPast();
     // On a phone the words sit at the foot of the screen, so the map keeps everything above them: their height plus
     // the 16px under them and a little air, rather than a fixed share that leaves a short step's map small.
     // On a wide screen the map keeps clear of the box wherever the step put it (boxPad).
     function cover() {
+      if (collapsed) return { left: 0, top: 0, right: 1, bottom: 1 };   // a thumbnail has no words over it
       var r = words.getBoundingClientRect(), g = words.parentNode.getBoundingClientRect();
       return { left: Math.round(r.left - g.left), top: Math.round(r.top - g.top), right: Math.round(r.right - g.left), bottom: Math.round(r.bottom - g.top) };
     }
@@ -269,15 +387,22 @@ export const frameStoryGlue = (o) => `<script>
     var canon = function (o) { return JSON.stringify(Object.keys(o).sort().map(function (k) { return [k, o[k]]; })); };
     function stateOf(i) {
       var st = boxOf(JSON.parse(steps[i].getAttribute("data-state"))).state;
-      if (texts[i].textContent.trim() || i + 1 >= steps.length) return st;
+      if (textOf(i).textContent.trim() || i + 1 >= steps.length) return st;
       var next = boxOf(JSON.parse(steps[i + 1].getAttribute("data-state"))).state, less = Object.assign({}, next);
       delete less.district;
       return next.district && canon(less) === canon(st) ? next : st;
     }
     function send(i, duration) {
       if (!ready) return;
-      var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      frame.contentWindow.postMessage({ type: "${o.state}", state: stateOf(i), pad: pad(i), cover: phone() ? null : cover(), duration: still ? 0 : duration }, location.origin);
+      var state = stateOf(i), how = move, ms = still() || how !== "fly" ? 0 : duration;
+      if (!acting || !ms) delete state.click;
+      acting = false; move = "fly";
+      var post = function () { if (active === i) frame.contentWindow.postMessage({ type: "${o.state}", state: state, pad: pad(i), cover: phone() ? null : cover(), duration: ms }, location.origin); };
+      frame.style.transition = "opacity 300ms ease";
+      frame.style.opacity = "";
+      if (how !== "fade" || still()) return post();
+      frame.style.opacity = "0";
+      setTimeout(function () { post(); setTimeout(function () { frame.style.opacity = ""; }, 350); }, 300);
     }
     function make() {
       if (frame) return;
@@ -287,24 +412,45 @@ export const frameStoryGlue = (o) => `<script>
       frame.setAttribute("tabindex", "-1");
       frame.setAttribute("aria-hidden", "true");
       slot.appendChild(frame);
+      if (collapsed) thumb();
     }
     window.addEventListener("message", function (e) {
       if (!frame || e.source !== frame.contentWindow || !e.data) return;
-      if (e.data.type === "${o.ready}") { ready = true; send(active, 0); }
+      if (e.data.type === "${o.ready}") { ready = true; send(active, 0); if (came < 0) { came = 0; arm(0, true); } }
       // Once a step's map has drawn (for a screenshot to wait on).
       if (e.data.type === "${o.idle}") { box.sfShown = e.data.n; window.__ready = 2; }
     });
+    // A timed beat comes in by itself, counted from when the reader is stopped on the one before it and going forward.
+    // Any move ends the wait.
+    function arm(i, forward) {
+      clearTimeout(timer);
+      var left = (afterOf[i + 1] || 0) * 1000;
+      if (!forward || !left || still()) return;
+      (function tick() {
+        timer = setTimeout(function () {
+          if (active !== i || collapsed) return;
+          if (ready && !document.hidden && Math.abs(steps[i].getBoundingClientRect().top) < 0.15 * window.innerHeight) left -= 100;
+          if (left <= 0) go(i + 1); else tick();
+        }, 100);
+      })();
+    }
     function enter(i) {
-      active = i;
+      var from = came, c0 = cardOf[from], c1 = cardOf[i];
+      active = came = i;
+      acting = i === from + 1;
+      move = from >= 0 && c0 !== c1 ? thenOf[Math.min(c0, c1)] : "fly";
+      arm(i, i > from);
       navAt(i);
+      showBeats(textOf(i), still() ? 99 : beatOf[i]);
       steps.forEach(function (s, k) { s.classList.toggle("is-active", k === i); });
-      texts.forEach(function (t, k) { t.classList.toggle("is-on", k === i); t.setAttribute("aria-hidden", k === i ? "false" : "true"); });
-      words.classList.toggle("is-empty", !texts[i].textContent.trim());   // a step with no words is the map alone
+      texts.forEach(function (t, k) { t.classList.toggle("is-on", k === c1); t.setAttribute("aria-hidden", k === c1 ? "false" : "true"); });
+      words.classList.toggle("is-empty", !textOf(i).textContent.trim());   // a step with no words is the map alone
       place(i);
       send(i, 1400);
     }
     box.sfStep = enter;
     steps[0].classList.add("is-active");
+    showBeats(texts[0], still() ? 99 : 1);
     texts[0].classList.add("is-on");   // the first step's words show before the reader reaches its line
     place(0);   // and sit where the first step puts them, before the map's first view is sent
     if (window.IntersectionObserver) new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) make(); }, { rootMargin: "100% 0px" }).observe(box);
@@ -322,7 +468,7 @@ export const frameStoryGlue = (o) => `<script>
       fade: function (v) { words.style.opacity = v && !words.classList.contains("is-empty") ? String(1 - 0.75 * v) : ""; },
     });
     var rz = null;
-    window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { send(active, 0); }, 200); });
+    window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { if (!collapsed) send(active, 0); }, 200); });
   });
 })();
 </script>`;
@@ -348,10 +494,12 @@ export const FRAME_STORY_CSS = `<style>
 .fs-nav a.fs-exit:hover { background: #256660; }
 .fs-text { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 350ms ease, visibility 0s linear 350ms; }
 .fs-text.is-on { opacity: 1; visibility: visible; transition: opacity 350ms ease, visibility 0s; }
+.beat { transition: opacity 500ms ease; }
+.beat.is-later { opacity: 0; visibility: hidden; transition: none; }
 .fs-text p { margin: 0 0 8px; }
 .fs-text p:last-child { margin: 0; }
-@media (max-width: 760px) { .fs-words { left: 12px; right: 12px; top: auto; bottom: 16px; transform: none; width: auto; max-width: none; font-size: 0.92rem; padding: 10px 12px; } }
-@media (prefers-reduced-motion: reduce) { .fs-text, .fs-text.is-on { transition: none; } }
+@media (max-width: 760px) { .fs-words { left: 12px; right: 12px; top: auto; bottom: 16px; transform: none; width: auto; max-width: none; font-size: 0.92rem; padding: 10px 12px; } .fs-text .is-gone { display: none; } }
+@media (prefers-reduced-motion: reduce) { .fs-text, .fs-text.is-on, .beat { transition: none; } }
 .fs-words { transition: opacity 300ms ease; }
 .fs-words.is-empty { opacity: 0; pointer-events: none; }
 .fs-words.is-moving { opacity: 0; transition: none; }

@@ -21,7 +21,7 @@ let fail = 0, seen = 0;
 const check = (ok, msg) => { if (!ok) { fail++; console.error("FAIL", msg); } };
 for (const f of files) {
   const t = readFileSync(f, "utf8");
-  const steps = [...t.matchAll(/<MapStep state=\{(\{.*?\})\}>([\s\S]*?)<\/MapStep>/g)].map((m) => ({ state: JSON.parse(m[1]), words: m[2].trim() }));
+  const steps = [...t.matchAll(/<MapStep state=\{(\{.*?\})\}(?: states=[^\n]*\})?>([\s\S]*?)<\/MapStep>/g)].map((m) => ({ state: JSON.parse(m[1]), words: m[2].trim() }));
   steps.forEach((s, i) => {
     if (s.words) return;
     seen++;

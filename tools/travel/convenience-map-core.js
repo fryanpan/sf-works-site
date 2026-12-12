@@ -31,16 +31,23 @@
     // school", answering 1.5x for elementary and middle; the 2026-12-03 ruling had put every school trip at 2x). There is
     // no control to change them (2026-12-04). The build writes the figures at 1.5x at the top of map.json and at each other
     // cut in its own block ("cut2", "cut1.1"), held in ALTS by cut. C.CUT is the cut for every trip but high school and
-    // C.SCUT for high school, C.alt and C.altS the ALTS block each reads (null for 1.5x); the car switch changes them (applyCut).
-    // The "Resident has easy access to a car" switch (C.car, Bryan, 2026-12-03: "add a slider that says whether family already
-    // owns a car? If so, make all of the places that have a 1.5x multiplier 1.1x") applies on top of the cuts:
-    // whichever trips count at 1.5x count at 1.1x instead, and trips on another cut keep it (high school stays at 2x).
+    // C.SCUT for high school, C.alt and C.altS the ALTS block each reads (null for 1.5x); the driving selector changes them (applyCut).
+    // The driving selector (C.car: null typical, else a CARS value) applies on top of the cuts: whichever trips count at
+    // 1.5x count at its cut instead, and trips on another cut keep it (high school stays at 2x). Easy car access is 1.1x
+    // (Bryan, 2026-12-03: "add a slider that says whether family already owns a car? If so, make all of the places that
+    // have a 1.5x multiplier 1.1x"), and the three choices are his, 2026-12-10: "add a 2.2x threshold on the other
+    // side and change the selector to "Expensive paid parking (2.2x)" "Typical (1.5x)" "Easy Access to Car (1.1x)"", with
+    // the first moved to 2.4x the same day: our run of MTC's model crosses 50% not driving at 2.44x, for work trips to
+    // priced parking.
+    // The values are what a link's car= carries; "1" is from when this was an on/off switch.
     var ALTS = {};
     Object.keys(D).forEach(function (k) { if (/^cut[0-9.]+$/.test(k) && D[k] && D[k].cut) ALTS[String(D[k].cut)] = D[k]; });
     var A2 = D.cut2 || null;   // the default's high school cut
-    var CAR_CUT = 1.1, HAS_CAR = !!ALTS[String(CAR_CUT)];   // the switch shows only over a build with the 1.1x figures
+    var CAR_CUT = 1.1;
+    var CARS = [["2.4", 2.4, "Expensive paid parking (2.4x)"], ["", null, "Typical (1.5x)"], ["1", CAR_CUT, "Easy Access to Car (1.1x)"]];
+    function hasCut(v) { var q = CARS.filter(function (x) { return x[0] === v; })[0]; return !!q && (q[1] == null || !!ALTS[String(q[1])]); }   // a choice shows only over a build with its figures
     var SCUT_KINDS = C.SCUT_KINDS = { high: 1 };   // the trips on C.SCUT
-    C.car = false;
+    C.car = null;
     C.cutMode = A2 ? "" : String(P.competitive); C.CUT = P.competitive; C.SCUT = A2 ? A2.cut : P.competitive; C.alt = null; C.altS = A2;
     C.cutFor = function (k) { return SCUT_KINDS[k] ? C.SCUT : C.CUT; };
     var GROUPS = C.GROUPS = [["Work", ["work"]], ["School", ["elementary", "middle", "high"]], ["Errands", ["grocery", "major", "pharmacy", "clinic", "commercial", "post", "laundry", "hardware", "restaurant", "pizza", "coffee"]], ["Leisure", ["park", "park50", "ggp", "library"]], ["Train stations", ["bart", "caltrain"]]];
@@ -155,7 +162,7 @@
       return "#" + c.map(function (x) { return ("0" + Math.round(x * f).toString(16)).slice(-2); }).join("");
     };
     function scolor(v) { if (v == null) return NODATA; for (var j = 0; j < SBANDS.length; j++) if (v <= SBANDS[j][0] + 1e-9) return SBANDS[j][1]; return SBANDS[SBANDS.length - 1][1]; }
-    function rcolor(r, cut) {   // cut: the trip's cutoff in use; a block past it never takes a counted shade, so the car switch moves the map
+    function rcolor(r, cut) {   // cut: the trip's cutoff in use; a block past it never takes a counted shade, so the driving selector moves the map
       if (r == null) return NONE;
       for (var j = 0; j < RBANDS.length; j++) if (r <= RBANDS[j][0] + 1e-9) return cut != null && r > cut + 1e-9 && RBANDS[j][0] <= 1.5 ? RBANDS[2][1] : RBANDS[j][1];
       return NONE;
@@ -302,14 +309,15 @@
     C.setDistrict = function (d) { C.district = d || 0; C.IN = DIST.map(function (x, i) { return !C.district || inPlace(i, C.district); }); recount(); };
     C.setDistrict(0);
     C.setModes = function (m) { C.mask = m || 7; recount(); };
-    // With the car switch on, a cut of 1.5x reads as 1.1x
-    function eff(c) { return C.car && c === P.competitive ? CAR_CUT : c; }
+    // With the driving selector off typical, a cut of 1.5x reads as the cut it names
+    function eff(c) { var q = CARS.filter(function (x) { return x[0] && x[0] === C.car; })[0]; return q && c === P.competitive ? q[1] : c; }
     function cutsLabel(o, s) { return o === s ? o + "× for all trips" : "High school " + s + "×, others " + o + "×"; }
     function applyCut() {
       var o = C.cutMode === "" ? P.competitive : +C.cutMode, s = C.cutMode === "" && A2 ? A2.cut : o;
       C.CUT = eff(o); C.SCUT = eff(s);
       C.alt = C.CUT === P.competitive ? null : ALTS[String(C.CUT)];
       C.altS = C.SCUT === P.competitive ? null : ALTS[String(C.SCUT)];
+      RBANDS[2] = C.CUT > 2 ? [C.CUT, RBANDS[2][1], "Up to " + C.CUT + "×"] : [2.0, RBANDS[2][1], "Up to 2×"];   // the key's step past 1.5x ends where trips stop counting
       recount();
     }
     // The cuts are fixed: high school 2x, every other trip 1.5x. There is no cutoff select (Bryan, 2026-12-04: "Never asked
@@ -317,12 +325,13 @@
     applyCut();
     // the cuts in use, as About names them
     C.cutLabel = function () { return cutsLabel(C.CUT, C.SCUT); };
-    // The switch: on, every trip the cutoff puts at 1.5x counts at 1.1x. The cutoff picked is kept, so turning the switch
-    // off returns to it, and the select shows the cut actually in use (a picked 1.5x for all trips shows as 1.1x).
-    C.hasCar = HAS_CAR;
-    C.setCar = function (on) { C.car = !!on && HAS_CAR; applyCut(); };
-    C.parseCar = function (v) { return v === "1"; };
-    C.carParam = function () { return C.car ? "1" : null; };
+    // The driving selector's choices this build has figures for, and its value: setCar("2.4", "1" or null; true is "1",
+    // as the old switch had it); parseCar() reads a link's car=.
+    C.carChoices = function () { return CARS.filter(function (x) { return hasCut(x[0]); }).map(function (x) { return [x[0], x[2]]; }); };
+    C.parseCar = function (v) { v = String(v == null ? "" : v); return v && hasCut(v) ? v : null; };
+    C.hasCar = hasCut("1");
+    C.setCar = function (v) { C.car = C.parseCar(v === true ? "1" : v); applyCut(); };
+    C.carParam = function () { return C.car; };
     C.workShare = workShare;
     // a trip type's headline, people first (Bryan, 2026-10-08), as HTML for the line above the map and as short words
     // for the phone's control bar: "412,000 residents (52%) free to not drive", and "412,000 (52%)"
@@ -461,7 +470,7 @@
       });
     };
     // the page title names the place in view (Bryan, 2026-12-02: "Change it to 'from District <x>' when district is selected")
-    C.title = function () { return "Estimated Safe and Convenient Trips from " + (C.district ? C.placeName(C.district) : "Each Community"); };
+    C.title = function () { return "Estimated Residents " + (C.district ? "in " + C.placeName(C.district) + " " : "") + "with Competitive Alternatives to Driving"; };
     // the Where picker with an × that clears it, the × always in the layout and only visible with a district picked, so
     // picking or clearing a district moves nothing. onChange(d) runs on either.
     C.wherePicker = function (sel, onChange) {
@@ -485,14 +494,17 @@
       sync();
       return sync;
     };
-    // The "Resident has easy access to a car" switch beside the mode checkboxes; onChange(on) on a flip. Hidden over a build
-    // without the 1.1x figures. A flip also refreshes the Cutoff select, whose choices it changes.
+    // The driving selector, under the mode checkboxes; onChange(value) on a pick, null for typical. Hidden over a build
+    // with the typical figures only. Returns a function that shows the value in use.
     C.carPicker = function (box, onChange) {
-      if (!HAS_CAR || !A2) { box.style.display = "none"; return; }
-      box.innerHTML = '<span class="pick" id="car-l">Car Ownership</span><label class="car"><input type="checkbox" role="switch" id="car" aria-describedby="car-l"><span class="tg" aria-hidden="true"></span> Resident has easy access to a car</label>';
-      var c = box.querySelector("input");
-      c.checked = C.car;
-      c.addEventListener("change", function () { onChange(c.checked); });
+      var cs = C.carChoices();
+      if (cs.length < 2 || !A2) { box.style.display = "none"; return function () {}; }
+      box.innerHTML = '<label class="pick" for="car">Parking and Car Access</label><select id="car">' + cs.map(function (c) { return '<option value="' + c[0] + '">' + esc(c[1]) + "</option>"; }).join("") + "</select>";
+      var sel = box.querySelector("select");
+      function sync() { sel.value = C.car || ""; }
+      sel.addEventListener("change", function () { onChange(sel.value || null); sync(); });
+      sync();
+      return sync;
     };
     // Another time of day (Bryan, approved 2026-12-05: "update convenience map to
     // use different times of day (i.e. AM peak, PM peak, etc.)"). convenience-map.py write_html() writes each period's

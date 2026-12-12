@@ -33,7 +33,6 @@ test("the story map draws in the full map's colours", () => {
   assert.deepEqual([...TM.colours.VC], arr("VC"));
   assert.deepEqual([...TM.colours.RC], arr("RC"));
   assert.equal(TM.colours.GREY, page.match(/var GREY = "([^"]+)"/)[1]);
-  for (const c of TM.colours.HEAT) assert.ok(page.includes(c), `heat colour ${c} is the full map's`);
 });
 
 test("every step names only states the component knows, and its streets are on the map", () => {
@@ -120,7 +119,7 @@ test("the page builds one traffic map, with the shared layout and its own script
 
 test("the key names every layer a step turns on", () => {
   const h = TM.keyHtml({ ...TM.DEFAULTS, requests: true, injuries: true });
-  for (const w of ["Rush-hour cars a minute", "Built", "Accepted, not built", "Not yet reviewed", "People hurt since 2021"]) assert.ok(h.includes(w), w);
+  for (const w of ["Rush-hour cars a minute", "Built", "Accepted, not built", "Not yet reviewed"]) assert.ok(h.includes(w), w);
   assert.ok(!TM.keyHtml(TM.DEFAULTS).includes("Built"), "no request key while requests are off");
 });
 

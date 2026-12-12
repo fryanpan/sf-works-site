@@ -1,15 +1,22 @@
-// The convenience story's key sits top right on desktop, over the one map and above the grid of small maps, which start
-// below it (Bryan, 2026-12-08: "Move the legend to the top right, above the maps on desktop").
+// The convenience story's key on a wide screen sits in the left panel, under the title, and the one map and the grid of
+// small maps fill the right side, clear of it (Bryan, 2026-12-09: "put the title, and the legend, and then space, and
+// then cards on the left panel and then do a grid that takes up all of the right side").
 //
 // Run: node tests/convenience-story-key-test.mjs
 import { STORY_HEAD } from "../src/convenience-map/story.mjs";
 
 let fail = 0;
 const check = (ok, msg) => { if (!ok) { fail++; console.error("FAIL", msg); } };
-const desktop = STORY_HEAD.split("@media (max-width: 760px)")[0];
-check(/html\.cm-story \.keys \{[^}]*top: 12px;[^}]*right: 12px;/.test(desktop), "the key is pinned top right");
-check(!/\.app\.multi \.keys \{[^}]*bottom:/.test(desktop), "the grid view doesn't move the key to the bottom on desktop");
-check(/\.app\.multi #multi \{ padding-top: max\(4px, calc\(var\(--cm-key-h/.test(desktop), "the grid's small maps start below the key");
-check(/setProperty\("--cm-key-h", k\.offsetHeight/.test(STORY_HEAD), "a script keeps --cm-key-h at the key's height");
-console.log(fail ? `${fail} failed` : "ok: convenience story key top right, grid below it");
-process.exit(fail ? 1 : 0);
+const wide = (STORY_HEAD.split("@media (min-width: 761px) {")[1] || "").split("@media")[0];
+const px = (re) => Number((re.exec(wide) || [])[1]);
+const keyLeft = px(/html\.cm-story \.keys \{[^}]*\bleft: (\d+)px;/), keyWide = px(/html\.cm-story \.keys \{[^}]*\bwidth: (\d+)px;/);
+const titleLeft = px(/html\.cm-story \.stage-head \{[^}]*\bleft: (\d+)px;/);
+const mapsLeft = px(/\.app\.multi \.stage-body \{[^}]*inset: 0 0 0 (\d+)px;/);
+check(/html\.cm-story \.keys \{[^}]*top: calc\(var\(--cm-head-h[^}]*right: auto;/.test(wide), "the key sits under the title, at the left");
+check(keyLeft === titleLeft, `the key lines up with the title (${keyLeft}, ${titleLeft})`);
+check(mapsLeft >= keyLeft + keyWide, `the maps start right of the key (${mapsLeft}, ${keyLeft + keyWide})`);
+check(!/#multi \{[^}]*padding-top/.test(wide), "the grid keeps no empty band at its top for the key");
+// Each rule above has to win: no later rule for a wide screen puts the key back at the right.
+check(!/html\.cm-story \.keys \{[^}]*right: \d/.test(STORY_HEAD.split("@media (min-width: 761px) {").slice(1).join("")), "nothing after it moves the key to the right");
+if (fail) { console.error(`${fail} failed`); process.exit(1); }
+console.log("convenience-story-key: the key is in the left panel, clear of the maps");

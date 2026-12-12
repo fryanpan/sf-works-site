@@ -14,7 +14,8 @@ THE COUNT. A victim counts when they were 5 to 18, injured or killed, hurt on a 
 May 31, in school years 2005-06 to 2024-25 (lib/school_window.py, the one definition every count of kids hurt
 near schools uses; Bryan, 2026-10-21: "keep it to school hours (6AM to 6PM) on weekdays during the school year"), at a crash within NEAR_FT of any school's grounds (data/school-sim/grounds.json,
 measured from the edge of the grounds as state law measures a school zone). Each point is
-[lon, lat] to 5 decimal places, the school year it fell in, and the index in index.json of the school with the nearest grounds. `near` counts,
+[lon, lat] to 5 decimal places, the school year it fell in, the index in index.json of the school with the nearest grounds,
+and how badly the kid was hurt (SEVERITY, the Street Safety map's order). `near` counts,
 for each school, every kid within NEAR_FT of its grounds, so a kid near two schools counts at both. A crash
 with several hurt kids gives one point per kid, so the heat map counts kids, not crashes.
 
@@ -35,6 +36,9 @@ from lib import school_grounds, school_points, school_window
 NEAR_FT = 1320
 FIRST, LAST = 2005, 2024          # school years 2005-06 to 2024-25
 OUT = os.path.join(ROOT, "site", "data", "school-sim", "injuries.json")
+# 0 killed, 1 severe, 2 other visible injury, 3 complaint of pain, as site/data/street-safety/map.json numbers them. The
+# police report's other wordings count as the least severe.
+SEVERITY = {"Fatal Injury": 0, "Severe Injury": 1, "Other Visible Injury": 2, "Complaint of Pain": 3}
 FT_LAT = 364000.0
 FT_LON = 364000.0 * math.cos(math.radians(37.76))
 
@@ -55,7 +59,7 @@ def main():
             la, lo = float(v["tb_latitude"]), float(v["tb_longitude"])
         except (KeyError, TypeError, ValueError):
             continue
-        cand.append((lo, la, sy))
+        cand.append((lo, la, sy, SEVERITY.get(v["victim_degree_of_injury"], 3)))
     # Distance to each school's grounds, as state law measures a school zone (lib/school_grounds.py).
     where = [(s["lon"], s["lat"]) for s in sch]
     best, _d = school_grounds.nearest(where, [c[0] for c in cand], [c[1] for c in cand], NEAR_FT)
@@ -63,14 +67,14 @@ def main():
     for j, s in enumerate(sch):
         dj = school_grounds.dist_ft(s["lon"], s["lat"], [c[0] for c in cand], [c[1] for c in cand])
         near[s["cds"]] = int((dj <= NEAR_FT).sum())
-    for (lo, la, sy), j in zip(cand, best):
+    for (lo, la, sy, sv), j in zip(cand, best):
         if j < 0:
             continue
-        pts.append([round(lo, 5), round(la, 5), sy, int(j)])
+        pts.append([round(lo, 5), round(la, 5), sy, int(j), sv])
         years.add(sy)
     pts.sort()
     out = {"note": "Written by tools/school-trips/school-injury-points.py. pts: [lon, lat, school year it starts in, index of the "
-                   "nearest school in index.json], one per kid hurt.",
+                   "nearest school in index.json, how badly hurt (0 killed, 1 severe, 2 visible, 3 pain)], one per kid hurt.",
            "source": V.tag,
            "rule": "%s, school years %s to %s, within %d ft of a school's grounds"
                    % (school_window.RULE, school_window.label(FIRST), school_window.label(LAST), NEAR_FT),
@@ -79,6 +83,7 @@ def main():
     assert len(pts) > 500, "fewer than 500 kids in 20 years: the read is short"
     assert years == set(range(FIRST, LAST + 1)), "school years missing: %s" % sorted(set(range(FIRST, LAST + 1)) - years)
     assert all(-122.52 < p[0] < -122.35 and 37.70 < p[1] < 37.84 and 0 <= p[3] < len(sch) for p in pts)
+    assert {0, 1, 2, 3} == {p[4] for p in pts}, "a level of injury is missing from 20 years of reports"
     with open(OUT, "w") as f:
         json.dump(out, f, separators=(",", ":"), sort_keys=True)
         f.write("\n")

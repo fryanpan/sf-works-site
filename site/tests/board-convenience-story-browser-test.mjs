@@ -205,7 +205,7 @@ try {
         belowHeader: (g.width * g.height) / (innerWidth * (innerHeight - sc.getBoundingClientRect().top)),
       };
     });
-    check(snap.points === steps.length && steps.length >= 7, `${w}: the doc snaps once per step (${snap.points} snap points, ${steps.length} steps)`);
+    check(snap.points === steps.length && steps.length >= 7, `${w}: one snap point per step (${snap.points} snap points, ${steps.length} steps)`);
     check(snap.minH >= 0.99, `${w}: each step is at least one height of the view (shortest ${snap.minH.toFixed(2)})`);
     check(snap.belowHeader >= 0.9, `${w}: the map covers at least 90% of the screen below the header (${(snap.belowHeader * 100).toFixed(0)}%)`);
     const where = () => page.evaluate(() => {
@@ -235,7 +235,8 @@ try {
     check(at.on === 0 && at.active === 0, `${w}: previous scrolls back to step 1 (on ${at.on + 1}, active ${at.active + 1})`);
     await page.evaluate(() => document.querySelector(".ms-exit").click()); await page.waitForTimeout(900);
     at = await where();
-    check(Math.abs(at.belowAt) <= 2 && at.mapEnd <= 2, `${w}: Exit scrolls to the text right after the story, the map off screen (text at ${at.belowAt}px, map ends at ${at.mapEnd}px)`);
+    const left = await page.evaluate(() => { const g = document.querySelector(".ms-graphic").getBoundingClientRect(); return { collapsed: document.querySelector(".ms").classList.contains("is-collapsed"), w: Math.round(g.width), h: Math.round(g.height), opens: document.querySelector(".ms-replay").getClientRects().length > 0 }; });
+    check(left.collapsed && left.w <= 280 && left.h >= 60 && left.h <= 160 && left.opens && at.mapEnd > 0 && at.belowAt >= at.mapEnd && at.belowAt <= 0.5 * h, `${w}: Exit leaves a thumbnail of the map with the text after the story just below it (${JSON.stringify(left)}, text at ${at.belowAt}px)`);
     check(!errors.length, `${w}: no script errors${errors.length ? ": " + errors.join("; ") : ""}`);
     await page.close();
   }

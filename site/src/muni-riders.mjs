@@ -26,7 +26,7 @@
 import fs from "node:fs";
 import nodePath from "node:path";
 import { crowdedCommutes, FEW, MIN_COVER, ROUTED_FLOOR } from "./muni-crowded-commutes.mjs";
-import { CROWD_MAP_COLORS } from "./muni-peak-maps.mjs";
+import { CROWD_COLORS, CROWD_MAP_COLORS } from "./muni-peak-maps.mjs";
 import { ROUTE_JS } from "./muni-routes.mjs";
 import { dataPath } from "./muni-story-data.mjs";
 
@@ -149,6 +149,9 @@ export function flowFiles(F = riderFlows(), D = crowdedCommutes()) {
       const key = areaKey(level, id), o = { name: names[level][id] || id, badges: {} };
       for (const [g, a] of Object.entries(groups)) {
         o[g] = { n: a.n, lines: a.lines, br: a.br || [], f: a.f.map(([i, r]) => { const s = F.st[i]; return [F.lines[s[0]], s[1], s[2], r]; }) };
+        // a district's commuters, both ways: each stretch's standing-room minutes each way, beside f, and where they
+        // get on (crowded-commutes.py's min and w)
+        if (a.min) { o[g].min = a.min; o[g].w = a.w; }
         for (const [r] of o[g].f) o.badges[r] = badges[r];
       }
       const body = `(window.__riderFlows=window.__riderFlows||{})[${JSON.stringify(key)}]=${JSON.stringify(o)};\n`;
@@ -172,6 +175,10 @@ export function flowFiles(F = riderFlows(), D = crowdedCommutes()) {
   return out;
 }
 
+/** The flow's steps when a story step shows both commutes (Bryan, 2026-12-09, on the crowding story's step text: "color
+ * representing average minutes per rider at standing room only"): a stretch's riders' standing-room minutes on that
+ * line each way, half of the neighborhoods' steps a day (src/muni-crowded-trips.mjs MEASURES), on the same colours. */
+export const BOTH_CUTS = [1.5, 3, 5, 7.5, 10];
 /** The flow's crowding steps: the crowding map's (src/muni-peak-maps.mjs crowdScale's cuts), on its viridis ramp. */
 export const FLOW_CUTS = [0.1, 0.2, 0.3, 0.4, 0.6, 0.8];
 export const NO_READINGS = "#b8c0c9";
@@ -211,7 +218,7 @@ export const RIDERS_CSS = `<style>
  * group, opts) (the hover panel; key null for the city), and addLayers / show / clear for the flow on a MapLibre map. */
 export const RIDERS_JS = `${ROUTE_JS}<script>
 window.sfRiders = window.sfRiders || (function () {
-  var URL0 = ${JSON.stringify(BASE + FLOW_DIR)}, CUTS = ${JSON.stringify(FLOW_CUTS)}, COLORS = ${JSON.stringify(CROWD_MAP_COLORS)}, GREY = ${JSON.stringify(NO_READINGS)}, GREY_LABEL = ${JSON.stringify(NO_READINGS_LABEL)};
+  var URL0 = ${JSON.stringify(BASE + FLOW_DIR)}, CUTS = ${JSON.stringify(FLOW_CUTS)}, COLORS = ${JSON.stringify(CROWD_MAP_COLORS)}, GREY = ${JSON.stringify(NO_READINGS)}, BCUTS = ${JSON.stringify(BOTH_CUTS)}, BCOLORS = ${JSON.stringify(CROWD_COLORS)}, GREY_LABEL = ${JSON.stringify(NO_READINGS_LABEL)};
   var KPIS = ${JSON.stringify(KPIS)}, WHO = { commute: "transit commuters", school: "high schoolers on Muni" };
   var cache = {}, empty = { type: "FeatureCollection", features: [] };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -228,6 +235,7 @@ window.sfRiders = window.sfRiders || (function () {
     }));
   }
   var colour = function (v) { if (v == null) return GREY; var k = 0; while (k < CUTS.length && v >= CUTS[k]) k++; return COLORS[k]; };
+  var bothColour = function (v) { if (v == null) return GREY; var k = 0; while (k < BCUTS.length && v >= BCUTS[k]) k++; return BCOLORS[k]; };
   // the point halfway along a stretch, by length
   function midpoint(co) {
     var d = [0], i;
@@ -307,22 +315,25 @@ window.sfRiders = window.sfRiders || (function () {
     var w = ["+", 1 + extra, ["*", 13, ["/", ["get", "r"], Math.max(1, max)]]];
     return ["interpolate", ["linear"], ["zoom"], 10, ["*", 0.55, w], 13, w, 16, ["*", 1.6, w]];
   }
-  // the area's flow for one group as features, and its bounds
-  function features(entry, group) {
+  // the area's flow for one group as features, and its bounds. mode "both": both commutes, coloured by standing-room
+  // minutes each way; "lines": the lines alone, in grey, for the stops to sit on
+  function features(entry, group, mode) {
     var g = entry && entry[group];
     if (!g) return { fc: empty, br: empty, lb: empty, max: 0, bounds: null };
     var top = {}, lmax = {}, max = 0, b = [[180, 90], [-180, -90]];
     var tot = {};
     g.lines.slice(0, 4).forEach(function (l) { top[l[0]] = 1; tot[l[0]] = fmt(l[1]); });
     g.f.forEach(function (s) { max = Math.max(max, s[3]); lmax[s[0]] = Math.max(lmax[s[0]] || 0, s[3]); });
-    var fs = g.f.map(function (s) {
+    var both = mode === "both" && g.min, plain = mode === "lines";
+    var fs = g.f.map(function (s, si) {
+      var mv = both ? g.min[si] : s[2];
       var co = decode(s[1]);
       co.forEach(function (p) { b[0][0] = Math.min(b[0][0], p[0]); b[0][1] = Math.min(b[0][1], p[1]); b[1][0] = Math.max(b[1][0], p[0]); b[1][1] = Math.max(b[1][1], p[1]); });
       var bd = (entry.badges || {})[s[0]] || ["#005B95", "#FFFFFF", 3];
       return { type: "Feature", geometry: { type: "LineString", coordinates: co },
-        properties: { l: s[0], r: s[3], v: s[2] == null ? -1 : s[2], c: colour(s[2]), bc: bd[0], bt: bd[1], by: bd[2], n: tot[s[0]] || "", top: top[s[0]] && s[3] >= 0.25 * lmax[s[0]] ? 1 : 0 } };
+        properties: { l: s[0], r: s[3], v: mv == null ? -1 : mv, c: plain ? GREY : both ? bothColour(mv) : colour(s[2]), bc: bd[0], bt: bd[1], by: bd[2], n: tot[s[0]] || "", top: top[s[0]] && s[3] >= 0.25 * lmax[s[0]] ? 1 : 0 } };
     });
-    var br = (g.br || []).map(function (x) { return { type: "Feature", geometry: { type: "Point", coordinates: [x[0], x[1]] }, properties: { r: x[2], t: fmt(x[2]) } }; });
+    var br = (plain ? [] : g.br || []).map(function (x) { return { type: "Feature", geometry: { type: "Point", coordinates: [x[0], x[1]] }, properties: { r: x[2], t: fmt(x[2]) } }; });
     // each top line's badge on the stretch nearest the middle of its busy stretches (those carrying at least a quarter
     // of its most riders), so it sits mid-run rather than where the lines bunch at the area's edge
     var mids = {};
@@ -342,12 +353,12 @@ window.sfRiders = window.sfRiders || (function () {
         byMid.reduce(function (a, p) { return clear(p) > clear(a) ? p : a; });
       placed.push(at);
       var bd = (entry.badges || {})[l[0]] || ["#005B95", "#FFFFFF", 3];
-      return { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { l: l[0], r: l[1], n: tot[l[0]], bc: bd[0], bt: bd[1], by: bd[2] } };
+      return { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { l: l[0], r: l[1], n: plain ? "" : tot[l[0]], bc: bd[0], bt: bd[1], by: bd[2] } };
     });
     return { fc: { type: "FeatureCollection", features: fs }, br: { type: "FeatureCollection", features: br }, lb: { type: "FeatureCollection", features: lb }, max: max, bounds: fs.length ? b : null };
   }
-  function show(map, entry, group) {
-    var F = features(entry, group);
+  function show(map, entry, group, mode) {
+    var F = features(entry, group, mode);
     map.getSource("rf").setData(F.fc);
     map.getSource("rf-br").setData(F.br);
     map.getSource("rf-lb").setData(F.lb);

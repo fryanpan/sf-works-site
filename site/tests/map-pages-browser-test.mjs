@@ -284,17 +284,17 @@ async function comfortLayers(browser, prof) {
     const on = (id) => !!map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none";
     const key = [document.getElementById("key-title"), document.getElementById("wscale"), document.getElementById("cleg")]
       .filter((e) => e && !e.hidden).map((e) => e.textContent).join(" ");
-    return { hin: n("hin"), inj: n("inj"), heat: on("inj-heat"), bike: n("bike"), vph: n("vph"), corners: n("corners"), walkLine: on("walk"), key, pctKey: getComputedStyle(document.getElementById("scale")).display !== "none",
+    return { hin: n("hin"), inj: n("inj-people"), heat: on("inj-heat"), bike: n("bike"), vph: n("vph"), corners: n("corners"), walkLine: on("walk"), key, pctKey: getComputedStyle(document.getElementById("scale")).display !== "none",
       fac: n("fac"), slow: map.queryRenderedFeatures({ layers: ["fac"] }).filter((f) => f.properties.sl === 1).length,
       order: map.getStyle().layers.map((l) => l.id) };
   }, [z, lng, lat]);
   let r = await at(15.6, -122.4215, 37.762);
   check(r.hin > 0, `${prof.label}: the HIN draws (${r.hin})`);
-  check(r.inj > 0, `${prof.label}: injuries to people walking draw as rings at street zoom (${r.inj})`);
+  check(r.inj > 0, `${prof.label}: injuries to people walking draw as an icon a person at street zoom (${r.inj})`);
   check(r.corners > 0 && r.bike === 0 && !r.walkLine, `${prof.label}: walking draws the graded intersections alone (${r.corners} corners, ${r.bike} blocks)`);
   // the biking % key and its slider are gone on the walking map (Bryan's screenshot review, 2026-12-08)
   check(!r.pctKey, `${prof.label}: the walking map shows no biking % key or slider`);
-  check(/Grade A \(calmest\) to F/.test(r.key) && !/%/.test(r.key), `${prof.label}: the walking key is grades A to F with no % (${r.key.replace(/\s+/g, " ").slice(0, 80)})`);
+  check(/Grade A \(calmest\) to F \(highest stress\)/.test(r.key) && !/%/.test(r.key), `${prof.label}: the walking key is grades A to F with no % (${r.key.replace(/\s+/g, " ").slice(0, 80)})`);
   await page.waitForFunction(() => !/lay=/.test(location.search), null, { timeout: 3000 }).catch(() => {});
   check(!/lay=/.test(page.url()), `${prof.label}: the URL drops the old lay key (${page.url()})`);
   await page.evaluate(() => window.comfortMap.setViewState({ mode: "bike" }, { merge: true, animate: false }));
@@ -303,13 +303,13 @@ async function comfortLayers(browser, prof) {
   check(r.fac > 0, `${prof.label}: the all-ages bike network draws (${r.fac})`);
   const ix = (id) => r.order.indexOf(id);
   // the HIN is a band over the comfort and traffic lines, under the bike network and the injury points
-  const stack = ["inj-heat", "vph", "bike", "hin", "fac", "inj"];
-  check(stack.every((id, k) => ix(id) >= 0 && (k === 0 || ix(stack[k - 1]) < ix(id))), `${prof.label}: the stack runs injury shading, traffic, comfort, HIN, bike network, injury rings (${stack.map(ix).join(" ")})`);
+  const stack = ["inj-heat", "vph", "bike", "hin", "fac", "inj-people"];
+  check(stack.every((id, k) => ix(id) >= 0 && (k === 0 || ix(stack[k - 1]) < ix(id))), `${prof.label}: the stack runs injury shading, traffic, comfort, HIN, bike network, injury icons (${stack.map(ix).join(" ")})`);
   r = await at(12.3, -122.44, 37.76);
   check(r.heat, `${prof.label}: at city zoom the injuries are a shading`);
   check(r.slow > 0, `${prof.label}: the bike network draws Slow Streets (${r.slow} pieces)`);
-  const injFilter = () => page.evaluate(() => JSON.stringify(document.getElementById("map").sfGL.getFilter("inj")));
-  check((await injFilter()).includes(",1]"), `${prof.label}: the injury layer shows people biking`);
+  const injFilter = () => page.evaluate(() => JSON.stringify(document.getElementById("map").sfGL.getFilter("inj-people")));
+  check((await injFilter()).includes("Biking"), `${prof.label}: the injury layer shows people biking`);
   check(/biking/.test(await page.textContent("#lt-inj")), `${prof.label}: its label says biking`);
   // the Map Type buttons pick Traffic or the Comfort Score; there is always one of them
   const pickTop = (t) => page.evaluate((t) => document.querySelector(`#top button[data-top="${t}"]`).click(), t);
@@ -712,7 +712,7 @@ async function safetyChartPick(browser, prof) {
   check(pk && pk.fits, `${L}: the picker stays inside the chart's box`);
   if (!prof.touch) check(pk && pk.inline, `${L}: the picker sits inline with the title`);
   await page.selectOption(".sm-chart-pick", "by-severity"); await settle(page, 400);
-  check(await page.$eval(".sm-chart-face", (e) => e.textContent).catch(() => "") === "By severity", `${L}: picking By severity names it in the title`);
+  check(await page.$eval(".sm-chart-face", (e) => e.textContent).catch(() => "") === "Severity of injury", `${L}: picking the severity chart names it in the title`);
   await page.selectOption(".sm-chart-pick", "by-year"); await settle(page, 400);
   // the bars: the hint, a pick, the clear link
   const hint = () => page.$eval("[data-chart] .sm-chart-hint", (e) => ({ text: e.innerText.trim(), link: !!e.querySelector("button.sm-chart-clear"), shown: !!e.getClientRects().length })).catch(() => null);

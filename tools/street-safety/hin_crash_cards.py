@@ -37,6 +37,10 @@ RULES. Nothing is inferred. A field the record leaves "Not Stated" is omitted, n
   arrow runs along it: a lane to the right of the line on a two-way street, on the line on a one-way street or one half
   of a divided one (the centreline file's `oneway`). A compass placement that would land off every drawn road is not
   drawn there: the party goes below the drawing, starred, with its recorded direction as a small arrow.
+  Crosswalks: `c` lists where a marked crosswalk crosses a drawn street, [x, y] in feet from the point: the
+  OpenStreetMap crossing nodes tools/travel/crossing-markings.py holds and reads as marked, within XWALK_FT of a drawn
+  street's centreline. They are today's crosswalks, whatever the crash's year. A crossing OSM calls unmarked, or doesn't
+  say, is left out, so the drawing shows bars only where the data says there are some.
   Turns: the record doesn't settle whether a turning party's direction is its heading before or after the turn (CHP's
   manual, HPM 110.5 ch. 3, item 36c, asks for the pre-turn direction only when the area of impact is inside the
   intersection, and in SF's rows a left-turner against a straight-going party is recorded opposite it about as often as
@@ -62,6 +66,13 @@ RULES. Nothing is inferred. A field the record leaves "Not Stated" is omitted, n
   description) gets ["n"], printed as "no injury recorded"; a parked vehicle and a driverless car have no person.
   Colour: a party takes the map's colour for the worst injury among its people (`h`, 3 killed and 2 severe; below
   severe, `hl` is "v" for Other Visible Injury or "p" for Complaint of Pain); a party with nobody hurt is grey.
+  Locations: a walker's street and a parked vehicle's street and direction are printed as recorded. A recorded street is
+  matched to the centreline file's spelling (`_key`, `_spelled`), so "S Van Ness" or "Guererro St" lands on its leg. A
+  pedestrian action on a crash with no walker, and a distance with no direction, get their own words under the drawing.
+  Factors: each party's other associated factors (oaf_1, oaf_2) are one details row; inattention, with the field of that
+  name and phone use, joins the alcohol and drugs row; people the record says were ejected are a row of their own.
+  Vehicles: a motor vehicle's line ends with its make, model and estimated curb weight where
+  pipeline/crash-augment/vehicles has them (load_vehicles); the weight always says it is our estimate.
   Road names: each drawn street is labelled with its centreline name. On the generic cross only, a name comes from the
   street each vehicle or bike that is not turning was on, put on the axis of its direction; at an intersection the
   other recorded road takes the other axis. Two names on one axis: neither is shown.
@@ -74,7 +85,9 @@ import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above th
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
 from lib import paths  # noqa: E402
 import collections
+import csv
 import datetime as dt
+import difflib
 import json
 import math
 import re
@@ -86,6 +99,7 @@ ROOT = Path(paths.ROOT)
 sys.path.insert(0, str(HERE))
 import sfdata  # noqa: E402
 from lib import street_safety_reads  # noqa: E402
+from lib.crossing_marks import classify  # noqa: E402
 
 # The fields and window of the three reads, kept in lib/street_safety_reads.py with the queries themselves.
 SINCE = street_safety_reads.CARDS_SINCE
@@ -103,7 +117,9 @@ MOVE = {"Proceeding Straight": ("s", ""), "Making Left Turn": ("l", "turning lef
         "Changing Lanes": ("s", "changing lanes"), "Entering Traffic": ("s", "entering traffic"), "Merging": ("s", "merging"),
         "Traveling Wrong Way": ("s", "going the wrong way"), "Crossed Into Opposing Lane": ("s", "crossing into the opposing lane"),
         "Ran Off Road": ("s", "running off the road"), "Passing Other Vehicle": ("s", "passing"), "Other Unsafe Turning": ("s", "turning unsafely"),
+        "Xing into Opposing Lane": ("s", "crossing into the opposing lane"),
         "Other": ("s", ""), "Not Stated": ("s", "")}
+WALK_MOVE = {"Entering Traffic": "entering traffic", "Stopped": "stopped"}   # the movements that say where a walker was headed
 # Vehicle: (noun, glyph). Glyphs are drawn by hin-crash-cards.js.
 VEH = {"Passenger Car": ("car", "car"), "Sport Utility Vehicle": ("SUV", "car"), "Minivan": ("minivan", "car"),
        "Pickup or Panel Truck": ("pickup or van", "truck"), "Pickup or Panel Truck with Trailer": ("pickup with a trailer", "truck"),
@@ -206,6 +222,45 @@ def load_network():
     return lines, grid, C.tag
 
 
+CROSSINGS = ROOT / "data/extract/crossing-markings/osm-crossings.json"
+XWALK_FT = 26.0      # a crossing node this near a drawn street's centreline crosses that street (crossing-markings.py's 8 m)
+XWALK_FLOOR = 8000   # marked crosswalks the held file must give
+
+
+def load_crosswalks(path=CROSSINGS):
+    """Marked crosswalks as {grid cell: [(lon, lat), ...]}, sorted."""
+    grid, n = collections.defaultdict(list), 0
+    for _, lon, lat, crossing, markings, _ in json.loads(path.read_text(encoding="utf-8"))["rows"]:
+        if classify(crossing, markings) == 1:
+            grid[(int(lon // CELL), int(lat // CELL))].append((lon, lat))
+            n += 1
+    assert n >= XWALK_FLOOR, "only %d marked crosswalks in %s" % (n, path)
+    return {k: sorted(v) for k, v in grid.items()}
+
+
+def near_crosswalks(lon, lat, marks):
+    """The marked crosswalks in the grid cells around a point."""
+    cx, cy = int(lon // CELL), int(lat // CELL)
+    return [m for gx in (cx - 1, cx, cx + 1) for gy in (cy - 1, cy, cy + 1) for m in marks.get((gx, gy), ())]
+
+
+def crosswalks(lon, lat, roads, marks):
+    """[[x, y], ...]: the marked crosswalks inside the drawing and on one of its streets, in whole feet from the point."""
+    out = set()
+    for mlon, mlat in near_crosswalks(lon, lat, marks):
+        x, y = (mlon - lon) * FT_LON, (lat - mlat) * FT_LAT
+        if abs(x) <= BOX_X and abs(y) <= BOX_Y and any(_seg_dist((x, y), a, b) <= XWALK_FT for _, pts, _ in roads for a, b in zip(pts, pts[1:])):
+            out.add((round(x), round(y)))
+    return sorted(map(list, out))
+
+
+def _seg_dist(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    L = dx * dx + dy * dy
+    t = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) if L else 0
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+
 def _clip(a, b):
     """Liang-Barsky: the part of segment a-b inside the drawing box, or None."""
     t0, t1, dx, dy = 0.0, 1.0, b[0] - a[0], b[1] - a[1]
@@ -301,7 +356,7 @@ def _carry_on(half, name, roads):
         half += best[2][1:]
 
 
-def geometry(lon, lat, net):
+def geometry(lon, lat, net, marks=None):
     """The streets around one crash point in feet from it (x east, y south), and its legs: the roads that pass within
     LEG_NEAR_FT, each split at its point nearest the crash into the pieces running away from it.
     Returns ({"r": [[name, [[x, y], ...]], ...], "l": [[x, y, bearing, name], ...], "k": [[one-way, [[x, y], ...]], ...]},
@@ -359,11 +414,46 @@ def geometry(lon, lat, net):
                 tracks.append([1 if one else 0, [[round(x, 1), round(y, 1)] for x, y in half[:1]] + [[round(x), round(y)] for x, y in half[1:]]])
     if not legs:
         return None, "no street within %d ft of the point" % LEG_NEAR_FT
-    return {"r": [[n, [[round(x), round(y)] for x, y in p]] for n, p, _ in roads], "l": [list(l) for l in legs], "k": tracks}, None
+    out = {"r": [[n, [[round(x), round(y)] for x, y in p]] for n, p, _ in roads], "l": [list(l) for l in legs], "k": tracks}
+    c = crosswalks(lon, lat, roads, marks) if marks else []
+    return dict(out, c=c) if c else out, None
 
 
 def _base(name):
     return re.sub(r"\s+(St|Ave|Blvd|Dr|Rd|Pl|Ter|Way|Ln|Ct|Hwy|Aly|Plz|Cir)$", "", name or "")
+
+
+# The street names the report spells its own way, as a key that matches the centreline file's spelling.
+_SUFFIX = r"\s+(ST|STREET|STREE|STRE|STEET|STRET|SREET|AVE|AVENUE|AV|BLVD|BOULEVARD|BLV|BL|DR|DRIVE|RD|ROAD|PL|PLACE|TER|TERRACE|WAY|WY|LN|LANE|CT|COURT|HWY|ALY|PLZ|CIR|CIRCLE|TUNL|TUNNEL)$"
+_WHOLE = ((r"(THE )?EMBARCADERO\b.*", "EMBARCADERO"), (r"(MLK|MARTIN LUTHER KING)\b.*", "MARTIN LUTHER KING"),
+          (r"(JFK|JOHN F KENNEDY)\b.*", "JOHN F KENNEDY"), (r"((UPPER|LOWER) )?GREAT H(WY|IGHWA).*", "GREAT HWY"),
+          (r"PARK PRESIDI?O\b.*", "PARK PRESIDIO"), (r"TERRY (A )?FRANCOIS\b.*", "TERRY A FRANCOIS"))
+TYPO_MIN = 0.85   # how alike a misspelled street and a street at the point must be (difflib's ratio on their keys)
+
+
+def _key(name):
+    """A street's name for matching the report's spelling to the centreline file's: 'S Van Ness', 'Vanness' and 'South
+    Van Ness Ave' spell one street, as do 'O Farrell St' and 'Ofarrell St', 'Embarcadero North' and 'The Embarcadero'."""
+    s = re.sub(r"[^A-Z0-9]+", " ", (name or "").upper().replace("'", "")).strip()
+    s = re.sub(r"\s+\d{3,5}(\s+BLO?C?K?)?$", "", s)   # a block number after the name, "California St 3100 Bloc"
+    s = re.sub(r"\bVANNESS\b", "VAN NESS", s)
+    s = re.sub(r"^(S|SO) (?=VAN NESS)", "SOUTH ", s)
+    s = re.sub(r"^MT ", "MOUNT ", re.sub(r"^ST (?=[A-Z]{3})", "SAINT ", s))
+    for pat, whole in _WHOLE:
+        s = re.sub("^" + pat + "$", whole, s)
+    return re.sub(_SUFFIX, "", s).replace(" ", "") or s
+
+
+def _spelled(name, legs):
+    """The street at the point that a recorded name is, as the legs spell it; "" when none is. A name with no digits
+    that differs by a letter or two from exactly one street here, its first letter the same, is a misspelling of it
+    ("Guererro St"); a numbered street is never matched that way, since 10th and 11th are two streets."""
+    k, here = _key(name), {_key(lg[3]): lg[3] for lg in legs if lg[3]}
+    if k in here:
+        return here[k]
+    like = [n for x, n in here.items() if x[:1] == k[:1] and not re.search(r"\d", x + k)
+            and difflib.SequenceMatcher(None, k, x).ratio() >= TYPO_MIN]
+    return like[0] if len(like) == 1 else ""
 
 
 def _diff(a, b):
@@ -396,7 +486,7 @@ def pick(legs, outward, name, tol, coming_in):
     fits = []
     for lg in legs:
         dd = _diff(lg[2], outward)
-        if dd > tol or (name and _base(lg[3]) != _base(name)):
+        if dd > tol or (name and _key(lg[3]) != _key(name)):
             continue
         fits.append((_right(lg, coming_in) > SIDE_MIN_FT, dd, lg))
     if any(f[0] for f in fits):
@@ -424,7 +514,7 @@ def turn_pair(legs, h_in, h_out, kind, name, on_exit):
             swing = (b[2] - (a[2] + 180) + 180) % 360 - 180   # heading out minus heading in, clockwise positive
             if (abs(swing) < 135) if kind == "u" else _diff(swing, TURN[kind]) > 45:
                 continue
-            if name and _base(name) != _base((b if on_exit else a)[3]):
+            if name and _key(name) != _key((b if on_exit else a)[3]):
                 continue
             score = ((_right(a, True) <= SIDE_MIN_FT) + (_right(b, False) <= SIDE_MIN_FT), da + db)
             if best is None or score < best[0]:
@@ -447,12 +537,14 @@ def place_party(q, p, geo, tally):
 
     def ref(lg):
         return lg[:3] + [next(i for i, x in enumerate(legs) if x is lg)]
-    if name and not any(_base(lg[3]) == _base(name) for lg in legs):
+    here = _spelled(name, legs) if name else ""
+    if name and not here:
         # The record puts the party on a street that isn't at this point (another block, a ramp, a parking lot, or a
         # point placed off its street): drawing it on whatever street is here would contradict the card's text.
         q["fb"] = 1
         tally["party_street_not_drawn"] += 1
         return None
+    name = here
     tol = TOL_NAMED if name else TOL_UNNAMED
     if q["m"] in TURN:
         T, ok = TURN[q["m"]], []
@@ -525,6 +617,37 @@ def who(p):
     return "person in " + an(noun) if vt not in NONE else "person"
 
 
+# Each party's make, model and estimated curb weight, as pipeline/crash-augment/vehicles builds them (its README has the rules).
+VEHICLES = ROOT / ".cache/crash-augment/vehicles/parties-vehicles.csv"
+MAKE_CAPS = {"BMW", "GMC", "KTM", "SYM", "HMP", "UD", "ETI", "BYD", "JLG"}   # makes that are initials
+MAKE_WORD = {"MCLAREN": "McLaren", "DELOREAN": "DeLorean"}
+
+
+def make_name(s):
+    """A make as a reader writes it: 'TOYOTA' to 'Toyota', 'MERCEDES-BENZ' to 'Mercedes-Benz', 'BMW' as it is."""
+    return " ".join(w if w in MAKE_CAPS else MAKE_WORD.get(w, w.title()) for w in (s or "").split())
+
+
+def load_vehicles(path=VEHICLES):
+    """{(case, party number): 'Toyota Prius, about 3,100 lb (our estimate)'} for every motor vehicle with a make or a
+    weight, from the vehicle build's parties table. Either is left out when it is not known. The weight is rounded to
+    100 lb; one that rests on the body type or kind alone, not on the make and model, says it is typical of it."""
+    out = {}
+    with open(path, encoding="utf-8", newline="") as fh:
+        for v in csv.DictReader(fh):
+            if v["vehicle_match_method"] == "not_applicable":   # walking, biking or on a scooter or board
+                continue
+            name = " ".join(x for x in (make_name(v["vehicle_make_clean"]), v["vehicle_model_clean"]) if x)
+            lb = v["estimated_vehicle_weight_lb"]
+            if lb:
+                typical = v["vehicle_match_method"] in ("body_type_avg", "type_typical")
+                lb = f"about {int(float(lb) / 100 + 0.5) * 100:,} lb (our estimate" + (", typical for its type)" if typical else ")")
+            words = ", ".join(x for x in (name, lb) if x)
+            if words:
+                out[(v["case_id_pkey"], v["party_number_ckey"])] = words[0].upper() + words[1:]
+    return out
+
+
 def glyph(p):
     if p.get("party_type") == "Pedestrian":
         return "walk"
@@ -532,7 +655,7 @@ def glyph(p):
 
 
 def flags(p):
-    """What the record says about alcohol, drugs, fatigue and phone use for one party, as short phrases."""
+    """What the record says about alcohol, drugs, fatigue, phone use and inattention for one party, as short phrases."""
     out = []
     sob = p.get("party_sobriety") or ""
     if sob.startswith("Had Been Drinking"):
@@ -549,11 +672,44 @@ def flags(p):
             out.append("physically impaired")
         elif v == "Sleepy/Fatigued":
             out.append("sleepy or fatigued")
-    for k in ("sp_info_1", "sp_info_2"):
-        v = p.get(k) or ""
-        if v.lower().startswith("cell phone") and "in use" in v.lower() and "not" not in v.lower():
-            out.append("using a phone, " + ("handheld" if "Handheld" in v else "hands-free"))
-    return out
+    look = []   # phone use and inattention, each once: the form has two special-information boxes, one for inattention and two factors
+    for k in ("sp_info_1", "sp_info_2", "inattention"):
+        v = (p.get(k) or "").lower()
+        if re.match(r"cell ?phone", v) and "not" not in v and ("in use" in v or k == "inattention"):
+            look.append("using a phone" + (", handheld" if "handheld" in v else ", hands-free" if re.search(r"hands ?free", v) else ""))
+    look = list(dict.fromkeys(look))
+    if len(look) > 1:
+        look = [x for x in look if x != "using a phone"]
+    if INATTENTION.get(p.get("inattention")):
+        look.append("inattentive, " + INATTENTION[p["inattention"]])
+    if not look and (p.get("inattention") == "Other" or "inattention" in factors(p)):
+        look.append("inattentive")
+    return out + look
+
+
+# Inattention's causes, in words; the field also holds phone use (flags) and a few values that aren't inattention.
+INATTENTION = {"Radio/CD": "radio or CD", "Eating": "eating", "Children": "children", "Animals": "an animal", "Animal": "an animal",
+               "Smoking": "smoking", "Reading": "reading", "Electronic Equip.": "electronic equipment", "Electronic Equipment": "electronic equipment"}
+# The form's other associated factors (oaf_1, oaf_2). "Violation", "Other" and "None Apparent" say nothing here.
+FACTOR = {"vision obscurements": "view blocked", "unfamiliar with road": "unfamiliar with the road", "runaway vehicle": "runaway vehicle",
+          "defective vehicle equipment": "defective vehicle equipment", "previous collision": "an earlier crash", "stop and go traffic": "stop-and-go traffic"}
+
+
+def factors(p):
+    """A party's other associated factors, lower case, each once."""
+    return list(dict.fromkeys((p.get(k) or "").lower() for k in ("oaf_1", "oaf_2")))
+
+
+def thrown_from(p, v):
+    """'thrown from the motorcycle' for a person the record says was ejected, or "". Not for anyone walking."""
+    how = {"Fully Ejected": "thrown from", "Ejected": "thrown from", "Partially Ejected": "partly thrown from"}.get(v.get("victim_ejected"))
+    if not how or "Pedestrian" in (v.get("victim_role"), p.get("party_type")) or p.get("party_type") == "Parked Vehicle":
+        return ""
+    noun = VEH.get(p.get("stwd_vehicle_type") or "", ("", ""))
+    seat = noun[0] if noun[1] in ("bike", "moto", "scooter") else "bike" if v.get("victim_role") == "Bicyclist" else "vehicle"
+    if seat == "bike" or noun[1] in ("bike", "moto", "scooter"):
+        how = "thrown from"   # nobody is partly thrown from something they sit or stand on
+    return how + " the " + seat
 
 
 def ride(p):
@@ -590,10 +746,11 @@ def index_rows(X, P, V, on_map):
     return crash, parties, victims
 
 
-def build(cases, hin_years, rows=None, net=None):
+def build(cases, hin_years, rows=None, net=None, vehicles=None, marks=None):
     """cases: {case id: (lon, lat)}. hin_years: function (lon, lat) -> sorted list of HIN editions the spot is on.
     rows: (crash, parties, victims) from index_rows, and tags {"crashes", "parties", "victims"}, for a caller that
     has read the tables itself; by default the 2022-on queries above. net: load_network()'s result, likewise.
+    vehicles: load_vehicles()'s result, whose words join each party's line; without it the lines carry no make or weight.
     Returns ({case: card}, stats). A case missing from the crash table gets no card; the caller decides if that's allowed."""
     if rows is None:
         X = street_safety_reads.read("cards-crashes")
@@ -614,9 +771,9 @@ def build(cases, hin_years, rows=None, net=None):
         pn = {p.get("party_number_ckey") for p in ps}
         for v in vs:
             assert v.get("party_number_ckey") in pn, f"victim {v.get('victim_id')} names party {v.get('party_number_ckey')} not in crash {case}"
-        geo, why = geometry(*cases[case], (lines, grid))
+        geo, why = geometry(*cases[case], (lines, grid), marks)
         tally["crash_real_streets" if geo else "crash_generic: " + why] += 1
-        cards[case] = card(c, ps, vs, hin_years(*cases[case]), geo, tally)
+        cards[case] = card(c, ps, vs, hin_years(*cases[case]), geo, tally, vehicles)
         place = c.get("intersection") or ""
         try:
             dist = float(c.get("distance") or 0)
@@ -641,7 +798,7 @@ def build(cases, hin_years, rows=None, net=None):
     return cards, stats
 
 
-def card(c, ps, vs, hin, geo=None, tally=None):
+def card(c, ps, vs, hin, geo=None, tally=None, vehicles=None):
     case = c["case_id_pkey"]
     t = dt.datetime.fromisoformat(c["collision_datetime"][:19])
     tm = (c.get("collision_time") or "")[:5]
@@ -690,19 +847,23 @@ def card(c, ps, vs, hin, geo=None, tally=None):
         if p.get("party_type") == "Pedestrian":
             w = (f"{a}-year-old " if a else "") + "person walking" + (" " + dirn.lower() if dirn in DIRS else "") + num
             act = PED.get(c.get("ped_action")) if p is first_walker else None   # the form records one action, for the first walker
-            return (an(w) if article else w) + (", " + act if act else "")
+            st = street(p.get("street_of_travel"))
+            # "recorded on", not "on": the form's street is the one a walker in a crosswalk walks along, but more often
+            # the one being crossed for a walker outside a crosswalk.
+            return (an(w) if article else w) + "".join(", " + b for b in (act, WALK_MOVE.get(mv), "recorded on " + st if st else "") if b)
         w = who(p)
         if a and p.get("party_type") != "Parked Vehicle":
             w = f"{a}-year-old {w}"
         out = (an(w) if article else w) + num
-        if p.get("party_type") == "Parked Vehicle":
-            return out
         st = street(p.get("street_of_travel"))
+        if p.get("party_type") == "Parked Vehicle":
+            return out + (", facing " + dirn.lower() if dirn in DIRS else "") + ((", on " if dirn not in DIRS else " on ") + st if st else "")
         kind, words = MOVE.get(mv, ("s", "")) if mv not in NONE else ("s", "")
         if kind in "lru":   # a turn: the direction is the record's, without saying before or after the turn
             go = words + ("; recorded direction " + dirn.lower() if dirn in DIRS else "") + (" on " + st if st else "")
             return out + ", " + go
-        go = ("going " + dirn.lower() + (" on " + st if st else "")) if dirn in DIRS else ("on " + st if st else "")
+        go = ("going " + dirn.lower() if dirn in DIRS else "going straight" if mv == "Proceeding Straight" else "")
+        go = (go + " on " + st if go else "on " + st) if st else go
         if kind == "x":
             go = words + (", facing " + dirn.lower() if dirn in DIRS else "") + (" on " + st if st else "")
             words = ""
@@ -758,7 +919,7 @@ def card(c, ps, vs, hin, geo=None, tally=None):
         ft = int(float(c.get("distance") or 0))
     except ValueError:
         ft = 0
-    off = f"{ft:,} ft {c['direction'].lower()} of {sr}" if ft and c.get("direction") in DIRS and sr else ""
+    off = f"{ft:,} ft {c['direction'].lower()} of {sr}" if ft and c.get("direction") in DIRS and sr else f"{ft:,} ft from {sr}" if ft and sr else ""
     if cls.startswith("Intersection <= 20"):
         both = f" of {pr} and {sr}" if pr and sr and pr != sr else f" on {pr or sr}" if pr or sr else ""
         place = "At the intersection" + both + (f", {off}" if off else "")
@@ -766,6 +927,9 @@ def card(c, ps, vs, hin, geo=None, tally=None):
         lead = "Midblock" if cls.startswith("Midblock") and ft > 50 else "On the block"
         place = lead + (f" on {pr}" if pr else "") + (f", {off}" if off else (f", near {sr}" if sr else ""))
     det.append(["Where", place])
+    if PED.get(c.get("ped_action")) and not walkers:   # otherwise on the first walker's own line
+        act = PED[c["ped_action"]]
+        det.append(["Pedestrian action", act[0].upper() + act[1:] + "; no party is listed as walking"])
     kind = {"Vehicle/Pedestrian": "Vehicle and pedestrian"}.get(ctype, ctype) if ctype not in NONE and ctype != "Other" else ""
     with_ = MVIW.get(c.get("mviw"))
     if c.get("mviw") == "Parked Motor Vehicle" and any(p.get("party_type") == "Parked Vehicle" or p.get("move_pre_acc") == "Parked" for p in ps):
@@ -783,7 +947,18 @@ def card(c, ps, vs, hin, geo=None, tally=None):
         det.append(["Hit-and-run", "Yes, the vehicle was not identified"])
     sub = [name(p) + ": " + "; ".join(flags(p)) for p in ps if flags(p)]
     if sub:
-        det.append(["Alcohol, drugs, phone, impairment", " · ".join(x[0].upper() + x[1:] for x in sub)])
+        det.append(["Alcohol, drugs, phone, attention", " · ".join(x[0].upper() + x[1:] for x in sub)])
+    oaf = [name(p) + ": " + "; ".join(FACTOR[f] for f in factors(p) if f in FACTOR) for p in ps if any(f in FACTOR for f in factors(p))]
+    if oaf:
+        det.append(["Other factors", " · ".join(x[0].upper() + x[1:] for x in oaf)])
+    thrown = collections.Counter()   # one phrase per person, two passengers thrown from one car as "2 passengers"
+    for v in vs:
+        p = by_num.get(v.get("party_number_ckey"))
+        if p and thrown_from(p, v):
+            thrown[(name(p), own(p, v), thrown_from(p, v))] += 1
+    if thrown:
+        det.append(["Ejected", " · ".join((w[0].upper() + w[1:] if mine else (f"{k} passengers" if k > 1 else "Passenger") + f" ({w})") + ": " + how
+                                          for (w, mine, how), k in thrown.items())])
     rh = [name(p) + ": " + ride(p) for p in ps if ride(p)]
     if rh:
         det.append(["Ride-hail", " · ".join(x[0].upper() + x[1:] for x in rh)])
@@ -810,6 +985,8 @@ def card(c, ps, vs, hin, geo=None, tally=None):
             q["hl"] = minor[n]   # the map's own colour for the two lower levels
         if geo and place_party(q, p, geo, tally) == "both":
             r += "; direction before or after the turn is unclear"
+        if (vehicles or {}).get((case, n)) and q["v"] not in ("walk", "bike", "scooter"):
+            r += " · " + vehicles[(case, n)]
         rows.append(r)
         g.append(q)
         pi.append(people(p))

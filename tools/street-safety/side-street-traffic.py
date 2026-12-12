@@ -169,6 +169,33 @@ def title(s):
     return " ".join(w.lower() if w[:1].isdigit() else w.capitalize() for w in s.split())
 
 
+def injury_codes(C):
+    """One letter per person in the comfort map's injuries: "a" + 4 * road user + severity, the code
+    site/src/map-layers/injuries.js decode() draws an icon from. The road user comes from the Street Safety map's
+    published people (site/data/street-safety/map.json), matched on the point and the severity; a person with no match is
+    "Other", drawn as a plain dot."""
+    D = read(ROOT / "site/data/street-safety/map.json")
+    L, skip = D["light"], set(D["light"].get("np") or [])
+    at = collections.defaultdict(list)
+    for p in D["people"]:
+        if p.get("c") and not p.get("np"):
+            at[round(p["c"][0] * 1e5), round(p["c"][1] * 1e5), 0 if p["k"] else 1].append(L["users"].index(p["u"]))
+    for i in range(L["n"]):
+        if i not in skip:
+            at[L["x"][i], L["y"][i], L["sv"][i]].append(L["u"][i])
+    for v in at.values():
+        v.sort(reverse=True)
+    x = y = missed = 0
+    out = []
+    for k, sv in enumerate(C["level"]):
+        x, y = x + C["pts"][2 * k], y + C["pts"][2 * k + 1]
+        got = at.get((x, y, sv))
+        missed += not got
+        out.append(chr(97 + 4 * (got.pop() if got else 5) + sv))
+    assert missed <= 0.01 * len(out), f"{missed} of {len(out)} injured people not among the Street Safety map's"
+    return "".join(out)
+
+
 def build():
     S = read(STREETS)
     B = S["blocks"]
@@ -467,7 +494,7 @@ def build():
             low.append([k, t["set_aside_daily"], t["set_aside_month"], t["set_aside_why"]])
     assert len(low) >= 20, f"only {len(low)} blocks with a count set aside drawn"
     data = {"lines": enc(lines), "p": props, "ps": ps, "src": srcs, "req": reqs, "names": names, "low": low,
-            "inj": {"pts": C["pts"], "level": C["level"]},
+            "inj": {"pts": C["pts"], "level": C["level"], "who": injury_codes(C)},
             "bounds": [[-122.514, 37.707], [-122.357, 37.822]],
             "fig": {k: meta["residential"][k] for k in ("over", "with_figure", "over_with_request", "over_with_injury",
                                                        "over_people_hurt", "blocks", "over_miles")},
@@ -485,6 +512,7 @@ PAGE = r"""<!doctype html>
 <title>__TITLE__</title>
 <!-- Written by tools/street-safety/side-street-traffic.py in sf-works-site; edit the template there, not this file. -->
 __MAP_HEAD__
+__INJURY_LAYER__
 <style>
 __ROOT_TOKENS__
 * { box-sizing: border-box; }
@@ -522,6 +550,7 @@ h2 { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacin
 .ctx label { display: flex; gap: 7px; align-items: center; font-size: 13px; margin: 0 0 6px; cursor: pointer; }
 .ctx input { margin: 0; accent-color: var(--muted); }
 .key li.off { opacity: 0.35; }
+.key.sub { margin: 0 0 8px 20px; }   /* under the layer it belongs to */
 .embed .src { display: none; }
 .src { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
 .src a { color: inherit; }
@@ -576,11 +605,9 @@ dialog#about button { font: inherit; float: right; }
    </details>
    <details class="acc" id="acc-layers" open><summary>Layers</summary>
    <div class="lay">
-   <div class="ctx">
-    <label><input type="checkbox" id="lreq" checked>Speed hump requests</label>
-    <label><input type="checkbox" id="linj">People hurt since 2021</label>
-   </div>
-   <ul class="key" id="kr"></ul>
+   <div class="ctx"><label><input type="checkbox" id="lreq" checked>Speed hump requests</label></div>
+   <ul class="key sub" id="kr"></ul>
+   <div class="ctx"><label><input type="checkbox" id="linj">People hurt since 2021</label></div>
    </div>
    <div class="lay">
    <h2>Show figures from</h2>
@@ -659,9 +686,8 @@ function start() {
   }
   function legendReq() {
     // Every row stays in place and a layer that is off is dimmed, so nothing below it moves.
-    var on = $("#lreq").checked, inj = $("#linj").checked, h = "";
+    var on = $("#lreq").checked, h = "";
     h += RC.map(function (c, i) { return '<li' + (on ? "" : ' class="off"') + '><i class="dot" style="' + (i < 2 ? "background:" + c : "background:#fff;border:2px solid " + c + ";width:8px;height:8px") + '"></i>' + RL[i] + '<span class="n">' + n0(D.nreq[["built", "accepted", "unreviewed"][i]]) + "</span></li>"; }).join("");
-    h += '<li' + (inj ? "" : ' class="off"') + '><i class="dot" style="background:linear-gradient(90deg,#f6e8c3,#dfc27d,#bf812d,#8c510a);width:18px;height:8px;border-radius:2px"></i>People hurt, denser is darker<span class="n">' + n0(D.inj.level.length) + "</span></li>";
     $("#kr").innerHTML = h;
   }
   legendReq();
@@ -757,20 +783,14 @@ function start() {
     map.addLayer({ id: "st", type: "line", source: "st", filter: stFilter(), layout: { "line-cap": "round", "line-sort-key": k },
       paint: { "line-color": ["match", k, 0, VC[0], 1, VC[1], 2, VC[2], 3, VC[3], VC[4]],
         "line-width": ["interpolate", ["linear"], ["zoom"], 11, ["match", k, 0, 0.8, 1, 1, 4, 2.4, 1.8], 14, ["match", k, 0, 1.6, 1, 2, 4, 4, 3.2], 17, ["match", k, 0, 4, 1, 5, 4, 9, 7]] } }, b);
-    var inj = sfMap.points(D.inj.pts);
-    map.addSource("inj", { type: "geojson", data: sfMap.collection(inj.map(function (c, i) { return { type: "Feature", properties: { k: D.inj.level[i] <= 1 ? 1 : 0 }, geometry: { type: "Point", coordinates: c } }; })) });
-    // People hurt as a heat map under the streets, so it reads at city zoom without hiding the traffic lines
-    // (Bryan, 2026-12-04: "make it more prominent, but still underneath"). A warm sequential ramp keeps it apart
-    // from the purple traffic scale.
-    map.addLayer({ id: "inj", type: "heatmap", source: "inj", layout: { visibility: "none" }, paint: {
-      "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 6, 14, 14, 17, 28],
-      "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.5, 15, 1.2],
-      "heatmap-opacity": 0.8,
-      "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(246,232,195,0)", 0.15, "#f6e8c3", 0.4, "#dfc27d", 0.7, "#bf812d", 1, "#8c510a"] } }, "st-grey");
     map.addSource("req", { type: "geojson", data: sfMap.collection(D.req.map(function (r, i) { return { type: "Feature", properties: { i: i, s: r[2] }, geometry: { type: "Point", coordinates: [r[0] / 1e5, r[1] / 1e5] } }; })) });
     map.addLayer({ id: "req", type: "circle", source: "req", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2.2, 14, 4, 17, 7],
       "circle-color": ["match", ["get", "s"], 0, RC[0], 1, RC[1], "#ffffff"], "circle-stroke-color": ["match", ["get", "s"], 2, RC[2], "#ffffff"],
       "circle-stroke-width": ["match", ["get", "s"], 2, 1.8, 0.7] } });
+    // People hurt, the site's standard injury layer (site/src/map-layers/injuries.js): the heat map under the streets,
+    // so it reads at city zoom without hiding the traffic lines (Bryan, 2026-12-04: "make it more prominent, but still
+    // underneath"), and zoomed in an icon per person, under the request dots.
+    var injLayer = injuryLayer.add(map, injuryLayer.decode(sfMap.points(D.inj.pts), D.inj.who), { id: "inj", heatBefore: "st-grey", before: "req" });
     function writeUrl() {
       if (embed) return;
       var c = map.getCenter(), q = new URLSearchParams();
@@ -785,7 +805,7 @@ function start() {
       map.setFilter("st", stFilter());
       legendV();
       map.setLayoutProperty("req", "visibility", $("#lreq").checked ? "visible" : "none");
-      map.setLayoutProperty("inj", "visibility", $("#linj").checked ? "visible" : "none");
+      injLayer.show($("#linj").checked);
       legendReq(); writeUrl();
     }
     $("#lreq").addEventListener("change", layers);
@@ -911,13 +931,16 @@ def main():
     head = subprocess.run(["node", "--input-type=module", "-e", "import {MAP_HEAD} from './site/src/maplibre.mjs'; process.stdout.write(MAP_HEAD)"],
                           cwd=ROOT, capture_output=True, text=True, check=True, env=env).stdout
     tokens = re.search(r":root\s*\{[^}]*\}", (ROOT / "site/src/layout.mjs").read_text()).group(0)
-    html = (page.replace("__TITLE__", "Estimated Rush-Hour Traffic on Residential Streets").replace("__MAP_HEAD__", head).replace("__ROOT_TOKENS__", tokens).replace("__MODE__", "embed")
+    injury_layer = subprocess.run(["node", "--input-type=module", "-e", "import {INJURY_LAYER_JS} from './site/src/map-layers/index.mjs'; process.stdout.write(INJURY_LAYER_JS)"],
+                                  cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    head += "\n" + injury_layer
+    html = (page.replace("__INJURY_LAYER__\n", "").replace("__TITLE__", "Estimated Rush-Hour Traffic on Residential Streets").replace("__MAP_HEAD__", head).replace("__ROOT_TOKENS__", tokens).replace("__MODE__", "embed")
             .replace("var D = __DATA__;", "var D = " + js(data) + ";"))
     EMBED.parent.mkdir(parents=True, exist_ok=True)
     EMBED.write_text(html)
     # The full map as one standalone file with its data inline, for the board's mockup of the site page.
     RUNS.mkdir(parents=True, exist_ok=True)
-    (RUNS / "tool.html").write_text(page.replace("__TITLE__", "Rush-Hour Traffic on San Francisco Streets").replace("__MAP_HEAD__", head)
+    (RUNS / "tool.html").write_text(page.replace("__INJURY_LAYER__\n", "").replace("__TITLE__", "Rush-Hour Traffic on San Francisco Streets").replace("__MAP_HEAD__", head)
                                     .replace("__ROOT_TOKENS__", tokens).replace("__MODE__", "site").replace("var D = __DATA__;", "var D = " + js(data) + ";"))
     R = meta["residential"]
     print(f"wrote {EMBED} ({len(html) // 1024} KB) and {SITE.relative_to(ROOT)}: {R['over']:,} of {R['with_figure']:,} residential blocks with a figure "

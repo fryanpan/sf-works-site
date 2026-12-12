@@ -250,7 +250,7 @@ export const CSS = `<style>
 .cc { padding: 8px 12px 10px; }
 .cc-when { color: var(--sm-muted); font-variant-numeric: tabular-nums; margin: 2px 0 4px; }
 .cc-t { margin: 0 0 6px; line-height: 1.45; }
-.cc-svg { display: block; width: 100%; max-width: 340px; height: auto; margin: 2px auto 0; }
+.cc-svg { display: block; width: 100%; max-width: 240px; height: auto; margin: 2px auto 0; }
 .cc-road { font-size: 9px; fill: #3d4450; }
 .cc-num { font-size: 9px; font-weight: 600; fill: #353b44; }
 .cc-note { font-size: 8.5px; fill: var(--sm-muted); }

@@ -1229,7 +1229,11 @@ def write_html():
         ["node", "--input-type=module", "-e",
          "const m = await import(%s); process.stdout.write(m.SEQ_KEY_HEAD);" % json.dumps(str(ROOT / "site/src/seq-key.mjs"))],
         check=True, capture_output=True, text=True).stdout
-    html = TEMPLATE.read_text().replace("__MAP_HEAD__", map_head).replace("__SEQ_KEY__", seq_key).replace("__ROOT_TOKENS__", layout_css)
+    injury_layer = subprocess.run(   # the standard injury layer, site/src/map-layers/injuries.js
+        ["node", "--input-type=module", "-e",
+         "const m = await import(%s); process.stdout.write(m.INJURY_LAYER_JS);" % json.dumps(str(ROOT / "site/src/map-layers/index.mjs"))],
+        check=True, capture_output=True, text=True).stdout
+    html = TEMPLATE.read_text().replace("__MAP_HEAD__", map_head).replace("__INJURY_LAYER__", injury_layer).replace("__SEQ_KEY__", seq_key).replace("__ROOT_TOKENS__", layout_css)
     (OUT / "index.html").write_text(html)
 
 

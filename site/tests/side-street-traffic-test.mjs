@@ -216,3 +216,13 @@ console.log(`side-street traffic: ${coloured.length} of ${main.length} main-stre
   }
   console.log("side-street traffic: the embed's frame is sized from the map's own height");
 }
+
+// 7. The request rows sit right under their own layer, above the next one (Bryan, 2026-12-10, on the layers list).
+{
+  const SITE = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+  for (const f of ["data/side-street-traffic/page.html", "data/embeds/side-street-traffic.html", "../tools/street-safety/side-street-traffic.py"]) {
+    const t = fs.readFileSync(path.join(SITE, f), "utf8"), at = ['id="lreq"', 'id="kr"', 'id="linj"'].map((x) => t.indexOf(x));
+    assert.ok(at[0] > 0 && at[0] < at[1] && at[1] < at[2], `${f}: Built, Accepted and Not yet reviewed aren't right under Speed hump requests (${at})`);
+  }
+  console.log("side-street traffic: the request rows sit under Speed hump requests");
+}

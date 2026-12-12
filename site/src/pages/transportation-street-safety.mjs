@@ -16,7 +16,6 @@
 import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
 import { NAMED_VIEWS, viewTitle } from "../safety-map/views.mjs";
-import { ARR_CSS, ARR_SCRIPT, arrangementsHTML } from "../safety-map/arrangements.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, STATE, districtsData, hinAreasData, causeTree, dataMeta, dataFiles, hoodNames, mapData, throughMeta, whereFromRegions } from "../safety-map/index.mjs";
 
 export const path = "/transportation/street-safety";
@@ -434,7 +433,6 @@ const scriptPage = (preset) => `<script>
     function h() { root.style.setProperty("--ss-chart-h", box.offsetHeight + "px"); }
     h(); if (window.ResizeObserver) new ResizeObserver(h).observe(box);
   })();
-  var arr = SafetyArrangements.attach($("[data-arr]"));
   var syncing = false, u = function (v) { return String(v).replace(/ /g, "_"); }, un = function (v) { return String(v).replace(/_/g, " "); };
   var customDays = false;
   // The Years slider's tooltip prints a year as a year, not as a number with a thousands comma (Bryan, 2026-11-19,
@@ -448,8 +446,6 @@ const scriptPage = (preset) => `<script>
     if (s.hin.length > 1) { var one = [s.hin[0]]; Promise.resolve().then(function () { ctl.setState({ hin: one }); }); }
     syncing = true;
     var f = s.filter;
-    // The street-arrangement carousel shows only with Pedestrian violation picked on the cause chart.
-    if (arr) arr.sync(s, S);
     // On a phone the where-from view with an area puts its chart under the map (the CSS reads this attribute).
     root.toggleAttribute("data-from-area", s.view === "from" && !!f.area);
     root.setAttribute("data-view", s.view);
@@ -875,7 +871,6 @@ export function render(preset = null) {
   const body = `${preset ? presetScript(preset) + EMBED_CSS : ""}${KIT_HEAD}
 ${MAP_CSS}
 ${CSS}
-${ARR_CSS}
 <div class="ss sm-stage" data-ss>
   <div class="ss-map"></div>
   <div class="sm-ov ss-maptitle map-title" data-maptitle><div class="map-title-row"><h1><span data-title>Map of Severe Injuries and Deaths in San Francisco (${STATE.INLINE_FROM}–${Y1})</span> ${EARLY_PREVIEW}</h1></div><p class="ss-count" data-headline aria-live="polite"></p></div>
@@ -888,14 +883,12 @@ ${ARR_CSS}
   <div class="sm-ov sm-hint" data-hint hidden>Click the map to add corners; click the first corner or double-click to finish. Esc cancels.</div>
   <div class="sm-ov sm-legend"><div class="sm-key" data-key></div></div>
   <div class="sm-ov sm-chart" data-chart hidden><div class="sm-chart-slot"></div></div>
-  ${arrangementsHTML()}
   <div class="sm-ov sm-cardslot" data-card></div>
   <div class="sm-sheet" data-sheet hidden></div>
 </div>
 ${MAP_HEAD}
 ${inlineData()}
 ${SCRIPT}
-${ARR_SCRIPT}
 ${CHART_SCRIPT}
 ${scriptPage(preset)}`;
   return page({
@@ -930,7 +923,7 @@ function aboutPage() {
 <p>The groups chart counts each person on the network segment nearest them within 60 ft, the map's own rule for being on the network; where two segments are equally near, usually at a corner, the one with the lower city segment id takes them. A street shorter than a quarter mile is ranked as one quarter-mile section. A year's worst 10 miles measures street length once where a street is drawn as two roadways, so both roadways are drawn, and a block nobody was hurt on that year can make the list on its neighbours' injuries, since each block takes its worst section's rate.</p>
 <p data-flag="area-hin" hidden>The area-based High Injury Network draws, in each Supervisor district, the smallest single connected area that holds 70% of the district's people killed or severely injured in the five full years ${HA ? HA.years.join(" to ") : ""}. We follow New York City DOT, whose <a href="https://catalog.data.gov/dataset/vzv_priority-zones">Vision Zero Priority Zones</a> rank areas in each borough by pedestrian KSI density and take them densest first until they hold half of that borough's pedestrian KSI. Ours counts everyone killed or severely injured, the people SF's own network counts, takes 70%, works district by district and keeps each area in one piece. It's built from squares an eighth of a mile on a side (660 ft). A search grows the area from its densest squares, drops any square it can spare and swaps squares while that shrinks it. Finding the true smallest area is too hard to solve exactly, so treat each one as a close fit rather than the guaranteed minimum. Keeping it in one piece means some squares only link the busy ones and hold nobody hurt. A square counts all of its land, as the map draws it, and a district's share is that land over the district's. People come from the same police reports (<a href="https://data.sfgov.org/d/nwes-mmgh">DataSF nwes-mmgh</a>), placed at the report's point, in the district whose outline holds it, the rule the district filter uses. ${HA ? `Every drawn square together covers ${Math.round(100 * HA.city.share_area)}% of the city's land and holds ${n0(HA.city.people_in)} of the ${n0(HA.city.people)} people. ${n0(HA.left_out.no_point)} people with no point in the report are left out.` : ""} The chart gives each district's share of its land and the people its area holds; these figures are fixed for those years, so the map's filters don't change them.</p>
 <p>The cause is the one primary collision factor the officer recorded for the crash, a California Vehicle Code section, grouped into ${causeTree().length} causes (red light, unsafe speed, a pedestrian violation and so on). Under each cause the filter lists the sections themselves, with sections fewer than 3 people share pooled as "Other". It's the police's reading of who broke which rule, not a finding of fault. "How they travelled" is the person's own party in the report: walking, biking, on a motorcycle or moped, on a scooter or board, or in a car or truck. "Other party involved" reads the crash's other rows in the <a href="https://data.sfgov.org/d/8gtc-pjc6">party records</a> the same way and puts each of the ${n0(OT_ALL)} people in the police reports since 2005 in one group: no other vehicle, nobody else in the crash (${n0(OT.none)}); a person on foot and no vehicle (${n0(OT.foot)}); one car or truck, any motor vehicle that isn't a motorcycle (${n0(OT.car)}); one motorcycle or moped (${n0(OT.moto)}); one bike or scooter, meaning a bicycle, e-bike, scooter, board or other non-motor vehicle (${n0(OT.bike)}); only parked vehicles (${n0(OT.parked)}); multiple vehicles, two or more other moving vehicles (${n0(OT.multiple)}); or one unknown vehicle, where the report doesn't state its type or it left the scene unidentified (${n0(OT.unknown)}). ${n0(mapData().othersUnknownTo2012)} of the unknown vehicles are from 2005 to 2012, the years the city takes from the state's crash records and not from SFPD's own systems (the <a href="https://data.sfgov.org/d/8gtc-pjc6">party records</a>' description). From April to December 2018 SFPD's records list almost no parked vehicles, so people who hit one in those months appear under no other vehicle.</p>
-<p>The crash cards join each person's report to the crash and party records (<a href="https://data.sfgov.org/d/ubvf-ztfx">crashes</a>, <a href="https://data.sfgov.org/d/8gtc-pjc6">parties</a>) and draw the streets from the <a href="https://data.sfgov.org/d/3psu-pn9h">street centerlines</a>. DataSF publishes each report's coded fields and no officer's narrative, so a card's account is those fields in words: who each party was, what the report says they were doing, how badly each person was hurt, who it marks most at fault and the primary collision factor. A person with "no injury recorded" has no row in the victims table, which lists only the people hurt.</p>
+<p>The crash cards join each person's report to the crash and party records (<a href="https://data.sfgov.org/d/ubvf-ztfx">crashes</a>, <a href="https://data.sfgov.org/d/8gtc-pjc6">parties</a>) and draw the streets from the <a href="https://data.sfgov.org/d/3psu-pn9h">street centerlines</a>. DataSF publishes each report's coded fields and no officer's narrative, so a card's account is those fields in words: who each party was, what the report says they were doing, how badly each person was hurt, who it marks most at fault and the primary collision factor. A person with "no injury recorded" has no row in the victims table, which lists only the people hurt. A vehicle's make and model are read from the report, and its weight is our estimate: the make and model's curb weight in <a href="https://vpic.nhtsa.dot.gov/api/">Transport Canada's figures, from NHTSA</a>, or where the report names no model, what's typical for that type of vehicle.</p>
 <p>Each crash card's drawing shows the city's street centrelines around the crash, north up. The arrows are each party's direction of travel as the report records it. The record doesn't say whether a turning party's direction is before or after the turn, so a turn is drawn as a curve where only one reading fits the streets, dashed where both fit, and as a straight arrow with the turn named where neither does. Each vehicle is drawn on its street, on the right-hand side for its direction. The city's file pulls the two halves of a divided street together at each junction, so we draw each half straight through instead. A party whose recorded street or direction fits no street in the drawing is listed under it with an asterisk and an arrow for the recorded direction. The dashed ring is where the report places the crash; the record names no crosswalk and no point of impact. A party with someone hurt takes the map's colour for the worst injury in it, and the rest are grey.</p>
 <p>A death in the <a href="https://data.sfgov.org/d/dau3-4s8f">Vision Zero fatality log</a> that the police have also reported is one person on the map, drawn where the log puts it, with the police report's cause, other party and place. ${n0(F.deaths_outside_police_reports)} deaths, from the log or the news, have no police report we can match yet. They're drawn on the map but left out of every count, chart and heat map, and they carry no cause, other party, neighborhood or place type, so those filters take them off the map.</p>
 <h2>Traffic Stress</h2>

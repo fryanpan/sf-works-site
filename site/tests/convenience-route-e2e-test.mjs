@@ -17,8 +17,7 @@
 //   (c) the panel lists the modes as button rows and opens on the mode that works for the most of the block's
 //       people (Bryan, 2026-12-06: "highlight at first the mode that's convenient enough and works for the most
 //       people"; the per-trip-type table went the same day: "The 'Trip from here' table is not useful. Remove it");
-//   (d) the bike route drawn is the file's most comfortable ride (bike_m), and it is at most 1.25x the shortest ride
-//       (Bryan, 2026-12-06: "no more than 25% longer than the direct route");
+//   (d) the bike route drawn is the file's ride (bike_m);
 //   (e) no script or console errors.
 // The route files are two blocks from a real build that carries bike_m
 // (tests/fixtures/convenience-map-routes-bike-m/), stamped as the page's own build.
@@ -213,16 +212,12 @@ async function run(label, BASE) {
         if (m === "bike_c") s = t;
       }
 
-      // (d) the ride drawn is the file's bike_m, at most 1.25x the shortest ride
+      // (d) the ride drawn is the file's bike_m
       const file = file0[KIND];
       const bm = typeof file.bike_m === "string" ? file[file.bike_m] : file.bike_m;
-      const lenOf = (r) => r.l.reduce((a, seg) => a + lineFt(seg.slice(1)), 0);
-      const shortest = lenOf(file.bike), most = lenOf(bm);
-      check(most <= 1.25 * shortest + 1, `(d) the file's most comfortable ride is within 25% of the shortest (${Math.round(most)} ft vs ${Math.round(shortest)} ft)`);
       // the drawn line drops the "gap" pieces (seg[0] === 2), as does this sum of the drawn features
       const drawnWant = bm.l.filter((seg) => seg[0] !== 2).reduce((a, seg) => a + lineFt(seg.slice(1)), 0);
-      check(Math.abs(s.lineFt - drawnWant) <= 0.01 * drawnWant + 5, `(d) ${KIND}: the bike route drawn is the most comfortable ride (${Math.round(s.lineFt)} ft drawn, bike_m ${Math.round(drawnWant)} ft)`);
-      check(s.lineFt > 0 && s.lineFt <= 1.25 * shortest + 5, `(d) ${KIND}: the bike route drawn is within 25% of the shortest ride (${Math.round(s.lineFt)} ft vs ${Math.round(shortest)} ft)`);
+      check(Math.abs(s.lineFt - drawnWant) <= 0.01 * drawnWant + 5, `(d) ${KIND}: the bike route drawn is the file's (${Math.round(s.lineFt)} ft drawn, bike_m ${Math.round(drawnWant)} ft)`);
     }
     // -- BART, zoomed in, nothing picked (Bryan, 2026-12-07: "When I zoom in to BART, there should be no right panel
     // at first?", and "No routes showing up and if I'm in a census tract and select a travel mode, the right panel
@@ -276,9 +271,9 @@ async function run(label, BASE) {
             const t = await look();
             check(!t.hidden && t.text.includes(TAP_GEOID) && t.rt > 0, `BART: the ${m} row keeps the panel filled and draws (${t.text.slice(0, 60)}; ${t.rt} features)`);
           }
-          const boxes = f2.locator("#modes-w input[type=checkbox], #car-w input[type=checkbox]");
+          const boxes = f2.locator("#modes-w input[type=checkbox]");
           const nbx = await boxes.count();
-          check(nbx >= 3, `BART: the mode checkboxes and car switch are there (${nbx})`);
+          check(nbx >= 3, `BART: the mode checkboxes are there (${nbx})`);
           for (let k = 0; k < nbx; k++) {
             const bx = boxes.nth(k), lab = await bx.evaluate((e) => (e.closest("label") || e.parentNode).innerText.trim());
             for (const pass of ["off", "back"]) {

@@ -8,9 +8,11 @@
 // from 2020 to 2025. Kept out of the sitemap and marked noindex.
 
 import { codeLink } from "../tool-code.mjs";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { FONTS, CSS } from "../layout.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
-import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, STATE } from "../safety-map/index.mjs";
+import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, STATE, districtsData } from "../safety-map/index.mjs";
 
 export const path = "/embed/street-safety";
 export const file = "embed/street-safety/index.html";
@@ -116,6 +118,18 @@ ${Object.keys(BLOCKS).map((b) => `<li><a href="/embed/street-safety/${b}/">${b}<
 // answers "sfworks:sm-ready" once its data is in and "sfworks:sm-idle" once a step's view has drawn. The words box
 // takes the left of a wide story and the foot of a narrow one, so the key and chart sit on the right of a wide frame
 // and across the top of a narrow one, and the camera keeps clear of all three (MapLibre's own padding).
+//
+// Beyond the map's own state (src/safety-map/state.js), a step may carry, for this frame alone:
+//   controls  ["area"] and/or ["severity"]: that filter, as the full map labels it, at the head of the key
+//   click     a pointer acts the step out before the map changes: "area", "severity", "chart" (the Summary Chart's
+//             menu), "bar:<key>" (a bar of it) or "crash" (the step's crash on the map). Bryan, 2026-12-10: "Show mouse
+//             clicking". The story leaves it out on the way back, and reduced motion does too.
+//   hover     a bar of the chart, as a reader's pointer on it: only its people on the map
+//   mark      "factor": the open crash card's primary factor line, marked
+//   cameras   true: an icon at each of the city's fixed speed cameras, one of them named. "red-light": the same at each
+//             intersection on SFMTA's red light camera list, the one that catches illegal right turns named apart
+// and a step's `crash` opens that crash's card in the key and chart's place.
+const cameraRows = (f) => JSON.stringify(JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "data/street-safety", `${f}.json`), "utf8")).cameras);
 export const STORY_PATH = "/embed/street-safety/story/";
 const STORY_CSS = `<style>
 html, body { margin: 0; height: 100%; overflow: hidden; background: #eef1f4; }
@@ -125,12 +139,49 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #eef1f4; }
 .sst .sm-legend { left: auto; right: 10px; top: 10px; bottom: auto; width: 300px; max-width: 300px; }
 .sst .sm-chart { right: 10px; top: auto; bottom: 26px; width: 300px; max-height: calc(100% - 190px); }
 .sst .maplibregl-ctrl-top-right { display: none; }
+.sst .sm-chart-hint { display: none; }   /* nothing here takes a click */
+.sst-ctl { margin: 0 0 6px; }
+.sst-ctl[hidden] { display: none; }
+.sst-ctl label { display: block; margin: 0 0 2px; font-size: 0.75rem; color: var(--sm-muted, #59626f); }
+.sst-ctl .sst-pick { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; border: 1px solid #b9c2cc; border-radius: 6px; background: #fff; font-size: 0.82rem; }
+.sst-ctl .sst-pick::after { content: "\\25BE"; }
+.sst-menu { margin: 2px 0 0; padding: 3px 0; list-style: none; border: 1px solid #b9c2cc; border-radius: 6px; background: #fff; box-shadow: 0 2px 10px rgba(20,30,40,.18); font-size: 0.82rem; }
+.sst-menu[hidden] { display: none; }
+.sst-menu li { padding: 3px 8px; }
+.sst-menu li.on { background: #e6f2f0; font-weight: 600; }
+.sst-only { margin: 2px 0 6px; font-weight: 600; font-size: 0.8rem; }
+.sst-only[hidden] { display: none; }
+.sst .sm-cardslot { top: 10px; right: 10px; width: 340px; max-height: calc(100% - 36px); }
+.sst.has-card .sm-legend { visibility: hidden; }
+.sst-cam { width: 22px; height: 22px; border-radius: 50%; background: #1d2733; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(20,30,40,.45); box-sizing: border-box; z-index: 2; }
+.sst-cam svg { display: block; width: 18px; height: 18px; }
+html.sst-narrow .sst-cam { width: 16px; height: 16px; border-width: 1.5px; }
+html.sst-narrow .sst-cam svg { width: 13px; height: 13px; }
+html.sst-narrow .sst-cam span { left: 18px; top: -5px; }
+.sst-cam.named { z-index: 3; }
+.sst-cam.other { background: #fff; border-color: #1d2733; }
+.sst .sst-cam.below span { left: auto; right: -4px; top: 24px; }
+html.sst-narrow .sst .sst-cam.below span { top: 18px; }
+html.sst-narrow .sst-cam.speed span { left: -30px; top: -32px; }
+.sst-cam span { position: absolute; left: 24px; top: -2px; padding: 2px 8px; border-radius: 6px; background: #fff; color: #1d2733; font: 600 13px/18px system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 4px rgba(20,30,40,.35); }
+.sst .sst-mark { background: #fdf0c8; box-shadow: 0 0 0 3px #efb118; border-radius: 3px; }
+.sst .sm-hit.sst-hot { background: rgba(47,125,118,.16); outline: 2px solid #2f7d76; outline-offset: -1px; }
+.sst-mouse { position: absolute; z-index: 9; left: 0; top: 0; width: 26px; height: 26px; opacity: 0; pointer-events: none; transition: transform 700ms ease-in-out, opacity 200ms; }
+.sst-mouse.on { opacity: 1; }
+.sst-mouse.down::before { content: ""; position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #2f7d76; animation: sst-tap 350ms ease-out; }
+@keyframes sst-tap { from { transform: scale(.3); } to { transform: scale(1.3); opacity: 0; } }
+html:not(.sst-narrow) .sst:has(.sst-ctl:not([hidden])) .sm-chart { max-height: calc(100% - 270px); }
 /* Narrow: the words box is at the foot, so the key and the chart share the top. */
 html.sst-narrow .sst .sm-legend { left: 6px; right: auto; top: 6px; width: auto; max-width: calc(56% - 8px); padding: 4px 6px; }
 html.sst-narrow .sst .sm-legend .sm-key { font-size: 0.7rem; gap: 0 8px; }
 html.sst-narrow .sst .sm-legend .sm-key img { width: 14px; height: 14px; }
 html.sst-narrow .sst .sm-head { font-size: 0.74rem; }
+html.sst-narrow .sst .sm-cardslot { left: 6px; right: 6px; top: 6px; bottom: auto; width: auto; max-height: 48%; }
 html.sst-narrow .sst .sm-chart { left: auto; right: 6px; top: 6px; bottom: auto; width: calc(44% - 4px); max-height: 38%; padding: 4px 6px 2px; }
+/* The flow story (?flow) has a fixed Skip to End button at the frame's top right (44px tall, 12px down on a wide
+   screen, 8px on a phone), so what sits there starts below it. */
+html.sst-flow:not(.sst-narrow) .sst .sm-legend, html.sst-flow:not(.sst-narrow) .sst .sm-cardslot { top: 66px; }
+html.sst-flow.sst-narrow .sst .sm-chart, html.sst-flow.sst-narrow .sst .sm-cardslot { top: 58px; }
 </style>`;
 
 function storyFrame() {
@@ -150,8 +201,14 @@ ${STORY_CSS}
 <body>
 <div class="sst sm-stage" data-sst>
   <div class="sst-map"></div>
-  <div class="sm-ov sm-legend"><p class="sm-head" data-headline aria-live="polite"></p><div class="sm-key" data-key></div></div>
+  <div class="sm-ov sm-legend">
+    <div class="sst-ctl" data-ctl="area" hidden><label>Area</label><div class="sst-pick"><span></span></div><ul class="sst-menu" hidden><li data-v="">All of San Francisco</li><li data-v="4">District 4</li><li data-v="5">District 5</li><li data-v="6">District 6</li></ul></div>
+    <div class="sst-ctl" data-ctl="severity" hidden><label>Least severe injury shown</label><div class="sst-pick"><span></span></div><ul class="sst-menu" hidden>${STATE.SEVERITIES.slice().reverse().map((x) => `<li data-v="${x[0]}">${x[1]}</li>`).join("")}</ul></div>
+    <p class="sst-only" data-only hidden></p>
+    <p class="sm-head" data-headline aria-live="polite"></p><div class="sm-key" data-key></div></div>
   <div class="sm-ov sm-chart" data-chart hidden><div class="sm-chart-slot"></div></div>
+  <div class="sm-ov sm-cardslot" data-card></div>
+  <div class="sst-mouse" data-mouse aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2l15 11.5-6.6.9 3.8 7-2.8 1.4-3.7-7.1L4 20z" fill="#15181c" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
 </div>
 ${MAP_HEAD}
 ${inlineData()}
@@ -160,40 +217,136 @@ ${CHART_SCRIPT}
 <script>
 (function () {
   var root = document.querySelector("[data-sst]"), html = document.documentElement;
-  var pad = { top: 12, right: 12, bottom: 12, left: 12 }, seq = 0, ready = false, queued = null;
+  if (/[?&]flow(&|$)/.test(location.search)) html.classList.add("sst-flow");
+  var pad = { top: 12, right: 12, bottom: 12, left: 12 }, seq = 0, ready = false, queued = null, cur = null;
   var narrow = function () { return html.classList.contains("sst-narrow"); };
   // The room the key and the chart take, added to the words box's: the right side of a wide frame, the top of a narrow one.
   function room() {
     var p = Object.assign({}, pad), W = root.clientWidth;
     var lg = root.querySelector(".sm-legend").getBoundingClientRect(), ch = root.querySelector("[data-chart]");
     var chartOn = !ch.hidden && ch.getBoundingClientRect().height > 0, cr = ch.getBoundingClientRect();
+    var W2 = cur && cur.crash;   // a crash card takes the key and chart's place
+    if (W2) { if (narrow()) p.top = Math.round(root.clientHeight * 0.48) + 12; else p.right = Math.max(p.right, 362); return fits(p); }
     if (narrow()) p.top = Math.max(p.top, Math.round(Math.max(lg.bottom, chartOn ? cr.bottom : 0)) + 8);
     else p.right = Math.max(p.right, Math.round(W - Math.min(lg.left, chartOn ? cr.left : W)) + 12);
+    return fits(p);
+  }
+  // Some map always shows, or the camera has nowhere to frame the city (an invalid point, which stops the step).
+  function fits(p) {
+    var H = root.clientHeight, W = root.clientWidth;
+    p.top = Math.max(0, Math.min(p.top, H - p.bottom - 140));
+    p.right = Math.max(0, Math.min(p.right, W - p.left - 140));
     return p;
   }
-  var ctl = SafetyMap.create(root.querySelector(".sst-map"), { lib: maplibregl, basemap: sfMap, cards: CrashCards, state: SafetyMapState, routes: window.muniRoutes,
+  var ctl = SafetyMap.create(root.querySelector(".sst-map"), { lib: maplibregl, basemap: sfMap, cards: CrashCards, state: SafetyMapState, routes: window.muniRoutes, districts: ${JSON.stringify(districtsData())}, cardHost: root.querySelector("[data-card]"),
     dataUrl: ${JSON.stringify(DATA_URL)}, crashesUrl: ${JSON.stringify(CRASHES_URL)}, story: true, interactive: false,
     fitPadding: function () { return 8; } });
-  SafetyOverlay.attach(ctl, { key: root.querySelector("[data-key]"), headline: root.querySelector("[data-headline]"), chart: root.querySelector("[data-chart]") });
+  SafetyOverlay.attach(ctl, { key: root.querySelector("[data-key]"), headline: root.querySelector("[data-headline]"), chart: root.querySelector("[data-chart]"), picker: true, chartLabel: "Summary Chart" });
+  // What the controls a step shows say: the state the map is in.
+  function controls(s, want) {
+    [["area", s.filter.area && s.filter.area.district ? String(s.filter.area.district) : ""], ["severity", s.filter.severity]].forEach(function (c) {
+      var el = root.querySelector('[data-ctl="' + c[0] + '"]');
+      el.hidden = (want || []).indexOf(c[0]) < 0;
+      [].forEach.call(el.querySelectorAll("li"), function (li) { li.classList.toggle("on", li.dataset.v === c[1]); if (li.dataset.v === c[1]) el.querySelector(".sst-pick span").textContent = li.textContent; });
+      el.querySelector("ul").hidden = true;
+    });
+    var only = root.querySelector("[data-only]"), a = s.filter.area;
+    only.hidden = !(a && a.district); only.textContent = a && a.district ? "Only showing District " + a.district : "";
+  }
+  // The bar a step points at, marked again each time the chart is redrawn.
+  // A phone's chart can be taller than its box, so it scrolls to the bar.
+  function hot() {
+    [].forEach.call(root.querySelectorAll(".sm-hit"), function (b) {
+      var on = !!(cur && cur.hover) && b.dataset.key === cur.hover, box = on && b.closest(".sm-chart");
+      b.classList.toggle("sst-hot", on);
+      if (!box) return;
+      var r = b.getBoundingClientRect(), v = box.getBoundingClientRect();
+      if (r.bottom > v.bottom - 4) box.scrollTop += r.bottom - v.bottom + 4; else if (r.top < v.top) box.scrollTop += r.top - v.top;
+    });
+  }
+  ctl.on(function () { requestAnimationFrame(hot); });
+  function mark(n, tries) {
+    if (n !== seq) return;
+    var k = [].filter.call(root.querySelectorAll("[data-card] .cc-k, [data-card] dt"), function (e) { return /^Primary factor/.test(e.textContent); })[0];
+    if (!k) { if (tries) setTimeout(function () { mark(n, tries - 1); }, 100); return; }
+    var line = k.closest("p") || k, slot = root.querySelector("[data-card]");
+    line.classList.add("sst-mark");
+    if (k.tagName === "DT" && k.nextElementSibling) k.nextElementSibling.classList.add("sst-mark");
+    slot.scrollTop += line.getBoundingClientRect().top - slot.getBoundingClientRect().top - slot.clientHeight / 3;
+  }
+  // The city's fixed speed cameras, or its red light cameras, one out of the crowd named.
+  var CAMS = { speed: ${cameraRows("speed-cameras")}, "red-light": ${cameraRows("red-light-cameras")} }, camMarks = [], camSet = null;
+  function cameras(on) {
+    var set = on === true ? "speed" : on || null;
+    if (set === camSet) return;
+    camMarks.forEach(function (k) { k.remove(); });
+    camSet = set;
+    camMarks = (CAMS[set] || []).map(function (c) {
+      var el = document.createElement("div"), other = c[3], ink = other ? "#1d2733" : "#fff";
+      var name = other ? other.charAt(0).toUpperCase() + other.slice(1) : set === "speed" ? (/^Sloat/.test(c[0]) ? "Speed camera" : "") : /^19th Ave/.test(c[0]) ? "Red light camera" : "";
+      el.className = "sst-cam" + (name ? " named" : "") + (other ? " other below" : "") + (set === "speed" ? " speed" : "");
+      el.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="6" width="8.5" height="6.5" rx="1.4" fill="' + ink + '"/><path d="M12 8.6 15 6.8v5L12 10z" fill="' + ink + '"/></svg>' + (name ? "<span>" + name + "</span>" : "");
+      return new maplibregl.Marker({ element: el }).setLngLat([c[1], c[2]]).addTo(ctl.map());
+    });
+  }
+  // The pointer: each place is found when its turn comes, so a menu that has just opened can be pointed at.
+  var mouse = root.querySelector("[data-mouse]");
+  function act(m, n, done) {
+    var click = m.state.click, st = m.state, q = function (x) { return root.querySelector(x); }, stops = [];
+    var wait = function (ms, f) { setTimeout(function () { if (n === seq) f(); else mouse.classList.remove("on"); }, ms); };
+    if (click === "area" || click === "severity") {
+      var v = click === "area" ? String((st.filter && st.filter.area && st.filter.area.district) || "") : (st.filter && st.filter.severity) || "severe", ctlEl = q('[data-ctl="' + click + '"]');
+      ctlEl.hidden = false;
+      stops = [function () { return ctlEl.querySelector(".sst-pick"); }, function () { ctlEl.querySelector("ul").hidden = false; return ctlEl.querySelector('li[data-v="' + v + '"]'); }];
+    } else if (click === "chart") stops = [function () { return q(".sm-chart-pickwrap"); }];
+    else if (/^bar:/.test(click)) stops = [function () { return q('.sm-hit[data-key="' + click.slice(4) + '"]'); }];
+    else if (click === "crash") stops = [function () { var p = ctl.figures().rows.filter(function (x) { return x.cs === String(st.crash); })[0]; return p && p.c ? ctl.map().project(p.c) : null; }];
+    if (!mouse.classList.contains("on")) { mouse.style.transition = "none"; mouse.style.transform = "translate(" + root.clientWidth / 2 + "px," + root.clientHeight / 2 + "px)"; mouse.offsetWidth; mouse.style.transition = ""; mouse.classList.add("on"); }
+    (function next(i) {
+      if (i >= stops.length) { mouse.classList.remove("on"); return done(); }
+      var t = stops[i]();
+      if (!t) return next(i + 1);
+      var b = root.getBoundingClientRect(), r = t.getBoundingClientRect ? t.getBoundingClientRect() : null;
+      var x = r ? r.left - b.left + Math.min(r.width / 2, 90) : t.x, y = r ? r.top - b.top + r.height / 2 : t.y;
+      mouse.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
+      wait(800, function () { mouse.classList.add("down"); wait(380, function () { mouse.classList.remove("down"); next(i + 1); }); });
+    })(0);
+  }
   var post = function (m) { if (window.parent !== window) window.parent.postMessage(m, "*"); };
   function show(m) {
-    var n = ++seq, map = ctl.map();
-    // A parent that sends the box's place (m.cover) has laid its story out wide, whatever this frame's own width.
-    html.classList.toggle("sst-narrow", !m.cover);
+    var n = ++seq;
+    // A parent that sends the box's place (m.cover) has laid its story out wide, whatever this frame's own width; the
+    // flow story (?flow) sends none, so its frame goes by its own width.
+    html.classList.toggle("sst-narrow", !m.cover && !(html.classList.contains("sst-flow") && !matchMedia("(max-width: 760px)").matches));
     pad = m.pad || pad;
-    var st = Object.assign({}, m.state || {});
-    delete st.box;
-    delete st.crash;   // a crash card would open over the words
+    if (m.state && m.state.click && m.duration && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return act(m, n, function () { draw(m, n); });
+    mouse.classList.remove("on", "down");
+    draw(m, n);
+  }
+  function draw(m, n) {
+    var map = ctl.map(), st = Object.assign({}, m.state || {});
+    cur = { hover: st.hover || null, crash: st.crash || null };
+    var want = st.controls, marked = st.mark;
+    cameras(st.cameras);
+    ["box", "controls", "click", "hover", "mark", "cameras"].forEach(function (k) { delete st[k]; });
     var ms = m.duration == null ? 1400 : m.duration;
+    root.classList.toggle("has-card", !!st.crash);
     // The layers and the chart first, at the camera already showing and with no area, so the key and the chart take
     // their size; then the camera, clear of them and of the words.
     var was = ctl.getState(), keep = Object.assign({}, st, { camera: was.camera });
+    if (was.crash !== st.crash) delete keep.crash;   // a card opens with the camera, and one already open stays
     if (st.filter && st.filter.area) keep.filter = Object.assign({}, st.filter, { area: was.filter.area });
+    ctl.chartHover(null);
     ctl.setState(keep, { duration: 0, replace: true, fit: false });
+    controls(SafetyMapState.normalize(st), want);
     requestAnimationFrame(function () {
       if (n !== seq) return;
       map.setPadding(room());
       ctl.setState(st, { duration: ms, replace: true });
+      ctl.chartHover(cur.hover);
+      hot();
+      [].forEach.call(root.querySelectorAll(".sst-mark"), function (e) { e.classList.remove("sst-mark"); });
+      if (marked === "factor") mark(n, 40);
       // A step with no camera and no area shows the whole city, framed again for this step's padding.
       if (!st.camera && !(st.filter && st.filter.area)) map.fitBounds(ctl.data().bounds, { padding: 4, duration: ms, bearing: 0 });
       map.once("idle", function () { if (n === seq) post({ type: "sfworks:sm-idle", n: n }); });

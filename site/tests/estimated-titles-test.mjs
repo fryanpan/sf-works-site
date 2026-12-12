@@ -49,7 +49,7 @@ for (const f of scanned) {
 // 2. Each listed modelled map or page has "Estimated" in its title.
 const TITLES = [
   ["site/src/pages/transportation-comfort-map.mjs", '<h1>Estimated <span id="mt-mode">'],
-  ["site/src/pages/transportation-convenience-map.mjs", '<h1 class="title" id="title">Estimated Safe and Convenient Trips from Each Community ${EARLY_PREVIEW}</h1>'],
+  ["site/src/pages/transportation-convenience-map.mjs", '<h1 class="title" id="title">Estimated Residents with Competitive Alternatives to Driving ${EARLY_PREVIEW}</h1>'],
   ["site/src/pages/transportation-street-safety.mjs", 'var VIEW_SPAN = { stress: " (Estimated)", through: " (Estimated, 2023)", bike: " (Estimated, 2023)" };'],
   ["site/src/pages/transportation-street-safety.mjs", ': " for a Drawn Area") : "") + " (Estimated, 2023)"; }'],
   ["site/src/pages/transportation-side-street-traffic.mjs", "<h1>Estimated Rush-Hour Traffic on San Francisco Streets ${EARLY_PREVIEW}</h1>"],
@@ -63,6 +63,7 @@ const TITLES = [
   ["site/src/pages/transportation-street-plan-benefits.mjs", "<h1>Estimated ${esc(TITLE)} ${EARLY_PREVIEW}</h1>"],
   ["site/src/pages/transportation-fix-explorer.mjs", "`<h1>Estimated ${TITLE} ${EARLY_PREVIEW}</h1>`"],
   ["site/src/toolkit-blocks.mjs", 'const TABLE_TITLE = "Estimated: what each street safety tool costs'],
+  ["site/content/transportation/safer-streets-whitepaper/part-1/costs.mdx", `title="Estimated Yearly Economic Impact of SF's Transportation Network"`],
   ["site/content/transportation/safer-streets-whitepaper/part-1/economic-costs.mdx", `title="Estimated Economic Costs of San Francisco's Transportation Network"`],
   ["tools/street-safety/side-street-traffic.py", '.replace("__TITLE__", "Estimated Rush-Hour Traffic on Residential Streets")'],
   ["site/data/embeds/side-street-traffic.html", "<h1>Estimated Rush-Hour Traffic on Residential Streets"],

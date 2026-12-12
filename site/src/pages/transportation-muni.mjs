@@ -72,7 +72,7 @@ export function render() {
   // the riders measures, the same three for commuters and high schoolers, each one map, by district or neighborhood (src/muni-community.mjs areaMaps)
   const riderCols = () => [
     { ...peopleCol("On a standing-room bus", (r) => r.crowded, (r) => r.n), none: (r) => whyNone(r.crowdedWhy), railStar: true },
-    { ...minutesCol("Average wait, a day", (r) => r.wait), none: (r) => whyNone(r.waitWhy) },
+    { ...minutesCol("Average wait, a day", (r) => r.wait, undefined, 0), none: (r) => whyNone(r.waitWhy) },
     { ...minutesCol("Time on Muni, a day", (r) => r.ride), none: () => "Too few routed trips" },
   ];
 

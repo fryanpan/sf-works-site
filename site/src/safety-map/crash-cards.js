@@ -102,8 +102,96 @@ var CrashCards = (function () {
     return out;
   }
 
+  function turnOf(a, b) { return Math.abs(((a - b) % 360 + 540) % 360 - 180); }   // degrees between two bearings
+  function bearing(v) { return Math.atan2(v[0], -v[1]) * 180 / Math.PI; }
+  function inner(a, b) { return a[0] * b[0] + a[1] * b[1]; }
+
+  // What a card's words say about where its walkers crossed, put on the drawing's parties: xw "i" in the crosswalk at
+  // the intersection, "m" in a midblock crosswalk, "o" outside a crosswalk; cr the street the crash is on; rs the
+  // street the walker's own line names; off the side of the corner the report measures to. The report codes one
+  // walker's action, so another walker heading the same way with no action of their own joins them, starred (xj).
+  function ready(cr) {
+    var w = cr.dl.filter(function (r) { return r[0] === "Where"; }).map(function (r) { return r[1]; })[0] || "", first = null;
+    var on = (/ on ([^,]+)/.exec(w) || [])[1] || "?", off = / ft (north|south|east|west) of /.exec(w);
+    cr.g.off = off && cr.g.x ? off[1].charAt(0).toUpperCase() : "";
+    var both = /^At the intersection of (.+?) and ([^,]+)/.exec(w);
+    cr.g.st = both ? [both[1], both[2]] : null;   // the two streets the report names
+    cr.g.p.forEach(function (q, i) {
+      var t = cr.pr[i] || "";
+      if (q.v !== "walk") return;
+      q.xw = /crossing in the crosswalk/.test(t) ? "i" : /crossing in a midblock crosswalk/.test(t) ? "m" : /crossing outside a crosswalk/.test(t) ? "o" : "";
+      q.rs = (/recorded on ([^,·;]+)/.exec(t) || ["", ""])[1].trim();
+      if (q.xw) { q.cr = on; first = first || q; q.xj = 0; } else if (first && q.d && q.d === first.d && !/in the road|off the road|school bus|entering traffic|stopped/.test(t)) { q.xw = first.xw; q.cr = on; q.xj = 1; }
+    });
+    return cr;
+  }
+
+  // The marked crosswalks on the drawn streets: {c centre, t along the street, n across it, a and b how far it reaches
+  // along n, road, m marked}. A crosswalk the drawing's wide streets would put inside a junction slides out along its
+  // own street to the edge of it, and the halves of a divided street share one.
+  var DEEP = 4;   // half a crosswalk's depth along the street, px
+  function nearRoad(roads, p) {
+    var best = null;
+    roads.forEach(function (r) {
+      for (var i = 1; i < r[1].length; i++) {
+        var a = r[1][i - 1], b = r[1][i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = segDist(p, a, b) + (L < 10 ? 5 : 0);   // a stub points anywhere
+        if (L < 0.5 || (best && d >= best.d)) continue;
+        var t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], s = Math.max(0, Math.min(L, inner([p[0] - a[0], p[1] - a[1]], t)));
+        best = { d: d, c: add(a, t, s), t: t, road: r[0] };
+      }
+    });
+    if (best) best.d = Math.hypot(best.c[0] - p[0], best.c[1] - p[1]);
+    return best;
+  }
+  function clearance(roads, c, t) {   // from a point on a street to the nearest street that isn't running its way
+    var least = 1e9;
+    roads.forEach(function (r) {
+      for (var i = 1; i < r[1].length; i++) {
+        var a = r[1][i - 1], b = r[1][i], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (L < 4 || Math.abs(inner([(b[0] - a[0]) / L, (b[1] - a[1]) / L], t)) > 0.9) continue;
+        least = Math.min(least, segDist(c, a, b));
+      }
+    });
+    return least;
+  }
+  function crossing(roads, c, t, R, road, m) {   // from kerb to kerb, over both halves of a divided street
+    var n = right(t), x = { c: c, t: t, n: n, a: -R, b: R, road: road, m: m };
+    function paved(u) {
+      var p = add(c, n, u);
+      return roads.some(function (r) { return r[1].some(function (z, i) { return i && segDist(p, r[1][i - 1], z) <= R && Math.abs((z[0] - r[1][i - 1][0]) * n[0] + (z[1] - r[1][i - 1][1]) * n[1]) < 0.3 * Math.hypot(z[0] - r[1][i - 1][0], z[1] - r[1][i - 1][1]); }); });
+    }
+    for (var u = R + 1; u < 62 && (paved(u) || paved(u + 5)); u++) if (paved(u)) x.b = u;
+    for (u = -R - 1; u > -62 && (paved(u) || paved(u - 5)); u--) if (paved(u)) x.a = u;
+    return x;
+  }
+  function merge(list, x) {   // into the one already there on the same spot or on the street's other half
+    for (var i = 0; i < list.length; i++) {
+      var o = list[i], d = [x.c[0] - o.c[0], x.c[1] - o.c[1]], dn = inner(d, o.n), lo, hi;
+      if (inner(o.n, x.n) > 0) { lo = dn + x.a; hi = dn + x.b; } else { lo = dn - x.b; hi = dn - x.a; }
+      if (Math.abs(inner(o.t, x.t)) < 0.94 || Math.abs(inner(d, o.t)) > 8 || lo > o.b + 5 || hi < o.a - 5) continue;
+      if (x.m > o.m) o.m = x.m;
+      o.a = Math.min(o.a, lo); o.b = Math.max(o.b, hi);
+      return;
+    }
+    list.push(x);
+  }
+  function crossings(g, roads, R) {
+    var out = [];
+    (g.geo.c || []).forEach(function (f) {
+      var p = [f[0] * PX_FT, f[1] * PX_FT], r = nearRoad(roads, p);
+      if (!r || r.d > 18) return;
+      var best = null;
+      for (var k = 0; k <= 24 && !(best && best.v >= R + 6); k += 1) [1, -1].forEach(function (sg) {
+        var c = add(r.c, r.t, sg * k), v = clearance(roads, c, r.t);
+        if (!best || v > best.v + (k ? 0.5 : 0)) best = { c: c, v: v };
+      });
+      merge(out, crossing(roads, best.c, r.t, R, r.road, 1));
+    });
+    return out;
+  }
+
   function diagram(g, probe) {
-    var W = 260, H = 214, cx = 130, cy = 98, R = g.geo ? 13 : 17, id = "cc" + (++uid), o = [], notes = [], best = {}, labAt = -1, roads = null;
+    var W = 260, H = 214, cx = 130, cy = 98, R = g.geo ? 13 : 17, id = "cc" + (++uid), o = [], notes = [], best = {}, labAt = -1, roads = null, xws = [];
     var boxes = [[W - 22 - cx, 2 - cy, W - 2 - cx, 33 - cy]];   // what a street label must not cover, px from the centre: the north arrow, then each glyph and tag
     function P(p) { return (cx + p[0]).toFixed(1) + " " + (cy + p[1]).toFixed(1); }
     function line(pts) {   // a polyline as path points, without the points on a straight run between two others
@@ -125,6 +213,14 @@ var CrashCards = (function () {
       var d = roads.map(function (r) { return "M" + r[1].map(P).join("L"); }).join("");
       o.push('<g clip-path="url(#' + id + 'c)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '" stroke="' + KERB + '" stroke-width="' + (2 * R + 2) + '"/>' +
         '<path d="' + d + '" stroke="' + ROAD + '" stroke-width="' + 2 * R + '"/></g>');
+      xws = crossings(g, roads, R);
+      if (xws.length) o.push('<g clip-path="url(#' + id + 'c)" class="cc-xw" fill="none" stroke="#fff" stroke-width="2.4">' + xws.map(function (x) {
+        for (var u = x.a + 2.2, n = Math.round((x.b - x.a - 4.4) / 4.3), bars = "", i = 0; i <= n; i++) {
+          var c = add(x.c, x.n, u + (x.b - x.a - 4.4) * i / n);
+          bars += "M" + P(add(c, x.t, -DEEP)) + "L" + P(add(c, x.t, DEEP));
+        }
+        return '<path d="' + bars + '"/>';
+      }).join("") + "</g>");
       // One label per street, on one of its visible pieces, near the piece's outer end and along it (streetLabels).
       roads.forEach(function (r) {
         var runs = [], pts = [];   // the road's pieces inside the frame; a road that leaves and re-enters makes two
@@ -176,7 +272,10 @@ var CrashCards = (function () {
       }
       return tracks[k];
     }
-    var noteTop = g.p.some(function (q) { return q.fb; }) ? 12 : 0;   // the asterisk note's line across the top, kept clear of glyphs
+    var placed = {}, starX = false, noteTop = 12;   // a crossing walker's place, by party number (walkerSpot)
+    order.forEach(function (q) { if (q.v === "walk" && q.d && q.xw && roads) { var w = walkerSpot(q); if (w) { placed[q.n] = w; if (w.star) starX = true; } } });
+    var ahead = order.map(function (q) { return placed[q.n]; }).filter(Boolean);   // the spots a driver's arrow should reach
+    noteTop = starX || g.p.some(function (q) { return q.fb; }) ? 12 : 0;   // the asterisk note's line across the top, kept clear of glyphs
     function inFrame(p, m) { return p[0] >= m - cx && p[0] <= W - m - cx && p[1] >= m + noteTop - cy && p[1] <= H - 18 - m - cy; }
     function onRoad(p, tol) { return !roads || roads.some(function (r) { return r[1].some(function (a, i) { return i && segDist(p, r[1][i - 1], a) <= R + tol; }); }); }
     // lane: the point s px out along a track, L px to the right of travel (sg -1 heading in to the point, 1 heading out).
@@ -219,10 +318,16 @@ var CrashCards = (function () {
       } else if ((q.a || q.e) && g.geo) {   // straight, on the leg it comes in on (or, with none, the leg it leaves on)
         var sg = q.a ? -1 : 1;
         tr = trk(q.a || q.e); L = q.pk ? (tr.one ? 8 : 10) : tr.one ? 0 : 6;
-        s = slot(key, k, tr, sg, L, q.a ? G0 : 18, q.a ? 0 : 22);   // a party leaving keeps room ahead for its arrow
+        var u0 = at(tr.p, 0)[1], onLeg = !q.a && q.m !== "x" && ahead.some(function (w) { return inner([w.c[0] - tr.p[0][0], w.c[1] - tr.p[0][1]], u0) > 8 && nearTrack(w.c, tr); });
+        s = slot(key, k, tr, sg, L, q.a ? G0 : onLeg ? 4 : 18, q.a ? 0 : 22);   // a party leaving keeps room ahead for its arrow
         it.gp = lane(tr, s, sg, L); it.side = right([at(tr.p, s)[1][0] * sg, at(tr.p, s)[1][1] * sg]);
         if (q.a) it.pts = q.m === "x" ? run(tr, s - 12, s - 20, -1, L) : run(tr, s - 12, -12, -1, L);
-        else it.pts = q.m === "x" ? run(tr, s + 12, s + 20, 1, L) : run(tr, s + 12, Math.max(s + 20, Math.min(s + 52, reach(tr, 1, L) + 8)), 1, L);
+        if (q.a && q.m !== "x") ahead.forEach(function (w) {   // on past the point, through the crosswalk on its way out
+          var f = -inner([w.c[0] - tr.p[0][0], w.c[1] - tr.p[0][1]], u0), side = Math.abs(inner([w.c[0] - tr.p[0][0], w.c[1] - tr.p[0][1]], right(u0)));
+          var more = f > 3 && side < R ? run(tr, s - 12, -(f + 10), -1, L) : null;
+          if (more && f + 10 > 12 && more.every(function (p) { return onRoad(p, 0) && inFrame(p, 2); })) it.pts = more;
+        });
+        if (!q.a) it.pts = q.m === "x" ? run(tr, s + 12, s + 20, 1, L) : run(tr, s + 12, Math.max(s + 20, Math.min(s + 52, reach(tr, 1, L) + 8)), 1, L);
         if (q.m === "x") it.head = false; else if (q.m === "b") it.dash = DASH;
       } else {   // no leg fits: the compass placement, kept in the drawing only where it lands on a road
         // On the generic cross a long queue (a freeway pile-up) closes up, as a leg's does, and stops at the frame's edge;
@@ -239,8 +344,120 @@ var CrashCards = (function () {
       if (!it.d) it.d = "M" + line(it.pts);
       items.push(it);
     });
-    order.forEach(function (q) {   // walkers, beside the ring: the record names no crosswalk
+    // The way a walker crosses the block the point is on: square across its street, whichever way is nearer the recorded
+    // direction (a South of Market "north" is northwest). Null when the point is at a corner, or the record has the
+    // walker heading along the street.
+    function across(q) {
+      if (!q.cr || g.x || !g.geo || !g.geo.l || !g.geo.l.length) return null;
+      // Where another street meets the block near the point, the street is the one the record names.
+      var own = g.geo.l.filter(function (lg) { return lg[3] === q.cr; }), legs = own.length ? own : g.geo.l, b = legs[0][2];
+      if (legs.some(function (lg) { var a = ((lg[2] - b) % 180 + 180) % 180; return Math.min(a, 180 - a) > 20; })) return null;
+      var best = [b + 90, b - 90].map(function (x) { return [Math.abs(((x - ANG[q.d]) % 360 + 540) % 360 - 180), x]; }).sort(function (m, n) { return m[0] - n[0]; })[0];
+      return best[0] > 60 ? null : unit(best[1]);
+    }
+    function hold(p) { return [Math.max(10 - cx, Math.min(W - 10 - cx, p[0])), Math.max(10 + noteTop - cy, Math.min(H - 28 - cy, p[1]))]; }   // the nearest point inside the frame
+    function nearTrack(c, tr) { return tr.p.some(function (b, i) { return i && segDist(c, tr.p[i - 1], b) < R; }); }
+    // Where a walker crossed, chosen from what the record gives: {c the middle of the crossing, v the way they walk, x the
+    // crosswalk, star when the record leaves it open}. Each place they could have crossed is scored, lowest best:
+    //   which way they walk (a compass word is taken to the nearest axis of the street grid, so South of Market's "north"
+    //   is northwest); the side of the corner the report measures to; the drivers' path (a turning driver meets the
+    //   crosswalk on the street they turn into, a straight one the crosswalk they come in over or leave over); the
+    //   street the walker's line names; and, for someone in a crosswalk, a marked one ahead of the unmarked crossing
+    //   every corner has by law. Two places within 8 points, or a best place the record argues against, is starred.
+    function walkerSpot(q) {
+      var legs = g.geo.l || [], J = corner(), turn = gridTurn(legs), want = ANG[q.d] + turn, places = [];
+      if (q.xw === "o" || (q.xw === "m" && !g.x)) {   // midblock, the point is where they crossed
+        var A = across(q), N = nearRoad(roads, [0, 0]);
+        if (A && N) places.push({ x: crossing(roads, N.c, right(A), R, N.road, 0), at: 1 });
+      }
+      if (q.xw !== "o") xws.forEach(function (x) {
+        var d = Math.hypot(x.c[0] - J[0], x.c[1] - J[1]);
+        if (d <= (g.x && q.xw === "i" ? 64 : 90)) places.push({ x: x, far: g.x && q.xw === "i" ? Math.max(0, d - 32) : 0.6 * d });
+      });
+      var fits = places.some(function (pl) { var b = bearing(pl.x.n); return Math.min(turnOf(b, want), turnOf(b + 180, want)) <= 62; });
+      if (!fits || (g.x && q.xw !== "o")) legs.forEach(function (lg, i) {   // the unmarked crossing of each leg
+        var tr = trk([lg[0], lg[1], lg[2], i]);
+        for (var s = 0; s <= 60; s++) {
+          var p = at(tr.p, s);
+          if (clearance(roads, p[0], p[1]) < R + 6) continue;
+          if (q.xw === "o") {   // well clear of where a crosswalk is or would be
+            for (s += g.x ? 16 : 0; s < 84; s += 2) { p = at(tr.p, s); if (xws.every(function (x) { return Math.abs(inner(x.t, p[1])) < 0.7 || Math.abs(inner([p[0][0] - x.c[0], p[0][1] - x.c[1]], x.t)) > 10 || Math.abs(inner([p[0][0] - x.c[0], p[0][1] - x.c[1]], x.n)) > 2 * R; })) break; }
+          } else if (xws.some(function (x) { return Math.abs(inner(x.t, p[1])) > 0.9 && Math.abs(inner([x.c[0] - p[0][0], x.c[1] - p[0][1]], x.t)) < 16 && Math.abs(inner([x.c[0] - p[0][0], x.c[1] - p[0][1]], x.n)) < 2 * R; })) return;
+          places.push({ x: crossing(roads, p[0], p[1], R, lg[3], 0) });
+          return;
+        }
+      });
+      places.forEach(function (pl) {
+        var x = pl.x, b = bearing(x.n), sg = turnOf(b, want) <= turnOf(b + 180, want) ? 1 : -1, off = turnOf(sg > 0 ? b : b + 180, want);
+        pl.v = [x.n[0] * sg, x.n[1] * sg]; pl.turn = off;
+        pl.s = off * 0.5 + (off > 62 ? 120 : 0) + (pl.far || 0) + (q.xw !== "o" && !x.m ? 25 : 0) +
+          (inFrame(add(x.c, pl.v, (sg > 0 ? x.a : -x.b) - 10), 9) ? 0 : 80);   // a walker has to fit in the drawing
+        if (pl.at || !g.x) return;
+        var rel = bearing([x.c[0] - J[0], x.c[1] - J[1]]);
+        if (g.off) { var o2 = turnOf(rel, ANG[g.off] + turn); pl.s += o2 <= 46 ? 0 : o2 > 130 ? 60 : 40; }
+        pl.s += driven(rel) + (g.st && x.road && !g.st.some(function (n) { return sameStreet(n, x.road); }) ? 20 : 0);
+        if (q.rs && sameStreet(q.rs, x.road) === (q.xw !== "o")) pl.s += 8;   // in a crosswalk they walk along the named street; outside one they cross it
+      });
+      places.sort(function (m, n) { return m.s - n.s; });
+      var b1 = places[0], rival = b1 && places.some(function (pl) {   // another place, on another leg, that fits about as well
+        if (Math.hypot(pl.x.c[0] - b1.x.c[0], pl.x.c[1] - b1.x.c[1]) <= 14) return false;
+        if (!g.x) return pl.s - b1.s < 8;
+        return turnOf(bearing([pl.x.c[0] - J[0], pl.x.c[1] - J[1]]), bearing([b1.x.c[0] - J[0], b1.x.c[1] - J[1]])) > 30 && pl.s - (pl.far || 0) - b1.s + (b1.far || 0) < 8;
+      });
+      if (!b1) return null;
+      var c = b1.x.c, mid = (b1.x.a + b1.x.b) / 2;
+      if (b1.at) for (var k = 0; k <= 36 && blocked(c, b1.x); k += 2) c = [k, -k].map(function (z) { return add(b1.x.c, b1.x.t, z); }).filter(function (z) { return !blocked(z, b1.x); })[0] || c;
+      return { c: add(c, b1.x.n, mid), v: b1.v, h: (b1.x.b - b1.x.a) / 2, x: b1.x, star: !!q.xj || b1.s >= 60 || !!rival };
+      function blocked(p, x) {   // midblock, so clear of the next street's mouth; and outside a crosswalk, so not on one
+        return clearance(roads, p, x.t) < R + 6 || q.xw === "o" && xws.some(function (y) { return Math.abs(inner(y.t, x.t)) > 0.7 && Math.abs(inner([p[0] - y.c[0], p[1] - y.c[1]], y.t)) < 10 && Math.abs(inner([p[0] - y.c[0], p[1] - y.c[1]], y.n)) < R; });
+      }
+    }
+    function sameStreet(a, b) { function k(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]/g, "").replace(/(st|ave|av|blvd|dr|rd|way)$/, ""); } return k(a) === k(b); }
+    function corner() {   // the junction the legs meet at: the nearest point two differently named streets share, else the crash point
+      var best = null;
+      roads.forEach(function (r, i) { r[1].forEach(function (p) {
+        var d = Math.hypot(p[0], p[1]);
+        if (d > 40 || (best && d >= best.d)) return;
+        if (roads.some(function (o, j) { return j !== i && o[0] !== r[0] && o[1].some(function (z) { return Math.hypot(z[0] - p[0], z[1] - p[1]) < 3; }); })) best = { d: d, p: p };
+      }); });
+      return best ? best.p : [0, 0];
+    }
+    function gridTurn(legs) {   // how far the street grid here is turned from the compass, or 0 where the streets make no grid
+      var ds = legs.map(function (lg) { var d = ((lg[2] + 45) % 90 + 90) % 90 - 45; return d > 38 ? d - 90 : d; });
+      if (!ds.length || Math.max.apply(null, ds) - Math.min.apply(null, ds) > 15) return 0;
+      return ds.reduce(function (a, b) { return a + b; }, 0) / ds.length;
+    }
+    function driven(rel) {   // 0 where a moving driver's path runs over the leg at bearing rel from the corner
+      var least = null;
+      g.p.forEach(function (v) {
+        if (v.v === "walk" || v.m === "x" || v.m === "b" || !(v.t || v.a || v.e)) return;
+        var a = v.t ? v.t.a[2] : v.a ? v.a[2] : null, e = v.t ? v.t.b[2] : v.e ? v.e[2] : null, lost = !v.t && /[lru]/.test(v.m), s;
+        if (e === null && !lost) (g.geo.l || []).forEach(function (lg) { if (turnOf(lg[2], a + 180) < 50 && (e === null || turnOf(lg[2], a + 180) < turnOf(e, a + 180))) e = lg[2]; });
+        var out = e !== null && turnOf(rel, e) < 40, inn = a !== null && turnOf(rel, a) < 40;
+        s = lost ? (inn ? 20 : 10) : out ? 0 : inn ? (v.t ? 30 : 1) : 60;
+        least = least === null ? s : Math.min(least, s);
+      });
+      return least || 0;
+    }
+    order.forEach(function (q) {   // walkers: on the crossing walkerSpot chose, or beside the ring
       if (!q.d || q.v !== "walk") return;
+      var w = placed[q.n];
+      if (w) {
+        var kw = ahead.filter(function (o) { return o.k && Math.hypot(o.c[0] - w.c[0], o.c[1] - w.c[1]) < 8 && inner(o.v, w.v) > 0; }).length + 1, t = right(w.v);
+        w.k = kw;
+        var c0 = add(w.c, t, kw === 1 ? 0 : kw % 2 ? -4 : 4), back1 = w.h + 10 + 15 * (kw - 1), at0 = null;
+        for (var bk = 0; bk > -16 && !at0; bk = bk >= 0 && bk < 20 ? bk + 4 : bk < 0 ? bk - 4 : -4) { var z = add(c0, w.v, -(back1 + bk)); if (inFrame(z, 9) && items.every(function (o) { return Math.abs(o.gp[0] - z[0]) > 15 || Math.abs(o.gp[1] - z[1]) > 15; })) at0 = z; }
+        var go = [add(c0, w.v, -(w.h + 1)), add(c0, w.v, w.h + 5)];
+        items.push({ q: q, col: colour(q), k: kw, walk: 1, head: true, dash: "", gp: at0 || hold(add(c0, w.v, -back1)), pts: go, d: "M" + line(go), star: w.star });
+        return;
+      }
+      var X = across(q);
+      if (X) {   // crossing midblock: from one kerb to the other, through the point
+        var kx = keyOf(q), nx = seen[kx] = (seen[kx] || 0) + 1, aside = add([0, 0], right(X), 18 * (nx - 1));
+        var cut = [add(aside, X, -(R + 8)), add(aside, X, R + 6)];
+        items.push({ q: q, col: colour(q), k: nx, walk: 1, head: true, dash: "", gp: add(aside, X, -(R + 20)), pts: cut, d: "M" + line(cut) });
+        return;
+      }
       // On the side of the street they walk along that the point is on, so "5 ft east of Laguna St" draws the walker
       // east of Laguna; with no such street, or the point on its centreline, to the walker's left. A walker who would
       // stand on a vehicle starts further back.
@@ -273,13 +490,13 @@ var CrashCards = (function () {
     // 7 or 14 px out with a short leader line to the glyph; then, of the spots still nearer their own glyph, the one
     // covering least.
     var inked = items.map(function (it) { var e = extent(it.q.v, 0.78); return [it.gp[0] + e[0], it.gp[1] + e[1], it.gp[0] + e[2], it.gp[1] + e[3]]; });
-    var fixed = [[W - 22 - cx, 2 - cy, W - 2 - cx, 33 - cy]].concat(starred ? [[2 - cx, 1 - cy, 180 - cx, 14 - cy]] : []);
+    var fixed = [[W - 22 - cx, 2 - cy, W - 2 - cx, 33 - cy]].concat(starred || starX ? [[2 - cx, 1 - cy, 180 - cx, 14 - cy]] : []);
     var marks = [];
     items.forEach(function (it) { dense(it.pts).forEach(function (p) { marks.push([p[0] - 1.5, p[1] - 1.5, p[0] + 1.5, p[1] + 1.5]); }); });
     var DIRS = [];
     for (var di = 0; di < 16; di++) DIRS.push([Math.cos(di * Math.PI / 8), Math.sin(di * Math.PI / 8)]);
     items.forEach(function (it, i) {
-      var q = it.q, tag = q.n + (q.fb ? "*" : "") + (TAG[q.m] && q.v !== "walk" ? " " + TAG[q.m] : ""), tw = tag.length * 5.2, nw = String(q.n).length * 5.2 + (q.fb ? 5.2 : 0), TH = 7, GAPT = 1.5;
+      var q = it.q, tag = q.n + (q.fb || it.star ? "*" : "") + (TAG[q.m] && q.v !== "walk" ? " " + TAG[q.m] : ""), tw = tag.length * 5.2, nw = String(q.n).length * 5.2 + (q.fb || it.star ? 5.2 : 0), TH = 7, GAPT = 1.5;
       var gb = inked[i], gc = [(gb[0] + gb[2]) / 2, (gb[1] + gb[3]) / 2], hw = (gb[2] - gb[0]) / 2, hh = (gb[3] - gb[1]) / 2;
       var sgn = it.k % 2 ? 1 : -1, flank = it.side ? [[it.side[0] * sgn, it.side[1] * sgn], [-it.side[0] * sgn, -it.side[1] * sgn]] : [[1, 0], [-1, 0]];
       function spot(u, out) {   // the tag box touching the glyph's box in direction u, pushed out a further px
@@ -340,13 +557,15 @@ var CrashCards = (function () {
     });
     if (probe) {
       probe.R = R; probe.roads = roads || null; probe.frame = [-cx, -cy, W - cx, H - 18 - cy];
-      probe.items = items.map(function (it) { return { n: it.q.n, kind: it.walk ? "walk" : !g.geo ? "cross" : it.q.t ? "t" : it.q.a ? "a" : it.q.e ? "e" : "fb", m: it.q.m, gp: it.gp, pts: it.pts, tag: it.tag }; });
+      probe.items = items.map(function (it) { return { n: it.q.n, kind: it.walk ? "walk" : !g.geo ? "cross" : it.q.t ? "t" : it.q.a ? "a" : it.q.e ? "e" : "fb", m: it.q.m, gp: it.gp, pts: it.pts, tag: it.tag, v: it.q.v, star: !!it.star, box: extent(it.q.v, 0.78) }; });
+      probe.xw = xws.concat(ahead.filter(function (w) { return !w.x.m; }).map(function (w) { return { c: w.c, t: w.x.t, n: w.x.n, a: -w.h, b: w.h, m: 0 }; }));
+      probe.star = starX;
       probe.below = loose.map(function (lp) { return { n: lp.q.n, star: !!lp.star }; });
     }
-    if (starred) boxes.push([2 - cx, 1 - cy, 180 - cx, 14 - cy]);
+    if (starred || starX) boxes.push([2 - cx, 1 - cy, 180 - cx, 14 - cy]);
     if (labAt >= 0) o.splice.apply(o, [labAt, 0].concat(streetLabels()));
     if (loose.some(function (lp) { return !lp.star; })) notes.unshift("no direction recorded");
-    if (starred) o.push('<text x="4" y="11" class="cc-note" stroke="#fff" stroke-width="2.5" paint-order="stroke">* recorded direction fits no street here</text>');
+    if (starred || starX) o.push('<text x="4" y="11" class="cc-note" stroke="#fff" stroke-width="2.5" paint-order="stroke">* ' + (!starX ? "recorded direction fits no street here" : !starred ? "where they crossed is not recorded" : "direction or crossing unclear in the record") + "</text>");
     if (notes.length) o.push('<text x="' + lx + '" y="' + (H - 6) + '" class="cc-note">' + esc(notes.join("; ")) + "</text>");
     // North arrow: the drawing is north up, like the map.
     o.push('<g transform="translate(' + (W - 12) + ',6)"><rect x="-9" y="-3" width="18" height="29" rx="3" fill="#fff" fill-opacity="0.85"/>' +
@@ -363,7 +582,7 @@ var CrashCards = (function () {
       return out;
     }
     function streetLabels() {
-      var out = [], labs = starred ? [boxes[boxes.length - 1]] : [];   // the asterisk note, when there is one, is never covered
+      var out = [], labs = starred || starX ? [boxes[boxes.length - 1]] : [];   // the asterisk note, when there is one, is never covered
       Object.keys(best).sort().forEach(function (name) {
         var tw = name.length * 4.9, first = null, hit = null;
         best[name].sort(function (a, b) { return b[1] - a[1]; }).forEach(function (piece) {   // the street's visible pieces, longest first
@@ -431,6 +650,7 @@ var CrashCards = (function () {
     var why = cr.dl.filter(function (r) { return r[0] === "Primary factor"; }), rest = cr.dl.filter(function (r) { return r[0] !== "Primary factor"; });
     h += '<ol class="cc-p">' + cr.pr.map(function (r, i) { return "<li>" + esc(r) + (cr.pi ? injuries(cr.pi[i]) : "") + "</li>"; }).join("") + "</ol>";
     if (cr.t || why.length) h += '<p class="cc-t">' + (cr.t ? esc(cr.t) + " " : "") + why.map(function (r) { return '<span class="cc-k">' + esc(r[0]) + ":</span> " + esc(r[1]); }).join("") + "</p>";
+    ready(cr);
     h += diagram(cr.g);
     // How the drawing is made (arrows, turns, the dashed ring) is on the map's About page, not on every card.
     h += '<dl class="cc-d">' + rest.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") + "</dl>";
@@ -440,7 +660,8 @@ var CrashCards = (function () {
     });
     h += '<div class="cc-src g">SFPD crash report ' + esc(cr.src) + ' in DataSF <a href="https://data.sfgov.org/d/ubvf-ztfx" target="_blank" rel="noopener">crashes</a>, ' +
       '<a href="https://data.sfgov.org/d/8gtc-pjc6" target="_blank" rel="noopener">parties</a> and <a href="https://data.sfgov.org/d/nwes-mmgh" target="_blank" rel="noopener">victims</a>' +
-      (cr.g.geo ? '; streets from DataSF <a href="https://data.sfgov.org/d/3psu-pn9h" target="_blank" rel="noopener">street centrelines</a>' : "") + ".";
+      (cr.g.geo ? '; streets from DataSF <a href="https://data.sfgov.org/d/3psu-pn9h" target="_blank" rel="noopener">street centrelines</a>' : "") +
+      (cr.g.geo && cr.g.geo.c ? ', today&rsquo;s marked crosswalks from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' : "") + ".";
     return h + "</div></div>";
   }
 
@@ -504,8 +725,8 @@ var CrashCards = (function () {
     document.addEventListener("keydown", onKey);
     if (window.innerWidth < 700 && !(opts && opts.noScroll)) panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
-  // layout(g): where diagram(g) puts each party (px from the crash point) and the drawn roads, for the checks in
+  // layout(cr) or layout(cr.g): where the diagram puts each party (px from the crash point) and the drawn roads, for the checks in
   // scripts/safety-map-test.mjs.
-  function layout(g) { var probe = {}; diagram(g, probe); return probe; }
+  function layout(g) { var probe = {}; diagram(g.g ? ready(g).g : g, probe); return probe; }
   return { open: open, close: close, diagram: diagram, slide: slide, layout: layout };
 })();

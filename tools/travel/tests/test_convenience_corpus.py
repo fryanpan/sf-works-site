@@ -93,7 +93,7 @@ def routes():
 
 
 def drawn(rec, m):
-    """The route the page draws for walk_c or bike_c: for bike_c the most comfortable ride within 1.25x the shortest
+    """The route the page draws for walk_c or bike_c: for bike_c the ride drawn
     (bike_m, a route or the name of one) when the file has it, else the mode's own route, or the any-street route
     when the file has none (the page's noTier case)."""
     if m == "bike_c" and rec.get("bike_m"):
@@ -143,7 +143,7 @@ def check_trip(t, R):
         # a Muni trip with a route on file has a time (the 70%-tier walk legs blank it otherwise)
         out.append(("transit_timed", rec.get("transit") is None or v["transit"] is not None,
                     "Muni route on file, transit %s" % v["transit"]))
-        # a comfortable ride has a route to draw: bike_m (the most comfortable ride within 1.25x the shortest), or
+        # a comfortable ride has a route to draw: bike_m, or
         # in a file from before bike_m, the comfort band's own route
         out.append(("bike_route_is_timed_ride", v["bike_c"] is None or v["bike_c"] == v["bike"] or "bike_c" in rec
                     or bool(rec.get("bike_m")),

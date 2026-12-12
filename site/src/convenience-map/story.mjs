@@ -32,7 +32,7 @@
 // full map prints for that view (CMCore's figure()), computed here at build time by the map's own core over the data
 // the page serves, so a refresh that moves the data moves the sentence with it.
 
-import { frameStoryGlue, FRAME_STORY_CSS } from "../safety-map/frame-story.mjs";
+import { flowStoryGlue, FLOW_STORY_CSS } from "../safety-map/flow-story.mjs";
 import fs from "node:fs";
 import nodePath from "node:path";
 import vm from "node:vm";
@@ -110,11 +110,11 @@ export function withoutBike(kinds = ["work", "elementary", "middle", "high"]) {
 /** The date the map's data was read (the day Muni's schedule was read), for the page's "Data updated" line. */
 export const read = () => load().D.updated.transit_read;
 
-// The story's frame and its glue (src/safety-map/frame-story.mjs, shared with the comfort map's story).
-const GLUE = frameStoryGlue({ story: "convenience", stage: ".cm-story-stage", src: "data-frame", title: "Map of who is free to not drive, set by the step being read",
+// The story's frame and its glue (src/safety-map/flow-story.mjs, shared with the comfort map's story).
+const GLUE = flowStoryGlue({ story: "convenience", stage: ".cm-story-stage", src: "data-frame", title: "Map of who is free to not drive, set by the step being read",
   state: "sfworks:cm-state", ready: "sfworks:cm-ready", idle: "sfworks:cm-idle" });
 
-const CSS = FRAME_STORY_CSS + `<style>
+const CSS = FLOW_STORY_CSS + `<style>
 .cm-story-stage { position: absolute; inset: 0; }
 .cm-story-stage iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
 </style>
@@ -128,9 +128,9 @@ const CSS = FRAME_STORY_CSS + `<style>
 
 /** The registry entry src/safety-map/story.mjs reads. */
 export const MAP = {
-  attrs: ` data-frame="${BASE}${TOOL_PATH}?story=1"`,
+  attrs: ` data-frame="${BASE}${TOOL_PATH}?story=1&flow"`,
   stage: `<div class="cm-story-stage"></div>`,
-  eachBlock: true,
+  eachBlock: true, flow: true,
   figures,
   read,
   head: CSS,
@@ -140,7 +140,8 @@ export const MAP = {
 // ---- What the map's page carries for story mode (pages/transportation-convenience-map.mjs) ----------------------
 
 /** In the map's <head>: the story-mode class, set before the page draws, and its layout. */
-export const STORY_HEAD = `<script>if (/[?&]story=1(&|$)/.test(location.search)) document.documentElement.classList.add("cm-story");</script>
+export const STORY_HEAD = `<script>if (/[?&]story=1(&|$)/.test(location.search)) document.documentElement.classList.add("cm-story");
+if (/[?&]flow(&|$)/.test(location.search)) document.documentElement.classList.add("cm-flow");</script>
 <style>
 /* Story mode: the map fills the frame, the key sits over it, and the controls, panel and buttons go (the story's
    cards say what each step shows, and the last one links to the full map). The grid of small maps and the one map
@@ -165,6 +166,9 @@ html.cm-story .app.multi #multi { opacity: 1; visibility: visible; transition: o
 /* the grid: the key stays top right, and the small maps start below it (Bryan, 2026-12-08: "Move the legend to the top
    right, above the maps on desktop"); --cm-key-h is the key's height, kept by the script below */
 html.cm-story .app.multi #multi { padding-top: max(4px, calc(var(--cm-key-h, 0px) + 20px - var(--cm-head-h, 0px))); }   /* #multi starts below the title */
+/* The flow story (?flow) has a fixed Skip to End button at the frame's top right: the small maps start below it, and on
+   a phone the title ends before it. */
+html.cm-story.cm-flow .app.multi #multi { padding-top: max(62px, calc(var(--cm-key-h, 0px) + 20px - var(--cm-head-h, 0px))); }
 /* the one map's commute step: the block's panel over the map's right side, with the clicks that opened it */
 html.cm-story.cm-demo .panel { display: block !important; position: absolute; z-index: 5; top: 12px; right: 12px; width: 300px; max-height: calc(100% - 24px);
   overflow-y: auto; box-sizing: border-box; padding: 10px 12px !important; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px;
@@ -176,6 +180,12 @@ html.cm-story.cm-ctl .head { display: block !important; position: absolute; z-in
   padding: 4px 10px 10px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; }
 html.cm-story.cm-ctl .head > :not(#ctl), html.cm-story.cm-ctl #ctl > :not(.row2), html.cm-story.cm-ctl .row2 > :not(#modes-w):not(#car-w) { display: none !important; }
 html.cm-story.cm-ctl #ctl { display: block !important; }
+/* the two controls without their small labels, so a phone keeps its map in view and a laptop's stay clear of a tall words box */
+html.cm-story.cm-ctl .head .pick { display: none; }
+html.cm-story.cm-ctl .head { padding-bottom: 4px; }
+html.cm-story.cm-ctl .head .row2 { display: block; }
+html.cm-story.cm-ctl .head .row2 label { min-height: 0 !important; margin: 0 !important; padding: 0 !important; line-height: 25px; }
+html.cm-story.cm-ctl .head .modes { margin: 0; gap: 0 14px; }
 html.cm-story .cm-ptr { position: fixed; z-index: 9; left: 0; top: 0; width: 24px; height: 24px; opacity: 0; pointer-events: none; transition: transform 800ms cubic-bezier(.4,0,.2,1), opacity 250ms; }
 html.cm-story .cm-ptr.on { opacity: 1; }
 html.cm-story .cm-ptr::after { content: ""; position: absolute; left: -14px; top: -14px; width: 32px; height: 32px; border-radius: 50%; border: 2px solid #1f5f59; opacity: 0; }
@@ -189,6 +199,7 @@ html.cm-story .cm-ptr.hit::after { animation: cm-hit 450ms ease-out; }
   html.cm-story .key { font-size: 11.5px; gap: 0 10px; }
   html.cm-story .key li { margin: 0; }
   html.cm-story .stage-head { padding-left: 10px; padding-right: 10px; }
+  html.cm-story.cm-flow .stage-head { padding-right: 146px; }
   html.cm-story .app #multi, html.cm-story .app.multi #multi { position: absolute; inset: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding-left: 6px; padding-right: 6px; }
   /* each small map's name whole on its own line, its share below; the three rows share the room above the text card */
   html.cm-story #multi .sm h3 { display: block; font-size: 10px !important; line-height: 1.15; }
@@ -198,11 +209,8 @@ html.cm-story .cm-ptr.hit::after { animation: cm-hit 450ms ease-out; }
   html.cm-story #multi .sm .cw { flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
   html.cm-story .app.multi .keys { display: none; }
   html.cm-story .app.multi #multi { padding-top: 4px; }
+  html.cm-story.cm-flow .app.multi #multi { padding-top: 4px; }
   html.cm-story.cm-ctl .head { left: 8px; right: 8px; width: auto; top: calc(var(--cm-head-h, 100px) + var(--cm-key-h, 0px) + 10px); padding: 5px 8px; }
-  html.cm-story.cm-ctl .head .pick { display: none; }   /* a phone's two rows keep the map in view */
-  html.cm-story.cm-ctl .head .row2 { display: block; }
-  html.cm-story.cm-ctl .head .row2 label { min-height: 0 !important; margin: 0 !important; padding: 0 !important; line-height: 25px; }
-  html.cm-story.cm-ctl .head .modes { margin: 0; gap: 0 14px; }
   html.cm-story.cm-demo .panel { top: 8px; left: 8px; right: 8px; width: auto; max-height: 42%; }
 }
 /* A wide screen: the title and key head a left panel, whose foot is the story's card, and the maps fill the rest (Bryan,
@@ -251,12 +259,13 @@ export const STORY_HOOK = `  if (STORY_MODE) (function () {
     function before(st, clicks) {
       var s = Object.assign({}, st), on = s.modes ? s.modes.split(",") : ["muni", "bike", "walk"];
       clicks.forEach(function (c) {
-        if (c === "car") s.car = s.car ? null : "1";
+        if (c === "car") s.car = s.car ? null : "1";   // the driving selector, between typical and easy car access
         else on = on.indexOf(c) >= 0 ? on.filter(function (x) { return x !== c; }) : on.concat(c);
       });
       s.modes = on.length === 3 ? null : on.join(",");
       return s;
     }
+    function press(el) { if (el.tagName !== "SELECT") { el.click(); return; } el.value = el.value ? "" : "1"; el.dispatchEvent(new Event("change", { bubbles: true })); }
     var ptr = null, wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
     function act(clicks, n) {
       if (!ptr) {
@@ -264,13 +273,13 @@ export const STORY_HOOK = `  if (STORY_MODE) (function () {
         ptr.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 2l15 12-7 1 4 7-3 1.5-4-7-5 5z" fill="#222" stroke="#fff" stroke-width="1.5"/></svg>';
         document.body.appendChild(ptr);
       }
-      var go = function (el) { var r = (el.id === "car" ? el.parentNode : el).getBoundingClientRect(); ptr.style.transform = "translate(" + (r.left + Math.min(r.width, 24) / 2) + "px," + (r.top + r.height / 2) + "px)"; };
+      var go = function (el) { var r = el.getBoundingClientRect(); ptr.style.transform = "translate(" + (r.left + Math.min(r.width, 24) / 2) + "px," + (r.top + r.height / 2) + "px)"; };
       var mine = function () { return n === seq; };
       ptr.style.transform = "translate(" + Math.round(window.innerWidth / 2) + "px," + Math.round(window.innerHeight / 2) + "px)";
       var p = wait(700);
       clicks.forEach(function (c) {
         p = p.then(function () { if (!mine()) return; ptr.classList.add("on"); go($("app").querySelector(CLICK[c])); return wait(900); })
-          .then(function () { if (!mine()) return; ptr.classList.remove("hit"); void ptr.offsetWidth; ptr.classList.add("hit"); $("app").querySelector(CLICK[c]).click(); return wait(900); });
+          .then(function () { if (!mine()) return; ptr.classList.remove("hit"); void ptr.offsetWidth; ptr.classList.add("hit"); press($("app").querySelector(CLICK[c])); return wait(900); });
       });
       p.then(function () { if (mine()) ptr.classList.remove("on"); });
     }

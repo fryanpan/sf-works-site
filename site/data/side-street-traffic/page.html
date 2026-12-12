@@ -4,6 +4,7 @@
 <title>Rush-Hour Traffic on San Francisco Streets</title>
 <!-- Written by tools/street-safety/side-street-traffic.py in sf-works-site; edit the template there, not this file. -->
 __MAP_HEAD__
+__INJURY_LAYER__
 <style>
 __ROOT_TOKENS__
 * { box-sizing: border-box; }
@@ -41,6 +42,7 @@ h2 { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacin
 .ctx label { display: flex; gap: 7px; align-items: center; font-size: 13px; margin: 0 0 6px; cursor: pointer; }
 .ctx input { margin: 0; accent-color: var(--muted); }
 .key li.off { opacity: 0.35; }
+.key.sub { margin: 0 0 8px 20px; }   /* under the layer it belongs to */
 .embed .src { display: none; }
 .src { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
 .src a { color: inherit; }
@@ -95,11 +97,9 @@ dialog#about button { font: inherit; float: right; }
    </details>
    <details class="acc" id="acc-layers" open><summary>Layers</summary>
    <div class="lay">
-   <div class="ctx">
-    <label><input type="checkbox" id="lreq" checked>Speed hump requests</label>
-    <label><input type="checkbox" id="linj">People hurt since 2021</label>
-   </div>
-   <ul class="key" id="kr"></ul>
+   <div class="ctx"><label><input type="checkbox" id="lreq" checked>Speed hump requests</label></div>
+   <ul class="key sub" id="kr"></ul>
+   <div class="ctx"><label><input type="checkbox" id="linj">People hurt since 2021</label></div>
    </div>
    <div class="lay">
    <h2>Show figures from</h2>
@@ -186,9 +186,8 @@ function start() {
   }
   function legendReq() {
     // Every row stays in place and a layer that is off is dimmed, so nothing below it moves.
-    var on = $("#lreq").checked, inj = $("#linj").checked, h = "";
+    var on = $("#lreq").checked, h = "";
     h += RC.map(function (c, i) { return '<li' + (on ? "" : ' class="off"') + '><i class="dot" style="' + (i < 2 ? "background:" + c : "background:#fff;border:2px solid " + c + ";width:8px;height:8px") + '"></i>' + RL[i] + '<span class="n">' + n0(D.nreq[["built", "accepted", "unreviewed"][i]]) + "</span></li>"; }).join("");
-    h += '<li' + (inj ? "" : ' class="off"') + '><i class="dot" style="background:linear-gradient(90deg,#f6e8c3,#dfc27d,#bf812d,#8c510a);width:18px;height:8px;border-radius:2px"></i>People hurt, denser is darker<span class="n">' + n0(D.inj.level.length) + "</span></li>";
     $("#kr").innerHTML = h;
   }
   legendReq();
@@ -284,20 +283,14 @@ function start() {
     map.addLayer({ id: "st", type: "line", source: "st", filter: stFilter(), layout: { "line-cap": "round", "line-sort-key": k },
       paint: { "line-color": ["match", k, 0, VC[0], 1, VC[1], 2, VC[2], 3, VC[3], VC[4]],
         "line-width": ["interpolate", ["linear"], ["zoom"], 11, ["match", k, 0, 0.8, 1, 1, 4, 2.4, 1.8], 14, ["match", k, 0, 1.6, 1, 2, 4, 4, 3.2], 17, ["match", k, 0, 4, 1, 5, 4, 9, 7]] } }, b);
-    var inj = sfMap.points(D.inj.pts);
-    map.addSource("inj", { type: "geojson", data: sfMap.collection(inj.map(function (c, i) { return { type: "Feature", properties: { k: D.inj.level[i] <= 1 ? 1 : 0 }, geometry: { type: "Point", coordinates: c } }; })) });
-    // People hurt as a heat map under the streets, so it reads at city zoom without hiding the traffic lines
-    // (Bryan, 2026-12-04: "make it more prominent, but still underneath"). A warm sequential ramp keeps it apart
-    // from the purple traffic scale.
-    map.addLayer({ id: "inj", type: "heatmap", source: "inj", layout: { visibility: "none" }, paint: {
-      "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 6, 14, 14, 17, 28],
-      "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.5, 15, 1.2],
-      "heatmap-opacity": 0.8,
-      "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(246,232,195,0)", 0.15, "#f6e8c3", 0.4, "#dfc27d", 0.7, "#bf812d", 1, "#8c510a"] } }, "st-grey");
     map.addSource("req", { type: "geojson", data: sfMap.collection(D.req.map(function (r, i) { return { type: "Feature", properties: { i: i, s: r[2] }, geometry: { type: "Point", coordinates: [r[0] / 1e5, r[1] / 1e5] } }; })) });
     map.addLayer({ id: "req", type: "circle", source: "req", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2.2, 14, 4, 17, 7],
       "circle-color": ["match", ["get", "s"], 0, RC[0], 1, RC[1], "#ffffff"], "circle-stroke-color": ["match", ["get", "s"], 2, RC[2], "#ffffff"],
       "circle-stroke-width": ["match", ["get", "s"], 2, 1.8, 0.7] } });
+    // People hurt, the site's standard injury layer (site/src/map-layers/injuries.js): the heat map under the streets,
+    // so it reads at city zoom without hiding the traffic lines (Bryan, 2026-12-04: "make it more prominent, but still
+    // underneath"), and zoomed in an icon per person, under the request dots.
+    var injLayer = injuryLayer.add(map, injuryLayer.decode(sfMap.points(D.inj.pts), D.inj.who), { id: "inj", heatBefore: "st-grey", before: "req" });
     function writeUrl() {
       if (embed) return;
       var c = map.getCenter(), q = new URLSearchParams();
@@ -312,7 +305,7 @@ function start() {
       map.setFilter("st", stFilter());
       legendV();
       map.setLayoutProperty("req", "visibility", $("#lreq").checked ? "visible" : "none");
-      map.setLayoutProperty("inj", "visibility", $("#linj").checked ? "visible" : "none");
+      injLayer.show($("#linj").checked);
       legendReq(); writeUrl();
     }
     $("#lreq").addEventListener("change", layers);

@@ -4,7 +4,8 @@
 // here most up to date? Please update all maps and get them working well". The story's Key Learnings and its District
 // 10 step were written on 2026-12-07's map data (45% of commuters, 80% for groceries, 59/43/44% of students, 69% of
 // District 10 commuters without a way), and the four-period rerun of 2026-12-09 moved every one of them, so the story
-// and the map beside it disagreed. This test computes each quoted figure the way the map does (the map's own core,
+// and the map beside it disagreed. Bryan's 2026-12-10 rewrite quotes a new set (District 10's commute step and the Personal Circumstances card).
+// This test computes each quoted figure the way the map does (the map's own core,
 // tools/travel/convenience-map-core.js, over site/data/convenience-map/data.json, the weekday AM peak) and checks the
 // doc's numbers against it.
 //
@@ -34,38 +35,22 @@ const test = (name, fn) => {
   catch (e) { failed++; console.log(`not ok ${name}\n  ${String(e.message).split("\n").join("\n  ")}`); }
 };
 
-// Bryan rewrote the story on 2026-12-09; these are the figures it quotes now. Modes are bits: the map's own list.
-const work = (set, d = 0) => { set && set(); const v = pct("work", d); C.setModes(7); C.setCar(false); return v; };
-const BIT = { bike: 0, muni: 0, walk: 0 };
-for (let b = 1; b < 8; b <<= 1) { C.setModes(b); BIT[C.modesParam()] = b; }
-C.setModes(7);
-
-test("the citywide share with an alternative to driving to work matches the map", () => {
-  const [all] = grab(/Overall, about (\d+)% of people have a viable alternative/, "the citywide share");
-  assert.equal(all, work());
-});
-
-test("the share without biking matches the map", () => {
-  const [noBike] = grab(/Muni and walking only give roughly (\d+)% of people/, "the share with Muni and walking only");
-  assert.ok(BIT.muni && BIT.walk, "the map has Muni and walking modes");
-  assert.equal(noBike, work(() => C.setModes(BIT.muni | BIT.walk)));
-});
-
-test("the car owners' share matches the map", () => {
-  const [car] = grab(/For car owners, only (\d+)% have a good alternative/, "the car owners' share");
-  assert.equal(car, work(() => C.setCar(true)));
-});
-
-test("District 10 commuters without a way match the map", () => {
+// The figures the story quotes as of Bryan's 2026-12-10 rewrite of the Part 1.6 doc (d-cfVy0J3xMmXp): the District 10
+// commute step, and the Personal Circumstances card's three (all modes, Muni and walking only, car owners).
+test("District 10 commuters without a good way match the map", () => {
   const [step] = grab(/In District 10, about (\d+)% of commuters don't have/, "District 10's share in its step");
-  assert.equal(step, 100 - work(null, 10));
+  assert.equal(step, 100 - pct("work", 10));
 });
 
-test("the Key Learnings' fractions hold on the map", () => {
-  grab(/less than (2)\/3s of commuters have a good alternative/, "the commuters' fraction");
-  grab(/less than (1)\/3 have a competitive alternative/, "the car owners' fraction");
-  assert.ok(work() < 67, "commuters with an alternative are under two thirds");
-  assert.ok(work(() => C.setCar(true)) < 33.4, "car owners with an alternative are under a third");
+test("the Personal Circumstances card's three shares match the map", () => {
+  const [all] = grab(/about (\d+)% of people have a viable alternative/, "the all-modes commute share");
+  const [walk] = grab(/Muni and walking only give roughly (\d+)% of people/, "the Muni-and-walking share");
+  const [car] = grab(/For car owners, only (\d+)% have/, "the car owners' share");
+  assert.equal(all, pct("work"), "every mode");
+  C.setModes(C.parseModes("muni,walk")); const w = C.pct("work"); C.setModes(C.parseModes(null));
+  assert.equal(walk, w, "Muni and walking only (the card's states 2: modes muni,walk)");
+  C.setCar("1"); const c = C.pct("work"); C.setCar(null);
+  assert.equal(car, c, "car owners (the card's states 3: car 1)");
 });
 
 console.log(`${n} passed, ${failed} failed`);

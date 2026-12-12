@@ -126,8 +126,8 @@
       var ids = S.CHARTS[s.view];
       var want = ids.map(function (id) { return id + "|" + ctl.chartTitles[id]; }).join(";");
       if (pick.dataset.ids !== want) {
-        // The headline beside it already says what is counted, so the menu names only the split: "By cause".
-        pick.innerHTML = ids.map(function (id) { return '<option value="' + id + '">' + esc(ctl.chartTitles[id].replace(/^(People hurt|SFPD reports) by/, "By")) + "</option>"; }).join("");
+        // The headline beside it already says what is counted, so the menu names only the split, as the filter does.
+        pick.innerHTML = ids.map(function (id) { return '<option value="' + id + '">' + esc((ctl.chartNames || {})[id] || ctl.chartTitles[id]) + "</option>"; }).join("");
         pick.dataset.ids = want;
       }
       pick.value = props.id;

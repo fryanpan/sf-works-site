@@ -14,6 +14,8 @@ import nodePath from "node:path";
 import { MAP_HEAD, encodeRuns, encodePoints, boundsOf, inlineJson } from "./maplibre.mjs";
 import { Plot, plotSVG } from "./plot.mjs";
 import { readView, writeView, kidLine } from "./injury-view.mjs";
+import { INJURY_LAYER_JS } from "./map-layers/index.mjs";
+import { peopleCodes } from "./map-layers/people.mjs";
 import { fnSource } from "./fn-source.mjs";
 
 const DATA = nodePath.join(import.meta.dirname, "..", "data");
@@ -237,6 +239,8 @@ const data = {
   hin: encodeRuns(hinPaths), qb: encodeRuns(qbPaths), qbNames,
   all: encodePoints(d.map.allPoints), sev: encodePoints(d.map.severePoints), kid: encodePoints(d.map.kidPoints),
   kidsev: encodePoints(d.map.kidSevere.map((i) => d.map.kidPoints[i])),
+  // Each person's road user and severity, a letter each, for the icons (src/map-layers/people.mjs).
+  who: peopleCodes(d.map.allPoints, W), whoSev: peopleCodes(d.map.severePoints, { ...W, worst: 1 }),
   cam: encodePoints(d.map.cameraPoints.map((c) => [c[0], c[1]])), camNames: d.map.cameraPoints.map((c) => c[2]),
   // The School Trips tool's own school list (site/data/school-sim/index.json), for the kids view.
   sch: encodePoints(SCHOOLS.map((x) => [x.lon, x.lat])), schNames: SCHOOLS.map((x) => x.name), schCds: SCHOOLS.map((x) => x.cds),
@@ -963,6 +967,7 @@ const PDATA = d.projects.map((p) => { const r = ALLROWS.find((x) => x.label === 
     cost: COST[p.label] || "", extra: p.kind === "daylighting" ? `The site here is the whole Tenderloin, ${r.intersections} intersections and ${r.blocks} blocks, not single corners, and the before window holds a 2013 and 2014 spike. People walking: ${f0(r.site.groups.ped.before)} hurt before, ${f0(r.site.groups.ped.after)} after (${chg(TL.pooled.site.ped.rr[0])} against the city).` : "" }; });
 const html = `${STYLE}
 ${MAP_HEAD}
+${INJURY_LAYER_JS}
 <div class="hin">
 <!--hin-body-->
 <h1>Three in Four People Hurt in San Francisco Traffic Are Hurt on Main Roads</h1>
@@ -1410,47 +1415,19 @@ ${stepTable()}
       return { type: "Feature", properties: names ? { name: names[i] } : {}, geometry: { type: "Point", coordinates: c } };
     }));
   }
-  // One calm sequential ramp, pale to dark teal.
-  // Density runs from 0 to the densest spot at 1. The stops sit on a square-root curve (colour k at density
-  // (k/4)^2), so the many low and middle values read clearly and only the busiest spot reaches the darkest.
-  // Viridis, run light to dark so the faintest density sits pale on the light basemap (Bryan, 2026-10-20: one
-  // color-blind-safe scale with a wider range of colors for all three views).
-  var HEAT = ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(253,231,37,0)", 0.01, "rgba(253,231,37,0.25)",
-    0.0625, "rgba(94,201,98,0.7)", 0.25, "#21918c", 0.6, "#3b528b", 1, "#440154"];
-  // MapLibre's heat map clamps density above 1, so a fixed intensity saturates the busiest areas. Set the
-  // intensity at each zoom so the densest spot reaches exactly 1: its kernel sum (the shader's
-  // GAUSS_COEF * exp(-4.5 (d/r)^2), summed over points within the radius r) is measured at every point.
-  var RADIUS = { sev: [12, 32], kid: [12, 32], kidsev: [12, 32], all: [12, 32] }; // one blur for every view, so switching views changes only the data
-  function radiusAt(k, z) { var r = RADIUS[k]; return z <= 11 ? r[0] : z >= 15 ? r[1] : r[0] + (r[1] - r[0]) * (z - 11) / 4; }
-  function peak(coords, r, z) {
-    var ws = 512 * Math.pow(2, z), P = coords.map(function (c) {
-      var s = Math.sin(c[1] * Math.PI / 180);
-      return [(c[0] + 180) / 360 * ws, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * ws];
-    }), g = {}, best = 0;
-    P.forEach(function (p, i) { var key = Math.floor(p[0] / r) + "," + Math.floor(p[1] / r); (g[key] = g[key] || []).push(i); });
-    P.forEach(function (p) {
-      var cx = Math.floor(p[0] / r), cy = Math.floor(p[1] / r), s = 0;
-      for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) (g[(cx + dx) + "," + (cy + dy)] || []).forEach(function (j) {
-        var ex = (P[j][0] - p[0]) / r, ey = (P[j][1] - p[1]) / r, d2 = ex * ex + ey * ey;
-        if (d2 < 1) s += Math.exp(-4.5 * d2);
-      });
-      if (s > best) best = s;
-    });
-    return best * 0.3989422804014327;
-  }
-  function intensity(k, coords) {
-    var e = ["interpolate", ["linear"], ["zoom"]];
-    for (var z = 10; z <= 18; z++) e.push(z, 1 / peak(coords, radiusAt(k, z), z));
-    return e;
+  // The site's standard injury layer (src/map-layers/injuries.js), one set of people at a time: heat, then an icon per
+  // person zoomed in. The kids' points carry no mode, so a kid is the kid's figure in white, with no severity.
+  var inj = null;
+  function people() {
+    var c = sfMap.points(D[S.set]);
+    if (S.set === "all" || S.set === "sev") return injuryLayer.decode(c, S.set === "sev" ? D.whoSev : D.who);
+    return c.map(function (x) { return { c: x, sv: 3, u: "Other", icon: "walk-kid-n" }; });
   }
   function apply() {
 
     document.querySelectorAll("[data-kid-only]").forEach(function (x) { x.hidden = !kidSet(); });
     if (map && map.getLayer("sch")) map.setLayoutProperty("sch", "visibility", kidSet() ? "visible" : "none");
-    if (!map || !map.getLayer("heat-all")) return;
-    ["all", "sev", "kid", "kidsev"].forEach(function (k) {
-      map.setLayoutProperty("heat-" + k, "visibility", S.set === k ? "visible" : "none");
-    });
+    if (inj) inj.set(people());
   }
   document.querySelectorAll("input[name=set]").forEach(function (b) {
     b.addEventListener("change", function () { if (b.checked) { S.set = V.set = b.value; apply(); sumLyr(); drawSchool(); schoolLine(); save(); } });
@@ -1473,18 +1450,8 @@ ${stepTable()}
     var b = sfMap.under(map);
     map.addSource("hin", { type: "geojson", data: lines(D.hin) });
     map.addSource("qb", { type: "geojson", data: lines(D.qb, D.qbNames) });
-    map.addSource("all", { type: "geojson", data: pts(D.all) });
-    map.addSource("sev", { type: "geojson", data: pts(D.sev) });
-    map.addSource("kid", { type: "geojson", data: pts(D.kid) });
-    map.addSource("kidsev", { type: "geojson", data: pts(D.kidsev) });
     map.addSource("cam", { type: "geojson", data: pts(D.cam, D.camNames) });
     map.addSource("tl", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [D.tl.concat([D.tl[0]])] } } });
-    ["all", "sev", "kid", "kidsev"].forEach(function (k) {
-      map.addLayer({ id: "heat-" + k, type: "heatmap", source: k, layout: { visibility: "none" }, paint: {
-        "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, RADIUS[k][0], 15, RADIUS[k][1]],
-        "heatmap-intensity": intensity(k, sfMap.points(D[k])),
-        "heatmap-color": HEAT, "heatmap-opacity": 0.9 } }, b);
-    });
     var w = ["interpolate", ["linear"], ["zoom"], 11, 1.5, 14, 3, 17, 6];
     var w2 = ["interpolate", ["linear"], ["zoom"], 11, 3, 14, 5, 17, 9];
     map.addLayer({ id: "hin", type: "line", source: "hin", paint: { "line-color": "#4a4f57", "line-width": w, "line-opacity": 0.85 }, layout: { "line-cap": "round" } }, b);
@@ -1533,6 +1500,7 @@ ${stepTable()}
       "icon-size": ["interpolate", ["linear"], ["zoom"], 11, 0.75, 15, 1.2] } });
     map.addLayer({ id: "kid-near", type: "circle", source: "kid-near", paint: { "circle-color": "#15181c", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5,
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 3.5, 16, 6] } });
+    inj = injuryLayer.add(map, people(), { id: "inj", on: true, heatBefore: "hin" });
     drawSchool();
     // The map's centre and zoom go in the address only when the reader moves it (a drag, a zoom, the zoom buttons).
     // Moves the page makes itself, a fit to a school, Reset or a resize, carry no originalEvent and save nothing.

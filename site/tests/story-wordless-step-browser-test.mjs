@@ -1,5 +1,5 @@
 // A scroll story's step with no words never hides the next step's words, in a real browser at 1366 by 768 and as a
-// phone at 390 by 844: the site's story over a framed map (src/safety-map/frame-story.mjs, on Part 1's comfort
+// phone at 390 by 844: the site's story over a framed map (src/safety-map/frame-story.mjs, on Part 1's transit
 // section) and the board's <MapStory> (content/transportation/safer-streets-whitepaper/components/map-story.mjs) with
 // a step list that has a wordless step in it.
 //
@@ -23,14 +23,15 @@ import { SITE } from "../scripts/lib/repo.mjs";
 
 const { mdPages, renderPage } = await import(path.join(SITE, "src", "md-pages.mjs"));
 const COMPONENTS = path.join(SITE, "content/transportation/safer-streets-whitepaper/components");
-const page1 = mdPages().find((p) => p.path === "/transportation/safer-streets-whitepaper/part-1/comfort");
-if (!page1) throw new Error("no Part 1 comfort section page");
-// The site page, with a wordless step put back before the corner step if the page no longer has one, so the test
+const page1 = mdPages().find((p) => p.path === "/transportation/safer-streets-whitepaper/part-1/transit");
+if (!page1) throw new Error("no Part 1 transit section page");
+// The site page, with a wordless step put in before its third, so the test
 // holds the component to the case whatever the page's text does.
 let siteHTML = renderPage(page1, { feedbackOn: false });
 if (!/<div class="sm-step-card"><\/div>/.test(siteHTML)) {
-  siteHTML = siteHTML.replace(/(<div class="sm-step" data-step="\d+" data-state="[^"]*corner[^"]*">)/,
-    '<div class="sm-step" data-step="x" data-state="{&quot;mode&quot;:&quot;walk&quot;}"><div class="sm-step-card"></div></div>$1');
+  let n = 0;
+  siteHTML = siteHTML.replace(/<div class="sm-step" data-step="\d+"/g, (m) => ++n !== 3 ? m :
+    '<div class="sm-step" data-step="x" data-state="{&quot;mode&quot;:&quot;walk&quot;}"><div class="sm-step-card"></div></div>' + m);
 }
 
 const BOARD_STEPS = [["First", "Words one."], ["Second", "Words two."], [null, ""], ["Third", "Words three."], ["Fourth", "Words four."]];
@@ -41,7 +42,7 @@ const boardHTML = `<!doctype html><meta name="viewport" content="width=device-wi
 import story from "/components/map-story.mjs";
 import step from "/components/map-step.mjs";
 const kids = ${JSON.stringify(BOARD_STEPS)}.map(([t, w], n) => { const d = document.createElement("div"); step(d, { state: { n }, children: t ? [document.createTextNode("**" + t + "**"), document.createTextNode(w)] : [] }); return d; });
-story(document.getElementById("story"), { map: "comfort", children: kids });
+story(document.getElementById("story"), { map: "crowding", children: kids });
 window.__mounted = 1;
 </script></body>`;
 

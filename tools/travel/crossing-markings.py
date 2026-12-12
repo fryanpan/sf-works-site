@@ -60,6 +60,7 @@ sys.path.insert(0, os.path.join(paths.ROOT, "pipeline", "crash-augment", "street
 import sfdata  # noqa: E402
 import street_sources  # noqa: E402
 from street_fields import SIGNAL_TYPES  # noqa: E402
+from lib.crossing_marks import MARKED_CROSSING, classify  # noqa: E402
 from lib.fetch import read as http_read  # noqa: E402
 from lib.stable import write_json  # noqa: E402
 
@@ -73,28 +74,11 @@ CONTINENTAL = ("g9zy-srvv", "cnn,continental,nodelayer,yr_install")
 SIGNS = ("m48z-6ji4", "objectid,cnn,sign_code,legend,status_code")
 LEFT_ONLY = ("R13A(SF).0012", "R13A(SF).0014", "R13A(SF).0015")
 LINE_M, GAP_M, NODE_M = 8.0, 3.0, 40.0
-MARKED_CROSSING = ("marked", "zebra", "uncontrolled")
-NOT_MARKINGS = ("no", "surface")
 
 
 def cnn(v):
     s = str(v or "").split(".")[0].lstrip("0")
     return s or None
-
-
-def classify(crossing, markings):
-    """1 marked, 0 unmarked, None unknown (docstring, MARKED)."""
-    mk = set((markings or "").split(";")) - {""}
-    cr = set((crossing or "").split(";")) - {""}
-    if mk:
-        if "no" in mk or (cr == {"unmarked"} and mk & set(NOT_MARKINGS)):
-            return 0   # "zebra;no" on an unmarked crossing reads unmarked
-        return None if mk <= set(NOT_MARKINGS) else 1
-    if cr & set(MARKED_CROSSING):
-        return 1
-    if cr == {"unmarked"}:
-        return 0
-    return None
 
 
 def read_osm(update):

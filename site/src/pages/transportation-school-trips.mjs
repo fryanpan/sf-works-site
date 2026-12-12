@@ -41,6 +41,7 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { BASEMAP, MAP_HEAD, encodeRuns, inlineJson } from "../maplibre.mjs";
+import { INJURY_LAYER_JS } from "../map-layers/index.mjs";
 import { PLAN_URL } from "../transportation.mjs";
 import { makeRouter } from "../school-trip-router.mjs";
 import { makeCityModel, readEbikeGate } from "../school-trips-model.mjs";
@@ -636,7 +637,7 @@ ${commentView()}
 </div>
 
 <script type="application/json" id="tr-data">${inlineJson({ ix: slim(ix), costs: Object.fromEntries(Object.entries(COSTS).map(([k, c]) => [k, c.v])), toggles: TOGGLES.map((t) => [t[0], t[1]]), citySw: CITY_SW.map((t) => [t[0], t[1]]), draftSw: DRAFT_SW, draftC: DRAFT_C, barSorts: BAR_SORTS.map((t) => t[0]), citySplit: !!cityFiles().schools, rules: { connector: (RULES || {}).connector || {}, muniFar: (RULES || {}).muniFar || 0, injury: HURT.model, gate: gateRule(ix) }, assignOpts: ASSIGN_OPTS, cityModes: CITY_MODES, scenarios: SCENARIOS, plans: PLANS ? PLANS.plans : null, table: PLANS ? PLANS.table : null, planBg: PLANS ? PLANS.background : null, budgets: BUDGETS, avail: AVAIL_SW.map((t) => t[0]), gkey: BASEMAP.key || null, wedges: { T: WEDGE_T, W: wedgeClientData(), plan: PLAN_STEPS, full: FULL_STEPS } })}</script>
-${MAP_HEAD}${UNITS}
+${MAP_HEAD}${INJURY_LAYER_JS}${UNITS}
 <script>${fnSource(makeRouter)}</script>
 <script>${fnSource(makeCityModel)}</script>
 <script>${fnSource(wedgeUI)}</script>
@@ -1216,25 +1217,13 @@ function client() {
   // (tools/school-trips/school-injury-points.py), a heat map the reader turns on (Bryan, 2026-10-13).
   let INJP = null, INJ = null;
   const injData = () => INJP || (INJP = fetch(`${D.base}/injuries.json`).then((r) => { if (!r.ok) throw new Error("injuries.json " + r.status); return r.json(); }).then((d) => (INJ = d)));
-  // One sequential ramp, pale to dark, with intensity low enough that only the densest spots reach the dark end
-  // (Bryan, 2026-10-13: "The heat map saturates and I don't get a real sense of the worst spots").
-  const HEAT = ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(239,177,24,0)", 0.08, "rgba(246,205,120,0.5)", 0.3, "#efb118",
-    0.6, "#b9770e", 1, "#4a2c04"];
+  // The site's standard injury layer (src/map-layers/injuries.js): heat, then zoomed in an icon a kid (Bryan,
+  // 2026-12-10), in its colours for how badly they were hurt. injuries.json holds no mode, so every one is the kid's figure.
   function heat(m) {
-    if (!m || !m.sfReady || (!S.heat && !m.getLayer("inj"))) return;
+    if (!m || !m.sfReady || (!S.heat && !m.injLayer)) return;
     injData().then((d) => {
-      if (!m.getSource("inj")) {
-        m.addSource("inj", { type: "geojson", data: { type: "FeatureCollection", features: d.pts.map((p) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [p[0], p[1]] } })) } });
-        // Zoomed in past a few blocks, the heat fades into one dot a kid (Bryan, 2026-10-13: "when I'm zoomed in enough,
-        // can you just mark individual injuries instead of heat map?").
-        m.addLayer({ id: "inj", type: "heatmap", source: "inj", maxzoom: 15, paint: { "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 12, 16, 45],
-          "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.25, 16, 0.6], "heatmap-color": HEAT,
-          "heatmap-opacity": ["interpolate", ["linear"], ["zoom"], 13.5, 0.85, 14.5, 0] } });
-        m.addLayer({ id: "inj-pt", type: "circle", source: "inj", minzoom: 13.5, paint: { "circle-color": "#b9770e", "circle-stroke-color": "#fff",
-          "circle-stroke-width": 1, "circle-radius": ["interpolate", ["linear"], ["zoom"], 13.5, 3, 17, 6],
-          "circle-opacity": ["interpolate", ["linear"], ["zoom"], 13.5, 0, 14.5, 0.9], "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 13.5, 0, 14.5, 1] } });
-      }
-      ["inj", "inj-pt"].forEach((id) => m.setLayoutProperty(id, "visibility", S.heat ? "visible" : "none"));
+      m.injLayer = m.injLayer || injuryLayer.add(m, d.pts.map((p) => ({ c: [p[0], p[1]], sv: p[4], u: "Other", icon: "walk-kid-" + "ksvp"[p[4]] })), { id: "inj" });
+      m.injLayer.show(S.heat);
       heatCounts();
     }).catch((e) => { if (window.console) console.info("map: no injury heat map (" + e.message + ")"); });
   }

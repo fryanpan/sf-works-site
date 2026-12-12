@@ -59,8 +59,8 @@ CARD_FIELDS = {   # hin_crash_cards.py's three reads, the same fields street-saf
                 "type_of_collision,mviw,ped_action,road_surface,road_cond_1,road_cond_2,lighting,control_device,intersection,"
                 "vz_pcf_code,vz_pcf_description,party_at_fault"),
     "parties": ("case_id_pkey,party_number_ckey,party_type,at_fault,party_age,party_sobriety,party_drug_physical,dir_of_travel,"
-                "move_pre_acc,stwd_vehicle_type,street_of_travel,sp_info_1,sp_info_2,vehicle_autonomous"),
-    "victims": "case_id_pkey,victim_id,party_number_ckey,victim_role,victim_age,victim_degree_of_injury",
+                "move_pre_acc,stwd_vehicle_type,street_of_travel,sp_info_1,sp_info_2,vehicle_autonomous,inattention,oaf_1,oaf_2"),
+    "victims": "case_id_pkey,victim_id,party_number_ckey,victim_role,victim_age,victim_degree_of_injury,victim_ejected",
 }
 CARDS_SINCE = "collision_datetime >= '2022-01-01T00:00:00'"
 QUERIES = {

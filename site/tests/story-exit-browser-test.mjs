@@ -1,0 +1,166 @@
+// Leaving a scroll story in a real browser, at 1366 by 768 and as a phone at 390 by 844: the site's story over a
+// framed map (src/safety-map/frame-story.mjs, on Part 1's transit section), its panels that scroll over the map
+// (src/safety-map/flow-story.mjs, on Part 1's comfort section), and the board's <MapStory>
+// (content/transportation/safer-streets-whitepaper/components/map-story.mjs).
+//
+// Bryan, 2026-12-10: "I don't want key learnings or asks to be hidden. Can we actually move all Key Learnings and Key
+// Asks back into the articles as 'quote' boxes that are distinct. And 'Exit' always collapses the story to just show a
+// small thumbnail and takes you to the Key Asks or Learnings section right after." So, for each:
+//   - the quote box after the story is on the page with the story open, and looks like a box, not plain text;
+//   - Exit collapses the story to a small thumbnail with a button to open it, and lands with the quote box on screen;
+//   - the story stays collapsed when the reader scrolls away and back, and the button opens it at its first step;
+//   - a reader who arrives below the story, or scrolls past its last step, finds the thumbnail, not the story; but past
+//     the last panel of one that scrolls, the story stays as it was, since nothing in it snaps or jumps.
+// The framed maps aren't loaded (their requests are answered empty): the collapse doesn't depend on them.
+//
+// Run: node tests/story-exit-browser-test.mjs. Needs Playwright's Chromium and the network (Scrollama).
+
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { chromium } from "playwright";
+import { SITE } from "../scripts/lib/repo.mjs";
+
+const { mdPages, renderPage } = await import(path.join(SITE, "src", "md-pages.mjs"));
+const COMPONENTS = path.join(SITE, "content/transportation/safer-streets-whitepaper/components");
+const page1 = mdPages().find((p) => p.path === "/transportation/safer-streets-whitepaper/part-1/transit");
+const page2 = mdPages().find((p) => p.path === "/transportation/safer-streets-whitepaper/part-1/comfort");
+if (!page1 || !page2) throw new Error("no Part 1 transit or comfort section page");
+const siteHTML = renderPage(page1, { feedbackOn: false }), flowHTML = renderPage(page2, { feedbackOn: false });
+
+const boardHTML = `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+<body style="margin:0;font-family:sans-serif"><div style="max-width:720px;margin:0 auto;padding:0 12px">
+<h1>Board doc</h1>${"<p>Text before the story.</p>".repeat(8)}<div class="wrap"><div id="story"></div></div><blockquote style="border-left:4px solid #2f7d76;background:#e6f2f0"><p><strong>Key Learnings</strong></p><ul><li>One.</li><li>Two.</li><li>Three.</li></ul></blockquote>${"<p>More text.</p>".repeat(30)}</div>
+<script type="module">
+import story from "/components/map-story.mjs";
+import step from "/components/map-step.mjs";
+const kids = [1, 2, 3].map((n) => { const d = document.createElement("div"); step(d, { state: { n }, children: [document.createTextNode("**Step " + n + ".** Words.")] }); return d; });
+story(document.getElementById("story"), { map: "crowding", children: kids });
+window.__mounted = 1;
+</script></body>`;
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, "http://x");
+  if (url.pathname === "/site") return res.writeHead(200, { "content-type": "text/html" }), res.end(siteHTML);
+  if (url.pathname === "/flow") return res.writeHead(200, { "content-type": "text/html" }), res.end(flowHTML);
+  if (url.pathname === "/board") return res.writeHead(200, { "content-type": "text/html" }), res.end(boardHTML);
+  const m = /^\/components\/([\w-]+\.mjs)$/.exec(url.pathname);
+  if (m && fs.existsSync(path.join(COMPONENTS, m[1]))) return res.writeHead(200, { "content-type": "text/javascript" }), res.end(fs.readFileSync(path.join(COMPONENTS, m[1])));
+  res.writeHead(200, { "content-type": "text/html" }), res.end("<!doctype html><title>blank</title>");
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+let failed = 0;
+const check = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failed++; };
+
+// The two stories' class names: the site's frame story and the board's component.
+const KINDS = {
+  site: { url: "/site", box: ".sm-story", collapsed: "fs-collapsed", exit: ".fs-exit", replay: ".sm-replay", graphic: ".sm-story-graphic", active: ".sm-step.is-active", first: ".sm-step", ready: () => !!document.querySelector(".sm-story.fs-fade") },
+  flow: { url: "/flow", flow: true, box: ".sm-story", collapsed: "fs-collapsed", exit: ".fl-exit", replay: ".sm-replay", graphic: ".sm-story-graphic", first: ".fl-panel", ready: () => !!document.querySelector(".sm-story.fl-on .fl-exit") },
+  board: { url: "/board", box: ".ms", collapsed: "is-collapsed", exit: ".ms-exit", replay: ".ms-replay", graphic: ".ms-graphic", active: ".ms-step.is-active", first: ".ms-step", ready: () => window.__mounted === 1 && !!document.querySelector(".ms .ms-steps") },
+};
+
+const browser = await chromium.launch();
+try {
+  for (const [w, h, mobile] of [[1366, 768, false], [390, 844, true]]) {
+    for (const [kind, k] of Object.entries(KINDS)) {
+      const tag = `${kind} ${w}`;
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, reducedMotion: "reduce" });
+      const page = await ctx.newPage();
+      // The framed maps are answered empty: on sf-works.org (the board component off the board) and on this server.
+      await page.route("https://sf-works.org/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html>" }));
+      const open = async () => {
+        await page.goto(base + k.url, { waitUntil: "load" });
+        await page.waitForFunction(k.ready, null, { timeout: 30000 });
+        await page.waitForFunction(() => !!window.scrollama || !!document.querySelector(".ms, .fl-on"), null, { timeout: 30000 });
+        await page.waitForTimeout(400);
+      };
+      const { ready, ...sel } = k;
+      const state = () => page.evaluate((k) => {
+        const box = document.querySelector(k.box), g = box.querySelector(k.graphic), gr = g.getBoundingClientRect(), rb = box.querySelector(k.replay);
+        // the takeaways: the quote box after the story, or the Key Learnings heading the comfort section has in its place
+        const q = [...document.querySelectorAll(k.flow ? "h2" : "blockquote")].find((b) => b.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_PRECEDING), qr = q.getBoundingClientRect(), qs = getComputedStyle(q);
+        return {
+          collapsed: box.classList.contains(k.collapsed),
+          thumb: gr.width > 0 && gr.width <= 280 && gr.height <= 160 && gr.height >= 60, thumbTop: Math.round(gr.top), big: gr.height > innerHeight * 0.8,
+          opens: !!rb && rb.getClientRects().length > 0,
+          quote: qr.height > 0 && qs.display !== "none" && qs.visibility === "visible", inside: !!q.closest(k.box), items: (k.flow ? q.nextElementSibling : q).querySelectorAll("li").length,
+          boxed: !!k.flow || parseFloat(qs.borderLeftWidth) >= 3 && qs.backgroundColor !== "rgba(0, 0, 0, 0)", quoteTop: Math.round(qr.top), gap: Math.round(qr.top - box.getBoundingClientRect().bottom),
+          boxTop: Math.round(box.querySelector(k.first).getBoundingClientRect().top),
+          firstActive: box.querySelector(k.first).classList.contains("is-active"),
+        };
+      }, sel);
+      const scrollTo = (y) => page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), y);
+      const boxTopY = () => page.evaluate((sel) => document.querySelector(sel).getBoundingClientRect().top + scrollY, k.box);
+
+      // Arriving from above: into the story, then Exit.
+      await open();
+      let s = await state();
+      check(!s.collapsed && s.big && !s.opens, `${tag}: the story opens as a story`);
+      check(s.quote && !s.inside && s.items >= 3 && s.boxed, `${tag}: the takeaways are a distinct box after the story, showing while it is open (${JSON.stringify(s)})`);
+      await scrollTo((await boxTopY()) + 10);
+      await page.waitForTimeout(400);
+      // Big targets and a filled Exit (Bryan, 2026-12-09: "a bigger, standard primary button", "bigger targets for mobile").
+      const nav = await page.evaluate((sel) => {
+        const e = document.querySelector(sel), st = getComputedStyle(e), r = (x) => x.getBoundingClientRect();
+        return { small: [e, ...e.parentElement.querySelectorAll("button")].filter((x) => r(x).height < 44 || r(x).width < 44).length, bg: st.backgroundColor, fg: st.color,
+          out: r(e).right > r(e.parentElement).right + 1, wide: e.parentElement.scrollWidth > e.parentElement.clientWidth + 1 };
+      }, k.exit);
+      const fill = k.flow ? "rgba(34, 38, 44, 0.86)" : "rgb(47, 125, 118)";   // dark glass where the panels are
+      if (k.flow) nav.out = nav.wide = false;   // its bar is a line with no height, not a row of buttons
+      check(!nav.small && nav.bg === fill && nav.fg === "rgb(255, 255, 255)" && !nav.out && !nav.wide, `${tag}: the arrows and Exit are at least 44 px and Exit is a filled button (${JSON.stringify(nav)})`);
+      await page.click(k.exit);
+      await page.waitForTimeout(400);
+      s = await state();
+      check(s.collapsed && s.thumb && s.opens && s.thumbTop >= 0, `${tag}: Exit collapses the story to a small thumbnail with a button to open it (${JSON.stringify(s)})`);
+      check(s.quote && s.quoteTop >= 0 && s.quoteTop < h * 0.45 && s.gap >= 0 && s.gap < 80, `${tag}: and lands on the box right after it (${s.quoteTop}px down)`);
+      if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `exit-${kind}-${w}.png`) });
+      // Scrolling away and back keeps it collapsed.
+      await scrollTo(0);
+      await page.waitForTimeout(300);
+      await scrollTo((await boxTopY()) - 100);
+      await page.waitForTimeout(300);
+      s = await state();
+      check(s.collapsed && s.thumb, `${tag}: back up past it and down again, it stays collapsed`);
+      // The button.
+      await page.click(k.replay);
+      await page.waitForTimeout(500);
+      s = await state();
+      // the flow story opens on its map, its first panel a screen below
+      check(!s.collapsed && s.big && (k.flow ? Math.abs(s.boxTop - h) <= 2 : Math.abs(s.boxTop) <= 2 && s.firstActive), `${tag}: the button opens the story at its first step, the first step at the screen's top (${s.boxTop}px)`);
+
+      // Arriving below the story, then scrolling back up: the panel, not the story.
+      await open();
+      await scrollTo(await page.evaluate(() => document.documentElement.scrollHeight));
+      await page.waitForTimeout(500);
+      s = await state();
+      check(s.collapsed === !k.flow, `${tag}: arriving below the story ${k.flow ? "leaves it open" : "finds it collapsed"}`);
+      if (!k.flow) {
+      await scrollTo((await boxTopY()) - 80);
+      await page.waitForTimeout(400);
+      s = await state();
+      check(s.collapsed && s.thumb && s.thumbTop >= 0 && s.thumbTop < h, `${tag}: scrolling back up from below meets the thumbnail, not the story`);
+      }
+
+      // Scrolling down through the story: collapsed once past its last step, and the text after it doesn't jump.
+      await open();
+      const start = await boxTopY();
+      let y = start, after = null, gone = false;
+      for (let i = 0; i < 200 && !gone; i++) {
+        y += Math.round(h * 0.5);
+        await scrollTo(y);
+        await page.waitForTimeout(60);
+        gone = (await state()).collapsed;
+        if (!gone) after = await page.evaluate((sel) => { const b = document.querySelector(sel); let a = b.parentElement.nextElementSibling ?? b.nextElementSibling; return a ? Math.round(a.getBoundingClientRect().top) : null; }, k.box);
+      }
+      check(gone === !k.flow, `${tag}: scrolling down past the last step ${k.flow ? "leaves the story open" : "collapses the story"}`);
+      await ctx.close();
+    }
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+if (failed) { console.error(`story-exit-browser-test: ${failed} failed`); process.exit(1); }
+console.log("story-exit-browser-test: ok");

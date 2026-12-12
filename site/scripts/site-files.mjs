@@ -28,6 +28,7 @@ import { pathShown, archivedTo } from "../src/features.mjs";
 import { redirectPage } from "../src/redirect.mjs";
 import { fillDirectory, fillCrumbs, draftTitle } from "../src/directory.mjs";
 import { mdPageFiles, mdPages, mdListings, recentChanges, RECENT_MARK } from "../src/md-pages.mjs";
+import { EMBEDS, embedHTML } from "../src/doc-embeds.mjs";
 import { resolveDate, checkDates, fillDates, sourceFiles, gitDate, readFallback } from "../src/page-dates.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -155,7 +156,31 @@ const archivedPage = (p) => redirectPage(archivedTo(p), "the SF Works front page
 // A page as published: its list of the pages under it, its breadcrumb and the dates of the pages it lists
 // filled in, then the base path.
 let currentMods = [];
-const finish = (html, pagePath, listed) => withBase(fillDates(fillCrumbs(fillDirectory(withRecentChanges(html, currentMods), pagePath, listed), listed), listed));
+// The board frames staging in a sandbox with no origin, and serves every page "frame-ancestors 'self'", so a figure
+// framed inside a staging page is refused: the survey chart was a blank box (Bryan, 2026-12-11). Under a base path
+// each figure is written into its frame instead, with the address it would have read put in.
+export const inlineFrames = (html, base = BASE) =>
+  base ? html.replace(/(<iframe class="md-embed[^"]*") src="[^"]*\/embed\/figures\/([\w-]+)\/\?block=[\w-]+"/g, (all, head, name) => {
+    if (!fs.existsSync(path.join(EMBEDS, `${name}.html`))) return all;
+    const page = withBase(embedHTML(name)).replace(/\blocation\.search\b/g, `"?block=${name}&cw-frame=1"`).replace(/\bhistory\.replaceState\(/g, "(function () {})(");
+    return `${head} srcdoc="${page.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}"`;
+  }) : html;
+// The comfort story's map, written into its page for the same reason, as JSON its glue reads (src/safety-map/flow-story.mjs);
+// the map asks that page for its data, since a frame with no origin can't fetch it.
+const FRAME_FETCH = `<script>(function () { var real = window.fetch; window.fetch = function (u, o) {
+  var at = new URL(typeof u === "string" ? u : u.url, document.baseURI);
+  if (at.host !== new URL(document.baseURI).host) return real.call(window, u, o);
+  return new Promise(function (res) { var ch = new MessageChannel(); ch.port1.onmessage = function (e) { ch.port1.close(); res(new Response(e.data.body, { status: e.data.status })); }; window.parent.postMessage({ type: "sfworks:fetch", url: at.href }, "*", [ch.port2]); });
+}; })();</script>`;
+export function inlineStory(html, base = BASE) {
+  if (!base || !html.includes('data-story="comfort"')) return html;
+  const map = currentMods.find((m) => m.path === "/transportation/comfort-map");
+  if (!map) return html;
+  const page = withBase(map.render()).replace(/<head>/, () => `<head><base href="${base}/transportation/comfort-map/">${FRAME_FETCH}`)
+    .replace(/\blocation\.search\b/g, '"?story&flow&cw-frame=1"').replace(/\bhistory\.replaceState\(/g, "(function () {})(");
+  return html.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script type="application/json" data-frame-page="comfort">${JSON.stringify(page).replace(/</g, "\\u003c")}</script>\n</body>`);
+}
+const finish = (html, pagePath, listed) => inlineStory(inlineFrames(withBase(fillDates(fillCrumbs(fillDirectory(withRecentChanges(html, currentMods), pagePath, listed), listed), listed))));
 
 // The dev server's one-page render (scripts/dev-render.mjs): the file under
 // dist/ that `file` names, rendered exactly as the build renders it, or null.

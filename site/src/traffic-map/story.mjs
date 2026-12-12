@@ -12,6 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { transformSync } from "esbuild";
+import { INJURY_LAYER_JS } from "../map-layers/index.mjs";
 import { DATA } from "../travel-maps.mjs";
 
 const HERE = import.meta.dirname;
@@ -108,7 +109,6 @@ export const CSS = `<style>
 .tm-dash { width: 18px; height: 4px; background: repeating-linear-gradient(90deg, #6a51a3 0 5px, transparent 5px 8px); }
 .tm-sw { width: 18px; height: 4px; }
 .tm-halo { width: 18px; height: 8px; border-radius: 4px; background: #9fd3c7; }
-.tm-heat { width: 22px; height: 8px; border-radius: 2px; }
 .tm-key p:last-child, .tm-key ul:last-child { margin-bottom: 0; }
 @media (max-width: 760px) {
   /* On a phone the key rides in the step's card, under its words, so nothing sits on the map. */
@@ -169,4 +169,4 @@ function inlineData() {
 
 /** What a page with a traffic story carries once, besides the map library and Scrollama, which every story shares. */
 export const HEAD = CSS;
-export const scripts = () => `${inlineData()}\n<script>${COMPONENT.replace(/<\/(script)/gi, "<\\/$1")}</script>\n${GLUE}`;
+export const scripts = () => `${inlineData()}\n${INJURY_LAYER_JS}\n<script>${COMPONENT.replace(/<\/(script)/gi, "<\\/$1")}</script>\n${GLUE}`;

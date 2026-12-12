@@ -427,8 +427,8 @@ export const peopleCol = (title, n, of, none = () => "No figure") => ({
   title, value: (r) => (n(r) == null ? null : of(r) ? n(r) / of(r) : n(r)), main: (r) => (n(r) == null ? "" : fmt(n(r))), small: (r) => (n(r) == null || of(r) == null ? "" : `${pc(n(r), of(r))}%`), none,
 });
 /** Bar columns for minutes a day. */
-export const minutesCol = (title, v, none = () => "No figure") => ({
-  title, value: v, main: (r) => (v(r) == null ? "" : `${v(r).toFixed(1)} min`), small: () => "", none,
+export const minutesCol = (title, v, none = () => "No figure", digits = 1) => ({
+  title, value: v, main: (r) => (v(r) == null ? "" : `${v(r).toFixed(digits)} min`), small: () => "", none,
 });
 
 /** Why a district's riders figure is missing, in five words or fewer. */

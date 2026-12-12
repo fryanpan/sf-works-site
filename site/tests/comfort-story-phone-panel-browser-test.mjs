@@ -3,22 +3,31 @@
 // details on a phone as well as on a laptop (Bryan, 2026-12-09, on the board's comfort story: "No details in mobile
 // view of Stockton and Broadway?").
 //
-// The map is framed as the story frames it and sent the step's state by postMessage from its parent, with the padding
-// the story sends: on a laptop the words' box on the left, on a phone the box at the foot of the frame. At both widths:
+// The map is framed as the story frames it (src/safety-map/flow-story.mjs, ?story&flow) and sent the step's state by
+// postMessage from its parent, with the padding the story sends. At both widths:
 //
-//   - the corner's panel shows, with its name, its walking grade and the street imagery;
-//   - nothing covers the content: the panel stays clear of the story's words, the story key stays clear of the panel,
-//     and the picked corner lands on the map where neither the panel nor the words cover it (tool UX Fail Check 4).
+//   - the corner's panel shows its name, its walking grade, why it was graded that way down to the Score row, and the
+//     street picture, all of it inside the frame and, on a phone, in about the top third (Bryan, 2026-12-11: "keep the
+//     scoring panel simple", "It must fit on a phone without cutting off the score row"), and nothing else;
+//   - the story key stays clear of the panel, the panel's words stay clear of Exit, and the picked corner lands on the
+//     map where the panel doesn't cover it (tool UX Fail Check 4).
+// Then its two biggest stress factors are marked in the panel and named beside it, clear of everything, as many as the
+// step asks for and the ones the panel's own points say.
+// And the Intro to Biking step's callouts sit inside the frame, clear of Exit, the key and the left column's panels,
+// each with its street's figure from the data.
 //
 // The page is rendered by the site's own page module. Run: node tests/comfort-story-phone-panel-browser-test.mjs.
 // SHOTS=<folder> writes a screenshot at each width. Needs Playwright's Chromium.
 
 import path from "node:path";
+import fs from "node:fs";
 import http from "node:http";
 import { chromium } from "playwright";
 
 const SHOTS = process.env.SHOTS || "";
 const comfort = await import("../src/pages/transportation-comfort-map.mjs");
+const { CALLOUTS } = await import("../src/comfort-map/callouts.mjs");
+const { calloutShare } = await import("../src/comfort-map/story.mjs");
 const files = new Map();
 const typeOf = (p) => (p.endsWith(".json") ? "application/json" : p.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8");
 const add = (p, body, type) => files.set(p, { body: Buffer.isBuffer(body) ? body : Buffer.from(body), type: type || typeOf(p) });
@@ -26,7 +35,7 @@ add(comfort.path + "/", await comfort.render(), "text/html; charset=utf-8");
 for (const pg of await comfort.pages()) add(pg.path, pg.html ?? pg.body ?? pg.content, typeOf(pg.path));
 // The story's frame: the map in an iframe of the given size (headless Chrome ignores window widths under about 500 px,
 // so a phone is a 390 px frame), with a stand-in for the story's words box where the story puts it.
-add("/frame/", `<!doctype html><style>html,body{margin:0}iframe{display:block;border:0}#words{position:absolute;background:rgba(255,255,255,.92);border:1px solid #4b6584;border-radius:8px;box-sizing:border-box;padding:10px 12px;font:14px/1.45 system-ui}</style><iframe id="f"></iframe><div id="words"></div>`);
+add("/frame/", '<!doctype html><style>html,body{margin:0}iframe{display:block;border:0}</style><iframe id="f"></iframe>');
 const server = http.createServer((req, res) => {
   const f = files.get(decodeURIComponent(new URL(req.url, "http://x").pathname));
   if (!f) { res.writeHead(404); res.end(); return; }
@@ -42,14 +51,11 @@ function check(ok, what) { if (!ok) failures++; console.log((ok ? "  ok   " : " 
 // Part 1's Stockton and Broadway step, as site/content/transportation/safer-streets-whitepaper/part-1/comfort.mdx has it.
 const PT = [-122.40864, 37.79766];
 const STATE = { mode: "walk", d: 3, corner: PT, panel: true, camera: { center: PT, zoom: 17 } };
-const WORDS = "For example, for someone walking north on Stockton, one of the most important streets for local residents in Chinatown, crossing Broadway is precarious. Broadway has high traffic volumes, 4 lanes to walk across, and not enough time on the traffic signal for senior citizens or kids who walk slowly.";
-// The words' box and the padding map-story.mjs sends: wide, a 320 px box at the middle left; narrow (under 640 px), a
-// box across the foot (pad() and boxPad() there).
+const STEPS = [["JFK Promenade", "Slow Sanchez", "Portola painted lane"], ["JFK Promenade", "Valencia", "17th Street Quick Build"]];
+// The padding flow-story.mjs's pad() sends, and where its Exit button sits.
 const PROFILES = [
-  { label: "1366x768", w: 1366, h: 768, box: { left: 16, top: 768 / 2 - 110, width: 320, height: 220 }, pad: { top: 70, right: 20, bottom: 24, left: 16 + 320 + 24 } },
-  { label: "390x700 phone", w: 390, h: 700, box: { left: 10, top: 700 - 12 - 260, width: 370, height: 260 }, pad: { top: 60, right: 10, bottom: 260 + 24, left: 10 } },
-  // a short phone frame with the story's box as tall as the site draws it at 390 wide (about 380 px, its tallest step)
-  { label: "390x667 phone, tall words", w: 390, h: 667, box: { left: 10, top: 667 - 12 - 380, width: 370, height: 380 }, pad: { top: 60, right: 10, bottom: 380 + 24, left: 10 } },
+  { label: "1366x768", w: 1366, h: 768, pad: { top: 72, right: 24, bottom: 30, left: 448 }, exit: { left: 1275, top: 12, right: 1347, bottom: 56 } },
+  ...[844, 667].map((h) => ({ label: `390x${h} phone`, w: 390, h, phone: true, pad: { top: 84, right: 12, bottom: 36, left: 12 }, exit: { left: 310, top: 8, right: 382, bottom: 52 } })),
 ];
 
 const inside = (p, r) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
@@ -61,23 +67,22 @@ try {
     const page = await browser.newPage({ viewport: { width: Math.max(prof.w, 520), height: prof.h } });
     const errors = []; page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(BASE + "/frame/");
-    await page.evaluate(({ prof, url, words }) => {
-      const f = document.getElementById("f"), b = document.getElementById("words");
+    await page.evaluate(({ prof, url }) => {
+      const f = document.getElementById("f");
       f.style.width = prof.w + "px"; f.style.height = prof.h + "px";
-      Object.assign(b.style, { left: prof.box.left + "px", top: prof.box.top + "px", width: prof.box.width + "px", height: prof.box.height + "px" });
-      b.textContent = words;
       f.src = url;
-    }, { prof, url: BASE + comfort.path + "/?story", words: WORDS });
+    }, { prof, url: BASE + comfort.path + "/?story&flow" });
     const fr = await (await page.waitForSelector("#f")).contentFrame();
     await fr.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
     // Sent as the story sends it, from the frame's parent; answered with sfworks:comfort-idle once drawn.
-    const idle = await page.evaluate(({ state, pad }) => new Promise((ok) => {
+    const send = (state) => page.evaluate(({ state, pad }) => new Promise((ok) => {
       const f = document.getElementById("f");
       const on = (e) => { if (e.data && e.data.type === "sfworks:comfort-idle") { removeEventListener("message", on); ok(true); } };
       addEventListener("message", on);
       setTimeout(() => ok(false), 60000);
       f.contentWindow.postMessage({ type: "sfworks:comfort-state", state, pad, cover: null, duration: 0 }, "*");
-    }), { state: STATE, pad: prof.pad });
+    }), { state, pad: prof.pad });
+    const idle = await send(STATE);
     check(idle, `${prof.label}: the Stockton and Broadway step draws and says it is idle`);
     await fr.waitForSelector("#panel .dv-head h3", { timeout: 30000 }).catch(() => {});
     await fr.waitForTimeout(800);
@@ -90,23 +95,64 @@ try {
       return {
         W: innerWidth, H: innerHeight, panelShown: shown(P), panel: box(P), name: (P.querySelector(".dv-head h3") || {}).textContent || "",
         grade: (P.querySelector(".wgrade") || {}).textContent || "", head: box(head), img: box(img),
-        imgThing: !!(img && img.querySelector("iframe, img, .mly-b, a")), keyShown: shown(key), key: box(key),
+        imgThing: !!(img && img.querySelector("iframe")), keyShown: shown(key), key: box(key),
+        total: box([...P.querySelectorAll("details.xing[open] .pts .pt.tot")].pop()), reasons: [...P.querySelectorAll("details.xing[open] .pts .pt")].filter(shown).length,
+        extra: [...P.querySelectorAll(".tchart, .gloss, .mly-bs, details.xing:not([open]), .back")].filter(shown).length, cut: P.scrollHeight > P.clientHeight + 1,
+        words: [...P.querySelectorAll("h3, .wgrade, summary, .pts span")].filter(shown).map(box),
         corner: { x: c.x + mr.left, y: c.y + mr.top },
       };
     }, PT);
-    const wordsBox = { left: prof.box.left, top: prof.box.top, right: prof.box.left + prof.box.width, bottom: prof.box.top + prof.box.height };
     check(r.panelShown && r.panel.width > 0 && r.panel.height > 0, `${prof.label}: the corner's details panel shows (${r.panel ? Math.round(r.panel.width) + "x" + Math.round(r.panel.height) : "none"})`);
     check(/Stockton/.test(r.name) && /Broadway/.test(r.name), `${prof.label}: the panel names the corner ("${r.name}")`);
-    check(/^[A-F]$/.test(r.grade) && r.head && r.panel && r.head.bottom <= r.panel.bottom + 1, `${prof.label}: its walking grade shows in the panel ("${r.grade}")`);
-    check(r.imgThing && r.img && r.panel && r.img.height > 40 && r.img.top < r.panel.bottom - 40, `${prof.label}: its street imagery shows in the panel`);
+    check(/^[A-F]$/.test(r.grade), `${prof.label}: its walking grade shows ("${r.grade}")`);
+    check(r.total && r.reasons >= 4 && r.total.bottom <= r.panel.bottom && !r.cut, `${prof.label}: its reasons show down to the Score row, uncut (${r.reasons} rows)`);
+    check(r.imgThing && r.img && r.img.height > 40 && r.img.bottom <= r.panel.bottom + 1, `${prof.label}: its street picture shows whole`);
+    check(!r.extra, `${prof.label}: and nothing else (${r.extra} other parts)`);
     check(r.panel && r.panel.right <= r.W + 1 && r.panel.bottom <= r.H + 1 && r.panel.left >= -1 && r.panel.top >= -1, `${prof.label}: the panel sits inside the frame`);
-    check(r.panel && !overlap(r.panel, wordsBox), `${prof.label}: the panel stays clear of the story's words`);
+    if (prof.phone) check(r.panel.bottom <= Math.max(225, r.H / 3), `${prof.label}: the panel keeps to about the top third (${Math.round(r.panel.bottom)} px)`);
+    check(!r.words.some((b) => overlap(b, prof.exit)), `${prof.label}: the panel's words stay clear of Exit`);
     check(!r.keyShown || !overlap(r.key, r.panel), `${prof.label}: the story key stays clear of the panel`);
-    const clear = r.panel && !inside(r.corner, r.panel) && !inside(r.corner, wordsBox) && !(r.keyShown && inside(r.corner, r.key)) &&
+    const clear = r.panel && !inside(r.corner, r.panel) && !(r.keyShown && inside(r.corner, r.key)) &&
       r.corner.x > 0 && r.corner.x < r.W && r.corner.y > 0 && r.corner.y < r.H;
-    check(clear, `${prof.label}: the corner lands on the map clear of the panel, the key and the words (at ${Math.round(r.corner.x)}, ${Math.round(r.corner.y)})`);
-    check(!errors.length, `${prof.label}: no script errors (${errors.slice(0, 2).join("; ")})`);
+    check(clear, `${prof.label}: the corner lands on the map clear of the panel and the key (at ${Math.round(r.corner.x)}, ${Math.round(r.corner.y)})`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `comfort-story-stockton-${prof.w}x${prof.h}.png`), clip: { x: 0, y: 0, width: prof.w, height: prof.h } });
+    await send({ ...STATE, factors: 2 });
+    await fr.waitForTimeout(500);
+    const x = await fr.evaluate(() => {
+      const q = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, text: el.textContent }; };
+      const cells = [...document.querySelectorAll("#panel details.xing[open] .pts > span")].map((e) => e.textContent), rows = [];
+      for (let i = 0; i + 2 < cells.length; i += 3) if (!["Base", "Score"].includes(cells[i])) rows.push([cells[i], parseFloat(cells[i + 2])]);
+      return { W: innerWidth, H: innerHeight, want: rows.sort((a, b) => b[1] - a[1]).slice(0, 2), marked: [...document.querySelectorAll(".pts .fx[data-n]")].sort((a, b) => a.dataset.n - b.dataset.n).map((e) => e.textContent),
+        cards: [...document.querySelectorAll(".fx-card")].map(q), panel: q(document.getElementById("panel")), key: getComputedStyle(document.getElementById("skey")).display === "none" ? null : q(document.getElementById("skey")) };
+    });
+    check(x.want.length === 2 && JSON.stringify(x.marked) === JSON.stringify(x.want.map((w) => w[0])), `${prof.label}: the two factors that add most are marked in the panel (${x.marked})`);
+    check(x.cards.length === 2 && x.cards.every((c, k) => c.text.includes(`adds ${x.want[k][1].toFixed(2)} to the score`)), `${prof.label}: and named in cards (${x.cards.map((c) => c.text)})`);
+    check(x.cards.length === 2 && !overlap(...x.cards) && x.cards.every((c) => c.left >= prof.pad.left - 12 && c.right <= x.W && c.top >= 0 && c.bottom <= x.H / (prof.phone ? 2 : 1) && !overlap(c, x.panel) && !overlap(c, prof.exit) && !(x.key && overlap(c, x.key))), `${prof.label}: clear of the panel, the key, Exit and the words`);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `comfort-story-factors-${prof.w}x${prof.h}.png`), clip: { x: 0, y: 0, width: prof.w, height: prof.h } });
+    await send(STATE);
+    check(await fr.evaluate(() => !document.querySelector(".fx, .fx-card, .fx-lines")), `${prof.label}: and a step without factors drops them`);
+    for (const names of STEPS) {
+      const kept = await fr.evaluate(() => { const el = [...document.querySelectorAll(".callout")].find((x) => /JFK/.test(x.textContent)); window.__jfk = el; return !!el; });
+      await page.evaluate(() => { window.__photos = null; addEventListener("message", (e) => { if (e.data?.type === "sfworks:story-photos") window.__photos = e.data.photos; }); });
+      await send({ mode: "bike", min: names.includes("Valencia") ? 70 : 0, callouts: names });
+      await fr.waitForTimeout(800);
+      if (kept) check(await fr.evaluate(() => window.__jfk.isConnected), `${prof.label}: JFK Promenade stays on from one step to the next`);
+      const c = await fr.evaluate(() => ({ W: innerWidth, H: innerHeight, lines: document.getElementById("map").sfGL.getSource("callouts")._data.geojson?.features.length ?? document.getElementById("map").sfGL.querySourceFeatures("callouts").length,
+        list: [...document.querySelectorAll(".callout span, #skey")].map((el) => { const q = el.getBoundingClientRect(); return { text: el.id || el.textContent, left: q.left, top: q.top, right: q.right, bottom: q.bottom }; }) }));
+      const key = c.list.find((x) => x.text === "skey"), labels = c.list.filter((x) => x !== key), photos = await page.evaluate(() => window.__photos);
+      check(c.lines > names.length, `${prof.label}: the named streets' blocks are outlined (${c.lines})`);
+      for (const o of names) {
+        const want = `${o} (${Math.round(calloutShare(o).pct)}% comfortable)`, b = labels.find((x) => x.text === want);
+        check(b && b.left >= prof.pad.left - 12 && b.top >= 0 && b.right <= c.W && b.bottom <= c.H && !overlap(b, prof.exit) && !overlap(b, key) && !labels.some((x) => x !== b && overlap(x, b)),
+          `${prof.label}: the callout "${want}" shows, clear of everything (${JSON.stringify(b || labels.map((x) => x.text))})`);
+        if (!CALLOUTS[o].photo) continue;
+        const ph = (photos || []).find((x) => x.label === o);
+        check(ph && b && ph.by && ph.href && ph.box[0] >= b.left - 1 && ph.box[1] >= b.top - 1 && ph.box[0] + ph.box[2] <= b.right + 1 && ph.box[1] + ph.box[3] <= b.bottom + 1 && ph.box[3] >= 60, `${prof.label}: with room in its card for its photo and credit (${JSON.stringify(ph)})`);
+      }
+    }
+    await send(STATE);
+    check(await fr.evaluate(() => !document.querySelector(".callout")), `${prof.label}: and a step without callouts drops them`);
+    check(!errors.length, `${prof.label}: no script errors (${errors.slice(0, 2).join("; ")})`);
     await page.close();
   }
 } finally {

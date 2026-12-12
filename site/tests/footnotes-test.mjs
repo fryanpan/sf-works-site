@@ -18,7 +18,7 @@ const ref = (id, n) => `<sup class="fn"><a href="#fn-${id}" id="fnref-${id}">${n
 {
   const r = footnotes("Text.[^a]\n\n[^a]: One line.\n");
   assert.equal(r.text, `Text.${ref("a", 1)}\n\n\n`);
-  assert.equal(r.references, `<h2 id="references">References</h2>\n<ol class="fn-list">${li("a", "One line.")}</ol>`);
+  assert.equal(r.references, `<ol class="fn-list">${li("a", "One line.")}</ol>`);
 }
 
 // A two-paragraph note with a link keeps both paragraphs, each in a <p>, and its continuation leaves the body.
@@ -48,7 +48,7 @@ assert.throws(() => footnotes("Text.[^nope]\n", { name: "post-x" }), /post-x: no
   const r = footnotes(md);
   assert.ok(!r.text.includes("Footnotes") && !r.text.includes("Para"));
   assert.equal(r.references,
-    `<h2 id="references">References</h2>\n<ol class="fn-list">${li("driving", "<p>Para one.</p>\n\n<p>Para two, flush left.</p>")}${li("safety", "<p>Para one.</p>\n\n<p>Para two.</p>")}</ol>`);
+    `<ol class="fn-list">${li("driving", "<p>Para one.</p>\n\n<p>Para two, flush left.</p>")}${li("safety", "<p>Para one.</p>\n\n<p>Para two.</p>")}</ol>`);
   // A section that ends at the next heading leaves what follows alone, and text with no section is unchanged.
   assert.equal(normalizeFootnoteSection("## Footnotes\n\n[^a]: One.\n\nTwo.\n\n## Next\n\nKept.\n"), "[^a]: One.\n\n    Two.\n\n## Next\n\nKept.\n");
   assert.equal(normalizeFootnoteSection("No section.\n\n[^a]: One.\n\nTwo.\n"), "No section.\n\n[^a]: One.\n\nTwo.\n");

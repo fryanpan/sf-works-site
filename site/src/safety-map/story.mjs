@@ -39,22 +39,38 @@
 import { marked } from "marked";
 import { esc } from "../html.mjs";
 import { codeLine, STORY_TOOLS } from "../tool-code.mjs";
-import { BOXES } from "./frame-story.mjs";
+import { BOXES, markBeats, splitThen, beatStops } from "./frame-story.mjs";
+import { flowStoryGlue, FLOW_STORY_CSS } from "./flow-story.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, SCROLLAMA, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, dataMeta } from "./index.mjs";
 import { STORY as MUNI } from "../muni-story.mjs";
 import { MAP as COMFORT } from "../comfort-map/story.mjs";
 import { MAP as CONVENIENCE } from "../convenience-map/story.mjs";
 import { MAP as CROWDING } from "../muni-crowded-trips.mjs";
+import { MAP as WAIT_SIM } from "../wait-sim.mjs";
 import * as traffic from "../traffic-map/story.mjs";
 
+const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
 // The maps a story may name. Each gives the figures its steps may print, the date its data was read, its stage (the
 // map and whatever sits on it, drawn once a page), the attributes its block carries, and what a page with it carries
 // once: its head and its scripts. Every map shares the step cards (STORY_CSS), MapLibre with sfMap, and Scrollama.
 const SAFETY_STAGE = `<div class="sm-story-stage"><div class="sm-story-map"></div>` +
   `<div class="sm-ov sm-legend"><div class="sm-key sm-story-key"></div></div>` +
   `<div class="sm-ov sm-chart" data-chart hidden><div class="sm-chart-slot"></div></div><div class="sm-ov sm-cardslot sm-story-card"></div></div>`;
+// The Street Safety map in a frame, as the board draws it, for a story whose cards have beats: the inline stage's
+// scrolling cards have no beats.
+const SAFETY_FRAME = {
+  attrs: ` data-sm-frame="${BASE}/embed/street-safety/story/?story=1&flow"`, stage: `<div class="sm-story-framed"></div>`, eachBlock: true, flow: true,
+  figures: () => dataMeta().figures, read: () => dataMeta().read,
+  head: `${FLOW_STORY_CSS}<style>
+.sm-story-framed { position: absolute; inset: 0; }
+.sm-story-framed iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
+</style><noscript><style>.sm-step-card > * { opacity: 1; }</style></noscript>`,
+  scripts: () => flowStoryGlue({ story: "street-safety-frame", stage: ".sm-story-framed", src: "data-sm-frame", title: "Map of street injuries, set by the step being read",
+    state: "sfworks:sm-state", ready: "sfworks:sm-ready", idle: "sfworks:sm-idle" }),
+};
 const MAPS = {
+  "street-safety-frame": SAFETY_FRAME,
   "street-safety": {
     figures: () => dataMeta().figures, read: () => dataMeta().read, stage: SAFETY_STAGE,
     attrs: ` data-data="${DATA_URL}" data-crashes="${CRASHES_URL}"`,
@@ -65,6 +81,8 @@ const MAPS = {
   convenience: CONVENIENCE,
   // Who Rides Crowded Buses (src/muni-crowded-trips.mjs), the white paper's crowding story.
   crowding: CROWDING,
+  // How We Measure Wait Time: a simulated bus stop in place of a map (src/wait-sim.mjs).
+  "wait-sim": WAIT_SIM,
   // Rush-Hour Traffic on San Francisco Streets (src/traffic-map/).
   traffic: { attrs: ` data-data="${esc(traffic.DATA_URL)}"`, stage: traffic.STAGE, figures: traffic.figures, read: traffic.read, head: traffic.HEAD, scripts: traffic.scripts },
 };
@@ -100,15 +118,47 @@ export function parseSteps(inner, owner) {
       throw new Error(`${owner}: a <MapStep> state is not JSON: ${e.message}`);
     }
     if (state.box !== undefined && !BOXES.includes(state.box)) throw new Error(`${owner}: a <MapStep> box "${state.box}" is not one of ${BOXES.join(", ")}`);
-    const bodyStart = inner.indexOf(">", end) + 1;
+    // states={{"2": {...}}}: the map at each of the card's later beats (frame-story.mjs, "Beats").
+    let states = null, tagEnd = end;
+    const more = /^\s*states=\{/.exec(inner.slice(end));
+    if (more) {
+      const from = end + more[0].length;
+      tagEnd = balanced(inner, from - 1);
+      if (tagEnd < 0) throw new Error(`${owner}: a <MapStep> states={...} never closes`);
+      try {
+        states = JSON.parse(inner.slice(from, tagEnd - 1));
+      } catch (e) {
+        throw new Error(`${owner}: a <MapStep> states={...} is not JSON: ${e.message}`);
+      }
+      const bad = Array.isArray(states) ? ["a list"] : Object.keys(states).filter((k) => !/^[1-9]\d?(\.[1-9]\d?)?$/.test(k) || k === "1");
+      if (bad.length) throw new Error(`${owner}: a <MapStep> states={...} must name beats from 2 up, or their parts ("1.1") (has ${bad.join(", ")})`);
+    }
+    const bodyStart = inner.indexOf(">", tagEnd) + 1;
     const close = inner.indexOf("</MapStep>", bodyStart);
     if (close < 0) throw new Error(`${owner}: a <MapStep> never closes`);
-    steps.push({ state, md: inner.slice(bodyStart, close).trim() });
+    const words = splitThen(inner.slice(bodyStart, close).trim());
+    const step = { state, md: words.text };
+    if (states) step.states = states;
+    if (words.then !== "fly") step.then = words.then;
+    steps.push(step);
     i = close + "</MapStep>".length;
   }
   if (!steps.length) throw new Error(`${owner}: a <MapStory> has no <MapStep>`);
   return steps;
 }
+
+/** A card's beats as its words name them, { max, after: { beat: seconds } }, as frame-story.mjs's wrapBeats reads them in the page. */
+export function beatMarks(html) {
+  const marks = { max: 1, after: {} };
+  for (const m of markBeats(html).matchAll(/<i class="beat-mark" data-beat="(\d+)"(?: data-after="([\d.]+)")?/g)) {
+    marks.max = Math.max(marks.max, Number(m[1]));
+    if (m[2]) marks.after[m[1]] = Number(m[2]);
+  }
+  return marks;
+}
+
+/** One parsed step's stops, [{ state, after }]: the card, then each beat. */
+export const stopsOf = (step) => beatStops(step.state, step.states, beatMarks(marked.parse(step.md)));
 
 const FIGURE = /\{\{\s*map\.(\w+)(?:\s*-\s*map\.(\w+))?\s*\}\}/g;
 
@@ -125,52 +175,22 @@ export function fillFigures(md, figures, owner) {
 const STORY = /^<MapStory\s+map="([\w-]+)"([^\n]*?)\s*>[ \t]*\n([\s\S]*?)^<\/MapStory>[ \t]*$/gm;
 
 /**
- * A story's Key Learnings, from its tag's `learnings={["...", ...]}`: what the reader should take away, shown in the
- * story's place once it ends (Bryan, 2026-12-07: "collapse the story into a key learnings panel if the user clicks
- * Exit? Normally the story ends, collapses, and transitions to the key learnings panel next", and "not without
- * getting hit in the face by top 3-5 key learnings from each story"). [] when the tag gives none.
- */
-export function parseLearnings(attrs, owner) {
-  const at = attrs.indexOf("learnings={");
-  if (at < 0) return [];
-  const end = balanced(attrs, at + "learnings={".length);
-  if (end < 0) throw new Error(`${owner}: a <MapStory> learnings={...} never closes`);
-  let list;
-  try {
-    list = JSON.parse(attrs.slice(at + "learnings={".length, end));
-  } catch (e) {
-    throw new Error(`${owner}: a <MapStory> learnings={...} is not a JSON list: ${e.message}`);
-  }
-  if (!Array.isArray(list) || list.some((x) => typeof x !== "string")) throw new Error(`${owner}: a <MapStory> learnings={...} must be a list of strings`);
-  return list.map((x) => x.trim()).filter(Boolean);
-}
-
-/**
- * The panel's heading, from the tag's `learningsTitle="..."`, so each story's panel names its subject (Bryan,
- * 2026-12-07: e.g. "Key Learnings: Comfort Score"). "Key Learnings" when the tag gives none.
- */
-export const parseLearningsTitle = (attrs) => (/\blearningsTitle="([^"]*)"/.exec(attrs)?.[1] || "").trim() || "Key Learnings";
-
-/** The Key Learnings panel for a story, or "" with none. Its Replay button shows only where the story can collapse. */
-export const learningsPanel = (list, title = "Key Learnings") => !list.length ? "" :
-  `<section class="sm-learn" aria-label="${esc(title)}"><h3 class="sm-learn-h">${esc(title)}</h3><ul>${list.map((x) => `<li>${marked.parseInline(x)}</li>`).join("")}</ul>` +
-  `<button type="button" class="sm-replay" hidden>Replay the story</button></section>`;
-
-/**
  * Replace every <MapStory> in `text` with its block, one line of HTML so markdown leaves it alone. Returns the text,
  * how many stories it drew, and the maps they name (the page then carries each map's scripts once, storyAssets).
  */
 export function mapStories(text, owner) {
   let n = 0;
   const staged = new Set();
-  const out = text.replace(STORY, (_, name, attrs, inner) => {
+  const out = text.replace(STORY, (_, named, _attrs, inner) => {
+    const name = named === "street-safety" && parseSteps(inner, owner).some((s) => stopsOf(s).length > 1) ? "street-safety-frame" : named;
     const m = MAPS[name];
     if (!m) throw new Error(`${owner}: <MapStory map="${name}"> names no map (known: ${Object.keys(MAPS).join(", ")})`);
     n++;
     const figures = m.figures();
     const steps = parseSteps(inner, owner).map((s, k) => {
-      if (m.check) m.check(s.state, owner);
-      return `<div class="sm-step" data-step="${k}" data-state="${esc(JSON.stringify(s.state))}"><div class="sm-step-card">${marked.parse(fillFigures(s.md, figures, owner))}</div></div>`;
+      if (!m.flow && Object.keys(s.states || {}).some((key) => key.includes("."))) throw new Error(`${owner}: a <MapStep> states={...} has a timed part ("1.1"), which only a story whose words scroll over its map runs`);
+      if (m.check) stopsOf(s).forEach((b) => m.check(b.state, owner));
+      return `<div class="sm-step" data-step="${k}" data-state="${esc(JSON.stringify(s.state))}"${s.states ? ` data-states="${esc(JSON.stringify(s.states))}"` : ""}${s.then ? ` data-then="${s.then}"` : ""}><div class="sm-step-card">${markBeats(marked.parse(fillFigures(s.md, figures, owner)))}</div></div>`;
     });
     // The first block of each map carries the stage; later blocks an empty frame. A map that frames its own page
     // (eachBlock) gives every block its own stage, since moving a frame reloads it.
@@ -179,7 +199,7 @@ export function mapStories(text, owner) {
     const code = staged.has(name) ? "" : codeLine(STORY_TOOLS[name]);
     staged.add(name);
     return `<div class="sm-story" data-story="${name}"${m.attrs}><div class="sm-story-graphic sm-stage">${stage}</div>` +
-      `<div class="sm-story-steps">${steps.join("")}</div>${learningsPanel(parseLearnings(attrs, owner), parseLearningsTitle(attrs))}</div>${code}`.replace(/\n+/g, " ");
+      `<div class="sm-story-steps">${steps.join("")}</div><button type="button" class="sm-replay" hidden>Replay the analysis</button></div>${code}`.replace(/\n+/g, " ");
   });
   // The page's own prose may print the same figures outside the blocks (a finding above the first one), when every
   // block on the page reads one map, so the figure is unambiguous. Anything left unfilled stops the build.
@@ -225,19 +245,13 @@ html:has(.sm-story) { overflow-x: clip; }
   .sm-story .sm-step-card > .sm-chart { max-height: 120px; overflow-y: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .sm-step-card > * { transition: none; } }
-/* Key Learnings: after the steps, and in the story's place once a story that collapses (frame-story.mjs) has ended. */
-.sm-learn { box-sizing: border-box; width: min(68ch, calc(100vw - 32px)); margin: 24px auto; padding: 20px 24px; border-left: 5px solid var(--seq-3); border-radius: 10px; background: var(--seq-3-soft); }
-.sm-learn .sm-learn-h { margin: 0 0 12px; font-family: Archivo, "Public Sans", ui-sans-serif, system-ui, sans-serif; font-size: 1.5rem; font-weight: 700; line-height: 1.2; color: var(--ink); }
-.sm-learn ul { margin: 0; padding-left: 1.2em; }
-.sm-learn li { margin: 0 0 12px; font-size: 1.15rem; line-height: 1.4; font-weight: 500; color: var(--ink); }
-.sm-learn li::marker { color: var(--seq-3); }
-.sm-learn .sm-replay { margin-top: 6px; font: inherit; font-weight: 600; min-height: 44px; padding: 0 22px; border-radius: 10px; border: 0; background: var(--btn, #2f7d76); color: #fff; cursor: pointer; }
-.sm-learn .sm-replay:hover { background: var(--btn-dark, #256660); }
-.sm-story.fs-fade:not(.fs-collapsed) > .sm-learn { display: none; }
-.sm-story.fs-collapsed { width: auto; margin: 24px 0; }
-.sm-story.fs-collapsed > .sm-story-graphic, .sm-story.fs-collapsed > .sm-story-steps { display: none; }
-.sm-story.fs-collapsed > .sm-learn { width: auto; margin: 0; }
-@media (max-width: 760px) { .sm-learn { padding: 16px 18px; } .sm-learn li { font-size: 1.05rem; } }
+/* A story that collapses (frame-story.mjs) leaves a small still of its map and a button to open it again. */
+.sm-replay { display: none; font: 600 1rem/1 "Public Sans", system-ui, sans-serif; min-height: 44px; padding: 0 22px; border-radius: 10px; border: 0; background: var(--btn, #2f7d76); color: #fff; cursor: pointer; }
+.sm-replay:hover { background: var(--btn-dark, #256660); }
+.sm-story.fs-collapsed { display: flex; align-items: center; gap: 16px; width: auto; margin: 24px 0; }
+.sm-story.fs-collapsed > .sm-story-steps, .sm-story.fs-collapsed .fs-words { display: none; }
+.sm-story.fs-collapsed > .sm-story-graphic { position: relative; flex: none; overflow: hidden; border: 1px solid #b9c2cc; border-radius: 8px; cursor: pointer; }
+.sm-story.fs-collapsed > .sm-replay { display: block; }
 </style>
 <noscript><style>
 /* Without scripts there is no map to scroll over: drop the empty stage and read the cards as text at full contrast. */

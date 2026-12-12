@@ -38,7 +38,7 @@ import { storyBlocks, panelsOf, boardHost, WHERE, LISTEN, ARRIVED, skipToEnd } f
 const COMPONENTS = path.join(SITE, "content/transportation/safer-streets-whitepaper/components");
 const blocks = storyBlocks("content/transportation/safer-streets-whitepaper/part-1/convenience.mdx", "convenience");
 if (blocks.length !== 1) throw new Error(`part-1/convenience.mdx has ${blocks.length} <MapStory map="convenience"> blocks, not 1`);
-const PANELS = await panelsOf(blocks[0]);
+const PANELS = panelsOf(blocks[0]);
 const isGrid = (st) => (st.kind || "all") === "all" && (st.overview || "multiples") === "multiples";
 const label = (i) => `panel ${i + 1} (step ${PANELS[i].step + 1}${PANELS[i].beat > 1 ? ", part " + PANELS[i].beat : ""})`;
 

@@ -12,6 +12,8 @@ import { parseSteps } from "../src/safety-map/story.mjs";
 import { beatStops } from "../src/safety-map/frame-story.mjs";
 
 const COMPONENTS = path.join(SITE, "content/transportation/safer-streets-whitepaper/components");
+const { default: MapStep } = await import(path.join(COMPONENTS, "map-step.mjs"));
+const flow = await import(path.join(COMPONENTS, "flow-story.mjs"));
 
 /** The <MapStory map="<map>"> blocks of a Part 1 page, each { source, steps }. */
 export function storyBlocks(file, map) {
@@ -24,14 +26,12 @@ export function storyBlocks(file, map) {
  * The panels a reader meets, in order: [{ step, beat, text, state }]. With reduced motion a panel's own timed changes
  * ("1.1" ...) all come in at once, so its state is the last of them.
  */
-export async function panelsOf(block) {
+export function panelsOf(block) {
   const { document } = parseHTML("<!doctype html><html><body></body></html>");
   const was = { document: globalThis.document, location: globalThis.location };
   globalThis.document = document;
   globalThis.location = { pathname: "/workspaces/test/docs/d" };
   try {
-    const { default: MapStep } = await import(path.join(COMPONENTS, "map-step.mjs"));
-    const flow = await import(path.join(COMPONENTS, "flow-story.mjs"));
     const typed = block.source.split(/<MapStep\b/).slice(1).map((s) => s.slice(s.indexOf("}}>") + 3, s.indexOf("</MapStep>")).split(/\n[ \t]*\n/).filter((t) => t.trim()));
     const out = [];
     block.steps.forEach((s, i) => {

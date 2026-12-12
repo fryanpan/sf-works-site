@@ -68,39 +68,62 @@ export const measureId = (m) => (m === "ewt" ? "wait" : m);
 //   pair    two small maps side by side: each public high school, and each supervisor district, a bubble sized by its
 //           students riding Muni and shaded by their standing-room minutes a day (Bryan, on the same story: "Show
 //           small multiples, two maps")
+// callout "students" with calloutLine: on a school's flow, two labels on that line, "NN% of students on a standing-room
+// only bus" (Bryan, 2026-12-12, on "School Trips: Crowding on Key Routes": 'Add an overlay that highlights at two points
+// on the 48')
+// schools: on a flow, the high schools to ring and name besides the step's own (Bryan, 2026-12-12, on District 9's
+// high schoolers: "Mark and show labels for destination high schools on the map"); a district on the areas or flow
+// layer is outlined and named, as on the dest layer ("Highlight D9 and add a label for 'District 9'", "Keep same
+// District 9 label")
+// compare: on the lines layer's "riders" callouts, the second line labelled with its riders (Bryan, 2026-12-12: "Label on
+// the narrow part on M")
 // hilite: on the dest layer, the work neighborhoods a step points at, by name. Those bubbles stay strong with a dark ring and
 // the rest fade (Bryan, 2026-12-11, on the story's first card: "Highlight downtown bubbles")
-export const DEFAULT_STATE = { layer: "areas", group: "commute", measure: "crowd", metric: "crowd", district: null, flow: null, school: null, hilite: null, callout: null };
+export const DEFAULT_STATE = { layer: "areas", group: "commute", measure: "crowd", metric: "crowd", district: null, flow: null, school: null, hilite: null, callout: null, compare: null, calloutLine: null, schools: null };
 
 /** The story's callouts on a district's commuter flow (state key callout, Bryan's map notes for "Crowding on the
- * Commutes", 2026-12-11): "riders", the busiest line's riders on board at its widest stretch and the line's name on
- * another stretch of it; "crowd", the line's most crowded busy stretch, "NN% buses are standing room only" in the
- * stretch's colour, and the least crowded busy stretch of the flow, "NN% standing room", in dark ink (its pale colour
- * can't be read on white). Every figure comes from the
- * stretches the map draws: `st` [{ l: line, r: riders on board, v: share of readings at standing room or fuller, -1
- * for none, c: colour, co: [[lon, lat]] }], `top` the busiest line, `name` its full name. Returns [{ k, at, text,
- * color }]. A busy stretch carries at least half the line's most riders (a fifth of the flow's, for the uncrowded one),
- * so a callout never lands on a thin tail. Printed into the page, so it uses nothing outside itself. */
-export function flowCallouts(st, kind, top, name) {
+ * Commutes", revised 2026-12-12): "riders", a label on the busiest line's widest stretch, "N riders pass through here",
+ * and the same on the line the state's `compare` names ("Label on the narrow part on M and say '?? riders pass through
+ * here'"), each its line's most riders on board, the one counting rule for both; "crowd", the busiest line's most
+ * crowded busy stretch, "NN% buses are standing room only here", and the flow's least crowded busy stretch, "NN% are
+ * standing room only here", each in its stretch's colour, the key's ("Colors for these two callouts should match the
+ * legend for % standing"). Every figure comes from the stretches the map draws: `st` [{ l: line, r: riders on board,
+ * v: share of readings at standing room or fuller, -1 for none, c: colour, co: [[lon, lat]] }], `top` the busiest line,
+ * `other` the line to compare it with. Returns [{ k, at, text, color }]. A busy stretch carries at least half the line's
+ * most riders (a fifth of the flow's, for the uncrowded one), so a callout never lands on a thin tail. Printed into the
+ * page, so it uses nothing outside itself. */
+export function flowCallouts(st, kind, top, other) {
   if (!kind || !st || !st.length) return [];
   var mid = function (s) { return s.co[Math.floor(s.co.length / 2)]; };
+  var widest = function (line) { var own = st.filter(function (s) { return s.l === line; }); return own.length ? own.reduce(function (a, s) { return s.r > a.r ? s : a; }) : null; };
   var own = st.filter(function (s) { return s.l === top; });
   if (!own.length) return [];
   var lmax = Math.max.apply(null, own.map(function (s) { return s.r; })), all = Math.max.apply(null, st.map(function (s) { return s.r; }));
   var busy = own.filter(function (s) { return s.r >= 0.5 * lmax; });
   if (kind === "riders") {
-    var wide = own.reduce(function (a, s) { return s.r > a.r ? s : a; }), w = mid(wide);
-    var far = busy.reduce(function (a, s) { var p = mid(s), q = mid(a); return Math.hypot(p[0] - w[0], p[1] - w[1]) > Math.hypot(q[0] - w[0], q[1] - w[1]) ? s : a; });
-    return [{ k: "riders", at: w, text: Math.round(wide.r).toLocaleString("en-US") + " riders on board", color: "#15181c" },
-      { k: "line", at: mid(far), text: name, color: "#15181c" }];
+    var out = [];
+    [["riders", top], ["compare", other]].forEach(function (x) {
+      var w = x[1] ? widest(x[1]) : null;
+      if (w) out.push({ k: x[0], at: mid(w), text: Math.round(w.r).toLocaleString("en-US") + " riders pass through here", color: "#15181c" });
+    });
+    return out;
+  }
+  if (kind === "students") {
+    // a school's flow: on the line `top` names, its widest stretch and its most crowded stretch among those carrying at
+    // least a quarter of its most students, each stretch's share of readings at standing room or fuller
+    var seen = own.filter(function (s) { return s.v >= 0 && s.r >= 0.25 * lmax; });
+    if (!seen.length) return [];
+    var most = seen.reduce(function (a, s) { return s.r > a.r ? s : a; }), peak = seen.reduce(function (a, s) { return s.v > a.v ? s : a; });
+    var lab = function (k, s) { return { k: k, at: mid(s), text: Math.round(100 * s.v) + "% of students on a standing-room only bus", color: s.c }; };
+    return peak === most ? [lab("most", most)] : [lab("peak", peak), lab("most", most)];
   }
   if (kind === "crowd") {
     var read = busy.filter(function (s) { return s.v >= 0; });
     var calm = st.filter(function (s) { return s.v >= 0 && s.r >= 0.2 * all; });
     if (!read.length || !calm.length) return [];
     var hot = read.reduce(function (a, s) { return s.v > a.v ? s : a; }), low = calm.reduce(function (a, s) { return s.v < a.v ? s : a; });
-    return [{ k: "crowded", at: mid(hot), text: Math.round(100 * hot.v) + "% buses are standing room only", color: hot.c },
-      { k: "uncrowded", at: mid(low), text: Math.round(100 * low.v) + "% standing room", color: "#15181c" }];
+    return [{ k: "crowded", at: mid(hot), text: Math.round(100 * hot.v) + "% buses are standing room only here", color: hot.c },
+      { k: "uncrowded", at: mid(low), text: Math.round(100 * low.v) + "% are standing room only here", color: low.c }];
   }
   return [];
 }
@@ -403,7 +426,10 @@ export const CROWDED_TRIPS_CSS = `${RIDERS_CSS}<style>
 .cct-pair[hidden] { display: none; }
 .cct-pane { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 .cct-pane p { margin: 0 0 4px; font-weight: 700; font-size: 0.95rem; }
-.cct-pane .glmap { flex: 0 1 auto; aspect-ratio: 1; min-height: 0; border: 1px solid var(--rule); }
+.cct-pane .glmap { flex: 1 1 0; min-height: 0; border: 1px solid var(--rule); }
+/* each small map fills its pane: side by side where the room is wider than tall, one above the other on a phone (Bryan,
+   2026-12-12, on "Most Crowding") */
+.cct-pair.cct-pair-col { flex-direction: column; }
 .cct-pane .maplibregl-ctrl-top-right, .cct-pane .maplibregl-ctrl-bottom-right { display: none; }   /* the map below carries the credit */
 .cct .map-title p b { font-weight: 700; }
 .cct-cap { font-size: 0.82rem; color: var(--muted); margin: 6px 0 0; }
@@ -438,6 +464,10 @@ html.cc-story .cct-key { position: absolute; z-index: 4; top: 12px; right: 12px;
 .cct-callout::after { content: ""; display: block; width: 26px; height: 26px; }
 .cct-callout-l::after { margin-left: auto; background: linear-gradient(to bottom left, transparent calc(50% - 1px), #15181c calc(50% - 1px), #15181c calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
 .cct-callout-r::after { background: linear-gradient(to bottom right, transparent calc(50% - 1px), #15181c calc(50% - 1px), #15181c calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
+/* a callout that would sit on another hangs below its point instead, its leader running up to it */
+.cct-callout-up { display: flex; flex-direction: column-reverse; }
+.cct-callout-up.cct-callout-l::after { align-self: flex-end; background: linear-gradient(to bottom right, transparent calc(50% - 1px), #15181c calc(50% - 1px), #15181c calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
+.cct-callout-up.cct-callout-r::after { background: linear-gradient(to bottom left, transparent calc(50% - 1px), #15181c calc(50% - 1px), #15181c calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
 /* The flow story (?flow) has a fixed Skip to End button at the frame's top right, so the key starts below it. */
 html.cc-story.cc-flow:not(.cc-key-low) .cct-key { top: 66px; }
 </style>`;
@@ -477,6 +507,9 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
       : m === "crowd" ? who.charAt(0).toUpperCase() + who.slice(1) + " spend " + show(m, v) + " minutes a day on standing-room buses"
       : who.charAt(0).toUpperCase() + who.slice(1) + " wait " + show(m, v) + " minutes a day for Muni" + (S.group === "school" ? ", there and back" : " over both commutes");
   };
+  // a neighborhood bubble's figure: average wait in whole minutes, "13 min"; in the story, standing-room minutes the same
+  // way (Bryan, 2026-12-12, on "Crowding by Community": 'Each bubble contains a number like "31 min"')
+  var areaLabel = function (m, v) { return m === "wait" || (m === "crowd" && inStory()) ? Math.round(v) + " min" : show(m, v); };
   function areaFeatures() {
     var gi = S.group === "school" ? 3 : 2, cuts = MS[S.measure].cuts;
     return { type: "FeatureCollection", features: D.hoods.map(function (h) {
@@ -484,7 +517,7 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
       var few = !!why, k = few ? -1 : bin(v, cuts);
       return { type: "Feature", geometry: { type: "Point", coordinates: h[1] },
         properties: { name: h[0], key: h[4], n: n, s: n * D.scale[S.group], v: v == null ? -1 : v, few: few ? 1 : 0, why: why || "", routed: r[7], fill: few ? "#d6dde4" : D.colors[k],
-          ink: k >= 3 ? "#ffffff" : "#15181c", label: few ? "" : show(S.measure, v) + (S.measure === "wait" ? " min" : "") } };
+          ink: k >= 3 ? "#ffffff" : "#15181c", label: few ? "" : areaLabel(S.measure, v) } };
     }) };
   }
   function destFeatures() {
@@ -666,17 +699,20 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
     return { type: "FeatureCollection", features: D.pair[k].slice().sort(function (a, b) { return b[3] - a[3]; }).map(function (r) {
       var b = r[4] == null ? -1 : bin(r[4], cuts);
       return { type: "Feature", geometry: { type: "Point", coordinates: r[2] }, properties: { name: r[1], n: r[3], fill: b < 0 ? "#d6dde4" : D.colors[b], ink: b >= 3 ? "#ffffff" : "#15181c",
-        label: b >= 0 && kz * Math.sqrt(r[3]) >= 12 ? show("crowd", r[4]) : "",
-        tag: k === "school" && r[3] < 600 ? "" : r[1].replace(/ High$/, "") + (b >= 0 && kz * Math.sqrt(r[3]) < 12 ? " " + show("crowd", r[4]) : ""), off: (kz * Math.sqrt(r[3]) + 2) / 11 } };
+        label: b >= 0 && kz * Math.sqrt(r[3]) >= 15 ? areaLabel("crowd", r[4]) : "",
+        tag: k === "school" && r[3] < 600 ? "" : r[1].replace(/ High$/, "") + (b >= 0 && kz * Math.sqrt(r[3]) < 15 ? " " + areaLabel("crowd", r[4]) : ""), off: (kz * Math.sqrt(r[3]) + 2) / 11 } };
     }) };
   }
   function drawPair(opts) {
     var box = fig.querySelector(".cct-pair"), p = opts.padding || defPad();
     box.hidden = false;
     box.style.padding = (p.top + 4) + "px " + (p.right + 4) + "px " + (p.bottom + 4) + "px " + (p.left + 4) + "px";
-    // on a phone the key runs across the top, and the two maps start below it
-    var keyEl = fig.querySelector(".cct-key"), kb = keyEl && box.clientWidth < 600 ? keyEl.getBoundingClientRect().bottom - box.getBoundingClientRect().top : 0;
+    // the key sits over the top (across it on a phone, at the right on a laptop), so the two maps start below it
+    var keyEl = fig.querySelector(".cct-key"), kb = keyEl && keyEl.offsetParent ? keyEl.getBoundingClientRect().bottom - box.getBoundingClientRect().top : 0;
     if (kb > p.top - 4) box.style.paddingTop = kb + 8 + "px";
+    // the room left for the two maps: side by side if it's wider than tall, else stacked
+    var cs = getComputedStyle(box), rw = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), rh = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    box.classList.toggle("cct-pair-col", rw < rh);
     var fit = function (m, k) { m.resize(); m.fitBounds(PAIR, { padding: 2, duration: 0 }); m.getSource("p").setData(pairFeatures(k, m.getZoom())); };
     if (!pairMaps) pairMaps = [].map.call(box.querySelectorAll("[data-pair]"), function (d) {
       var k = d.getAttribute("data-pair"), m = sfMap.create(d, { bounds: PAIR, padding: function () { return 6; }, interactive: false });
@@ -697,26 +733,42 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
   }
   // The story's flow draws only what its words ask for: the line badges without their riders, no branch-point riders,
   // and the step's callouts (S.callout, flowCallouts). The explorable map keeps its figures.
-  var FLOW_CALLOUTS = ${flowCallouts.toString()}, callouts = [];
-  function drawCallouts(F) {
-    var story = flowMode() === "share";
-    if (map.getLayer("rf-label")) map.setLayoutProperty("rf-label", "text-field", story ? "" : ["get", "n"]);
-    if (map.getLayer("rf-br")) map.setLayoutProperty("rf-br", "visibility", story ? "none" : "visible");
+  var FLOW_CALLOUTS = ${flowCallouts.toString()}, callouts = [], calloutSet = [], calloutHooked = false;
+  // each callout's words sit on the side of its point nearer the map's middle, so none runs off a phone's edge, and one
+  // that would cover another hangs below its point instead; laid out again whenever the camera stops
+  function placeCallouts() {
     callouts.forEach(function (m) { m.remove(); });
     callouts = [];
-    var g = flowData && flowData.commute;
-    if (!story || !F || !g || !g.lines.length) return;
-    var top = g.lines[0][0], name = D.lines.full.filter(function (n) { return n.split(" ")[0] === top; })[0] || top;
-    var st = F.fc.features.map(function (f) { return { l: f.properties.l, r: f.properties.r, v: f.properties.v, c: f.properties.c, co: f.geometry.coordinates }; });
-    // each callout's words sit on the side of its point nearer the map's middle, so none runs off a phone's edge
-    var half = map.getContainer().clientWidth / 2;
-    FLOW_CALLOUTS(st, S.callout, top, name).forEach(function (c) {
-      var el = document.createElement("div"), left = map.project(c.at).x > half;
-      el.className = "cct-callout cct-callout-" + (left ? "l" : "r");
-      el.setAttribute("data-k", c.k);
-      el.innerHTML = '<span style="color:' + c.color + '">' + esc(c.text) + "</span>";
-      callouts.push(new maplibregl.Marker({ element: el, anchor: left ? "bottom-right" : "bottom-left" }).setLngLat(c.at).addTo(map));
+    var half = map.getContainer().clientWidth / 2, boxes = [];
+    var hit = function (a) { return boxes.some(function (b) { return a.left < b.right + 4 && b.left < a.right + 4 && a.top < b.bottom + 4 && b.top < a.bottom + 4; }); };
+    calloutSet.forEach(function (c) {
+      var left = map.project(c.at).x > half, m = null;
+      [false, true].some(function (up) {
+        if (m) m.remove();
+        var el = document.createElement("div");
+        el.className = "cct-callout cct-callout-" + (left ? "l" : "r") + (up ? " cct-callout-up" : "");
+        el.setAttribute("data-k", c.k);
+        el.innerHTML = '<span style="color:' + c.color + '">' + esc(c.text) + "</span>";
+        m = new maplibregl.Marker({ element: el, anchor: (up ? "top-" : "bottom-") + (left ? "right" : "left") }).setLngLat(c.at).addTo(map);
+        return !hit(el.querySelector("span").getBoundingClientRect());
+      });
+      boxes.push(m.getElement().querySelector("span").getBoundingClientRect());
+      callouts.push(m);
     });
+  }
+  function drawCallouts(F) {
+    // a school's flow in the story carries no figures either (Bryan, 2026-12-12: "Don't put numbers on the sankey -- too confusing")
+    var school = inStory() && S.layer === "flow" && flowGroup() === "school", story = flowMode() === "share" || school;
+    if (map.getLayer("rf-label")) map.setLayoutProperty("rf-label", "text-field", story ? "" : ["get", "n"]);
+    if (map.getLayer("rf-br")) map.setLayoutProperty("rf-br", "visibility", story ? "none" : "visible");
+    calloutSet = [];
+    var g = flowData && flowData[school ? "school" : "commute"];
+    if (!story || !F || !g || !g.lines.length) { placeCallouts(); return; }
+    var top = school ? S.calloutLine : g.lines[0][0];
+    var st = F.fc.features.map(function (f) { return { l: f.properties.l, r: f.properties.r, v: f.properties.v, c: f.properties.c, co: f.geometry.coordinates }; });
+    calloutSet = FLOW_CALLOUTS(st, S.callout, top, S.compare);
+    if (!calloutHooked) { calloutHooked = true; map.on("moveend", function () { if (calloutSet.length) placeCallouts(); }); }
+    placeCallouts();
   }
   function draw2(opts) {
     if (S.layer === "pair") { sfRiders.clear(map); return drawPair(opts); }
@@ -724,7 +776,8 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
     var F = flowData ? sfRiders.show(map, flowData, flowGroup(), flowMode()) : null;
     // the school a flow step names, ringed and labelled
     var sc = S.layer === "flow" ? schoolOf() : null;
-    map.getSource("cc-school").setData({ type: "FeatureCollection", features: sc ? [{ type: "Feature", geometry: { type: "Point", coordinates: sc[1] }, properties: { name: sc[0] } }] : [] });
+    var ring = (sc ? [sc] : []).concat(S.layer === "flow" && S.schools ? D.schools.filter(function (x) { return S.schools.indexOf(x[0]) >= 0 && (!sc || x[0] !== sc[0]); }) : []);
+    map.getSource("cc-school").setData({ type: "FeatureCollection", features: ring.map(function (x) { return { type: "Feature", geometry: { type: "Point", coordinates: x[1] }, properties: { name: x[0] } }; }) });
     if (!F) sfRiders.clear(map);
     drawCallouts(F);
     // under an open flow the bubbles fade, so the lines read; the clicked one keeps its colour
@@ -750,9 +803,9 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
     map.getSource("cc-flow").setData(S.layer === "dest" ? flowFeatures(cam && cam.zoom != null ? cam.zoom : map.getZoom()) : { type: "FeatureCollection", features: [] });
     map.getSource("cc-lines").setData(lineFeatures());
     var d = D.districts[S.district];
-    map.getSource("cc-district").setData({ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: d && S.layer !== "areas" ? d.outline : [] } });
+    map.getSource("cc-district").setData({ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: d ? d.outline : [] } });
     // the dest step names its district on the map (Bryan, 2026-12-11: "also label District 11 on the map")
-    map.getSource("cc-dname").setData({ type: "FeatureCollection", features: d && d.center && S.layer === "dest" ? [{ type: "Feature", geometry: { type: "Point", coordinates: d.center }, properties: { name: "District " + S.district } }] : [] });
+    map.getSource("cc-dname").setData({ type: "FeatureCollection", features: d && d.center && (S.layer === "dest" || S.layer === "areas" || S.layer === "flow") ? [{ type: "Feature", geometry: { type: "Point", coordinates: d.center }, properties: { name: "District " + S.district } }] : [] });
     var vis = { cc: "areas", "cc-flow": "dest", "cc-flow-head": "dest", "cc-dest": "dest", "cc-dest-label": "dest", "cc-lines": "lines" };
     for (var id in vis) map.setLayoutProperty(id, "visibility", vis[id] === S.layer && !(id === "cc-lines" && storyFlow()) ? "visible" : "none");
     if (opts.fit !== false) map.fitBounds(boundsFor(F), { padding: opts.padding || defPad(), duration: opts.duration == null ? 0 : opts.duration });

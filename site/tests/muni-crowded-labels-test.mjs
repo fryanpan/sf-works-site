@@ -11,7 +11,7 @@ assert.ok(label, "the map has its bubble label layer");
 assert.doesNotMatch(label[0], /filter:/, "no bubble's label is filtered out by size");
 assert.match(label[0], /"text-allow-overlap": true, "text-ignore-placement": true/, "nor dropped where labels meet");
 assert.match(html, /var RS = \["interpolate", \["linear"\], \["zoom"\], 10, \["max", 9,/, "a small bubble is drawn big enough for its figure");
-assert.match(html, /label: few \? "" : show\(S\.measure, v\)/, "every bubble not greyed gets its figure");
+assert.match(html, /label: few \? "" : areaLabel\(S\.measure, v\)/, "every bubble not greyed gets its figure");
 assert.ok(html.includes("Average wait time per day") && !html.includes("Average wait a day"), "the wait measure says it's per day");
 
 // the destination step (Story 1, card 1) prints every work neighborhood's rider count too, none filtered by size, and

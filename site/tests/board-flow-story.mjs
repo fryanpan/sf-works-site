@@ -47,7 +47,11 @@ export function panelsOf(block) {
       parts.forEach((p, k) => {
         const holder = document.createElement("div");
         holder.innerHTML = p.html;
-        out.push({ step: i, beat: p.beat, text: holder.textContent.replace(/\s+/g, " ").trim(), state: last(stops[p.beat - 1]), late: k === parts.length - 1 ? stops.slice(max).map(last) : [] });
+        // a "[1.5]" mark splits the beat's "1.x" changes: a panel ends on the last change before the next "[1.m]" panel
+        const b = stops[p.beat - 1], nums = Object.keys(s.states || {}).filter((key) => key.indexOf(p.beat + ".") === 0).map((key) => Number(key.split(".")[1])).sort((x, y) => x - y);
+        const nextSub = parts.slice(k + 1).find((q) => q.beat === p.beat && q.sub > p.sub), upTo = nextSub ? nextSub.sub : Infinity;
+        const end = nums.filter((v) => v < upTo).length;
+        out.push({ step: i, beat: p.beat, sub: p.sub, text: holder.textContent.replace(/\s+/g, " ").trim(), state: end && b.subs ? b.subs[end - 1].state : b.state, late: k === parts.length - 1 ? stops.slice(max).map(last) : [] });
       });
     });
     return out;

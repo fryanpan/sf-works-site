@@ -36,12 +36,20 @@ const parts = panelsOf(two);
 assert.deepEqual(parts.map((p) => p.beat), [1, 2, 3], "three panels, one per mark");
 assert.equal((parts[1].html.match(/<p\b/g) || []).length, 2, "the [2] panel holds two paragraphs");
 assert.match(parts[1].html, /About 5,500 take transit\.<\/p><p>2,000 go downtown\.<\/p>/, "in order, with the break kept");
+// A "[1.5]" mark starts a panel of its own, which comes in closer than a whole step's: a quarter of a screen after the
+// panel before it, against half for a "[2]" (Bryan, 2026-12-11, on "Crowding on the Commutes": "When I have [1.5]
+// sentence after [1] it means I want it in a separate text box appearing sooner than usual (when the first textbox is
+// only halfway up)").
+const subCard = document.createElement("div");
+subCard.innerHTML = markBeats("<p>[1] Here are the lines. [1.5] The width of each line.</p><p>Two in three.</p><p>[2] Color.</p>");
+assert.deepEqual(panelsOf(subCard).map((p) => [p.html.replace(/<[^>]*>/g, "").trim(), p.beat, p.sub]), [["Here are the lines.", 1, 0], ["The width of each line.Two in three.", 1, 5], ["Color.", 2, 0]], "a [1.5] mark makes its own panel");
+assert.match(FLOW_STORY_CSS, /\.fl-panel\.fl-near \{[^}]*margin-bottom: calc\(var\(--fl-h, 100svh\) \/ 4\)/, "a quarter screen before a sub-step's panel");
 
 const page = html("comfort");
 assert.match(page, /fl-exit/, "the comfort story has the fixed Exit button");
 assert.match(page, />Skip to End</, "named \"Skip to End\" (Bryan, 2026-12-11)");
 assert.doesNotMatch(page, /fs-nav|fs-prev|fs-snap|scroll-snap|stepScroll/, "and no buttons, counter or snapping");
-assert.match(FLOW_STORY_CSS, /\.fl-sub \{ display: none; \}/, "words waiting for their step take no room, so the panel has no empty space (Bryan, 2026-12-11: \"Why is this bubble so tall\")");
+assert.doesNotMatch(FLOW_STORY_CSS, /fl-sub|fl-wait/, "no words wait hidden inside a panel, so a panel has no empty space (Bryan, 2026-12-11: \"Why is this bubble so tall\")");
 assert.match(FLOW_STORY_CSS, /\.fl-panel > \* \+ \* \{ margin-top: \.6em !important; \}/, "a panel's second paragraph sits apart from its first (Bryan, 2026-12-11: \"Please keep paragraph formatting\")");
 assert.match(FLOW_STORY_CSS, /\.fl-panel \{[^}]*margin: 0 0 var\(--fl-h, 100svh\)/, "one screen parts two panels");
 assert.match(FLOW_STORY_CSS, /fl-on > \.fl-list \{[^}]*padding: var\(--fl-h, 100svh\) 0;/, "and the first waits a screen below, and the last leaves before the map does");
@@ -87,7 +95,7 @@ assert.match(flowStoryGlue({}), /still\(\) \? "" : fadeOf/, "and nothing fades f
 // Run as the board runs it: each card's panels, and which of them the next follows closely.
 {
   const { document: d } = parseHTML('<html><body><div id="box"><div id="g"></div><div id="l"></div><div id="cards">' +
-    ["One.", "Two. [2] Three. [3] Four.", "Five.</p><p>Six."].map((t) => `<div>${markBeats("<p>" + t + "</p>")}</div>`).join("") + "</div></div></body></html>");
+    ["One.", "Two. [2] Three. [3] Four.", "Five.</p><p>Six.", "Seven. [1.5] Eight. [2] Nine."].map((t) => `<div>${markBeats("<p>" + t + "</p>")}</div>`).join("") + "</div></div></body></html>");
   const keep = [globalThis.document, globalThis.window], $ = (id) => d.getElementById(id);
   globalThis.document = d;
   globalThis.window = { innerHeight: 800, matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {}, IntersectionObserver: 1 };
@@ -96,7 +104,7 @@ assert.match(flowStoryGlue({}), /still\(\) \? "" : fadeOf/, "and nothing fades f
   const proto = Object.getPrototypeOf(Object.getPrototypeOf(d.createElement("div")));
   proto.getBoundingClientRect = () => ({ top: 9999, bottom: 9999, left: 0, right: 0, height: 0 });
   flow.flowStory({ box: $("box"), graphic: $("g"), slot: $("g"), list: $("l"), cards: [...$("cards").children].map((card) => ({ card, state: {}, states: {} })), stops: beatStops, frame() {}, messages: {}, origin: "*" });
-  assert.deepEqual([...d.querySelectorAll(".fl-panel")].map((e) => e.textContent.trim() + (e.classList.contains("fl-more") ? " +" : "")), ["One.", "Two. +", "Three. +", "Four.", "Five.Six."], "two paragraphs with no mark between them are one panel");
+  assert.deepEqual([...d.querySelectorAll(".fl-panel")].map((e) => e.textContent.trim() + (e.classList.contains("fl-more") ? " +" : "") + (e.classList.contains("fl-near") ? " ~" : "")), ["One.", "Two. +", "Three. +", "Four.", "Five.Six.", "Seven. ~", "Eight. +", "Nine."], "two paragraphs with no mark between them are one panel, and a [1.5] panel follows close");
 
   // A panel's timed changes: one after another once it is in, all at once for a reader who moves on, and never again.
   const realTimeout = globalThis.setTimeout, timers = [], sent = [], on = {}, map = { postMessage: (m) => sent.push(m.state.v) };
@@ -118,32 +126,24 @@ assert.match(flowStoryGlue({}), /still\(\) \? "" : fadeOf/, "and nothing fades f
   // A panel's changes follow the scroll (Bryan, 2026-12-11: "I expect 1.1 ... to show up when the grey textbox is 1.1
   // of the way up ... if I scroll backwards in reverse that things playback backwards"), and from the middle of the
   // screen ("I expected 1.5 to start sooner -- like when the first bubble passes midline"). The screen is 800 tall, so
-  // the first comes in as the panel's top passes 400, and the next 64 px further up.
+  // the first comes in as the panel's top passes 400.
   scroll(-300);
   assert.deepEqual(sent, [1], "wholly on screen: the card's map, nothing more yet");
   scroll(0);
   assert.deepEqual(sent, [1, 1.1], "its top at the middle, its 1.1");
-  // "[1.2]" in the words keeps them in one panel, and they fade in with the map's 1.2 (Bryan, 2026-12-11: "don't split
-  // them up, just fade in that text when you show the corresponding item on the diagram")
-  const more = () => d.querySelector(".fl-panel .fl-sub");
-  // A paragraph whose words come in later stays on show for the words it has now: a CSS ":only-child" rule hid "Here are
-  // the lines ..." with its "[1.5]" words and left an empty box (Bryan, 2026-12-11: "There's text box that doesn't show
-  // anything?"). Only a paragraph made wholly of later words waits.
-  assert.doesNotMatch(FLOW_STORY_CSS, /only-child/, "no CSS rule decides it, since :only-child ignores text");
-  const firstP = d.querySelector(".fl-panel p"), card2 = () => d.querySelectorAll(".fl-panel")[1].querySelectorAll("p");
-  assert.deepEqual([firstP.classList.contains("fl-wait"), firstP.textContent.replace(/\s+/g, " ").trim()], [false, "One. More."], "a paragraph with words now and words later shows");
-  assert.deepEqual([...card2()].map((e) => e.classList.contains("fl-wait")), [false, true], "a paragraph of only later words takes no room");
-  assert.deepEqual([d.querySelectorAll(".fl-panel").length, more()?.textContent, more()?.classList.contains("fl-in")], [2, "More.", false]);
-  scroll(70);
-  assert.deepEqual([sent, more().classList.contains("fl-in")], [[1, 1.1, 1.2], true], "then its 1.2, and the words with it");
-  scroll(0);
-  assert.deepEqual([sent.at(-1), more().classList.contains("fl-in")], [1.1, false], "back down plays it in reverse");
-  // "[1.5]" comes in with the card's first change, "1.5", not after five of them: the words "The width of each line ..."
-  // and "Also, \"over capacity\" ..." never showed, since a mark's number was read as a count.
-  const later = () => d.querySelectorAll(".fl-panel")[1].querySelector(".fl-sub");
-  scroll(1000);
-  assert.deepEqual([sent.at(-1), later()?.textContent, later()?.classList.contains("fl-in")], [2.5, "Later.", true], "the next card's 1.5, and its words");
-  assert.deepEqual([...card2()].map((e) => e.classList.contains("fl-wait")), [false, false], "and its paragraph with them");
+  // "[1.2]" in the words starts a panel of its own, and the map takes its 1.2 as that panel comes in, as for a "[2]".
+  const texts = () => [...d.querySelectorAll(".fl-panel")].map((e) => e.textContent.trim());
+  assert.deepEqual(texts(), ["One.", "More.", "Two.", "Later."]);
+  scroll(200);
+  assert.deepEqual(sent, [1, 1.1], "the next panel not yet in: nothing more");
+  scroll(700);
+  assert.deepEqual(sent, [1, 1.1, 1.2], "the [1.2] panel comes in with the map's 1.2");
+  scroll(600);
+  assert.deepEqual(sent.at(-1), 1.1, "back down gives the panel before its own state");
+  scroll(1700);
+  assert.deepEqual(sent.at(-1), 2, "the next card's words, its map");
+  scroll(2700);
+  assert.deepEqual(sent.at(-1), 2.5, "and its [1.5] panel the card's 1.5");
   scroll(-300);
   assert.deepEqual(sent.slice(-1), [1], "back up to the panel, and only what its place calls for");
   assert.equal(timers.filter((t) => t.ms !== 6000).length, 0, "no timers");

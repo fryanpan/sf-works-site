@@ -16,6 +16,10 @@
 // the middle of the screen it starts to fade, and the next comes in at the bottom right then. Half a screen parts the
 // two, whatever their height, so they never overlap.
 //
+// A "[1.5]" mark starts a panel too, closer still: a quarter of a screen after the one before it, so it comes in while
+// that one is about halfway up, and the map takes its 1.5 then (Bryan, 2026-12-11: "When I have [1.5] sentence after [1]
+// it means I want it in a separate text box appearing sooner than usual (when the first textbox is only halfway up)").
+//
 // A step's map may also change by itself while a panel is read: its states' "1.1", "1.2" ... come in one after another
 // once the panel is in, 1.5 seconds apart or as each one's "after" says (Bryan, 2026-12-11: "those map changes reveal one
 // after another, over time, while text panel 1 is on screen"). A reader who moves on gets them all, and keeps them all.
@@ -31,9 +35,10 @@
 // The site prints these functions into its page by name, so each is a plain function that uses nothing outside itself
 // but the others here.
 
-/** A step card's panels: [{ html, beat }], one a paragraph and one a "[2]" mark; a first line all in bold is dropped. */
+/** A step card's panels: [{ html, beat, sub }], one a paragraph, one a "[2]" mark and one a "[2.5]" mark (sub 5, else 0);
+ * a first line all in bold is dropped. */
 export function panelsOf(card) {
-  var out = [], beat = 1;
+  var out = [], beat = 1, sub = 0;
   [].slice.call(card.children).forEach(function (el, k) {
     var bold = el.querySelector("strong");
     if (!k && el.tagName === "P" && bold && bold.textContent.trim() === el.textContent.trim()) return;
@@ -43,14 +48,15 @@ export function panelsOf(card) {
     function cut() {
       if (part.textContent.trim()) {
         var last = out[out.length - 1];
-        if (cont && last && last.beat === beat) last.html += part.outerHTML; else out.push({ html: part.outerHTML, beat: beat });
+        if (cont && last && last.beat === beat && last.sub === sub) last.html += part.outerHTML; else out.push({ html: part.outerHTML, beat: beat, sub: sub });
       }
       part = into = el.cloneNode(false); cont = false;
     }
     [].slice.call(el.childNodes).forEach(function (c) {
-      if (c.nodeType === 1 && c.classList.contains("beat-mark")) { if (!part.textContent.trim()) cont = false; cut(); beat = Number(c.getAttribute("data-beat")); }
-      // "[1.2]" in the words keeps them in the panel, and what follows fades in with the map's 1.2 (Bryan, 2026-12-11)
-      else if (c.nodeType === 1 && c.classList.contains("sub-mark")) { into = el.ownerDocument.createElement("span"); into.className = "fl-sub"; into.setAttribute("data-sub", c.getAttribute("data-sub")); part.appendChild(into); }
+      if (c.nodeType === 1 && c.classList.contains("beat-mark")) { if (!part.textContent.trim()) cont = false; cut(); beat = Number(c.getAttribute("data-beat")); sub = 0; }
+      // "[1.5]" in the words starts a panel of its own, which comes in sooner than a "[2]"'s, with the map's 1.5 (Bryan,
+      // 2026-12-11: "When I have [1.5] sentence after [1] it means I want it in a separate text box appearing sooner than usual")
+      else if (c.nodeType === 1 && c.classList.contains("sub-mark")) { if (!part.textContent.trim()) cont = false; cut(); sub = Number(c.getAttribute("data-sub")); }
       else into.appendChild(c.cloneNode(true));
     });
     cut();
@@ -85,7 +91,7 @@ export function flowStory(o) {
   var move = function (d) { (sc || window).scrollBy({ top: d, behavior: "instant" }); };
   function on(t, k, f, opt) { t.addEventListener(k, f, opt); off.push(function () { t.removeEventListener(k, f, opt); }); }
 
-  var slides = [], slideBox = null, subNums = [], cardPics = [], opening = null, pre = false;
+  var slides = [], slideBox = null, cardPics = [], opening = null, pre = false;
   o.cards.forEach(function (c) {
     // a step may show a slide over the map: an image on a line of its own in the card, which its state's "slide" places
     var pics = [].slice.call(c.card.querySelectorAll("img")).filter(function (im) { return !im.parentNode.textContent.trim(); }), pic = pics[0] || null;
@@ -95,21 +101,27 @@ export function flowStory(o) {
     // no words: its maps go on the panel before it, or, before any panel, show until the first comes in
     if (!parts.length) { var all = ends(0); if (late.length) late[late.length - 1] = late[late.length - 1].concat(all); else opening = all[all.length - 1]; return; }
     parts.forEach(function (p, k) {
-      var el = document.createElement("div");
-      el.className = "fl-panel" + (max > 1 && k < parts.length - 1 ? " fl-more" : "");
+      var el = document.createElement("div"), next = parts[k + 1];
+      // a "[1.5]" panel comes in a quarter of a screen after the one before it, a "[2]" panel half a screen after
+      el.className = "fl-panel" + (next && next.sub ? " fl-near" : max > 1 && k < parts.length - 1 ? " fl-more" : "");
       el.innerHTML = p.html;
       panels.push(el);
       slides.push(pic);
       cardPics.push(pics);
-      var s = stops[p.beat - 1];
+      var s = stops[p.beat - 1], all = s.subs || [];
+      // the beat's changes "1.1", "1.2" ..., by number; a "[1.5]" panel starts with every change up to 1.5 made, and
+      // plays those after it, up to the next "[1.m]" panel's
+      var nums = Object.keys(c.states || {}).filter(function (key) { return key.indexOf(p.beat + ".") === 0; }).map(function (key) { return Number(key.split(".")[1]); }).sort(function (a, b) { return a - b; });
+      var upTo = Infinity;
+      for (var j = k + 1; j < parts.length && parts[j].beat === p.beat; j++) if (parts[j].sub > p.sub) { upTo = parts[j].sub; break; }
+      var before = nums.filter(function (v) { return v <= p.sub; }).length, mine = all.slice(before, before + nums.filter(function (v) { return v > p.sub && v < upTo; }).length);
+      var base = before ? all[before - 1].state : s.state;
       // a part's first paragraph carries its timed changes, and any after it starts with them made
-      var firstOf = !k || parts[k - 1].beat !== p.beat;
-      states.push(s.state);
-      subs.push(firstOf && s.subs || []);
-      subNums.push(!firstOf ? [] : Object.keys(c.states || {}).filter(function (key) { return key.indexOf(p.beat + ".") === 0; }).map(function (key) { return Number(key.split(".")[1]); }));
+      var firstOf = !k || parts[k - 1].beat !== p.beat || parts[k - 1].sub !== p.sub;
+      states.push(firstOf || !mine.length ? base : mine[mine.length - 1].state);
+      subs.push(firstOf ? mine : []);
       shown.push(0);
       late.push(k < parts.length - 1 ? [] : ends(max));
-      if (!firstOf && s.subs) states[states.length - 1] = s.subs[s.subs.length - 1].state;
     });
   });
   if (!panels.length) return { collapse: function () {}, expand: function () {}, step: function () {}, stop: function () {} };
@@ -253,6 +265,8 @@ export function flowStory(o) {
         var d = document.createElement("div");
         d.className = "fl-slide-mark";
         ["left", "top", "width", "height"].forEach(function (k, n) { d.style[k] = Number(m[n]) + "%"; });
+        // a mark may name what it outlines, in a label just right of it
+        if (typeof m[4] === "string" && m[4]) { var t = document.createElement("span"); t.className = "fl-slide-mark-label"; t.textContent = m[4]; d.appendChild(t); }
         inner.appendChild(d);
       });
     }
@@ -261,32 +275,18 @@ export function flowStory(o) {
     var ratio = sl.ratio || (!sl.src && pic && pic.naturalWidth && pic.naturalHeight ? pic.naturalWidth / pic.naturalHeight : 4 / 3);
     var W = Math.max(0, Math.min(w, h * ratio));
     inner.style.width = Math.round(W) + "px"; inner.style.height = Math.round(W / ratio) + "px";
+    // a label that would run off the slide's right edge (on a phone) sits inside its box's right edge instead
+    [].slice.call(inner.querySelectorAll(".fl-slide-mark-label")).forEach(function (t) {
+      var mk = t.parentNode;
+      t.classList.remove("fl-inside");
+      t.classList.toggle("fl-inside", mk.offsetLeft + mk.offsetWidth + 8 + t.offsetWidth > W);
+    });
     inner.style.left = Math.round(r.left + (w - W) / 2) + "px"; var y = LH + (narrow() ? r.top : r.top + (h - W / ratio) / 2);   // on a phone, at the top, clear of where the panels come in
     inner.style.top = Math.round(y) + "px";
     lab.style.left = inner.style.left; lab.style.top = Math.round(y - LH) + "px";
     cr.style.left = inner.style.left; cr.style.top = Math.round(y + W / ratio + 6) + "px";
   }
-  // Words marked "[1.2]" show once the map has its 1.2.
-  // A word marked "[k.m]" shows once the map has made every one of the card's k.x changes up to m, so "[1.5]" comes in
-  // with "1.5" when that's the beat's first change, not after five of them.
-  function words() {
-    panels.forEach(function (el, i) {
-      [].slice.call(el.querySelectorAll(".fl-sub")).forEach(function (w) {
-        var m = Number(w.getAttribute("data-sub")), need = subNums[i].filter(function (v) { return v <= m; }).length;
-        w.classList.toggle("fl-in", need <= shown[i]);
-      });
-      // A paragraph made only of words still to come takes no room. Decided here, not by a CSS :only-child rule, which
-      // ignores text, so it hid "Here are the lines ..." along with the "[1.5]" words after it and left an empty box
-      // (Bryan, 2026-12-11: "There's text box that doesn't show anything?").
-      [].slice.call(el.children).forEach(function (c) {
-        var t = c.cloneNode(true);
-        [].slice.call(t.querySelectorAll(".fl-sub:not(.fl-in)")).forEach(function (w) { w.parentNode.removeChild(w); });
-        c.classList.toggle("fl-wait", !!c.querySelector(".fl-sub") && !t.textContent.trim());
-      });
-    });
-  }
   function send(duration) {
-    words();
     drawSlide();
     if (!ready || collapsed || active < 0) return;
     busy = true; clearTimeout(busyT);
@@ -297,7 +297,7 @@ export function flowStory(o) {
     if (collapsed || gone) return;
     var H = high(), T = top0(), at = 0;
     for (var i = 1; i < panels.length; i++) if (panels[i].getBoundingClientRect().top < T + H) at = i;
-    panels.forEach(function (el) { if (el.classList.contains("fl-more")) el.style.opacity = still() ? "" : fadeOf(el.getBoundingClientRect().bottom - T, H).toFixed(3); });
+    panels.forEach(function (el) { if (/\bfl-(more|near)\b/.test(el.className)) el.style.opacity = still() ? "" : fadeOf(el.getBoundingClientRect().bottom - T, H).toFixed(3); });
     // how far the panel has come, from its top at the screen's foot to its foot at the screen's top
     var r = panels[at].getBoundingClientRect(), far = Math.min(late[at].length, Math.max(0, Math.floor((T + H - r.top) / (H + r.height) * (late[at].length + 1))));
     // a story that opens on a wordless card shows its map until the first panel's top comes up into the screen (within
@@ -409,16 +409,13 @@ export const FLOW_CSS = `
 .fl-on { position: relative; overflow-anchor: none; }
 .fl-on > .fl-graphic { position: sticky; top: var(--fl-top, 0px); height: var(--fl-h, 100dvh); z-index: 0; overflow: hidden; background: #f4f6f8; }
 .fl-on > .fl-list { position: relative; z-index: 5; margin-top: calc(-1 * var(--fl-h, 100dvh)); padding: var(--fl-h, 100svh) 0; pointer-events: none; }
-.fl-sub { display: none; }
-.fl-sub.fl-in { display: inline; animation: fl-fade 0.6s; }
 @keyframes fl-fade { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .fl-sub.fl-in { animation: none; } }
 .fl-panel { pointer-events: auto; box-sizing: border-box; width: 400px; max-width: calc(100% - 48px); margin: 0 0 var(--fl-h, 100svh) max(24px, calc(50% - 660px)); padding: 18px 22px; border: 1px solid rgba(255,255,255,.16); border-radius: 14px; color: #fff; background: rgba(34,38,44,.58); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); box-shadow: 0 6px 28px rgba(10,15,20,.25); font: 400 17px/1.5 "Public Sans", system-ui, sans-serif; text-align: left; }
 .fl-panel.fl-more { margin-bottom: calc(var(--fl-h, 100svh) / 2); }
+.fl-panel.fl-near { margin-bottom: calc(var(--fl-h, 100svh) / 4); }
 .fl-panel:last-child { margin-bottom: 0 !important; }
 .fl-panel > * { margin: 0 !important; color: #fff !important; font: inherit !important; }
 .fl-panel > * + * { margin-top: .6em !important; }
-.fl-panel > .fl-wait { display: none !important; }
 .fl-panel a, .fl-panel a:visited { color: #fff !important; text-decoration: underline !important; }
 .fl-on.fl-narrow > .fl-list > .fl-panel { width: auto; max-width: none; margin-left: 12px; margin-right: 12px; padding: 14px 16px; }
 /* A photo over the room the map keeps for it. Mapillary's viewer is drawn large and small again, its buttons off the edges. */
@@ -437,6 +434,8 @@ export const FLOW_CSS = `
 .fl-slide-in { position: absolute; box-shadow: 0 4px 22px rgba(10,15,20,.18); background: #fff; }
 .fl-slide-in img { display: block; width: 100%; height: 100%; margin: 0 !important; border: 0; border-radius: 0; }
 .fl-slide-mark { position: absolute; box-sizing: border-box; animation: fl-mark-in .5s; border: 3px solid #efb118; border-radius: 4px; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
+.fl-slide-mark-label { position: absolute; left: 100%; top: 50%; transform: translate(8px, -50%); white-space: nowrap; padding: 2px 10px; border: 2px solid #efb118; border-radius: 999px; background: #fff; color: #1f2933; font: 700 clamp(13px, 1.6vw, 18px)/1.3 "Public Sans", system-ui, sans-serif; }
+.fl-slide-mark-label.fl-inside { left: auto; right: 4px; transform: translateY(-50%); }
 .fl-slide-credit { position: absolute; font: 500 12px/1.3 "Public Sans", system-ui, sans-serif; color: #3d4652 !important; }
 @keyframes fl-mark-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .fl-slide-mark, .fl-slide-layer { animation: none; } .fl-slide, .fl-slide.fl-up, .fl-slide-layer { transition: none; } }

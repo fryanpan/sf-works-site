@@ -23,8 +23,10 @@ export function storyBlocks(file, map) {
 }
 
 /**
- * The panels a reader meets, in order: [{ step, beat, text, state }]. With reduced motion a panel's own timed changes
- * ("1.1" ...) all come in at once, so its state is the last of them.
+ * The panels a reader meets, in order: [{ step, beat, text, state, late }]. With reduced motion a panel's own timed
+ * changes ("1.1" ...) all come in at once, so its state is the last of them. A card's last panel also carries the
+ * states of any later parts its words have no mark for ("6" with no "[6]"), which come in as the panel passes the
+ * middle of the screen: `late`, in order.
  */
 export function panelsOf(block) {
   const { document } = parseHTML("<!doctype html><html><body></body></html>");
@@ -41,11 +43,12 @@ export function panelsOf(block) {
       const parts = flow.panelsOf(el.querySelector(".ms-card"));
       const max = parts.reduce((m, p) => Math.max(m, p.beat), 1);
       const stops = beatStops(s.state, s.states || {}, { max, after: {} });
-      for (const p of parts) {
-        const stop = stops[p.beat - 1], holder = document.createElement("div");
+      const last = (b) => (b.subs ? b.subs[b.subs.length - 1].state : b.state);
+      parts.forEach((p, k) => {
+        const holder = document.createElement("div");
         holder.innerHTML = p.html;
-        out.push({ step: i, beat: p.beat, text: holder.textContent.replace(/\s+/g, " ").trim(), state: stop.subs ? stop.subs[stop.subs.length - 1].state : stop.state });
-      }
+        out.push({ step: i, beat: p.beat, text: holder.textContent.replace(/\s+/g, " ").trim(), state: last(stops[p.beat - 1]), late: k === parts.length - 1 ? stops.slice(max).map(last) : [] });
+      });
     });
     return out;
   } finally {
@@ -114,9 +117,15 @@ export async function skipToEnd(page) {
   return { left, again };
 }
 
-/** In the map's frame: the last state the story sent it is `want` (keys in any order). */
+/** In the map's frame: the last state the story sent it is `want`, or one of a list of them (keys in any order). */
 export const ARRIVED = (want) => {
   const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === "object" ? Object.keys(v).sort().map((k) => [k, canon(v[k])]) : v);
   const s = window.__states || [];
-  return s.length > 0 && JSON.stringify(canon(s[s.length - 1])) === JSON.stringify(canon(want));
+  return s.length > 0 && (Array.isArray(want) ? want : [want]).some((w) => JSON.stringify(canon(s[s.length - 1])) === JSON.stringify(canon(w)));
+};
+
+/** Which of a panel's states the map got: its own, or a late one (see panelsOf). */
+export const stateSent = (panel, sent) => {
+  const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === "object" ? Object.keys(v).sort().map((k) => [k, canon(v[k])]) : v);
+  return [panel.state, ...panel.late].find((w) => JSON.stringify(canon(w)) === JSON.stringify(canon(sent))) || panel.state;
 };

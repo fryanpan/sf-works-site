@@ -33,7 +33,7 @@ const DOOR = "/workspaces/test/apps/site";
 // The board serves the site under its app door, so the frame's data rides inline and its addresses carry the door.
 process.env.SITE_BASE_PATH = DOOR;
 // (set before the site modules load, since they read it once: so they are imported here, not at the top)
-const { storyBlocks, panelsOf, boardHost, WHERE, LISTEN, ARRIVED, skipToEnd } = await import("./board-flow-story.mjs");
+const { storyBlocks, panelsOf, boardHost, WHERE, LISTEN, ARRIVED, stateSent, skipToEnd } = await import("./board-flow-story.mjs");
 const COMPONENTS = path.join(SITE, "content/transportation/safer-streets-whitepaper/components");
 const blocks = storyBlocks("content/transportation/safer-streets-whitepaper/part-1/injuries.mdx", "street-safety");
 if (blocks.length !== 1) throw new Error(`part-1/injuries.mdx has ${blocks.length} <MapStory map="street-safety"> blocks, not 1`);
@@ -108,18 +108,15 @@ try {
     check(loaded, `${w}: the framed map loads its data and draws a step`);
     if (!loaded) { console.log(errors.join("\n")); await page.close(); continue; }
     for (let i = 0; i < PANELS.length; i++) {
-      const n = label(i), want = PANELS[i].state;
+      const n = label(i);
       const before = await page.evaluate(() => document.querySelector(".ms-flow").sfShown);
-      // On CI's software renderer a panel's words can still be settling when it is first scrolled to, leaving the one
-      // before it the one read; a second scroll to it, as a reader would make, settles it.
-      let arrived = false;
-      for (let k = 0; k < 3 && !arrived; k++) {
-        await toPanel(page, i);
-        arrived = await frame().waitForFunction(ARRIVED, want, { timeout: 8000 }).then(() => true, () => false);
-      }
+      await toPanel(page, i);
+      // a card's last panel sits, in the middle of the screen, right where a later part with no words of its own comes in
+      // (step 3's "6", its hover on red lights), so either state is the panel's
+      const arrived = await frame().waitForFunction(ARRIVED, [PANELS[i].state, ...PANELS[i].late], { timeout: 15000 }).then(() => true, () => false);
       if (i) await page.waitForFunction((b) => document.querySelector(".ms-flow").sfShown !== b, before, { timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(900);
-      const sent = await frame().evaluate(() => (window.__states || []).slice(-1)[0]);
+      const sent = await frame().evaluate(() => (window.__states || []).slice(-1)[0]), want = stateSent(PANELS[i], sent);
       check(arrived, `${w}: ${n}: the map gets the panel's state (${JSON.stringify(sent).slice(0, 120)})`);
       const at = await page.evaluate(WHERE);
       check(at.showing.length === 1 && at.showing[0] === i, `${w}: ${n}: only its panel is on screen (${at.showing} of ${at.panels})`);

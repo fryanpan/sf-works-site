@@ -1,24 +1,25 @@
-// A scroll story's step with no words never hides the next step's words, in a real browser at 1366 by 768 and as a
-// phone at 390 by 844: the site's story over a framed map (src/safety-map/frame-story.mjs, on Part 1's transit
-// section) and the board's <MapStory> (content/transportation/safer-streets-whitepaper/components/map-story.mjs) with
-// a step list that has a wordless step in it.
+// A scroll story's step with no words, in a real browser at 1366 by 768 and as a phone at 390 by 844: the site's story
+// on Part 1's transit section (its first crowding story, src/safety-map/flow-story.mjs) and the board's <MapStory>
+// (content/transportation/safer-streets-whitepaper/components/map-story.mjs) with a step list that has a wordless step
+// in it.
 //
 // Bryan, 2026-12-08, on Part 1's comfort story: the "Explaining a Walking Comfort Score" card never appeared, whether
-// he clicked next or scrolled. A wordless step sat just before it. On a wordless step the words box fades out, and the
-// Previous and Next buttons ride in that box, so they faded out with it: Next led to a blank map with no way on but
-// the scroll, and the counter called the blank map a step. So, for each story:
-//   - Next walks every step that has words, in order, from the first to the last, and each click lands on a step whose
-//     words are showing in a box that can be seen;
-//   - the counter counts only the steps with words;
-//   - scrolling to each step with words shows that step's words.
-// The framed maps aren't loaded (their requests are answered empty): the words box doesn't depend on them.
+// he clicked next or scrolled. A wordless step sat just before it, and its empty words box hid the way on. The stories
+// now scroll their words up over the map (flow-story.mjs; Bryan, 2026-12-11), with no Next button or counter, so for
+// each story:
+//   - every step with words gets its own panel, or one per "[n]" part, holding its words, and scrolling to it shows
+//     those words, whole on screen;
+//   - a step with no words makes no empty panel, but its map state still reaches the map as the scroll passes it,
+//     after the step before it and before the step after it.
+// The framed map is a stand-in that says it is ready and keeps each state it is sent.
 //
-// Run: node tests/story-wordless-step-browser-test.mjs. Needs Playwright's Chromium and the network (Scrollama).
+// Run: node tests/story-wordless-step-browser-test.mjs. Needs Playwright's Chromium.
 
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { chromium } from "playwright";
+import { parseHTML } from "linkedom";
 import { SITE } from "../scripts/lib/repo.mjs";
 
 const { mdPages, renderPage } = await import(path.join(SITE, "src", "md-pages.mjs"));
@@ -45,26 +46,44 @@ const kids = ${JSON.stringify(BOARD_STEPS)}.map(([t, w], n) => { const d = docum
 story(document.getElementById("story"), { map: "crowding", children: kids });
 window.__mounted = 1;
 </script></body>`;
+// The map's stand-in: it says it is ready in every story map's words, keeps each state, and answers that it has drawn it.
+const STUB = `<!doctype html><title>map</title><script>
+window.__states = [];
+addEventListener("message", function (e) {
+  if (!e.data || !/-state$/.test(e.data.type || "")) return;
+  window.__states.push(e.data.state);
+  parent.postMessage({ type: e.data.type.replace(/state$/, "idle"), n: window.__states.length }, "*");
+});
+["comfort", "cm", "cc", "ws", "sm"].forEach(function (k) { parent.postMessage({ type: "sfworks:" + k + "-ready" }, "*"); });
+</script>`;
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://x");
-  if (url.pathname === "/site") return res.writeHead(200, { "content-type": "text/html" }), res.end(siteHTML);
-  if (url.pathname === "/board") return res.writeHead(200, { "content-type": "text/html" }), res.end(boardHTML);
+  if (url.pathname === "/site") return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }), res.end(siteHTML);
+  if (url.pathname === "/board") return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }), res.end(boardHTML);
   const m = /^\/components\/([\w-]+\.mjs)$/.exec(url.pathname);
   if (m && fs.existsSync(path.join(COMPONENTS, m[1]))) return res.writeHead(200, { "content-type": "text/javascript" }), res.end(fs.readFileSync(path.join(COMPONENTS, m[1])));
-  res.writeHead(200, { "content-type": "text/html" }), res.end("<!doctype html><title>blank</title>");
+  res.writeHead(200, { "content-type": "text/html" }), res.end(STUB);
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${server.address().port}`;
 
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failed++; };
+const canon = (v) => JSON.stringify((function c(x) { return Array.isArray(x) ? x.map(c) : x && typeof x === "object" ? Object.keys(x).sort().map((k) => [k, c(x[k])]) : x; })(v));
+
+// The steps, each one's words (less a title line all in bold) and its map state: the site's from the page as served,
+// since the story moves its cards' words into its panels, and the board's from what this test hands <MapStory>.
+const stepsOf = (card, state) => {
+  const kids = [...card.children], b = kids[0]?.querySelector("strong");
+  return { words: kids.filter((c, i) => !(i === 0 && c.tagName === "P" && b && b.textContent.trim() === c.textContent.trim())).map((c) => c.textContent).join("").replace(/\s+/g, ""), state };
+};
+const SITE_STEPS = [...parseHTML(siteHTML).document.querySelector(".sm-story").querySelectorAll(".sm-step")].map((s) => stepsOf(s.querySelector(".sm-step-card"), JSON.parse(s.getAttribute("data-state") || "{}")));
+const BOARD = BOARD_STEPS.map(([, words], n) => ({ words: words.replace(/\s+/g, ""), state: { n } }));
 
 const KINDS = {
-  site: { url: "/site", box: ".sm-story", step: ".sm-step", card: ".sm-step-card", words: ".fs-words", text: ".fs-text.is-on", next: ".fs-next", count: ".fs-count",
-    ready: () => !!window.scrollama && !!document.querySelector(".sm-story.fs-fade .fs-words") },
-  board: { url: "/board", box: ".ms", step: ".ms-step", card: ".ms-card", words: ".ms-box", text: ".ms-text.is-on", next: ".ms-next", count: ".ms-count",
-    ready: () => window.__mounted === 1 && !!document.querySelector(".ms .ms-steps") },
+  site: { url: "/site", box: ".sm-story", steps: SITE_STEPS, ready: () => !!document.querySelector(".sm-story.fl-on .fl-panel") },
+  board: { url: "/board", box: ".ms-flow", steps: BOARD, ready: () => window.__mounted === 1 && !!document.querySelector(".ms-flow.fl-on .fl-panel") },
 };
 
 const browser = await chromium.launch();
@@ -74,51 +93,56 @@ try {
       const tag = `${kind} ${w}`;
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, reducedMotion: "reduce" });
       const page = await ctx.newPage();
-      await page.route("https://sf-works.org/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html>" }));
+      await page.route("https://sf-works.org/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: STUB }));
       await page.goto(base + k.url, { waitUntil: "load" });
       const { ready, ...sel } = k;
       await page.waitForFunction(ready, null, { timeout: 30000 });
-      await page.waitForTimeout(400);
-      // Each step's own words, from its card, and which have any.
-      const cards = await page.evaluate((k) => [...document.querySelector(k.box).querySelectorAll(k.step)].map((s) => (s.querySelector(k.card)?.textContent || "").replace(/\s+/g, " ").trim()), sel);
-      const worded = cards.filter(Boolean);
-      check(cards.length > worded.length, `${tag}: the story has a wordless step to test (${cards.length - worded.length} of ${cards.length})`);
-      const shown = () => page.evaluate((k) => {
-        const box = document.querySelector(k.box), words = box.querySelector(k.words), t = box.querySelector(k.text), nx = box.querySelector(k.next);
-        const r = words.getBoundingClientRect();
-        return {
-          text: (t?.textContent || "").replace(/\s+/g, " ").trim(),
-          visible: getComputedStyle(words).opacity === "1" && r.bottom > 0 && r.top < innerHeight && r.height > 0,
-          next: !!nx && !nx.hidden && getComputedStyle(words).pointerEvents !== "none",
-          count: box.querySelector(k.count)?.textContent || "",
-        };
-      }, sel);
-      const firstTop = () => page.evaluate((k) => document.querySelector(k.box).querySelector(k.step).getBoundingClientRect().top + scrollY, sel);
-
-      // Next, click by click, from the first step.
-      await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), await firstTop());
-      await page.waitForTimeout(700);
-      const seen = [];
-      let s = await shown();
-      seen.push(s.text);
-      check(s.count === `1 of ${worded.length}`, `${tag}: the counter counts only steps with words ("${s.count}", ${worded.length} with words)`);
-      for (let i = 0; i < cards.length + 2 && s.next; i++) {
-        await page.click(k.next);
-        await page.waitForTimeout(1200);
-        s = await shown();
-        check(!!s.text && s.visible, `${tag}: Next click ${i + 1} lands on a step whose words show ("${s.text.slice(0, 40)}")`);
-        seen.push(s.text);
+      // The steps (each one's words, less a title line all in bold, and its map state) and the panels, in order.
+      const story = { steps: k.steps, panels: await page.evaluate((b) => [...document.querySelector(b).querySelectorAll(".fl-panel")].map((p) => ({ text: p.textContent.replace(/\s+/g, ""), h: p.getBoundingClientRect().height })), k.box) };
+      const wordless = story.steps.map((s, i) => (s.words ? -1 : i)).filter((i) => i >= 0);
+      check(wordless.length > 0, `${tag}: the story has a wordless step to test (${wordless.length} of ${story.steps.length})`);
+      check(story.panels.every((p) => p.text && p.h > 0), `${tag}: no panel is empty (${story.panels.length} panels)`);
+      // Each step with words takes the next panels until they hold its words, in order; the wordless steps take none.
+      const firstPanel = [], left = [...story.panels];
+      let at = 0, ok = true;
+      story.steps.forEach((s, i) => {
+        if (!s.words) return;
+        firstPanel[i] = at;
+        let got = "";
+        while (got.length < s.words.length && at < story.panels.length) got += story.panels[at++].text;
+        if (got !== s.words) { ok = false; check(false, `${tag}: step ${i + 1}'s words are in its own panels ("${s.words.slice(0, 40)}", got "${got.slice(0, 40)}")`); }
+      });
+      check(ok && at === story.panels.length, `${tag}: every step with words has its own panels, and no others are left (${at} of ${left.length})`);
+      // Scrolling to each step with words shows them, whole on screen.
+      for (const [i, p] of firstPanel.entries()) {
+        if (p == null) continue;
+        await page.evaluate(([b, p]) => document.querySelector(b).sfStep(p), [k.box, p]);
+        await page.waitForTimeout(300);
+        const seen = await page.evaluate(([b, p]) => {
+          const el = document.querySelector(b).querySelectorAll(".fl-panel")[p], r = el.getBoundingClientRect();
+          return { text: el.textContent.replace(/\s+/g, ""), whole: r.top >= -1 && r.bottom <= innerHeight + 1 && r.height > 0, opacity: getComputedStyle(el).opacity };
+        }, [k.box, p]);
+        check(seen.whole && +seen.opacity > 0.5 && story.steps[i].words.startsWith(seen.text), `${tag}: scrolled to step ${i + 1}, its words show ("${seen.text.slice(0, 40)}")`);
       }
-      check(JSON.stringify(seen) === JSON.stringify(worded), `${tag}: Next walks every step with words, in order (${seen.length} of ${worded.length})`);
-
-      // Scrolling to each step with words shows its words.
-      for (let i = 0; i < cards.length; i++) {
-        if (!cards[i]) continue;
-        const y = await page.evaluate(([k, i]) => document.querySelector(k.box).querySelectorAll(k.step)[i].getBoundingClientRect().top + scrollY, [sel, i]);
-        await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), y);
-        await page.waitForTimeout(900);
-        s = await shown();
-        check(s.text === cards[i] && s.visible, `${tag}: scrolled to step ${i + 1}, its words show ("${cards[i].slice(0, 40)}")`);
+      // Scrolling down through the story, a quarter screen at a time: the map gets each wordless step's state after the
+      // step before it and before the step after it.
+      const frame = await (await page.$(k.box + " iframe"))?.contentFrame();
+      check(!!frame, `${tag}: the story frames its map`);
+      if (frame) {
+        await page.evaluate((b) => { const y = document.querySelector(b).getBoundingClientRect().top + scrollY; window.scrollTo({ top: y, behavior: "instant" }); }, k.box);
+        await page.waitForTimeout(300);
+        await frame.evaluate(() => { window.__states.length = 0; });
+        const end = await page.evaluate((b) => document.querySelector(b).getBoundingClientRect().bottom + scrollY, k.box);
+        for (let y = await page.evaluate(() => scrollY); y < end; y += Math.round(h / 4)) {
+          await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), y);
+          await page.waitForTimeout(120);
+        }
+        const sent = (await frame.evaluate(() => window.__states.slice())).map(canon);
+        for (const i of wordless) {
+          const before = story.steps.slice(0, i).reverse().find((s) => s.words), after = story.steps.slice(i + 1).find((s) => s.words);
+          const me = sent.indexOf(canon(story.steps[i].state)), was = before ? sent.indexOf(canon(before.state)) : -1, next = after ? sent.indexOf(canon(after.state)) : sent.length;
+          check(me >= 0 && me > was && me < (next < 0 ? sent.length : next), `${tag}: the wordless step ${i + 1}'s map state ${canon(story.steps[i].state)} arrives as the scroll passes it, between its neighbours' (at ${me}, after ${was}, before ${next}, of ${sent.length} sent)`);
+        }
       }
       await ctx.close();
     }

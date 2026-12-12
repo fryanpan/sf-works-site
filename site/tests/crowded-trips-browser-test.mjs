@@ -13,7 +13,8 @@
 // Step 2 (District 11, lines by crowding) draws the district's riders' flow, tested in tests/muni-rider-flow-browser-test.mjs.
 // The stories, at 1366 by 768, 720 by 900 and 390 by 844, as the board draws them (a stand-in board,
 // tests/board-flow-story.mjs), their words scrolling over the map (flow-story.mjs; Bryan, 2026-12-11): one panel per
-// part, each with its words and no title; each panel, scrolled to, is alone and whole on screen with Skip to End, sends
+// part, each with its words and no title; each panel, scrolled to, is alone and whole on screen with Skip to End (a
+// "[n.m]" part's panel and the one before it share the screen, and each is checked as the newest panel in), sends
 // the framed map its state, and the map sets its layer, district, group, measure and metric to it and draws something
 // for it, clear of the panel on a wide screen; then Skip to End leaves a thumbnail and opens the story again.
 //
@@ -146,6 +147,21 @@ try {
       const n = label(i);
       const before = await page.evaluate(() => document.querySelector(".ms-flow").sfShown);
       await page.evaluate((i) => document.querySelector(".ms-flow").sfStep(i), i);
+      // A "[n.m]" part's panel follows the one before it at a quarter screen, so it comes in while that one is only
+      // halfway up (Bryan, 2026-12-11: "I want it in a separate text box appearing sooner than usual (when the first
+      // textbox is only halfway up)"). Held at the middle, the pair are on screen together, and neither can be alone on
+      // screen; each is read where it is the newest panel in, with the panel after it just below the screen's foot.
+      const near = await page.evaluate((i) => { const ps = document.querySelectorAll(".ms-flow .fl-panel"); return [ps[i].classList.contains("fl-near"), i > 0 && ps[i - 1].classList.contains("fl-near")]; }, i);
+      const paired = near[0] || near[1];
+      if (paired) {
+        await page.waitForTimeout(300);
+        const both = await page.evaluate(WHERE), pair = near[0] ? i + 1 : i - 1;
+        check(both.showing.includes(i) && both.showing.includes(pair), `${w} ${S}: ${n}: held at the middle, it shares the screen with its [n.m] partner, panel ${pair + 1} (${both.showing.map((k) => k + 1)})`);
+        if (i + 1 < PANELS.length) await page.evaluate((i) => {
+          const sc = document.querySelector(".prose"), r = document.querySelectorAll(".ms-flow .fl-panel")[i + 1].getBoundingClientRect(), top = sc.getBoundingClientRect().top + sc.clientTop;
+          sc.scrollBy({ top: r.top - (top + sc.clientHeight) - 12, behavior: "instant" });
+        }, i);
+      }
       const arrived = await frame().waitForFunction(ARRIVED, PANELS[i].state, { timeout: 15000 }).then(() => true, () => false);
       if (i) await page.waitForFunction((b) => document.querySelector(".ms-flow").sfShown !== b, before, { timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(400);
@@ -153,7 +169,11 @@ try {
       check(arrived, `${w} ${S}: ${n}: the map gets the panel's state (${JSON.stringify(sent).slice(0, 120)})`);
       // the panel's words are on screen, alone and whole
       const at = await page.evaluate(WHERE);
-      check(at.showing.length === 1 && at.showing[0] === i && at.text === PANELS[i].text, `${w} ${S}: ${n}: only its words are on screen ("${at.text.slice(0, 50)}...")`);
+      if (paired) {
+        const own = await page.evaluate((i) => { const p = document.querySelectorAll(".ms-flow .fl-panel")[i], r = p.getBoundingClientRect(); return { text: p.textContent.replace(/\s+/g, " ").trim(), box: { top: r.top, bottom: r.bottom, left: r.left, right: r.right } }; }, i);
+        check(at.showing.at(-1) === i && own.text === PANELS[i].text, `${w} ${S}: ${n}: its words are the newest on screen (panels ${at.showing.map((k) => k + 1)}; "${own.text.slice(0, 50)}...")`);
+        at.box = own.box;
+      } else check(at.showing.length === 1 && at.showing[0] === i && at.text === PANELS[i].text, `${w} ${S}: ${n}: only its words are on screen ("${at.text.slice(0, 50)}...")`);
       check(!!at.box && at.box.top >= at.view.top - 1 && at.box.bottom <= at.view.bottom + 1 && at.box.left >= 0 && at.box.right <= at.vw, `${w} ${S}: ${n}: its panel is whole on screen`);
       check(at.exit.top >= at.view.top && at.exit.right <= at.vw && at.exit.bottom - at.exit.top >= 44, `${w} ${S}: ${n}: Skip to End stays on screen`);
       const st = { layer: "areas", group: "commute", measure: "crowd", metric: "crowd", ...PANELS[i].state };
@@ -170,6 +190,9 @@ try {
         check(v.layer === st.layer && v.shown.join() === want && (flowStep ? v.rf > 0 : v.drawn > 0), `${w} ${S}: ${n} shows only its ${flowStep ? "flow" : st.layer + " layer"}, drawn (${v.layer}, ${v.shown}, ${flowStep ? v.rf : v.drawn} features)`);
         if (st.layer === "areas") check(v.group === st.group && v.measure === measureId(st.measure) && v.district === 0, `${w} ${S}: ${n} sets ${st.group} and ${st.measure} (${v.group}, ${v.measure})`);
         else if (st.school) check(v.school.join() === st.school && v.district === 0 && v.key.includes(st.school) && v.city.includes(st.school), `${w} ${S}: ${n} rings ${st.school} and its key and title name it (${v.school}; ${v.city})`);
+        // the story's view of the commuters' flow drops the map's title, so only the outline names the district there
+        // (Bryan, 2026-12-11, on "Crowding on the Commutes": "there's too many confusing numbers on the map")
+        else if (flowStep && st.layer === "lines") check(v.district > 0 && !v.school.length, `${w} ${S}: ${n} outlines District ${st.district} (${v.district} points)`);
         else check(v.district > 0 && new RegExp(`District ${st.district}`).test(v.key + v.city) && !v.school.length, `${w} ${S}: ${n} outlines District ${st.district} (${v.city})`);
         if (st.layer === "flow" && st.group === "school" && !st.school) check(/high schoolers/.test(v.key + v.city), `${w} ${S}: ${n}'s flow is the district's high schoolers (${v.city})`);
         if (st.layer === "lines") check(st.metric === "crowd" ? /standing room/.test(v.key) : /excess wait/.test(v.key), `${w} ${S}: ${n}'s key is the ${st.metric} key (${v.key.slice(0, 60)})`);

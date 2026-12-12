@@ -247,13 +247,13 @@ export function flowStory(o) {
       layer = document.createElement("div");
       layer.className = "fl-slide-layer";
       layer.setAttribute("data-src", src);
-      layer.innerHTML = '<div class="fl-slide-label"></div><div class="fl-slide-in"><img alt=""></div><a class="fl-slide-credit" target="_blank" rel="noopener"></a>';
+      layer.innerHTML = '<div class="fl-slide-label"></div><div class="fl-slide-in"><img alt=""></div><div class="fl-slide-key" hidden></div><a class="fl-slide-credit" target="_blank" rel="noopener"></a>';
       var im = layer.querySelector("img");
       var from = (cardPics[active] || []).filter(function (p) { return p.src === src; })[0];
       im.src = src; im.alt = (from && from.alt) || sl.label || "";
       slideBox.appendChild(layer);
     }
-    var lab = layer.querySelector(".fl-slide-label"), inner = layer.querySelector(".fl-slide-in"), cr = layer.querySelector(".fl-slide-credit");
+    var lab = layer.querySelector(".fl-slide-label"), inner = layer.querySelector(".fl-slide-in"), cr = layer.querySelector(".fl-slide-credit"), key = layer.querySelector(".fl-slide-key");
     lab.textContent = sl.label || ""; lab.hidden = !sl.label;
     cr.textContent = sl.credit || "Source";
     if (/^https:\/\//.test(sl.href || "")) cr.href = sl.href; else cr.removeAttribute("href");
@@ -261,17 +261,28 @@ export function flowStory(o) {
     if (layer.getAttribute("data-marks") !== marks) {
       layer.setAttribute("data-marks", marks);
       [].slice.call(inner.querySelectorAll(".fl-slide-mark")).forEach(function (d) { d.parentNode.removeChild(d); });
+      key.innerHTML = ""; var nk = 0;
       (sl.marks || []).forEach(function (m) {
         var d = document.createElement("div");
         d.className = "fl-slide-mark";
         ["left", "top", "width", "height"].forEach(function (k, n) { d.style[k] = Number(m[n]) + "%"; });
-        // a mark may name what it outlines, in a label just right of it
-        if (typeof m[4] === "string" && m[4]) { var t = document.createElement("span"); t.className = "fl-slide-mark-label"; t.textContent = m[4]; d.appendChild(t); }
+        // a mark may name what it outlines, in a label just right of it, or, when its sixth element is "key", in a key
+        // under the slide, numbered to match a badge inside the box's right edge, so the label covers none of the
+        // slide's own words or figures (Bryan, 2026-12-11: the Frequent rows' labels sat over SFMTA's percentages)
+        if (typeof m[4] === "string" && m[4] && m[5] === "key") {
+          nk++;
+          var b = document.createElement("span"); b.className = "fl-slide-mark-num"; b.textContent = String(nk); d.appendChild(b);
+          var it = document.createElement("div"); it.className = "fl-slide-key-item";
+          it.innerHTML = '<span class="fl-slide-mark-num"></span><span></span>';
+          it.firstChild.textContent = String(nk); it.lastChild.textContent = m[4];
+          key.appendChild(it);
+        } else if (typeof m[4] === "string" && m[4]) { var t = document.createElement("span"); t.className = "fl-slide-mark-label"; t.textContent = m[4]; d.appendChild(t); }
         inner.appendChild(d);
       });
+      key.hidden = !nk;
     }
-    var LH = sl.label ? 26 : 0;
-    var g = graphic.getBoundingClientRect(), r = pad(), w = g.width - r.left - r.right, h = g.height - r.top - r.bottom - 28 - LH;
+    var LH = sl.label ? 26 : 0, KH = key.hidden ? 0 : (key.offsetHeight || 0) + 6;
+    var g = graphic.getBoundingClientRect(), r = pad(), w = g.width - r.left - r.right, h = g.height - r.top - r.bottom - 28 - LH - KH;
     var ratio = sl.ratio || (!sl.src && pic && pic.naturalWidth && pic.naturalHeight ? pic.naturalWidth / pic.naturalHeight : 4 / 3);
     var W = Math.max(0, Math.min(w, h * ratio));
     inner.style.width = Math.round(W) + "px"; inner.style.height = Math.round(W / ratio) + "px";
@@ -284,7 +295,8 @@ export function flowStory(o) {
     inner.style.left = Math.round(r.left + (w - W) / 2) + "px"; var y = LH + (narrow() ? r.top : r.top + (h - W / ratio) / 2);   // on a phone, at the top, clear of where the panels come in
     inner.style.top = Math.round(y) + "px";
     lab.style.left = inner.style.left; lab.style.top = Math.round(y - LH) + "px";
-    cr.style.left = inner.style.left; cr.style.top = Math.round(y + W / ratio + 6) + "px";
+    key.style.left = inner.style.left; key.style.top = Math.round(y + W / ratio + 6) + "px";
+    cr.style.left = inner.style.left; cr.style.top = Math.round(y + W / ratio + 6 + KH) + "px";
   }
   function send(duration) {
     drawSlide();
@@ -436,6 +448,11 @@ export const FLOW_CSS = `
 .fl-slide-mark { position: absolute; box-sizing: border-box; animation: fl-mark-in .5s; border: 3px solid #efb118; border-radius: 4px; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
 .fl-slide-mark-label { position: absolute; left: 100%; top: 50%; transform: translate(8px, -50%); white-space: nowrap; padding: 2px 10px; border: 2px solid #efb118; border-radius: 999px; background: #fff; color: #1f2933; font: 700 clamp(13px, 1.6vw, 18px)/1.3 "Public Sans", system-ui, sans-serif; }
 .fl-slide-mark-label.fl-inside { left: auto; right: 4px; transform: translateY(-50%); }
+.fl-slide-mark-num { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #efb118; color: #1f2933; font: 700 12px/1 "Public Sans", system-ui, sans-serif; }
+.fl-slide-mark > .fl-slide-mark-num { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); min-width: clamp(14px, 1.5vw, 20px); height: clamp(14px, 1.5vw, 20px); padding: 0 3px; font-size: clamp(11px, .9vw, 12px); box-shadow: 0 0 0 1px #fff; }
+.fl-slide-key { position: absolute; display: flex; flex-wrap: wrap; gap: 4px 8px; max-width: calc(100% - 24px); }
+.fl-slide-key[hidden] { display: none; }
+.fl-slide-key-item { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 3px; border: 2px solid #efb118; border-radius: 999px; background: #fff; color: #1f2933; font: 700 clamp(13px, 1.2vw, 16px)/1.3 "Public Sans", system-ui, sans-serif; white-space: nowrap; }
 .fl-slide-credit { position: absolute; font: 500 12px/1.3 "Public Sans", system-ui, sans-serif; color: #3d4652 !important; }
 @keyframes fl-mark-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .fl-slide-mark, .fl-slide-layer { animation: none; } .fl-slide, .fl-slide.fl-up, .fl-slide-layer { transition: none; } }

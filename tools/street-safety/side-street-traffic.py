@@ -513,6 +513,7 @@ PAGE = r"""<!doctype html>
 <!-- Written by tools/street-safety/side-street-traffic.py in sf-works-site; edit the template there, not this file. -->
 __MAP_HEAD__
 __INJURY_LAYER__
+__SEQ_KEY__
 <style>
 __ROOT_TOKENS__
 * { box-sizing: border-box; }
@@ -551,6 +552,7 @@ h2 { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacin
 .ctx input { margin: 0; accent-color: var(--muted); }
 .key li.off { opacity: 0.35; }
 .key.sub { margin: 0 0 8px 20px; }   /* under the layer it belongs to */
+#kv { margin: 2px 0 6px; }
 .embed .src { display: none; }
 .src { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
 .src a { color: inherit; }
@@ -599,8 +601,9 @@ dialog#about button { font: inherit; float: right; }
   </div>
   <div class="rest">
    <details class="acc" id="acc-legend" open><summary>Legend</summary>
-   <h2 id="kvt">Cars at rush hour, all streets</h2>
-   <ul class="key" id="kv"></ul>
+   <h2 id="kvt">Cars a minute at rush hour, all streets</h2>
+   <div class="seq-key" id="kv" style="--n:5"></div>
+   <ul class="key" id="kvg"></ul>
    <p class="keynote" id="keynote">Grey blocks have no figure.</p>
    </details>
    <details class="acc" id="acc-layers" open><summary>Layers</summary>
@@ -670,19 +673,33 @@ function start() {
     return { cnt: c, bus: b, over: over };
   }
   // END legendCounts
-  if (embed) $("#kvt").textContent = "Cars at rush hour, residential streets";
+  if (embed) $("#kvt").textContent = "Cars a minute at rush hour, residential streets";
   var mon = function (d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }); };
   // One sourced line; the per-source split is in About.
   $("#src").innerHTML = n0(D.cnt.blocks) + ' blocks have a count, from <a href="https://www.sfmta.com/TrafficCounts" target="_blank" rel="noopener">SFMTA</a> (' + D.cnt.years.sfmta[0] + " to " + Math.max(D.cnt.years.sfmta[1], D.cnt.years.slow_streets[1]) + ') and residents\' <a href="https://telraam.net" target="_blank" rel="noopener">Telraam</a> counters (' + mon(D.cnt.tel[0]) + " to " + mon(D.cnt.tel[1]) + ").";
+  // The key is the site's sequential key with no slider (src/seq-key.mjs): a number at each boundary between the
+  // classes, ends included, over one bar of their colours, each class's range and block count on hover. Bryan,
+  // 2026-12-12, on the white paper's maps: "make ... a standard range legend with sequential categorical colors. The
+  // current legend is hard to read. Please make sure all legends comply with this".
+  // BEGIN vKey (tests/legends-safety-traffic-test.mjs reads this function)
+  function vKey(cnt, top) {
+    return window.seqKey.html({ colors: VC, labels: ["0", "1", "2", "4", "10", String(top)], slider: false,
+      titles: VC.map(function (c, i) { return VL[i] + ": " + n0(cnt[i]) + " blocks"; }) });
+  }
+  // END vKey
+  // The key's top number: the busiest block drawn, in cars a minute rounded up (p[1] is cars an hour).
+  function vTop() { var m = 10; ST.forEach(function (t, i) { if (t.k === 4) m = Math.max(m, D.p[i][1] / 60); }); return Math.ceil(m); }
+  var VTOP = vTop();
   function legendV() {
     var L = legendCounts(shownGroups());
     cnt = L.cnt; bus = L.bus;
     $("#fig").textContent = n0(L.over) + " residential blocks";
     $("#figt").textContent = " over 2 cars a minute";
-    $("#kv").innerHTML = VC.map(function (col, i) { return '<li><i class="sw" style="background:' + col + '"></i>' + VL[i] + '<span class="n">' + n0(cnt[i]) + "</span></li>"; }).join("") +
-      // No key rows for modelled or unmeasured blocks (Bryan, 2026-12-09: "Estimated" in titles only, no labels on
-      // keys or panels); the note under the key and About say what grey means.
-      (bus ? '<li><i class="sw" style="background:' + GREY + '"></i>Bus or main street<span class="n">' + n0(bus) + "</span></li>" : "");
+    $("#kv").innerHTML = vKey(cnt, VTOP);
+    window.seqKey.fit($("#kv"));
+    // No key rows for modelled or unmeasured blocks (Bryan, 2026-12-09: "Estimated" in titles only, no labels on
+    // keys or panels); the note under the key and About say what grey means. Grey streets are their own small item.
+    $("#kvg").innerHTML = bus ? '<li><i class="sw" style="background:' + GREY + '"></i>Bus or main street<span class="n">' + n0(bus) + "</span></li>" : "";
   }
   function legendReq() {
     // Every row stays in place and a layer that is off is dimmed, so nothing below it moves.
@@ -934,13 +951,17 @@ def main():
     injury_layer = subprocess.run(["node", "--input-type=module", "-e", "import {INJURY_LAYER_JS} from './site/src/map-layers/index.mjs'; process.stdout.write(INJURY_LAYER_JS)"],
                                   cwd=ROOT, capture_output=True, text=True, check=True).stdout
     head += "\n" + injury_layer
-    html = (page.replace("__INJURY_LAYER__\n", "").replace("__TITLE__", "Estimated Rush-Hour Traffic on Residential Streets").replace("__MAP_HEAD__", head).replace("__ROOT_TOKENS__", tokens).replace("__MODE__", "embed")
+    # The key is the site's sequential key (site/src/seq-key.mjs); the site page gets it from
+    # site/src/pages/transportation-side-street-traffic.mjs, the embed and the standalone map here.
+    seq_key = subprocess.run(["node", "--input-type=module", "-e", "import {SEQ_KEY_HEAD} from './site/src/seq-key.mjs'; process.stdout.write(SEQ_KEY_HEAD)"],
+                             cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    html = (page.replace("__INJURY_LAYER__\n", "").replace("__SEQ_KEY__", seq_key).replace("__TITLE__", "Estimated Rush-Hour Traffic on Residential Streets").replace("__MAP_HEAD__", head).replace("__ROOT_TOKENS__", tokens).replace("__MODE__", "embed")
             .replace("var D = __DATA__;", "var D = " + js(data) + ";"))
     EMBED.parent.mkdir(parents=True, exist_ok=True)
     EMBED.write_text(html)
     # The full map as one standalone file with its data inline, for the board's mockup of the site page.
     RUNS.mkdir(parents=True, exist_ok=True)
-    (RUNS / "tool.html").write_text(page.replace("__INJURY_LAYER__\n", "").replace("__TITLE__", "Rush-Hour Traffic on San Francisco Streets").replace("__MAP_HEAD__", head)
+    (RUNS / "tool.html").write_text(page.replace("__INJURY_LAYER__\n", "").replace("__SEQ_KEY__", seq_key).replace("__TITLE__", "Rush-Hour Traffic on San Francisco Streets").replace("__MAP_HEAD__", head)
                                     .replace("__ROOT_TOKENS__", tokens).replace("__MODE__", "site").replace("var D = __DATA__;", "var D = " + js(data) + ";"))
     R = meta["residential"]
     print(f"wrote {EMBED} ({len(html) // 1024} KB) and {SITE.relative_to(ROOT)}: {R['over']:,} of {R['with_figure']:,} residential blocks with a figure "

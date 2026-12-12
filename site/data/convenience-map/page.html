@@ -64,14 +64,9 @@ select:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; }
 .maphint .h-tap { display: none; }
 @media (hover: none) and (pointer: coarse) { .maphint .h-tap { display: inline; } .maphint .h-click { display: none; } }
 .updated a { color: inherit; }
-/* the share's scale, one horizontal bar of eight steps (C.scaleHTML) */
-.sbar { display: flex; height: 14px; border-radius: 2px; overflow: hidden; border: 1px solid rgba(0,0,0,.12); }
-.sbar span { flex: 1; }
-.sticks { position: relative; height: 16px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 2px 0 0; }
-.sticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
-.sticks span:first-child { transform: none; }
-.sticks span:last-child { transform: translateX(-100%); }
-.key li.srow-wide { display: block; flex: 1 1 100%; }
+/* a binned key (C.scaleHTML, C.countKeyHTML) is the site's sequential key, styled by site/src/seq-key.mjs; its row
+   takes the key's full width */
+.key li.srow-wide { display: block; flex: 1 1 100%; margin-bottom: 6px; }
 /* a compact tile's label, one line: the name left, its share right ("Work 56%"), and the share as a bar under it */
 .sm h3.one { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; font-size: 12px; margin: 0 0 3px; }
 .sm h3.one .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -82,6 +77,7 @@ select:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; }
 .sm .pbar i { display: block; height: 100%; width: 0; }
 
 </style>
+__SEQ_KEY__
 <style>
 __ROOT_TOKENS__
 * { box-sizing: border-box; }
@@ -408,11 +404,27 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     var SRAMP = C.SRAMP = ["#f1e51d", "#95d840", "#44bf70", "#1f9f88", "#287d8e", "#375a8c", "#46307e", "#440154"];
     var SBANDS = C.SBANDS = SRAMP.map(function (c, j) { return [(j + 1) / 8, c, (j * 12.5) + "–" + ((j + 1) * 12.5) + "%"]; });
     C.SCALE_TITLE = "% of people free to not drive";
-    // the scale as one horizontal bar of its eight steps, with 0, 25, 50, 75 and 100% under the step edges
+    // A binned key is the site's sequential key (site/src/seq-key.mjs, window.seqKey, whose style and script the page
+    // carries): a number at every boundary between steps, ends included, over one bar of the steps' colours, and no
+    // slider (Bryan, 2026-12-12: "make the Average wait time per day a standard range legend with sequential categorical
+    // colors. The current legend is hard to read. Please make sure all legends comply with this").
+    function rangeKey(colors, labels, titles, aria) {
+      return '<div class="seq-key" style="--n:' + colors.length + '" role="img" aria-label="' + esc(aria) + '">' +
+        window.seqKey.html({ colors: colors, labels: labels, titles: titles, slider: false }) + "</div>";
+    }
+    // the share's scale: its eight steps, 0 to 100% at every 12.5 points
     C.scaleHTML = function () {
-      return '<div class="sbar" role="img" aria-label="' + esc(C.SCALE_TITLE + ": eight steps from 0% (pale yellow) to 100% (dark purple)") + '">' +
-        SBANDS.map(function (b) { return '<span style="background:' + b[1] + '" title="' + esc(b[2]) + '"></span>'; }).join("") + '</div><div class="sticks">' +
-        [0, 25, 50, 75, 100].map(function (v) { return '<span style="left:' + v + '%">' + v + "%</span>"; }).join("") + "</div>";
+      return rangeKey(SRAMP, [0].concat(SBANDS.map(function (b) { return b[0]; })).map(function (v, j) { return (v * 100) + (j === SBANDS.length ? "%" : ""); }),
+        SBANDS.map(function (b) { return b[2]; }), C.SCALE_TITLE + ": eight steps from 0% (pale yellow) to 100% (dark purple)");
+    };
+    // the count overview's classes (bands() above), fewest trip types first; each boundary is the first count of the
+    // class to its right, and the last is every trip type. A class's people are in its title, not on the key.
+    C.COUNT_TITLE = "Competitive trip types, of " + NT;
+    C.countKeyHTML = function () {
+      var bs = C.CBANDS.slice().reverse();
+      return rangeKey(bs.map(function (b) { return RAMP8[b[1]]; }), bs.map(function (b) { return String(b[0]); }).concat(String(NT)),
+        bs.map(function (b) { var n = 0; for (var c = b[0]; c <= b[1]; c++) n += C.byCount ? C.byCount[c] : 0; return b[2] + " trip types: " + n0(n) + " people"; }),
+        C.COUNT_TITLE + ": " + bs.length + " steps from 0 (pale yellow) to " + NT + " (dark blue)");
     };
     function schShare(i, k, m) {
       if (!cell(i, k)) return null;
@@ -1667,13 +1679,16 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     var nd = 0; if (sk) C.POP.forEach(function (p, i) { if (!cell(i, sk)) nd += p; });
     if (nd) h += '<li><span class="sw" style="background:' + NODATA + '"></span>' + NODATA_TXT[sk] + "</li>";
     $("key-title").textContent = C.SCALE_TITLE; $("key").innerHTML = h; $("key-note").textContent = "";
+    fitKey();
   }
+  // the key's boundary numbers stay on one row, a size smaller where two would touch (window.seqKey.fit)
+  function fitKey() { var k = $("key").querySelector(".seq-key"); if (k) window.seqKey.fit(k); }
   function legend() {    var h = "", t, note;
     if (S.kind === "all" && S.overview === "multiples" && D.tshare) return scaleKey(null);
     if (C.SHARE[S.kind]) return scaleKey(S.kind);
     if (S.kind === "all" && S.overview === "count") {
-      t = "Competitive trip types";
-      CBANDS.forEach(function (b) { var n = 0; for (var c = b[0]; c <= b[1]; c++) n += C.byCount[c]; if (n) h += '<li><span class="sw" style="background:' + RAMP8[b[1]] + '"></span>' + b[2] + '<span class="n">' + n0(n) + " people</span></li>"; });
+      t = C.COUNT_TITLE;
+      h = '<li class="srow-wide">' + C.countKeyHTML() + "</li>";
       note = "Competitive within " + C.cutLabel() + ". Each trip type counts the share of people who'd find a route they're comfortable on within that time.";
     } else if (C.SHARE[S.kind]) {
       // work counts each home block group's commuters once; school counts students (high) or residents
@@ -1712,6 +1727,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
         : "Car time adds parking and walking at both ends, MTC's time for each area (1 to 10 min an end" + here + ")" + (S.kind === "bart" || S.kind === "caltrain" ? "; station parking is scarce. " : ". ") + (S.kind === "high" ? "High school is the SFUSD schools each zip's students attend (2025-26), the middle trip." : "To the nearest place of the kind.") + " Muni is timed riding Muni, even where walking is faster.";
     }
     $("key-title").textContent = t; $("key").innerHTML = h; $("key-note").textContent = t === "Time vs. car" ? C.CAR_NOTE : "";   // the method notes live in About this data
+    fitKey();
   }
 
   // the tapped destination of a spread trip (S.spSel), with its unit and its share of the block's trips, once the

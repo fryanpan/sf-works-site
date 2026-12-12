@@ -411,7 +411,7 @@ async function gridLayout(browser) {
       const cards = [...multi.querySelectorAll(".sm[data-k]")].map((e) => { const r = e.getBoundingClientRect(), n = e.querySelector(".nm"); return { k: e.dataset.k, w: r.width, h: r.height, left: Math.round(r.left), label: e.innerText.trim().replace(/\s+/g, " "), lines: Math.round(e.querySelector("h3").getBoundingClientRect().height / 14), cut: !n || n.scrollWidth > n.clientWidth + 1 }; });
       const t = document.getElementById("title").getBoundingClientRect(), m = multi.getBoundingClientRect(), st = document.querySelector(".stage").getBoundingClientRect();
       return { inSide: side.contains(keys) && getComputedStyle(keys).display !== "none" && keys.querySelectorAll("#key li").length > 0, keyInGrid: multi.querySelectorAll(".key-cell, .key").length, groups: multi.querySelectorAll(".g").length, cards,
-        keyTitle: document.getElementById("key-title").textContent, keyText: keys.innerText, steps: keys.querySelectorAll(".sbar span").length,
+        keyTitle: document.getElementById("key-title").textContent, keyText: keys.innerText, steps: keys.querySelectorAll(".seq-key .sk-c").length,
         titleOver: t.bottom <= m.top + 1 && t.left >= st.left - 1 && t.right <= st.right + 1, titleTop: t.top + scrollY };
     });
     const L = z.name;

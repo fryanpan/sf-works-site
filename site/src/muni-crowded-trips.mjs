@@ -41,6 +41,7 @@ import { flowStoryGlue, FLOW_STORY_CSS } from "./safety-map/flow-story.mjs";
 import { tripShare, greyReason, tripRow, panelData, panelSlot, areaKey, RIDERS_JS, RIDERS_CSS, NO_READINGS_LABEL } from "./muni-riders.mjs";
 import { schoolFlows, schoolName, riderFlows, BOTH_CUTS, FLOW_CUTS, NO_READINGS } from "./muni-riders.mjs";
 import { withStoryData } from "./muni-story-data.mjs";
+import { seqKeyHtml, SEQ_KEY_CSS } from "./seq-key.mjs";
 
 const DATA = nodePath.join(import.meta.dirname, "..", "data");
 const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
@@ -113,8 +114,10 @@ export const METRICS = ["crowd", "wait", "wait_am", "ewt"];
 export const STOP_CUTS = [5, 7];
 /** The stops drawn: those where at least this many of the district's routed commuters get on in a day, both commutes. */
 export const STOP_MIN = 20;
-/** The excess wait map's colours and steps, the Muni dashboard's (src/muni-peak-maps.mjs). */
-const EWT_COLORS = ["#2f7d76", "#c8a25e", "#9c5f3c"];
+/** The wait steps' colours: three from the crowding scale's viridis ramp, so lightness carries the order (the
+ * dashboard's teal, tan and brown were three verdict colours with no order in their lightness). Bryan, 2026-12-12:
+ * "use standard sequential grid legend". */
+export const EWT_COLORS = [CROWD_COLORS[0], CROWD_COLORS[2], CROWD_COLORS[5]];
 
 const r1 = (v) => Math.round(10 * v) / 10;
 // the figures' one definition, shared with the Muni dashboard's small multiples (src/muni-riders.mjs)
@@ -384,7 +387,7 @@ ${panelSlot("cct-panel")}
 </figure>`;
 }
 
-export const CROWDED_TRIPS_CSS = `${RIDERS_CSS}<style>
+export const CROWDED_TRIPS_CSS = `${RIDERS_CSS}${SEQ_KEY_CSS}<style>
 .cct { margin: 0; }
 .cct-top { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 2px 0 6px; }
 .cct .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
@@ -427,11 +430,11 @@ html.cc-story .cct-key { position: absolute; z-index: 4; top: 12px; right: 12px;
 }
 /* A title line with nothing to say (the story's work-neighborhoods step) takes no box. */
 .cct-title:has(.cct-city:empty) { display: none; }
-/* The story flow's colour key: adjoining swatches, the breaks under their boundaries */
-.cct-key .cct-ramp { display: flex !important; flex: 0 0 100%; width: 100%; gap: 0 !important; height: 12px; margin: 4px 0 0; }
-.cct-ramp i { flex: 1; display: block; width: auto !important; height: 12px !important; margin: 0 !important; border-radius: 0 !important; }
-.cct-key .cct-ramp-x { position: relative; display: block !important; flex: 0 0 100%; width: 100%; height: 14px; margin: 1px 0 4px; font-size: 10.5px; color: var(--muted); }
-.cct-ramp-x em { position: absolute; top: 0; transform: translateX(-50%); font-style: normal; }
+/* Every colour key is the site's sequential key without its slider (src/seq-key.mjs): a number at each boundary over one
+   bar of adjoining steps, on its own row under the key's title. */
+.cct-key .seq-key { display: grid; flex: 0 0 100%; width: 100%; margin: 2px 0 4px; }
+.cct-key .seq-key span { display: block; }
+.cct-key .seq-key span.sk-l { position: absolute; }
 /* a callout: its words on white, a leader down to the stretch it names */
 .cct-callout { pointer-events: none; font: 700 12.5px/1.2 var(--sans, system-ui), sans-serif; }
 .cct-callout span { display: block; max-width: 170px; padding: 3px 6px; background: rgba(255,255,255,0.94); border: 1px solid #c3cad2; border-radius: 4px; box-shadow: 0 1px 5px rgba(20,30,40,0.18); }
@@ -460,6 +463,18 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
   var fmt = function (n) { return Math.round(n).toLocaleString("en-US"); };
   var bin = function (v, cuts) { var k = 0; while (k < cuts.length && v >= cuts[k]) k++; return k; };
   var COL = { share: 1, crowd: 2, wait: 3 };
+  // the colour keys: the site's sequential key with no slider (src/seq-key.mjs), a number at each boundary, ends included
+  ${seqKeyHtml.toString()}
+  function rangeKey(colors, labels) { return '<div class="seq-key" style="--n:' + colors.length + '" data-range-key>' + seqKeyHtml({ id: "", colors: colors, labels: labels, slider: false }) + "</div>"; }
+  // a scale's boundary numbers: 0, its cuts, and its top (the highest figure drawn, else one more step). The unit goes in
+  // the key's title, not on the last number, where a "100%" or "33 min" runs into its neighbour in a 250px key.
+  function edges(cuts, vals, pct, top) {
+    var last = cuts[cuts.length - 1], step = cuts.length > 1 ? last - cuts[cuts.length - 2] : last, m = -Infinity;
+    (vals || []).forEach(function (v) { if (v != null && v >= 0 && v > m) m = v; });
+    var hi = top != null ? top : m > last ? (pct ? Math.min(1, Math.ceil(10 * m) / 10) : Math.ceil(m)) : last + step;
+    var out = [0].concat(cuts, [hi]).map(function (v) { return pct ? String(Math.round(100 * v)) : String(Math.round(10 * v) / 10); });
+    return out;
+  }
   // a grey bubble's popup says why (greyReason)
   var WHY = {
     few: function () { return "Too few riders for a figure."; },
@@ -551,38 +566,40 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
     if (S.layer === "dest") return "<b>Where District " + esc(S.district) + "'s transit commuters work</b>" + (inStory() ? "" : sw("#4269d0", "Bubble size: riders"));
     if (flowMode() === "lines") {
       var K = D.stops, kc = K.cuts;
-      return "<b>Average wait at each stop, both commutes</b>" + K.colors.map(function (c, i) { return sw(c, i === 0 ? "Under " + kc[0] + " min" : i < kc.length ? kc[i - 1] + "\\u2013" + kc[i] + " min" : kc[i - 1] + " min+"); }).join("") +
+      return "<b>Average wait at each stop, both commutes (minutes)</b>" + rangeKey(K.colors, edges(kc, stopFeatures().features.map(function (f) { return f.properties.v; }))) +
         (stopFeatures().features.some(function (f) { return f.properties.v < 0; }) ? sw(${JSON.stringify(NO_READINGS)}, "No wait figure") : "") + sw("#8a929c", "Dot size: District " + esc(S.district) + " commuters getting on") + sw(${JSON.stringify(NO_READINGS)}, "Lines they ride", 1);
     }
-    // the story's flow: one row of adjoining swatches, each break written once under its boundary (Bryan, 2026-12-11:
-    // "Show legend using standard sequential categorical grid representation (not one line of text per range)")
+    // the story's flow: the sequential key (Bryan, 2026-12-11: "Show legend using standard sequential categorical grid
+    // representation (not one line of text per range)")
     if (flowMode() === "share") {
       var SH = D.share;
-      return '<b>Buses at standing room or fuller</b><span class="cct-ramp">' + SH.colors.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join("") + "</span>" +
-        '<span class="cct-ramp-x">' + SH.cuts.map(function (v, i) { return '<em style="left:' + (100 * (i + 1) / SH.colors.length).toFixed(2) + '%">' + Math.round(100 * v) + "%</em>"; }).join("") + "</span>" +
-        sw("#b8c0c9", "No readings", 1);
+      return "<b>% of buses at standing room or fuller</b>" + rangeKey(SH.colors, edges(SH.cuts, null, true, 1)) + sw("#b8c0c9", "No readings", 1);
     }
     if (flowMode() === "both") {
       var B = D.both, bc = B.cuts;
       return "<b>" + flowTitle() + "</b>" + sw("#6b7682", "Width: riders", 1) +
-        B.colors.map(function (c, i) { return sw(c, i === 0 ? "Under " + bc[0] : i < bc.length ? bc[i - 1] + "\\u2013" + bc[i] : bc[i - 1] + "+", 1); }).join("") +
+        rangeKey(B.colors, edges(bc)) +
         sw("#b8c0c9", "No readings", 1) + "<span>Color: minutes at standing room per rider on that line, each way</span>";
     }
     if (storyFlow()) {
-      var FL = D.lines.crowd, fe = [0].concat(FL.cuts).concat([FL.top]);
-      return "<b>" + flowTitle() + "</b>" + sw("#6b7682", "Width: riders", 1) +
-        FL.colors.map(function (c, i) { return sw(c, Math.round(100 * fe[i]) + (fe[i + 1] != null ? "\u2013" + Math.round(100 * fe[i + 1]) : "+") + "%", 1); }).join("") +
-        sw("#b8c0c9", GREY_LABEL, 1) + "<span>Colour: readings 7:55 to 9:30 AM at standing room or fuller. Labels: where riders arriving together split, each way's riders.</span>";
+      var FL = D.lines.crowd, fk = rangeKey(FL.colors, edges(FL.cuts, null, true, FL.top));
+      // the school trips story's key is its title and the scale, nothing else (Bryan, 2026-12-12, on the Lincoln High
+      // card: "please vastly simplify, use standard sequential grid legend, and should just say "% of students on
+      // standing-room only bus"")
+      if (inStory() && flowGroup() === "school") return "<b>% of students on standing-room only bus</b>" + fk;
+      return "<b>" + flowTitle() + "</b>" + sw("#6b7682", "Width: riders", 1) + fk +
+        sw("#b8c0c9", GREY_LABEL, 1) + "<span>Colour: % of readings 7:55 to 9:30 AM at standing room or fuller. Labels: where riders arriving together split, each way's riders.</span>";
     }
     if (S.layer === "lines") {
       var L = D.lines[S.metric] || D.lines.crowd, e = [0].concat(L.cuts).concat(S.metric === "crowd" ? [L.top] : []);
-      var lab = S.metric === "crowd" ? L.colors.map(function (c, i) { return sw(c, Math.round(100 * e[i]) + (e[i + 1] != null ? "\\u2013" + Math.round(100 * e[i + 1]) : "+") + "%", 1); }).join("") + sw("#b8c0c9", GREY_LABEL, 1)
-        : L.colors.map(function (c, i) { return sw(c, i === 0 ? "Under " + L.cuts[0] + " min" : i < L.cuts.length ? L.cuts[i - 1] + "\\u2013" + L.cuts[i] + " min" : L.cuts[i - 1] + " min+", 1); }).join("") + (S.metric === "wait_am" && lineFeatures().features.some(function (f) { return f.properties.v < 0; }) ? sw("#b8c0c9", "No wait figure", 1) : "");
-      return "<b>" + (S.metric === "crowd" ? "Readings 7:55 to 9:30 AM at standing room or fuller" : S.metric === "wait_am" ? "Average wait, weekday mornings (6 to 9 AM)" : "Morning rush excess wait at each stop") + "</b>" + lab;
+      var lab = S.metric === "crowd" ? rangeKey(L.colors, edges(L.cuts, null, true, L.top)) + sw("#b8c0c9", GREY_LABEL, 1)
+        : rangeKey(L.colors, edges(L.cuts, lineFeatures().features.map(function (f) { return f.properties.v; }))) + (S.metric === "wait_am" && lineFeatures().features.some(function (f) { return f.properties.v < 0; }) ? sw("#b8c0c9", "No wait figure", 1) : "");
+      return "<b>" + (S.metric === "crowd" ? "% of readings 7:55 to 9:30 AM at standing room or fuller" : S.metric === "wait_am" ? "Average wait, weekday mornings (6 to 9 AM), minutes" : "Morning rush excess wait at each stop, minutes") + "</b>" + lab;
     }
-    var m = MS[S.measure], c = m.cuts, f = function (v) { return m.id === "share" ? Math.round(100 * v) + "%" : v + (m.id === "share" ? "" : ""); };
-    var labs = D.colors.map(function (col, i) { return sw(col, i === 0 ? "Under " + f(c[0]) : i < c.length ? f(c[i - 1]) + "\\u2013" + f(c[i]) : f(c[i - 1]) + "+"); });
-    return "<b>" + esc(m.label) + "</b>" + (S.layer === "pair" ? sw("#8a929c", "Bubble size: students riding Muni") : "") + labs.join("") + sw("#d6dde4", "Too few riders or readings");
+    // the neighborhoods' (and the pair's) scale: the sequential key, its top the highest figure on the map
+    var m = MS[S.measure], vals = S.layer === "pair" ? D.pair.school.concat(D.pair.district).map(function (r) { return r[4]; })
+      : areaFeatures().features.filter(function (x) { return !x.properties.few; }).map(function (x) { return x.properties.v; });
+    return "<b>" + esc(m.label) + (m.id === "share" ? " (%)" : m.id === "wait" ? " (minutes)" : "") + "</b>" + rangeKey(D.colors, edges(m.cuts, vals, m.id === "share")) + (S.layer === "pair" ? sw("#8a929c", "Bubble size: students riding Muni") : "") + sw("#d6dde4", "Too few riders or readings");
   }
   function cityHtml() {
     // and no riders line at the top in the story (Bryan, 2026-12-11: "Drop the text at the top that says 5454 transit riders")
@@ -597,6 +614,9 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
       if (pa && pa[flowGroup()]) return "<b>" + fmt(pa[flowGroup()][0]) + "</b> " + (flowGroup() === "school" ? "District " + esc(S.district) + " high schoolers ride Muni to school" : "transit commuters live in District " + esc(S.district));
       return "";
     }
+    // the story's words carry the city's figure, so its map has no "Citywide" line up top (Bryan, 2026-12-12, on Part
+    // 1.5's wait map: "Drop the "Citywide" subtitle up top")
+    if (inStory()) return "";
     var r = D.city[S.group], v = r[COL[S.measure]];
     return v == null ? "" : "Citywide: " + said(S.measure, v, GS[S.group].who);
   }

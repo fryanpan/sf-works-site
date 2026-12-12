@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { transformSync } from "esbuild";
 import { INJURY_LAYER_JS } from "../map-layers/index.mjs";
+import { SEQ_KEY_CSS, SEQ_KEY_JS } from "../seq-key.mjs";
 import { DATA } from "../travel-maps.mjs";
 
 const HERE = import.meta.dirname;
@@ -102,7 +103,7 @@ export const CSS = `<style>
 .tm-key .tm-key-h { font-weight: 700; }
 .tm-key ul { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 10px; }
 .tm-key li { display: flex; align-items: center; gap: 5px; }
-.tm-ramp i { width: 18px; height: 5px; border-radius: 2px; }
+.tm-key .seq-key { width: 220px; margin: 2px 0 6px; }
 .tm-dots i { width: 9px; height: 9px; border-radius: 50%; box-sizing: content-box; }
 .tm-key-n { color: var(--muted); }
 .tm-key-n i { display: inline-block; vertical-align: middle; margin: 0 4px 0 0; }
@@ -114,6 +115,7 @@ export const CSS = `<style>
   /* On a phone the key rides in the step's card, under its words, so nothing sits on the map. */
   .sm-story .sm-step-card > .tm-key { position: relative; inset: auto; max-width: none; margin: 8px 0 0; padding: 6px 0 0; border: 0; border-top: 1px solid var(--rule);
     border-radius: 0; box-shadow: none; background: transparent; font-size: 11.5px; }
+  .sm-story .sm-step-card > .tm-key .seq-key { width: auto; }
 }
 </style>`;
 
@@ -168,5 +170,5 @@ function inlineData() {
 }
 
 /** What a page with a traffic story carries once, besides the map library and Scrollama, which every story shares. */
-export const HEAD = CSS;
-export const scripts = () => `${inlineData()}\n${INJURY_LAYER_JS}\n<script>${COMPONENT.replace(/<\/(script)/gi, "<\\/$1")}</script>\n${GLUE}`;
+export const HEAD = `${CSS}\n${SEQ_KEY_CSS}`;
+export const scripts = () => `${inlineData()}\n${INJURY_LAYER_JS}\n${SEQ_KEY_JS}\n<script>${COMPONENT.replace(/<\/(script)/gi, "<\\/$1")}</script>\n${GLUE}`;

@@ -290,6 +290,7 @@ html.story .mapbox, html.story #map { height: 100vh; height: 100dvh; min-height:
 .skey p { margin: 0 0 4px; }
 .skey .skey-t { font-weight: 700; }
 .skey-r { display: flex; height: 9px; margin: 0 0 16px; }
+.skey .seq-key { margin: 0 0 6px; }   /* traffic and % comfortable: the site's key, no slider (storyKey()) */
 .skey-r span { flex: 1; position: relative; }
 .skey-r i { position: absolute; left: 0; top: 11px; transform: translateX(-50%); font-style: normal; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .skey-r i.g { left: 50%; }
@@ -2161,22 +2162,34 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       cityPaint();
     });
   }
-  // The key: the classes as one ramp with the class edges under it, then any context layer that is on.
+  // The traffic key's boundary numbers in cars a minute (Bryan, 2026-12-07): 0, each break, and the busiest block at the
+  // time shown as the top end, so every boundary carries a number (src/seq-key.mjs).
+  function storyTrafficLabels() {
+    var top = 0, v = (D.b && D.b.vph) || [];
+    for (var i = 0; i < v.length; i++) if (v[i] > top) top = v[i];
+    return ["0"].concat(TRAFFIC_BREAKS.map(perMin)).concat([top > TRAFFIC_BREAKS[TRAFFIC_BREAKS.length - 1] ? perMin(top) : ""]);
+  }
+  // The key, then any context layer that is on. Traffic and the % comfortable are the site's sequential key without its
+  // slider (src/seq-key.mjs, slider: false; a scroll story takes no controls): a number at every class boundary, ends
+  // included, over one bar of the classes' colours, the classes a min= cuts faded (Bryan, 2026-12-12: "Please make sure
+  // all legends comply with this"). Walking names six letter grades, which have no numbers between them, so it keeps one
+  // letter under each grade's cell, A first.
   function storyKey() {
     var el = document.getElementById("skey");
     if (!el) return;
-    var edge = BREAKS.map(function (b) { return b / 10; });
     var on = CTX.filter(function (c) { var x = document.getElementById("cx-" + c.id); return !c.top && x && x.checked && (!c.bike || mode === "bike"); });
-    // Under traffic the key is the cars an hour; under the scores, the % comfortable, with the classes a min= cuts in the
-    // map's cut grey.
-    var tr = topLay === "traffic", cols = tr ? TRAFFIC_COLORS : COLORS, ed = tr ? TRAFFIC_BREAKS.map(perMin) : edge;   // cars a minute (Bryan, 2026-12-07)
-    if (!tr && mode === "walk") { cols = SCALES.walk.COLORS; ed = GRADES; }   // walking: one swatch per grade, A first
-    el.innerHTML = '<p class="skey-t">' + (tr ? "Cars a minute" : mode === "walk" ? "Walking: grade A (calmest) to F (highest stress)" : "Biking: % comfortable") + '</p><div class="skey-r">' +
-      cols.map(function (c, k) {
-        // walking names each grade under its own swatch; the % and traffic keys print the edge between classes
-        var lab = !tr && mode === "walk" ? '<i class="g">' + ed[k] + "</i>" : k ? "<i>" + ed[k - 1] + "</i>" : "";
-        return '<span style="background:' + (!tr && level && k < level ? CUT_GREY : c) + '">' + lab + "</span>"; }).join("") + "</div>" +
+    var tr = topLay === "traffic", walk = !tr && mode === "walk", bar;
+    if (walk) {
+      bar = '<div class="skey-r">' + SCALES.walk.COLORS.map(function (c, k) { return '<span style="background:' + c + '"><i class="g">' + GRADES[k] + "</i></span>"; }).join("") + "</div>";
+    } else {
+      var cols = tr ? TRAFFIC_COLORS : COLORS;
+      bar = '<div class="seq-key" style="--n:' + cols.length + '">' +
+        seqKey.html({ id: "skey-lvl", colors: cols, labels: tr ? storyTrafficLabels() : EDGES, titles: tr ? null : LABELS, level: tr ? 0 : level, slider: false }) + "</div>";
+    }
+    el.innerHTML = '<p class="skey-t">' + (tr ? "Cars a minute" : walk ? "Walking: grade A (calmest) to F (highest stress)" : "Biking: % comfortable") + "</p>" + bar +
       on.map(function (c) { return (c.skey || [[c.mk, c.label]]).map(function (r) { return '<p class="skey-c">' + (r[0] || "") + esc(r[1]) + "</p>"; }).join(""); }).join("");
+    var sk = el.querySelector(".seq-key");
+    if (sk) seqKey.fit(sk);
   }
   function storyIdle() { return new Promise(function (res) { map.once("idle", function () { res(); }); map.triggerRepaint(); }); }
   // A step is a view state, set as the full map sets any view, with the room the story's words take as padding.

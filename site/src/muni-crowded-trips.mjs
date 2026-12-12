@@ -39,7 +39,7 @@ import { mapCreditScript } from "./data-credits.mjs";
 import { crowdedCommutes, hoodOutlines, FEW, MIN_COVER, ROUTED_FLOOR } from "./muni-crowded-commutes.mjs";
 import { flowStoryGlue, FLOW_STORY_CSS } from "./safety-map/flow-story.mjs";
 import { tripShare, greyReason, tripRow, panelData, panelSlot, areaKey, RIDERS_JS, RIDERS_CSS, NO_READINGS_LABEL } from "./muni-riders.mjs";
-import { schoolFlows, schoolName, riderFlows, BOTH_CUTS, NO_READINGS } from "./muni-riders.mjs";
+import { schoolFlows, schoolName, riderFlows, BOTH_CUTS, FLOW_CUTS, NO_READINGS } from "./muni-riders.mjs";
 import { withStoryData } from "./muni-story-data.mjs";
 
 const DATA = nodePath.join(import.meta.dirname, "..", "data");
@@ -70,7 +70,40 @@ export const measureId = (m) => (m === "ewt" ? "wait" : m);
 //           small multiples, two maps")
 // hilite: on the dest layer, the work neighborhoods a step points at, by name. Those bubbles stay strong with a dark ring and
 // the rest fade (Bryan, 2026-12-11, on the story's first card: "Highlight downtown bubbles")
-export const DEFAULT_STATE = { layer: "areas", group: "commute", measure: "crowd", metric: "crowd", district: null, flow: null, school: null, hilite: null };
+export const DEFAULT_STATE = { layer: "areas", group: "commute", measure: "crowd", metric: "crowd", district: null, flow: null, school: null, hilite: null, callout: null };
+
+/** The story's callouts on a district's commuter flow (state key callout, Bryan's map notes for "Crowding on the
+ * Commutes", 2026-12-11): "riders", the busiest line's riders on board at its widest stretch and the line's name on
+ * another stretch of it; "crowd", the line's most crowded busy stretch, "NN% buses are standing room only" in the
+ * stretch's colour, and the least crowded busy stretch of the flow, "NN% standing room", in dark ink (its pale colour
+ * can't be read on white). Every figure comes from the
+ * stretches the map draws: `st` [{ l: line, r: riders on board, v: share of readings at standing room or fuller, -1
+ * for none, c: colour, co: [[lon, lat]] }], `top` the busiest line, `name` its full name. Returns [{ k, at, text,
+ * color }]. A busy stretch carries at least half the line's most riders (a fifth of the flow's, for the uncrowded one),
+ * so a callout never lands on a thin tail. Printed into the page, so it uses nothing outside itself. */
+export function flowCallouts(st, kind, top, name) {
+  if (!kind || !st || !st.length) return [];
+  var mid = function (s) { return s.co[Math.floor(s.co.length / 2)]; };
+  var own = st.filter(function (s) { return s.l === top; });
+  if (!own.length) return [];
+  var lmax = Math.max.apply(null, own.map(function (s) { return s.r; })), all = Math.max.apply(null, st.map(function (s) { return s.r; }));
+  var busy = own.filter(function (s) { return s.r >= 0.5 * lmax; });
+  if (kind === "riders") {
+    var wide = own.reduce(function (a, s) { return s.r > a.r ? s : a; }), w = mid(wide);
+    var far = busy.reduce(function (a, s) { var p = mid(s), q = mid(a); return Math.hypot(p[0] - w[0], p[1] - w[1]) > Math.hypot(q[0] - w[0], q[1] - w[1]) ? s : a; });
+    return [{ k: "riders", at: w, text: Math.round(wide.r).toLocaleString("en-US") + " riders on board", color: "#15181c" },
+      { k: "line", at: mid(far), text: name, color: "#15181c" }];
+  }
+  if (kind === "crowd") {
+    var read = busy.filter(function (s) { return s.v >= 0; });
+    var calm = st.filter(function (s) { return s.v >= 0 && s.r >= 0.2 * all; });
+    if (!read.length || !calm.length) return [];
+    var hot = read.reduce(function (a, s) { return s.v > a.v ? s : a; }), low = calm.reduce(function (a, s) { return s.v < a.v ? s : a; });
+    return [{ k: "crowded", at: mid(hot), text: Math.round(100 * hot.v) + "% buses are standing room only", color: hot.c },
+      { k: "uncrowded", at: mid(low), text: Math.round(100 * low.v) + "% standing room", color: "#15181c" }];
+  }
+  return [];
+}
 /** A district's key lines on the map: those carrying at least this share of its riders' morning ride minutes, at most KEY_MAX. */
 export const KEY_SHARE = 0.03;
 export const KEY_MAX = 6;
@@ -222,7 +255,7 @@ export function tripsData(D = crowdedCommutes(), P = peak()) {
     lines: { names: lineIx, full: lineIx.map((r) => P.lines[names.indexOf(r)]), seg: segs,
       crowd: { cuts: sc.cuts, top: sc.top, colors: CROWD_MAP_COLORS }, ewt: { cuts: P.ewt.bins, colors: EWT_COLORS },
       wait_am: { cuts: P.ewt.wait_bins, colors: EWT_COLORS } },
-    both: { cuts: BOTH_CUTS, colors: CROWD_COLORS }, stops: { cuts: STOP_CUTS, colors: EWT_COLORS, min: STOP_MIN },
+    both: { cuts: BOTH_CUTS, colors: CROWD_COLORS }, share: { cuts: FLOW_CUTS, colors: CROWD_MAP_COLORS }, stops: { cuts: STOP_CUTS, colors: EWT_COLORS, min: STOP_MIN },
   };
 }
 
@@ -394,6 +427,17 @@ html.cc-story .cct-key { position: absolute; z-index: 4; top: 12px; right: 12px;
 }
 /* A title line with nothing to say (the story's work-neighborhoods step) takes no box. */
 .cct-title:has(.cct-city:empty) { display: none; }
+/* The story flow's colour key: adjoining swatches, the breaks under their boundaries */
+.cct-key .cct-ramp { display: flex !important; flex: 0 0 100%; width: 100%; gap: 0 !important; height: 12px; margin: 4px 0 0; }
+.cct-ramp i { flex: 1; display: block; width: auto !important; height: 12px !important; margin: 0 !important; border-radius: 0 !important; }
+.cct-key .cct-ramp-x { position: relative; display: block !important; flex: 0 0 100%; width: 100%; height: 14px; margin: 1px 0 4px; font-size: 10.5px; color: var(--muted); }
+.cct-ramp-x em { position: absolute; top: 0; transform: translateX(-50%); font-style: normal; }
+/* a callout: its words on white, a leader down to the stretch it names */
+.cct-callout { pointer-events: none; font: 700 12.5px/1.2 var(--sans, system-ui), sans-serif; }
+.cct-callout span { display: block; max-width: 170px; padding: 3px 6px; background: rgba(255,255,255,0.94); border: 1px solid #c3cad2; border-radius: 4px; box-shadow: 0 1px 5px rgba(20,30,40,0.18); }
+.cct-callout::after { content: ""; display: block; width: 26px; height: 26px; }
+.cct-callout-l::after { margin-left: auto; background: linear-gradient(to bottom left, transparent calc(50% - 1px), #15181c calc(50% - 1px), #15181c calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
+.cct-callout-r::after { background: linear-gradient(to bottom right, transparent calc(50% - 1px), #15181c calc(50% - 1px), #15181c calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
 /* The flow story (?flow) has a fixed Skip to End button at the frame's top right, so the key starts below it. */
 html.cc-story.cc-flow:not(.cc-key-low) .cct-key { top: 66px; }
 </style>`;
@@ -482,7 +526,9 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
   var flowGroup = function () { return S.flow ? S.group : S.layer === "flow" ? (S.school != null ? "school" : S.group) : "commute"; };
   // how a story step draws its flow: a district's commuters both ways, or their lines in grey under the stops where
   // they get on; a school trips flow keeps its morning bell view
-  var flowMode = function () { return !storyFlow() || flowGroup() !== "commute" ? null : S.layer === "lines" && S.metric === "wait" ? "lines" : "both"; };
+  // In the story (?flow) the commuters' flow is coloured by its stretches' share of readings at standing room or fuller,
+  // as the story's words say (Bryan's map notes, 2026-12-11: "Color representing % of time crowded at standing room only")
+  var flowMode = function () { return !storyFlow() || flowGroup() !== "commute" ? null : S.layer === "lines" && S.metric === "wait" ? "lines" : inStory() ? "share" : "both"; };
   // the stops where the district's commuters get on, morning and evening (crowded-commutes.py's w)
   function stopFeatures() {
     var w = flowMode() === "lines" && flowData && flowData.commute && flowData.commute.w || [], K = D.stops;
@@ -507,6 +553,14 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
       var K = D.stops, kc = K.cuts;
       return "<b>Average wait at each stop, both commutes</b>" + K.colors.map(function (c, i) { return sw(c, i === 0 ? "Under " + kc[0] + " min" : i < kc.length ? kc[i - 1] + "\\u2013" + kc[i] + " min" : kc[i - 1] + " min+"); }).join("") +
         (stopFeatures().features.some(function (f) { return f.properties.v < 0; }) ? sw(${JSON.stringify(NO_READINGS)}, "No wait figure") : "") + sw("#8a929c", "Dot size: District " + esc(S.district) + " commuters getting on") + sw(${JSON.stringify(NO_READINGS)}, "Lines they ride", 1);
+    }
+    // the story's flow: one row of adjoining swatches, each break written once under its boundary (Bryan, 2026-12-11:
+    // "Show legend using standard sequential categorical grid representation (not one line of text per range)")
+    if (flowMode() === "share") {
+      var SH = D.share;
+      return '<b>Buses at standing room or fuller</b><span class="cct-ramp">' + SH.colors.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join("") + "</span>" +
+        '<span class="cct-ramp-x">' + SH.cuts.map(function (v, i) { return '<em style="left:' + (100 * (i + 1) / SH.colors.length).toFixed(2) + '%">' + Math.round(100 * v) + "%</em>"; }).join("") + "</span>" +
+        sw("#b8c0c9", "No readings", 1);
     }
     if (flowMode() === "both") {
       var B = D.both, bc = B.cuts;
@@ -534,6 +588,7 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
     // and no riders line at the top in the story (Bryan, 2026-12-11: "Drop the text at the top that says 5454 transit riders")
     if (S.layer === "dest") { var d = D.districts[S.district]; return d && !inStory() ? "<b>" + fmt(d.riders) + "</b> transit commuters live in District " + esc(S.district) : ""; }
     if (S.layer === "pair") return "";
+    if (flowMode() === "share") return "";
     if (flowMode() === "lines") return "Where District " + esc(S.district) + "'s commuters get on Muni, morning and evening";
     if (S.layer === "lines") return "District " + esc(S.district) + "'s key lines: " + esc((D.districts[S.district] || { lines: [] }).lines.join(", "));
     if (S.layer === "flow") {
@@ -640,6 +695,29 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
       return Promise.all(ms.map(function (m, i) { if (!m) return 0; fit(m, ["school", "district"][i]); return new Promise(function (ok) { m.once("idle", ok); m.triggerRepaint(); }).then(function () { return m.queryRenderedFeatures({ layers: ["p"] }).length; }); }));
     }).then(function (ns) { fig.setAttribute("data-drawn", ns.join("+")); });
   }
+  // The story's flow draws only what its words ask for: the line badges without their riders, no branch-point riders,
+  // and the step's callouts (S.callout, flowCallouts). The explorable map keeps its figures.
+  var FLOW_CALLOUTS = ${flowCallouts.toString()}, callouts = [];
+  function drawCallouts(F) {
+    var story = flowMode() === "share";
+    if (map.getLayer("rf-label")) map.setLayoutProperty("rf-label", "text-field", story ? "" : ["get", "n"]);
+    if (map.getLayer("rf-br")) map.setLayoutProperty("rf-br", "visibility", story ? "none" : "visible");
+    callouts.forEach(function (m) { m.remove(); });
+    callouts = [];
+    var g = flowData && flowData.commute;
+    if (!story || !F || !g || !g.lines.length) return;
+    var top = g.lines[0][0], name = D.lines.full.filter(function (n) { return n.split(" ")[0] === top; })[0] || top;
+    var st = F.fc.features.map(function (f) { return { l: f.properties.l, r: f.properties.r, v: f.properties.v, c: f.properties.c, co: f.geometry.coordinates }; });
+    // each callout's words sit on the side of its point nearer the map's middle, so none runs off a phone's edge
+    var half = map.getContainer().clientWidth / 2;
+    FLOW_CALLOUTS(st, S.callout, top, name).forEach(function (c) {
+      var el = document.createElement("div"), left = map.project(c.at).x > half;
+      el.className = "cct-callout cct-callout-" + (left ? "l" : "r");
+      el.setAttribute("data-k", c.k);
+      el.innerHTML = '<span style="color:' + c.color + '">' + esc(c.text) + "</span>";
+      callouts.push(new maplibregl.Marker({ element: el, anchor: left ? "bottom-right" : "bottom-left" }).setLngLat(c.at).addTo(map));
+    });
+  }
   function draw2(opts) {
     if (S.layer === "pair") { sfRiders.clear(map); return drawPair(opts); }
     fig.querySelector(".cct-pair").hidden = true;
@@ -648,6 +726,7 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
     var sc = S.layer === "flow" ? schoolOf() : null;
     map.getSource("cc-school").setData({ type: "FeatureCollection", features: sc ? [{ type: "Feature", geometry: { type: "Point", coordinates: sc[1] }, properties: { name: sc[0] } }] : [] });
     if (!F) sfRiders.clear(map);
+    drawCallouts(F);
     // under an open flow the bubbles fade, so the lines read; the clicked one keeps its colour
     var fl = !!(F && S.flow);
     map.setPaintProperty("cc", "circle-opacity", fl ? ["case", ["==", ["get", "key"], S.flow], 0.85, 0.18] : 0.9);

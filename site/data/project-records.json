@@ -1,18 +1,18 @@
 {
- "generated": "2026-12-10",
+ "generated": "2026-12-12",
  "since": "2010-01-01",
  "windows": {
   "engineering order": "since 2010-01-01",
   "SFMTA Board": "since 2010-01-01",
   "Board of Supervisors": "2019\u20132026",
-  "SFPUC Commission": "2021-01-26 to 2026-10-27",
-  "SFMTA engineering hearing (every item, by name)": "2019-08-16 to 2026-11-13",
+  "SFPUC Commission": "2021-01-26 to 2026-11-10",
+  "SFMTA engineering hearing (every item, by name)": "2019-08-16 to 2026-12-11",
   "SFMTA Board of Directors (every item, by name)": "2019-01-15 to 2026-12-01",
   "Board of Supervisors (every item, by name)": "2019-01-07 to 2026-12-10",
   "SFPUC Commission (every item, by name)": "2019-01-22 to 2026-12-08",
-  "Public Works Commission (every item, by name)": "2022-07-28 to 2026-11-12",
+  "Public Works Commission (every item, by name)": "2022-07-28 to 2026-12-10",
   "SFCTA Board (every item, by name)": "2019-01-29 to 2026-12-08",
-  "Recreation and Park Commission (every item, by name)": "2019-01-17 to 2026-11-19"
+  "Recreation and Park Commission (every item, by name)": "2019-01-17 to 2026-12-10"
  },
  "means": {
   "concerns a street this project will open": "concerns a street this project will open",
@@ -26,25 +26,9 @@
  "counts": {
   "records": 639,
   "unmatched": 124,
-  "jobsWithRecord": 77
+  "jobsWithRecord": 76
  },
  "byDotmapsId": {
-  "8138": [
-   {
-    "date": "2025-06-24",
-    "kind": "sfpuc",
-    "item": "7b",
-    "title": "Award Contract No. WW-730, Various Locations Sewer Replacement No. 18 to A. Ruiz Construction Co. & Associates, Inc., in the amount of $7,745,522 and with a duration of 480 consecutive calendar days (",
-    "url": "https://www.sfpuc.gov/sites/default/files/about-us/commission/6.24.2025_M.pdf",
-    "decision": "approve the Consent Calendar",
-    "grade": "exact",
-    "matchedOn": [
-     "PW Various Locations Sewer Replacement No 18",
-     "named as \u201cww730\u201d"
-    ],
-    "means": "the SFPUC Commission acted on this project by name"
-   }
-  ],
   "31716": [
    {
     "date": "2025-09-09",

@@ -1646,14 +1646,14 @@
    "url": "https://www.sfmta.com/projects/33-ashbury-overhead-wiring-and-pole-replacement-project"
   },
   "15300": {
-   "asked": "2026-12-03",
-   "candidates": 26,
+   "asked": "2026-12-12",
+   "candidates": 25,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.028576,
+   "costUsd": 0.028636,
    "fields": {
     "construction_end": {
-     "answer": "c7",
+     "answer": "c6",
      "confidence": 0.85,
      "first": "2028-01-01",
      "inCards": false,
@@ -1665,8 +1665,8 @@
      "value": "2028"
     },
     "construction_start": {
-     "answer": "c6",
-     "confidence": 0.6,
+     "answer": "c5",
+     "confidence": 0.7,
      "first": "2023-10-01",
      "inCards": false,
      "iso": "2023-10-01",
@@ -1677,7 +1677,7 @@
      "value": "2023-10"
     },
     "consultation": {
-     "answer": "c16",
+     "answer": "c15",
      "confidence": 0.5,
      "first": "2026-11-17",
      "flags": [
@@ -1692,13 +1692,13 @@
      "value": "2026-11-17"
     }
    },
-   "hash": "f558d950ec3d2419d39b8efebd8b56ea63cd7e8d01f4a8ad2a3d8b85ee2597c8",
-   "inputTokens": 4244,
+   "hash": "506596c013da99abab3f8810a7f046524736bb84d43209649bfb902bb81c9b9a",
+   "inputTokens": 4184,
    "latestDate": "2028-04-30",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "15300",
-   "outputTokens": 580,
+   "outputTokens": 595,
    "predictedCompletion": "Early 2028. See \"Project Timeline\" below for details.",
    "projectStatus": [
     "Implementation / Construction"
@@ -14350,15 +14350,15 @@
    "url": "https://www.sfmta.com/projects/flag-stop-conversion-program"
   },
   "slug:folsom-street-implementation": {
-   "asked": "2026-12-09",
+   "asked": "2026-12-11",
    "candidates": 16,
    "conflicts": [],
    "constructionStage": "“2024” (Folsom Streetscape Construction Begins (Pending))",
-   "costUsd": 0.03032,
+   "costUsd": 0.028432,
    "fields": {
     "construction_end": {
      "answer": "c12",
-     "confidence": 0.6,
+     "confidence": 0.7,
      "first": "2026-01-01",
      "inCards": false,
      "iso": "2026-12-31",
@@ -14370,7 +14370,7 @@
     },
     "construction_start": {
      "answer": "c11",
-     "confidence": 0.7,
+     "confidence": 0.8,
      "first": "2024-01-01",
      "inCards": false,
      "iso": "2024-01-01",
@@ -14394,13 +14394,13 @@
      "value": "2024-05-02"
     }
    },
-   "hash": "63e74fe3ffa32f135733715a154395c036d387c2d34138451677bae5579e203a",
-   "inputTokens": 5030,
+   "hash": "f9f581cca9b46f1fc51709446d42cf40ac3c6cb66d24d5998657f1abe8f381cb",
+   "inputTokens": 4993,
    "latestDate": "2026-12-31",
    "latestStageDate": "2026-12-31",
    "model": "claude-opus-5-5",
    "node": "slug:folsom-street-implementation",
-   "outputTokens": 510,
+   "outputTokens": 423,
    "predictedCompletion": "2026",
    "projectStatus": [
     "Implementation / Construction"
@@ -19785,29 +19785,51 @@
    "url": "https://www.sfmta.com/projects/train-control-upgrade-project"
   },
   "slug:transit-delay-hot-spots-program": {
-   "candidates": 0,
+   "asked": "2026-12-11",
+   "candidates": 2,
+   "conflicts": [],
    "constructionStage": null,
+   "costUsd": 0.014996,
    "fields": {
     "construction_end": {
-     "answer": "none",
-     "confidence": 1.0
+     "answer": "c2",
+     "confidence": 0.65,
+     "first": "2024-01-01",
+     "inCards": false,
+     "iso": "2024-12-31",
+     "label": "section: Program Results",
+     "last": "2024-12-31",
+     "line": "Since launching the program, SFMTA has completed improvements at multiple Hot Spot locations throughout San Francisco. Between 2021 and 2024, improvements were implemented at eight locations.",
+     "span": "2024",
+     "value": "2024"
     },
     "construction_start": {
-     "answer": "none",
-     "confidence": 1.0
+     "answer": "c1",
+     "confidence": 0.8,
+     "first": "2021-01-01",
+     "inCards": false,
+     "iso": "2021-01-01",
+     "label": "section: Program Results",
+     "last": "2021-12-31",
+     "line": "Since launching the program, SFMTA has completed improvements at multiple Hot Spot locations throughout San Francisco. Between 2021 and 2024, improvements were implemented at eight locations.",
+     "span": "2021",
+     "value": "2021"
     },
     "consultation": {
      "answer": "none",
-     "confidence": 1.0
+     "confidence": 0.95
     }
    },
-   "hash": null,
-   "latestDate": null,
+   "hash": "4ac26f1891fd89d07a00a59f962bd99a66b6ae90fd87d33a9b413a4ed3cd9721",
+   "inputTokens": 2754,
+   "latestDate": "2024-12-31",
    "latestStageDate": null,
+   "model": "claude-opus-5-5",
    "node": "slug:transit-delay-hot-spots-program",
+   "outputTokens": 199,
    "predictedCompletion": null,
    "projectStatus": [],
-   "status": "no dates on page",
+   "status": "answered",
    "title": "Transit Delay Hot Spots Program",
    "url": "https://www.sfmta.com/projects/transit-delay-hot-spots-program"
   },
@@ -20448,21 +20470,21 @@
  "script": "tools/projects/sfmta-page-dates.py",
  "source": "Claude (claude-opus-5-5) reading every sfmta.com /projects/ page in data/extract/sfmta-pages/sitemap.json",
  "summary": {
-  "answered": 397,
+  "answered": 398,
   "byField": {
-   "construction_end": 229,
-   "construction_start": 239,
+   "construction_end": 230,
+   "construction_start": 240,
    "consultation": 210
   },
   "confirmed": 4,
-  "costUsd": 8.10904,
+  "costUsd": 8.122208,
   "flagged": 113,
-  "inputTokens": 1307175,
-  "noDatesOnPage": 20,
+  "inputTokens": 1309832,
+  "noDatesOnPage": 19,
   "notAsked": 0,
   "otherModel": 0,
-  "outputTokens": 144017,
+  "outputTokens": 144144,
   "pages": 417,
-  "withAnyDate": 318
+  "withAnyDate": 319
  }
 }

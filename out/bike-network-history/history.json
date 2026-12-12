@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-10",
+ "generated": "2026-12-12",
  "mileBasis": "per direction of travel",
  "years": [
   2015,
@@ -50,9 +50,9 @@
    "retired_block_network_miles": 2.3,
    "retired_block_all_ages_miles": 0.6,
    "blocks": 2720,
-   "residents_within_reach": 531333,
+   "residents_within_reach": 532204,
    "residents_total": 840763,
-   "resident_share": 0.632,
+   "resident_share": 0.633,
    "population_basis": "ACS 2011–2015 block-group totals, spread over 2010 blocks by their 2010 census shares",
    "schools_within_reach": 84,
    "schools_total": 197,
@@ -63,8 +63,8 @@
    "reach_by_threshold": {
     "quarter": {
      "metres": 402.3,
-     "residents_within_reach": 531333,
-     "resident_share": 0.632,
+     "residents_within_reach": 532204,
+     "resident_share": 0.633,
      "schools_within_reach": 84,
      "school_share": 0.4264,
      "libraries_within_reach": 12,
@@ -72,7 +72,7 @@
     },
     "block": {
      "metres": 134.1,
-     "residents_within_reach": 261277,
+     "residents_within_reach": 261342,
      "resident_share": 0.3108,
      "schools_within_reach": 29,
      "school_share": 0.1472,
@@ -81,8 +81,8 @@
     },
     "2blocks": {
      "metres": 268.2,
-     "residents_within_reach": 417360,
-     "resident_share": 0.4964,
+     "residents_within_reach": 420020,
+     "resident_share": 0.4996,
      "schools_within_reach": 59,
      "school_share": 0.2995,
      "libraries_within_reach": 10,
@@ -90,8 +90,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 456794,
-     "resident_share": 0.5433,
+     "residents_within_reach": 458492,
+     "resident_share": 0.5453,
      "schools_within_reach": 65,
      "school_share": 0.3299,
      "libraries_within_reach": 10,
@@ -142,9 +142,9 @@
    "retired_block_network_miles": 2.7,
    "retired_block_all_ages_miles": 1.0,
    "blocks": 2749,
-   "residents_within_reach": 562729,
+   "residents_within_reach": 563589,
    "residents_total": 850282,
-   "resident_share": 0.6618,
+   "resident_share": 0.6628,
    "population_basis": "ACS 2012–2016 block-group totals, spread over 2010 blocks by their 2010 census shares",
    "schools_within_reach": 91,
    "schools_total": 197,
@@ -155,8 +155,8 @@
    "reach_by_threshold": {
     "quarter": {
      "metres": 402.3,
-     "residents_within_reach": 562729,
-     "resident_share": 0.6618,
+     "residents_within_reach": 563589,
+     "resident_share": 0.6628,
      "schools_within_reach": 91,
      "school_share": 0.4619,
      "libraries_within_reach": 12,
@@ -164,17 +164,17 @@
     },
     "block": {
      "metres": 134.1,
-     "residents_within_reach": 284123,
+     "residents_within_reach": 284191,
      "resident_share": 0.3342,
-     "schools_within_reach": 31,
-     "school_share": 0.1574,
+     "schools_within_reach": 30,
+     "school_share": 0.1523,
      "libraries_within_reach": 1,
      "library_share": 0.0357
     },
     "2blocks": {
      "metres": 268.2,
-     "residents_within_reach": 447155,
-     "resident_share": 0.5259,
+     "residents_within_reach": 449426,
+     "resident_share": 0.5286,
      "schools_within_reach": 66,
      "school_share": 0.335,
      "libraries_within_reach": 10,
@@ -182,8 +182,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 484867,
-     "resident_share": 0.5702,
+     "residents_within_reach": 486354,
+     "resident_share": 0.572,
      "schools_within_reach": 72,
      "school_share": 0.3655,
      "libraries_within_reach": 10,
@@ -234,9 +234,9 @@
    "retired_block_network_miles": 2.7,
    "retired_block_all_ages_miles": 1.0,
    "blocks": 2777,
-   "residents_within_reach": 586930,
+   "residents_within_reach": 587821,
    "residents_total": 864263,
-   "resident_share": 0.6791,
+   "resident_share": 0.6801,
    "population_basis": "ACS 2013–2017 block-group totals, spread over 2010 blocks by their 2010 census shares",
    "schools_within_reach": 103,
    "schools_total": 200,
@@ -247,8 +247,8 @@
    "reach_by_threshold": {
     "quarter": {
      "metres": 402.3,
-     "residents_within_reach": 586930,
-     "resident_share": 0.6791,
+     "residents_within_reach": 587821,
+     "resident_share": 0.6801,
      "schools_within_reach": 103,
      "school_share": 0.515,
      "libraries_within_reach": 13,
@@ -256,17 +256,17 @@
     },
     "block": {
      "metres": 134.1,
-     "residents_within_reach": 307953,
-     "resident_share": 0.3563,
-     "schools_within_reach": 35,
-     "school_share": 0.175,
+     "residents_within_reach": 308021,
+     "resident_share": 0.3564,
+     "schools_within_reach": 34,
+     "school_share": 0.17,
      "libraries_within_reach": 1,
      "library_share": 0.0357
     },
     "2blocks": {
      "metres": 268.2,
-     "residents_within_reach": 474067,
-     "resident_share": 0.5485,
+     "residents_within_reach": 476217,
+     "resident_share": 0.551,
      "schools_within_reach": 73,
      "school_share": 0.365,
      "libraries_within_reach": 10,
@@ -274,8 +274,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 514577,
-     "resident_share": 0.5954,
+     "residents_within_reach": 516148,
+     "resident_share": 0.5972,
      "schools_within_reach": 81,
      "school_share": 0.405,
      "libraries_within_reach": 10,
@@ -326,9 +326,9 @@
    "retired_block_network_miles": 2.7,
    "retired_block_all_ages_miles": 1.0,
    "blocks": 2783,
-   "residents_within_reach": 604940,
+   "residents_within_reach": 605750,
    "residents_total": 870044,
-   "resident_share": 0.6953,
+   "resident_share": 0.6962,
    "population_basis": "ACS 2014–2018 block-group totals, spread over 2010 blocks by their 2010 census shares",
    "schools_within_reach": 105,
    "schools_total": 203,
@@ -339,8 +339,8 @@
    "reach_by_threshold": {
     "quarter": {
      "metres": 402.3,
-     "residents_within_reach": 604940,
-     "resident_share": 0.6953,
+     "residents_within_reach": 605750,
+     "resident_share": 0.6962,
      "schools_within_reach": 105,
      "school_share": 0.5172,
      "libraries_within_reach": 14,
@@ -348,17 +348,17 @@
     },
     "block": {
      "metres": 134.1,
-     "residents_within_reach": 330595,
-     "resident_share": 0.38,
-     "schools_within_reach": 40,
-     "school_share": 0.197,
+     "residents_within_reach": 330672,
+     "resident_share": 0.3801,
+     "schools_within_reach": 39,
+     "school_share": 0.1921,
      "libraries_within_reach": 1,
      "library_share": 0.0357
     },
     "2blocks": {
      "metres": 268.2,
-     "residents_within_reach": 496889,
-     "resident_share": 0.5711,
+     "residents_within_reach": 499060,
+     "resident_share": 0.5736,
      "schools_within_reach": 78,
      "school_share": 0.3842,
      "libraries_within_reach": 11,
@@ -366,8 +366,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 536488,
-     "resident_share": 0.6166,
+     "residents_within_reach": 537986,
+     "resident_share": 0.6183,
      "schools_within_reach": 84,
      "school_share": 0.4138,
      "libraries_within_reach": 11,
@@ -418,9 +418,9 @@
    "retired_block_network_miles": 2.7,
    "retired_block_all_ages_miles": 1.3,
    "blocks": 2844,
-   "residents_within_reach": 630828,
+   "residents_within_reach": 631618,
    "residents_total": 874961,
-   "resident_share": 0.721,
+   "resident_share": 0.7219,
    "population_basis": "ACS 2015–2019 block-group totals, spread over 2010 blocks by their 2010 census shares",
    "schools_within_reach": 111,
    "schools_total": 207,
@@ -431,8 +431,8 @@
    "reach_by_threshold": {
     "quarter": {
      "metres": 402.3,
-     "residents_within_reach": 630828,
-     "resident_share": 0.721,
+     "residents_within_reach": 631618,
+     "resident_share": 0.7219,
      "schools_within_reach": 111,
      "school_share": 0.5362,
      "libraries_within_reach": 15,
@@ -440,17 +440,17 @@
     },
     "block": {
      "metres": 134.1,
-     "residents_within_reach": 350999,
-     "resident_share": 0.4012,
-     "schools_within_reach": 43,
-     "school_share": 0.2077,
+     "residents_within_reach": 351086,
+     "resident_share": 0.4013,
+     "schools_within_reach": 42,
+     "school_share": 0.2029,
      "libraries_within_reach": 1,
      "library_share": 0.0357
     },
     "2blocks": {
      "metres": 268.2,
-     "residents_within_reach": 519063,
-     "resident_share": 0.5932,
+     "residents_within_reach": 521174,
+     "resident_share": 0.5957,
      "schools_within_reach": 81,
      "school_share": 0.3913,
      "libraries_within_reach": 12,
@@ -458,8 +458,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 564652,
-     "resident_share": 0.6453,
+     "residents_within_reach": 566153,
+     "resident_share": 0.6471,
      "schools_within_reach": 87,
      "school_share": 0.4203,
      "libraries_within_reach": 12,
@@ -510,9 +510,9 @@
    "retired_block_network_miles": 2.7,
    "retired_block_all_ages_miles": 1.3,
    "blocks": 2863,
-   "residents_within_reach": 704174,
+   "residents_within_reach": 704378,
    "residents_total": 873965,
-   "resident_share": 0.8057,
+   "resident_share": 0.806,
    "population_basis": "Census 2020 block counts (PL 94-171)",
    "schools_within_reach": 147,
    "schools_total": 206,
@@ -523,8 +523,8 @@
    "reach_by_threshold": {
     "quarter": {
      "metres": 402.3,
-     "residents_within_reach": 704174,
-     "resident_share": 0.8057,
+     "residents_within_reach": 704378,
+     "resident_share": 0.806,
      "schools_within_reach": 147,
      "school_share": 0.7136,
      "libraries_within_reach": 20,
@@ -532,17 +532,17 @@
     },
     "block": {
      "metres": 134.1,
-     "residents_within_reach": 447373,
-     "resident_share": 0.5119,
-     "schools_within_reach": 62,
-     "school_share": 0.301,
+     "residents_within_reach": 447487,
+     "resident_share": 0.512,
+     "schools_within_reach": 61,
+     "school_share": 0.2961,
      "libraries_within_reach": 8,
      "library_share": 0.2963
     },
     "2blocks": {
      "metres": 268.2,
-     "residents_within_reach": 614572,
-     "resident_share": 0.7032,
+     "residents_within_reach": 616729,
+     "resident_share": 0.7057,
      "schools_within_reach": 112,
      "school_share": 0.5437,
      "libraries_within_reach": 19,
@@ -550,8 +550,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 650094,
-     "resident_share": 0.7438,
+     "residents_within_reach": 651640,
+     "resident_share": 0.7456,
      "schools_within_reach": 121,
      "school_share": 0.5874,
      "libraries_within_reach": 19,
@@ -561,28 +561,28 @@
    "dropped_slow_street_blocks_in_reach": 211,
    "reach_without_dropped_slow_streets": {
     "quarter": {
-     "residents_within_reach": 667340,
+     "residents_within_reach": 667544,
      "schools_within_reach": 131,
      "libraries_within_reach": 17,
-     "resident_share": 0.7636
+     "resident_share": 0.7638
     },
     "block": {
-     "residents_within_reach": 406294,
-     "schools_within_reach": 52,
+     "residents_within_reach": 406588,
+     "schools_within_reach": 51,
      "libraries_within_reach": 5,
-     "resident_share": 0.4649
+     "resident_share": 0.4652
     },
     "2blocks": {
-     "residents_within_reach": 568571,
+     "residents_within_reach": 570728,
      "schools_within_reach": 100,
      "libraries_within_reach": 17,
-     "resident_share": 0.6506
+     "resident_share": 0.653
     },
     "1000ft": {
-     "residents_within_reach": 608147,
+     "residents_within_reach": 609693,
      "schools_within_reach": 110,
      "libraries_within_reach": 17,
-     "resident_share": 0.6958
+     "resident_share": 0.6976
     }
    },
    "network_basis": "existence from INSTALL_YR in the 2021-03-25 capture; class from that capture, moved back where UPDATE_YR says the change came later; blocks removed before 2021-03-25 are invisible",
@@ -627,9 +627,9 @@
    "retired_block_network_miles": 2.7,
    "retired_block_all_ages_miles": 1.3,
    "blocks": 2920,
-   "residents_within_reach": 705886,
+   "residents_within_reach": 706067,
    "residents_total": 865933,
-   "resident_share": 0.8152,
+   "resident_share": 0.8154,
    "population_basis": "ACS 2017–2021 block-group totals, spread over 2020 blocks by their 2020 census shares",
    "schools_within_reach": 150,
    "schools_total": 208,
@@ -640,8 +640,8 @@
    "reach_by_threshold": {
     "quarter": {
      "metres": 402.3,
-     "residents_within_reach": 705886,
-     "resident_share": 0.8152,
+     "residents_within_reach": 706067,
+     "resident_share": 0.8154,
      "schools_within_reach": 150,
      "school_share": 0.7212,
      "libraries_within_reach": 21,
@@ -649,28 +649,28 @@
     },
     "block": {
      "metres": 134.1,
-     "residents_within_reach": 464959,
-     "resident_share": 0.5369,
-     "schools_within_reach": 65,
-     "school_share": 0.3125,
+     "residents_within_reach": 465074,
+     "resident_share": 0.5371,
+     "schools_within_reach": 64,
+     "school_share": 0.3077,
      "libraries_within_reach": 8,
      "library_share": 0.2963
     },
     "2blocks": {
      "metres": 268.2,
-     "residents_within_reach": 620876,
-     "resident_share": 0.717,
-     "schools_within_reach": 115,
-     "school_share": 0.5529,
+     "residents_within_reach": 624262,
+     "resident_share": 0.7209,
+     "schools_within_reach": 116,
+     "school_share": 0.5577,
      "libraries_within_reach": 20,
      "library_share": 0.7407
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 654886,
-     "resident_share": 0.7563,
-     "schools_within_reach": 124,
-     "school_share": 0.5962,
+     "residents_within_reach": 657110,
+     "resident_share": 0.7588,
+     "schools_within_reach": 125,
+     "school_share": 0.601,
      "libraries_within_reach": 20,
      "library_share": 0.7407
     }
@@ -678,28 +678,28 @@
    "dropped_slow_street_blocks_in_reach": 213,
    "reach_without_dropped_slow_streets": {
     "quarter": {
-     "residents_within_reach": 666349,
+     "residents_within_reach": 666530,
      "schools_within_reach": 134,
      "libraries_within_reach": 18,
-     "resident_share": 0.7695
+     "resident_share": 0.7697
     },
     "block": {
-     "residents_within_reach": 420770,
-     "schools_within_reach": 55,
+     "residents_within_reach": 421010,
+     "schools_within_reach": 54,
      "libraries_within_reach": 5,
-     "resident_share": 0.4859
+     "resident_share": 0.4862
     },
     "2blocks": {
-     "residents_within_reach": 571572,
-     "schools_within_reach": 103,
+     "residents_within_reach": 574959,
+     "schools_within_reach": 104,
      "libraries_within_reach": 18,
-     "resident_share": 0.6601
+     "resident_share": 0.664
     },
     "1000ft": {
-     "residents_within_reach": 609734,
-     "schools_within_reach": 113,
+     "residents_within_reach": 611958,
+     "schools_within_reach": 114,
      "libraries_within_reach": 18,
-     "resident_share": 0.7041
+     "resident_share": 0.7067
     }
    },
    "network_basis": "bracketed by captures 2021-03-25 and 2022-12-09; changes inside the gap dated by UPDATE_YR where present",
@@ -746,9 +746,9 @@
    "retired_block_network_miles": 2.7,
    "retired_block_all_ages_miles": 1.3,
    "blocks": 2917,
-   "residents_within_reach": 659502,
+   "residents_within_reach": 659655,
    "residents_total": 851036,
-   "resident_share": 0.7749,
+   "resident_share": 0.7751,
    "population_basis": "ACS 2018–2022 block-group totals, spread over 2020 blocks by their 2020 census shares",
    "schools_within_reach": 138,
    "schools_total": 209,
@@ -759,8 +759,8 @@
    "reach_by_threshold": {
     "quarter": {
      "metres": 402.3,
-     "residents_within_reach": 659502,
-     "resident_share": 0.7749,
+     "residents_within_reach": 659655,
+     "resident_share": 0.7751,
      "schools_within_reach": 138,
      "school_share": 0.6603,
      "libraries_within_reach": 19,
@@ -768,28 +768,28 @@
     },
     "block": {
      "metres": 134.1,
-     "residents_within_reach": 417710,
-     "resident_share": 0.4908,
-     "schools_within_reach": 55,
-     "school_share": 0.2632,
+     "residents_within_reach": 417962,
+     "resident_share": 0.4911,
+     "schools_within_reach": 54,
+     "school_share": 0.2584,
      "libraries_within_reach": 6,
      "library_share": 0.2222
     },
     "2blocks": {
      "metres": 268.2,
-     "residents_within_reach": 565693,
-     "resident_share": 0.6647,
-     "schools_within_reach": 107,
-     "school_share": 0.512,
+     "residents_within_reach": 568997,
+     "resident_share": 0.6686,
+     "schools_within_reach": 108,
+     "school_share": 0.5167,
      "libraries_within_reach": 19,
      "library_share": 0.7037
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 604091,
-     "resident_share": 0.7098,
-     "schools_within_reach": 117,
-     "school_share": 0.5598,
+     "residents_within_reach": 606115,
+     "resident_share": 0.7122,
+     "schools_within_reach": 118,
+     "school_share": 0.5646,
      "libraries_within_reach": 19,
      "library_share": 0.7037
     }
@@ -839,9 +839,9 @@
    "retired_block_network_miles": 2.7,
    "retired_block_all_ages_miles": 1.3,
    "blocks": 2930,
-   "residents_within_reach": 664317,
+   "residents_within_reach": 664443,
    "residents_total": 836321,
-   "resident_share": 0.7943,
+   "resident_share": 0.7945,
    "population_basis": "ACS 2019–2023 block-group totals, spread over 2020 blocks by their 2020 census shares",
    "schools_within_reach": 144,
    "schools_total": 209,
@@ -852,8 +852,8 @@
    "reach_by_threshold": {
     "quarter": {
      "metres": 402.3,
-     "residents_within_reach": 664317,
-     "resident_share": 0.7943,
+     "residents_within_reach": 664443,
+     "resident_share": 0.7945,
      "schools_within_reach": 144,
      "school_share": 0.689,
      "libraries_within_reach": 20,
@@ -861,17 +861,17 @@
     },
     "block": {
      "metres": 134.1,
-     "residents_within_reach": 432412,
-     "resident_share": 0.517,
-     "schools_within_reach": 60,
-     "school_share": 0.2871,
+     "residents_within_reach": 432669,
+     "resident_share": 0.5173,
+     "schools_within_reach": 59,
+     "school_share": 0.2823,
      "libraries_within_reach": 6,
      "library_share": 0.2222
     },
     "2blocks": {
      "metres": 268.2,
-     "residents_within_reach": 577764,
-     "resident_share": 0.6908,
+     "residents_within_reach": 580525,
+     "resident_share": 0.6941,
      "schools_within_reach": 113,
      "school_share": 0.5407,
      "libraries_within_reach": 19,
@@ -879,8 +879,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 612896,
-     "resident_share": 0.7328,
+     "residents_within_reach": 614519,
+     "resident_share": 0.7348,
      "schools_within_reach": 122,
      "school_share": 0.5837,
      "libraries_within_reach": 19,
@@ -932,9 +932,9 @@
    "retired_block_network_miles": 2.7,
    "retired_block_all_ages_miles": 1.3,
    "blocks": 2946,
-   "residents_within_reach": 667733,
+   "residents_within_reach": 667894,
    "residents_total": 830235,
-   "resident_share": 0.8043,
+   "resident_share": 0.8045,
    "population_basis": "ACS 2020–2024 block-group totals, spread over 2020 blocks by their 2020 census shares",
    "schools_within_reach": 151,
    "schools_total": 218,
@@ -945,8 +945,8 @@
    "reach_by_threshold": {
     "quarter": {
      "metres": 402.3,
-     "residents_within_reach": 667733,
-     "resident_share": 0.8043,
+     "residents_within_reach": 667894,
+     "resident_share": 0.8045,
      "schools_within_reach": 151,
      "school_share": 0.6927,
      "libraries_within_reach": 21,
@@ -954,17 +954,17 @@
     },
     "block": {
      "metres": 134.1,
-     "residents_within_reach": 434303,
-     "resident_share": 0.5231,
-     "schools_within_reach": 64,
-     "school_share": 0.2936,
+     "residents_within_reach": 434528,
+     "resident_share": 0.5234,
+     "schools_within_reach": 63,
+     "school_share": 0.289,
      "libraries_within_reach": 7,
      "library_share": 0.2593
     },
     "2blocks": {
      "metres": 268.2,
-     "residents_within_reach": 581727,
-     "resident_share": 0.7007,
+     "residents_within_reach": 584334,
+     "resident_share": 0.7038,
      "schools_within_reach": 121,
      "school_share": 0.555,
      "libraries_within_reach": 20,
@@ -972,8 +972,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 616453,
-     "resident_share": 0.7425,
+     "residents_within_reach": 618002,
+     "resident_share": 0.7444,
      "schools_within_reach": 130,
      "school_share": 0.5963,
      "libraries_within_reach": 20,
@@ -1026,9 +1026,9 @@
    "retired_block_network_miles": 2.7,
    "retired_block_all_ages_miles": 1.3,
    "blocks": 2937,
-   "residents_within_reach": 666974,
+   "residents_within_reach": 667135,
    "residents_total": 830235,
-   "resident_share": 0.8034,
+   "resident_share": 0.8035,
    "population_basis": "ACS 2020–2024 block-group totals, spread over 2020 blocks by their 2020 census shares; the 2020–2024 ACS is the latest released, so 2025 is held at it",
    "schools_within_reach": 152,
    "schools_total": 221,
@@ -1039,8 +1039,8 @@
    "reach_by_threshold": {
     "quarter": {
      "metres": 402.3,
-     "residents_within_reach": 666974,
-     "resident_share": 0.8034,
+     "residents_within_reach": 667135,
+     "resident_share": 0.8035,
      "schools_within_reach": 152,
      "school_share": 0.6878,
      "libraries_within_reach": 20,
@@ -1048,17 +1048,17 @@
     },
     "block": {
      "metres": 134.1,
-     "residents_within_reach": 434830,
-     "resident_share": 0.5237,
-     "schools_within_reach": 65,
-     "school_share": 0.2941,
+     "residents_within_reach": 435054,
+     "resident_share": 0.524,
+     "schools_within_reach": 64,
+     "school_share": 0.2896,
      "libraries_within_reach": 8,
      "library_share": 0.2963
     },
     "2blocks": {
      "metres": 268.2,
-     "residents_within_reach": 581124,
-     "resident_share": 0.7,
+     "residents_within_reach": 583732,
+     "resident_share": 0.7031,
      "schools_within_reach": 122,
      "school_share": 0.552,
      "libraries_within_reach": 19,
@@ -1066,8 +1066,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 615899,
-     "resident_share": 0.7418,
+     "residents_within_reach": 617448,
+     "resident_share": 0.7437,
      "schools_within_reach": 131,
      "school_share": 0.5928,
      "libraries_within_reach": 19,
@@ -1118,9 +1118,9 @@
    "retired_block_network_miles": 2.9,
    "retired_block_all_ages_miles": 1.5,
    "blocks": 2948,
-   "residents_within_reach": 664667,
+   "residents_within_reach": 664827,
    "residents_total": 830235,
-   "resident_share": 0.8006,
+   "resident_share": 0.8008,
    "population_basis": "ACS 2020–2024 block-group totals, spread over 2020 blocks by their 2020 census shares; the 2020–2024 ACS is the latest released, so 2026 is held at it",
    "schools_within_reach": 153,
    "schools_total": 221,
@@ -1131,8 +1131,8 @@
    "reach_by_threshold": {
     "quarter": {
      "metres": 402.3,
-     "residents_within_reach": 664667,
-     "resident_share": 0.8006,
+     "residents_within_reach": 664827,
+     "resident_share": 0.8008,
      "schools_within_reach": 153,
      "school_share": 0.6923,
      "libraries_within_reach": 20,
@@ -1140,17 +1140,17 @@
     },
     "block": {
      "metres": 134.1,
-     "residents_within_reach": 435893,
-     "resident_share": 0.525,
-     "schools_within_reach": 66,
-     "school_share": 0.2986,
+     "residents_within_reach": 436118,
+     "resident_share": 0.5253,
+     "schools_within_reach": 65,
+     "school_share": 0.2941,
      "libraries_within_reach": 8,
      "library_share": 0.2963
     },
     "2blocks": {
      "metres": 268.2,
-     "residents_within_reach": 579195,
-     "resident_share": 0.6976,
+     "residents_within_reach": 581802,
+     "resident_share": 0.7008,
      "schools_within_reach": 123,
      "school_share": 0.5566,
      "libraries_within_reach": 19,
@@ -1158,8 +1158,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 613875,
-     "resident_share": 0.7394,
+     "residents_within_reach": 615424,
+     "resident_share": 0.7413,
      "schools_within_reach": 132,
      "school_share": 0.5973,
      "libraries_within_reach": 19,
@@ -1168,7 +1168,7 @@
    },
    "dropped_slow_street_blocks_in_reach": 0,
    "reach_without_dropped_slow_streets": null,
-   "network_basis": "live layer as of 2026-12-02 (year to date)",
+   "network_basis": "live layer as of 2026-12-11 (year to date)",
    "tier": "current",
    "network_notes": {
     "undated install, assumed present": 556
@@ -1180,7 +1180,7 @@
   "network": {
    "name": "SFMTA bikeway layer (ArcGIS Bicycle/bicycle, layer 0)",
    "url": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0",
-   "queried": "2026-12-02",
+   "queried": "2026-12-11",
    "geometry_queried": "2026-12-02"
   },
   "snapshots": [
@@ -1263,11 +1263,11 @@
     "row_miles_LENGTH_column": null
    },
    {
-    "captured": "2026-12-02",
+    "captured": "2026-12-11",
     "kind": "live",
     "url": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0",
     "data_loaded_at": null,
-    "fetched": "2026-12-02",
+    "fetched": "2026-12-11",
     "blocks": 2948,
     "rows": 5557,
     "row_miles": 473.4,
@@ -1315,7 +1315,7 @@
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "queried": "2026-12-09"
+    "queried": "2026-12-12"
    }
   },
   "slow_streets": {
@@ -1442,8 +1442,8 @@
      "year": 2026,
      "class": "CLASS IV",
      "quote": "This project has been completed as of October 2026",
-     "blocks_upgraded": 1,
-     "row_miles_upgraded": 0.66,
+     "blocks_upgraded": 0,
+     "row_miles_upgraded": 0.0,
      "blocks_added": 0,
      "row_miles_added": 0.0
     },
@@ -1545,8 +1545,8 @@
   },
   "block": {
    "year": 2026,
-   "blocks": 276,
-   "residents_2020": 41376,
+   "blocks": 275,
+   "residents_2020": 41196,
    "schools": [
     "Bertrand D Hsu American & Chinese Bicultural Academy",
     "Giannini (A.P.) Middle",
@@ -1627,7 +1627,7 @@
   "year": 2024,
   "plan_reported_share": 0.8,
   "plan_reported_epc_share": 0.71,
-  "ours_plan_definition_share": 0.8043,
+  "ours_plan_definition_share": 0.8045,
   "gap_points": -0.4,
   "plan_source": "Biking and Rolling Plan, printed p. 24, and Appendix G, Toole Design connectivity memo, 2024-02-13 [primary — read 2026-09-22]",
   "network_miles": {
@@ -1642,7 +1642,7 @@
    "ours_2024_class_iv_centerline": 35.2,
    "ours_2024_class_iv_with_no_install_year": 3.0,
    "ours_2021_class_iv": 41.1,
-   "live_class_iv_contraflow_miles": 7.9,
+   "live_class_iv_contraflow_miles": 8.2,
    "note": "Counted once per block the 2024 figure falls below 41, so the unit does not explain the gap. Class IV row miles reached 41.0 at the end of 2021, the plan's figure exactly, and 42.1 in 2022, so a row sum taken from the layer as it stood in 2021 or 2022 gives the plan's number. The most consistent reading is that the plan's 41 was counted before its 2024 connectivity memo and not updated; SFMTA's May 2026 blog figure of 50 separated miles matches the layer's row sum for 2024. [inference — mine]"
   },
   "slow_street_miles": {
@@ -1680,9 +1680,9 @@
    },
    "layer_row_sum_LENGTH": {
     "miles": 474.2,
-    "class_iv_miles": 57.1,
-    "class_iv_contraflow_miles": 7.9,
-    "queried": "2026-12-02"
+    "class_iv_miles": 57.8,
+    "class_iv_contraflow_miles": 8.2,
+    "queried": "2026-12-11"
    },
    "single_row_two_way_blocks": {
     "blocks": 300,
@@ -1697,17 +1697,17 @@
    },
    "layer_row_sum_LENGTH_FT": {
     "miles": 470.9,
-    "queried": "2026-12-02"
+    "queried": "2026-12-11"
    },
    "layer_row_geometry": {
     "miles": 473.4,
     "rows": 5557,
-    "queried": "2026-12-02"
+    "queried": "2026-12-11"
    },
    "layer_centerline": {
     "miles_from_geometry": 244.5,
     "blocks": 2948,
-    "queried": "2026-12-02"
+    "queried": "2026-12-11"
    },
    "used": "row miles: every direction row's length from its geometry, summed, which is how the plan's 472 is counted. The layer holds one row per direction of travel on most blocks, so a two-way street with a lane each way counts twice."
   },
@@ -1774,8 +1774,8 @@
     "reach_by_threshold": {
      "quarter": {
       "metres": 402.3,
-      "residents_within_reach": 664667,
-      "resident_share": 0.8006,
+      "residents_within_reach": 664827,
+      "resident_share": 0.8008,
       "schools_within_reach": 153,
       "school_share": 0.6923,
       "libraries_within_reach": 20,
@@ -1783,17 +1783,17 @@
      },
      "block": {
       "metres": 134.1,
-      "residents_within_reach": 435895,
-      "resident_share": 0.525,
-      "schools_within_reach": 66,
-      "school_share": 0.2986,
+      "residents_within_reach": 436120,
+      "resident_share": 0.5253,
+      "schools_within_reach": 65,
+      "school_share": 0.2941,
       "libraries_within_reach": 8,
       "library_share": 0.2963
      },
      "2blocks": {
       "metres": 268.2,
-      "residents_within_reach": 579195,
-      "resident_share": 0.6976,
+      "residents_within_reach": 581802,
+      "resident_share": 0.7008,
       "schools_within_reach": 123,
       "school_share": 0.5566,
       "libraries_within_reach": 19,
@@ -1801,8 +1801,8 @@
      },
      "1000ft": {
       "metres": 304.8,
-      "residents_within_reach": 613875,
-      "resident_share": 0.7394,
+      "residents_within_reach": 615424,
+      "resident_share": 0.7413,
       "schools_within_reach": 132,
       "school_share": 0.5973,
       "libraries_within_reach": 19,
@@ -1834,8 +1834,8 @@
     "reach_by_threshold": {
      "quarter": {
       "metres": 402.3,
-      "residents_within_reach": 664667,
-      "resident_share": 0.8006,
+      "residents_within_reach": 664827,
+      "resident_share": 0.8008,
       "schools_within_reach": 153,
       "school_share": 0.6923,
       "libraries_within_reach": 20,
@@ -1843,17 +1843,17 @@
      },
      "block": {
       "metres": 134.1,
-      "residents_within_reach": 435895,
-      "resident_share": 0.525,
-      "schools_within_reach": 66,
-      "school_share": 0.2986,
+      "residents_within_reach": 436120,
+      "resident_share": 0.5253,
+      "schools_within_reach": 65,
+      "school_share": 0.2941,
       "libraries_within_reach": 8,
       "library_share": 0.2963
      },
      "2blocks": {
       "metres": 268.2,
-      "residents_within_reach": 579195,
-      "resident_share": 0.6976,
+      "residents_within_reach": 581802,
+      "resident_share": 0.7008,
       "schools_within_reach": 123,
       "school_share": 0.5566,
       "libraries_within_reach": 19,
@@ -1861,8 +1861,8 @@
      },
      "1000ft": {
       "metres": 304.8,
-      "residents_within_reach": 613875,
-      "resident_share": 0.7394,
+      "residents_within_reach": 615424,
+      "resident_share": 0.7413,
       "schools_within_reach": 132,
       "school_share": 0.5973,
       "libraries_within_reach": 19,
@@ -1900,8 +1900,8 @@
     "reach_by_threshold": {
      "quarter": {
       "metres": 402.3,
-      "residents_within_reach": 664667,
-      "resident_share": 0.8006,
+      "residents_within_reach": 664827,
+      "resident_share": 0.8008,
       "schools_within_reach": 153,
       "school_share": 0.6923,
       "libraries_within_reach": 20,
@@ -1909,17 +1909,17 @@
      },
      "block": {
       "metres": 134.1,
-      "residents_within_reach": 435895,
-      "resident_share": 0.525,
-      "schools_within_reach": 66,
-      "school_share": 0.2986,
+      "residents_within_reach": 436120,
+      "resident_share": 0.5253,
+      "schools_within_reach": 65,
+      "school_share": 0.2941,
       "libraries_within_reach": 8,
       "library_share": 0.2963
      },
      "2blocks": {
       "metres": 268.2,
-      "residents_within_reach": 579195,
-      "resident_share": 0.6976,
+      "residents_within_reach": 581802,
+      "resident_share": 0.7008,
       "schools_within_reach": 123,
       "school_share": 0.5566,
       "libraries_within_reach": 19,
@@ -1927,8 +1927,8 @@
      },
      "1000ft": {
       "metres": 304.8,
-      "residents_within_reach": 613875,
-      "resident_share": 0.7394,
+      "residents_within_reach": 615424,
+      "resident_share": 0.7413,
       "schools_within_reach": 132,
       "school_share": 0.5973,
       "libraries_within_reach": 19,
@@ -1960,8 +1960,8 @@
     "reach_by_threshold": {
      "quarter": {
       "metres": 402.3,
-      "residents_within_reach": 664667,
-      "resident_share": 0.8006,
+      "residents_within_reach": 664827,
+      "resident_share": 0.8008,
       "schools_within_reach": 153,
       "school_share": 0.6923,
       "libraries_within_reach": 20,
@@ -1969,17 +1969,17 @@
      },
      "block": {
       "metres": 134.1,
-      "residents_within_reach": 435895,
-      "resident_share": 0.525,
-      "schools_within_reach": 66,
-      "school_share": 0.2986,
+      "residents_within_reach": 436120,
+      "resident_share": 0.5253,
+      "schools_within_reach": 65,
+      "school_share": 0.2941,
       "libraries_within_reach": 8,
       "library_share": 0.2963
      },
      "2blocks": {
       "metres": 268.2,
-      "residents_within_reach": 579195,
-      "resident_share": 0.6976,
+      "residents_within_reach": 581802,
+      "resident_share": 0.7008,
       "schools_within_reach": 123,
       "school_share": 0.5566,
       "libraries_within_reach": 19,
@@ -1987,8 +1987,8 @@
      },
      "1000ft": {
       "metres": 304.8,
-      "residents_within_reach": 613875,
-      "resident_share": 0.7394,
+      "residents_within_reach": 615424,
+      "resident_share": 0.7413,
       "schools_within_reach": 132,
       "school_share": 0.5973,
       "libraries_within_reach": 19,

@@ -1,5 +1,5 @@
 key,vehicle_make_clean,vehicle_model_clean,make_how,model_how,reason,party_rows,victim_rows
-,,,,,no make named,26585,23648
+,,,,,no make named,26592,23654
 """BAYWHEELS""",,,,,make not recognised,1,1
 """BIANCHI"" BICYCLE",,,,,make not recognised,1,1
 """CO-OP"" ELECTRIC BIKE",,,,,make not recognised,1,1
@@ -952,7 +952,7 @@ BMW/528/4D,BMW,528i,vpic,series,,1,0
 BMW/528I,BMW,528i,vpic,exact,,36,17
 BMW/530,BMW,530i,vpic,series,,2,1
 BMW/530E,BMW,530e,vpic,exact,,4,2
-BMW/530I,BMW,530i,vpic,exact,,14,6
+BMW/530I,BMW,530i,vpic,exact,,15,7
 BMW/530X7,BMW,,vpic,,model not in vPIC for this make,1,1
 BMW/530XI,BMW,530xi,vpic,exact,,1,1
 BMW/535,BMW,535i,vpic,series,,3,1
@@ -1906,7 +1906,7 @@ CHEVY/SS,CHEVROLET,SS,alias,exact,,1,0
 CHEVY/SUB,CHEVROLET,Suburban,alias,abbrev,,2,0
 CHEVY/SUBARBAN,CHEVROLET,Suburban,alias,fuzzy,,1,0
 CHEVY/SUBR,CHEVROLET,,alias,,model not in vPIC for this make,1,0
-CHEVY/SUBURBAN,CHEVROLET,Suburban,alias,exact,,38,9
+CHEVY/SUBURBAN,CHEVROLET,Suburban,alias,exact,,39,9
 CHEVY/SUBURBANBLK,CHEVROLET,Suburban,alias,exact,,1,0
 CHEVY/SUBURNAN,CHEVROLET,Suburban,alias,fuzzy,,1,0
 CHEVY/SURBURBAN,CHEVROLET,Suburban,alias,fuzzy,,1,1
@@ -2334,7 +2334,7 @@ DODGE/DAKOTA,DODGE,Dakota,vpic,exact,,17,3
 DODGE/DART,DODGE,Dart,vpic,exact,,17,8
 DODGE/DARTH,DODGE,Dart,vpic,fuzzy,,1,0
 DODGE/DURANDO,DODGE,Durango,vpic,fuzzy,,1,1
-DODGE/DURANGO,DODGE,Durango,vpic,exact,,55,22
+DODGE/DURANGO,DODGE,Durango,vpic,exact,,56,23
 DODGE/DURANGO PURS,DODGE,Durango,vpic,exact,,1,0
 DODGE/DX,DODGE,,vpic,,model not in vPIC for this make,1,1
 DODGE/G CARAVAN,DODGE,,vpic,,model abbreviation matches more than one vPIC model,1,0
@@ -2607,7 +2607,7 @@ ELECTRIC POWERED SKATEBOARD,,,,,make not recognised,1,1
 ELECTRIC RENTAL SCOOTER,,,,,make not recognised,1,0
 ELECTRIC ROAD,,,,,make not recognised,1,1
 ELECTRIC SCOOT,,,,,make not recognised,2,2
-ELECTRIC SCOOTER,,,,,make not recognised,138,118
+ELECTRIC SCOOTER,,,,,make not recognised,139,119
 ELECTRIC SCOOTER PASSENGER,,,,,make not recognised,1,1
 ELECTRIC SCOOTER/AND,,,,,make not recognised,1,0
 ELECTRIC SCOOTER/APOLLO,,,,,make not recognised,1,1
@@ -2754,6 +2754,7 @@ FELT/BICYCLE,,,,,make not recognised,1,1
 FELT/BREED GRX820,,,,,make not recognised,1,1
 FELT/DEVOX,,,,,make not recognised,1,1
 FELT/EIGHTY 5/AND,,,,,make not recognised,1,1
+FELT/F60,,,,,make not recognised,1,1
 FELT/F70,,,,,make not recognised,1,1
 FELT/F75,,,,,make not recognised,1,1
 FELT/FR30,,,,,make not recognised,1,0
@@ -3014,7 +3015,7 @@ FORD/BICYCLE,FORD,,vpic,,no model named,2,2
 FORD/BICYCLE?BLUE,FORD,,vpic,,model not in vPIC for this make,1,1
 FORD/BOX,FORD,,vpic,,model not in vPIC for this make,1,1
 FORD/BOX TRUCK,FORD,,vpic,,model not in vPIC for this make,2,0
-FORD/BRONCO,FORD,Bronco,vpic,exact,,10,4
+FORD/BRONCO,FORD,Bronco,vpic,exact,,11,4
 FORD/BTM,FORD,,vpic,,model not in vPIC for this make,3,2
 FORD/C-MAX,FORD,C-Max,vpic,exact,,24,5
 FORD/CAB,FORD,,vpic,,no model named,1,1
@@ -3277,7 +3278,7 @@ FORD/TAXI,FORD,,vpic,,no model named,5,3
 FORD/TC,FORD,,vpic,,model not in vPIC for this make,1,1
 FORD/TEMPO,FORD,Tempo,vpic,exact,,1,0
 FORD/THUNDERBIRD,FORD,Thunderbird,vpic,exact,,2,4
-FORD/TRANSIT,FORD,Transit,vpic,exact,,112,45
+FORD/TRANSIT,FORD,Transit,vpic,exact,,113,45
 FORD/TRANSIT 150,FORD,Transit,vpic,exact,,4,4
 FORD/TRANSIT 250,FORD,Transit,vpic,exact,,15,5
 FORD/TRANSIT 250 VAN,FORD,Transit,vpic,exact,,1,0
@@ -4203,6 +4204,7 @@ HINO/BOX TRUCK,HINO,,vpic,,model not in vPIC for this make,1,1
 HINO/CA295559,HINO,,vpic,,model not in vPIC for this make,1,0
 HINO/COMM,HINO,,vpic,,model not in vPIC for this make,1,0
 HINO/CONVENT/YELL,HINO,,vpic,,model abbreviation matches more than one vPIC model,1,0
+HINO/CONVENTIONAL TRUCK,HINO,,vpic,,model abbreviation matches more than one vPIC model,1,0
 HINO/HINO,HINO,,vpic,,no model named,1,0
 HINO/HINO 338,HINO,338,vpic,exact,,1,0
 HINO/INCOMPLETE,HINO,Incomplete Vehicle,vpic,abbrev,,1,0
@@ -4302,7 +4304,7 @@ HOND/CROSSTOUR,HONDA,Crosstour,alias,exact,,1,0
 HOND/CRV,HONDA,CR-V,alias,exact,,17,9
 HOND/ELEMENT,HONDA,Element,alias,exact,,2,0
 HOND/ELEMENTS,HONDA,Element,alias,fuzzy,,1,0
-HOND/FIT,HONDA,Fit,alias,exact,,8,4
+HOND/FIT,HONDA,Fit,alias,exact,,9,5
 HOND/FIT/HB,HONDA,Fit,alias,exact,,1,0
 HOND/FORZA,HONDA,NSS300 (Forza),alias,exact,,1,1
 HOND/GROM,HONDA,Grom,alias,exact,,1,1
@@ -4549,6 +4551,7 @@ HONDA/CBR500R,HONDA,CBR500R,vpic,exact,,4,4
 HONDA/CBR600,HONDA,,vpic,,model abbreviation matches more than one vPIC model,4,4
 HONDA/CBR600RR,HONDA,CBR600RR,vpic,exact,,3,2
 HONDA/CBR650,HONDA,,vpic,,model abbreviation matches more than one vPIC model,1,1
+HONDA/CBR650R,HONDA,CBR650R,vpic,exact,,1,1
 HONDA/CBR929RR,HONDA,CBR929RR,vpic,exact,,1,1
 HONDA/CH250/LEOPARD PRINT,HONDA,,vpic,,model not in vPIC for this make,1,1
 HONDA/CH80,HONDA,,vpic,,model not in vPIC for this make,2,2
@@ -4695,7 +4698,7 @@ HONDA/ODYESSEY,HONDA,Odyssey,vpic,fuzzy,,1,0
 HONDA/ODYESSY,HONDA,Odyssey,vpic,fuzzy,,3,2
 HONDA/ODYSEEY,HONDA,Odyssey,vpic,fuzzy,,1,0
 HONDA/ODYSS,HONDA,Odyssey,vpic,abbrev,,1,2
-HONDA/ODYSSEY,HONDA,Odyssey,vpic,exact,,165,85
+HONDA/ODYSSEY,HONDA,Odyssey,vpic,exact,,166,85
 HONDA/OR,HONDA,,vpic,,model not in vPIC for this make,1,0
 HONDA/OYSSEY,HONDA,Odyssey,vpic,fuzzy,,1,1
 HONDA/PACIFIC,HONDA,Pacific Coast,vpic,abbrev,,1,1
@@ -5037,6 +5040,7 @@ HYUNDAI/TIBURON,HYUNDAI,Tiburon,vpic,exact,,4,2
 HYUNDAI/TRAILER,HYUNDAI,,vpic,,no model named,1,0
 HYUNDAI/TUCON,HYUNDAI,Tucson,vpic,fuzzy,,1,0
 HYUNDAI/TUCSAN,HYUNDAI,Tucson,vpic,fuzzy,,1,0
+HYUNDAI/TUCSO,HYUNDAI,Tucson,vpic,abbrev,,1,0
 HYUNDAI/TUCSON,HYUNDAI,Tucson,vpic,exact,,24,8
 HYUNDAI/TUCSON/BRON,HYUNDAI,Tucson,vpic,exact,,1,0
 HYUNDAI/TUSCAN,HYUNDAI,,vpic,,model not in vPIC for this make,3,0
@@ -5597,6 +5601,7 @@ JETTA/MICARGI,,,,,make not recognised,1,1
 JETTA/VOLKSWA,,,,,make not recognised,1,0
 JIAJU/VIPER,,,,,make not recognised,1,1
 JIANG,,,,,make not recognised,1,1
+JLG CHERY PICKER,JLG,,vpic,,model not in vPIC for this make,1,2
 JLG/SKYTRAK,JLG,,vpic,,no model named,1,1
 JLT TANK,,,,,make not recognised,1,0
 JMSTA,,,,,make not recognised,1,1
@@ -5886,7 +5891,7 @@ KIA/K5,KIA,K5,vpic,exact,,7,3
 KIA/K5/4D,KIA,K5,vpic,exact,,1,1
 KIA/LX5,KIA,,vpic,,model not in vPIC for this make,1,0
 KIA/NIERO,KIA,Niro,vpic,fuzzy,,1,0
-KIA/NIRO,KIA,Niro,vpic,exact,,54,34
+KIA/NIRO,KIA,Niro,vpic,exact,,55,34
 KIA/NIRO/EV,KIA,Niro,vpic,exact,,1,0
 KIA/NITRO,KIA,Niro,vpic,fuzzy,,2,0
 KIA/OPTIMA,KIA,Optima,vpic,exact,,66,40
@@ -5895,7 +5900,7 @@ KIA/OPTIMA/4D,KIA,Optima,vpic,exact,,1,1
 KIA/OPTIMA/4DR,KIA,Optima,vpic,exact,,1,0
 KIA/OPTIMA/UNK,KIA,Optima,vpic,exact,,1,0
 KIA/RANDO,KIA,Rondo,vpic,fuzzy,,1,0
-KIA/RIO,KIA,Rio,vpic,exact,,19,7
+KIA/RIO,KIA,Rio,vpic,exact,,20,8
 KIA/RIO LX,KIA,Rio,vpic,exact,,1,0
 KIA/SANTA FE,HYUNDAI,Santa Fe,from_model,exact,,1,0
 KIA/SCION XB,,,,,"two makes named (KIA, TOYOTA)",1,1
@@ -5909,7 +5914,7 @@ KIA/SONATA,HYUNDAI,Sonata,from_model,exact,,3,2
 KIA/SORANTO,KIA,Sorento,vpic,fuzzy,,1,1
 KIA/SORENTO,KIA,Sorento,vpic,exact,,33,24
 KIA/SORRENTO,KIA,Sorento,vpic,fuzzy,,11,5
-KIA/SOUL,KIA,Soul,vpic,exact,,94,63
+KIA/SOUL,KIA,Soul,vpic,exact,,95,63
 KIA/SPECTRA,KIA,Spectra,vpic,exact,,6,5
 KIA/SPECTRAS SX,KIA,Spectra,vpic,fuzzy,,1,1
 KIA/SPECTRE,KIA,Spectra,vpic,fuzzy,,1,0
@@ -5921,7 +5926,7 @@ KIA/SURENTO,KIA,Sorento,vpic,fuzzy,,1,0
 KIA/SUV,KIA,,vpic,,no model named,1,0
 KIA/TELERIDE,KIA,Telluride,vpic,fuzzy,,1,1
 KIA/TELL,KIA,Telluride,vpic,abbrev,,1,1
-KIA/TELLURIDE,KIA,Telluride,vpic,exact,,3,5
+KIA/TELLURIDE,KIA,Telluride,vpic,exact,,4,5
 KIA/TELURIDE,KIA,Telluride,vpic,fuzzy,,1,1
 KIA/TRIO,KIA,,vpic,,model not in vPIC for this make,1,1
 KIA/UNK,KIA,,vpic,,no model named,1,0
@@ -6435,7 +6440,7 @@ LEXUS/IS-250,LEXUS,IS,vpic,series,,1,1
 LEXUS/IS-350,LEXUS,IS,vpic,series,,1,1
 LEXUS/IS200,LEXUS,IS,vpic,series,,3,1
 LEXUS/IS200T,LEXUS,IS,vpic,series,,5,2
-LEXUS/IS250,LEXUS,IS,vpic,series,,34,12
+LEXUS/IS250,LEXUS,IS,vpic,series,,35,12
 LEXUS/IS250/DBLU,LEXUS,IS,vpic,series,,1,0
 LEXUS/IS250?LT,LEXUS,IS,vpic,series,,1,0
 LEXUS/IS250C,LEXUS,IS,vpic,series,,1,1
@@ -7561,7 +7566,7 @@ MERZ/CLK 500,MERCEDES-BENZ,CLK-Class,alias,series,,1,1
 MERZ/CLK 550,MERCEDES-BENZ,CLK-Class,alias,series,,1,1
 MERZ/CLK-550,MERCEDES-BENZ,CLK-Class,alias,series,,1,1
 MERZ/CLK320,MERCEDES-BENZ,CLK-Class,alias,series,,4,1
-MERZ/CLK350,MERCEDES-BENZ,CLK-Class,alias,series,,3,1
+MERZ/CLK350,MERCEDES-BENZ,CLK-Class,alias,series,,4,1
 MERZ/CLK430,MERCEDES-BENZ,CLK-Class,alias,series,,1,1
 MERZ/CLS 550,MERCEDES-BENZ,CLS-Class,alias,series,,1,0
 MERZ/CLS400,MERCEDES-BENZ,CLS-Class,alias,series,,1,1
@@ -7699,6 +7704,7 @@ MINI COOPER 2D,MINI,Cooper,vpic,exact,,1,0
 MINI COOPER 5M,MINI,Cooper,vpic,exact,,1,1
 MINI COOPER PACEMAN,MINI,Cooper,vpic,exact,,1,1
 MINI COOPER S,MINI,Cooper,vpic,exact,,3,0
+MINI COOPER/2D,MINI,Cooper,vpic,exact,,1,0
 MINI COOPER/2DR,MINI,Cooper,vpic,exact,,1,1
 MINI COOPER/CLUBMAN,MINI,Cooper,vpic,exact,,1,0
 MINI COOPER/COUNTRYMAN,MINI,Cooper,vpic,exact,,1,0
@@ -10039,7 +10045,7 @@ SUBARU/LEGACY,SUBARU,Legacy,vpic,exact,,34,19
 SUBARU/LEGACY 3 6R,SUBARU,Legacy,vpic,exact,,1,0
 SUBARU/LEGACY/BROW,SUBARU,Legacy,vpic,exact,,1,1
 SUBARU/OUTBAC,SUBARU,Outback,vpic,abbrev,,1,0
-SUBARU/OUTBACK,SUBARU,Outback,vpic,exact,,134,53
+SUBARU/OUTBACK,SUBARU,Outback,vpic,exact,,135,53
 SUBARU/OUTBACK 2,SUBARU,Outback,vpic,exact,,1,1
 SUBARU/OUTBACK XT/W,SUBARU,Outback,vpic,exact,,1,1
 SUBARU/OUTBACK/CHA,SUBARU,Outback,vpic,exact,,1,0
@@ -11056,7 +11062,7 @@ TOYT/COR,TOYOTA,,alias,,model abbreviation matches more than one vPIC model,8,3
 TOYT/CORALLA,TOYOTA,Corolla,alias,fuzzy,,1,0
 TOYT/CORO,TOYOTA,,alias,,model abbreviation matches more than one vPIC model,1,0
 TOYT/COROLA,TOYOTA,Corolla,alias,exact,,1,0
-TOYT/COROLLA,TOYOTA,Corolla,alias,exact,,182,103
+TOYT/COROLLA,TOYOTA,Corolla,alias,exact,,183,103
 TOYT/COROLLACROSS/W,TOYOTA,Corolla Cross,alias,exact,,1,0
 TOYT/CORROLA,TOYOTA,Corolla,alias,exact,,7,3
 TOYT/CORROLLA,TOYOTA,Corolla,alias,fuzzy,,4,5
@@ -11521,7 +11527,7 @@ UNKN/SEDAN,,,,,no make named,1,0
 UNKN/UNK/UNKN,,,,,no make named,1,0
 UNKNKNOWN/UNKNOWN,,,,,make not recognised,1,1
 UNKNOW,,,,,make not recognised,1,0
-UNKNOWN,,,,,no make named,657,117
+UNKNOWN,,,,,no make named,659,117
 UNKNOWN 2 D,,,,,make not recognised,1,0
 UNKNOWN 4 DOOR SEDAN,,,,,make not recognised,1,0
 UNKNOWN 4-DR SEDAN,,,,,no make named,1,0
@@ -12216,7 +12222,7 @@ WSTN,,,,,make not recognised,1,0
 WSTR,,,,,make not recognised,1,0
 WSTR/UNK,,,,,make not recognised,1,0
 WTIM/PCO,,,,,make not recognised,1,0
-WTIN,WESTWARD INDUSTRIES,,alias,,no model named,10,7
+WTIN,WESTWARD INDUSTRIES,,alias,,no model named,11,8
 WTIN GO-4 INTERCEPTOR,WESTWARD INDUSTRIES,GO-4 Interceptor,alias,exact,,1,1
 WTIN GO4,WESTWARD INDUSTRIES,GO-4,alias,exact,,1,1
 WTIN/GO-4,WESTWARD INDUSTRIES,GO-4,alias,exact,,7,5

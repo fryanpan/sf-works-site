@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-10",
+ "generated": "2026-12-12",
  "pages": [
   {
    "department": "Public Works",
@@ -429,6 +429,15 @@
    "location": "Powell Street (Market Street to Geary Street)",
    "listed": false,
    "start": "Fall, 2026",
+   "kind": "project"
+  },
+  {
+   "department": "Public Works",
+   "url": "https://sfpublicworks.org/SOMACommons",
+   "title": "SoMa Commons",
+   "status": "In progress",
+   "location": "Caltrans’ property between 4th and 6th streets and Harrison and Bryant streets.",
+   "listed": true,
    "kind": "project"
   },
   {
@@ -7430,15 +7439,6 @@
    "department": "SFPUC",
    "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4531",
    "title": "WW-727R Various Locations Sewer Replacement No.16",
-   "status": "Bid posted",
-   "location": null,
-   "listed": false,
-   "kind": "contract"
-  },
-  {
-   "department": "SFPUC",
-   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4538",
-   "title": "WW-730 Various Locations Sewer Replacement No. 18",
    "status": "Bid posted",
    "location": null,
    "listed": false,

@@ -4,7 +4,7 @@
   2018,
   2025
  ],
- "inputs_read_on": "2026-11-29",
+ "inputs_read_on": "2026-12-11",
  "totals": {
   "injury_crashes": 23778,
   "ksi_crashes": 2209,
@@ -39166,7 +39166,7 @@
   }
  ],
  "street_sources_read_on": {
-  "3psu-pn9h": "2026-12-09",
+  "3psu-pn9h": "2026-12-12",
   "ybh5-27n2": "2026-11-29"
  },
  "network": {

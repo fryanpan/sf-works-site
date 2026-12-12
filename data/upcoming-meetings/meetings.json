@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-10",
+ "generated": "2026-12-12",
  "windowDays": 90,
  "sources": [
   {
@@ -15,8 +15,8 @@
    "name": "Board of Supervisors and its committees",
    "listing": "https://sfgov.legistar.com/Calendar.aspx",
    "status": "failed",
-   "meetings": 1,
-   "withAgenda": 1,
+   "meetings": 0,
+   "withAgenda": 0,
    "detail": "HTTPError: 403 while retrieving https://sfgov.legistar.com/Calendar.aspx"
   },
   {
@@ -52,121 +52,6 @@
  ],
  "meetings": [
   {
-   "source": "bos",
-   "kind": "supervisors",
-   "body": "Public Safety and Neighborhood Services Committee",
-   "date": "2026-12-10",
-   "time": "10:00 AM",
-   "title": "Public Safety and Neighborhood Services Committee, 12/10/2026",
-   "url": "https://sfgov.legistar.com/MeetingDetail.aspx?ID=1470299&GUID=6717B818-605E-4655-86EC-0317C84481AA&Options=info|&Search=",
-   "agenda": "https://sfgov.legistar.com/View.ashx?M=A&ID=1470299&GUID=6717B818-605E-4655-86EC-0317C84481AA",
-   "items": [
-    {
-     "no": "261132",
-     "title": "Hearing to consider that the issuance of a Type-64 on-sale general theater liquor license to The Living Earth Show, doing business as Roar Shack, located at 34 7th Street (District 6), will serve the public convenience or necessity of the City and County of San Francisco.",
-     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8294669&GUID=B0FF51C2-A1C1-4AF7-8516-812AA96CC59C&Options=&Search=",
-     "type": "Hearing"
-    },
-    {
-     "no": "261133",
-     "title": "Hearing to consider that the issuance of a Type-90 on-sale general music venue liquor license to Hidden Frequency LLC, to do business as Hidden Frequency, located at 2500 Mission Street (District 9), will serve the public convenience or necessity of the City and County of San Francisco.",
-     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8294883&GUID=C82460A1-059B-4095-A8AB-02C4FE6044C8&Options=&Search=",
-     "type": "Hearing"
-    },
-    {
-     "no": "261204",
-     "title": "Hearing to consider that the issuance of a Type-90 on-sale general music venue liquor license to 1750 Crockett Lane LLC, to do business as The Valencia Room, located at 645 Valencia Street (District 9), will serve the public convenience or necessity of the City and County of San Francisco.",
-     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8307061&GUID=53CDC216-6F91-473C-83C1-F336FDCC2D10&Options=&Search=",
-     "type": "Hearing"
-    },
-    {
-     "no": "261171",
-     "title": "Ordinance amending the Health Code to reduce the time an animal impounded in the City animal shelter operated by the Animal Care and Control Department (ACC) must be held before being deemed abandoned; reduce the time before an animal is deemed abandoned by its owner after being delivered to ACC because the owner is unable to care for it; modify the rules concerning mandatory sterilization of pit bulls; require a person who wishes to breed dogs in the City to obtain a permit from ACC and setting the permit fee at $200; allow ACC to sterilize all dogs impounded in the City animal shelter, subject to certain exceptions; and to require ACC to report certain information concerning the impact of these amendments to the Board of Supervisors and the Mayor.",
-     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8304812&GUID=9FE2A8BC-53C4-42A2-9105-2758EE3D705E&Options=&Search=",
-     "type": "Ordinance"
-    },
-    {
-     "no": "261067",
-     "title": "Hearing on the Treatment on Demand Annual Report for Fiscal Year (FY) 2024-2025; and requesting the Department of Public Health to report.",
-     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8238567&GUID=BA491EDE-434A-4675-B231-B25556202861&Options=&Search=",
-     "type": "Hearing"
-    },
-    {
-     "no": "261271",
-     "title": "Hearing on efforts to expand behavioral health treatment bed capacity and to address the needs of individuals with severe mental illness; and requesting the Department of Public Health and Office of the Public Conservator to report.",
-     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326667&GUID=42570927-607A-4102-B19A-960C0E99E8FC&Options=&Search=",
-     "type": "Hearing"
-    }
-   ],
-   "projectPages": [],
-   "id": "bos:2026-12-10:1470299",
-   "agendaPosted": true
-  },
-  {
-   "source": "sfmta",
-   "kind": "hearing",
-   "body": "SFMTA engineering public hearing",
-   "date": "2026-12-11",
-   "time": "10:00am",
-   "title": "Engineering Public Hearing Meeting, December 11, 2026",
-   "url": "https://www.sfmta.com/calendar/engineering-public-hearing-meeting-december-11-2026",
-   "agenda": "https://www.sfmta.com/media/50584/download?inline",
-   "items": [
-    {
-     "no": "1",
-     "title": "ESTABLISH – STOP SIGN 4th Street, northbound and southbound, at Long Bridge Street (Supervisor District 6) (Approvable by the City Traffic Engineer) Bryant Woo",
-     "url": "https://www.sfmta.com/media/50584/download?inline"
-    },
-    {
-     "no": "2",
-     "title": "RESCIND – 2-HOUR PARKING, 7 AM TO 6 PM ESTABLISH – GENERAL METERED PARKING, 4-HOUR TIME LIMIT, 9 AM TO 6 PM, MONDAY THROUGH SATURDAY 11th Street, west side, from 41 feet to 108 feet north of Bryant Street (Supervisor District 6) (Requires approval by the SFMTA Board) Kenya Wheeler",
-     "url": "https://www.sfmta.com/media/50584/download?inline"
-    },
-    {
-     "no": "3",
-     "title": "ESTABLISH – NO LEFT TURN, EXCEPT BICYCLES Church Street, northbound, at 19th Street 19th Street, eastbound, at Church Street (Supervisor District 8) (Approvable by the City Traffic Engineer) Amy Chun",
-     "url": "https://www.sfmta.com/media/50584/download?inline"
-    },
-    {
-     "no": "4",
-     "title": "ESTABLISH – NO PARKING, ANY TIME Evans Avenue, north side, from 52 feet east of Keith Street east curb line to 52 feet west of Keith Street west curb line (152-foot zone) (Supervisor District 10) (Approvable by the City Traffic Engineer) Juan Hernandez",
-     "url": "https://www.sfmta.com/media/50584/download?inline"
-    },
-    {
-     "no": "5",
-     "title": "ESTABLISH – TOW-AWAY, NO STOPPING ANY TIME Geary Street, south side, from Polk Street to 115 feet easterly (Supervisor Districts 3 & 5) (Requires approval by the SFMTA Board) Daniel Mackowski",
-     "url": "https://www.sfmta.com/media/50584/download?inline"
-    },
-    {
-     "no": "6",
-     "title": "ESTABLISH – TOW-AWAY, NO STOPPING ANY TIME Laguna Street, west side, from Geary Boulevard to Post Street (replaces existing 87-foot tow- away lane) (Supervisor Districts 2 & 5) (Requires approval by the SFMTA Board) Daniel Mackowski",
-     "url": "https://www.sfmta.com/media/50584/download?inline"
-    },
-    {
-     "no": "9",
-     "title": "ESTABLISH – NO STOPPING, EXCEPT BICYCLES ESTABLISH – BIKESHARE STATION Vallejo Street, north side, from Sansome Street to 22 feet easterly (in existing red zone) Sansome Street, east side, from Vallejo Street to 21 feet southerly (in existing red zone) (Supervisor District 3) (Approvable by the City Traffic Engineer)",
-     "url": "https://www.sfmta.com/media/50584/download?inline"
-    }
-   ],
-   "projectPages": [],
-   "id": "sfmta:2026-12-11:engineering-public-hearing-meeting-december-11-2026",
-   "agendaPosted": true
-  },
-  {
-   "source": "sfmta",
-   "kind": "sfmta-event",
-   "body": "SFMTA Santa's Cable Car",
-   "date": "2026-12-12",
-   "time": "11:00am",
-   "title": "Santa's Cable Car",
-   "url": "https://www.sfmta.com/calendar/santas-cable-car-0",
-   "agenda": null,
-   "items": [],
-   "projectPages": [],
-   "id": "sfmta:2026-12-12:santas-cable-car-0",
-   "agendaPosted": false
-  },
-  {
    "source": "sfmta",
    "kind": "board",
    "body": "SFMTA Board of Directors",
@@ -174,11 +59,107 @@
    "time": "1:00pm",
    "title": "Board of Directors Meeting, December 15, 2026",
    "url": "https://www.sfmta.com/calendar/board-directors-meeting-december-15-2026",
-   "agenda": null,
-   "items": [],
+   "agenda": "https://www.sfmta.com/media/50619/download?inline",
+   "items": [
+    {
+     "no": "7",
+     "title": "CAC Recommendation Memo",
+     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-7-cac-recommendation-memo"
+    },
+    {
+     "no": "10.1",
+     "title": "Traffic Modifications",
+     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-101-traffic-modifications"
+    },
+    {
+     "no": "10.2",
+     "title": "Roadway Shared Spaces",
+     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-102-roadway-shared-spaces"
+    },
+    {
+     "no": "10.3",
+     "title": "Development Agreement - Freedom West 2.0",
+     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-103-development-agreement-freedom-west-20"
+    },
+    {
+     "no": "10.4",
+     "title": "Contract Modification - Transbay Traction Power Improvement",
+     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-104-contract-modification-transbay-traction-power-improvement"
+    },
+    {
+     "no": "10.5",
+     "title": "SFMTA Bond Oversight Committee",
+     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-105-sfmta-bond-oversight-committee"
+    },
+    {
+     "no": "11",
+     "title": "Updated Residential Traffic Calming Program",
+     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-11-updated-residential-traffic-calming-program"
+    },
+    {
+     "no": "12",
+     "title": "Embarcadero Connectivity Plan",
+     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-12-embarcadero-connectivity-plan"
+    },
+    {
+     "no": "13",
+     "title": "Streets Quarterly Update (materials forthcoming)",
+     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-13-streets-quarterly-update-materials-forthcoming"
+    },
+    {
+     "no": "14",
+     "title": "FY 25-26 Year End and FY 26-27 Q1 Financial Review",
+     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-14-fy-25-26-year-end-and-fy-26-27-q1-financial-review"
+    },
+    {
+     "no": "1",
+     "title": "Call to Order",
+     "url": "https://www.sfmta.com/media/50619/download?inline"
+    },
+    {
+     "no": "2",
+     "title": "Roll Call",
+     "url": "https://www.sfmta.com/media/50619/download?inline"
+    },
+    {
+     "no": "3",
+     "title": "Announcement of prohibition of sound producing devices during the meeting",
+     "url": "https://www.sfmta.com/media/50619/download?inline"
+    },
+    {
+     "no": "4",
+     "title": "Approval of Minutes",
+     "url": "https://www.sfmta.com/media/50619/download?inline"
+    },
+    {
+     "no": "5",
+     "title": "Communications",
+     "url": "https://www.sfmta.com/media/50619/download?inline"
+    },
+    {
+     "no": "6",
+     "title": "Director’s Report (For discussion only)",
+     "url": "https://www.sfmta.com/media/50619/download?inline"
+    },
+    {
+     "no": "8",
+     "title": "New or Unfinished Business by Board Members",
+     "url": "https://www.sfmta.com/media/50619/download?inline"
+    },
+    {
+     "no": "9",
+     "title": "Public Comment",
+     "url": "https://www.sfmta.com/media/50619/download?inline"
+    },
+    {
+     "no": "10",
+     "title": "All matters listed hereunder constitute a Consent Calendar, are considered to be simple or routine by the San Francisco Municipal Transportation Agency Board of Directors and will be acted upon by a single vote. There will be no separate discussion of these items unless",
+     "url": "https://www.sfmta.com/media/50619/download?inline"
+    }
+   ],
    "projectPages": [],
    "id": "sfmta:2026-12-15:board-directors-meeting-december-15-2026",
-   "agendaPosted": false
+   "agendaPosted": true
   },
   {
    "source": "sfmta",
@@ -222,6 +203,34 @@
     "https://www.sfmta.com/projects/geary-boulevard-improvement-project"
    ],
    "id": "sfmta:2027-01-13:geary-community-advisory-committee-meeting-january-13-2027",
+   "agendaPosted": false
+  },
+  {
+   "source": "sfmta",
+   "kind": "sfmta-event",
+   "body": "SFMTA ISCOTT",
+   "date": "2027-01-14",
+   "time": "9:00am",
+   "title": "ISCOTT Meeting 1630",
+   "url": "https://www.sfmta.com/calendar/iscott-meeting-1630",
+   "agenda": null,
+   "items": [],
+   "projectPages": [],
+   "id": "sfmta:2027-01-14:iscott-meeting-1630",
+   "agendaPosted": false
+  },
+  {
+   "source": "sfmta",
+   "kind": "sfmta-event",
+   "body": "SFMTA ISCOTT",
+   "date": "2027-01-28",
+   "time": "9:00am",
+   "title": "ISCOTT Meeting 1631",
+   "url": "https://www.sfmta.com/calendar/iscott-meeting-1631",
+   "agenda": null,
+   "items": [],
+   "projectPages": [],
+   "id": "sfmta:2027-01-28:iscott-meeting-1631",
    "agendaPosted": false
   }
  ]

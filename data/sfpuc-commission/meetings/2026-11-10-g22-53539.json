@@ -2,12 +2,13 @@
  "committee": "SFPUC Commission",
  "date": "2026-11-10",
  "id": "g22-53539",
- "status": "draft",
+ "status": "final",
  "sources": {
   "agenda": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=22&clip_id=53539",
-  "listing": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=22"
+  "listing": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=22",
+  "minutes": "https://www.sfpuc.gov/sites/default/files/about-us/commission/11.10.2026_M.pdf"
  },
- "fetched": "2026-11-11",
+ "fetched": "2026-12-12",
  "form": "html",
  "items": [
   {
@@ -20,7 +21,9 @@
   },
   {
    "no": "3",
-   "title": "Approval of the Minutes of October 27, 2026"
+   "title": "Approval of the Minutes of October 27, 2026",
+   "decision": "approve the Minutes of October 27, 2026",
+   "text": "Approval of the Minutes of October 27, 2026 Commissioner Arce stepped away from the dais at 1:32 P.M"
   },
   {
    "no": "4",
@@ -32,35 +35,70 @@
   },
   {
    "no": "5a",
-   "title": "Water Enterprise Capital Improvement Program Quarterly Q1 Report FY 2026-27"
+   "title": "Water Enterprise Capital Improvement Program Quarterly Q1 Report FY 2026-27",
+   "text": "Water Enterprise Capital Improvement Program Quarterly (Q1) Report FY 2026-27"
   },
   {
    "no": "5b",
-   "title": "Water System Improvement Program Quarterly Q1 Report FY 2026-27"
+   "title": "Water System Improvement Program Quarterly Q1 Report FY 2026-27",
+   "text": "Water System Improvement Program Quarterly (Q1) Report FY 2026-27"
   },
   {
    "no": "5c",
-   "title": "Wastewater Capital Programs Quarterly Q1 Report FY 2026-27"
+   "title": "Wastewater Capital Programs Quarterly Q1 Report FY 2026-27",
+   "text": "Wastewater Capital Programs Quarterly (Q1) Report FY 2026-27 Bessie Tam, Infrastructure Wastewater Capital Program Director, provided the report"
   },
   {
    "no": "5d",
-   "title": "Report on Recent San Francisco Public Utilities Commission Activities, Events and Announcements"
+   "title": "Report on Recent San Francisco Public Utilities Commission Activities, Events and Announcements",
+   "text": "Report on Recent San Francisco Public Utilities Commission Activities, Events and Announcements No report provided"
   },
   {
    "no": "6",
    "title": "CONSENT CALENDAR"
   },
   {
+   "no": "6a",
+   "title": "Award Contract No. 1000035851 AclaraONE Automated Meter Infrastructure Software as a Service and professional services contract to Aclara Technologies LLC for an amount not-to-exceed $2,218,968 and with a duration of five years, to provide proprietary software licenses, support, and maintenance",
+   "parent": "CONSENT CALENDAR",
+   "decision": "approve the Consent Calendar",
+   "resolution": "26-0183",
+   "from": "minutes"
+  },
+  {
+   "no": "6b",
+   "title": "Approve Modification No. 2 to Job Order Contract No. JOC-102R, General Engineering (A License) Construction, San Joaquin, Stanislaus, and Tuolumne Counties, Hetch Hetchy, with Pacific Engineering & Construction, Inc., to increase the contract not-to-exceed amount by $2,500,000, for a revised not-to- exceed contract amount of $7,500,000, with no change to the contract duration, to provide additional capacity for facility and asset improvements",
+   "parent": "CONSENT CALENDAR",
+   "decision": "approve the Consent Calendar",
+   "resolution": "26-0184",
+   "from": "minutes"
+  },
+  {
+   "no": "6c",
+   "title": "Award Contract Nos. PRO.0355.A-B, As-Needed Geotechnical Engineering Services, to AGS, Inc. (PRO.0355.A) and ENGEO Incorporated (PRO.0355.B), each for an amount not-to-exceed $6,000,000 contract and each with a duration of five years, to provide as-needed geotechnical engineering services necessary for the planning, design and construction of improvements to various SFPUC water, wastewater, and power infrastructure projects",
+   "parent": "CONSENT CALENDAR",
+   "decision": "approve the Consent Calendar",
+   "resolution": "26-0185",
+   "from": "minutes"
+  },
+  {
    "no": "7",
-   "title": "Update on General Manager Selection Process"
+   "title": "Update on General Manager Selection Process",
+   "text": "Update on General Manager Selection Process (Discussion only) President Leveroni stated the process continues to move forward"
   },
   {
    "no": "8",
-   "title": "Approve Alternative B_2 as SFPUC’s preferred configuration for further planning of the Warnerville-Newark Transmission Expansion Project WaNTEP"
+   "title": "Approve Alternative B_2 as SFPUC’s preferred configuration for further planning of the Warnerville-Newark Transmission Expansion Project WaNTEP",
+   "decision": "approve Item 8",
+   "resolution": "26-0186",
+   "text": "Approve Alternative B_2 as SFPUC’s preferred configuration for further planning of the Warnerville–Newark Transmission Expansion Project (WaNTEP) and authorize the General Manager to submit an application for Participating Transmission Owner status to the California Independent System Operator. These actions would advance replacement of aging transmission infrastructure and enable SFPUC to pursue regional recovery of eligible WaNTEP costs, reducing the financial burden on Hetch Hetchy Power customers. Adam Mazurkiewicz, Hetch Hetchy Water & Power Division Manager - Moccasin,"
   },
   {
    "no": "9",
-   "title": "ward Contract No. HH-1020, Moccasin Dam and Reservoir Long-Term Improvements to the highest-ranked consisting of Myers & Sons Construction, LLC, and Sukut Construction, LLC"
+   "title": "ward Contract No. HH-1020, Moccasin Dam and Reservoir Long-Term Improvements to the highest-ranked consisting of Myers & Sons Construction, LLC, and Sukut Construction, LLC",
+   "decision": "approve Item 9",
+   "resolution": "26-0187",
+   "text": "Award Contract No. HH-1020, Moccasin Dam and Reservoir Long-Term Improvements to the highest-ranked proposer, Myers–Sukut Joint Venture, consisting of Myers & Sons Construction, LLC, and Sukut Construction, LLC, as Construction Manager/General Contractor, in an amount not-to-exceed $85,085,375, and with a duration of 2,325 consecutive calendar days (approximately six years, four months) to construct a new concrete side-channel spillway and associated work; and authorize the contractor to proceed only with pre-construction services during the design phase for an amount not-to-exceed $2,707,705 and with a duration of 774 consecutive calendar days (approximately two years, one month) to perform pre-construction services including but not limited to constructability review, cost estimating, scheduling, and development of work packages. SFPUC November 10, 2026 Regular Meeting Agenda Page 4 of 5"
   },
   {
    "no": "10",
@@ -68,7 +106,8 @@
   },
   {
    "no": "11",
-   "title": "Items initiated by Commissioners"
+   "title": "Items initiated by Commissioners",
+   "text": "Items initiated by Commissioners (discussion only) No items were initiated by Commissioners"
   },
   {
    "no": "12",

@@ -1,0 +1,55 @@
+{
+ "committee": "Recreation and Park Commission",
+ "date": "2026-12-10",
+ "id": "g91-53777",
+ "status": "draft",
+ "sources": {
+  "agenda": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=91&clip_id=53777",
+  "listing": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=91"
+ },
+ "fetched": "2026-12-12",
+ "form": "html",
+ "items": [
+  {
+   "no": "1",
+   "title": "2020-006887ENV FREEDOM WEST PROJECT 710 MCALLISTER STREET - Certification of the Final Environmental Impact Report (EIR)"
+  },
+  {
+   "no": "2a",
+   "title": "2020-006887SHD FREEDOM WEST PROJECT 710 MCALLISTER STREET - Adopt a resolution whether or not the new shadow cast will have a significant impact"
+  },
+  {
+   "no": "2b",
+   "title": "FREEDOM WEST PROJECT (710 MCALLISTER STREET) – resolution whether or not the new shadow cast by the proposed Freedom West project will have a significant adverse impact (the Sunlight Ordinance)"
+  },
+  {
+   "no": "3a",
+   "title": "2020-006887ENV FREEDOM WEST PROJECT 710 MCALLISTER STREET - Adoption of Findings and Statement of Overriding Considerations for the Freedom West Project"
+  },
+  {
+   "no": "3b",
+   "title": "2020-006887SHD FREEDOM WEST PROJECT 710 MCALLISTER STREET - Adoption of Shadow Findings"
+  },
+  {
+   "no": "3c",
+   "title": "2020-006887GPA FREEDOM WEST PROJECT 710 MCALLISTER STREET - Amendments to the General Plan"
+  },
+  {
+   "no": "3d",
+   "title": "2020-006887PCA FREEDOM WEST PROJECT 710 MCALLISTER STREET - Planning Code Text Amendments"
+  },
+  {
+   "no": "3e",
+   "title": "2020-006887MAP FREEDOM WEST PROJECT 710 MCALLISTER STREET - Zoning Map Amendment"
+  },
+  {
+   "no": "3f",
+   "title": "2020-006887DVA FREEDOM WEST PROJECT 710 MCALLISTER STREET - Approval of a Development Agreement"
+  },
+  {
+   "no": "3g",
+   "title": "2020-006887CWP FREEDOM WEST PROJECT 710 MCALLISTER STREET - Approval of the Freedom West Special Use District Design Standards and Guidelines Document (DSG)"
+  }
+ ],
+ "body": "rec-park-commission"
+}

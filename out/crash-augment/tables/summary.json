@@ -55,10 +55,10 @@
    ],
    "datasf_columns": 56,
    "input": {
-    "content_sha": "51970fd31f996827",
+    "content_sha": "720cfed7bade4f1d",
     "id": "ubvf-ztfx",
-    "read_on": "2026-11-29",
-    "rows": 66991
+    "read_on": "2026-12-11",
+    "rows": 67006
    },
    "key": "case_id_pkey",
    "lane_keys_repeated": {
@@ -73,7 +73,7 @@
     "street": 0,
     "vehicles": 0
    },
-   "rows": 66991
+   "rows": 67006
   },
   "parties": {
    "added": [
@@ -98,10 +98,10 @@
    ],
    "datasf_columns": 81,
    "input": {
-    "content_sha": "726e6c3dab1e37a0",
+    "content_sha": "23cb0d38880e50e9",
     "id": "8gtc-pjc6",
-    "read_on": "2026-11-29",
-    "rows": 140843
+    "read_on": "2026-12-11",
+    "rows": 140875
    },
    "key": "unique_id",
    "lane_keys_repeated": {
@@ -113,7 +113,7 @@
    "missing_lane_rows": {
     "vehicles": 0
    },
-   "rows": 140843
+   "rows": 140875
   },
   "victims": {
    "added": [
@@ -138,10 +138,10 @@
    ],
    "datasf_columns": 89,
    "input": {
-    "content_sha": "1dd8d78b142fbeb9",
+    "content_sha": "23f3bf5131e4c70d",
     "id": "nwes-mmgh",
-    "read_on": "2026-11-29",
-    "rows": 84943
+    "read_on": "2026-12-11",
+    "rows": 84959
    },
    "key": "unique_id",
    "lane_keys_repeated": {
@@ -153,21 +153,21 @@
    "missing_lane_rows": {
     "vehicles": 0
    },
-   "rows": 84943
+   "rows": 84959
   }
  },
  "vehicle_inputs": {
   "8gtc-pjc6": {
-   "content_sha": "726e6c3dab1e37a0",
-   "rows": 140843
+   "content_sha": "23cb0d38880e50e9",
+   "rows": 140875
   },
   "nwes-mmgh": {
-   "content_sha": "1dd8d78b142fbeb9",
-   "rows": 84943
+   "content_sha": "23f3bf5131e4c70d",
+   "rows": 84959
   },
   "ubvf-ztfx": {
-   "content_sha": "51970fd31f996827",
-   "rows": 66991
+   "content_sha": "720cfed7bade4f1d",
+   "rows": 67006
   }
  }
 }

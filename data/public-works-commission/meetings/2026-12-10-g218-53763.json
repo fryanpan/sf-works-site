@@ -1,0 +1,49 @@
+{
+ "committee": "Public Works Commission",
+ "date": "2026-12-10",
+ "id": "g218-53763",
+ "status": "draft",
+ "sources": {
+  "agenda": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=218&clip_id=53763",
+  "listing": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=218"
+ },
+ "fetched": "2026-12-12",
+ "form": "html",
+ "items": [
+  {
+   "no": "1",
+   "title": "Call to Order, Roll Call and Agenda Changes"
+  },
+  {
+   "no": "2",
+   "title": "Announcements by Chair, Commissioners and Secretary"
+  },
+  {
+   "no": "3",
+   "title": "Director’s Report and Communications"
+  },
+  {
+   "no": "4",
+   "title": "General Public Comment"
+  },
+  {
+   "no": "5",
+   "title": "Consent Calendar of Routine Matters"
+  },
+  {
+   "no": "6",
+   "title": "Public Works Employee Recognition"
+  },
+  {
+   "no": "7",
+   "title": "Public Works Commission Accomplishments and Appreciations"
+  },
+  {
+   "no": "8",
+   "title": "General Public Comment"
+  }
+ ],
+ "parser": 2,
+ "body": "public-works-commission",
+ "consentUnread": "Granicus indexes this meeting's consent calendar as one point, and no posted agenda or minutes with its lettered items was found on Granicus or sfpublicworks.org's commission calendar page."
+}

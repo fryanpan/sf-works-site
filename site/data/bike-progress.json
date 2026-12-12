@@ -1,10 +1,10 @@
 {
- "generated": "2026-12-03",
+ "generated": "2026-12-11",
  "adopted": "2025-03-04",
  "window": {
   "from": "2025-03",
-  "to": "2026-12",
-  "months": 22
+  "to": "2026-11",
+  "months": 21
  },
  "reported": [
   {
@@ -12,7 +12,7 @@
    "page": "https://www.sfmta.com/node/45035",
    "class": "CLASS IV",
    "month": "2026-12",
-   "rows_upgraded": 2,
+   "rows_upgraded": 0,
    "rows_added": 0
   },
   {
@@ -343,10 +343,10 @@
   }
  ],
  "layer": {
-  "tag": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-02]",
-  "queried": "2026-12-02",
+  "tag": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-11]",
+  "queried": "2026-12-11",
   "rows": 5480,
-  "lastEdited": "2026-12-02",
+  "lastEdited": "2026-12-10",
   "service": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0",
   "latestInstall": "2026-09",
   "undatedRows": 1142,
@@ -375,12 +375,12 @@
     "centerline one-way": 614
    },
    "layer": {
-    "queried": "2026-12-02"
+    "queried": "2026-12-11"
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-02]",
-    "queried": "2026-12-02"
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-11]",
+    "queried": "2026-12-11"
    }
   }
  },
@@ -398,7 +398,7 @@
   "partialSegments": 131,
   "nowPct": 37.9,
   "remainingMetres": 218777,
-  "milesPerMonth": 0.18,
+  "milesPerMonth": 0.19,
   "cumulative": [
    {
     "month": "2025-03",
@@ -502,11 +502,6 @@
    },
    {
     "month": "2026-11",
-    "metres": 132404,
-    "pct": 37.6
-   },
-   {
-    "month": "2026-12",
     "metres": 133460,
     "pct": 37.9
    }
@@ -552,7 +547,7 @@
   "partialSegments": 0,
   "nowPct": 15.5,
   "remainingMetres": 72517,
-  "milesPerMonth": 0.05,
+  "milesPerMonth": 0.06,
   "cumulative": [
    {
     "month": "2025-03",
@@ -656,11 +651,6 @@
    },
    {
     "month": "2026-11",
-    "metres": 13273,
-    "pct": 15.5
-   },
-   {
-    "month": "2026-12",
     "metres": 13273,
     "pct": 15.5
    }
@@ -796,11 +786,6 @@
     "month": "2026-11",
     "metres": 97604,
     "pct": 36.5
-   },
-   {
-    "month": "2026-12",
-    "metres": 97604,
-    "pct": 36.5
    }
   ],
   "addedStreets": [
@@ -824,8 +809,8 @@
   "remainingMetres": 461035,
   "nowPct": 34.6,
   "addedMetres": 9350,
-  "milesPerYear": 3.17,
-  "yearsToGo": 90.4,
+  "milesPerYear": 3.32,
+  "yearsToGo": 86.3,
   "totalCenterlineMetres": 388968,
   "metCenterlineMetres": 135413
  },
@@ -837,8 +822,8 @@
    "classes": [
     "separated lane"
    ],
-   "from": "2026-12",
-   "to": "2026-12",
+   "from": "2026-11",
+   "to": "2026-11",
    "kind": "upgraded",
    "onPlan": 2,
    "planCalls": [

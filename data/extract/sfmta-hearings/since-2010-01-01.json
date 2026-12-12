@@ -1,7 +1,7 @@
 {
  "source": "sfmta-hearings",
  "key": "since-2010-01-01",
- "fetched_on": "2026-11-21",
+ "fetched_on": "2026-12-12",
  "meta": {
   "site": "https://www.sfmta.com/past-meetings-and-events/2617",
   "since": "2010-01-01",
@@ -10,6 +10,11 @@
  "records": [
   {
    "all": [
+    {
+     "date": "2026-12-11",
+     "page": "https://www.sfmta.com/calendar/engineering-public-hearing-meeting-december-11-2026",
+     "agenda": "https://www.sfmta.com/media/50584/download?inline"
+    },
     {
      "date": "2026-11-13",
      "page": "https://www.sfmta.com/calendar/engineering-public-hearing-meeting-november-13-2026",
@@ -1189,6 +1194,11 @@
     }
    ],
    "hearings": [
+    {
+     "date": "2026-12-11",
+     "page": "https://www.sfmta.com/calendar/engineering-public-hearing-meeting-december-11-2026",
+     "agenda": "https://www.sfmta.com/media/50584/download?inline"
+    },
     {
      "date": "2026-11-13",
      "page": "https://www.sfmta.com/calendar/engineering-public-hearing-meeting-november-13-2026",
@@ -7607,6 +7617,7 @@
    ],
    "parsed": 146,
    "noresults": [
+    "2026-12-11",
     "2020-07-31",
     "2020-03-06"
    ],

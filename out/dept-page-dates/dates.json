@@ -1185,6 +1185,53 @@
    "title": "Powell Street Improvement Project",
    "url": "https://sfpublicworks.org/PowellStreet"
   },
+  "https://sfpublicworks.org/SOMACommons": {
+   "asked": "2026-12-11",
+   "candidates": 10,
+   "conflicts": [],
+   "constructionStage": null,
+   "costUsd": 0.022292,
+   "department": "Public Works",
+   "fields": {
+    "construction_end": {
+     "answer": "none",
+     "confidence": 0.9
+    },
+    "construction_start": {
+     "answer": "none",
+     "confidence": 0.9
+    },
+    "consultation": {
+     "answer": "c9",
+     "confidence": 0.5,
+     "first": "2027-01-09",
+     "flags": [
+      "the reader's confidence is 0.50",
+      "this consultation date is after the day the page was read"
+     ],
+     "inCards": false,
+     "iso": "2027-01-09",
+     "label": "its line: Saturday, …",
+     "last": "2027-01-09",
+     "line": "Saturday, January 9, 2027",
+     "span": "January 9, 2027",
+     "value": "2027-01-09"
+    }
+   },
+   "hash": "07a230cac3ce43b5d6dea5795096f2b731a06c7157ffb592b982ef8df9eca9ae",
+   "inputTokens": 2638,
+   "latestDate": "2027-05-31",
+   "latestStageDate": null,
+   "model": "claude-opus-5-5",
+   "node": "https://sfpublicworks.org/SOMACommons",
+   "outputTokens": 587,
+   "pageStatus": "In progress",
+   "predictedCompletion": null,
+   "projectStatus": [],
+   "status": "answered",
+   "title": "SoMa Commons",
+   "url": "https://sfpublicworks.org/SOMACommons"
+  },
   "https://sfpublicworks.org/Southeast-Paving": {
    "asked": "2026-10-01",
    "candidates": 62,
@@ -18129,21 +18176,21 @@
  "script": "tools/projects/sfmta-page-dates.py --pages departments",
  "source": "Claude (claude-opus-5-5) reading every Public Works and SFPUC project page in out/department-pages/pages.json",
  "summary": {
-  "answered": 356,
+  "answered": 357,
   "byField": {
    "construction_end": 206,
    "construction_start": 196,
-   "consultation": 40
+   "consultation": 41
   },
   "confirmed": 0,
-  "costUsd": 5.431728,
-  "flagged": 30,
-  "inputTokens": 1033997,
+  "costUsd": 5.45402,
+  "flagged": 31,
+  "inputTokens": 1036635,
   "noDatesOnPage": 65,
   "notAsked": 0,
   "otherModel": 0,
-  "outputTokens": 64787,
-  "pages": 421,
-  "withAnyDate": 255
+  "outputTokens": 65374,
+  "pages": 422,
+  "withAnyDate": 256
  }
 }

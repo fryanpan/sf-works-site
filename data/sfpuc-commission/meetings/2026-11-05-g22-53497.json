@@ -2,12 +2,13 @@
  "committee": "SFPUC Commission",
  "date": "2026-11-05",
  "id": "g22-53497",
- "status": "draft",
+ "status": "final",
  "sources": {
   "agenda": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=22&clip_id=53497",
-  "listing": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=22"
+  "listing": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=22",
+  "minutes": "https://www.sfpuc.gov/sites/default/files/about-us/commission/11.5.2026_M.pdf"
  },
- "fetched": "2026-11-18",
+ "fetched": "2026-12-12",
  "form": "html",
  "items": [
   {
@@ -28,7 +29,9 @@
   },
   {
    "no": "3b",
-   "title": "Discussion and vote in open session pursuant to the Brown Act and the Sunshine Ordinance on whether to convene in closed session"
+   "title": "Discussion and vote in open session pursuant to the Brown Act and the Sunshine Ordinance on whether to convene in closed session",
+   "decision": "convene in Closed Session",
+   "text": "Discussion and vote in open session pursuant to the Brown Act (California Government Code §54957(b)(1)) and the Sunshine Ordinance (San Francisco Administrative Code §67.10(b)) on whether to convene in closed session. (ACTION ITEM)"
   },
   {
    "no": "3c",
@@ -36,7 +39,9 @@
   },
   {
    "no": "3d",
-   "title": "Discussion and vote whether to disclose any or all discussions held in closed session"
+   "title": "Discussion and vote whether to disclose any or all discussions held in closed session",
+   "decision": "not to disclose the discussion held in Closed Session",
+   "text": "Discussion and vote whether to disclose any or all discussions held in closed session (San Francisco Administrative Code §67.12(a)). (ACTION ITEM)"
   },
   {
    "no": "4",

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-10",
+ "generated": "2026-12-12",
  "horizon": "2028-12-31",
  "adopted": "2025-03-04",
  "unit": "miles per direction of travel, the plan's unit",
@@ -8,14 +8,14 @@
   "feed": {
    "dataset": "btxj-k9uh",
    "url": "https://data.sf.gov/d/btxj-k9uh",
-   "queried": "2026-12-10",
-   "rows": 7537,
+   "queried": "2026-12-12",
+   "rows": 7490,
    "jobs": 382
   },
   "sfmtaLayer": {
    "name": "SFMTA project layer, live from its ArcGIS service",
    "url": "https://www.sfmta.com/projects",
-   "generated": "2026-12-10"
+   "generated": "2026-12-12"
   },
   "plan": "[Biking and Rolling Plan, March 2025, Appendix L and North Star map \u2014 read 2026-09-29]",
   "layer": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-02]",
@@ -58,15 +58,15 @@
  "remainingMiles": 286.5,
  "summary": {
   "others": {
-   "miles": 57.4,
-   "blocks": 454,
+   "miles": 57.3,
+   "blocks": 453,
    "byFlag": {
     "other": 18.0,
     "upgrade": 29.3,
-    "new": 10.1
+    "new": 10.0
    },
    "byWhen": {
-    "in construction": 15.0,
+    "in construction": 14.9,
     "date passed, in design": 12.8,
     "2026": 1.1,
     "2027": 9.1,
@@ -74,7 +74,7 @@
    },
    "laterOrUndated": 17.5,
    "endPassed": 0.0,
-   "projects": 101
+   "projects": 100
   },
   "sfmta": {
    "miles": 35.3,
@@ -114,13 +114,13 @@
    "endPassed": 0.0,
    "projects": 8
   },
-  "othersNotSfmta": 45.9,
+  "othersNotSfmta": 45.8,
   "othersAlsoSfmta": 11.4,
-  "othersSharedNone": 22.0,
+  "othersSharedNone": 21.9,
   "byKind": {
    "repaving": 26.7,
    "streetscape and safety": 7.0,
-   "sewer, water and power": 23.8
+   "sewer, water and power": 23.6
   },
   "grid": {
    "repaving": {
@@ -138,7 +138,7 @@
     "2028": 1.5
    },
    "sewer, water and power": {
-    "in construction": 4.0,
+    "in construction": 3.8,
     "date passed, in design": 8.6,
     "2026": 0.0,
     "2027": 2.9,
@@ -167,14 +167,14 @@
     "in construction",
     "date passed, in design"
    ],
-   "could": 27.1,
+   "could": 27.0,
    "got": 8.0,
-   "blocks": 204,
+   "blocks": 203,
    "byScope": 0.0,
    "bySfmta": 8.0,
    "byCategory": {
-    "already": 10.02,
-    "none": 8.96,
+    "already": 9.85,
+    "none": 8.83,
     "met": 9.01,
     "short": 10.62
    },
@@ -1164,26 +1164,6 @@
       [
        -122.43594,
        37.77428
-      ]
-     ]
-    },
-    {
-     "cnn": "11714000",
-     "cat": "none",
-     "street": "SCOTT ST",
-     "wants": "Shared",
-     "has": "",
-     "job": "PW Various Locations Sewer Replacement No 18",
-     "slug": "5ef87e",
-     "start": "2025-06-25",
-     "line": [
-      [
-       -122.4408,
-       37.79832
-      ],
-      [
-       -122.44098,
-       37.79921
       ]
      ]
     },
@@ -5112,26 +5092,6 @@
       [
        -122.40341,
        37.76345
-      ]
-     ]
-    },
-    {
-     "cnn": "7738000",
-     "cat": "already",
-     "street": "KANSAS ST",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "PW Various Locations Sewer Replacement No 18",
-     "slug": "5ef87e",
-     "start": "2025-06-25",
-     "line": [
-      [
-       -122.40244,
-       37.75324
-      ],
-      [
-       -122.40231,
-       37.75196
       ]
      ]
     },
@@ -15328,18 +15288,6 @@
   }
  ],
  "jobs": {
-  "5ef87e": {
-   "cnns": [
-    "11714000",
-    "7738000"
-   ],
-   "overlapMiles": 0.12,
-   "plannedMiles": 0.0,
-   "byCategory": {
-    "none": 0.12,
-    "already": 0.18
-   }
-  },
   "2f0127": {
    "cnns": [
     "5329000",
@@ -19152,16 +19100,6 @@
    "start": "2027-04",
    "miles": 0.13,
    "slug": "7a9f6d"
-  },
-  {
-   "name": "PW Various Locations Sewer Replacement No 18",
-   "department": "Public Works",
-   "kind": "sewer, water and power",
-   "when": "in construction",
-   "bikeScope": null,
-   "start": "2025-06-25",
-   "miles": 0.12,
-   "slug": "5ef87e"
   },
   {
    "name": "Beach Street Quick-Build",

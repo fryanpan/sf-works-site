@@ -2,7 +2,7 @@
  "body": "sfpuc-commission",
  "name": "SFPUC Commission",
  "source": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=22",
- "generated": "2026-12-10",
+ "generated": "2026-12-12",
  "since": "2019-01-01",
  "range": [
   "2019-01-22",
@@ -13,7 +13,7 @@
  "mirrored": 182,
  "missing": 1,
  "missingShare": 0.0055,
- "items": 5111,
+ "items": 5114,
  "notes": [
   "Agendas from SFGovTV's Granicus view 22; decisions from the minutes on sfpuc.gov (tools/meetings/sfpuc-commission.py), which start 2021-01-26."
  ],

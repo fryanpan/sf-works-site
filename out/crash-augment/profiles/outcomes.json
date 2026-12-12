@@ -1753,7 +1753,7 @@
     ],
     "ltn-cell-program-citywide": [
      0.804,
-     0.195,
+     0.194,
      0.499,
      0.206,
      0.901,
@@ -1761,10 +1761,10 @@
     ],
     "ltn-cells-calmed-bike-corridors": [
      1.092,
-     0.211,
+     0.21,
      0.651,
      0.323,
-     1.045,
+     1.044,
      0.1231
     ],
     "mini-roundabout-traffic-circle": [
@@ -1802,7 +1802,7 @@
     "neighbourhood-signed-20mph-zones": [
      0.32,
      0.023,
-     0.172,
+     0.171,
      0.0,
      0.695,
      0.1077
@@ -1881,7 +1881,7 @@
     ],
     "slow-streets-network": [
      0.747,
-     0.054,
+     0.053,
      0.4,
      0.397,
      0.4,
@@ -1889,7 +1889,7 @@
     ],
     "street-hierarchy-through-network": [
      0.295,
-     0.17,
+     0.169,
      0.232,
      0.232,
      0.232,
@@ -1905,7 +1905,7 @@
     ],
     "vertical-calming-residential": [
      2.767,
-     0.179,
+     0.178,
      1.473,
      0.82,
      1.968,
@@ -4137,7 +4137,7 @@
    "low": 0.1
   },
   "ltn-cells-calmed-bike-corridors": {
-   "high": 0.419,
+   "high": 0.418,
    "low": 0.137
   },
   "mini-roundabout-traffic-circle": {
@@ -4215,8 +4215,8 @@
  },
  "calm_separated": {
   "blocks": 540,
-  "class_iv_not_in_network": 20,
-  "count": 520,
+  "class_iv_not_in_network": 19,
+  "count": 521,
   "hard_only": 320,
   "hard_words": [
    "CONCRETE",
@@ -4343,7 +4343,7 @@
   "area_wide_only": {
    "union": {
     "bike": 42.273,
-    "walk": 97.153
+    "walk": 97.154
    }
   },
   "corner_and_corridor_only": {
@@ -4361,7 +4361,7 @@
   "corridor_only": {
    "union": {
     "bike": 46.61,
-    "walk": 97.25
+    "walk": 97.251
    }
   }
  },
@@ -4383,43 +4383,43 @@
   [
    "and, biking only, an 85th percentile speed of 20 mph or less",
    {
-    "bike": 13.26,
+    "bike": 13.42,
     "walk": 53.68
    }
   ],
   [
    "and calm crossings",
    {
-    "bike": 12.95,
+    "bike": 13.11,
     "walk": 52.45
    }
   ],
   [
    "with the 95th percentile in place of the 85th",
    {
-    "bike": 9.94,
+    "bike": 10.1,
     "walk": 52.45
    }
   ]
  ],
  "calm_today": {
-  "bike": 12.95,
+  "bike": 13.11,
   "walk": 52.45
  },
  "calm_today_pools": {
   "hump_cut": {
-   "bike": 13.48,
+   "bike": 13.65,
    "walk": 52.45
   },
   "len": {
-   "bike": 14.88,
+   "bike": 15.05,
    "walk": 52.45
   }
  },
  "calm_today_range": {
   "bike": [
-   12.95,
-   14.88
+   13.11,
+   15.05
   ],
   "walk": [
    52.45,

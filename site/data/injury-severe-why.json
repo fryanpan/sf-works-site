@@ -11,7 +11,7 @@
    "2021": 27,
    "2022": 39,
    "2023": 26,
-   "2024": 42,
+   "2024": 43,
    "2025": 25
   },
   "nwes": {
@@ -464,13 +464,13 @@
   }
  },
  "source": {
-  "centerlinesFetched": "2026-12-09",
-  "fatalFetched": "2026-11-24",
+  "centerlinesFetched": "2026-12-12",
+  "fatalFetched": "2026-12-11",
   "hinFetched": "2026-09-30",
   "hospitalRead": "2026-10-21",
-  "partiesFetched": "2026-11-24",
+  "partiesFetched": "2026-12-11",
   "victims": 81465,
-  "victimsFetched": "2026-11-24",
+  "victimsFetched": "2026-12-11",
   "vzRead": "2026-10-21"
  },
  "suvCoded": {

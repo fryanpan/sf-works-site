@@ -123,7 +123,8 @@ try {
     v = await click('.cct-measure button[data-v="share"]');
     check(v.measure === "share" && v.label["Outer Richmond"] === orShare && /Share on a standing-room bus/.test(v.key), `${w}: Share switches the field: Outer Richmond ${orShare} (${v.label["Outer Richmond"]})`);
     v = await click('.cct-measure button[data-v="wait"]');
-    const orWait = (crowdedCommutes().hoods.find((h) => h.name === "Outer Richmond").min[5]).toFixed(1);
+    // average wait prints in whole minutes (Bryan, 2026-12-11; tests/muni-wait-whole-minutes-test.mjs)
+    const orWait = String(Math.round(crowdedCommutes().hoods.find((h) => h.name === "Outer Richmond").min[5]));
     check(v.measure === "wait" && v.label["Outer Richmond"] === orWait && /Average wait/.test(v.key), `${w}: Average wait switches the field: Outer Richmond ${orWait} (${v.label["Outer Richmond"]})`);
     v = await click('.cct-measure button[data-v="crowd"]');
     v = await click('.cct-group button[data-v="school"]');

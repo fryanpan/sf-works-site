@@ -310,9 +310,9 @@ jobs:
         if: matrix.group == 'stories-1'
         run: node tests/board-map-story-browser-test.mjs
         working-directory: site
-      - name: Scroll stories collapse into Key Learnings in a browser (Exit, Replay, from above and below, site and board, at 1366 and 390)
+      - name: Leaving a scroll story in a browser (Exit leaves a thumbnail and lands on the takeaways box, from above and below, site and board, at 1366 and 390)
         if: matrix.group == 'stories-2'
-        run: node tests/story-learnings-browser-test.mjs
+        run: node tests/story-exit-browser-test.mjs
         working-directory: site
       - name: A scroll story moves to its next step on the first bit of scroll, holds there, and sizes its card to the step's words
         if: matrix.group == 'stories-2'
@@ -413,41 +413,6 @@ jobs:
       - name: The front page in a browser (five graphics load; the Dashboards and Topics menus open, close and list working links, at 1366 and 390)
         if: matrix.part == '--timed-only'
         run: node tests/front-page-browser-test.mjs
-      - name: Every tool keeps its view in its URL and shares it; links to a tool use the names it reads
-        run: node tests/url-state-test.mjs
-        working-directory: site
-      - name: A link to a tool reopens the block, street, district or crash the reader picked
-        run: node tests/url-selection-browser-test.mjs
-        working-directory: site
-      - name: Footnote markers in a browser (underlined in the links' colour, at 1366 and 390)
-        run: node tests/footnotes-browser-test.mjs
-        working-directory: site
-      - name: Survey results page in a browser (results up to 1200px wide at 1440, nothing wider than a 390px phone)
-        run: node tests/survey-width-browser-test.mjs
-        working-directory: site
-      - name: Board scroll story in a browser (each step's words on screen and its map state sent, the map pinned, at 1366 and 390)
-        run: node tests/board-map-story-browser-test.mjs
-        working-directory: site
-      - name: Leaving a scroll story in a browser (Exit leaves a thumbnail and lands on the takeaways box, from above and below, site and board, at 1366 and 390)
-        run: node tests/story-exit-browser-test.mjs
-        working-directory: site
-      - name: A scroll story's wordless step never hides the next step's words (Next skips it, the counter counts steps with words, site and board, at 1366 and 390)
-        run: node tests/story-wordless-step-browser-test.mjs
-        working-directory: site
-      - name: Who Rides Crowded Buses in a browser (the two controls switch the field each bubble prints; each step of the commute and school trips stories shows its words and sets the framed map, at 1366 and 390)
-        run: node tests/crowded-trips-browser-test.mjs
-        working-directory: site
-      - name: Board convenience story in a browser (the grid, the district zooms, the commute step's panel, no blank frame, at 1366, 1180 and 390)
-        run: node tests/board-convenience-story-browser-test.mjs
-        working-directory: site
-      - name: Board injury story in a browser (each step's words, the Street Safety map's state and counts that match the words, Key Learnings on Exit, at 1366 and 390)
-        run: node tests/board-injury-story-browser-test.mjs
-        working-directory: site
-      - name: Convenience map's count classes spread blocks (no class over 40% of populated blocks)
-        run: node tests/convenience-count-bands-test.mjs
-        working-directory: site
-      - name: Convenience map's grid in a browser (about 15 small maps fit the visible area at 1366 and 1920, a phone's two columns unchanged)
-        run: node tests/convenience-grid-size-browser-test.mjs
         working-directory: site
       - name: Speed budgets (every page's weight; the front pages and map tools timed as a mid-range phone on 4G)
         run: node tests/page-budget-test.mjs ${{ matrix.part }}

@@ -97,31 +97,94 @@ function readProps(s, start, owner, tag = "PlotChart") {
   }
 }
 
+// A phone's copy of a horizontal bar chart. Drawn at the doc's 640px, a bar
+// chart with long row names shrinks on a 390px phone until its text is about
+// 7px; so the page also draws it at NARROW_W, about a phone's column, with
+// each row's name above its bar rather than in a wide left margin, and shows
+// that copy below NARROW_MAX (COMPONENT_CSS). Only a chart of one barX plus
+// text marks on the same rows gets one: that layout is known to read.
+const NARROW_W = 340;
+const NARROW_ROW = 50; // a row's height: its name, then its bar
+const NARROW_PAD = 0.45; // the share of a row left for the name
+const NARROW_MAX = 559; // the widest screen, in CSS px, that shows the phone's copy
+
+/** The phone's spec of a bar chart, or null when the chart is not one or is already narrow. */
+export function narrowBarSpec(props) {
+  const o = props.options ?? {};
+  const marks = props.marks;
+  if (props.preset !== undefined || !Array.isArray(marks)) return null;
+  if ((o.width ?? PLOT_DEFAULT_WIDTH) <= NARROW_W) return null;
+  const bars = marks.filter((m) => m.mark === "barX");
+  if (bars.length !== 1) return null;
+  const b = bars[0].options ?? {};
+  if (typeof b.y !== "string" || typeof b.x !== "string") return null;
+  if (!marks.every((m) => m.mark === "barX" || (m.mark === "text" && m.options?.y === b.y))) return null;
+  const rowsOf = (d) => (Array.isArray(d) ? d : props.data?.[d]);
+  const rows = rowsOf(bars[0].data);
+  if (!Array.isArray(rows) || !rows.length) return null;
+  const domain = Array.isArray(o.y?.domain) ? o.y.domain : [...new Set(rows.map((r) => r[b.y]))];
+  const fs = parseFloat(o.style?.fontSize) || 12;
+  // Room on the right for the longest value label at the bar's end.
+  const ends = marks.filter((m) => m.mark === "text").flatMap((m) => {
+    const t = m.options?.text;
+    return typeof t === "string" ? (rowsOf(m.data) ?? []).map((r) => String(r[t] ?? "").length * (m.options.fontSize ?? fs) * 0.62 + (m.options.dx ?? 0)) : [];
+  });
+  const marginTop = o.marginTop ?? 8;
+  const marginBottom = o.marginBottom ?? 36;
+  const range = domain.length * NARROW_ROW;
+  const bar = (range / (domain.length + NARROW_PAD)) * (1 - NARROW_PAD); // a band scale's bandwidth with that padding
+  return {
+    data: props.data,
+    marks: [
+      ...marks,
+      { mark: "text", data: bars[0].data, options: { y: b.y, text: b.y, frameAnchor: "left", textAnchor: "start", lineAnchor: "bottom", dy: -(bar / 2 + 3), fontSize: fs } },
+    ],
+    options: {
+      ...o,
+      width: NARROW_W,
+      height: marginTop + marginBottom + range,
+      marginLeft: 14, // half the first tick label
+      marginRight: Math.ceil(Math.max(24, ...ends) + 6),
+      marginTop,
+      marginBottom,
+      y: { ...o.y, domain, axis: null, padding: NARROW_PAD },
+    },
+  };
+}
+
 /** One chart as a single line of HTML, so markdown leaves it alone. */
 export function plotChartHTML(props, owner) {
+  const draw = (spec, width, cls) => {
+    let fig;
+    try {
+      fig = buildPlot(Plot, spec, { document });
+    } catch (e) {
+      throw new Error(`${owner}: <PlotChart${props.title ? ` "${props.title}"` : ""}> cannot be drawn: ${e.message}`);
+    }
+    // A static page draws once, at the width the board doc gave the chart, so
+    // the chart is never stretched past it (its labels would grow with it) and
+    // keeps its proportions as a phone's column narrows below it.
+    const svgs = fig.tagName.toLowerCase() === "svg" ? [fig] : [...fig.querySelectorAll("svg")];
+    for (const svg of svgs) svg.style.setProperty("max-width", "100%");
+    const chart = svgs.at(-1);
+    if (chart) {
+      chart.style.setProperty("width", "100%");
+      chart.style.setProperty("max-width", `min(100%, ${width}px)`);
+      chart.style.setProperty("height", "auto");
+    }
+    if (props.title) fig.setAttribute?.("aria-label", props.title);
+    if (cls) fig.setAttribute("class", `${fig.getAttribute("class") ?? ""} ${cls}`.trim());
+    return fig.outerHTML;
+  };
   const spec = { data: props.data, marks: props.marks, options: props.options, preset: props.preset };
-  let fig;
-  try {
-    fig = buildPlot(Plot, spec, { document });
-  } catch (e) {
-    throw new Error(`${owner}: <PlotChart${props.title ? ` "${props.title}"` : ""}> cannot be drawn: ${e.message}`);
-  }
-  // A static page draws once, at the width the board doc gave the chart, so
-  // the chart is never stretched past it (its labels would grow with it) and
-  // keeps its proportions as a phone's column narrows below it.
-  const svgs = fig.tagName.toLowerCase() === "svg" ? [fig] : [...fig.querySelectorAll("svg")];
-  for (const svg of svgs) svg.style.setProperty("max-width", "100%");
-  const chart = svgs.at(-1);
-  if (chart) {
-    chart.style.setProperty("width", "100%");
-    chart.style.setProperty("max-width", `min(100%, ${props.options?.width ?? PLOT_DEFAULT_WIDTH}px)`);
-    chart.style.setProperty("height", "auto");
-  }
-  if (props.title) fig.setAttribute?.("aria-label", props.title);
+  const narrow = narrowBarSpec(props);
+  const figs = narrow
+    ? draw(spec, props.options?.width ?? PLOT_DEFAULT_WIDTH, "pc-wide") + draw(narrow, NARROW_W, "pc-narrow")
+    : draw(spec, props.options?.width ?? PLOT_DEFAULT_WIDTH);
   const title = props.title ? `<figcaption class="chart-title">${esc(props.title)}</figcaption>` : "";
   const sub = props.subtitle ? `<p class="chart-sub">${esc(props.subtitle)}</p>` : "";
   const note = props.note ? `<p class="chart-note">${esc(props.note)}</p>` : "";
-  return `<figure class="md-chart">${title}${sub}${fig.outerHTML}${note}</figure>`.replace(/\n+/g, " ");
+  return `<figure class="md-chart">${title}${sub}${figs}${note}</figure>`.replace(/\n+/g, " ");
 }
 
 /**
@@ -300,6 +363,8 @@ export const COMPONENT_CSS = `
 .md-page .md-chart { margin: 20px 0; }
 .md-page .md-chart .chart-title { font-weight: 600; margin: 0 0 6px; }
 .md-page .md-chart svg { display: block; }
+.md-page .md-chart .pc-narrow { display: none; }
+@media (max-width: ${NARROW_MAX}px) { .md-page .md-chart .pc-wide { display: none; } .md-page .md-chart .pc-narrow { display: block; } }
 .md-page .chart-stack .md-chart + .md-chart { margin-top: 28px; }
 .md-page iframe.md-embed { display: block; width: 100%; border: 0; margin: 12px 0; }
 .md-page iframe.md-embed.wide { width: min(1200px, 100vw - 48px); margin-left: calc(50% - min(600px, 50vw - 24px)); }

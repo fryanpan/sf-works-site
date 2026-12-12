@@ -22,7 +22,7 @@
 
 import fs from "node:fs";
 import nodePath from "node:path";
-import { BASEMAP } from "./maplibre.mjs";
+import { BASEMAP, GOOGLE_LOGO } from "./maplibre.mjs";
 import { CREDIT_CSS, mapCredit } from "./data-credits.mjs";
 import { liteEmbed } from "./convenience-lite.mjs";
 import { crowdedTripsPage } from "./muni-crowded-trips.mjs";
@@ -49,6 +49,9 @@ export const embedNames = () => [...new Set([
 const CREDITED = new Set(["side-street-traffic"]);
 
 const BASEMAP_LITERAL = /\bBASEMAP = \{[^\n]*?\}(?=, GLYPHS = )/;
+// The Google logo the map code draws over Google's tiles, written empty by a generator run without the key: put in
+// with the basemap, or the page shows a broken image where Google's terms require the logo.
+const LOGO_LITERAL = /\bLOGO = "(?:[^"\\]|\\.)*"(?=, GSTYLES = )/;
 
 /**
  * One figure page's HTML, with the site's basemap in place of the one it was
@@ -69,5 +72,7 @@ export function embedHTML(name, dir = EMBEDS) {
     html = html.replace("</head>", () => `<style>${CREDIT_CSS}</style></head>`);
   }
   if (!BASEMAP_LITERAL.test(html)) return html;
-  return html.replace(BASEMAP_LITERAL, `BASEMAP = ${JSON.stringify(BASEMAP)}`);
+  return html
+    .replace(BASEMAP_LITERAL, () => `BASEMAP = ${JSON.stringify(BASEMAP)}`)
+    .replace(LOGO_LITERAL, () => `LOGO = ${JSON.stringify(GOOGLE_LOGO)}`);
 }

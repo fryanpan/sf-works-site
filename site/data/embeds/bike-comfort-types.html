@@ -20,11 +20,14 @@ h1{font:700 16px/1.25 Archivo,"Public Sans",sans-serif;margin:0}
 .tip .q{color:#59626f;font-size:12px;margin:2px 2px 0}
 .tip .cr{color:#59626f;font-size:11px;margin:3px 2px 0}
 .tip .none{background:#f3f4f6;color:#59626f;font-size:12px;padding:28px 10px;text-align:center;border-radius:3px}
+/* "Tap" where the screen has no hover (a phone), "Hover on" where it has a mouse */
+@media (hover:none){.hover-word{display:none}}
+@media (hover:hover){.tap-word{display:none}}
 .src{margin:8px 0 0;font-size:11.5px;color:#59626f}
 a{color:#4269d0}
 </style></head><body>
 <h1>Share of San Franciscans Comfortable Biking on Each Kind of Street</h1>
-<p class="sub">Hover on a bar to see an example image</p>
+<p class="sub"><span class="hover-word">Hover on</span><span class="tap-word">Tap</span> a bar to see an example image</p>
 <div id="chart"><div class="tip" id="tip"></div></div>
 <p class="src">Comfortable means 4 or 5 on a 5-point scale. 1,000 adult residents, weighted to the city, spring 2023. Source and photos: EMC Research for SFMTA, <a href="https://www.sfmta.com/media/36093/download?inline#page=34" target="_blank" rel="noopener">Resident Preference Survey</a>, pp. 27&ndash;30.</p>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>

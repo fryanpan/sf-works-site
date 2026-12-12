@@ -181,6 +181,7 @@ html.sst-narrow .sst .sm-chart { left: auto; right: 6px; top: 6px; bottom: auto;
 /* The flow story (?flow) has a fixed Skip to End button at the frame's top right (44px tall, 12px down on a wide
    screen, 8px on a phone), so what sits there starts below it. */
 html.sst-flow:not(.sst-narrow) .sst .sm-legend, html.sst-flow:not(.sst-narrow) .sst .sm-cardslot { top: 66px; }
+html.sst-flow:not(.sst-narrow) .sst .sm-cardslot { max-height: calc(100% - 92px); }
 html.sst-flow.sst-narrow .sst .sm-chart, html.sst-flow.sst-narrow .sst .sm-cardslot { top: 58px; }
 </style>`;
 

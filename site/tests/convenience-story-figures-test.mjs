@@ -35,7 +35,7 @@ const test = (name, fn) => {
   catch (e) { failed++; console.log(`not ok ${name}\n  ${String(e.message).split("\n").join("\n  ")}`); }
 };
 
-// The figures the story quotes as of Bryan's 2026-12-10 rewrite of the Part 1.6 doc (d-cfVy0J3xMmXp): the District 10
+// The figures the story quotes as of Bryan's 2026-12-10 rewrite of the Part 1.6 doc: the District 10
 // commute step, and the Personal Circumstances card's three (all modes, Muni and walking only, car owners).
 test("District 10 commuters without a good way match the map", () => {
   const [step] = grab(/In District 10, about (\d+)% of commuters don't have/, "District 10's share in its step");

@@ -71,7 +71,7 @@ for (const m of relStates["2"].slide.marks) assert.ok(m.length === 4 && m.every(
 assert.match(html, /<img [^>]*src="[^"]*part-1\/images\/sfmta-equity-reliability-figure-13\.webp"/, "the page publishes Figure 13");
 
 // 3c. After the Frequent rows, "2.5" cross-fades to SFMTA's own over-capacity definition, Figure 8's crowding row,
-// labelled (Bryan, 2026-12-11, thread kmox12thwfv2), as "Also, \"over capacity\" only counts ..." comes in.
+// labelled (Bryan, 2026-12-11), as "Also, \"over capacity\" only counts ..." comes in.
 const def = states["2.5"];
 assert.ok(def, "the equity step has a 2.5 state");
 assert.equal(def.slide.src, "images/sfmta-overcapacity-definition-figure-8.webp", "which shows Figure 8's crowding row");

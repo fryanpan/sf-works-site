@@ -61,8 +61,8 @@ for (const file of walk(ROOT)) {
   for (const pattern of [...FORBIDDEN_PATHS, ...ESCAPES]) {
     const match = text.match(pattern);
     if (!match) continue;
-    // This file describes the rule, so naming the paths is the point.
-    if (rel === "scripts/check-public.mjs") continue;
+    // This file describes the rule and its test tries it on private paths, so naming them is the point.
+    if (rel === "scripts/check-public.mjs" || rel === "tests/check-public-test.mjs") continue;
     const line = text.slice(0, match.index).split("\n").length;
     failures.push(`${rel}:${line}: reads or names ${match[0]}, which is private`);
   }

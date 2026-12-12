@@ -108,7 +108,7 @@ assert.ok(document.body.classList.contains("ws-on-map"), "the map card shows the
 send({ scene: "summary" });
 assert.ok(!document.body.classList.contains("ws-on-map") && $(".ws-sum").classList.contains("on"), "scrolling back shows the stop again");
 
-// Bryan, 2026-12-11 (thread a5dps1d74zpv): at most about 600px tall with minimal gaps; the title, the subtitle, the
+// Bryan, 2026-12-11: at most about 600px tall with minimal gaps; the title, the subtitle, the
 // timeline in clock times with the clock to its left, a "Bus Stop" sign, riders boarding down into the bus.
 assert.match(css, /\.ws-box \{[^}]*max-height: 600px/, "the simulation is at most 600px tall");
 assert.match(css, /#ws \{[^}]*justify-content: center/, "centred in the story's graphic area");

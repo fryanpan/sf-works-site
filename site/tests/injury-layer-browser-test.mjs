@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The standard injury layer (src/map-layers/injuries.js) in a real browser, on each map that draws it: zoomed out a
 // heat map and no icons, zoomed in one icon per person and no heat map, and one or the other at every zoom between.
-// Bryan, 2026-12-10 (thread k29bdewduktq): "On all injury layers, when you zoom in, switch to showing people."
+// Bryan, 2026-12-10: "On all injury layers, when you zoom in, switch to showing people."
 //
 //   node tests/injury-layer-browser-test.mjs [map ...]     SHOTS=<folder> also writes a screenshot of each
 //

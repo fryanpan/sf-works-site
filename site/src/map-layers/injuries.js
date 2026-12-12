@@ -1,5 +1,5 @@
 // The standard injury layer, the one every map on the site uses: a heat map zoomed out and, past the Street Safety
-// map's icon zoom, one icon per injured person (Bryan, 2026-12-10, thread k29bdewduktq: "On all injury layers, when you
+// map's icon zoom, one icon per injured person (Bryan, 2026-12-10: "On all injury layers, when you
 // zoom in, switch to showing people. Make that the standard injury layer with a shared implementation for that layer.
 // Heat map at a high level and individual injuries with icons at a lower level (no need to show legend)."). The icons,
 // colours, heat ramp and zoom are the Street Safety map's own (window.injuryDrawing, index.mjs). Plain browser

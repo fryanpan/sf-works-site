@@ -76,7 +76,7 @@ assert.throws(() => draw(pair, { order: ["rail"] }), /not listed rail-lab, cor, 
 assert.deepEqual(draw([L.item("trf", { data: fc() }), L.item("cap", { data: fc() })])[1], ["traffic"], "two layers on one source add it once");
 assert.deepEqual(draw([L.item({ id: "mine", sources: { m: fc }, layers: [{ id: "m", type: "line", source: "m" }] })])[0], ["m"]);
 
-// The standard injury layer (Bryan, 2026-12-10, thread k29bdewduktq: "Make that the standard injury layer with a shared
+// The standard injury layer (Bryan, 2026-12-10: "Make that the standard injury layer with a shared
 // implementation"): every map that shows injuries draws them with injuryLayer, and no other file holds a heat map of its
 // own. The Street Safety map is the one the shared layer's drawing is lifted from.
 {

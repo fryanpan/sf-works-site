@@ -309,7 +309,7 @@ test("R28 every time of day the page offers has its data, and switching back res
   }
 });
 
-// Bryan, 2026-12-10, on Part 1.6 (thread k8bdy9i9rc6c): "Can you change all titles to "Estimated Trips Competitive with
+// Bryan, 2026-12-10, on Part 1.6: "Can you change all titles to "Estimated Trips Competitive with
 // Driving"", then: "Actually "Estimated Residents with Competitive Alternatives to Driving"". A picked district goes in as "Estimated Residents in District 3 with Competitive Alternatives to Driving"
 // (R16), so the title keeps its place and its "Estimated".
 const MAP_TITLE = "Estimated Residents with Competitive Alternatives to Driving";

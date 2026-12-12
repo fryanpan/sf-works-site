@@ -24,6 +24,8 @@ const FRAMED = [
   /^embed\//,
   /^deliberation\/app\//,
   /^transportation\/muni\/crowded-trips(-story)?\//,
+  // the wait-time story's animated bus stop, a figure the story frames (src/pages/transportation-muni-wait-time-simulation.mjs)
+  /^transportation\/muni\/wait-time-simulation\//,
 ];
 
 const problems = [];

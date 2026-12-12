@@ -35,6 +35,8 @@ export const TOOL_FOLDERS = {
 /** The tool each scroll story frames, by its map's name (src/safety-map/story.mjs). */
 export const STORY_TOOLS = {
   "street-safety": "/transportation/street-safety",
+  // the injury story's framed copy of the same map (src/pages/embed-street-safety.mjs storyFrame())
+  "street-safety-frame": "/transportation/street-safety",
   comfort: "/transportation/comfort-map",
   convenience: "/transportation/convenience-map",
   muni: "/transportation/muni",

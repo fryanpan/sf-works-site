@@ -23,6 +23,11 @@
 // And a card may have a map for a later part than its words have ("2" with no "[2]" in them): it comes in halfway through
 // the last panel's way up the screen.
 //
+// A card with no words at all makes no panel, and its map is carried forward the same way, as a later map of the panel
+// before it, so it comes in as the reader scrolls past that panel and before the next card's map, as the stepped story
+// gave it between two steps (Bryan, 2026-12-08: a wordless step hid the next step's words). A story that opens on one
+// shows its map until the first panel comes in.
+//
 // The site prints these functions into its page by name, so each is a plain function that uses nothing outside itself
 // but the others here.
 
@@ -80,12 +85,15 @@ export function flowStory(o) {
   var move = function (d) { (sc || window).scrollBy({ top: d, behavior: "instant" }); };
   function on(t, k, f, opt) { t.addEventListener(k, f, opt); off.push(function () { t.removeEventListener(k, f, opt); }); }
 
-  var slides = [], slideBox = null, subNums = [], cardPics = [];
+  var slides = [], slideBox = null, subNums = [], cardPics = [], opening = null, pre = false;
   o.cards.forEach(function (c) {
     // a step may show a slide over the map: an image on a line of its own in the card, which its state's "slide" places
     var pics = [].slice.call(c.card.querySelectorAll("img")).filter(function (im) { return !im.parentNode.textContent.trim(); }), pic = pics[0] || null;
     var parts = panelsOf(c.card), max = parts.reduce(function (m, p) { return Math.max(m, p.beat); }, 1);
     var stops = o.stops(c.state, c.states || {}, { max: max, after: {} });
+    var ends = function (from) { return stops.slice(from).map(function (b) { return b.subs ? b.subs[b.subs.length - 1].state : b.state; }); };
+    // no words: its maps go on the panel before it, or, before any panel, show until the first comes in
+    if (!parts.length) { var all = ends(0); if (late.length) late[late.length - 1] = late[late.length - 1].concat(all); else opening = all[all.length - 1]; return; }
     parts.forEach(function (p, k) {
       var el = document.createElement("div");
       el.className = "fl-panel" + (max > 1 && k < parts.length - 1 ? " fl-more" : "");
@@ -100,7 +108,7 @@ export function flowStory(o) {
       subs.push(firstOf && s.subs || []);
       subNums.push(!firstOf ? [] : Object.keys(c.states || {}).filter(function (key) { return key.indexOf(p.beat + ".") === 0; }).map(function (key) { return Number(key.split(".")[1]); }));
       shown.push(0);
-      late.push(k < parts.length - 1 ? [] : stops.slice(max).map(function (b) { return b.subs ? b.subs[b.subs.length - 1].state : b.state; }));
+      late.push(k < parts.length - 1 ? [] : ends(max));
       if (!firstOf && s.subs) states[states.length - 1] = s.subs[s.subs.length - 1].state;
     });
   });
@@ -134,7 +142,7 @@ export function flowStory(o) {
     var r = panels[0].getBoundingClientRect(), g = box.getBoundingClientRect();
     return { top: 72, right: 24, bottom: 30, left: Math.round(r.right - g.left + 30) };
   }
-  function stateAt(i) { return lateAt ? late[i][lateAt - 1] : shown[i] ? subs[i][shown[i] - 1].state : states[i]; }
+  function stateAt(i) { return pre ? opening : lateAt ? late[i][lateAt - 1] : shown[i] ? subs[i][shown[i] - 1].state : states[i]; }
   // The panel's own timed changes, once it is wholly on screen and the map is up.
   // The panel's own changes, "1.1", "1.2" ..., follow the scroll: the first once the panel has come a short way past being
   // wholly on screen, each next a little further up, and back off again in reverse on the way back down (Bryan,
@@ -292,6 +300,10 @@ export function flowStory(o) {
     panels.forEach(function (el) { if (el.classList.contains("fl-more")) el.style.opacity = still() ? "" : fadeOf(el.getBoundingClientRect().bottom - T, H).toFixed(3); });
     // how far the panel has come, from its top at the screen's foot to its foot at the screen's top
     var r = panels[at].getBoundingClientRect(), far = Math.min(late[at].length, Math.max(0, Math.floor((T + H - r.top) / (H + r.height) * (late[at].length + 1))));
+    // a story that opens on a wordless card shows its map until the first panel's top comes up into the screen
+    var was = pre;
+    pre = !!opening && at === 0 && panels[0].getBoundingClientRect().top >= T + H;
+    if (pre !== was && at === active) { send(700); }
     if (at === active && far !== lateAt) {
       clearTimeout(wait); wait = null;
       shown[at] = subs[at].length;

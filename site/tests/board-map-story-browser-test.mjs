@@ -125,8 +125,10 @@ try {
     const page = await browser.newPage();
     await page.goto(url.replace(/d$/, "typed"));
     await page.waitForSelector(".fl-panel", { state: "attached", timeout: 15000 }).catch(() => {});
-    const got = await page.evaluate(() => [...document.querySelectorAll(".fl-panel")].map((p) => p.textContent.trim()).join(" | "));
-    check(got === "One. | Two. | Three. | Four. | Five.", `a card's paragraphs and "[2]" parts are panels in the doc, as on the site (${got})`);
+    // A "[2]" mark starts a panel; a paragraph with no mark stays in the panel before it, as its own paragraph (Bryan,
+    // 2026-12-11: "Please keep paragraph formatting"). Panels are split by " | ", their paragraphs by " / ".
+    const got = await page.evaluate(() => [...document.querySelectorAll(".fl-panel")].map((p) => [...p.children].map((c) => c.textContent.trim()).join(" / ")).join(" | "));
+    check(got === "One. / Two. | Three. | Four. / Five.", `a card's "[2]" parts are panels in the doc, and its other paragraphs stay paragraphs in their panel, as on the site (${got})`);
     await page.close();
   }
   for (const [w, h] of ONLY_MOTION ? [] : [[1366, 768], [1180, 820], [390, 844]]) {

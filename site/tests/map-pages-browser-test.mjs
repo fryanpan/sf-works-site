@@ -544,10 +544,11 @@ async function modesRepaint(browser, prof, path) {
   check(differ(bike, walk) > 100, `${prof.label}: Walk only recolours the map (${differ(bike, walk)} blocks change)`);
   await pick(["1", "2", "4"]); const back = await colours();
   check(differ(all, back) === 0, `${prof.label}: all three boxes again draws the first map (${differ(all, back)} blocks differ)`);
-  if (await page.locator("#car").count()) {   // the switch's styled track covers its input: tap the label
-    await tapEl(page, prof, page.locator("label.car")); await settle(page, 300);
+  // the driving selector, "Parking and Car Access", a <select> since the switch it replaced: "1" is easy car access
+  if (await page.locator('#car option[value="1"]').count()) {
+    await page.locator("#car").selectOption("1"); await settle(page, 300);
     const withCar = await colours();
-    check(differ(all, withCar) > 100, `${prof.label}: the car switch recolours the map (${differ(all, withCar)} blocks change)`);
+    check(differ(all, withCar) > 100, `${prof.label}: easy car access in the driving selector recolours the map (${differ(all, withCar)} blocks change)`);
   }
   check(!errors.length, `${prof.label} ${path}: no script errors (${errors.slice(0, 2).join("; ")})`);
   await page.close();

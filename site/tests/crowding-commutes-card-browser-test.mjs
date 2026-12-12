@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Bryan, 2026-12-11, thread oxhay97lx17x on the white paper's "Crowding on the Commutes" card (District 11's commuter
+// Bryan, 2026-12-11, on the white paper's "Crowding on the Commutes" card (District 11's commuter
 // flow, state layer "lines", metric "crowd"): "there's too many confusing numbers on the map and the callouts are
 // missing", and "you didn't switch to using a cleaner, more compact legend for the range of values". His map notes ask
 // for line badges, a sequential grid legend, and at [1.5] "N riders on board" on the 14R plus a "14R Mission Rapid"

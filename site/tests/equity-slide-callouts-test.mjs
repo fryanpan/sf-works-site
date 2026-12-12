@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Card 4 of the transit story ("SFMTA's Equity Analysis") labels slide 9's Frequent rows with how many lines each side
-// holds (Bryan, 2026-12-11, thread kkkob8c2w96u: "I expected prominent callouts showing that equity routes = ... and
+// holds (Bryan, 2026-12-11: "I expected prominent callouts showing that equity routes = ... and
 // non-equity = 1"). Counts from SFMTA, Muni Service Equity Strategy Update FY 26-27 & FY 27-28, Figure 2, printed p. 9:
 // of the 11 Frequent lines, 10 are Muni Equity Routes and one, the 28 19th Ave, is not.
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ assert.ok(step, "card 4 is in transit.mdx");
 const states = JSON.parse(step.match(/states=\{(\{.*?\})\}>/s)[1]);
 const labels = (states["2"].slide.marks || []).map((m) => m[4]).filter(Boolean);
 assert.deepEqual(labels, ["10 bus lines", "1 bus line: the 28"], "card 4's [2] step labels the Frequent equity and non-equity rows");
-// The labels cover none of the slide's numbers (Bryan, 2026-12-11, task t-nmBcy8NB7Iyo: they sat over the Frequent rows'
+// The labels cover none of the slide's numbers (Bryan, 2026-12-11: they sat over the Frequent rows'
 // 7% and 13%). On slide 9 the table's first column runs from 41.8% to 71.1% of the slide's width and the percent column
 // from 71.1% to 92.2% (measured at 1366 wide: slide x 473 to 1324, columns 829 / 1078 / 1258). So each labelled mark
 // stays in the first column, and its label goes in the key under the slide, not on the slide.

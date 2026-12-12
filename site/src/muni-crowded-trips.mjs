@@ -605,7 +605,7 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
       var FL = D.lines.crowd, fe = [0].concat(FL.cuts).concat([FL.top]);
       return "<b>" + flowTitle() + "</b>" + sw("#6b7682", "Width: riders", 1) +
         FL.colors.map(function (c, i) { return sw(c, Math.round(100 * fe[i]) + (fe[i + 1] != null ? "\u2013" + Math.round(100 * fe[i + 1]) : "+") + "%", 1); }).join("") +
-        sw("#b8c0c9", GREY_LABEL, 1) + "<span>Colour: readings 7:55 to 9:30 AM at standing room or fuller. Labels: where riders arriving together split, each way's riders.</span>";
+        sw("#b8c0c9", GREY_LABEL, 1) + "<span>Color: readings 7:55 to 9:30 AM at standing room or fuller. Labels: where riders arriving together split, each way's riders.</span>";
     }
     if (S.layer === "lines") {
       var L = D.lines[S.metric] || D.lines.crowd, e = [0].concat(L.cuts).concat(S.metric === "crowd" ? [L.top] : []);

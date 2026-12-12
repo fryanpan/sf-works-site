@@ -104,7 +104,7 @@ const GOOGLE_NEAR = [
   ]),
 ];
 /** The official Google Maps logo, outlined for a busy background (Google_Maps_Attribution_Assets.zip, read 2026-09-30). */
-const GOOGLE_LOGO = GOOGLE_KEY
+export const GOOGLE_LOGO = GOOGLE_KEY
   ? "data:image/svg+xml;base64," + fs.readFileSync(path.join(import.meta.dirname, "google-maps-logo.svg")).toString("base64")
   : "";
 /** Positron's attribution, written out for the fallback, where the page adds the style's layers itself. */

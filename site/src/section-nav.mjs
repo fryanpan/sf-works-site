@@ -79,8 +79,8 @@ export const SECTION_NAV_CSS = `<style>
 .sec-rail { position: fixed; top: 96px; left: max(16px, calc(50% - 621px)); width: 220px; max-height: calc(100vh - 120px); overflow: auto;
   font-size: .86rem; line-height: 1.3; display: none; z-index: 5; }
 .sec-rail .lbl { margin: 0 0 8px 10px; font-size: .9rem; font-weight: 600; color: var(--ink); }
-.sec-rail wa-progress-bar, .sec-bar wa-progress-bar { --track-height: 3px; }
-.sec-rail wa-progress-bar { margin: 0 0 10px 10px; }
+.sec-rail sl-progress-bar, .sec-bar sl-progress-bar { --height: 3px; }
+.sec-rail sl-progress-bar { margin: 0 0 10px 10px; }
 .sec-list { list-style: none; margin: 0; padding: 0; }
 .sec-list li { margin: 0; }
 .sec-list a { display: flex; gap: 8px; padding: 6px 10px; border-left: 2px solid var(--rule); color: var(--muted); text-decoration: none; }
@@ -99,10 +99,10 @@ export const SECTION_NAV_CSS = `<style>
 .sec-bar .cur::part(base) { justify-content: flex-start; }
 .sec-bar .cur::part(label) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sec-bar .cur .n { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
-.sec-bar wa-progress-bar { position: absolute; left: 0; right: 0; bottom: -1px; --track-height: 2px; }
-wa-drawer.sec-drawer::part(body) { padding-top: 0; }
-wa-drawer.sec-drawer .sec-list a { padding: 12px 10px; font-size: 1rem; }
-wa-drawer.sec-drawer:not(:defined) { display: none; }
+.sec-bar sl-progress-bar { position: absolute; left: 0; right: 0; bottom: -1px; --height: 2px; }
+sl-drawer.sec-drawer::part(body) { padding-top: 0; }
+sl-drawer.sec-drawer .sec-list a { padding: 12px 10px; font-size: 1rem; }
+sl-drawer.sec-drawer:not(:defined) { display: none; }
 /* From 1280px the rail and a 64px gap fit beside the text (Bryan, 2026-12-11: "too close to the body"). */
 @media (min-width: 1280px) { .sec-rail { display: block; } .sec-bar { display: none !important; } }
 </style>`;
@@ -151,21 +151,21 @@ export function sectionNav(nav) {
   const n = nav.sections.length;
   const partLabel = esc(label(nav.part));
   const cur = nav.sections[nav.index];
-  const prevBtn = `<wa-button size="small" appearance="outlined" href="${prev.href}" aria-label="Previous section"><wa-icon name="chevron-left"></wa-icon></wa-button>`;
+  const prevBtn = `<sl-button size="small" outline href="${prev.href}" aria-label="Previous section"><sl-icon name="chevron-left"></sl-icon></sl-button>`;
   const nextBtn = next
-    ? `<wa-button size="small" appearance="outlined" href="${next.href}" aria-label="Next section"><wa-icon name="chevron-right"></wa-icon></wa-button>`
+    ? `<sl-button size="small" outline href="${next.href}" aria-label="Next section"><sl-icon name="chevron-right"></sl-icon></sl-button>`
     : "";
   const top = `<nav class="sec-rail" aria-label="Sections of ${partLabel}" data-sec-nav data-index="${nav.index}" data-count="${n}">
 <p class="lbl">Table of Contents</p>
-<wa-progress-bar class="sec-prog" value="${Math.round((100 * nav.index) / n)}" label="How far through ${partLabel}"></wa-progress-bar>
+<sl-progress-bar class="sec-prog" value="${Math.round((100 * nav.index) / n)}" label="How far through ${partLabel}"></sl-progress-bar>
 ${list(nav)}
 </nav>
 <div class="sec-bar" role="navigation" aria-label="Sections of ${partLabel}">
-<wa-button class="cur" size="small" appearance="plain" data-open-sections with-caret><span class="n">${nav.index + 1}/${n}</span>${esc(label(cur))}</wa-button>
+<sl-button class="cur" size="small" variant="text" data-open-sections caret><span class="n">${nav.index + 1}/${n}</span>${esc(label(cur))}</sl-button>
 ${prevBtn}${nextBtn}
-<wa-progress-bar class="sec-prog" value="${Math.round((100 * nav.index) / n)}" label="How far through ${partLabel}"></wa-progress-bar>
+<sl-progress-bar class="sec-prog" value="${Math.round((100 * nav.index) / n)}" label="How far through ${partLabel}"></sl-progress-bar>
 </div>
-<wa-drawer class="sec-drawer" label="Table of Contents" placement="bottom" light-dismiss>
+<sl-drawer class="sec-drawer" label="Table of Contents" placement="bottom">
 ${list(nav)}
 </sl-drawer>`;
   return { top, script: SCRIPT };

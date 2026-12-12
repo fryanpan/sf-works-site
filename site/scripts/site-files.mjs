@@ -28,7 +28,7 @@ import { pathShown, archivedTo } from "../src/features.mjs";
 import { redirectPage } from "../src/redirect.mjs";
 import { fillDirectory, fillCrumbs, draftTitle } from "../src/directory.mjs";
 import { mdPageFiles, mdPages, mdListings, recentChanges, RECENT_MARK } from "../src/md-pages.mjs";
-import { EMBEDS, embedHTML } from "../src/doc-embeds.mjs";
+import { EMBEDS, embedHTML, isRendered } from "../src/doc-embeds.mjs";
 import { resolveDate, checkDates, fillDates, sourceFiles, gitDate, readFallback } from "../src/page-dates.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -161,7 +161,7 @@ let currentMods = [];
 // each figure is written into its frame instead, with the address it would have read put in.
 export const inlineFrames = (html, base = BASE) =>
   base ? html.replace(/(<iframe class="md-embed[^"]*") src="[^"]*\/embed\/figures\/([\w-]+)\/\?block=[\w-]+"/g, (all, head, name) => {
-    if (!fs.existsSync(path.join(EMBEDS, `${name}.html`))) return all;
+    if (!isRendered(name) && !fs.existsSync(path.join(EMBEDS, `${name}.html`))) return all;   // a drawn figure has no saved copy
     const page = withBase(embedHTML(name)).replace(/\blocation\.search\b/g, `"?block=${name}&cw-frame=1"`).replace(/\bhistory\.replaceState\(/g, "(function () {})(");
     return `${head} srcdoc="${page.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}"`;
   }) : html;

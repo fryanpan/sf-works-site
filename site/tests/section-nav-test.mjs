@@ -141,6 +141,7 @@ for (const s of ["comfort", "transit", "convenience"]) {
   const d = doc(html);
   assert.equal(d.querySelector(".sm-learn"), null, `${s}: no panel behind the story`);
   let n = d.querySelector(".sm-story").nextElementSibling;
+  if (n?.matches("p.tool-code")) n = n.nextElementSibling;   // the story's Code link (src/tool-code.mjs) sits under it
   // the comfort section's are a plain Key Learnings section (Bryan's edit, 2026-12-11)
   assert.equal(n?.tagName, s === "comfort" ? "H2" : "BLOCKQUOTE", `${s}: the takeaways right after the story`);
   assert.match(n.textContent.trim(), /^Key (Learnings|Asks?)\b/, `${s}: the box says what it is`);

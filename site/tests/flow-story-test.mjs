@@ -55,7 +55,7 @@ for (const s of ["transit", "convenience", "injuries"]) {
 // and moves what it keeps there (key, chart, card, the small maps, a phone's title) below or clear of the button.
 {
   const C = path.join(SITE, "content/transportation/safer-streets-whitepaper/components"), board = fs.readFileSync(path.join(C, "map-story.mjs"), "utf8");
-  for (const m of ["comfort-map/?story&flow", "convenience-map/?story=1&flow", "crowded-trips/?story=1&flow", "street-safety/story/?story=1&flow"]) assert.ok(board.includes(m), `the board opens ${m}`);
+  for (const m of ["comfort-map/?story&flow", "convenience-map/?story=1&flow", "crowded-trips/story/?story=1&flow", "street-safety/story/?story=1&flow"]) assert.ok(board.includes(m), `the board opens ${m}`);
   for (const s of ["convenience", "transit", "injuries"]) assert.match(html(s), /\?story=1&(amp;)?flow"/, `${s}: the site opens its map with ?flow`);
   const src = (f) => fs.readFileSync(path.join(SITE, f), "utf8");
   assert.match(src("src/muni-crowded-trips.mjs"), /html\.cc-story\.cc-flow:not\(\.cc-key-low\) \.cct-key \{ top: 66px; \}/, "crowding: its key starts below the button");

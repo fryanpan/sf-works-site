@@ -11,7 +11,7 @@ order: 2
 Severe injuries and deaths are a serious problem, and they have a large economic impact; however, if we look at the broader economic impacts of San Francisco’s transportation network [(detailed report)](economic-costs.mdx), we have other major challenges:
 
 <PlotChart
-  title="Yearly Economic Impact of SF's Transportation Network"
+  title="Estimated Yearly Economic Impact of SF's Transportation Network"
   data={{"a": [{"k": "KSI collisions", "v": 0.85, "lab": "$847M"}, {"k": "All other collisions", "v": 0.68, "lab": "$682M"}, {"k": "Health we'd gain at 40% car trips", "v": 1.0, "lab": "$1.0B"}, {"k": "Other: congestion, climate, air, noise", "v": 0.71, "lab": "$705M"}]}}
   marks={[{"mark": "barX", "data": "a", "options": {"y": "k", "x": "v", "fill": "#4269d0"}}, {"mark": "text", "data": "a", "options": {"y": "k", "x": "v", "text": "lab", "dx": 6, "textAnchor": "start", "fontSize": 14, "fill": "#15181c"}}]}
   options={{"style": {"fontFamily": "inherit", "color": "#59626f", "fontSize": "14px"}, "width": 640, "height": 200, "marginLeft": 250, "marginRight": 110, "marginTop": 8, "marginBottom": 36, "x": {"label": "Billions of dollars a year (2024 $)", "labelAnchor": "left", "labelArrow": false, "grid": true, "tickSize": 0, "domain": [0, 2]}, "y": {"label": null, "domain": ["KSI collisions", "All other collisions", "Health we'd gain at 40% car trips", "Other: congestion, climate, air, noise"], "tickSize": 0}}}

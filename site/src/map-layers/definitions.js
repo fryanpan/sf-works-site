@@ -199,7 +199,7 @@
           var p = f.properties, o = Math.min(p.si, 4) * 3, sv = p.sv == null ? (p.k ? 0 : 1) : p.sv;
           return { type: "Feature", geometry: f.geometry, properties: Object.assign({}, p, { sv: sv, o: [o, -o], to: [o / 10, -o / 10 + 1.75], sp: (p.i || I.lightIcon[p.u] || "dot") + ["-k", "-s", "-v", "-p"][sv] }) };
         }) });
-        return I.layers.map(function (l) { var o = Object.assign({}, l, { id: "inj-" + l.id, source: "inj" }); if (F[l.id]) o.filter = F[l.id]; return o; });
+        return injuryLayer.crossfade(I.layers, I.zoom).map(function (l) { var o = Object.assign({}, l, { id: "inj-" + l.id, source: "inj" }); if (F[l.id]) o.filter = F[l.id]; return o; });
       },
       setup: function (map, it) {
         Object.keys(it.drawing.sprites).forEach(function (k) { if (!map.hasImage(k)) map.addImage(k, it.drawing.sprites[k].getContext("2d").getImageData(0, 0, 48, 48), { pixelRatio: 2 }); });

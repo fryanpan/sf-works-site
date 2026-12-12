@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Estimated Safe and Convenient Trips from Each Community</title>
+<title>Estimated Residents with Competitive Alternatives to Driving</title>
 <!-- Written by tools/travel/convenience-map.py in sf-works-site; edit the template there, not this file. -->
 __MAP_HEAD__
 <style>
@@ -126,7 +126,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   .stage-head h1 { white-space: normal; height: auto; min-height: 2.4em; line-height: 1.2; }   /* two lines' room on a phone */
   .stage-head .sub { white-space: normal; height: auto; min-height: 30px; line-height: 1.35; padding: 2px 0 4px; }   /* the measure and its date wrap rather than cut off */
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }   /* Where and Time of Day share a line on a phone */
-  #car-w, #modes-w { grid-column: 1 / -1; }   /* Where and Time of Day share a line; the checkboxes and the switch take their own */
+  #car-w, #modes-w { grid-column: 1 / -1; }   /* Where and Time of Day share a line; the checkboxes and the driving selector take their own */
   .app { display: flex; flex-direction: column; height: auto; }
   .side { display: contents; }
   .head { order: 1; padding: 10px 12px 0; }
@@ -174,7 +174,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   </div>
   <div class="stage">
     <div class="stage-head">
-      <h1 class="title" id="title">Estimated Safe and Convenient Trips from Each Community</h1>
+      <h1 class="title" id="title">Estimated Residents with Competitive Alternatives to Driving</h1>
       <p class="sub" id="sub">Estimated percent of residents who are free to choose not to drive.</p>
     </div>
     <div class="stage-body">
@@ -452,9 +452,9 @@ __CORE_JS__
   var painted = null;
   function paint() {
     if (!ready) return;
-    // colours change only with these (the trip, the checked modes, the car switch, the time of day, the district), so
+    // colours change only with these (the trip, the checked modes, the driving selector, the time of day, the district), so
     // the source is rebuilt only then
-    var key = [S.kind, S.mode, C.mask, C.car ? 1 : 0, S.period, S.district || 0].join("|");
+    var key = [S.kind, S.mode, C.mask, C.car || 0, S.period, S.district || 0].join("|");
     if (key !== painted) {
       painted = key;
       feats.forEach(function (f, i) { f.properties.c = colorOf(i); });
@@ -668,11 +668,9 @@ __CORE_JS__
     // Walks count by time alone (Bryan, 2026-12-08: "I think we were overreaching by using walking comfort scores to
     // remove convenient routes"), so the walk drawn is the shortest, with no comfort spot marked or named.
     var byTime = am === "walk" && !!(ya && ya.l);
-    // The ride drawn is the most comfortable one at most 25% longer than the shortest ride (write_routes' bike_m:
-    // the highest worst-spot share, the shorter of two that tie), labelled with its least comfortable spot (Bryan,
-    // 2026-12-06: "show the most comfortable route that's available from that source location that still no more
-    // than 25% longer than the direct route"). The block's figure is still the comfort-tier rule's; only the line
-    // drawn changes. A route file from before bike_m draws the 70% ride as before.
+    // The ride drawn is write_routes' bike_m (convenience-map.py drawn_level()), never less comfortable than the one
+    // the block's figure counts, labelled with its least comfortable spot. A route file from before bike_m draws the
+    // 70% ride as before.
     var bmr = typeof rec.bike_m === "string" ? rec[rec.bike_m] : rec.bike_m;   // a name: the same line as that ride's
     var most = m === "bike_c" && bmr && bmr.l && mv("bike") != null ? bmr : null;
     info.most = !!most;
@@ -945,7 +943,6 @@ __CORE_JS__
     if (n.school && n.mode && S.spSel == null) h += "<p class=\"route\">Route to " + esc(n.school) + "</p>";
     // the drawn walk or ride is one level's route, not the trip's score: the map counts every comfort level as a share
     // (Bryan, 2026-12-04: free to choose at 1.5x, comfort counted as a share, no 70% gate)
-    if (n.most) h += "<p class=\"route hint\">The most comfortable ride at most 25% longer than the shortest</p>";
     var nm = n.mode === "walk_c" ? "walk" : "ride";
     if (n.worst) h += "<p class=\"route\">" + (n.worstDot ? "<span class=\"dot worst\"></span>" : "") + "Least comfortable on this " + nm + ": " + Math.round(100 * n.worst.s) + "% comfortable</p>";
     h += countsNote(n, nm);
@@ -1278,7 +1275,7 @@ __CORE_JS__
   // optional (null clears one in a merge):
   //   kind      a trip type, or "all" (the default)          overview  "multiples" (the grid of small maps) or "count"
   //   mode      "best" (default), "transit", "walk_c", ...   modes     "muni", "bike", "walk" or a comma list
-  //   car       "1" for the car-access switch                 district  1 to 11, an Equity Priority region's id, or 0 for all of SF
+  //   car       "1" easy car access (1.1x), "2.4" paid parking  district  1 to 11, an Equity Priority region's id, or 0 for all of SF
   //   block     a home block, its geoid less "06075"          dest      a spread trip's destination, by index
   //   route     a mode whose route the map draws              time      a period the build carries
   //   camera    {center: [lng, lat], zoom} or {bounds: [[w, s], [e, n]]}
@@ -1345,8 +1342,8 @@ __CORE_JS__
     S.district = d; if (moved || C.district !== d) setIN(); C.district = d; if (syncWhere) syncWhere();
     var mk = C.parseModes(st.modes || null); if ((mk || 7) !== C.mask) C.setModes(mk); if (syncModes) syncModes();
     var car = C.parseCar(st.car == null ? null : String(st.car));
-    if (car !== !!C.car) { C.setCar(car); cutText(); }
-    if ($("car")) $("car").checked = !!C.car;
+    if (car !== C.car) { C.setCar(car); cutText(); }
+    if (syncCar) syncCar();
     S.sel = null;
     if (st.block != null) { var bi = D.geoid.indexOf("06075" + st.block); if (bi >= 0) S.sel = bi; }
     S.spSel = S.sel != null && SPREAD[S.kind] && st.dest != null && /^\d+$/.test(String(st.dest)) ? +st.dest : null;
@@ -1368,7 +1365,7 @@ __CORE_JS__
     }
     return Promise.all(done.map(function (p) { return Promise.resolve(p).catch(function () {}); }));
   }
-  var syncWhere = null, syncModes = null;
+  var syncWhere = null, syncModes = null, syncCar = null;
   window.convenienceMap = { setViewState: setViewState, getViewState: getViewState, stateFromQuery: stateFromQuery, queryFromState: queryFromState };
   // opened from the overview embed: Back returns to it, keeping the district
   if (new URLSearchParams(location.search).get("from") === "overview") $("home").addEventListener("click", function (e) { if (blockView()) return; e.stopImmediatePropagation(); var u = new URLSearchParams(), q = new URLSearchParams(location.search); if (S.district) u.set("district", S.district); if (C.modesParam()) u.set("modes", C.modesParam()); if (C.carParam()) u.set("car", C.carParam()); ["cw-frame", "cw-embed"].forEach(function (k) { if (q.get(k)) u.set(k, q.get(k)); }); location.href = "../convenience-overview/" + (u.toString() ? "?" + u : ""); });
@@ -1382,9 +1379,9 @@ __CORE_JS__
   // the tiles, shares, panel and route follow the checked modes; the picked block stays picked
   var maskParam = function (m) { var was = C.mask; C.setModes(m); var p = C.modesParam(); C.setModes(was); return p; };
   syncModes = C.modesPicker($("modes-w"), function (m) { setViewState({ modes: maskParam(m) }, { merge: true, fit: false }); });
-  // the cuts About names (high school 2x, others 1.5x; the car switch puts the 1.5x trips at 1.1x)
+  // the cuts About names (high school 2x, others 1.5x; the driving selector moves the 1.5x trips)
   function cutText() { Array.prototype.forEach.call(document.querySelectorAll(".cutx"), function (e) { e.textContent = C.cutLabel().replace(/^High school/, "high school"); }); }
-  C.carPicker($("car-w"), function (on) { setViewState({ car: on ? "1" : null }, { merge: true, fit: false }); });
+  syncCar = C.carPicker($("car-w"), function (v) { setViewState({ car: v }, { merge: true, fit: false }); });
   // a picked block stays picked across trip types, its new route cross-fading in; All trip types clears it
   $("kind").addEventListener("change", function (e) { var p = { kind: e.target.value, dest: null, route: null }; if (p.kind === "all") p.block = null; setViewState(p, { merge: true, fit: false }); });
   function pickRoute(e) {

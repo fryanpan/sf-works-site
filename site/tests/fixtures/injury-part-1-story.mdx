@@ -1,51 +1,78 @@
-<MapStory map="street-safety" learningsTitle="Key Learnings: Injuries" learnings={["The Dutch start by giving people a calmer route, away from through traffic.", "Since 2021, 1,412 of the 1,753 people killed or severely injured on our streets were walking, biking or riding a scooter or motorcycle.", "454 people, about 1 in 4, were hurt off the High Injury Network, so a plan built only on it misses them.", "Crashes police blamed on unsafe speed killed or severely injured 370 people, and late-night crashes 442."]}>
-<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026]}}}>
+<MapStory map="street-safety">
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "severity": "pain"}, "controls": ["area"]}} states={{"2": {"filter": {"years": [2021, 2026], "severity": "pain", "area": {"district": 5}}, "click": "area"}, "3": {"camera": {"center": [-122.4172, 37.7812], "zoom": 15}}}}>
 
-**Every Person Hurt**
+**Every Person Injured Since 2005**
 
-Each icon on this map is one person killed or severely injured on our streets since 2021. We built it to ask what could have given each of them a lower-risk way to get where they were going.
+Our map lets you investigate every crash reported to police in the [public DataSF dataset "Traffic Crashes Resulting in Injury."](https://data.sfgov.org/d/nwes-mmgh) [2] You can filter by district or neighborhood.  Here we show District 5
 
-</MapStep>
-<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "user": ["Walking", "Biking", "Motorcycle or moped", "Scooter or board"]}, "chart": {"id": "by-user"}}}>
-
-**Who Was Hurt**
-
-Since 2021, 1,412 people walking, biking or riding a scooter or motorcycle were killed or severely injured, out of 1,753 in all. People walking were the largest group, at 597.
+[3] When you zoom in, each crash appears as an icon showing who was hurt and whether they were walking, biking, or driving.  Icons in yellow show people injured, and those in purple are people who died.
 
 </MapStep>
-<MapStep state={{"view": "injuries", "hin": ["2024"], "camera": {"center": [-122.4135, 37.7838], "zoom": 16.4}, "filter": {"years": [2021, 2026]}}}>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "severity": "pain", "area": {"district": 5}}, "camera": {"center": [-122.4172, 37.7812], "zoom": 15}, "controls": ["area"], "crash": "220540995", "click": "crash"}} states={{"2": {"mark": "factor"}}}>
 
-**One Person at a Time**
+**Crash Details**
 
-Up close, each icon is one person. On the full map, click one to read the police report's account of what happened, where we have it.
+On the map, you can click on individual crashes and see more details, including who was hurt or killed, where the crash happened on the street map (if available), and what the primary assigned cause or conditions were.
 
-</MapStep>
-<MapStep state={{"view": "injuries", "hin": [], "filter": {"years": [2021, 2026], "cause": ["unsafe-speed"]}, "chart": {"id": "by-cause", "top": true}}}>
-
-**Speed**
-
-Police reports blamed unsafe speed for crashes that killed or severely injured 370 people. Of those, 38 were killed. We think slower streets help, like lower speed limits and speed cameras.
+[2, 5s] Note, in this case the primary factor was a pedestrian violation.  We'll look into pedestrian violations again shortly.
 
 </MapStep>
-<MapStep state={{"view": "injuries", "hin": [], "filter": {"years": [2021, 2026], "time": ["night"]}, "chart": {"id": "by-time"}}}>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026]}}} states={{"2": {"chart": {"id": "by-cause"}, "click": "chart"}, "3": {"hover": "unsafe-speed"}, "4": {"hover": "unsafe-turn-or-lane-change"}, "5": {"hover": "pedestrian-violation"}, "6": {"hover": "red-light", "after": 2}}}>
 
-**Late at Night**
+**Top Causes of Severe Injuries and Death**
 
-Crashes between 10 pm and 6 am killed or severely injured 442 people, and 75 of them were killed. We think these need more than street design, like late-night enforcement or a safer ride home.
+Let's zoom back out and look only at people killed or severely injured (KSI) citywide since 2021.
 
-</MapStep>
-<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "hin": "off"}, "chart": {"id": "by-hin"}}}>
+[2, 4s] You can use the "Summary" chart to categorize visible injuries, for example, to investigate common causes of KSI crashes as assigned by SFPD.
 
-**Off the Network**
-
-The High Injury Network is the city's map of the streets where most severe and fatal injuries happen. 454 people, about 1 in 4, were hurt off those streets, so a plan that fixes only them won't reach these people.
+[3] You can hover on each top cause to see, for example, where we had crashes due to unsafe speed, [4, 2s] unsafe turns or lane changes, [5, 2s] and pedestrian violations.
 
 </MapStep>
-<MapStep state={{"view": "through"}}>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "severity": "killed"}, "chart": {"id": "by-cause"}, "controls": ["severity"], "click": "severity"}} states={{"2": {"filter": {"years": [2021, 2026], "severity": "killed", "cause": ["pedestrian-violation"]}, "click": "bar:pedestrian-violation"}, "3": {"filter": {"years": [2021, 2026], "severity": "killed", "cause": ["pedestrian-violation"], "time": ["night"]}, "chart": {"id": "by-time"}, "click": "chart"}}}>
 
-**Through Traffic**
+**Pedestrian Violations**
 
-On 2,731 of the 4,971 blocks the travel model covers, most car trips are just passing through, starting and ending more than half a mile away ([regional travel model, our method](https://sf-works.org/transportation/street-safety/about/)). The Dutch [Sustainable Safety](https://sustainablesafety.nl/content/1-about/10-years-of-sustainable-safety.pdf) approach keeps through traffic on a few through roads, so people walking and biking get calm streets to where they're going.
+Let's filter to people killed.  The top cause for people killed is pedestrian violations.
+
+[2] If we only show pedestrian violations and look at subcategories, we see some of the reasons that come up, like crashes happening midblock. [3] Many of these crashes happened at night, when it's harder to see an unexpected pedestrian.[4*] The solutions we've focused on lately, like daylighting, improving signals, and intersections won't be of much help for crashes of this type.  We need other methods, like automated emergency braking, mid-block walking signals, or keeping through-traffic and pedestrians more separate at night.
+
+When we use only the "worst segments" from the HIN, we hide details like this that are critical for discussing good solutions.
+
+</MapStep>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "cause": ["unsafe-speed"]}, "chart": {"id": "by-cause", "top": true}}} states={{"2": {"chart": {"id": "by-hin"}, "click": "chart"}, "3": {"cameras": true}}}>
+
+**Unsafe Speed**
+
+Let's look again citywide at one of the top causes of KSI, "Unsafe Speed."  370 people were killed or severely injured by unsafe speed.
+
+[2*] What we notice right away is that unsafe speed causes injuries all over the city, including 33% happening off the HIN.  [3] Fixed speed cameras work well at the 33 locations where we have them, but we need to reduce speeds at thousands of intersections.
+
+[4] To really address unsafe speed, we'll need other more area-based solutions that can cover more of the city, like [mobile speed cameras](https://sf-works.org/transportation/speed-cameras/), better police enforcement, and changing speed limits.
+
+</MapStep>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "cause": ["not-yielding-in-crosswalk"]}, "chart": {"id": "by-time"}}}>
+
+**Drivers Not Yielding**
+
+Drivers who didn't yield in a crosswalk killed or severely injured 166 people. Unlike pedestrian violations, 9 in 10 of these were outside the late-night hours, and about 1 in 3 were off the High Injury Network.
+
+</MapStep>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026]}, "chart": {"id": "by-cause"}, "hover": "red-light"}} states={{"2": {"hover": null, "filter": {"years": [2021, 2026], "cause": ["red-light"]}, "click": "bar:red-light"}, "3": {"filter": {"years": [2021, 2026], "severity": "pain", "cause": ["red-light"]}, "controls": ["severity"], "click": "severity"}, "4": {"chart": {"id": "by-user"}, "click": "chart", "after": 3}, "5": {"cameras": "red-light", "controls": null}}}>
+
+**Running Red Lights**
+
+Running red lights caused 12% of KSI crashes since 2021, [2] and these crashes hurt everyone—car drivers, bikers, pedestrians, motorcyclists, scooters.  [3*] If we include all injuries caused by running red lights, they happen all over the city.  And most of the people hurt, about 1,800 of 2,500, are in cars.  [5] So far we only have [18 red light camera locations](https://www.sfmta.com/RedLight).
+
+[6] Again, like speeding, red lights call for a different approach.  We need red light cameras at many more intersections, which [cut injury crashes about 20%](https://pmc.ncbi.nlm.nih.gov/articles/PMC8356316) and are easier to add under a [new state law](https://walksf.org/2025/10/15/governor-newsom-signs-the-red-light-camera-bill-sb-720). We also need more police enforcement and different signal timing, like longer all-reds, [longer yellows](https://highways.dot.gov/sites/fhwa.dot.gov/files/Yellow%20Change%20Intervals_508.pdf), and other solutions.
+
+</MapStep>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "severity": "pain"}, "chart": {"id": "by-cause"}, "hover": "unknown-or-not-stated"}}>
+
+**Assigning Root Cause**
+
+In most US police departments, we try to [assign blame for each crash to a person](https://www.jtlu.org/index.php/jtlu/article/view/2335).  Only 7% of crashes in SF have an unknown cause.
+
+However, please remember what’s not even on the list.  Why did each person involved even need to be there together crashing into each other?  Why was the person in a 5000lb car not in a 2000lb car or a 100lb e-bike or a Muni bus?
 
 </MapStep>
 </MapStory>

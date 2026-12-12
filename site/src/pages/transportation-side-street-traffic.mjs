@@ -14,6 +14,7 @@
 import { mapPage, dataFiles, readJSON, dropDialog } from "../travel-maps.mjs";
 import { draftTitle } from "../directory.mjs";
 import { EARLY_PREVIEW, licenseLine } from "../layout.mjs";
+import { INJURY_LAYER_JS } from "../map-layers/index.mjs";
 
 export const path = "/transportation/side-street-traffic";
 export const file = "transportation/side-street-traffic/index.html";
@@ -26,6 +27,7 @@ export const dataUpdated = META.data_updated;
 
 export function render() {
   return dropDialog("side-street-traffic", mapPage("side-street-traffic", {
+    fill: { __INJURY_LAYER__: INJURY_LAYER_JS },
     edits: [
       ["<title>Rush-Hour Traffic on San Francisco Streets</title>", `<title>${draftTitle("Rush-Hour Traffic on San Francisco Streets")} — SF Works</title>`],
       ["<h1>Rush-Hour Traffic on San Francisco Streets</h1>", `<h1>Estimated Rush-Hour Traffic on San Francisco Streets ${EARLY_PREVIEW}</h1>`],

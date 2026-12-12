@@ -1,0 +1,26 @@
+{
+"about": "The 18 intersections on SFMTA's red light camera list, [intersection, longitude, latitude]. A fourth value is what that camera catches when it is not red light running.",
+"source": "https://www.sfmta.com/RedLight",
+"read": "2026-12-10",
+"coordinates": "https://data.sf.gov/d/3psu-pn9h",
+"cameras": [
+["19th Ave at Sloat Blvd", -122.4751, 37.73463],
+["4th St at Harrison St", -122.39962, 37.78079],
+["6th St at Bryant St", -122.40252, 37.77604],
+["6th St at Folsom St", -122.40562, 37.77851],
+["8th St at Folsom St", -122.41006, 37.77499],
+["Divisadero St at Bush St", -122.44006, 37.78618],
+["Divisadero St at Oak St", -122.43742, 37.77313],
+["Fell St at Masonic Ave", -122.4459, 37.773],
+["Geary Blvd at Gough St", -122.42469, 37.78533],
+["Golden Gate Ave at Franklin St", -122.42209, 37.78082],
+["Gough St at Oak St", -122.4226, 37.77502],
+["Harrison St at 6th St", -122.40407, 37.77727],
+["Hayes St at Polk St", -122.41804, 37.77751],
+["Market St at Octavia Blvd", -122.42354, 37.77181, "illegal right turns"],
+["Oak St at Octavia Blvd", -122.42414, 37.77482],
+["Park Presidio Blvd at Lake St", -122.47263, 37.78631],
+["South Van Ness Ave at 14th St", -122.4178, 37.76841],
+["Van Ness Ave at Broadway", -122.42341, 37.79574]
+]
+}

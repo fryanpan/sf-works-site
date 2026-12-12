@@ -16,7 +16,6 @@ The steps, per period, in order (tod-periods.sh's chain, which this replaces):
     extra-places, assigned   convenience-map.py --extra-places --osm, then --assigned (AM peak only, before the
                chains start, since every period reads extra-places.json and assigned.json; --assigned's R5 matrix is
                kept like transit-only's)
-    paths      convenience-map.py --paths       the walk and bike routes the page draws (AM peak only)
     transit    convenience-map.py --transit-only   R5: the Muni matrix and itineraries
     keys       muni-actual-waits.py --keys      the high school and commute pairs Muni could decide
     legs       convenience-map.py --muni-legs   R5: those pairs' legs
@@ -24,6 +23,9 @@ The steps, per period, in order (tod-periods.sh's chain, which this replaces):
     adjust     muni-actual-waits.py --gtfs      each line's measured excess wait and crowding (muni-adjust.json)
     build      convenience-map.py               map.json (with --compare, map-schedule.json, map-ewt.json and
                                                 map-ewt-ukdft.json first)
+    paths      convenience-map.py --paths       the walk and bike routes the page draws, after the build,
+                                                whose map.json says which rides count (AM peak only)
+    page       convenience-map.py --html        the page and its route files, from those paths (AM peak only)
 The AM peak's build runs after every other period's chain, since it also writes the page data from each period's
 map.json. The AM build's `--html --site` (the draft page's files) is the Mac step after this, as before.
 
@@ -58,7 +60,7 @@ import time
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())
 C = "tools/travel/convenience-map.py"
 W = "tools/travel/muni-actual-waits.py"
-STEPS = ["routes", "high", "nth", "assigned", "paths", "transit", "keys", "legs", "muniwalk", "adjust", "build"]
+STEPS = ["routes", "high", "nth", "assigned", "transit", "keys", "legs", "muniwalk", "adjust", "build", "paths", "page"]
 JVM_GB = 3   # each R5 worker's heap (--max-memory), as tod-periods.sh
 MAX_JVMS = 12   # R5 workers at once across the periods (about 3.6 GB each resident; tod-periods.sh ran 12 on 62 GB)
 
@@ -137,7 +139,6 @@ def chain(p, a, start, log_dir, stop=None):
         "high": py + [C] + per + ["--high", "--workers", str(w)],
         "nth": py + [C] + per + ["--nth", "--workers", str(w)],
         "assigned": None,   # main() runs it first: every period's build reads the AM peak's assigned.json
-        "paths": py + [C, "--paths"] if p == "am" else None,
         "transit": pr + [C] + per + ["--transit-only", "--muni-timing", a.muni_timing] + r5 + ["--gtfs-fetched", a.gtfs_fetched, "--workers", str(jw),
                                                              "--max-memory", "%dG" % JVM_GB],
         "keys": py + [W] + per + ["--keys"],
@@ -146,6 +147,8 @@ def chain(p, a, start, log_dir, stop=None):
         "muniwalk": py + [C] + per + ["--muni-walk", "--workers", str(w)],
         "adjust": py + [W] + per + ["--gtfs", a.gtfs],
         "build": py + [C] + per,
+        "paths": py + [C, "--paths"] if p == "am" else None,   # after the build: it reads map.json and spread.json
+        "page": py + [C, "--html"] if p == "am" else None,
     }
     done = []
     for step in STEPS[STEPS.index(start):STEPS.index(stop) if stop else None]:

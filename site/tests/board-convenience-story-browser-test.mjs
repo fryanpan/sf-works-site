@@ -1,49 +1,46 @@
 // The convenience map's scroll story in Part 1 (Bryan, 2026-12-07: "Please add a scrolling story here with these
 // elements"), through the board's <MapStory> and <MapStep> (content/transportation/safer-streets-whitepaper/
-// components/) in a real browser, around the real convenience map. A stand-in for the board, as in
-// tests/board-map-story-browser-test.mjs: a doc page with a header and a scrolling column, inside the board's own
-// wrappers; the embeds list naming a `site` app door; the door serving the map sandboxed, with a fetch bridge like the
-// board's. The steps are tests/fixtures/convenience-part-1-story.mdx, the same block Part 1 carries.
+// components/) in a real browser, around the real convenience map. The story is the <MapStory map="convenience"> block
+// in content/transportation/safer-streets-whitepaper/part-1/convenience.mdx, drawn in a stand-in board doc
+// (tests/board-flow-story.mjs): a header and a scrolling column inside the board's own wrappers, the embeds list naming
+// a `site` app door, and the door serving the map sandboxed, with a fetch bridge like the board's.
 //
-// At 1366 by 768, 1180 by 820 and 390 by 844, for each step:
-//   - that step is the active one and only its words show (a step with no words shows the map alone);
-//   - the grid steps draw the grid of small maps, every tile coloured, framed to the step's district when it names
-//     one (steps 4 and 6: District 3, then 10); the one-map steps draw the blocks;
-//   - the commute step opens the block's panel on its summary of how its commuters would travel;
-// then that the doc snaps once per step, a fast scroll moves one step, previous, next and Exit work, and the map
-// covers the screen below the header. With motion on, at 1366: every frame of every step's transition shows data, and
-// no step calls setStyle or removes a source or layer; turning on a district fades the rest of the city to grey in the
-// district's shape, never a grey rectangle; District 3 to 10 is one move, out and back in, while the words are out; and
-// the commute's block is clicked at least 500 ms before the map moves to it. Then the full map's setViewState: a link's view reads back as
-// the same link, and a state set writes its link.
+// The story's words scroll up over the map (flow-story.mjs; Bryan, 2026-12-11: "Have each panel scroll into view from
+// the bottom. No more snapping", "Lose the next/prev buttons. Add a fixed 'Exit' button that skips over the whole
+// story", "lose the titles on each text panel"). A step's words are one panel, and each part a "[2]" mark starts is
+// another.
+//
+// At 1366 by 768, 1180 by 820 and 390 by 844, with reduced motion:
+//   - the story has one panel per part, each with its words and no title;
+//   - each panel, scrolled to: it is the only one on screen, whole, with Skip to End on screen too; the map's frame gets
+//     the panel's state; the grid steps draw the grid of small maps, every tile coloured, framed to the step's district
+//     when it names one; the one-map steps draw the blocks; the commute step opens the block's panel on its summary of
+//     how its commuters would travel; the controls show only where the step asks for them; the map is pinned and fills
+//     the column, and nothing is wider than the screen;
+//   - Skip to End leaves a thumbnail of the map with the text after the story just below it, and its button opens the
+//     story again from the start.
+// With motion on, at 1366: every frame of every panel's transition shows data, and no step calls setStyle or removes a
+// source or layer; turning on a district fades the rest of the city to grey in the district's shape, never a grey
+// rectangle; District 3 to 10 is one move, out and back in; the commute's block is picked with no pointer drawn; and the
+// Personal Circumstances clicks are acted out. Then the full map's setViewState: a link's view reads back as the same
+// link, and a state set writes its link.
 //
 // Run: node tests/board-convenience-story-browser-test.mjs [--motion]. Needs Playwright's Chromium and the network
-// (Scrollama from esm.sh, MapLibre and the basemap).
+// (MapLibre and the basemap).
 
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { chromium } from "playwright";
 import { SITE } from "../scripts/lib/repo.mjs";
-import { parseSteps } from "../src/safety-map/story.mjs";
+import { storyBlocks, panelsOf, boardHost, WHERE, LISTEN, ARRIVED, skipToEnd } from "./board-flow-story.mjs";
 
 const COMPONENTS = path.join(SITE, "content/transportation/safer-streets-whitepaper/components");
-const story = fs.readFileSync(path.join(SITE, "tests/fixtures/convenience-part-1-story.mdx"), "utf8");
-const block = /^<MapStory map="convenience">\n([\s\S]*?)^<\/MapStory>/m.exec(story);
-if (!block) throw new Error("the fixture has no <MapStory map=\"convenience\"> block");
-const steps = parseSteps(block[1], "convenience-part-1-story.mdx");
-const plain = (md) => md.replace(/\*\*(.+?)\*\*/g, "$1").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\s+/g, "");
+const blocks = storyBlocks("content/transportation/safer-streets-whitepaper/part-1/convenience.mdx", "convenience");
+if (blocks.length !== 1) throw new Error(`part-1/convenience.mdx has ${blocks.length} <MapStory map="convenience"> blocks, not 1`);
+const PANELS = panelsOf(blocks[0]);
 const isGrid = (st) => (st.kind || "all") === "all" && (st.overview || "multiples") === "multiples";
-// The view a step shows: its own state, or, for a wordless step that is the next step's state less its district, the
-// next step's (map-story.mjs's stateOf(): the zoom between two districts made as one move while the words are out).
-const canon = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
-const viewOf = (i) => {
-  const st = steps[i].state, next = steps[i + 1]?.state;
-  if (steps[i].md || !next?.district) return st;
-  const less = { ...next };
-  delete less.district;
-  return canon(less) === canon(st) ? next : st;
-};
+const label = (i) => `panel ${i + 1} (step ${PANELS[i].step + 1}${PANELS[i].beat > 1 ? ", part " + PANELS[i].beat : ""})`;
 
 const conv = await import("../src/pages/transportation-convenience-map.mjs");
 const DOOR = "/workspaces/test/apps/site";
@@ -64,28 +61,7 @@ const files = new Map();
 const fullPage = await conv.render();
 files.set(conv.path + "/", { body: Buffer.from(fullPage.replace("<head>", "<head>" + BRIDGE)), type: "text/html; charset=utf-8" });
 for (const pg of await conv.pages()) files.set(pg.path, { body: Buffer.isBuffer(pg.html) ? pg.html : Buffer.from(pg.html), type: type(pg.path) });
-
-const HOST = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-html, body { margin: 0; height: 100%; overflow: hidden; font: 16px/1.5 Georgia, serif; }
-header { height: 80px; background: #eee; }
-.prose { position: absolute; top: 80px; bottom: 0; left: 0; right: 0; overflow-y: auto; padding: 24px 16px; box-sizing: border-box; }
-.col { max-width: 1010px; margin: 0 auto; }
-.filler { height: 900px; }
-</style></head><body><header></header><div class="prose"><div class="col">
-<p class="filler">Text above the story.</p>
-<div class="mdx-block has-component"><div class="mdx-view"><div class="mdx-live"><div id="host"></div><div class="mdx-live-status" hidden></div></div><button class="mdx-edit" hidden>Edit</button></div></div>
-<div class="mdx-block"><code>import MapStory, MapStep</code></div>
-<p class="filler">Text below the story.</p>
-</div></div>
-<script type="module">
-import MapStory from "/components/map-story.mjs";
-import MapStep from "/components/map-step.mjs";
-const steps = ${JSON.stringify(steps.map((s) => ({ state: s.state, md: s.md })))};
-const tag = (fn, props, children) => { const el = document.createElement("div"); el.className = "mdx-component"; fn(el, { ...props, children }); return el; };
-const kids = steps.map((s) => tag(MapStep, { state: s.state }, s.md ? [document.createTextNode("\\n" + s.md + "\\n")] : []));
-document.getElementById("host").replaceWith(tag(MapStory, { map: "convenience" }, kids));
-</script></body></html>`;
+const HOST = boardHost("convenience", blocks[0]);
 
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, "http://x").pathname;
@@ -111,10 +87,9 @@ const check = (ok, msg) => {
   console.log(`${ok ? "ok  " : "FAIL"} ${msg}`);
   if (!ok) failures.push(msg);
 };
-const toStep = (page, i) => page.evaluate((i) => {
-  const step = document.querySelectorAll(".ms-step")[i], sc = document.querySelector(".prose");
-  sc.scrollTop += step.getBoundingClientRect().top - sc.getBoundingClientRect().top;
-}, i);
+// Panel i in the middle of the screen, as a reader reads it.
+const toPanel = (page, i) => page.evaluate((i) => document.querySelector(".ms-flow").sfStep(i), i);
+const frameOf = (page) => page.frames().find((f) => f.url().includes(DOOR + "/"));
 
 // What the framed map shows: the grid (every tile coloured, its frame's district) or the one map (its blocks drawn),
 // and the panel.
@@ -147,109 +122,72 @@ const browser = await chromium.launch();
 try {
   for (const [w, h] of ONLY_MOTION ? [] : [[1366, 768], [1180, 820], [390, 844]]) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
+    await page.addInitScript(LISTEN, "sfworks:cm-state");
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(url, { waitUntil: "load" });
-    const drawn = await page.waitForFunction(() => document.querySelectorAll(".ms-text").length && document.querySelector(".ms-graphic iframe"), null, { timeout: 15000 }).then(() => true, () => false);
-    check(drawn, `${w}: the story draws its text box and frames the map`);
+    const drawn = await page.waitForFunction(() => document.querySelector(".ms-flow .fl-panel") && document.querySelector(".ms-flow .fl-graphic iframe"), null, { timeout: 15000 }).then(() => true, () => false);
+    check(drawn, `${w}: the story draws its panels and frames the map`);
     if (!drawn) { console.log(errors.join("\n")); await page.close(); continue; }
-    const frame = () => page.frames().find((f) => f.url().includes(DOOR + "/"));
-    await page.evaluate(() => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelector(".ms").getBoundingClientRect().top - sc.getBoundingClientRect().top; });
-    const loaded = await page.waitForFunction(() => document.querySelector(".ms-graphic").dataset.shown, null, { timeout: 90000 }).then(() => true, () => false);
+    const texts = await page.evaluate(() => [...document.querySelectorAll(".ms-flow .fl-panel")].map((p) => p.textContent.replace(/\s+/g, " ").trim()));
+    const wrong = PANELS.map((p, i) => (texts[i] === p.text ? null : `${label(i)}: "${(texts[i] || "").slice(0, 40)}"`)).filter(Boolean);
+    check(texts.length === PANELS.length && !wrong.length, `${w}: one panel per part, each with its words and no title (${texts.length} of ${PANELS.length}${wrong.length ? "; " + wrong.join("; ") : ""})`);
+    await page.evaluate(() => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelector(".ms-flow").getBoundingClientRect().top - sc.getBoundingClientRect().top; });
+    const loaded = await page.waitForFunction(() => document.querySelector(".ms-flow").sfShown, null, { timeout: 90000 }).then(() => true, () => false);
     check(loaded, `${w}: the framed map loads its data through the door and draws a step`);
-    for (let i = 0; i < steps.length; i++) {
-      const before = await page.evaluate(() => document.querySelector(".ms-graphic").dataset.shown);
-      await toStep(page, i);
-      const st = viewOf(i), n = i + 1;
-      // the step has drawn: the map's idle message for it (the commute step's panel waits on the block's rows)
-      if (i) await page.waitForFunction((b) => document.querySelector(".ms-graphic").dataset.shown !== b, before, { timeout: 20000 }).catch(() => {});
+    for (let i = 0; i < PANELS.length; i++) {
+      const st = PANELS[i].state, n = label(i);
+      const before = await page.evaluate(() => document.querySelector(".ms-flow").sfShown);
+      await toPanel(page, i);
+      // the panel's state reaches the map, and the map says it has drawn it (the commute step's panel waits on the block's rows)
+      const arrived = await frameOf(page).waitForFunction(ARRIVED, st, { timeout: 15000 }).then(() => true, () => false);
+      if (i) await page.waitForFunction((b) => document.querySelector(".ms-flow").sfShown !== b, before, { timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(500);
-      const at = await page.evaluate(() => {
-        const showing = [...document.querySelectorAll(".ms-text")].map((t, k) => ({ k, t })).filter(({ t }) => getComputedStyle(t).visibility === "visible" && +getComputedStyle(t).opacity > 0.01);
-        const box = document.querySelector(".ms-box");
-        return {
-          active: [...document.querySelectorAll(".ms-step")].map((s, k) => (s.classList.contains("is-active") ? k : -1)).filter((k) => k >= 0),
-          showing: showing.map(({ k }) => k),
-          text: showing.length ? showing[0].t.textContent.replace(/\s+/g, " ").trim() : "",
-          boxShown: +getComputedStyle(box).opacity > 0.5,
-        };
-      });
-      check(at.active.length === 1 && at.active[0] === i, `${w}: step ${n} is the one marked active (got ${at.active})`);
-      if (steps[i].md) check(at.boxShown && at.showing.length === 1 && at.showing[0] === i && at.text.replace(/\s+/g, "") === plain(steps[i].md), `${w}: step ${n} shows only its words: "${at.text.slice(0, 50)}..."`);
-      else check(!at.boxShown, `${w}: step ${n} has no words, and shows the map alone`);
-      const v = await frame().evaluate(FRAME_VIEW).catch((e) => ({ error: e.message.slice(0, 160) }));
-      if (v.error) { check(false, `${w}: step ${n}: the frame answers (${v.error})`); continue; }
+      const sent = await frameOf(page).evaluate(() => (window.__states || []).slice(-1)[0]);
+      check(arrived, `${w}: ${n}: the map gets the panel's state (${JSON.stringify(sent)})`);
+      const at = await page.evaluate(WHERE);
+      check(at.showing.length === 1 && at.showing[0] === i, `${w}: ${n}: only its panel is on screen (${at.showing} of ${at.panels})`);
+      check(at.text === PANELS[i].text, `${w}: ${n} shows its words: "${at.text.slice(0, 50)}..."`);
+      check(!!at.box && at.box.top >= at.view.top - 1 && at.box.bottom <= at.view.bottom + 1 && at.box.left >= 0 && at.box.right <= at.vw, `${w}: ${n}: its panel is whole on screen`);
+      check(at.exit.top >= at.view.top && at.exit.right <= at.vw && at.exit.bottom - at.exit.top >= 44, `${w}: ${n}: Skip to End stays on screen`);
+      check(Math.abs(at.graphic.top - at.view.top) <= 2 && Math.abs(at.graphic.bottom - at.view.bottom) <= 2, `${w}: ${n}: the map is pinned and fills the column`);
+      check(at.scrollWidth <= at.vw, `${w}: ${n}: nothing is wider than the screen`);
+      const v = await frameOf(page).evaluate(FRAME_VIEW).catch((e) => ({ error: e.message.slice(0, 160) }));
+      if (v.error) { check(false, `${w}: ${n}: the frame answers (${v.error})`); continue; }
       if (isGrid(st)) {
         const d = st.district || 0, coloured = v.tiles.filter((t) => t.n > 0).length;
-        check(v.grid && v.tiles.length === 9 && coloured === v.tiles.length, `${w}: step ${n}: the grid of small maps draws, every tile coloured (${coloured} of ${v.tiles.length})`);
-        check(v.cover >= 0.65 && v.fits, `${w}: step ${n}: the grid fills the frame beside the left panel and every tile fits on screen (covers ${(v.cover * 100).toFixed(0)}%, ${v.fits ? "all tiles on screen" : "tiles run off the bottom"})`);
-        check((v.view.district || 0) === d && v.tiles.every((t) => t.key.split("x")[3] === String(d)), `${w}: step ${n}: the tiles frame ${d ? "District " + d : "all of SF"} (${v.tiles.slice(0, 1).map((t) => t.key)})`);
+        check(v.grid && v.tiles.length === 9 && coloured === v.tiles.length, `${w}: ${n}: the grid of small maps draws, every tile coloured (${coloured} of ${v.tiles.length})`);
+        check(v.cover >= 0.65 && v.fits, `${w}: ${n}: the grid fills the frame and every tile fits on screen (covers ${(v.cover * 100).toFixed(0)}%, ${v.fits ? "all tiles on screen" : "tiles run off the bottom"})`);
+        check((v.view.district || 0) === d && v.tiles.every((t) => t.key.split("x")[3] === String(d)), `${w}: ${n}: the tiles frame ${d ? "District " + d : "all of SF"} (${v.tiles.slice(0, 1).map((t) => t.key)})`);
+        check(v.under === (st.under || 0) / 100 && v.faded === !!st.under, `${w}: ${n}: the grid's ${st.under ? "blocks at 50% or more are faded" : "blocks show at full colour"} (${v.under}, ${v.faded})`);
       } else {
-        check(!v.grid && v.blocks > 0, `${w}: step ${n}: the one map draws its blocks (${v.blocks})`);
+        check(!v.grid && v.blocks > 0, `${w}: ${n}: the one map draws its blocks (${v.blocks})`);
       }
-      if (isGrid(st)) check(v.under === (st.under || 0) / 100 && v.faded === !!st.under, `${w}: step ${n}: the grid's ${st.under ? "blocks at 50% or more are faded" : "blocks show at full colour"} (${v.under}, ${v.faded})`);
-      if (st.controls || st.clicks) check(v.ctl, `${w}: step ${n}: the mode and car controls show on screen`); else check(!v.ctl, `${w}: step ${n}: no controls show`);
-      if (st.clicks) check((v.view.modes || null) === (st.modes || null) && !!v.view.car === !!st.car, `${w}: step ${n}: without motion, the map shows the state after the clicks (${JSON.stringify(v.view)})`);
+      if (st.controls || st.clicks) check(v.ctl, `${w}: ${n}: the mode and car controls show on screen`); else check(!v.ctl, `${w}: ${n}: no controls show`);
+      if (st.clicks) check((v.view.modes || null) === (st.modes || null) && !!v.view.car === !!st.car, `${w}: ${n}: without motion, the map shows the state after the clicks (${JSON.stringify(v.view)})`);
       if (st.tour) {
-        check(v.view.kind === st.kind && (v.view.district || 0) === (st.district || 0) && v.view.block != null, `${w}: step ${n}: the map shows ${st.kind} from a block in District ${st.district} (${JSON.stringify(v.view)})`);
-        check(/class="sumbar"/.test(v.panel) && /Best option/.test(v.panel), `${w}: step ${n}: the block's panel shows its summary of how its commuters would travel`);
+        check(v.view.kind === st.kind && (v.view.district || 0) === (st.district || 0) && v.view.block != null, `${w}: ${n}: the map shows ${st.kind} from a block in District ${st.district} (${JSON.stringify(v.view)})`);
+        check(/class="sumbar"/.test(v.panel) && /Best option/.test(v.panel), `${w}: ${n}: the block's panel shows its summary of how its commuters would travel`);
       }
     }
-    // snapping, one step per fling, previous, next and Exit, and the map's size
-    const snap = await page.evaluate(() => {
-      const sc = document.querySelector(".prose"), st = [...document.querySelectorAll(".ms-step")], g = document.querySelector(".ms-graphic").getBoundingClientRect();
-      return {
-        type: getComputedStyle(sc).scrollSnapType,
-        points: st.filter((s) => getComputedStyle(s).scrollSnapAlign.includes("start")).length,
-        minH: Math.min(...st.map((s) => s.getBoundingClientRect().height)) / sc.clientHeight,
-        belowHeader: (g.width * g.height) / (innerWidth * (innerHeight - sc.getBoundingClientRect().top)),
-      };
-    });
-    check(snap.points === steps.length && steps.length >= 7, `${w}: the doc snaps once per step (${snap.points} snap points, ${steps.length} steps)`);
-    check(snap.minH >= 0.99, `${w}: each step is at least one height of the view (shortest ${snap.minH.toFixed(2)})`);
-    check(snap.belowHeader >= 0.9, `${w}: the map covers at least 90% of the screen below the header (${(snap.belowHeader * 100).toFixed(0)}%)`);
-    const where = () => page.evaluate(() => {
-      const sc = document.querySelector(".prose"), top = sc.getBoundingClientRect().top, st = [...document.querySelectorAll(".ms-step")];
-      return {
-        on: st.findIndex((s) => Math.abs(s.getBoundingClientRect().top - top) <= 2),
-        active: st.findIndex((s) => s.classList.contains("is-active")),
-        belowAt: Math.round([...document.querySelectorAll(".filler")].pop().getBoundingClientRect().top - top),
-        mapEnd: Math.round(document.querySelector(".ms-graphic").getBoundingClientRect().bottom - top),
-      };
-    });
-    if (w === 1366) {
-      await toStep(page, 1); await page.waitForTimeout(600);
-      const stepH = await page.evaluate(() => document.querySelector(".ms-step").getBoundingClientRect().height);
-      await page.mouse.move(w / 2, h / 2);
-      await page.mouse.wheel(0, Math.round(stepH * 2.5));
-      await page.waitForTimeout(1500);
-      const land = await where();
-      check(land.on === 2 && land.active === 2, `${w}: a fast scroll from step 2 lands on step 3, not past it (landed on ${land.on + 1}, active ${land.active + 1})`);
-    }
-    await toStep(page, 0); await page.waitForTimeout(600);
-    await page.evaluate(() => document.querySelector(".ms-next").click()); await page.waitForTimeout(900);
-    let at = await where();
-    check(at.on === 1 && at.active === 1, `${w}: next scrolls to step 2 (on ${at.on + 1}, active ${at.active + 1})`);
-    await page.evaluate(() => document.querySelector(".ms-prev").click()); await page.waitForTimeout(900);
-    at = await where();
-    check(at.on === 0 && at.active === 0, `${w}: previous scrolls back to step 1 (on ${at.on + 1}, active ${at.active + 1})`);
-    await page.evaluate(() => document.querySelector(".ms-exit").click()); await page.waitForTimeout(900);
-    at = await where();
-    check(Math.abs(at.belowAt) <= 2 && at.mapEnd <= 2, `${w}: Exit scrolls to the text right after the story, the map off screen (text at ${at.belowAt}px, map ends at ${at.mapEnd}px)`);
+    // Skip to End leaves a thumbnail of the map with the text after the story just below it, and its button opens it again.
+    const { left, again } = await skipToEnd(page);
+    check(left.w <= 280 && left.h >= 60 && left.h <= 160 && left.opens && left.at >= 0 && left.at < 0.4 * h && left.below >= 0 && left.below < 200, `${w}: Skip to End leaves a thumbnail of the map with the text after the story just below it (${JSON.stringify(left)})`);
+    check(Math.abs(again[0]) <= 2 && again[1] > 0.95, `${w}: and its button opens the story again from the start (${again})`);
     check(!errors.length, `${w}: no script errors${errors.length ? ": " + errors.join("; ") : ""}`);
     await page.close();
   }
 
-  // No blank frame between steps: with motion on, every frame shows data. Each animation frame counts the coloured
+  // No blank frame between panels: with motion on, every frame shows data. Each animation frame counts the coloured
   // samples on what is showing: the grid's tiles while the grid is visible, the one map's last drawn frame while it is.
   {
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
     await page.goto(url, { waitUntil: "load" });
-    await page.waitForFunction(() => document.querySelector(".ms-graphic iframe"), null, { timeout: 15000 });
-    await page.evaluate(() => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelector(".ms").getBoundingClientRect().top - sc.getBoundingClientRect().top; });
-    const ok = await page.waitForFunction(() => document.querySelector(".ms-graphic").dataset.shown, null, { timeout: 90000 }).then(() => true, () => false);
+    await page.waitForFunction(() => document.querySelector(".ms-flow .fl-graphic iframe"), null, { timeout: 15000 });
+    await page.evaluate(() => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelector(".ms-flow").getBoundingClientRect().top - sc.getBoundingClientRect().top; });
+    const ok = await page.waitForFunction(() => document.querySelector(".ms-flow").sfShown, null, { timeout: 90000 }).then(() => true, () => false);
     check(ok, "motion: the framed map draws its first step");
-    const frame = page.frames().find((f) => f.url().includes(DOOR + "/"));
+    const frame = frameOf(page);
     if (ok) {
       await frame.evaluate(() => {
         const map = document.getElementById("map").sfGL, gl = map.painter.context.gl;
@@ -277,17 +215,17 @@ try {
         };
         requestAnimationFrame(tick);
       });
-      for (let i = 1; i < steps.length; i++) {
+      for (let i = 1; i < PANELS.length; i++) {
         await frame.evaluate(() => { window.__frames = []; });
-        await toStep(page, i);
-        await page.waitForTimeout(steps[i].state.tour ? 5200 : 2600);
+        await toPanel(page, i);
+        await page.waitForTimeout(PANELS[i].state.tour ? 5200 : 2600);
         const fr = await frame.evaluate(() => window.__frames.slice());
-        check(fr.length > 0 && Math.min(...fr) > 0, `motion: step ${i} to ${i + 1}: every frame shows data (${fr.length} frames, fewest coloured samples ${fr.length ? Math.min(...fr) : "none"})`);
+        check(fr.length > 0 && Math.min(...fr) > 0, `motion: ${label(i - 1)} to ${label(i)}: every frame shows data (${fr.length} frames, fewest coloured samples ${fr.length ? Math.min(...fr) : "none"})`);
       }
       const calls = await frame.evaluate(() => window.__calls);
-      check(!calls.setStyle && !calls.removeSource && !calls.removeLayer, `motion: no step calls setStyle, removeSource or removeLayer (${JSON.stringify(calls)})`);
+      check(!calls.setStyle && !calls.removeSource && !calls.removeLayer, `motion: no panel calls setStyle, removeSource or removeLayer (${JSON.stringify(calls)})`);
       // the commute step plays its clicks: the panel opens with the summary
-      await toStep(page, steps.findIndex((s) => s.state.tour));
+      await toPanel(page, PANELS.findIndex((p) => p.state.tour));
       await page.waitForTimeout(5500);
       const panel = await frame.evaluate(() => document.getElementById("panel").innerHTML);
       check(/class="sumbar"/.test(panel), "motion: the commute step's clicks open the block's panel on its summary");
@@ -295,10 +233,10 @@ try {
       // The district steps, with motion on. All of SF to District 3: the rest of the city fades to grey in the
       // district's own shape: no canvas carrying the grey is ever smaller than its tile (which shows as a grey
       // rectangle around the district), and the grey's opacity passes through several values rather than appearing in
-      // one frame. Then District 3, the wordless step and District 10: one move (one set of zoom layers, out through the
-      // city and back in, no frame drawn at the city's framing) while the words are out, and one fade out and in.
-      const iD3 = steps.findIndex((s) => s.state.district === 3 && isGrid(s.state)), iD10 = steps.findIndex((s) => s.state.district === 10 && isGrid(s.state));
-      await toStep(page, iD3 - 1); await page.waitForTimeout(2600);
+      // one frame. Then District 3 to District 10: one move (one set of zoom layers, out through the city and back in,
+      // no frame drawn at the city's framing).
+      const iD3 = PANELS.findIndex((p) => p.state.district === 3 && isGrid(p.state)), iD10 = PANELS.findIndex((p) => p.state.district === 10 && isGrid(p.state));
+      await toPanel(page, iD3 - 1); await page.waitForTimeout(2600);
       const WATCH = () => {
         const cell = document.querySelector('#multi .sm[data-k="work"] .cw'), cv = cell.querySelector("canvas:not(.ghost)");
         const greyOf = new Map(), w = window.__watch = { keys: [], layers: 0, bad: 0, ops: new Set(), scales: [], fades: [] };
@@ -337,16 +275,14 @@ try {
         requestAnimationFrame(tick);
       };
       await frame.evaluate(WATCH);
-      await toStep(page, iD3); await page.waitForTimeout(2600);
+      await toPanel(page, iD3); await page.waitForTimeout(2600);
       let wt = await frame.evaluate(() => ({ bad: window.__watch.bad, ops: window.__watch.ops.size, fades: window.__watch.fades }));
       check(wt.bad === 0, `motion: all of SF to District 3: no canvas carrying the grey is smaller than its tile (${wt.bad} frames with a grey rectangle)`);
       const fadeIn = wt.fades.filter((f) => f.from === 0 && f.to === 1 && f.ms >= 300);
       check(fadeIn.length > 0, `motion: all of SF to District 3: the rest of the city fades to grey over the move (grey layers' opacity ${JSON.stringify(wt.fades)}; ${wt.ops} distinct opacities painted)`);
       await frame.evaluate(WATCH);
-      await page.evaluate(() => { const b = document.querySelector(".ms-box"), w = window.__box = { out: 0, in: 0 }; let was = b.classList.contains("is-empty"); new MutationObserver(() => { const now = b.classList.contains("is-empty"); if (now !== was) w[now ? "out" : "in"]++; was = now; }).observe(b, { attributes: true, attributeFilter: ["class"] }); });
-      for (let i = iD3 + 1; i <= iD10; i++) { await toStep(page, i); await page.waitForTimeout(2600); }
+      for (let i = iD3 + 1; i <= iD10; i++) { await toPanel(page, i); await page.waitForTimeout(2600); }
       wt = await frame.evaluate(() => ({ keys: window.__watch.keys, layers: window.__watch.layers, scales: window.__watch.scales }));
-      const box = await page.evaluate(() => window.__box);
       const ds = wt.keys.map((k) => k.split("x")[3]);
       check(ds.length >= 1 && !ds.includes("0") && ds.at(-1) === "10", `motion: District 3 to 10 draws no frame at the city's framing on the way (districts drawn: ${ds.join(", ")})`);
       check(wt.layers === 1, `motion: District 3 to 10 is one move (${wt.layers} zoom layer sets)`);
@@ -354,14 +290,13 @@ try {
       // District 10's frame is close to the city's own (its blocks' extent), so the move need not zoom back in much: it
       // zooms out from District 3 to at least District 10's framing
       check(sc.length > 2 && Math.min(...sc) < sc[0] * 0.8 && Math.min(...sc) <= sc.at(-1) + 1e-6, `motion: the move zooms out on the way (scale ${sc.length ? sc[0].toFixed(2) + " → " + Math.min(...sc).toFixed(2) + " → " + sc.at(-1).toFixed(2) : "none"})`);
-      check(iD10 === iD3 + 1 ? box.out === 0 : box.out === 1 && box.in === 1, `motion: the words box goes out at most once over District 3 to 10 (out ${box.out}, in ${box.in})`);
 
       // The commute: one step zooms to District 10's work map with no block, and the next goes straight to a block, with
       // no pointer acting out the clicks (Bryan, 2026-12-09: "unnecessary mouse motion on this one").
-      const iTour = steps.findIndex((s) => s.state.tour), pre = steps[iTour - 1].state;
-      check(pre.kind === steps[iTour].state.kind && pre.district === steps[iTour].state.district && pre.block == null && !!steps[iTour - 1].md,
+      const iTour = PANELS.findIndex((p) => p.state.tour), pre = PANELS[iTour - 1].state;
+      check(pre.kind === PANELS[iTour].state.kind && pre.district === PANELS[iTour].state.district && pre.block == null && !!PANELS[iTour - 1].text,
         `motion: the step before the commute's block shows District ${pre.district}'s ${pre.kind} map with words and no block (${JSON.stringify(pre)})`);
-      await toStep(page, iTour - 1); await page.waitForTimeout(2600);
+      await toPanel(page, iTour - 1); await page.waitForTimeout(2600);
       await frame.evaluate(() => {
         const w = window.__tour = { block: 0, grid: false };
         const tick = () => {
@@ -371,18 +306,18 @@ try {
         };
         requestAnimationFrame(tick);
       });
-      await toStep(page, iTour); await page.waitForTimeout(5500);
+      await toPanel(page, iTour); await page.waitForTimeout(5500);
       const tour = await frame.evaluate(() => window.__tour);
       check(tour.block > 0 && !(await frame.evaluate(() => !!document.getElementById("cm-cursor"))), "motion: the commute step picks its block with no pointer drawn");
       // the Personal Circumstances steps: the pointer clicks Bike off, then Bike on and the car switch on (Bryan,
       // 2026-12-09: "show mouse clicking on turning off Biking")
-      for (const i of steps.map((s, i) => i).filter((i) => steps[i].state.clicks)) {
-        await toStep(page, i); const saw = await frame.waitForFunction(() => document.querySelector(".cm-ptr.on"), null, { timeout: 6000 }).then(() => true, () => false);
+      for (const i of PANELS.map((p, i) => i).filter((i) => PANELS[i].state.clicks)) {
+        await toPanel(page, i); const saw = await frame.waitForFunction(() => document.querySelector(".cm-ptr.on"), null, { timeout: 6000 }).then(() => true, () => false);
         const mid = await frame.evaluate(() => ({ v: window.convenienceMap.getViewState(), ptr: true }));
         await page.waitForTimeout(5000);
         const end = await frame.evaluate(() => ({ v: window.convenienceMap.getViewState(), ptr: !!document.querySelector(".cm-ptr.on") }));
-        const st = steps[i].state, same = (v) => (v.modes || null) === (st.modes || null) && !!v.car === !!st.car;
-        check(!same(mid.v) && saw && same(end.v) && !end.ptr, `motion: step ${i + 1}: the pointer clicks ${st.clicks.join(", then ")} (${JSON.stringify(mid.v)}, then ${JSON.stringify(end.v)})`);
+        const st = PANELS[i].state, same = (v) => (v.modes || null) === (st.modes || null) && !!v.car === !!st.car;
+        check(!same(mid.v) && saw && same(end.v) && !end.ptr, `motion: ${label(i)}: the pointer clicks ${st.clicks.join(", then ")} (${JSON.stringify(mid.v)}, then ${JSON.stringify(end.v)})`);
       }
       check(!tour.grid, "motion: from the District 10 work map, the step goes straight to the block, with no return to the grid");
     }

@@ -12,10 +12,12 @@
 // The map's method lives on its own page, /transportation/comfort-map/about (transportation-comfort-map-about.mjs),
 // so the About dialog the generator writes is taken out here and its link goes to that page.
 
+import { CALLOUTS } from "../comfort-map/callouts.mjs";
 import { mapPage, dataFiles, readJSON, dropDialog } from "../travel-maps.mjs";
 import { draftTitle } from "../directory.mjs";
 import { EARLY_PREVIEW, licenseLine } from "../layout.mjs";
 import { SEQ_KEY_HEAD } from "../seq-key.mjs";
+import { INJURY_LAYER_JS } from "../map-layers/index.mjs";
 
 export const path = "/transportation/comfort-map";
 export const file = "transportation/comfort-map/index.html";
@@ -29,8 +31,184 @@ export const dataUpdated = META.data_updated;
 export function render() {
   return dropDialog("comfort-map", mapPage("comfort-map", {
     // the comfort scale is the site's sequential key with its slider (src/seq-key.mjs)
-    fill: { __SEQ_KEY__: SEQ_KEY_HEAD },
+    fill: { __SEQ_KEY__: SEQ_KEY_HEAD, __INJURY_LAYER__: INJURY_LAYER_JS },
     edits: [
+      // A story whose panels scroll (src/safety-map/flow-story.mjs, ?story&flow) has its Exit button at the top right: the
+      // key and a corner's details leave it room.
+      ["</head>", `<style>
+html.story.flow .skey { top: 66px; }
+html.story.flow.spanel .skey { top: 12px; }
+/* A corner's details in a flow story: its score, why it was rated that way, and the street picture, nothing more. */
+html.story.flow.spanel .panel { height: auto !important; bottom: auto; padding: 14px 92px 14px 16px; overflow: hidden; border-bottom: 1px solid var(--rule); -webkit-mask-image: none; mask-image: none; }
+html.story.flow.spanel .panel .dv-head { display: block; padding: 0; }
+html.story.flow.spanel .panel .dv-head > :not(h3):not(.big), html.story.flow.spanel .panel .dv-rows > h2, html.story.flow.spanel .panel details.xing:not([open]), html.story.flow.spanel .panel details.xing dl,
+html.story.flow.spanel .panel .dv-rows p.meta, html.story.flow.spanel .panel .dv-img > h2, html.story.flow.spanel .panel .dv-img .mly-bs, html.story.flow.spanel .panel .dv-img > .meta { display: none; }
+html.story.flow.spanel .panel .big { margin: 4px 0 8px; }
+html.story.flow.spanel .panel .dv-rows { padding: 0; margin-right: -76px; }
+html.story.flow.spanel .panel .dv-img { padding: 0; border: 0; margin: 10px -76px 0 0; }
+html.story.flow.spanel .panel .dv-img .mly-f { margin: 0; aspect-ratio: 4 / 3; height: auto; }
+html.story.flow.spanel .panel details.xing { border: 0; }
+html.story.flow.spanel .panel details.xing > summary { padding: 4px 0; }
+html.story.flow.spanel .panel details.xing > summary::before { display: none; }
+html.story.flow.spanel .panel .pts { margin: 0; }
+.pts .fx { background: #fdeec4; color: #22262c !important; font-weight: 700; box-shadow: 0 0 0 2px #fdeec4; }
+.pts .fx[data-n]::before, .fx-card b { content: attr(data-n); display: inline-block; width: 16px; height: 16px; margin-right: 4px; border-radius: 50%; background: #22262c; color: #fff; font: 700 11px/16px "Public Sans", system-ui, sans-serif; text-align: center; }
+.fx-card { position: fixed; z-index: 6; box-sizing: border-box; display: flex; align-items: flex-start; gap: 6px; padding: 8px 10px; border-radius: 8px; background: #fdeec4; color: #22262c; box-shadow: 0 2px 10px rgba(10,15,20,.3); font: 600 14px/1.3 "Public Sans", system-ui, sans-serif; }
+.fx-card b { flex: none; width: 20px; height: 20px; line-height: 20px; margin: 0; }
+.fx-card i { display: block; font-style: normal; font-weight: 400; font-size: 12.5px; }
+.fx-lines { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; stroke: #22262c; stroke-width: 2; }
+.callout { position: relative; width: 0; height: 0; pointer-events: none; }
+.callout-photo { display: block; height: 108px; margin: -1px -5px 6px; border-radius: 5px; background: #d5dae0; }
+.callout svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.callout span { position: absolute; left: 0; top: 0; padding: 5px 9px; border-radius: 8px; background: rgba(255,255,255,.96); color: #22262c; box-shadow: 0 2px 10px rgba(10,15,20,.3); font: 600 14px/1.25 "Public Sans", system-ui, sans-serif; width: 200px; box-sizing: border-box; text-align: center; transform: translate(-50%, -50%); }
+@media (max-width: 760px) {
+  html.story.flow .skey { top: 8px; right: 92px; }
+  /* Across the top third: the name and grade on a row, then the picture beside the reasons. */
+  html.story.flow.spanel .panel { padding: 8px 12px 10px; }
+  html.story.flow.spanel .panel .dv { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 10px; }
+  html.story.flow.spanel .panel .dv-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding-right: 82px; min-height: 44px; margin: 0 0 4px; }
+  html.story.flow.spanel .panel .big { margin: 0; order: -1; }
+  html.story.flow.spanel .panel .big div { display: flex; align-items: center; border-top: 0; border-left: 4px solid; padding: 0 0 0 6px; }
+  html.story.flow.spanel .panel .big span { display: none; }
+  html.story.flow.spanel .panel .dv-img { margin: 0; order: 2; }
+  html.story.flow.spanel .panel .dv-img .mly-f { height: 100%; min-height: 120px; aspect-ratio: auto; }
+  html.story.flow.spanel .panel .mly-f iframe { position: absolute; width: 250%; height: 250%; transform: scale(.4); transform-origin: 0 0; }
+  html.story.flow.spanel .panel .mly-d { left: 3px; bottom: 3px; padding: 1px 4px; font-size: 10px; }
+  html.story.flow.spanel .panel .dv-rows { margin: 0; order: 3; }
+  html.story.flow.spanel .panel details.xing > summary { padding: 0 0 2px; font-size: 13px; }
+  html.story.flow.spanel .panel .pts { line-height: 1.3; row-gap: 0; }
+  .callout span { font-size: 13px; padding: 4px 8px; width: 160px; }
+  .callout-photo { height: 80px; }
+  html.story.flow.spanel .panel .pts .tot { white-space: nowrap; font-size: 11.5px; }
+}
+</style><script>if (/[?&]flow/.test(location.search)) document.documentElement.classList.add("flow");</script>
+</head>`],
+      ["if (d0) d0.open = true;", `if (d0) d0.open = true;
+          // in a flow story a reason is its first phrase: what follows a ";" is the full map's detail
+          if (FLOW) document.querySelectorAll("#panel .pts .pv").forEach(function (v) { v.textContent = v.textContent.split(";")[0].replace(/^Grade /, ""); });`],
+      // A flow story's phone sheet is as tall as its content, about the top third, whatever room the step's words take.
+      ["    var spanel = STORY && !!st.panel", `    if (FLOW && phone) sheet = Math.max(220, Math.round(window.innerHeight / 3));
+    var spanel = STORY && !!st.panel`],
+      ['  var STORY = new URLSearchParams(location.search).has("story")', '  var FLOW = /[?&]flow/.test(location.search), STORY = new URLSearchParams(location.search).has("story")'],
+      // A step's callouts (src/comfort-map/callouts.mjs): the named streets' blocks outlined, and a card for each. One a
+      // step shares with the step before it stays as it is.
+      ["  // A step is a view state, set as the full map sets any view,", `  var storyKeyWas = null, storyWas = null;
+  // The n inputs that add the most to the score in a corner's panel, marked there and named in cards beside it.
+  function factors(n) {
+    document.querySelectorAll(".fx-card, .fx-lines").forEach(function (e) { e.remove(); });
+    document.querySelectorAll("#panel .pts .fx").forEach(function (e) { e.classList.remove("fx"); e.removeAttribute("data-n"); });
+    var cells = [].slice.call(document.querySelectorAll("#panel details.xing[open] .pts > span")), rows = [];
+    for (var i = 0; i + 2 < cells.length; i += 3) {
+      var name = cells[i].textContent, pts = parseFloat(cells[i + 2].textContent);
+      if (!cells[i].classList.contains("tot") && name !== "Base" && pts > 0) rows.push({ cells: cells.slice(i, i + 3), name: name, val: cells[i + 1].textContent, pts: pts });
+    }
+    rows.sort(function (a, b) { return b.pts - a.pts; });
+    rows = n ? rows.slice(0, n) : [];
+    if (!rows.length || !document.documentElement.classList.contains("spanel")) return;
+    var panel = document.getElementById("panel").getBoundingClientRect(), phone = window.innerWidth <= 760, under = 0, lines = "";
+    rows.forEach(function (r, k) {
+      r.cells.forEach(function (c) { c.classList.add("fx"); });
+      r.cells[0].setAttribute("data-n", k + 1);
+      var lab = r.name === "Lanes" ? r.val + " lanes to cross" : r.name === "Traffic" ? r.val.replace("/min, ", " cars a minute at ") : r.name === "Turning cars" ? r.val.replace("/min", "") + " turning cars a minute" : r.name + (r.val ? ": " + r.val : "");
+      var el = document.createElement("div");
+      el.className = "fx-card";
+      el.innerHTML = "<b>" + (k + 1) + "</b><span>" + esc(lab) + "<i>adds " + r.pts.toFixed(2) + " to the score</i></span>";
+      document.body.appendChild(el);
+      r.el = el;
+    });
+    // beside the panel, level with their rows from the top one down; on a phone, side by side under it
+    rows.slice().sort(function (a, b) { return a.cells[0].getBoundingClientRect().top - b.cells[0].getBoundingClientRect().top; }).forEach(function (r) {
+      var box = r.cells[0].getBoundingClientRect(), k = rows.indexOf(r), y = box.top + box.height / 2;
+      if (phone) { var w = (window.innerWidth - 12 * (n + 1)) / n; r.el.style.width = w + "px"; r.el.style.left = 12 + k * (w + 12) + "px"; r.el.style.top = panel.bottom + 10 + "px"; return; }
+      var top = Math.max(y - r.el.offsetHeight / 2, 96, under);
+      under = top + r.el.offsetHeight + 10;
+      r.el.style.top = top + "px";
+      r.el.style.left = panel.left - 44 - r.el.offsetWidth + "px";
+      lines += '<line x1="' + (panel.left - 44) + '" y1="' + (top + r.el.offsetHeight / 2) + '" x2="' + (box.left - 4) + '" y2="' + y + '"/>';
+    });
+    if (lines) document.body.insertAdjacentHTML("beforeend", '<svg class="fx-lines">' + lines + "</svg>");
+  }
+  var CALLOUTS = ${JSON.stringify(CALLOUTS)};
+  var calloutMarks = {}, calloutN = 0;
+  // Every photo a step may show, to the story's page as it starts, which loads them out of sight ahead of their steps.
+  if (window.parent !== window) window.parent.postMessage({ type: "sfworks:story-preload", photos: Object.keys(CALLOUTS).filter(function (k) { return CALLOUTS[k].photo; }).map(function (k) { return Object.assign({ label: k }, CALLOUTS[k].photo); }) }, "*");
+  // { at, text, lines }: the middle of the street's blocks of its lane type, its card's words, and those blocks
+  function calloutOf(label, c) {
+    if (c.corner) return { at: c.corner, text: label, lines: [] };
+    var b = D.b, ty = b.types.indexOf(c.lane), w = 0, t = 0, pts = [], lines = [];
+    b.bike.forEach(function (parts, i) {
+      if (!parts || b.names[b.nm[i]] !== c.street) return;
+      var run = D.runs[i], len = 0, bw = 0, bt = 0;
+      if (c.west && run[0][0] < c.west) return;
+      if (c.north && run[0][1] > c.north) return;
+      for (var k = 1; k < run.length; k++) len += Math.hypot((run[k][0] - run[k - 1][0]) * 0.79, run[k][1] - run[k - 1][1]);
+      parts.forEach(function (p) { if (p[1] === ty) { bw += p[0]; bt += p[0] * p[2]; } });
+      if (!bw) return;
+      w += len * bw; t += len * bt; pts = pts.concat(run);
+      lines.push({ type: "Feature", properties: { color: shareColor(bt / bw, "bike") }, geometry: { type: "LineString", coordinates: run } });
+    });
+    if (!w) return null;
+    var mx = pts.reduce(function (a, p) { return a + p[0]; }, 0) / pts.length, my = pts.reduce(function (a, p) { return a + p[1]; }, 0) / pts.length;
+    pts.sort(function (p, q) { return Math.hypot((p[0] - mx) * 0.79, p[1] - my) - Math.hypot((q[0] - mx) * 0.79, q[1] - my); });
+    return { at: pts[0], text: label + " (" + Math.round(t / w / 10) + "% comfortable)", lines: lines };
+  }
+  function callouts(list, keep) {
+    var want = (list || []).map(function (c) { return c.label || c; });
+    Object.keys(calloutMarks).forEach(function (k) { if (want.indexOf(k) < 0) { calloutMarks[k].mark.remove(); delete calloutMarks[k]; } });
+    if (!keep) want.forEach(function (k) {
+      var c = CALLOUTS[k], o = c && !calloutMarks[k] && calloutOf(k, c);
+      if (!o) return;
+      var el = document.createElement("div");
+      el.className = "callout";
+      el.innerHTML = '<svg width="1" height="1"><line x1="0" y1="0" stroke="#22262c" stroke-width="2"/>' + (c.corner ? '<circle r="11" fill="none" stroke="#22262c" stroke-width="3"/>' : '<circle r="5" fill="#fff" stroke="#22262c" stroke-width="2.5"/>') + '</svg><span>' + (c.photo ? '<i class="callout-photo"></i>' : "") + esc(o.text) + "</span>";
+      calloutMarks[k] = { mark: new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(o.at).addTo(map), el: el, at: o.at, c: c, lines: o.lines };
+    });
+    if (!map.getSource("callouts")) {
+      ["movestart", "moveend"].forEach(function (k) { map.on(k, calloutPlace); });
+      map.addSource("callouts", { type: "geojson", data: sfMap.collection([]) });
+      map.addLayer({ id: "callouts-edge", type: "line", source: "callouts", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#16191d", "line-width": 9 } });
+      map.addLayer({ id: "callouts-line", type: "line", source: "callouts", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": 5 } });
+    }
+    var lines = [];
+    Object.keys(calloutMarks).forEach(function (k) { lines = lines.concat(calloutMarks[k].lines); });
+    map.getSource("callouts").setData(sfMap.collection(lines));
+    calloutPlace();
+  }
+  // Each card's middle goes its own way from its street, held inside the room the story leaves, and the story is told
+  // where each photo goes: it draws them, since a photo's own page won't run in the board's sandboxed frame.
+  function calloutPlace() {
+    var W = map.getCanvas().clientWidth, H = map.getCanvas().clientHeight, phone = W <= 760, p = storyPad || {}, photos = [];
+    var edge = { left: phone ? 6 : p.left || 6, right: phone ? 6 : 20, top: phone ? 66 : 12, bottom: phone ? 26 : 30 };
+    if (window.origin === "null") edge.bottom = 110;   // in the board's frame, whose own buttons sit at the foot
+    // A card is placed for where the map stands, so it waits out a move: mid-flight its line points at nothing.
+    var moving = map.isMoving();
+    Object.keys(calloutMarks).forEach(function (k) {
+      var m = calloutMarks[k];
+      m.el.style.visibility = moving ? "hidden" : "";
+      var to = phone ? m.c.phone : m.c.to, q = map.project(m.at), card = m.el.querySelector("span"), hw = card.offsetWidth / 2, hh = card.offsetHeight / 2;
+      var x = Math.max(edge.left + hw, Math.min(W - edge.right - hw, q.x + to[0])) - q.x, y = Math.max(edge.top + hh, Math.min(H - edge.bottom - hh, q.y + to[1])) - q.y;
+      card.style.left = x + "px"; card.style.top = y + "px";
+      var ln = m.el.querySelector("line"); ln.setAttribute("x2", x); ln.setAttribute("y2", y);
+      var slot = m.el.querySelector(".callout-photo");
+      if (slot) photos.push(storyPhoto(k, m.c.photo, slot));
+    });
+    var pic = document.documentElement.classList.contains("spanel") && window.origin === "null" && curIms && curIms.length && document.querySelector("#panel .mly-f");
+    if (pic) photos.push(storyPhoto("This corner", { mapillary: curIms[0][0], by: "", license: "CC BY-SA 4.0", href: "https://www.mapillary.com/app/?pKey=" + curIms[0][0] + "&focus=photo" }, pic));
+    if (window.parent !== window) window.parent.postMessage({ type: "sfworks:story-photos", photos: map.isMoving() ? [] : photos }, "*");
+  }
+  function storyPhoto(label, photo, el) { var r = el.getBoundingClientRect(); return Object.assign({ label: label, box: [r.left, r.top, r.width, r.height] }, photo); }
+  // A step is a view state, set as the full map sets any view,`],
+      // A step that changes only its callouts or factors leaves the rest as it stands.
+      ["    var set = setViewState(st || {}, {", `    var rest = Object.assign({}, st || {});
+    delete rest.callouts; delete rest.factors;
+    var key = JSON.stringify([rest, storyPad, window.innerWidth, window.innerHeight]), same = key === storyKeyWas && storyWas;
+    storyKeyWas = key;
+    factors(0);
+    var set = storyWas = same || setViewState(rest, {`],
+      ["    cityPaint();\n    return set.then(storyIdle);", `    if (!same) cityPaint();
+    var cn = ++calloutN;
+    callouts((st || {}).callouts, true);
+    return set.then(function () { if (cn === calloutN) { callouts((st || {}).callouts); factors((st || {}).factors); } return storyIdle(); }).then(function () { if (cn === calloutN) calloutPlace(); });`],
       ["<title>Walking and Biking Comfort Review Map</title>", `<title>${draftTitle("Walking and Biking Comfort Map")} — SF Works</title>`],
       // the map names the mode it shows (keys() sets mt-mode); it opens on biking
       ["<h1>Walking and Biking Comfort Review Map</h1>", `<h1>Estimated <span id="mt-mode">Biking</span> Comfort Map ${EARLY_PREVIEW}</h1>`],

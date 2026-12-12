@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Estimated Safe and Convenient Trips from Each Community</title>
+<title>Estimated Residents with Competitive Alternatives to Driving</title>
 <!-- Written by tools/travel/convenience-map.py in sf-works-site; edit the template there, not this file. -->
 __MAP_HEAD__
 <style>
@@ -46,14 +46,6 @@ select:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; }
 .modes label { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; cursor: pointer; }
 .modes input { margin: 0; width: 16px; height: 16px; accent-color: #1d91c0; }
 .modes label:has(input:disabled) { cursor: default; }
-/* the "Resident has easy access to a car" switch (C.carPicker), beside the mode checkboxes */
-.car { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; margin: 0 0 10px; font-size: 14px; cursor: pointer; white-space: nowrap; }
-.car input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
-.car .tg { position: relative; flex: none; width: 30px; height: 18px; border-radius: 9px; background: #b3bac4; transition: background .15s; }
-.car .tg::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
-.car input:checked + .tg { background: #0c2c84; }
-.car input:checked + .tg::after { transform: translateX(12px); }
-.car input:focus-visible + .tg { outline: 3px solid var(--seq-3); outline-offset: 1px; }
 .key-cell .kn { font-size: 11.5px; color: var(--muted); margin: 4px 0 0; line-height: 1.3; }
 /* the phone's compact control bar (compactControls()): hidden on a laptop, where the side column holds the controls */
 .cbar { display: none; }
@@ -208,7 +200,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   .stage-head h1 { white-space: normal; height: auto; min-height: 2.4em; line-height: 1.2; }   /* two lines' room on a phone */
   .stage-head .sub { white-space: normal; height: auto; min-height: 30px; line-height: 1.35; padding: 2px 0 4px; }   /* the measure and its date wrap rather than cut off */
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }   /* Where and Time of Day share a line on a phone */
-  #car-w, #modes-w { grid-column: 1 / -1; }   /* Where and Time of Day share a line; the checkboxes and the switch take their own */
+  #car-w, #modes-w { grid-column: 1 / -1; }   /* Where and Time of Day share a line; the checkboxes and the driving selector take their own */
   .app { display: flex; flex-direction: column; height: auto; }
   .side { display: contents; }
   .head { order: 1; padding: 10px 12px 0; }
@@ -256,7 +248,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   </div>
   <div class="stage">
     <div class="stage-head">
-      <h1 class="title" id="title">Estimated Safe and Convenient Trips from Each Community</h1>
+      <h1 class="title" id="title">Estimated Residents with Competitive Alternatives to Driving</h1>
       <p class="sub" id="sub">Estimated percent of residents who are free to choose not to drive.</p>
     </div>
     <div class="stage-body">
@@ -307,16 +299,23 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     // school", answering 1.5x for elementary and middle; the 2026-12-03 ruling had put every school trip at 2x). There is
     // no control to change them (2026-12-04). The build writes the figures at 1.5x at the top of map.json and at each other
     // cut in its own block ("cut2", "cut1.1"), held in ALTS by cut. C.CUT is the cut for every trip but high school and
-    // C.SCUT for high school, C.alt and C.altS the ALTS block each reads (null for 1.5x); the car switch changes them (applyCut).
-    // The "Resident has easy access to a car" switch (C.car, Bryan, 2026-12-03: "add a slider that says whether family already
-    // owns a car? If so, make all of the places that have a 1.5x multiplier 1.1x") applies on top of the cuts:
-    // whichever trips count at 1.5x count at 1.1x instead, and trips on another cut keep it (high school stays at 2x).
+    // C.SCUT for high school, C.alt and C.altS the ALTS block each reads (null for 1.5x); the driving selector changes them (applyCut).
+    // The driving selector (C.car: null typical, else a CARS value) applies on top of the cuts: whichever trips count at
+    // 1.5x count at its cut instead, and trips on another cut keep it (high school stays at 2x). Easy car access is 1.1x
+    // (Bryan, 2026-12-03: "add a slider that says whether family already owns a car? If so, make all of the places that
+    // have a 1.5x multiplier 1.1x"), and the three choices are his, 2026-12-10: "add a 2.2x threshold on the other
+    // side and change the selector to "Expensive paid parking (2.2x)" "Typical (1.5x)" "Easy Access to Car (1.1x)"", with
+    // the first moved to 2.4x the same day: our run of MTC's model crosses 50% not driving at 2.44x, for work trips to
+    // priced parking.
+    // The values are what a link's car= carries; "1" is from when this was an on/off switch.
     var ALTS = {};
     Object.keys(D).forEach(function (k) { if (/^cut[0-9.]+$/.test(k) && D[k] && D[k].cut) ALTS[String(D[k].cut)] = D[k]; });
     var A2 = D.cut2 || null;   // the default's high school cut
-    var CAR_CUT = 1.1, HAS_CAR = !!ALTS[String(CAR_CUT)];   // the switch shows only over a build with the 1.1x figures
+    var CAR_CUT = 1.1;
+    var CARS = [["2.4", 2.4, "Expensive paid parking (2.4x)"], ["", null, "Typical (1.5x)"], ["1", CAR_CUT, "Easy Access to Car (1.1x)"]];
+    function hasCut(v) { var q = CARS.filter(function (x) { return x[0] === v; })[0]; return !!q && (q[1] == null || !!ALTS[String(q[1])]); }   // a choice shows only over a build with its figures
     var SCUT_KINDS = C.SCUT_KINDS = { high: 1 };   // the trips on C.SCUT
-    C.car = false;
+    C.car = null;
     C.cutMode = A2 ? "" : String(P.competitive); C.CUT = P.competitive; C.SCUT = A2 ? A2.cut : P.competitive; C.alt = null; C.altS = A2;
     C.cutFor = function (k) { return SCUT_KINDS[k] ? C.SCUT : C.CUT; };
     var GROUPS = C.GROUPS = [["Work", ["work"]], ["School", ["elementary", "middle", "high"]], ["Errands", ["grocery", "major", "pharmacy", "clinic", "commercial", "post", "laundry", "hardware", "restaurant", "pizza", "coffee"]], ["Leisure", ["park", "park50", "ggp", "library"]], ["Train stations", ["bart", "caltrain"]]];
@@ -431,7 +430,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       return "#" + c.map(function (x) { return ("0" + Math.round(x * f).toString(16)).slice(-2); }).join("");
     };
     function scolor(v) { if (v == null) return NODATA; for (var j = 0; j < SBANDS.length; j++) if (v <= SBANDS[j][0] + 1e-9) return SBANDS[j][1]; return SBANDS[SBANDS.length - 1][1]; }
-    function rcolor(r, cut) {   // cut: the trip's cutoff in use; a block past it never takes a counted shade, so the car switch moves the map
+    function rcolor(r, cut) {   // cut: the trip's cutoff in use; a block past it never takes a counted shade, so the driving selector moves the map
       if (r == null) return NONE;
       for (var j = 0; j < RBANDS.length; j++) if (r <= RBANDS[j][0] + 1e-9) return cut != null && r > cut + 1e-9 && RBANDS[j][0] <= 1.5 ? RBANDS[2][1] : RBANDS[j][1];
       return NONE;
@@ -578,14 +577,15 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     C.setDistrict = function (d) { C.district = d || 0; C.IN = DIST.map(function (x, i) { return !C.district || inPlace(i, C.district); }); recount(); };
     C.setDistrict(0);
     C.setModes = function (m) { C.mask = m || 7; recount(); };
-    // With the car switch on, a cut of 1.5x reads as 1.1x
-    function eff(c) { return C.car && c === P.competitive ? CAR_CUT : c; }
+    // With the driving selector off typical, a cut of 1.5x reads as the cut it names
+    function eff(c) { var q = CARS.filter(function (x) { return x[0] && x[0] === C.car; })[0]; return q && c === P.competitive ? q[1] : c; }
     function cutsLabel(o, s) { return o === s ? o + "× for all trips" : "High school " + s + "×, others " + o + "×"; }
     function applyCut() {
       var o = C.cutMode === "" ? P.competitive : +C.cutMode, s = C.cutMode === "" && A2 ? A2.cut : o;
       C.CUT = eff(o); C.SCUT = eff(s);
       C.alt = C.CUT === P.competitive ? null : ALTS[String(C.CUT)];
       C.altS = C.SCUT === P.competitive ? null : ALTS[String(C.SCUT)];
+      RBANDS[2] = C.CUT > 2 ? [C.CUT, RBANDS[2][1], "Up to " + C.CUT + "×"] : [2.0, RBANDS[2][1], "Up to 2×"];   // the key's step past 1.5x ends where trips stop counting
       recount();
     }
     // The cuts are fixed: high school 2x, every other trip 1.5x. There is no cutoff select (Bryan, 2026-12-04: "Never asked
@@ -593,12 +593,13 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     applyCut();
     // the cuts in use, as About names them
     C.cutLabel = function () { return cutsLabel(C.CUT, C.SCUT); };
-    // The switch: on, every trip the cutoff puts at 1.5x counts at 1.1x. The cutoff picked is kept, so turning the switch
-    // off returns to it, and the select shows the cut actually in use (a picked 1.5x for all trips shows as 1.1x).
-    C.hasCar = HAS_CAR;
-    C.setCar = function (on) { C.car = !!on && HAS_CAR; applyCut(); };
-    C.parseCar = function (v) { return v === "1"; };
-    C.carParam = function () { return C.car ? "1" : null; };
+    // The driving selector's choices this build has figures for, and its value: setCar("2.4", "1" or null; true is "1",
+    // as the old switch had it); parseCar() reads a link's car=.
+    C.carChoices = function () { return CARS.filter(function (x) { return hasCut(x[0]); }).map(function (x) { return [x[0], x[2]]; }); };
+    C.parseCar = function (v) { v = String(v == null ? "" : v); return v && hasCut(v) ? v : null; };
+    C.hasCar = hasCut("1");
+    C.setCar = function (v) { C.car = C.parseCar(v === true ? "1" : v); applyCut(); };
+    C.carParam = function () { return C.car; };
     C.workShare = workShare;
     // a trip type's headline, people first (Bryan, 2026-10-08), as HTML for the line above the map and as short words
     // for the phone's control bar: "412,000 residents (52%) free to not drive", and "412,000 (52%)"
@@ -737,7 +738,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       });
     };
     // the page title names the place in view (Bryan, 2026-12-02: "Change it to 'from District <x>' when district is selected")
-    C.title = function () { return "Estimated Safe and Convenient Trips from " + (C.district ? C.placeName(C.district) : "Each Community"); };
+    C.title = function () { return "Estimated Residents " + (C.district ? "in " + C.placeName(C.district) + " " : "") + "with Competitive Alternatives to Driving"; };
     // the Where picker with an × that clears it, the × always in the layout and only visible with a district picked, so
     // picking or clearing a district moves nothing. onChange(d) runs on either.
     C.wherePicker = function (sel, onChange) {
@@ -761,14 +762,17 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       sync();
       return sync;
     };
-    // The "Resident has easy access to a car" switch beside the mode checkboxes; onChange(on) on a flip. Hidden over a build
-    // without the 1.1x figures. A flip also refreshes the Cutoff select, whose choices it changes.
+    // The driving selector, under the mode checkboxes; onChange(value) on a pick, null for typical. Hidden over a build
+    // with the typical figures only. Returns a function that shows the value in use.
     C.carPicker = function (box, onChange) {
-      if (!HAS_CAR || !A2) { box.style.display = "none"; return; }
-      box.innerHTML = '<span class="pick" id="car-l">Car Ownership</span><label class="car"><input type="checkbox" role="switch" id="car" aria-describedby="car-l"><span class="tg" aria-hidden="true"></span> Resident has easy access to a car</label>';
-      var c = box.querySelector("input");
-      c.checked = C.car;
-      c.addEventListener("change", function () { onChange(c.checked); });
+      var cs = C.carChoices();
+      if (cs.length < 2 || !A2) { box.style.display = "none"; return function () {}; }
+      box.innerHTML = '<label class="pick" for="car">Parking and Car Access</label><select id="car">' + cs.map(function (c) { return '<option value="' + c[0] + '">' + esc(c[1]) + "</option>"; }).join("") + "</select>";
+      var sel = box.querySelector("select");
+      function sync() { sel.value = C.car || ""; }
+      sel.addEventListener("change", function () { onChange(sel.value || null); sync(); });
+      sync();
+      return sync;
     };
     // Another time of day (Bryan, approved 2026-12-05: "update convenience map to
     // use different times of day (i.e. AM peak, PM peak, etc.)"). convenience-map.py write_html() writes each period's
@@ -1105,9 +1109,9 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   var painted = null;
   function paint() {
     if (!ready) return;
-    // colours change only with these (the trip, the checked modes, the car switch, the time of day, the district), so
+    // colours change only with these (the trip, the checked modes, the driving selector, the time of day, the district), so
     // the source is rebuilt only then
-    var key = [S.kind, S.mode, C.mask, C.car ? 1 : 0, S.period, S.district || 0].join("|");
+    var key = [S.kind, S.mode, C.mask, C.car || 0, S.period, S.district || 0].join("|");
     if (key !== painted) {
       painted = key;
       feats.forEach(function (f, i) { f.properties.c = colorOf(i); });
@@ -1321,11 +1325,9 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     // Walks count by time alone (Bryan, 2026-12-08: "I think we were overreaching by using walking comfort scores to
     // remove convenient routes"), so the walk drawn is the shortest, with no comfort spot marked or named.
     var byTime = am === "walk" && !!(ya && ya.l);
-    // The ride drawn is the most comfortable one at most 25% longer than the shortest ride (write_routes' bike_m:
-    // the highest worst-spot share, the shorter of two that tie), labelled with its least comfortable spot (Bryan,
-    // 2026-12-06: "show the most comfortable route that's available from that source location that still no more
-    // than 25% longer than the direct route"). The block's figure is still the comfort-tier rule's; only the line
-    // drawn changes. A route file from before bike_m draws the 70% ride as before.
+    // The ride drawn is write_routes' bike_m (convenience-map.py drawn_level()), never less comfortable than the one
+    // the block's figure counts, labelled with its least comfortable spot. A route file from before bike_m draws the
+    // 70% ride as before.
     var bmr = typeof rec.bike_m === "string" ? rec[rec.bike_m] : rec.bike_m;   // a name: the same line as that ride's
     var most = m === "bike_c" && bmr && bmr.l && mv("bike") != null ? bmr : null;
     info.most = !!most;
@@ -1598,7 +1600,6 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     if (n.school && n.mode && S.spSel == null) h += "<p class=\"route\">Route to " + esc(n.school) + "</p>";
     // the drawn walk or ride is one level's route, not the trip's score: the map counts every comfort level as a share
     // (Bryan, 2026-12-04: free to choose at 1.5x, comfort counted as a share, no 70% gate)
-    if (n.most) h += "<p class=\"route hint\">The most comfortable ride at most 25% longer than the shortest</p>";
     var nm = n.mode === "walk_c" ? "walk" : "ride";
     if (n.worst) h += "<p class=\"route\">" + (n.worstDot ? "<span class=\"dot worst\"></span>" : "") + "Least comfortable on this " + nm + ": " + Math.round(100 * n.worst.s) + "% comfortable</p>";
     h += countsNote(n, nm);
@@ -1931,7 +1932,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   // optional (null clears one in a merge):
   //   kind      a trip type, or "all" (the default)          overview  "multiples" (the grid of small maps) or "count"
   //   mode      "best" (default), "transit", "walk_c", ...   modes     "muni", "bike", "walk" or a comma list
-  //   car       "1" for the car-access switch                 district  1 to 11, an Equity Priority region's id, or 0 for all of SF
+  //   car       "1" easy car access (1.1x), "2.4" paid parking  district  1 to 11, an Equity Priority region's id, or 0 for all of SF
   //   block     a home block, its geoid less "06075"          dest      a spread trip's destination, by index
   //   route     a mode whose route the map draws              time      a period the build carries
   //   camera    {center: [lng, lat], zoom} or {bounds: [[w, s], [e, n]]}
@@ -1998,8 +1999,8 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     S.district = d; if (moved || C.district !== d) setIN(); C.district = d; if (syncWhere) syncWhere();
     var mk = C.parseModes(st.modes || null); if ((mk || 7) !== C.mask) C.setModes(mk); if (syncModes) syncModes();
     var car = C.parseCar(st.car == null ? null : String(st.car));
-    if (car !== !!C.car) { C.setCar(car); cutText(); }
-    if ($("car")) $("car").checked = !!C.car;
+    if (car !== C.car) { C.setCar(car); cutText(); }
+    if (syncCar) syncCar();
     S.sel = null;
     if (st.block != null) { var bi = D.geoid.indexOf("06075" + st.block); if (bi >= 0) S.sel = bi; }
     S.spSel = S.sel != null && SPREAD[S.kind] && st.dest != null && /^\d+$/.test(String(st.dest)) ? +st.dest : null;
@@ -2021,7 +2022,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     }
     return Promise.all(done.map(function (p) { return Promise.resolve(p).catch(function () {}); }));
   }
-  var syncWhere = null, syncModes = null;
+  var syncWhere = null, syncModes = null, syncCar = null;
   window.convenienceMap = { setViewState: setViewState, getViewState: getViewState, stateFromQuery: stateFromQuery, queryFromState: queryFromState };
   // opened from the overview embed: Back returns to it, keeping the district
   if (new URLSearchParams(location.search).get("from") === "overview") $("home").addEventListener("click", function (e) { if (blockView()) return; e.stopImmediatePropagation(); var u = new URLSearchParams(), q = new URLSearchParams(location.search); if (S.district) u.set("district", S.district); if (C.modesParam()) u.set("modes", C.modesParam()); if (C.carParam()) u.set("car", C.carParam()); ["cw-frame", "cw-embed"].forEach(function (k) { if (q.get(k)) u.set(k, q.get(k)); }); location.href = "../convenience-overview/" + (u.toString() ? "?" + u : ""); });
@@ -2035,9 +2036,9 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   // the tiles, shares, panel and route follow the checked modes; the picked block stays picked
   var maskParam = function (m) { var was = C.mask; C.setModes(m); var p = C.modesParam(); C.setModes(was); return p; };
   syncModes = C.modesPicker($("modes-w"), function (m) { setViewState({ modes: maskParam(m) }, { merge: true, fit: false }); });
-  // the cuts About names (high school 2x, others 1.5x; the car switch puts the 1.5x trips at 1.1x)
+  // the cuts About names (high school 2x, others 1.5x; the driving selector moves the 1.5x trips)
   function cutText() { Array.prototype.forEach.call(document.querySelectorAll(".cutx"), function (e) { e.textContent = C.cutLabel().replace(/^High school/, "high school"); }); }
-  C.carPicker($("car-w"), function (on) { setViewState({ car: on ? "1" : null }, { merge: true, fit: false }); });
+  syncCar = C.carPicker($("car-w"), function (v) { setViewState({ car: v }, { merge: true, fit: false }); });
   // a picked block stays picked across trip types, its new route cross-fading in; All trip types clears it
   $("kind").addEventListener("change", function (e) { var p = { kind: e.target.value, dest: null, route: null }; if (p.kind === "all") p.block = null; setViewState(p, { merge: true, fit: false }); });
   function pickRoute(e) {

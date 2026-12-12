@@ -78,7 +78,7 @@ For each kind of trip, how many people could go without a car on a route that fe
 | Car speeds | [champ_speeds.py](../lib/champ_speeds.py) |
 | Runs all the steps | [convenience-map-rerun.py](../tools/travel/convenience-map-rerun.py) |
 | Data the pages load | [convenience-map/](../site/data/convenience-map). Each block's routes are in a [release file](https://github.com/fryanpan/sf-works-site/releases), which the build downloads |
-| Tests | [test_convenience_map.py](../tools/travel/tests/test_convenience_map.py), [test_detour_cap.py](../tools/travel/tests/test_detour_cap.py), [convenience-map-test.mjs](../site/tests/convenience-map-test.mjs), [convenience-story-figures-test.mjs](../site/tests/convenience-story-figures-test.mjs) |
+| Tests | [test_convenience_map.py](../tools/travel/tests/test_convenience_map.py), [test_long_routes_count.py](../tools/travel/tests/test_long_routes_count.py), [convenience-map-test.mjs](../site/tests/convenience-map-test.mjs), [convenience-story-figures-test.mjs](../site/tests/convenience-story-figures-test.mjs) |
 
 ## Through traffic
 

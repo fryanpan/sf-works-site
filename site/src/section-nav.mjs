@@ -6,9 +6,9 @@
 // section, and gets no navigation.
 //
 // Each section page carries the navigation from the mockup Bryan approved the same day: on a laptop a list of the
-// part's sections in the left margin, with how far through the part the reader is and Previous / Next; on a phone a
+// part's sections in the left margin, with how far through the part the reader is; on a phone a
 // slim bar with the section's name that hides while the reader scrolls down and comes back on any scroll up
-// (tool UX Fail Check 4), opening the list in a drawer. At the foot of the page, below laptop width, the page's own
+// (tool UX Fail Check 4), opening the list in a drawer. At the foot of every page, the page's own
 // <PrevNext> line (src/md-components.mjs), written in each doc so the board shows and edits it (Bryan, 2026-12-07:
 // "Can you implement the Next/Prev buttons in the mdx files?"), is where the reader's eyes are when the section ends;
 // tests/section-nav-test.mjs checks each one names the pages either side. The list is plain links, so it works before Web
@@ -54,13 +54,31 @@ export function neighbours(nav) {
   };
 }
 
+/** The Previous / Next cards that end a page (src/md-components.mjs). Any page with a <PrevNext> gets this, not only a
+ * section page: the front page and the part intro went out without it, as "NextPart 1" run together (Bryan, 2026-12-11).
+ * Next is the page's main call to action, so it is the large filled card. */
+export const PAGER_CSS = `<style>
+nav.sec-pager { display: flex; gap: 12px; margin: 48px 0 24px; }
+nav.sec-pager a { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 18px 22px; border: 1px solid var(--rule); border-radius: 10px; text-decoration: none; line-height: 1.3; }
+nav.sec-pager a .w { font-size: .9rem; font-weight: 400; }
+nav.sec-pager a.prev { flex: 1 1 0; position: relative; padding-left: 64px; color: var(--ink); background: var(--paper); }
+nav.sec-pager a.prev .w { color: var(--muted); }
+nav.sec-pager a.prev:hover { border-color: var(--seq-3); background: var(--seq-3-soft); }
+nav.sec-pager a.next { flex: 1 1 0; position: relative; padding-right: 64px; color: #fff; background: var(--seq-3); border-color: var(--seq-3); }
+nav.sec-pager a.next .t { font-size: 1.3rem; font-weight: 700; }
+nav.sec-pager a.prev::before { content: "\\2190"; left: 22px; color: var(--seq-3); }
+nav.sec-pager a.next::after { content: "\\2192"; right: 22px; }
+nav.sec-pager a.prev::before, nav.sec-pager a.next::after { position: absolute; top: 50%; transform: translateY(-50%); font-size: 1.8rem; line-height: 1; }
+nav.sec-pager a.next:hover { background: color-mix(in srgb, var(--seq-3) 85%, #000); }
+nav.sec-pager a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 640px) { nav.sec-pager { flex-direction: column-reverse; } nav.sec-pager a { flex: none !important; } }
+</style>`;
+
 export const SECTION_NAV_CSS = `<style>
 /* Section navigation (src/section-nav.mjs). Laptop: a rail in the left gutter, always on screen. */
-.sec-rail { position: fixed; top: 96px; left: max(16px, calc(50% - 606px)); width: 236px; max-height: calc(100vh - 120px); overflow: auto;
+.sec-rail { position: fixed; top: 96px; left: max(16px, calc(50% - 621px)); width: 220px; max-height: calc(100vh - 120px); overflow: auto;
   font-size: .86rem; line-height: 1.3; display: none; z-index: 5; }
-.sec-rail .lbl { margin: 0 0 8px 10px; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.sec-rail .lbl a { color: inherit; text-decoration: none; }
-.sec-rail .lbl a:hover { color: var(--ink); text-decoration: underline; }
+.sec-rail .lbl { margin: 0 0 8px 10px; font-size: .9rem; font-weight: 600; color: var(--ink); }
 .sec-rail sl-progress-bar, .sec-bar sl-progress-bar { --height: 3px; }
 .sec-rail sl-progress-bar { margin: 0 0 10px 10px; }
 .sec-list { list-style: none; margin: 0; padding: 0; }
@@ -72,7 +90,6 @@ export const SECTION_NAV_CSS = `<style>
 .sec-list a[aria-current="page"] .n { color: var(--seq-3); opacity: 1; }
 .sec-rail { transition: opacity .2s ease; }
 .sec-rail.under { opacity: 0; pointer-events: none; }
-.sec-rail .pn { display: flex; gap: 6px; margin: 12px 0 0 10px; }
 /* Phone and narrow screens: one slim bar that hides while reading down and comes back on any scroll up. */
 .sec-bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 6px; padding: 6px 0; margin: 0 0 12px;
   background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--rule);
@@ -86,12 +103,8 @@ export const SECTION_NAV_CSS = `<style>
 sl-drawer.sec-drawer::part(body) { padding-top: 0; }
 sl-drawer.sec-drawer .sec-list a { padding: 12px 10px; font-size: 1rem; }
 sl-drawer.sec-drawer:not(:defined) { display: none; }
-/* The end of the page: where to go next, below laptop width (the rail carries it on a laptop). */
-.sec-pager { display: flex; justify-content: space-between; gap: 12px; margin: 32px 0 8px; padding-top: 16px; border-top: 1px solid var(--rule); }
-.sec-pager a { display: flex; flex-direction: column; max-width: 48%; text-decoration: none; color: var(--accent); font-weight: 600; }
-.sec-pager a small { color: var(--muted); font-weight: 400; font-size: .8rem; }
-.sec-pager a.next { margin-left: auto; text-align: right; }
-@media (min-width: 1180px) { .sec-rail { display: block; } .sec-bar, .sec-pager { display: none !important; } }
+/* From 1280px the rail and a 64px gap fit beside the text (Bryan, 2026-12-11: "too close to the body"). */
+@media (min-width: 1280px) { .sec-rail { display: block; } .sec-bar { display: none !important; } }
 </style>`;
 
 // The bar hides on a scroll down past its own place and returns on any scroll up; the progress bars show how far
@@ -138,22 +151,21 @@ export function sectionNav(nav) {
   const n = nav.sections.length;
   const partLabel = esc(label(nav.part));
   const cur = nav.sections[nav.index];
-  const prevBtn = (size) => `<sl-button size="small" outline href="${prev.href}"${size ? ' aria-label="Previous section"' : ""}>${size ? '<sl-icon name="chevron-left"></sl-icon>' : `<sl-icon slot="prefix" name="arrow-left"></sl-icon>Previous`}</sl-button>`;
-  const nextBtn = (size) => next
-    ? `<sl-button size="small" outline href="${next.href}"${size ? ' aria-label="Next section"' : ""}>${size ? '<sl-icon name="chevron-right"></sl-icon>' : `Next<sl-icon slot="suffix" name="arrow-right"></sl-icon>`}</sl-button>`
+  const prevBtn = `<sl-button size="small" outline href="${prev.href}" aria-label="Previous section"><sl-icon name="chevron-left"></sl-icon></sl-button>`;
+  const nextBtn = next
+    ? `<sl-button size="small" outline href="${next.href}" aria-label="Next section"><sl-icon name="chevron-right"></sl-icon></sl-button>`
     : "";
   const top = `<nav class="sec-rail" aria-label="Sections of ${partLabel}" data-sec-nav data-index="${nav.index}" data-count="${n}">
-<p class="lbl"><a href="${nav.part.path}">${partLabel}</a> &middot; ${n} sections</p>
+<p class="lbl">Table of Contents</p>
 <sl-progress-bar class="sec-prog" value="${Math.round((100 * nav.index) / n)}" label="How far through ${partLabel}"></sl-progress-bar>
 ${list(nav)}
-<div class="pn">${prevBtn(false)}${nextBtn(false)}</div>
 </nav>
 <div class="sec-bar" role="navigation" aria-label="Sections of ${partLabel}">
 <sl-button class="cur" size="small" variant="text" data-open-sections caret><span class="n">${nav.index + 1}/${n}</span>${esc(label(cur))}</sl-button>
-${prevBtn(true)}${nextBtn(true)}
+${prevBtn}${nextBtn}
 <sl-progress-bar class="sec-prog" value="${Math.round((100 * nav.index) / n)}" label="How far through ${partLabel}"></sl-progress-bar>
 </div>
-<sl-drawer class="sec-drawer" label="${partLabel} sections" placement="bottom">
+<sl-drawer class="sec-drawer" label="Table of Contents" placement="bottom">
 ${list(nav)}
 </sl-drawer>`;
   return { top, script: SCRIPT };

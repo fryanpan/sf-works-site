@@ -9,7 +9,7 @@
 //
 // What it reads: each Muni page module's rendered HTML (text, plus aria-label, title, alt and placeholder attributes,
 // plus string literals with a space in them inside inline scripts, where the client draws legends and hover panels),
-// the Muni embeds in site/data/embeds, the Muni story's markdown, and the Part 1 crowding story's generated props (learningsTitle, learnings) in transit.mdx.
+// the Muni embeds in site/data/embeds, the Muni story's markdown.
 // Bryan's own prose in transit.mdx is his to change and is not checked.
 //
 //   node site/tests/muni-standing-room-labels-test.mjs
@@ -99,16 +99,6 @@ const story = fs.readFileSync(path.join(SITE, "content", "transportation", "muni
   .replace(/\]\([^)]*\)/g, "]");
 check("content/transportation/muni/story.md", story.split("\n"));
 
-// Part 1's crowding story: the props we generate (learningsTitle and learnings), not Bryan's prose around them
-const transit = fs.readFileSync(path.join(SITE, "content", "transportation", "safer-streets-whitepaper", "part-1", "transit.mdx"), "utf8");
-const tag = transit.match(/<MapStory map="crowding"[^>]*>/);
-assert.ok(tag, 'transit.mdx should still carry <MapStory map="crowding">');
-const props = [...tag[0].matchAll(/learningsTitle="([^"]*)"/g)].map((m) => m[1]);
-const learn = tag[0].match(/learnings=\{(\[[\s\S]*?\])\}/);
-if (learn) props.push(...JSON.parse(learn[1]));
-assert.ok(props.length >= 2, "the crowding story's learnings title and learnings should be found");
-check("transit.mdx MapStory learnings", props);
-
 // The guard itself: SFMTA's term passes, ours fails
 assert.equal(offenders(["SFMTA's crowding report counts trips over capacity."]).length, 0);
 assert.equal(offenders(["Share on a Crowded Ride"]).length, 1);
@@ -118,4 +108,4 @@ if (failures.length) {
   console.error(`Muni labels still say "crowd" (use "standing room", per Bryan 2026-12-09):\n  ${failures.join("\n  ")}`);
   process.exit(1);
 }
-console.log(`muni-standing-room-labels-test: ${names.length} Muni page modules, the Muni embeds, the Muni story and Part 1's learnings say standing room`);
+console.log(`muni-standing-room-labels-test: ${names.length} Muni page modules, the Muni embeds and the Muni story say standing room`);

@@ -29,13 +29,17 @@
 //   camera   {"bounds": [[west, south], [east, north]]} or {"center": [lng, lat], "zoom": z}, in place of the city's
 //            or the district's extent
 //   corner   [lng, lat], walking only: the corner nearest it is picked, its crossings drawn as a click draws them
+//   callouts ["JFK Promenade", "Slow Sanchez"]: streets to point out, by their names in callouts.mjs, each with its blocks
+//            outlined, its average % comfortable and a photo
+//   factors  2, with panel: the inputs that add the most to that corner's score, marked in its panel and named beside it
 //   panel    true with corner: the corner's panel beside the map, wider than a phone only
 // Walking draws corners alone and biking blocks alone (drawn()); an older step's lay key is ignored.
 //
 // Figures: {{ map.<key> }} from comfortFigures() below, computed at build time from the data files the map serves
 // (site/data/comfort-map/), so a refresh that moves the data moves the sentence with it.
 
-import { frameStoryGlue, FRAME_STORY_CSS } from "../safety-map/frame-story.mjs";
+import { CALLOUTS } from "./callouts.mjs";
+import { flowStoryGlue, FLOW_STORY_CSS } from "../safety-map/flow-story.mjs";
 import fs from "node:fs";
 import nodePath from "node:path";
 import { DATA } from "../travel-maps.mjs";
@@ -118,17 +122,40 @@ export function comfortFigures() {
   return figures;
 }
 
+/** A callout's % comfortable and how many blocks, as the map's calloutOf() works them out: the street's blocks of that lane type, by length. */
+export function calloutShare(label) {
+  const c = CALLOUTS[label], b = json("blocks.json"), runs = decode(b.lines), ty = b.types.indexOf(c.lane);
+  let w = 0, t = 0, blocks = 0;
+  b.bike.forEach((parts, i) => {
+    if (!parts || b.names[b.nm[i]] !== c.street || (c.west && runs[i][0][0] < c.west) || (c.north && runs[i][0][1] > c.north)) return;
+    for (const p of parts) if (p[1] === ty) { const l = miles(runs[i]) * p[0]; w += l; t += l * p[2]; blocks++; }
+  });
+  return { pct: w ? t / w / 10 : null, blocks };
+}
+
+/** A corner callout's walking grade in the data, and how far the nearest graded corner is from its point, in feet. */
+export function cornerGrade(label) {
+  const [x0, y0] = CALLOUTS[label].corner, c = json("corners.json");
+  let x = 0, y = 0, best = null;
+  for (let i = 0, k = 0; i < c.pts.length; i += 2, k++) {
+    x += c.pts[i]; y += c.pts[i + 1];
+    const ft = Math.hypot((x / 1e5 - x0) * 0.79, y / 1e5 - y0) * 364000;
+    if (c.walk[k] != null && (!best || ft < best.ft)) best = { grade: "ABCDEF"[c.walk[k]], ft };
+  }
+  return best;
+}
+
 /** The date the page's "Data updated" line gives for this map. */
 export function comfortRead() {
   const m = json("meta.json");
   return m.data_updated || m.data_read;
 }
 
-// The story's frame and its glue (src/safety-map/frame-story.mjs, shared with the convenience map's story).
-const GLUE = frameStoryGlue({ story: "comfort", stage: ".cf-story-stage", src: "data-comfort", title: "Map of how comfortable streets feel, set by the step being read",
+// The story's frame and its glue: panels of text that scroll up over the map (src/safety-map/flow-story.mjs).
+const GLUE = flowStoryGlue({ story: "comfort", stage: ".cf-story-stage", src: "data-comfort", title: "Map of how comfortable streets feel, set by the step being read",
   state: "sfworks:comfort-state", ready: "sfworks:comfort-ready", idle: "sfworks:comfort-idle" });
 
-const CSS = FRAME_STORY_CSS + `<style>
+const CSS = FLOW_STORY_CSS + `<style>
 .cf-story-stage { position: absolute; inset: 0; }
 .cf-story-stage iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
 </style>
@@ -136,9 +163,9 @@ const CSS = FRAME_STORY_CSS + `<style>
 
 /** The registry entry src/safety-map/story.mjs reads. */
 export const MAP = {
-  attrs: ` data-comfort="${BASE}${TOOL_PATH}?story"`,
+  attrs: ` data-comfort="${BASE}${TOOL_PATH}?story&flow"`,
   stage: `<div class="cf-story-stage"></div>`,
-  eachBlock: true,
+  eachBlock: true, flow: true,
   figures: comfortFigures,
   read: comfortRead,
   head: CSS,

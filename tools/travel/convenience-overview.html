@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Estimated Safe and Convenient Trips from Each Community</title>
+<title>Estimated Residents with Competitive Alternatives to Driving</title>
 <!-- Written by tools/travel/convenience-map.py in sf-works-site; edit tools/travel/convenience-overview.html, not this file.
      The overview of the convenience map for a board doc: the district picker and the small maps, from the same data and
      the same core as the full map, both written into this file by the builder. -->
@@ -15,7 +15,7 @@ html, body { margin: 0; }
 body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
 .wrap { position: relative; padding: 10px; }
 .top { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 0 0 8px; }
-.top .where-w, .top .modes, .top .car { margin: 0; }
+.top .where-w, .top .modes, .top select { margin: 0; }
 .top select { width: auto; min-width: 180px; }
 h1.title { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 2px; padding-right: 80px; min-height: 1.2em; }
 p.sub { margin: 0 0 10px; padding-right: 80px; color: var(--muted); font-size: 13px; }
@@ -35,7 +35,7 @@ p.sub { margin: 0 0 10px; padding-right: 80px; color: var(--muted); font-size: 1
 </style></head><body>
 <div class="wrap">
   <button type="button" class="share" id="share" aria-live="polite">Share</button>
-  <h1 class="title" id="title">Estimated Safe and Convenient Trips from Each Community</h1>
+  <h1 class="title" id="title">Estimated Residents with Competitive Alternatives to Driving</h1>
   <p class="sub">Shows where residents have the freedom to not drive because a safe and convenient enough alternative exists</p>
   <div class="top"><div><label class="pick" for="where">Choose District</label><select id="where"></select></div><div id="modes-w"></div><div id="car-w"></div></div>
   <div id="grid" aria-label="One small map per trip type"><p class="msg">Loading…</p></div>
@@ -80,7 +80,7 @@ __CORE_JS__
     }
     C.wherePicker(where, function (d) { C.setDistrict(d); syncURL(); draw(); });
     C.modesPicker(document.getElementById("modes-w"), function (m) { C.setModes(m); syncURL(); draw(); });
-    C.carPicker(document.getElementById("car-w"), function (on) { C.setCar(on); syncURL(); draw(); });
+    C.carPicker(document.getElementById("car-w"), function (v) { C.setCar(v); syncURL(); draw(); });
     C.shareButton(document.getElementById("share"));
     var rz = null; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(draw, 150); });
     draw(); window.__ready = 1;

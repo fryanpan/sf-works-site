@@ -3,11 +3,13 @@
 // docs/decisions/adr/0002-map-layers.md.
 //
 //   MAP_LAYERS_JS   the <script> a page carries after MapLibre, and after ROUTE_JS (src/muni-routes.mjs) if it draws Muni
+//   INJURY_LAYER_JS the <script> for the standard injury layer alone (injuries.js): heat, then an icon per person
 //   MAP_LAYERS_CSS  the <style> for swatches and keys, for a page without its own .sw, .ramp and .row
 //   LAYER_IDS       the layers there are
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { transformSync } from "esbuild";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -36,8 +38,12 @@ export function injuryDrawing(src = read("../safety-map/map.js")) {
   return `window.injuryDrawing = function (el) {\n${js}    return { colours: COLOURS, heat: HEAT, zoom: ICON_Z, sprites: SPR, layers: layers, modes: MODE_KEY, lightIcon: LIGHT_ICON, densityPeak: densityPeak, radiusAt: radiusAt };\n};\n`;
 }
 
+// The standard injury layer on its own (injuries.js), for a page that needs only that: <script> after MapLibre.
+const INJURIES = `${injuryDrawing()}${read("injuries.js")}`;
+export const INJURY_LAYER_JS = `<script>\n${transformSync(INJURIES, { minifyWhitespace: true, legalComments: "none" }).code.replace(/<\/(script)/gi, "<\\/$1")}</script>`;
+
 const LIBRARY = `${read("loader.js")}\n${read("definitions.js")}`;
-export const MAP_LAYERS_JS = `<script>\n// The reusable map layers (site/src/map-layers).\n${injuryDrawing()}${LIBRARY.replace(/<\/(script)/gi, "<\\/$1")}\n</script>`;
+export const MAP_LAYERS_JS = `<script>\n// The reusable map layers (site/src/map-layers).\n${INJURIES}${LIBRARY.replace(/<\/(script)/gi, "<\\/$1")}\n</script>`;
 
 export const MAP_LAYERS_CSS = `<style>
 .sw{display:inline-block;width:18px;flex:none}

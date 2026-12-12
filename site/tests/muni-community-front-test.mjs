@@ -124,7 +124,8 @@ const M = J("muni.json");
         const k = Math.round(d[n] * share);
         assert.ok(crowd.includes(`${row} ${fmt(k)} (${Math.round(100 * k / d[n])}%)`), `${g} ${row}: crowded riders, got ${crowd}`);
       } else assert.match(crowd, /Mostly on unread lines/, `${g} ${row}: too little of the ride on read buses for a crowding figure`);
-      if (d[ecover] >= 0.5) assert.ok(ewt.includes(`${row} ${d[min][5].toFixed(1)} min`), `${g} ${row}: average wait, got ${ewt}`);
+      // average wait prints in whole minutes (Bryan, 2026-12-11; tests/muni-wait-whole-minutes-test.mjs)
+      if (d[ecover] >= 0.5) assert.ok(ewt.includes(`${row} ${d[min][5].toFixed(0)} min`), `${g} ${row}: average wait, got ${ewt}`);
       assert.ok(cell("Time on Muni, a day").includes(`${row} ${d[min][3].toFixed(1)} min`), `${g} ${row}: time on Muni`);
     }
   }

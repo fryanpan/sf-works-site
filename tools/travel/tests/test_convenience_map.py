@@ -56,7 +56,8 @@ class Params(unittest.TestCase):
     def test_cuts(self):   # R6, R8
         self.assertEqual(MAP["params"]["competitive"], 1.5)
         self.assertEqual(MAP["cut2"]["cut"], 2.0)      # high school trips
-        self.assertEqual(MAP["cut1.1"]["cut"], 1.1)    # the car switch
+        self.assertEqual(MAP["cut1.1"]["cut"], 1.1)    # easy access to a car
+        self.assertEqual(MAP["cut2.4"]["cut"], 2.4)    # expensive paid parking
 
     def test_comfort_and_speeds(self):   # R9, R10
         p = MAP["params"]
@@ -300,7 +301,7 @@ class MapData(unittest.TestCase):
 
     def test_subsets_never_rise_when_a_mode_is_unchecked(self):   # R12
         for k in ("work", "high"):
-            for blk in [MAP] + [MAP[c] for c in ("cut2", "cut1.1")]:
+            for blk in [MAP] + [MAP[c] for c in ("cut2", "cut1.1", "cut2.4")]:
                 for i, s in enumerate(blk["subsets"][k]):
                     if s is None:
                         continue

@@ -28,17 +28,21 @@ export const TOOL_FOLDERS = {
   "/grand-juries": "tools/grand-juries",
   // drawn by the site itself, with no script under tools/
   "/transportation/what-people-want": "site/src",
+  "/transportation/muni/wait-time-simulation": "site/src", // src/wait-sim.mjs, the bus stop simulation in Part 1.5
   "/deliberation": "site/data/deliberation",
 };
 
 /** The tool each scroll story frames, by its map's name (src/safety-map/story.mjs). */
 export const STORY_TOOLS = {
   "street-safety": "/transportation/street-safety",
+  // the injury story's framed copy of the same map (src/pages/embed-street-safety.mjs storyFrame())
+  "street-safety-frame": "/transportation/street-safety",
   comfort: "/transportation/comfort-map",
   convenience: "/transportation/convenience-map",
   muni: "/transportation/muni",
   crowding: "/transportation/muni/crowded-trips",
   traffic: "/transportation/side-street-traffic",
+  "wait-sim": "/transportation/muni/wait-time-simulation",
 };
 
 /** The tool a framed figure is a copy of, or whose folder holds its code, by its block's name (src/md-components.mjs, ::scratch). */

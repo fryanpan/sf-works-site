@@ -132,7 +132,7 @@ export function footnotes(md, { name = "footnotes" } = {}) {
     return `<sup class="fn"><a href="#fn-${id}" id="fnref-${id}">${n}</a></sup>`;
   });
   const references = order.length
-    ? `<h2 id="references">References</h2>\n<ol class="fn-list">${order.map((id) => `<li id="fn-${id}">${renderNote(notes.get(id))} <a href="#fnref-${id}" aria-label="Back to text">↩</a></li>`).join("")}</ol>`
+    ? `<ol class="fn-list">${order.map((id) => `<li id="fn-${id}">${renderNote(notes.get(id))} <a href="#fnref-${id}" aria-label="Back to text">↩</a></li>`).join("")}</ol>`
     : "";
   return { text, references, order, notes };
 }
@@ -158,6 +158,10 @@ function componentScript() {
 }
 
 export const FOOTNOTE_UI = `<style>
+@media screen { .fn-away { display: none; } }
 :root { --cw-fn-fg: var(--ink); --cw-fn-muted: var(--muted); --cw-fn-bg: var(--paper); --cw-fn-border: var(--rule); --cw-fn-hover: var(--raised); --cw-fn-font: "Public Sans", ui-sans-serif, system-ui, sans-serif; }
 </style>
-<script type="module">${componentScript()}</script>`;
+<script type="module">${componentScript()}
+// With the notes in the margin or a popover, the list at the end is only the notes' source, so it goes out of view
+// (Bryan, 2026-12-11: "Don't have references sections at the end of a page"). It still prints.
+for (const d of document.querySelectorAll(".cw-fn-sources")) d.classList.add("fn-away");</script>`;

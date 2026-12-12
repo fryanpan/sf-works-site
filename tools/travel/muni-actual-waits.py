@@ -78,7 +78,9 @@ LEGS_FILE = OUT / "muni-legs.json"
 ADJ_FILE = OUT / "muni-adjust.json"
 KEYS_FILE = OUT / "muni-legs-keys.json"
 # --keys: route a high school or commute pair only where Muni could decide the verdict at the page's default cut or below:
-# 2x for schools (convenience-map-core.js C.SCUT, cut2), 1.5x for work, whose car switch moves it to 1.1x
+# 2x for schools (convenience-map-core.js C.SCUT, cut2), 1.5x for work, whose driving selector also goes to 1.1x and 2.4x.
+# At 2.4x a commute between 1.5x and 2.4x on Muni keeps its scheduled minutes: routing those 37,000 pairs takes over an
+# hour per period and moves work's 2.4x share by about 0.5 points (2026-12-10, at the routed pairs' middle adjustment).
 KEY_CUT = {"high": 2.0, "work": 1.5}
 EWT_FILE = ROOT / "data/muni-ewt/summary/heat_line_hour.csv"
 PERIODS = ROOT / "data/muni-ewt/summary/periods.txt"

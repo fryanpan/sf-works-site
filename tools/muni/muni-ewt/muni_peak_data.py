@@ -36,7 +36,8 @@ run date, so a rerun on the same inputs writes the same bytes. "ewt" and "crowd"
 covers and its bins; "lines" and "names" are label tables; "seg" holds one stretch a row, [line, toward, from stop,
 excess wait in minutes or null, crowded share or null, coordinates, then the same two figures for each peak alone:
 AM excess wait, PM excess wait, AM crowded share, PM crowded share, then the crowded share in SFUSD's two school bell
-windows on school days, morning and afternoon], the coordinates as degrees times 1e5, the first
+windows on school days, morning and afternoon, then the AM and the PM average wait in minutes, the timetabled wait plus the excess],
+the coordinates as degrees times 1e5, the first
 point whole and each later one as its difference from the one before. One stretch a line, sorted, so a diff reads.
 
 School bell hours: data/muni-ewt/optimizer/crowding_bell_stops.csv (crowding_levels.py --bell-stops; the windows and
@@ -73,6 +74,7 @@ MIN_READS_ONE, MIN_EB_ONE = MIN_READS // 2, MIN_EB // 2
 MIN_TRACKED = 0.85      # a line's observed over scheduled peak departures; the cable cars sit near 0.72, buses 0.94 to 1
 MIN_PLACED = 0.8        # share of a line direction's stretches the map file can place before the line is drawn
 EWT_BINS = [1.0, 2.0]   # minutes: under 1, 1 to 2, 2 and over
+WAIT_BINS = [6.0, 8.0]  # minutes of average wait, AM: about a third of the districts' key-line stretches in each step
 CROWD_BINS = [0.10, 0.25]  # share at standing room or fuller: under 10%, 10 to 25%, 25% and over
 EWT_RANGE, CROWD_RANGE = (-5, 30), (0, 1)
 MIN_LINES = 30
@@ -189,6 +191,9 @@ def build():
     ewt_p = {p: {k: round(v[2] / v[3] - v[0] / v[1], 2) for k, v in a.items()
                  if v[1] >= MIN_EB_ONE and v[3] > 0 and k[0] not in untracked} for p, a in acc_p.items()}
 
+    # each peak's average wait itself, timetabled plus excess, on the stops that carry that peak's excess wait
+    wait_p = {p: {k: round(acc_p[p][k][2] / acc_p[p][k][3], 2) for k in ewt_p[p]} for p in PERIODS}
+
     # crowding: share at standing room or fuller, AM and PM together, at the stop each bus is at or heading to
     cr, cr_p, ndays = {}, {p: {} for p in PERIODS}, 0
     for r in csv.DictReader(open(os.path.join(D, "optimizer", "crowding_levels_peak_stops.csv"))):
@@ -248,6 +253,7 @@ def build():
                 for p in BELLS:
                     c1 = cr_b[p].get((ln, d, b))
                     one.append(round(c1[0] / c1[1], 3) if c1 and c1[1] >= MIN_READS_ONE else None)
+                one += [wait_p[p].get((ln, d, a)) for p in PERIODS]
                 segs.append([ix(line_ix, label), ix(name_ix, toward), ix(name_ix, stops[a]["name"]), e, share, delta(coords)] + one)
     for (ln, d, s) in list(ewt) + list(cr):
         if ln not in M["lines"]:
@@ -261,6 +267,7 @@ def build():
     if keyed and placed / len(keyed) < 0.9:
         errs.append(f"{placed} of {len(keyed)} excess-wait stops placed")
     if any(v is not None and not EWT_RANGE[0] <= v <= EWT_RANGE[1] for s in segs for v in (s[3], s[6], s[7])) or \
+            any(v is not None and not 0 <= v <= EWT_RANGE[1] for s in segs for v in s[12:14]) or \
             any(v is not None and not CROWD_RANGE[0] <= v <= CROWD_RANGE[1] for s in segs for v in (s[4], s[8], s[9], s[10], s[11])):
         errs.append("a figure out of range")
     if not days:
@@ -280,7 +287,7 @@ def build():
     bounds = [[min(p[0] for p in xs) / 1e5, min(p[1] for p in xs) / 1e5], [max(p[0] for p in xs) / 1e5, max(p[1] for p in xs) / 1e5]]
     head = {
         "read": read,
-        "ewt": {"month": ewt_m, "bins": EWT_BINS, "untracked": untracked},
+        "ewt": {"month": ewt_m, "bins": EWT_BINS, "wait_bins": WAIT_BINS, "untracked": untracked},
         "crowd": {"first": ymd(days[0]).isoformat(), "last": ymd(days[-1]).isoformat(), "days": ndays, "bins": CROWD_BINS},
         "bell": {"first": ymd(school[0]).isoformat(), "last": ymd(school[-1]).isoformat(), "days": len(school),
                  "windows": {p: BW["windows"][p]["days"] for p in BELLS}, "source": BW["bells"]["source"],

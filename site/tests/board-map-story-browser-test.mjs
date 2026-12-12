@@ -8,7 +8,7 @@
 // board (a doc page with a header and a scrolling column; the embeds list naming a `site` app door; the door serving
 // the comfort map sandboxed, with a fetch bridge like the board's), at 1366 by 768 and 390 by 844, for each of the
 // comfort story's steps (content/transportation/comfort-map/story.md):
-//   - only that step's words are showing, in one box that is whole on screen, and that step is the active one;
+//   - only that step's panel is on screen, whole, with its words and no title, and Exit is too;
 //   - the map draws that step's layers (rendered features in the comfort scores, the HIN or traffic it asks for);
 //   - the map stays pinned to the top of the column and fills it, and nothing is wider than the screen.
 // Then that the comfort map's story mode takes a state from a parent of another origin, which a board frame always is.
@@ -61,23 +61,29 @@ header { height: 80px; background: #eee; }
 .filler { height: 900px; }
 </style></head><body><header></header><div class="prose"><div class="col">
 <p class="filler">Text above the story.</p>
-<div class="mdx-block has-component"><div class="mdx-view"><div class="mdx-live"><div id="host"></div><div class="mdx-live-status" hidden></div></div><button class="mdx-edit" hidden>Edit</button></div></div>
+<div class="mdx-block has-component"><div class="mdx-view"><div class="mdx-live"><div id="host"></div><div class="mdx-live-status" hidden></div></div><button class="mdx-edit" hidden>Edit</button></div>TYPED</div>
 <div class="mdx-block"><code>import MapStory, MapStep</code></div>
 <p class="filler">Text below the story.</p>
 </div></div>
 <script type="module">
 import MapStory from "/components/map-story.mjs";
 import MapStep from "/components/map-step.mjs";
-const steps = ${JSON.stringify(steps.map((s) => ({ state: s.state, md: s.md })))};
+const TYPED_STEPS = null, steps = TYPED_STEPS || ${JSON.stringify(steps.map((s) => ({ state: s.state, md: s.md })))};
 const tag = (fn, props, children) => { const el = document.createElement("div"); el.className = "mdx-component"; fn(el, { ...props, children }); return el; };
 const kids = steps.map((s) => tag(MapStep, { state: s.state }, [document.createTextNode("\\n" + s.md + "\\n")]));
 document.getElementById("host").replaceWith(tag(MapStory, { map: "comfort" }, kids));   // inside the board's own wrappers
 </script></body></html>`;
+// The same page with two steps of several paragraphs and parts, which the board's JSX runs together; their source, as
+// typed, is in the block's .mdx-source.
+const TYPED = [{ state: {}, md: "**A Title**\n\nOne.\n\nTwo. [2] Three." }, { state: {}, md: "Four.\n\nFive." }];
+const TYPED_HOST = HOST.replace("TYPED_STEPS = null", "TYPED_STEPS = " + JSON.stringify(TYPED.map((s) => ({ ...s, md: s.md.replace(/\s+/g, " ") }))))
+  .replace("</div>TYPED</div>", '</div><pre class="mdx-source" hidden>' + ('<MapStory map="comfort">\n' + TYPED.map((s) => "<MapStep state={{}}>\n\n" + s.md + "\n\n</MapStep>").join("\n") + "\n</MapStory>").replace(/</g, "&lt;") + "</pre></div>");
 
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, "http://x").pathname;
   const send = (body, type, extra = {}) => { res.writeHead(200, { "content-type": type, ...extra }); res.end(body); };
-  if (u === "/workspaces/test/docs/d") return send(HOST, "text/html; charset=utf-8");
+  if (u === "/workspaces/test/docs/d") return send(HOST.replace("</div>TYPED</div>", "</div></div>"), "text/html; charset=utf-8");
+  if (u === "/workspaces/test/docs/typed") return send(TYPED_HOST, "text/html; charset=utf-8");
   if (u === "/workspaces/test/embeds") return send(JSON.stringify({ embeds: { site: { appDocId: "site", pathTemplate: "{mount}/{block}/" } } }), "application/json");
   const m = /^\/components\/([\w-]+\.mjs)$/.exec(u);
   if (m && fs.existsSync(path.join(COMPONENTS, m[1]))) return send(fs.readFileSync(path.join(COMPONENTS, m[1])), "text/javascript; charset=utf-8");
@@ -115,19 +121,29 @@ function expected(st) {
 const ONLY_MOTION = process.argv.includes("--motion");
 const browser = await chromium.launch();
 try {
+  if (!ONLY_MOTION) {
+    const page = await browser.newPage();
+    await page.goto(url.replace(/d$/, "typed"));
+    await page.waitForSelector(".fl-panel", { state: "attached", timeout: 15000 }).catch(() => {});
+    // A "[2]" mark starts a panel; a paragraph with no mark stays in the panel before it, as its own paragraph (Bryan,
+    // 2026-12-11: "Please keep paragraph formatting"). Panels are split by " | ", their paragraphs by " / ".
+    const got = await page.evaluate(() => [...document.querySelectorAll(".fl-panel")].map((p) => [...p.children].map((c) => c.textContent.trim()).join(" / ")).join(" | "));
+    check(got === "One. / Two. | Three. | Four. / Five.", `a card's "[2]" parts are panels in the doc, and its other paragraphs stay paragraphs in their panel, as on the site (${got})`);
+    await page.close();
+  }
   for (const [w, h] of ONLY_MOTION ? [] : [[1366, 768], [1180, 820], [390, 844]]) {
     // Reduced motion: the map jumps rather than flies, and the words swap at once, so each step settles quickly.
     const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(url, { waitUntil: "load" });
-    const drawn = await page.waitForFunction(() => document.querySelectorAll(".ms-text").length && document.querySelector(".ms-graphic iframe"), null, { timeout: 15000 }).then(() => true, () => false);
-    check(drawn, `${w}: the story draws its text box and frames the map`);
+    const drawn = await page.waitForFunction(() => document.querySelector(".ms-flow .fl-panel"), null, { timeout: 15000 }).then(() => true, () => false);
+    check(drawn, `${w}: the story draws its panels`);
     if (!drawn) { console.log(errors.join("\n")); await page.close(); continue; }
     const frame = () => page.frames().find((f) => f.url().includes(DOOR + "/"));
     // A frame off screen gets no animation frames, so the map draws once the story is scrolled to.
-    await page.evaluate(() => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelector(".ms").getBoundingClientRect().top - sc.getBoundingClientRect().top; });
-    const loaded = await page.waitForFunction(() => document.querySelector(".ms-graphic").dataset.shown, null, { timeout: 90000 }).then(() => true, () => false);
+    await page.evaluate(() => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelector(".ms-flow").getBoundingClientRect().top - sc.getBoundingClientRect().top; });
+    const loaded = await page.waitForFunction(() => document.querySelector(".ms-flow").sfShown, null, { timeout: 90000 }).then(() => true, () => false);
     check(loaded, `${w}: the framed map loads its data through the door and draws a step`);
     if (!loaded) console.log(await frame().evaluate(() => { const m = document.getElementById("map").sfGL; return { cls: document.documentElement.className, loaded: m && m.loaded(), tiles: m && m.areTilesLoaded(), styleLoaded: m && m.isStyleLoaded() }; }).catch((e) => e.message));
     // The step i is the one read and sits at the top of the view. A move redraws the map, which on CI's software
@@ -138,27 +154,15 @@ try {
       return active === i && Math.abs(st[i].getBoundingClientRect().top - sc.getBoundingClientRect().top) <= 2;
     }, i, { timeout: 15000 }).catch(() => {});
     for (let i = 0; i < steps.length; i++) {
-      await page.evaluate((i) => {
-        // To the step's start, where the doc snaps.
-        const step = document.querySelectorAll(".ms-step")[i], sc = document.querySelector(".prose");
-        sc.scrollTop += step.getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0);
-      }, i);
+      await page.evaluate((i) => document.querySelector(".ms-flow").sfStep(i), i);
       await page.waitForTimeout(700);
       await settled(i);
       const at = await page.evaluate(() => {
         const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
-        const sc = document.querySelector(".prose"), cs = getComputedStyle(sc);
-        const showing = [...document.querySelectorAll(".ms-text")].map((t, k) => ({ k, t })).filter(({ t }) => getComputedStyle(t).visibility === "visible" && +getComputedStyle(t).opacity > 0.01);
-        return {
-          active: [...document.querySelectorAll(".ms-step")].map((s, k) => (s.classList.contains("is-active") ? k : -1)).filter((k) => k >= 0),
-          showing: showing.map(({ k }) => k),
-          text: showing.length ? showing[0].t.textContent.replace(/\s+/g, " ").trim() : "",
-          box: box(document.querySelector(".ms-box")),
-          graphic: box(document.querySelector(".ms-graphic")),
-          view: { top: box(sc).top + 0, bottom: box(sc).bottom },
-          vw: document.documentElement.clientWidth,
-          scrollWidth: document.documentElement.scrollWidth,
-        };
+        const sc = document.querySelector(".prose"), view = box(sc), all = [...document.querySelectorAll(".fl-panel")];
+        const showing = all.map((t, k) => ({ k, t, b: box(t) })).filter(({ b }) => b.bottom > view.top && b.top < view.bottom), one = showing[0];
+        return { panels: all.length, showing: showing.map(({ k }) => k), text: one ? one.t.textContent.replace(/\s+/g, " ").trim() : "", box: one?.b, graphic: box(document.querySelector(".fl-graphic")), exit: box(document.querySelector(".fl-exit")),
+          view, vw: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth };
       });
       const want = expected(steps[i].state);
       const got = await frame().evaluate(async (want) => {
@@ -168,10 +172,10 @@ try {
         return Object.fromEntries(want.map((id) => [id, map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none" ? map.queryRenderedFeatures({ layers: [id] }).length : 0]));
       }, want).catch((e) => ({ error: e.message.slice(0, 120) }));
       const n = i + 1;
-      check(at.active.length === 1 && at.active[0] === i, `${w}: step ${n} is the one marked active (got ${at.active})`);
-      check(at.showing.length === 1 && at.showing[0] === i, `${w}: step ${n}: only its words are showing (showing ${at.showing})`);
-      check(at.text === plain(steps[i].md), `${w}: step ${n} shows its words: "${at.text.slice(0, 50)}..."`);
-      check(at.box.top >= at.view.top - 1 && at.box.bottom <= at.view.bottom + 1 && at.box.left >= 0 && at.box.right <= at.vw, `${w}: step ${n}'s text box is whole on screen`);
+      check(at.panels === steps.length && at.showing.length === 1 && at.showing[0] === i, `${w}: step ${n}: only its panel is on screen (${at.showing} of ${at.panels})`);
+      check(at.text === plain(steps[i].md.replace(/^\s*\*\*[^*]+\*\*\s+/, "").replace(/\[([^\]]+)\]\(https?:[^)]*\)/g, "$1")), `${w}: step ${n} shows its words, without a title: "${at.text.slice(0, 50)}..."`);
+      check(at.box.top >= at.view.top - 1 && at.box.bottom <= at.view.bottom + 1 && at.box.left >= 0 && at.box.right <= at.vw, `${w}: step ${n}'s panel is whole on screen`);
+      check(at.exit.top >= at.view.top && at.exit.right <= at.vw && at.exit.bottom - at.exit.top >= 44, `${w}: step ${n}: Exit stays on screen`);
       check(want.every((id) => got[id] > 0), `${w}: step ${n}: the map draws ${want.join(", ")} (${JSON.stringify(got)})`);
       // A walking step (the story's opening "Intro to Walking Comfort Map", like Part 1's "Our Walking Comfort Score")
       // draws the graded intersections and no biking blocks, and its key reads grades A to F with no % (Bryan,
@@ -182,7 +186,7 @@ try {
           // story mode fades a hidden layer to opacity 0 (sfShown) rather than setting its visibility
           return { key: (document.getElementById("skey") || {}).textContent || "", bike: map.sfShown ? map.sfShown("bike") : map.getLayoutProperty("bike", "visibility") !== "none" };
         });
-        check(/Walking: grade A \(calmest\) to F/.test(k.key) && !/%/.test(k.key) && !k.bike,
+        check(/Walking: grade A \(calmest\) to F \(highest stress\)/.test(k.key) && !/%/.test(k.key) && !k.bike,
           `${w}: step ${n}: walking corners graded A to F, no biking blocks, no % in the key (${JSON.stringify(k).slice(0, 120)})`);
       }
       check(Math.abs(at.graphic.top - at.view.top) <= 2 && Math.abs(at.graphic.bottom - at.view.bottom) <= 2, `${w}: step ${n}: the map is pinned and fills the column`);
@@ -204,7 +208,7 @@ try {
       // "I want D3 to fit on screen with a boundary").
       if (steps[i].state.d) {
         const d = steps[i].state.d;
-        const fr = await page.evaluate(() => { const r = document.querySelector(".ms-graphic iframe").getBoundingClientRect(); return { left: r.left, top: r.top }; });
+        const fr = await page.evaluate(() => { const r = document.querySelector(".ms-flow iframe").getBoundingClientRect(); return { left: r.left, top: r.top }; });
         const dist = await frame().evaluate((d) => {
           const map = document.getElementById("map").sfGL;
           let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -214,94 +218,21 @@ try {
           return { left: a.x, top: a.y, right: b.x, bottom: b.y, line: map.getLayoutProperty("dist-line", "visibility") !== "none" ? map.queryRenderedFeatures({ layers: ["dist-line"] }).length : 0 };
         }, d);
         const r = { left: dist.left + fr.left, top: dist.top + fr.top, right: dist.right + fr.left, bottom: dist.bottom + fr.top };
-        const clear = r.right <= at.box.left || r.left >= at.box.right || r.bottom <= at.box.top || r.top >= at.box.bottom;
+        const clear = w <= 760 || r.right <= at.box.left || r.left >= at.box.right;   // a phone's panels pass over the map
         const inside = r.left >= at.graphic.left - 1 && r.right <= at.graphic.right + 1 && r.top >= at.graphic.top - 1 && r.bottom <= at.graphic.bottom + 1;
         check(inside && clear && dist.line > 0, `${w}: step ${n}: District ${d} fits on the map, clear of the words, with its outline drawn (${JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.round(v)])))}, words ${JSON.stringify(Object.fromEntries(Object.entries(at.box).map(([k, v]) => [k, Math.round(v)])))}, outline ${dist.line})`);
       }
     }
-    // Scrolling past a step is hard (Bryan, 2026-12-07: "Scrolling past a section is too easy"): the doc snaps, with
-    // one snap point per step, each step is one height of the view, and one hard fling from a step lands on
-    // the next step's start rather than past it. And the map is big (Bryan, same day: "The map is too small").
-    const snap = await page.evaluate(() => {
-      const sc = document.querySelector(".prose"), cs = getComputedStyle(sc);
-      const view = sc.clientHeight - 0;
-      const st = [...document.querySelectorAll(".ms-step")];
-      const g = document.querySelector(".ms-graphic").getBoundingClientRect();
-      return {
-        type: cs.scrollSnapType,
-        points: st.filter((s) => getComputedStyle(s).scrollSnapAlign.includes("start")).length,
-        stops: st.filter((s) => getComputedStyle(s).scrollSnapStop === "always").length,
-        minH: Math.min(...st.map((s) => s.getBoundingClientRect().height)) / view,
-        mapShare: (g.width * g.height) / (innerWidth * innerHeight),
-        belowHeader: (g.width * g.height) / (innerWidth * (innerHeight - sc.getBoundingClientRect().top)),
-      };
+    // Exit leaves a small thumbnail of the map with the text after the story just below it, and the button opens it again.
+    await page.click(".fl-exit"); await page.waitForTimeout(700);
+    const left = await page.evaluate(() => {
+      const g = document.querySelector(".fl-graphic").getBoundingClientRect(), b = document.querySelector(".ms-flow").getBoundingClientRect(), top = document.querySelector(".prose").getBoundingClientRect().top;
+      return { w: Math.round(g.width), h: Math.round(g.height), at: Math.round(g.top - top), opens: document.querySelector(".fl-replay").getClientRects().length > 0, below: Math.round([...document.querySelectorAll(".filler")].pop().getBoundingClientRect().top - b.bottom) };
     });
-    check(snap.points === steps.length && snap.stops === steps.length, `${w}: the doc snaps once per step (${snap.points} snap points, ${snap.stops} stops, ${steps.length} steps, snap type "${snap.type}")`);
-    check(snap.minH >= 0.99, `${w}: each step is at least one height of the view (shortest ${snap.minH.toFixed(2)})`);
-    check(snap.belowHeader >= 0.9, `${w}: the map covers at least 90% of the screen below the header (${(snap.belowHeader * 100).toFixed(0)}%)`);
-    if (w === 1366) {
-      check(snap.mapShare >= 0.7, `${w}: the map is at least 70% of the screen (${(snap.mapShare * 100).toFixed(0)}%)`);
-      // One fling from step 2's start, a wheel turn of two and a half steps, ends on step 3.
-      const from = 1;
-      await page.evaluate((i) => {
-        const sc = document.querySelector(".prose"), cs = getComputedStyle(sc);
-        sc.scrollTop += document.querySelectorAll(".ms-step")[i].getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0);
-      }, from);
-      await page.waitForTimeout(600);
-      await settled(from);
-      const stepH = await page.evaluate(() => document.querySelector(".ms-step").getBoundingClientRect().height);
-      await page.mouse.move(w / 2, h / 2);
-      await page.mouse.wheel(0, Math.round(stepH * 2.5));
-      await page.waitForTimeout(1500);
-      await settled(from + 1);
-      const land = await page.evaluate(() => {
-        const sc = document.querySelector(".prose"), cs = getComputedStyle(sc), top = sc.getBoundingClientRect().top + 0;
-        const st = [...document.querySelectorAll(".ms-step")];
-        return {
-          on: st.findIndex((s) => Math.abs(s.getBoundingClientRect().top - top) <= 2),
-          active: st.findIndex((s) => s.classList.contains("is-active")),
-        };
-      });
-      check(land.on === from + 1 && land.active === from + 1, `${w}: a fast scroll from step ${from + 1} lands on step ${from + 2}, not past it (landed on ${land.on + 1}, active ${land.active + 1})`);
-    }
-    // Previous, next and Exit on the card (Bryan, 2026-12-07: "give me a next/prev arrow and exit link on the text
-    // card ... Exit takes you to right after the story").
-    {
-      const where = () => page.evaluate(() => {
-        const sc = document.querySelector(".prose"), top = sc.getBoundingClientRect().top + 0;
-        const st = [...document.querySelectorAll(".ms-step")];
-        const vis = (s) => { const e = document.querySelector(s); return !!e && getComputedStyle(e).visibility === "visible" && e.getClientRects().length > 0; };
-        const below = [...document.querySelectorAll(".filler")].pop();
-        return {
-          on: st.findIndex((s) => Math.abs(s.getBoundingClientRect().top - top) <= 2),
-          active: st.findIndex((s) => s.classList.contains("is-active")),
-          prev: vis(".ms-prev"), next: vis(".ms-next"),
-          belowAt: Math.round(below.getBoundingClientRect().top - top),
-          storyEnd: Math.round(document.querySelector(".ms").getBoundingClientRect().bottom - top),
-          mapEnd: Math.round(document.querySelector(".ms-graphic").getBoundingClientRect().bottom - top),
-          labels: [...document.querySelectorAll(".ms-nav button, .ms-nav a")].every((b) => b.getAttribute("aria-label")),
-        };
-      });
-      await page.evaluate(() => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelectorAll(".ms-step")[0].getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0); });
-      await settled(0);
-      let at = await where();
-      check(at.active === 0 && !at.prev && at.next && at.labels, `${w}: on step 1 the card shows next and no previous, each button labelled (${JSON.stringify(at)})`);
-      await page.click(".ms-next"); await settled(1);
-      at = await where();
-      check(at.on === 1 && at.active === 1 && at.prev, `${w}: next scrolls to step 2 (on ${at.on + 1}, active ${at.active + 1})`);
-      await page.click(".ms-next"); await settled(2);
-      await page.click(".ms-prev"); await settled(1);
-      at = await where();
-      check(at.on === 1 && at.active === 1, `${w}: previous scrolls back to step 2 (on ${at.on + 1}, active ${at.active + 1})`);
-      await page.waitForTimeout(1000);   // the step the click went to has let go of the scroll
-      await page.evaluate((n) => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelectorAll(".ms-step")[n].getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0); }, steps.length - 1);
-      await settled(steps.length - 1);
-      at = await where();
-      check(at.active === steps.length - 1 && !at.next && at.prev, `${w}: on the last step the card shows previous and no next (${JSON.stringify(at)})`);
-      await page.click(".ms-exit"); await page.waitForTimeout(900);
-      at = await where();
-      check(Math.abs(at.belowAt) <= 2 && at.storyEnd <= 2 && at.mapEnd <= 2, `${w}: Exit, inside the board's wrappers, scrolls past the import lines to the text right after the story, with the map off screen (its top ${at.belowAt}px from the view's top, story ends at ${at.storyEnd}px, map at ${at.mapEnd}px)`);
-    }
+    check(left.w <= 280 && left.h >= 60 && left.h <= 160 && left.opens && left.at >= 0 && left.at < 0.4 * h && left.below >= 0 && left.below < 200, `${w}: Exit leaves a thumbnail of the map with the text after the story just below it (${JSON.stringify(left)})`);
+    await page.click(".fl-replay"); await page.waitForTimeout(700);
+    const again = await page.evaluate(() => { const g = document.querySelector(".fl-graphic").getBoundingClientRect(), v = document.querySelector(".prose").getBoundingClientRect(); return [g.top - v.top, g.height / v.height]; });
+    check(Math.abs(again[0]) <= 2 && again[1] > 0.95, `${w}: and the button opens it again from the start (${again})`);
     check(!errors.length, `${w}: no script errors${errors.length ? ": " + errors.join("; ") : ""}`);
     await page.close();
   }
@@ -315,9 +246,9 @@ try {
   {
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
     await page.goto(url, { waitUntil: "load" });
-    await page.waitForFunction(() => document.querySelector(".ms-graphic iframe"), null, { timeout: 15000 });
-    await page.evaluate(() => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelector(".ms").getBoundingClientRect().top - sc.getBoundingClientRect().top; });
-    const ok = await page.waitForFunction(() => document.querySelector(".ms-graphic").dataset.shown, null, { timeout: 90000 }).then(() => true, () => false);
+    await page.waitForFunction(() => document.querySelector(".ms-flow iframe"), null, { timeout: 15000 });
+    await page.evaluate(() => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelector(".ms-flow").getBoundingClientRect().top - sc.getBoundingClientRect().top; });
+    const ok = await page.waitForFunction(() => document.querySelector(".ms-flow").sfShown, null, { timeout: 90000 }).then(() => true, () => false);
     check(ok, "motion: the framed map draws its first step");
     const frame = page.frames().find((f) => f.url().includes(DOOR + "/"));
     if (ok) {
@@ -354,15 +285,14 @@ try {
           window.__frames.push(n);
         });
       });
-      for (let i = 1; i < steps.length; i++) {
+      // Down through the steps, then back up, where a flight out from a close step once crossed an empty city (2026-12-10).
+      const down = steps.map((_, i) => [i - 1, i]).slice(1);
+      for (const [from, i] of [...down, ...down.map(([a, b]) => [b, a]).reverse()]) {
         await frame.evaluate(() => { window.__frames = []; });
-        await page.evaluate((i) => {
-          const step = document.querySelectorAll(".ms-step")[i], sc = document.querySelector(".prose");
-          sc.scrollTop += step.getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0);
-        }, i);
+        await page.evaluate((i) => document.querySelector(".ms-flow").sfStep(i), i);
         await page.waitForTimeout(2600);   // the flight is 1400ms and the fades 400ms
         const fr = await frame.evaluate(() => window.__frames.slice());
-        check(fr.length > 0 && Math.min(...fr) > 0, `motion: step ${i} to ${i + 1}: every frame shows data (${fr.length} frames, fewest drawn samples ${fr.length ? Math.min(...fr) : "none"})`);
+        check(fr.length > 0 && Math.min(...fr) > 0, `motion: step ${from + 1} to ${i + 1}: every frame shows data (${fr.length} frames, fewest drawn samples ${fr.length ? Math.min(...fr) : "none"})`);
       }
       // The probe sees the basemap only if every basemap layer is under it.
       const above = await frame.evaluate(() => window.__probeAbove());

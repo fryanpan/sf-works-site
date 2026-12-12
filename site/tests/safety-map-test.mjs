@@ -695,7 +695,7 @@ const LAYOUTS = new Map();
     const cc = {}; vm.createContext(cc); vm.runInContext(workerData.src, cc);
     parentPort.postMessage(workerData.cards.map(([id, g]) => [id, cc.CrashCards.layout(g)]));`;
   const parts = await Promise.all(Array.from({ length: nw }, (_, w) => new Promise((ok, fail) => {
-    const cards = ids.filter((_, j) => j % nw === w).map((id) => [id, CARDS[id].g]);
+    const cards = ids.filter((_, j) => j % nw === w).map((id) => [id, { g: CARDS[id].g, pr: CARDS[id].pr, dl: CARDS[id].dl }]);
     const worker = new Worker(WORKER, { eval: true, workerData: { src, cards } });
     worker.once("message", ok);
     worker.once("error", fail);
@@ -1142,6 +1142,36 @@ test("the other-party filter: its options, the address, the people it keeps, its
   assert.ok(D.people.filter((p) => p.lg).every((p) => p.op === ""));
 });
 
+// Bryan, 2026-12-10, on a death "Midblock on Harrison St, 79 ft east of 6th St": "The locations look wrong for cases like
+// this". The walker was drawn at the corner, walking off the street; a midblock crossing goes square across the block.
+test("a person crossing midblock is drawn across the street at the crash, not at the corner", () => {
+  const cards = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/street-safety/cards/2024/19-7.json"), "utf8"));
+  let cr = null;
+  (function find(o) { if (cr || !o || typeof o !== "object") return; if (o.src === "240407535") cr = o; else Object.values(o).forEach(find); })(cards);
+  assert.ok(cr, "the Harrison St crash of 2024-06-30");
+  cr = JSON.parse(JSON.stringify(cr));
+  cc.CrashCards.slide(cr, [], {});
+  const it = cc.CrashCards.layout(cr.g).items.find((x) => x.kind === "walk"), [a, b] = [it.pts[0], it.pts[it.pts.length - 1]];
+  // Harrison runs northeast, so the recorded "north" is northwest: from the southeast kerb, up and to the left, through the point.
+  assert.ok(Math.abs((b[0] - a[0]) - (b[1] - a[1])) < 1 && b[0] < 0 && b[1] < 0 && a[0] > 0 && a[1] > 0, JSON.stringify([a, b]));
+  assert.ok(Math.hypot(it.gp[0], it.gp[1]) < 40, "the walker stands by the crash point");
+});
+
+// Bryan, 2026-12-10: "in summary chart, can you make the labels short, but match the filters on the left?"
+test("the summary chart's menu uses the filter card's own labels", () => {
+  const map = fs.readFileSync(path.join(ROOT, "site/src/safety-map/map.js"), "utf8"), page = fs.readFileSync(path.join(ROOT, "site/src/pages/transportation-street-safety.mjs"), "utf8");
+  const names = vm.runInNewContext("(" + /ctl\.chartNames = (\{[^}]*\})/.exec(map)[1] + ")");
+  for (const id of S.CHARTS.injuries.filter((x) => x.startsWith("by-"))) assert.ok(names[id] && names[id].length <= 32, id);
+  for (const id of ["by-user", "by-other", "by-cause", "by-time", "by-day", "by-hin", "crime-groups"]) assert.ok(page.includes(`"${names[id]}"`) || page.includes(`>${names[id]}<`), `${id}: no filter is called ${names[id]}`);
+});
+
+// ---- The street-arrangement carousel is off the map for now (Bryan, 2026-12-10: "The street arrangements that show up
+// here are kind of half baked -- leave that out of the map for now"). Its own files stay, in src/safety-map/.
+test("the map page carries no street-arrangement carousel", () => {
+  const src = fs.readFileSync(path.join(ROOT, "site/src/pages/transportation-street-safety.mjs"), "utf8");
+  assert.doesNotMatch(src, /arrangement|ARR_/i);
+});
+
 // ---- The street-arrangement carousel (site/src/safety-map/arrangements.js and .mjs).
 const { arrangements, arrangementsHTML } = await import(path.join(ROOT, "site/src/safety-map/arrangements.mjs"));
 test("the street-arrangement carousel shows only with Pedestrian violation picked on the cause chart", () => {
@@ -1374,7 +1404,7 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   assert.deepEqual(maps, ["comfort"]);
   // The frame is made by script, so a reader without JavaScript reads the steps and never loads the map.
   assert.ok(!text.includes("<iframe"));
-  assert.ok(text.includes('data-comfort="/transportation/comfort-map/?story"'));
+  assert.ok(text.includes('data-comfort="/transportation/comfort-map/?story&flow"'));
   assert.ok(!/\{\{/.test(text), "every {{ map.<key> }} is filled");
   // Every key a step sets is one the map's story mode reads, and every value is one it accepts. lay is read and
   // ignored: walking draws corners and biking blocks (Bryan, 2026-12-08).
@@ -1428,8 +1458,8 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   // intersections there (Bryan, 2026-12-08: it showed the bike map), and the map honours mode.
   const p1 = fs.readFileSync(path.join(ROOT, "site/content/transportation/safer-streets-whitepaper/part-1/comfort.mdx"), "utf8");
   const p1steps = storyMod.parseSteps(p1.slice(p1.indexOf("<MapStory"), p1.indexOf("</MapStory>")), "comfort.mdx");
-  const wcs = p1steps.find((x) => /Our Walking Comfort Score/.test(x.md));
-  assert.ok(wcs && wcs.state.mode === "walk", "Part 1's Our Walking Comfort Score step is a walking step");
+  const wcs = p1steps[0];
+  assert.ok(wcs && /Walking Comfort Score/.test(wcs.md) && wcs.state.mode === "walk", "Part 1's comfort story opens on its Walking Comfort Score step, a walking step");
   assert.match(page, /function drawn\(\) \{ return mode === "walk" \? "corners" : "streets"; \}/, "walking draws the corners");
   assert.match(page, /setMode\(st\.mode === "walk" \? "walk" : "bike"\)/, "a step's mode is applied");
   // No percent figure for walking (Bryan, 2026-12-08): the story's figures carry no walking or corner share.
@@ -1451,7 +1481,7 @@ test("a convenience story frames the full map, fills its figures and carries onl
   assert.equal(stories, 1);
   assert.deepEqual(maps, ["convenience"]);
   assert.equal(text.split('class="cm-story-stage"').length - 1, 1, "one frame slot");
-  assert.ok(text.includes('data-frame="/transportation/convenience-map/?story=1"'));
+  assert.ok(text.includes('data-frame="/transportation/convenience-map/?story=1&flow"'));
   assert.ok(!text.includes("{{"), "every figure filled");
   const f = conv.figures();
   assert.ok(text.includes(f.work_n.toLocaleString("en-US")), "the commute figure is the map's own");

@@ -41,5 +41,12 @@ for (const [file, text, want] of LINKS) {
   // the fragment round-trips: the map writes the same address back, so a reader's Share gives this link
   if (S.toHash(s) !== u.hash) fail(`${file}: "${text}" (${href}) is written back by the map as ${S.toHash(s) || "(bare)"}`);
 }
+// A collapsed story's button, on the board and on the site (Bryan, 2026-12-10: "Story is jargon.  On all of these, the
+// call to action should be "Replay the analysis"").
+for (const f of ["src/safety-map/story.mjs", "content/transportation/safer-streets-whitepaper/components/map-story.mjs"]) {
+  const t = fs.readFileSync(path.join(SITE, f), "utf8");
+  if (!t.includes("Replay the analysis")) fail(`${f}: the collapsed story's button doesn't say "Replay the analysis"`);
+  if (/Open the map story/.test(t)) fail(`${f}: "Open the map story" is back`);
+}
 if (failures) { console.log(`story-links-test: ${failures} failure(s)`); process.exit(1); }
 console.log(`story-links-test: ${LINKS.length} story links open the view their text describes`);

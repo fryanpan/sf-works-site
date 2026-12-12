@@ -56,8 +56,13 @@ for (const [i, at] of EXPECTED.entries()) {
   const pager = d.querySelector("nav.sec-pager");
   assert.equal(pager.querySelector("a.prev").getAttribute("href"), prev, `${at}: Previous at the page end goes to ${prev}`);
   assert.equal(pager.querySelector("a.next")?.getAttribute("href") ?? null, next, `${at}: Next at the page end goes to ${next}`);
-  const railButtons = hrefs(rail.querySelectorAll(".pn sl-button"));
-  assert.deepEqual(railButtons, next ? [prev, next] : [prev], `${at}: the rail's Previous / Next link either side`);
+  // Bryan, 2026-12-11, on the left navigation: "you don't need next/prev there" and its title "Should just say
+  // 'Table of Contents'"; and it was "too close to the body", so it needs 1280px before it shows.
+  assert.equal(rail.querySelectorAll("sl-button, wa-button").length, 0, `${at}: no Previous / Next in the left navigation`);
+  assert.equal(rail.querySelector(".lbl").textContent, "Table of Contents", `${at}: the left navigation's title`);
+  const css = renderPage(p, { feedbackOn: false });
+  const [, off, width] = /\.sec-rail \{[^}]*left: max\(16px, calc\(50% - (\d+)px\)\); width: (\d+)px/.exec(css);
+  assert.ok(off - width - 337 >= 56, `${at}: at least 56px between the left navigation and the text`);
   const { prev: np, next: nn } = neighbours(sectionsOf(p, pages));
   assert.equal(np.href, prev);
   assert.equal(nn?.href ?? null, next);
@@ -83,6 +88,31 @@ for (const [i, at] of EXPECTED.entries()) {
   assert.deepEqual(hrefs(next), [PART], "the front page's Next goes to Part 1");
 }
 
+// Bryan, 2026-12-11: the front page's and Part 1's Next ran into the next title, unstyled, and section pages hid theirs
+// on a laptop. Every page with a pager carries the pager's styles, keeps Next and its title apart, and never hides it.
+for (const at of [path.posix.dirname(PART), PART, ...EXPECTED]) {
+  const html = renderPage(pages.find((p) => p.path === at), { feedbackOn: false });
+  assert.match(html, /nav\.sec-pager a\.next \{[^}]*background: var\(--seq-3\)/, `${at}: the Next card is styled`);
+  assert.doesNotMatch(html, /\.sec-pager[^{}]*\{[^}]*display:\s*none/, `${at}: no rule hides Previous / Next`);
+  for (const a of doc(html).querySelectorAll("nav.sec-pager a")) {
+    const [w, t] = [a.querySelector(".w"), a.querySelector(".t")];
+    assert.ok(w && t && t.textContent.trim(), `${at}: the link has its word and its title`);
+    assert.equal(a.textContent.trim(), `${w.textContent} ${t.textContent}`, `${at}: a space parts "${w.textContent}" from the title`);
+  }
+}
+
+// Bryan, 2026-12-11: Previous and Next each take half, with mirrored arrows; and no automatic "More On" list.
+{
+  const html = renderPage(pages.find((p) => p.path === EXPECTED[0]), { feedbackOn: false });
+  for (const side of ["prev", "next"]) assert.match(html, new RegExp(`sec-pager a\\.${side} \\{ flex: 1 1 0;`), `${side} takes half`);
+  assert.match(html, /a\.prev::before \{ content: "\\2190"/, "Previous has a left arrow");
+  assert.match(html, /a\.next::after \{ content: "\\2192"/, "Next has a right arrow");
+  const { DIRECTORY_MARK } = await import("../src/layout.mjs");
+  const { fillDirectory } = await import("../src/directory.mjs");
+  const listed = pages.filter((p) => p.path.startsWith(path.posix.dirname(PART))).map((p) => ({ path: p.path, title: p.front.title }));
+  for (const at of [path.posix.dirname(PART), PART]) assert.equal(fillDirectory(DIRECTORY_MARK, at, listed), "", `${at}: no automatic list of pages`);
+}
+
 // A supporting page under Part 1 (no order) carries no section navigation.
 for (const p of pages.filter((x) => x.path.startsWith(`${PART}/`) && typeof x.front.order !== "number")) {
   assert.equal(sectionsOf(p, pages), null, `${p.path}: not a section`);
@@ -102,14 +132,21 @@ for (const at of EXPECTED) {
 }
 
 // The pages with a map story still draw it, with the navigation beside it.
-// Each story's Key Learnings panel is titled by its subject (Bryan, 2026-12-07: "Key Learnings: Comfort Score").
-const LEARN_TITLES = { comfort: "Key Learnings: Comfort Score", transit: "Key Learnings: Standing-Room Buses", convenience: "Key Learnings: Convenience" };
+// Each story's takeaways are a quote box right after it, never hidden behind it (Bryan, 2026-12-10: "I don't want key
+// learnings or asks to be hidden ... move all Key Learnings and Key Asks back into the articles as 'quote' boxes").
 for (const s of ["comfort", "transit", "convenience"]) {
   const html = renderPage(pages.find((x) => x.path === `${PART}/${s}`), { feedbackOn: false });
   assert.match(html, /class="[^"]*\bmap-story\b|data-story|scrollama/i, `${s}: the map story is drawn`);
   assert.match(html, /class="sec-rail"/, `${s}: with the section rail`);
-  const h = doc(html).querySelector(".sm-learn .sm-learn-h");
-  assert.equal(h?.textContent, LEARN_TITLES[s], `${s}: the Key Learnings panel names its subject`);
+  const d = doc(html);
+  assert.equal(d.querySelector(".sm-learn"), null, `${s}: no panel behind the story`);
+  let n = d.querySelector(".sm-story").nextElementSibling;
+  if (n?.matches("p.tool-code")) n = n.nextElementSibling;   // the story's Code link (src/tool-code.mjs) sits under it
+  // the comfort section's are a plain Key Learnings section (Bryan's edit, 2026-12-11)
+  assert.equal(n?.tagName, s === "comfort" ? "H2" : "BLOCKQUOTE", `${s}: the takeaways right after the story`);
+  assert.match(n.textContent.trim(), /^Key (Learnings|Asks?)\b/, `${s}: the box says what it is`);
+  if (n.tagName === "H2") n = n.nextElementSibling;
+  assert.ok(n.querySelectorAll("li").length >= 3, `${s}: the box lists the takeaways`);
 }
 
 // No section page prints board syntax as text, and the wide traffic map frames wide (::scratch{... wide}), with the
@@ -124,17 +161,26 @@ for (const at of EXPECTED) {
   assert.match(html, /\.sec-rail\.under/, "the rail steps aside for wide figures");
 }
 
-// The map section was folded into Convenient Safe Routes (Bryan, 2026-12-07: "Merge this with 1.7"): it has its own
-// heading there now, and its old address sends readers to that heading rather than breaking.
+// The map section was folded into Convenient Safe Routes (Bryan, 2026-12-07: "Merge this with 1.7"), and its old
+// address sends readers to the heading the map story sits under there, which must exist on the page.
 {
   const conv = doc(renderPage(pages.find((x) => x.path === `${PART}/convenience`), { feedbackOn: false }));
-  const h3 = conv.querySelector("h2#demo-of-the-safety-and-convenience-map");
-  assert.equal(h3?.textContent.replace(/#$/, "").trim(), "Demo of the Safety & Convenience Map", "the map has its own heading on the merged page");
   assert.ok(!pages.some((x) => x.path === `${PART}/convenience-map`), "no separate map section page");
   const moved = await import("../src/pages/whitepaper-part-1-convenience-map-moved.mjs");
   assert.equal(moved.path, `${PART}/convenience-map`);
-  assert.equal(moved.redirect, `${PART}/convenience#demo-of-the-safety-and-convenience-map`);
-  assert.match(moved.render(), /http-equiv="refresh" content="0; url=\/transportation\/safer-streets-whitepaper\/part-1\/convenience#demo-of-the-safety-and-convenience-map"/);
+  const [to, id] = moved.redirect.split("#");
+  assert.equal(to, `${PART}/convenience`);
+  assert.ok(conv.querySelector(`#${id}`), `the old map address lands on a heading that exists (#${id})`);
+  assert.ok(moved.render().includes(`content="0; url=${moved.redirect}"`));
+}
+
+// In a board doc the same links sit under the editor's own link style (blue, underlined); the doc's component marks its
+// colours to win over it (Bryan, 2026-12-11: "Make the styling in mdx docs match on site").
+{
+  const css = (await import("node:fs")).readFileSync(path.join(ROOT, "site/content/transportation/safer-streets-whitepaper/components/prev-next.mjs"), "utf8");
+  assert.match(css, /nav\.pn-links a \{[^}]*text-decoration: none !important/);
+  assert.match(css, /nav\.pn-links a\.next, nav\.pn-links a\.next span \{ color: #fff !important/);
+  assert.match(css, /nav\.pn-links a\.prev \{[^}]*color: #15181c !important/);
 }
 
 console.log(`section-nav-test: ok (${EXPECTED.length} sections)`);

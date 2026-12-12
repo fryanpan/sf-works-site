@@ -4,7 +4,7 @@
 //
 //   view       "residential" (default) or "counted", the full map's two views
 //   requests   true to show the speed hump request dots
-//   injuries   true to show the people hurt since 2021, as the full map's heat layer
+//   injuries   true to show the people hurt since 2021, the site's standard injury layer (src/map-layers/injuries.js)
 //   focus      "busy" to fade every block at 2 cars a minute or under, so the busy ones carry the picture; the key
 //              then lists only the classes over 2 a minute. "busy4" does the same at 4 a minute, for a step about
 //              the blocks over 4.
@@ -23,8 +23,7 @@
   var GREY = "#cfd3d8";
   // Request status: built against not built, Observable 10's first two colours; not reviewed is a ring.
   var RC = ["#4269d0", "#efb118", "#efb118"], RL = ["Built", "Accepted, not built", "Not yet reviewed"];
-  var HEAT = ["#f6e8c3", "#dfc27d", "#bf812d", "#8c510a"];
-  var HALO = "#9fd3c7";   // a calm teal, apart from the purple ramp, the request dots and the heat ramp
+  var HALO = "#9fd3c7";   // a calm teal, apart from the purple ramp, the request dots and the heat map
   var DEFAULTS = { view: "residential", requests: false, injuries: false, focus: null, mark: null, street: null, camera: null };
   var MARKS = { hurt: "Faded: nobody hurt mid-block", request: "Faded: no hump request" };
 
@@ -49,12 +48,11 @@
     if (cur.requests) h += '<ul class="tm-dots">' + RL.map(function (l, i) {
       return '<li><i style="' + (i < 2 ? "background:" + RC[i] : "background:#fff;border:2px solid " + RC[i] + ";width:7px;height:7px") + '"></i>' + l + "</li>";
     }).join("") + "</ul>";
-    if (cur.injuries) h += '<p class="tm-key-n"><i class="tm-heat" style="background:linear-gradient(90deg,' + HEAT.join(",") + ')"></i>People hurt since 2021</p>';
     return h;
   }
 
   function create(el, opts) {
-    var cur = merge(opts.initial), map = null, D = null, done, failed;
+    var cur = merge(opts.initial), map = null, inj = null, D = null, done, failed;
     var ready = new Promise(function (y, n) { done = y; failed = n; });
     var narrow = function () { return window.matchMedia("(max-width: 760px)").matches; };
     function key() { if (opts.key) opts.key.innerHTML = keyHtml(cur); }
@@ -85,7 +83,7 @@
       map.setPaintProperty("st-mod", "line-opacity", busy ? 0.15 : 0.8);
       map.setPaintProperty("st-grey", "line-opacity", busy ? 0.5 : 1);
       map.setLayoutProperty("req", "visibility", cur.requests ? "visible" : "none");
-      map.setLayoutProperty("inj", "visibility", cur.injuries ? "visible" : "none");
+      inj.show(cur.injuries);
       var sid = cur.street ? D.names.indexOf(cur.street) : -1;
       if (cur.street && sid < 0 && window.console) console.warn("traffic map: no street named " + cur.street);
       map.setFilter("sel", ["==", ["get", "n"], sid]);
@@ -113,16 +111,11 @@
           paint: { "line-color": ["match", ["get", "c"], 0, VC[0], 1, VC[1], 2, VC[2], 3, VC[3], VC[4]], "line-opacity": 0.8, "line-dasharray": [1.6, 1.1],
             "line-width": ["interpolate", ["linear"], ["zoom"], 11, ["match", ["get", "c"], 0, 0.8, 1, 1, 1.4], 14, ["match", ["get", "c"], 0, 1.6, 1, 2, 2.6], 17, ["match", ["get", "c"], 0, 4, 1, 5, 6]] } }, b);
         map.addLayer({ id: "st", type: "line", source: "st", filter: [">=", ["get", "c"], 0], layout: { "line-cap": "round" } }, b);
-        map.addSource("inj", { type: "geojson", data: sfMap.collection(sfMap.points(D.inj.pts).map(function (c) { return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: c } }; })) });
-        map.addLayer({ id: "inj", type: "heatmap", source: "inj", layout: { visibility: "none" }, paint: {
-          "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 6, 14, 14, 17, 28],
-          "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.5, 15, 1.2],
-          "heatmap-opacity": 0.8,
-          "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(246,232,195,0)", 0.15, HEAT[0], 0.4, HEAT[1], 0.7, HEAT[2], 1, HEAT[3]] } }, "st-grey");
         map.addSource("req", { type: "geojson", data: sfMap.collection(D.req.map(function (r, i) { return { type: "Feature", properties: { i: i, s: r[2] }, geometry: { type: "Point", coordinates: [r[0] / 1e5, r[1] / 1e5] } }; })) });
         map.addLayer({ id: "req", type: "circle", source: "req", layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2.2, 14, 4, 17, 7],
           "circle-color": ["match", ["get", "s"], 0, RC[0], 1, RC[1], "#ffffff"], "circle-stroke-color": ["match", ["get", "s"], 2, RC[2], "#ffffff"],
           "circle-stroke-width": ["match", ["get", "s"], 2, 1.8, 0.7] } });
+        inj = injuryLayer.add(map, injuryLayer.decode(sfMap.points(D.inj.pts), D.inj.who), { id: "inj", heatBefore: "st-grey", before: "req" });
         // A named street: a wide pale halo under its own traffic colours, so the highlight never reads as a traffic class.
         map.addLayer({ id: "sel", type: "line", source: "st", filter: ["==", ["get", "n"], -1], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": HALO, "line-width": w(7, 12, 22), "line-opacity": 0.55 } }, "st-grey");
         map.sfLoaded = true;
@@ -139,5 +132,5 @@
     return { setState: setState, ready: ready, map: function () { return map; }, state: function () { return cur; } };
   }
 
-  window.TrafficMap = { create: create, keyHtml: keyHtml, DEFAULTS: DEFAULTS, MARKS: MARKS, colours: { VC: VC, GREY: GREY, RC: RC, HEAT: HEAT } };
+  window.TrafficMap = { create: create, keyHtml: keyHtml, DEFAULTS: DEFAULTS, MARKS: MARKS, colours: { VC: VC, GREY: GREY, RC: RC } };
 })();

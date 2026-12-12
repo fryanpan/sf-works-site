@@ -882,7 +882,7 @@ def crossing_cell(c):
 def block_rows(i, cnet, comfort, layer_row, speed_rows, tod=None):
     """The panel's rows for block i: {"i": {...}, "s": [[label, value, kind, source]] (traffic, speed, lanes), "b":
     [...] (the biking inputs) or None.
-    kind is "measured" (a count, survey or city inventory), "modelled" (estimated from other data) or "default"
+    kind is "measured" (a count, survey or city inventory), "modelled" (inferred from other data) or "default"
     (Jensen's base condition or a citywide figure, the same on every block like it). tod: (period label, volume factor,
     speed factor, shape value, shape source) when cnet is a time of day's network (lib/traffic_periods.py)."""
     B = cnet.B
@@ -1229,7 +1229,11 @@ def write_html():
         ["node", "--input-type=module", "-e",
          "const m = await import(%s); process.stdout.write(m.SEQ_KEY_HEAD);" % json.dumps(str(ROOT / "site/src/seq-key.mjs"))],
         check=True, capture_output=True, text=True).stdout
-    html = TEMPLATE.read_text().replace("__MAP_HEAD__", map_head).replace("__SEQ_KEY__", seq_key).replace("__ROOT_TOKENS__", layout_css)
+    injury_layer = subprocess.run(   # the standard injury layer, site/src/map-layers/injuries.js
+        ["node", "--input-type=module", "-e",
+         "const m = await import(%s); process.stdout.write(m.INJURY_LAYER_JS);" % json.dumps(str(ROOT / "site/src/map-layers/index.mjs"))],
+        check=True, capture_output=True, text=True).stdout
+    html = TEMPLATE.read_text().replace("__MAP_HEAD__", map_head).replace("__INJURY_LAYER__", injury_layer).replace("__SEQ_KEY__", seq_key).replace("__ROOT_TOKENS__", layout_css)
     (OUT / "index.html").write_text(html)
 
 

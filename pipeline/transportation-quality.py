@@ -2632,7 +2632,7 @@ def muni_peak_checks(root):
         out = []
         for s in d.get("seg") or []:
             row = dict(zip(("line", "toward", "stop", "ewt", "crowd", "coords", "ewt_am", "ewt_pm", "crowd_am", "crowd_pm",
-                                "crowd_bell_am", "crowd_bell_pm"), s))
+                                "crowd_bell_am", "crowd_bell_pm", "wait_am", "wait_pm"), s))
             for k, tab in (("line", L), ("toward", N), ("stop", N)):
                 row[k] = tab[row[k]] if isinstance(row.get(k), int) and 0 <= row[k] < len(tab) else None
             out.append(row)
@@ -2653,6 +2653,10 @@ def muni_peak_checks(root):
         for k in ("crowd_am", "crowd_pm", "crowd_bell_am", "crowd_bell_pm"):   # and SFUSD's school bell windows
             if x.get(k) is not None and not 0 <= x[k] <= 1:
                 bad.append("%s %s" % (k, x[k]))
+        for p in ("am", "pm"):   # each peak's average wait: on the stretches with its excess wait, and never under it
+            w, e = x.get("wait_" + p), x.get("ewt_" + p)
+            if "wait_" + p not in x or (w is None) != (e is None) or (w is not None and not max(0, e) <= w <= 30):
+                bad.append("%s average wait %s beside excess %s" % (p.upper(), w, e))
         c = x["coords"] or []
         if len(c) < 4 or len(c) % 2:
             bad.append("%d coordinates" % len(c))
@@ -2714,7 +2718,7 @@ def muni_peak_checks(root):
               dates={"read": ("2026-11-01", "+0")}),
         Table("muni-peak/stretches", segs, floor=3000, max_drop=0.33, required=["line", "toward", "stop", "coords"]),
         Each("muni-peak/stretch", segs, seg_ok,
-             "a figure on every stretch, excess wait -5 to 30 min, crowded share 0 to 1, two points or more inside San Francisco"),
+             "a figure on every stretch, excess wait -5 to 30 min, each peak's average wait on the same stretches and no less, crowded share 0 to 1, two points or more inside San Francisco"),
         Each("muni-peak/maps", head, maps_ok, "at least 30 lines on each map"),
         Each("muni-peak/metro", head, metro_ok, "every Muni Metro line carries crowding (its trains send readings)"),
         Each("muni-peak/bell", head, bell_ok, "school days inside the crowding window; the 29 and 14R with 50 or more trips in each period"),

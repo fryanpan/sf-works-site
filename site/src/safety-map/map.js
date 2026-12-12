@@ -1331,6 +1331,11 @@
       "crime-groups": "SFPD reports by kind", "crime-by-year": "SFPD reports by year", "crime-by-day": "SFPD reports by day of week", "crime-by-time": "SFPD reports by time of day",
       "from-groups": "Share of cars by where they start", "from-time": "Cars an hour by time of day" };
     ctl.chartTitles = CHART_TITLES;
+    // The menu's short names: the filter card's own labels (Bryan, 2026-12-10: "make the labels short, but match the
+    // filters on the left").
+    ctl.chartNames = { "by-year": "Year", "by-severity": "Severity of injury", "by-cause": "Cause in the police report", "by-user": "Travel mode of injured party", "by-other": "Other party involved",
+      "by-day": "Day", "by-time": "Time of day", "by-hood": "Neighborhood", "by-district": "Supervisor district", "by-hin": "High Injury Network", "by-hin-group": "High Injury Network, by 10 miles",
+      "crime-groups": "Kind of crime", "crime-by-year": "Year", "crime-by-day": "Day", "crime-by-time": "Time of day" };
     function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
     // The cause a cause filter is all inside, or null: the chart then drills into that cause's subcauses.
     function drillCause() {

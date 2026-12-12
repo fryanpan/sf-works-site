@@ -780,9 +780,9 @@ const SCRIPT = `<script>
       var box = document.querySelector(".op-pic"), W = +box.dataset.w, H = +box.dataset.h;
       var cv = document.createElement("canvas"); cv.width = W * k; cv.height = H * k;
       var g = cv.getContext("2d"); g.scale(k, k); g.drawImage(img, 0, 0, W, H);
-      // a sandboxed frame (the board) blocks downloads, so there the picture opens in a new tab to save from
+      // a sandboxed frame (the board) blocks downloads and new windows, so there the picture takes the drawing's place in the dialog, to long-press or right-click and save
       var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
-      if (framed) { var w = window.open(); if (w) { w.document.title = fileName(); w.document.body.style.margin = "0"; var im = w.document.createElement("img"); im.src = cv.toDataURL("image/png"); im.style.maxWidth = "100%"; w.document.body.appendChild(im); } return; }
+      if (framed) { var im = new Image(); im.alt = "Long-press or right-click to save this picture"; im.title = im.alt; im.src = cv.toDataURL("image/png"); im.style.maxWidth = "100%"; svg.replaceWith(im); var tip = document.createElement("p"); tip.textContent = im.alt + "."; im.before(tip); return; }
       cv.toBlob(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = fileName(); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000); });
     };
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(data);

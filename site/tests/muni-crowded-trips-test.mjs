@@ -20,6 +20,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 import { SITE } from "../scripts/lib/repo.mjs";
 import { parseSteps } from "../src/safety-map/story.mjs";
 import * as ct from "../src/muni-crowded-trips.mjs";
@@ -39,7 +40,7 @@ check(groups.join() === "cct-group,cct-measure", `two controls, group and measur
 check(/data-v="commute" aria-pressed="true">Commutes/.test(html) && /data-v="crowd" aria-pressed="true">Standing-room minutes<span class="lg"> a day/.test(html), "the map opens on Commutes and crowded minutes");
 check(ct.MEASURES.map((m) => m.id).join() === "share,crowd,wait", "the measures are share, standing-room minutes and average wait");
 // Bryan, 2026-12-09: average wait per rider replaces excess wait on the measure switch, no new control
-check(/class="seg cct-measure"[^]*?data-v="wait" aria-pressed="false">Average wait<span class="lg"> a day/.test(html) && !/data-v="ewt"/.test(html), "the measure switch offers Average wait in place of Excess wait");
+check(/class="seg cct-measure"[^]*?data-v="wait" aria-pressed="false">Average wait<span class="lg"> time per day/.test(html) && !/data-v="ewt"/.test(html), "the measure switch offers Average wait in place of Excess wait");
 check(ct.measureId("ewt") === "wait" && ct.measureId("crowd") === "crowd" && ct.CROWDED_TRIPS_SCRIPT.includes("S.measure = MID(S.measure)"), "a story step's old measure \"ewt\" shows the average wait");
 check(!ct.MEASURES.some((m) => /crowd(ed|ing)/i.test(m.label)), "no measure label says crowded or crowding");
 check(/F, cable car and BART minutes don't count toward standing room/.test(html) && !/Train, F and cable car minutes/.test(html) && /bus or Muni Metro train counts as standing room/.test(html),
@@ -140,13 +141,97 @@ check(Object.values(T.districts).every((d) => d.lines.length && d.dest.length &&
 const ix = T.lines.names.indexOf("14R");
 check(ix >= 0 && T.lines.seg.filter((s) => s[0] === ix).length > 20, "the page carries the 14R's stretches");
 
+// the lines' morning average wait, metric "wait_am": the weekday AM timetabled wait plus the excess, from the stop file
+{
+  const read = (...p) => JSON.parse(fs.readFileSync(path.join(SITE, "data", ...p), "utf8"));
+  const P = read("muni-peak.json"), M = read("muni-map.json"), stops = new Map(M.stops.map((s) => [s.stop, s.name]));
+  check((ct.METRICS || []).includes("wait_am") && ct.METRICS.includes("ewt") && T.lines.wait_am, 'the lines layer still takes the morning metrics, "wait_am" and "ewt"');
+  const gz = path.join(SITE, "..", "data", "muni-ewt", "stoppeak", `${P.ewt.month}.csv.gz`);
+  const [head, ...rows] = zlib.gunzipSync(fs.readFileSync(gz)).toString().trim().split(/\r?\n/).map((l) => l.split(","));
+  const c = Object.fromEntries(head.map((h, i) => [h, i])), by = new Map();
+  for (const r of rows) {
+    if (![6, 7, 8].includes(+r[c.hr])) continue;
+    const label = M.lines[r[c.route]] && `${r[c.route]} ${M.names[r[c.route]] || ""}`.trim();
+    const order = label && M.lines[r[c.route]].order[r[c.dir]];
+    if (!order) continue;
+    const k = [label, stops.get(order.at(-1)), stops.get(r[c.stop])].join("|");
+    const a = by.get(k) || { ids: new Set(), swt: 0, eb: 0, awt: 0, ob: 0 };
+    a.ids.add(r[c.stop]); a.swt += r[c.swt] * r[c.eb]; a.eb += +r[c.eb];
+    if (r[c.awt]) { a.awt += r[c.awt] * r[c.ob]; a.ob += +r[c.ob]; }
+    by.set(k, a);
+  }
+  // each stretch on the key lines whose stop name is one stop: timetabled wait plus its excess column, against its wait
+  let n = 0; const off = [];
+  for (const r of P.seg) {
+    const a = by.get([P.lines[r[0]], P.names[r[1]], P.names[r[2]]].join("|"));
+    if (!a || a.ids.size !== 1 || r[6] == null || !T.lines.full.includes(P.lines[r[0]])) continue;
+    n++;
+    if (!(Math.abs(a.swt / a.eb + r[6] - r[12]) < 0.011) || !(Math.abs(a.awt / a.ob - r[12]) < 0.006)) off.push(`${P.lines[r[0]]} ${P.names[r[2]]} ${r[12]}`);
+  }
+  check(n > 500 && !off.length, `the wait column is the AM timetabled wait plus the excess (${n} stretches; ${off.slice(0, 3).join(", ")})`);
+  check(P.seg.every((r) => (r[6] == null) === (r[12] == null)), "a stretch has a wait where it has an AM excess wait, and is grey elsewhere");
+  check(P.seg.every((r) => r.length === 14 && (r[7] == null) === (r[13] == null) && (r[13] == null || r[13] >= Math.max(0, r[7]))), "a stretch has a PM wait where it has a PM excess wait, and never under it");
+  const J = ct.CROWDED_TRIPS_SCRIPT;
+  check(/S\.metric === "wait_am" \? 4/.test(J) && T.lines.seg.every((s) => s.length === 5 && (s[4] == null) === (s[3] == null)), "the page draws its fifth field for it");
+  check(/"Average wait, weekday mornings/.test(J) && /min average wait/.test(J), "its key and tooltip say average wait");
+}
+
+// both commutes (Bryan, 2026-12-10, on the story's second card: "Update the story and data to refer only to Commutes and
+// for both morning and evening")
+{
+  const { riderFlows, flowFiles, RIDERS_JS, BOTH_CUTS } = await import("../src/muni-riders.mjs");
+  const RF = riderFlows();
+  for (const [id, a] of Object.entries(RF.areas.district)) {
+    const c = a.commute, b = [];
+    if (!c.min || c.min.length !== c.f.length) b.push("min");
+    if (!c.w || !c.w.length) b.push("w");
+    else {
+      const am = c.w.reduce((t, x) => t + x[5], 0), pm = c.w.reduce((t, x) => t + x[6], 0);
+      if (am < 0.9 * c.n || pm < 0.9 * c.n) b.push(`boardings ${am} out, ${pm} home of ${c.n}`);
+    }
+    check(!b.length, `District ${id}'s commute flow carries both commutes (${b.join(", ") || "ok"})`);
+  }
+  const c = RF.areas.district["11"].commute;
+  const m14 = c.f.map(([i, n], k) => [RF.lines[RF.st[i][0]], n, c.min && c.min[k]]).filter((x) => x[0] === "14R" && x[1] >= 1000);
+  check(m14.length > 3 && m14.every((x) => x[2] > 5 && x[2] < 27), `the 14R's District 11 riders stand ${m14[0] && m14[0][2]} minutes each way, in colour`);
+  const five = (c.w || []).find((x) => /Mission St & 5th St/.test(x[2])), geneva = (c.w || []).find((x) => /Mission St & Geneva/.test(x[2]));
+  check(five && five[6] > 10 * five[5] && geneva && geneva[5] > 4 * geneva[6], "District 11 gets on downtown in the evening and at home in the morning");
+  // a stop's wait mixes its own morning and evening waits, so it lies between them
+  const P = JSON.parse(fs.readFileSync(path.join(SITE, "data", "muni-peak.json"), "utf8"));
+  const at = P.seg.filter((x) => P.lines[x[0]].startsWith("14R ") && P.names[x[2]] === "Mission St & 5th St").map((x) => x[13]).filter((v) => v != null);
+  check(five && at.length && five[4] >= Math.min(...at) - 0.5 && five[4] <= Math.max(...at) + 4, `the evening stop at 5th St reads the PM wait (${five && five[4]}, 14R ${at})`);
+  // the page: the story's crowd and wait steps use them, and say commutes, not morning
+  const J = ct.CROWDED_TRIPS_SCRIPT, w = {};
+  new Function("window", "document", RIDERS_JS.split("<script>").find((x) => x.includes("window.sfRiders")).replace(/<\/script>[^]*$/, ""))(w, {});
+  const fw = {}, file = flowFiles().find((x) => x.path.endsWith("/district-11.js"));
+  new Function("window", file.html.toString())(fw);
+  const e = fw.__riderFlows["district-11"];
+  const both = w.sfRiders.features(e, "commute", "both"), old = w.sfRiders.features(e, "commute"), plain = w.sfRiders.features(e, "commute", "lines");
+  check(both.fc.features.some((f, i) => f.properties.c !== old.fc.features[i].properties.c) && both.fc.features.every((f, i) => (f.properties.v < 0 ? null : f.properties.v) === e.commute.min[i]), "card 2's flow is coloured by minutes over both commutes");
+  check(new Set(plain.fc.features.map((f) => f.properties.c)).size === 1 && !plain.br.features.length && plain.lb.features.length >= 2, "card 3's lines are one grey, badges kept");
+  check(/commuters on board, both commutes/.test(J) && /Average wait at each stop, both commutes/.test(J) && !/8 AM trip to work|morning rush|morning commute/i.test(J.slice(J.indexOf("function flowTitle"), J.indexOf("function keyHtml"))), "the commute steps' titles say both commutes, with nothing morning only");
+  check(/% of " \+ who \+ "' " \+ \(S\.group === "school" \? "rush-hour trips" : "commutes"\)/.test(J), "a commuters' share is of their commutes");
+  check(/students|high schoolers/i.test(J) && /morning bell trip to school/.test(J), "the school trips story keeps its morning bell wording");
+  check(/L\[S\.metric\] \|\| L\.crowd/.test(J), "the lines draw even on the stops' metric, which has no scale of its own for stretches");
+  check(JSON.stringify(BOTH_CUTS) === JSON.stringify(ct.MEASURES.find((m) => m.id === "crowd").cuts.map((x) => x / 2)), "a shade means the same minutes on the flow (each way) as on the neighborhoods (a day)");
+}
+
 // registration
 const board = fs.readFileSync(path.join(SITE, "content/transportation/safer-streets-whitepaper/components/map-story.mjs"), "utf8");
-check(board.includes(`crowding: { path: '${ct.STORY_PATH}?story=1', state: 'sfworks:cc-state'`), "the board's MapStory knows map=\"crowding\"");
+check(board.includes(`crowding: { flow: true, path: '${ct.STORY_PATH}?story=1&flow', state: 'sfworks:cc-state'`), "the board's MapStory knows map=\"crowding\"");
 const story = fs.readFileSync(path.join(SITE, "src/safety-map/story.mjs"), "utf8");
 check(/crowding: CROWDING/.test(story), "the site's MapStory knows map=\"crowding\"");
 const page = await import("../src/pages/transportation-muni-crowded-trips.mjs");
 check(page.path + "/" === ct.TOOL_PATH && /figure class="cct"/.test(page.render()), "the frame page is published at the tool's address");
+
+// the pair layer (Bryan, on the school trips story's third card: "Show small multiples, two maps"): a bubble a school,
+// and one a district, each with the same figures the school trips map and the steps read
+check(T.pair.district.length === 11 && T.pair.school.length >= 15, `the pair layer has every district and the high schools (${T.pair.district.length}, ${T.pair.school.length})`);
+for (const k of ["district", "school"]) check(T.pair[k].every((r) => r[2] && r[2][0] < -122 && r[3] > 0), `every ${k} on the pair layer has a place and riders`);
+check(JSON.stringify(T.pair.district.map((r) => r[4])) === JSON.stringify(D.districts.map((d) => d.smin[0])), "the districts' standing-room minutes are the data's");
+check(T.pair.school.filter((r) => r[4] == null).every((r) => r[3] < 100 || /Burton/.test(r[0])) && T.pair.school.find((r) => /Galileo/.test(r[0]))[4] === ct.figures(D).school_galileo_high_crowd_min, "only the schools with too few routed riders are grey, and Galileo's minutes are the data's");
+for (const x of ct.CROWDED_TRIPS_SCRIPT.matchAll(/<script>([\s\S]*?)<\/script>/g)) { let err = ""; try { new Function(x[1]); } catch (e) { err = e.message; } check(!err, `the map's script parses (${err || "ok"})`); }
+check(/class="cct-pair" hidden>/.test(html) && (html.match(/data-pair="/g) || []).length === 2, "the pair layer starts hidden, with two maps");
 
 // the stories: the morning commute, then school trips (Bryan, 2026-12-09, on the step text doc: "Please edit and fill in
 // parts of the story and then implement draft")
@@ -154,10 +239,10 @@ const mdx = fs.readFileSync(path.join(SITE, "tests/fixtures/crowding-part-1-stor
 const blocks = [...mdx.matchAll(/^<MapStory map="crowding">\n([\s\S]*?)^<\/MapStory>/gm)];
 check(blocks.length === 2, `the fixture has the two crowding stories (${blocks.length})`);
 const steps = blocks.flatMap((b) => parseSteps(b[1], "crowding-part-1-story.mdx"));
-const LAYERS = ["areas", "dest", "lines", "flow"], KEYS = new Set(["layer", "group", "measure", "metric", "district", "camera", "box", "school"]);
+const LAYERS = ["areas", "dest", "lines", "flow", "pair"], KEYS = new Set(["layer", "group", "measure", "metric", "district", "camera", "box", "school"]);
 const okState = (s) => Object.keys(s).every((k) => KEYS.has(k)) && LAYERS.includes(s.layer || "areas") &&
   (!s.measure || ct.MEASURES.some((m) => m.id === ct.measureId(s.measure))) && (!s.group || ct.GROUPS.some((g) => g.id === s.group)) &&
-  (!s.metric || ["crowd", "ewt"].includes(s.metric)) &&
+  (!s.metric || (ct.METRICS || ["crowd", "ewt"]).includes(s.metric)) &&
   (s.layer === "areas" || (s.layer === "flow" && s.school ? T.schools.some((x) => x[0] === s.school) : T.districts[String(s.district)]));
 check(steps.every((s) => okState(s.state)), "every step's state is one the map reads, its school one with a flow");
 check(steps.every((s) => s.state.box && s.state.box !== "middle-left"), "every step puts its words box in a corner (Bryan: \"put these boxes up top, or move them around\")");

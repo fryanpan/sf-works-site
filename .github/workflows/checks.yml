@@ -73,9 +73,9 @@ jobs:
                    lib/tests/test_walk_sides.py lib/tests/test_corner_waits.py lib/tests/test_comfort_convenience_waits.py lib/tests/test_all_ages.py lib/tests/test_fix_scope.py lib/tests/test_fix_slugs.py lib/tests/test_hin_areas.py lib/tests/test_signal_comfort.py lib/tests/test_walk_comfort.py \
                    lib/tests/test_stop_match.py lib/tests/test_street_roles_calm.py lib/tests/test_volume_refit.py \
                    lib/tests/test_car_free_lanes.py lib/tests/test_champ_speeds.py lib/tests/test_period_factors.py lib/tests/test_period_labels.py lib/tests/test_area_kpis.py analysis/crash-profiles/tests/test_signal_corners.py \
-                   analysis/crash-profiles/tests/test_market_street_result.py tools/travel/tests/test_convenience_map.py tools/travel/tests/test_bike_route_most_comfortable.py tools/travel/tests/test_convenience_corpus.py tools/travel/tests/test_comfort_map_injuries.py tools/travel/tests/test_comfort_bike_cap.py tools/travel/tests/test_city_survey_night.py \
-                   tools/travel/tests/test_muni_stay_on.py tools/travel/tests/test_detour_cap.py tools/travel/tests/test_rail_gtfs.py tools/travel/tests/test_rail_waits.py tools/travel/tests/test_rail_feeds_flag.py tools/muni/tests/test_crowded_commutes.py tools/muni/tests/test_crowding_levels.py tools/muni/tests/test_ontime_month.py \
-                   tools/street-safety/tests/test_conservative_scale.py tools/school-trips/tests/test_no_busy_crossing.py tools/travel/tests/test_convenience_no_walk_comfort.py; do
+                   analysis/crash-profiles/tests/test_market_street_result.py tools/travel/tests/test_convenience_map.py tools/travel/tests/test_bike_route_most_comfortable.py tools/travel/tests/test_bike_route_counted.py tools/travel/tests/test_convenience_corpus.py tools/travel/tests/test_comfort_map_injuries.py tools/travel/tests/test_comfort_bike_cap.py \
+                   tools/travel/tests/test_muni_stay_on.py tools/travel/tests/test_long_routes_count.py tools/travel/tests/test_rail_gtfs.py tools/travel/tests/test_rail_waits.py tools/travel/tests/test_rail_feeds_flag.py tools/muni/tests/test_crowded_commutes.py tools/muni/tests/test_crowding_levels.py tools/muni/tests/test_ontime_month.py \
+                   tools/street-safety/tests/test_conservative_scale.py tools/street-safety/tests/test_crash_card_fields.py tools/travel/tests/test_city_survey_night.py tools/school-trips/tests/test_no_busy_crossing.py tools/travel/tests/test_convenience_no_walk_comfort.py; do
             echo "== $t"; python3 "$t"
           done
       - name: Every fix slug the explorer has published is still in data/fix-slugs.json
@@ -154,6 +154,9 @@ jobs:
         working-directory: site
       - name: Street Safety map tests
         run: node tests/safety-map-test.mjs
+        working-directory: site
+      - name: Crash diagrams agree with their cards' words
+        run: node tests/crash-diagram-audit.mjs
         working-directory: site
 
   # The pages in a browser, split into groups that run at once, each of about two minutes of tests: Chromium with a
@@ -235,6 +238,10 @@ jobs:
         if: matrix.group == 'map-panels'
         run: node tests/comfort-photo-dots-browser-test.mjs
         working-directory: site
+      - name: Injury layers switch from heat to a person icon zoomed in, 1366 and 390 wide
+        if: matrix.engine == 'chromium'
+        run: node tests/injury-layer-browser-test.mjs
+        working-directory: site
       - name: Muni's lines, the Fix Explorer and How Residents Travel fit a phone
         if: matrix.group == 'map-panels'
         run: node tests/phone-overflow-browser-test.mjs
@@ -303,9 +310,9 @@ jobs:
         if: matrix.group == 'stories-1'
         run: node tests/board-map-story-browser-test.mjs
         working-directory: site
-      - name: Scroll stories collapse into Key Learnings in a browser (Exit, Replay, from above and below, site and board, at 1366 and 390)
+      - name: Leaving a scroll story in a browser (Exit leaves a thumbnail and lands on the takeaways box, from above and below, site and board, at 1366 and 390)
         if: matrix.group == 'stories-2'
-        run: node tests/story-learnings-browser-test.mjs
+        run: node tests/story-exit-browser-test.mjs
         working-directory: site
       - name: A scroll story moves to its next step on the first bit of scroll, holds there, and sizes its card to the step's words
         if: matrix.group == 'stories-2'

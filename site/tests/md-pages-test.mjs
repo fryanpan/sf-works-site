@@ -390,7 +390,6 @@ Another note.^[Only one paragraph.]
     "transportation/safer-streets-whitepaper/part-1/comfort.mdx",
     "transportation/safer-streets-whitepaper/part-1/transit.mdx",
     "transportation/safer-streets-whitepaper/part-1/convenience.mdx",
-    // Bryan, 2026-12-09, after reviewing it: "can you please publish all pages to sf-works.org".
     "transportation/safer-streets-whitepaper/part-1/injuries.mdx",
   ]);
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));

@@ -27,7 +27,7 @@ import {
   DRAFT_NOTE, DATA_READ_ISO,
 } from "../muni.mjs";
 import { peakMap, sameCrowdDays, peakInline, PEAK_HEAD, PEAK_SCRIPT } from "../muni-peak-maps.mjs";
-import { crowdedCommutesMap, CROWDED_COMMUTES_CSS, CROWDED_COMMUTES_SCRIPT, SOURCES as CC_SOURCES } from "../muni-crowded-commutes.mjs";
+import { crowdedCommutes, crowdedCommutesMap, CROWDED_COMMUTES_CSS, CROWDED_COMMUTES_SCRIPT, SOURCES as CC_SOURCES } from "../muni-crowded-commutes.mjs";
 
 export const path = "/transportation/muni/performance";
 export const file = "transportation/muni/performance/index.html";
@@ -54,7 +54,6 @@ const SRC_SCORECARD = '<a href="https://www.sf.gov/resource--2024--transit-and-s
 const SRC_TFL = '<a href="https://foi.tfl.gov.uk/FOI-0143-2122/QSI%20Statistics%20Explained%20v2.0%2009.12.13.pdf">Transport for London, QSI Statistics Explained (1.6, 1.8)</a>';
 
 /** "1 in 5", for a share of buses. */
-const oneIn = (s) => (s > 0 ? `1 in ${Math.round(1 / s)}` : "None");
 const thousands = (n) => `${Math.round(n / 1000).toLocaleString("en-US")},000`;
 
 // ---- How often buses come (site_data.py frequency): weekday riders on frequent lines and on Connector and Owl lines,
@@ -79,15 +78,14 @@ function freqChart(W, F = data.frequency) {
   }, { label: `Weekday Muni riders on frequent lines, ${rows[0].count} (${rows[0].pct}), and on Connector and Owl lines, ${rows[1].count} (${rows[1].pct}).` });
 }
 
-// ---- Crowding: the share of buses with standing room only or fuller, at the busiest hour ----
-const FULLER = ["standing_room", "crushed", "full", "not_accepting"];
-const crowdPeak = (() => {
-  const h = data.crowdByHour?.hours || [];
-  if (!h.length) return null;
-  const r = h.map((x) => ({ hour: x.hour, s: FULLER.reduce((a, k) => a + (x[k] || 0), 0) / 100 }));
-  return r.reduce((a, b) => (b.s > a.s ? b : a));
+// The headline crowding figure: the minutes a weekday an SF-to-SF transit commuter spends on a bus or Metro train at
+// standing room or fuller, there (morning) and back (evening peak), from the crowded-commutes data the 1.5 crowding
+// map uses. Bryan, thread on Part 1.5, 2026-12-11: "For the muni dashboard, can you show instead average time per day
+// on a standing-room only bus".
+export const crowdMin = (() => {
+  const c = crowdedCommutes()?.city;
+  return c?.min?.length ? { min: Math.round(c.min[0]), riders: c.riders } : null;
 })();
-const clock = (h) => (h === 12 ? "noon" : h < 12 ? `${h}am` : `${h - 12}pm`);
 
 /** The change in the on-time share, in points, where more on time is better. */
 const onTimeChange = (o) => o.before && pointsChange(o.now.onTime, o.before.onTime);
@@ -119,7 +117,7 @@ function figures(w) {
 <div class="kpis kpis5">
 ${kpi({ label: "Weekday riders", value: thousands(r.now),
     chg: changeHtml(change(r.now, r.before, false), r.before ? "vs. year before" : "") })}
-${crowdPeak ? kpi({ label: `Standing-room buses at ${clock(crowdPeak.hour)}`, value: oneIn(crowdPeak.s), scale: "Standing room or fuller", chg: "" }) : ""}
+${crowdMin ? kpi({ label: "Estimated time on standing-room buses", value: `${crowdMin.min} min a day`, scale: `Average of ${thousands(crowdMin.riders)} SF commuters, weekdays`, chg: "" }) : ""}
 ${kpi({ label: "Frequent buses: average wait", value: minutes(wait), scale: `${minutes(a.city.ewt)} over schedule`,
     chg: changeHtml(minChange(a.city.ewt, a.cityBefore?.ewt), a.cityBefore ? versus(w) : "") })}
 ${o?.now ? kpi({ label: "Infrequent buses: on time %", value: `${Math.round(100 * o.now.onTime)}%`, scale: `SFMTA Target ${OT_TARGET}%`, chg: changeHtml(onTimeChange(o), versus(w)) })

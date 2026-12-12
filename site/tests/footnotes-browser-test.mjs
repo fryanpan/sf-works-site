@@ -82,11 +82,11 @@ try {
         marks: [...document.querySelectorAll("sup.fn > a")].map(box),
         art: box(document.querySelector("article.post")),
         pop: !!document.querySelector(".cw-fn-pop:popover-open"),
-        refsOpen: document.querySelector(".cw-fn-sources")?.open,
       };
     });
     let l = await look();
-    check(l.refsOpen === false, `${label}: the list of sources at the end starts folded`);
+    // Bryan, 2026-12-11: "Don't have references sections at the end of a page. Use the footnotes on the right."
+    check(await p.evaluate(() => !document.querySelector(".cw-fn-sources").offsetHeight && !/References|Show all/.test(document.querySelector("article.post").innerText)), `${label}: no list of sources shows at the end of the page`);
     if (width > 1000) {
       check(l.notes.length === 2 && l.notes.every((n) => n.h < 26), `${label}: margin notes start as one line each (${l.notes.map((n) => Math.round(n.h))}px)`);
       const joined = (v) => v.lines.length === 2 && v.lines.every(([a, b], i) =>

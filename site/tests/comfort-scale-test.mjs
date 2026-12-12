@@ -106,7 +106,7 @@ for (const [re, what] of [[/function scaleLegend\(\) \{[\s\S]*?\n  \}/, "the wal
   const walkPart = what === "the walking key" ? body.slice(body.indexOf('if (mode === "walk")'), body.indexOf("return;", body.indexOf('if (mode === "walk")'))) : body;
   assert.ok(!/%/.test(walkPart.replace(/\/\/[^\n]*/g, "")), `${what} prints no %`);
 }
-assert.match(tpl, /mode === "walk" \? "Grade A \(calmest\) to F"/, "the walking key's title");
+assert.match(tpl, /mode === "walk" \? "Grade A \(calmest\) to F \(highest stress\)"/, "the walking key's title");
 // the biking % key is hidden on walking by style, since .seq-key's display rule outranks [hidden]
 assert.match(tpl, /el\.style\.display = mode === "walk" \? "none" : "";/, "the % key is hidden on the walking map");
 // Walking draws the corners alone and biking the streets alone (drawn())

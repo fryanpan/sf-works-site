@@ -85,11 +85,60 @@ test("the headline share is large and bold, and reads '% of people are free to n
   }
 });
 
-test("R8 the car switch counts the 1.5x trips at 1.1x and leaves high school at 2x", () => {
-  if (!C.hasCar) return;
-  C.setCar(true);
-  try { assert.equal(C.CUT, 1.1); assert.equal(C.SCUT, 2); assert.equal(C.cutFor("elementary"), 1.1); assert.equal(C.cutFor("high"), 2); } finally { C.setCar(false); }
+// Bryan, 2026-12-10: "Can we add a 2.2x threshold on the other side and change the selector to "Expensive paid parking
+// (2.2x)" "Typical (1.5x)" "Easy Access to Car (1.1x)"", moved to 2.4x the same day
+test("R8 the driving selector offers his three choices, typical the default", () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(C.carChoices())),
+    [["2.4", "Expensive paid parking (2.4x)"], ["", "Typical (1.5x)"], ["1", "Easy Access to Car (1.1x)"]]);
+  assert.equal(C.car, null);
   assert.equal(C.CUT, 1.5);
+  const el = { value: null, addEventListener() {} };
+  const box = { innerHTML: "", style: {}, querySelector: () => el };
+  C.carPicker(box, () => {});
+  assert.match(box.innerHTML, /<select id="car">/);
+  assert.equal(el.value, "", "the selector doesn't open on Typical");
+  for (const t of [...TEMPLATES, "site/data/embeds/convenience-overview.html", "site/data/embeds/convenience-highlights.html"]) {
+    const s = fs.readFileSync(path.join(ROOT, t), "utf8");
+    assert.ok(!/Resident has easy access to a car|role="switch"/.test(s), `${t} still holds the old switch`);
+  }
+});
+
+test("R8 each choice moves the 1.5x trips and leaves high school at 2x; an old link's car=1 opens at 1.1x", () => {
+  for (const [v, cut] of [["2.4", 2.4], [null, 1.5], ["1", 1.1], [true, 1.1]]) {
+    C.setCar(v);
+    try { for (const k of KINDS) assert.equal(C.cutFor(k), k === "high" ? 2 : cut, `${v} ${k}`); } finally { C.setCar(null); }
+  }
+  C.setCar(C.parseCar("1")); assert.equal(C.carParam(), "1"); assert.equal(C.CUT, 1.1);
+  C.setCar(C.parseCar("2.4")); assert.equal(C.carParam(), "2.4"); assert.equal(C.CUT, 2.4);
+  assert.equal(C.RBANDS[2][2], "Up to 2.4×", "the time-against-driving key ends its step at the cutoff");
+  C.setCar(C.parseCar("nonsense")); assert.equal(C.carParam(), null); assert.equal(C.CUT, 1.5);
+  assert.equal(C.RBANDS[2][2], "Up to 2×");
+});
+
+test("R8 a looser choice never lowers a share: 2.4x >= 1.5x >= 1.1x, every trip type, city and block, every time of day", () => {
+  const bad = [];
+  const at = (v) => { C.setCar(v); return KINDS.map((k) => ({ city: citywide(k), b: Array.from({ length: N }, (_, i) => figure(i, k)) })); };
+  const overs = [null];
+  for (const p of (D.periods || []).slice(1).map((q) => q[0])) {
+    const ctx = { window: {} };
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync(path.join(path.dirname(DATA), `data-${p}.js`), "utf8"), ctx);
+    overs.push(ctx.window.__cmPeriod[p]);
+  }
+  try {
+    for (const o of overs) {
+      C.setPeriodData(o);
+      const [hi, mid, lo] = [at("2.4"), at(null), at("1")];
+      KINDS.forEach((k, ki) => {
+        for (const [x, y, t] of [[hi, mid, "2.4x < 1.5x"], [mid, lo, "1.5x < 1.1x"]]) {
+          if (x[ki].city < y[ki].city - EPS) bad.push(`${k} city ${t}: ${x[ki].city} < ${y[ki].city}`);
+          for (let i = 0; i < N; i++) if (x[ki].b[i] < y[ki].b[i] - 0.0015) bad.push(`${k} ${D.geoid[i]} ${t}`);
+        }
+        if (k === "high" ? hi[ki].city !== mid[ki].city : !(hi[ki].city > mid[ki].city)) bad.push(`${k} city: 2.4x ${hi[ki].city}, 1.5x ${mid[ki].city}`);
+      });
+    }
+  } finally { C.setPeriodData(null); C.setCar(null); }
+  assert.equal(bad.length, 0, `${bad.length} cases:\n${bad.slice(0, 8).join("\n")}`);
 });
 
 test("R12 with one box checked, the best option's map is that mode's map, block by block, for every trip type", () => {
@@ -260,16 +309,16 @@ test("R28 every time of day the page offers has its data, and switching back res
   }
 });
 
-// Bryan, 2026-12-08, on Part 1.6: "Please make sure all map titles for convenience map say
-// "Estimated Safe and Convenient Trips from Each Community"". A picked district takes the place of "Each Community"
+// Bryan, 2026-12-10, on Part 1.6: "Can you change all titles to "Estimated Trips Competitive with
+// Driving"", then: "Actually "Estimated Residents with Competitive Alternatives to Driving"". A picked district goes in as "Estimated Residents in District 3 with Competitive Alternatives to Driving"
 // (R16), so the title keeps its place and its "Estimated".
-const MAP_TITLE = "Estimated Safe and Convenient Trips from Each Community";
+const MAP_TITLE = "Estimated Residents with Competitive Alternatives to Driving";
 const convPage = await import(path.join(ROOT, "site/src/pages/transportation-convenience-map.mjs"));
-test("R16 every convenience map title reads 'Estimated Safe and Convenient Trips from Each Community'", () => {
+test("R16 every convenience map title reads 'Estimated Residents with Competitive Alternatives to Driving'", () => {
   C.setDistrict(0);
   assert.equal(C.title(), MAP_TITLE, "the core's title");
   C.setDistrict(3);
-  assert.equal(C.title(), "Estimated Safe and Convenient Trips from District 3", "the core's title with a district");
+  assert.equal(C.title(), "Estimated Residents in District 3 with Competitive Alternatives to Driving", "the core's title with a district");
   // Bryan, 2026-12-09: the equity priority regions come first in the picker, under "Equity Priority"
   const opts = C.districtOptions();
   assert.ok(/^<option value="0">All of SF<\/option><optgroup label="Equity Priority">/.test(opts) && opts.indexOf("Equity Priority") < opts.indexOf("Supervisor Districts"), "equity priority regions come first");
@@ -285,7 +334,7 @@ test("R16 every convenience map title reads 'Estimated Safe and Convenient Trips
     assert.ok(n > 5 && n < C.IN.length / 2 && C.DBOX[r.id][0] < C.DBOX[r.id][2], `${r.name} holds ${n} blocks`);
   }
   C.setDistrict("epc");
-  assert.equal(C.title(), "Estimated Safe and Convenient Trips from Equity Priority Communities");
+  assert.equal(C.title(), "Estimated Residents in Equity Priority Communities with Competitive Alternatives to Driving");
   console.log("ok   equity regions: " + C.REGIONS.map((r) => { C.setDistrict(r.id); return r.id + " " + C.IN.filter(Boolean).length; }).join(", "));
   C.setDistrict(0);
   C.setDistrict(0);

@@ -6,6 +6,7 @@
 <!-- Written by tools/travel/comfort-map.py in sf-works-site; edit the template there, not this file. -->
 __MAP_HEAD__
 __SEQ_KEY__
+__INJURY_LAYER__
 <style>
 __ROOT_TOKENS__
 * { box-sizing: border-box; }
@@ -284,7 +285,7 @@ html.story.spanel .panel .back { display: none; }
   html.story.spanel .skey { display: none; }
 }
 html.story .mapbox, html.story #map { height: 100vh; height: 100dvh; min-height: 0; }
-.skey { position: fixed; z-index: 5; top: 12px; right: 12px; width: 250px; padding: 7px 10px 4px; background: var(--paper);
+.skey { position: fixed; z-index: 5; top: 12px; right: 12px; width: 320px; padding: 7px 10px 4px; background: var(--paper);
   border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 2px 14px rgba(20, 30, 40, .16); font-size: 12px; }
 .skey p { margin: 0 0 4px; }
 .skey .skey-t { font-weight: 700; }
@@ -368,7 +369,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   <p>The layers stack in the order listed, each drawn over the one before: the High Injury Network, then injuries to people using the mode picked, then the comfort scores.</p>
   <ul>
     <li>High Injury Network: SFMTA's 2024 network, a wide grey band under the streets, so the comfort colour runs inside it.</li>
-    <li>Injuries: people walking (or biking, on the biking map) injured from 2021 to the newest police report, DataSF nwes-mmgh via the Street Safety map's reads. A green density shading under the streets at city zoom; from about zoom 15 each person is a ring over the map, filled for someone killed or severely injured.</li>
+    <li>Injuries: people walking (or biking, on the biking map) injured from 2021 to the newest police report, DataSF nwes-mmgh via the Street Safety map's reads. A heat map under the streets at city zoom; zoomed in, an icon for each person, its color the police severity, as on the Street Safety map.</li>
     <li>Comfort scores: the biking blocks and walking intersections described above.</li>
     <li>Traffic and speed, in place of the comfort scores: the average hour's traffic for the time of day picked as a colour (darker is more cars) and its speed as the line's width. SFMTA Corridor Counts mean speed where counted, else estimated from the limit.</li>
     <li>All-ages bike network: Class I paths, Class IV separated lanes and Slow Streets, from the bikeway data the scores use, drawn as two dark navy lines either side of the street.</li>
@@ -488,7 +489,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   // layer is the same thing ("fac" is the bike network, "vph" the traffic view) so old links and the story still work.
   var CTX = [
     { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:#31a354;opacity:0.7;height:9px"></span>' },
-    { id: "inj", label: "Injuries to people walking", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#c7e9c0,#74c476,#00441b);height:9px"></span>' },
+    { id: "inj", label: "Injuries to people walking", mk: '<span class="mk sw" style="background:' + injuryLayer.swatch + ';height:9px"></span>' },
     { id: "fac", label: "All-ages bike network", bike: true, sub: "Paths, separated lanes and Slow Streets", mk: '<span class="mk" style="display:inline-block;width:22px;height:8px;border-top:2px solid ' + FAC_C + ';border-bottom:2px solid ' + FAC_C + '"></span>' },
   ];
   // What sits on top of the HIN and injuries, the Map Type (Bryan, 2026-12-06: '"Map Type" And then "Comfort Score" or
@@ -575,7 +576,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       b.bike = b.bike.map(function (parts, i) { return parts ? parts.map(function (q, k) { return [q[0], q[1], ps.bike[i][k]]; }) : parts; });
       if (map.getSource("walk")) {
         var F = feats();
-        ["walk", "bike", "corners"].forEach(function (s) { map.getSource(s).setData(F[s]); });
+        ["walk", "bike", "corners"].forEach(function (s) { map.getSource(s).setData(F[s]); if (map.getSource(s + "-city")) map.getSource(s + "-city").setData(F[s]); });
         keys();
         if (picked) select(picked);
       }
@@ -1053,6 +1054,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
         else if (spanel) p.right = Math.max(p.right, document.getElementById("panel").getBoundingClientRect().width + 12);
         if (p.top !== q.top || p.right !== q.right || p.bottom !== q.bottom || p.left !== q.left) map.setPadding(p);
         var to = cam && cam.center ? { center: cam.center, zoom: cam.zoom || 16 } : map.cameraForBounds(cam && cam.bounds ? cam.bounds : mapOpts.bounds);
+        if (to && to.zoom < map.getZoom() - 0.5) cityUnder();
         if (to) map.flyTo({ center: to.center, zoom: to.zoom, duration: dur });
         if (narrow) { if (to && dur) map.once("moveend", function () { setStreets(st.streets); }); else setStreets(st.streets); }
       }));
@@ -1136,7 +1138,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     document.getElementById("cstyle").hidden = topLay !== "comfort";
     var noCorners = drawn() === "streets";
     ["cs", "co", "f0", "f1", "cw"].forEach(function (k) { var e = document.getElementById("adv-" + k); if (e && e.closest) e.closest("label").hidden = noCorners; });
-    document.getElementById("key-title").textContent = mode === "walk" ? "Grade A (calmest) to F" : "% of People Comfortable";   // the page title names the mode
+    document.getElementById("key-title").textContent = mode === "walk" ? "Grade A (calmest) to F (highest stress)" : "% of People Comfortable";   // the page title names the mode
     var hint = document.getElementById("mt-hint"); if (hint && !/^Couldn/.test(hint.textContent)) hint.textContent = mode === "walk" ? "Tap an intersection for its grade and why." : "Tap a block for its scores and why.";
     var mtm = document.getElementById("mt-mode"); if (mtm) mtm.textContent = mode === "walk" ? "Walking" : "Biking"; else document.querySelector("#maptitle h1").textContent = (mode === "walk" ? "Walking" : "Biking") + " Comfort Map";
     scaleLegend();
@@ -1297,12 +1299,12 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   // Bottom to top: the HIN as a wide pale band (a casing the comfort line runs inside), the selected mode's injuries
   // as a density shading under the streets at city zoom, then the comfort scores (or traffic and speed), then the
   // all-ages bike network as two thin lines either side of its streets, then at street zoom each injured person as a
-  // ring over everything, filled if killed or severely injured, so it frames a corner without hiding its colour.
+  // icon over everything, the site's standard injury layer.
   // Older links' ids: ksi folds into inj; mph into the traffic view.
   var CTX_ALIAS = { ksi: "inj", mph: "vph" };
   function trafficLayer() {
     // Cars an hour as ColorBrewer's sequential Blues (lightness carries the order), speed as the line's width. Blue is a
-    // hue neither the green injuries, which can lie over this view, nor the PuOr comfort scale uses (Bryan, 2026-12-06:
+    // hue neither the injuries' heat map, which can lie under this view, nor the PuOr comfort scale uses (Bryan, 2026-12-06:
     // "Show traffic and speed in a different color brewer color scale than injuries so the two are clearly separated").
     map.addLayer({ id: "vph", type: "line", source: "walk", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: {
       "line-color": TRAFFIC_COLORS.slice(1).reduce(function (e, c, k) { return e.concat([TRAFFIC_BREAKS[k], c]); }, ["step", ["get", "vph"], TRAFFIC_COLORS[0]]),
@@ -1369,33 +1371,18 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     map.addLayer({ id: "fac", type: "line", source: "fac", filter: filter, layout: { visibility: "none", "line-join": "round" }, paint: {
       "line-color": FAC_C, "line-width": ramp(W), "line-gap-width": ramp(G) } });
   }
-  var INJ = null, injCount = {};
+  // The site's standard injury layer (site/src/map-layers/injuries.js): the heat map lies under the streets, and zoomed
+  // in each injured person is an icon over the corners. context.json gives each person's point, police severity and
+  // whether they were walking (0), biking (1) or other (2).
+  var INJ = null, injCount = {}, injLayer = null;
+  var INJ_MODE = ["Walking", "Biking", "Other"];
   function injuryLayers(inj) {
-    var pts = sfMap.points(inj.pts);
     INJ = inj; injCount = {};
-    var F = pts.map(function (p, k) {
+    var people = sfMap.points(inj.pts).map(function (p, k) {
       injCount[inj.user[k]] = (injCount[inj.user[k]] || 0) + 1;
-      return { type: "Feature", properties: { l: inj.level[k], u: inj.user[k] }, geometry: { type: "Point", coordinates: p } };
+      return { c: p, sv: inj.level[k], u: INJ_MODE[inj.user[k]] };
     });
-    map.addSource("inj", { type: "geojson", data: sfMap.collection(F) });
-    // MapLibre's own heat-to-points hand-over: the shading fades out from zoom 14 as the rings fade in.
-    // About 1.3 times as strong as before (Bryan, 2026-12-06: "Make injuries a little more prominent"): the shading
-    // stays under the comfort lines so it never hides their colours; the rings already draw over them.
-    var HEAT_FADE = ["interpolate", ["linear"], ["zoom"], 14, 0.95, 15.2, 0];
-    var DOT_FADE = function (o) { return ["interpolate", ["linear"], ["zoom"], 14, 0, 15, o]; };
-    map.addLayer({ id: "inj-heat", type: "heatmap", source: "inj", maxzoom: 15.4, layout: { visibility: "none" }, paint: {
-      "heatmap-weight": ["case", ["<=", ["get", "l"], 1], 3, 1], "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.5, 15, 1.2],
-      "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 6.5, 15, 18], "heatmap-opacity": HEAT_FADE,
-      "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(199,233,192,0)", 0.15, "rgba(161,217,155,0.6)", 0.4, "#74c476", 0.7, "#238b45", 1, "#00441b"] } }, "vph");
-    map.addLayer({ id: "inj-halo", type: "circle", source: "inj", minzoom: 13.9, layout: { visibility: "none" }, paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, ["case", ["<=", ["get", "l"], 1], 4.5, 3.4], 17, ["case", ["<=", ["get", "l"], 1], 7.8, 5.8]],
-      "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#ffffff", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 14, 2.6, 17, 3.4],
-      "circle-opacity": DOT_FADE(1), "circle-stroke-opacity": DOT_FADE(1) } }, "moves-halo");
-    map.addLayer({ id: "inj", type: "circle", source: "inj", minzoom: 13.9, layout: { visibility: "none" }, paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, ["case", ["<=", ["get", "l"], 1], 4.5, 3.4], 17, ["case", ["<=", ["get", "l"], 1], 7.8, 5.8]],
-      "circle-color": ["case", ["<=", ["get", "l"], 1], "#00441b", "rgba(0,0,0,0)"],
-      "circle-stroke-color": "#00441b", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 14, 1.4, 17, 2.1],
-      "circle-opacity": DOT_FADE(1), "circle-stroke-opacity": DOT_FADE(1) } }, "moves-halo");
+    injLayer = injuryLayer.add(map, people, { id: "inj", heatBefore: "vph", before: "moves-halo", modes: [INJ_MODE[mode === "walk" ? 0 : 1]] });
     injuryMode();
   }
   // The injuries layer shows the selected mode's road users at every time of day (Bryan, 2026-12-07: "Show injuries
@@ -1403,11 +1390,10 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function injuryMode() {
     var t = document.getElementById("lt-inj");
     if (t) t.textContent = "Injuries to people " + (mode === "walk" ? "walking" : "biking");
-    if (!map.getLayer("inj")) return;
+    if (!injLayer) return;
     var u = mode === "walk" ? 0 : 1;
     if (INJ) setSub("inj", INJ.from.slice(0, 4) + " to " + INJ.to.slice(0, 7) + ": " + fmt(injCount[u] || 0));
-    var f = ["==", ["get", "u"], u];
-    map.setFilter("inj", f); map.setFilter("inj-halo", f); map.setFilter("inj-heat", f);
+    injLayer.modes([INJ_MODE[u]]);
   }
   // Comfort, traffic and speed, or neither, on top of the HIN and injuries.
   function setTop(t) {
@@ -1456,7 +1442,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     if (id === "cmf") return;
     if (id === "vph") return on ? setTop("traffic") : null;
     if (id === "fac") { vis("fac-halo", on && mode === "bike"); return vis("fac", on && mode === "bike"); }
-    loadCtx().then(function () { vis(id, on); if (id === "inj") { vis("inj-heat", on); vis("inj-halo", on); } });
+    loadCtx().then(function () { if (id === "inj") injLayer.show(on); else vis(id, on); });
   }
 
   // ---- intersections against streets: the Corners first style and Advanced (Bryan, 2026-12-06: "give me advanced
@@ -2091,6 +2077,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     storyKey();
     var all = [loadCtx(), loadDist().then(function (x) { distLayers(x); })];
     Promise.all(all).catch(function () {}).then(function () {
+      cityLayers();
       storyGo();
       if (window.parent !== window) window.parent.postMessage({ type: "sfworks:comfort-ready" }, "*");
     });
@@ -2132,6 +2119,48 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     };
     m.sfShown = function (id) { return !!m.getLayer(id) && !hidden[id]; };
   }
+  // ---- a flight out to the city never crosses a blank map ----
+  // A close step loads the few streets around it, so a flight back out showed an empty city until the wider tiles were
+  // in, a second or more on a slow computer. So story mode keeps one wide tile of the city's streets and corners loaded
+  // at every zoom (maxzoom CITY_Z with reparseOverscaled off, so it's never rebuilt for a closer zoom), and shows it
+  // under the map's own from the start of a flight out until the map's own have loaded. tests/board-map-story-browser-test.mjs
+  var CITY_Z = 10, CITY = { bike: ["line-color", "line-width", "line-offset"], corners: ["circle-radius", "circle-color", "circle-stroke-color", "circle-stroke-width"] }, cityUp = false;
+  function cityLayers() {
+    var F = feats();
+    Object.keys(CITY).forEach(function (id) {
+      var L = map.getStyle().layers.filter(function (l) { return l.id === id; })[0], c = id + "-city", paint = {};
+      CITY[id].forEach(function (p) { if (L.paint[p] !== undefined) paint[p] = L.paint[p]; });
+      map.addSource(c, { type: "geojson", data: F[id], maxzoom: CITY_Z });
+      map.getSource(c).reparseOverscaled = false;
+      OPAC[L.type].forEach(function (p) { paint[p] = 0; });
+      map.addLayer({ id: c, type: L.type, source: c, paint: paint }, CASE[id] || id);
+      OPAC[L.type].forEach(function (p) { map.setPaintProperty(c, p + "-transition", { duration: 0, delay: 0 }); });
+    });
+  }
+  // The wide copy takes the colours and sizes of the layer it stands in for, its cut grey as faint as that layer draws it.
+  function cityPaint() {
+    Object.keys(CITY).forEach(function (id) {
+      var c = id + "-city", l = map.getLayer(c), set = function (p, v) { if (JSON.stringify(map.getPaintProperty(c, p)) !== JSON.stringify(v)) map.setPaintProperty(c, p, v); };
+      if (!l) return;
+      CITY[id].forEach(function (p) {
+        var v = map.getPaintProperty(id, p);
+        if (v !== undefined) set(p, JSON.parse(JSON.stringify(v).split('"' + CUT_GREY + '"').join('"rgba(196,196,196,' + CUT_FADE + ')"')));
+      });
+      OPAC[l.type].forEach(function (p) { set(p, cityUp && map.sfShown(id) ? 1 : 0); });
+    });
+  }
+  function cityUnder() {
+    if (!STORY || cityUp) return;
+    cityUp = true;
+    cityPaint();
+    // Off in a render, before the map calls itself idle, so a step is settled once the stand-in is gone.
+    map.on("render", function off() {
+      if (map.isMoving() || !map.areTilesLoaded()) return;
+      map.off("render", off);
+      cityUp = false;
+      cityPaint();
+    });
+  }
   // The key: the classes as one ramp with the class edges under it, then any context layer that is on.
   function storyKey() {
     var el = document.getElementById("skey");
@@ -2142,7 +2171,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     // map's cut grey.
     var tr = topLay === "traffic", cols = tr ? TRAFFIC_COLORS : COLORS, ed = tr ? TRAFFIC_BREAKS.map(perMin) : edge;   // cars a minute (Bryan, 2026-12-07)
     if (!tr && mode === "walk") { cols = SCALES.walk.COLORS; ed = GRADES; }   // walking: one swatch per grade, A first
-    el.innerHTML = '<p class="skey-t">' + (tr ? "Cars a minute" : mode === "walk" ? "Walking: grade A (calmest) to F" : "Biking: % comfortable") + '</p><div class="skey-r">' +
+    el.innerHTML = '<p class="skey-t">' + (tr ? "Cars a minute" : mode === "walk" ? "Walking: grade A (calmest) to F (highest stress)" : "Biking: % comfortable") + '</p><div class="skey-r">' +
       cols.map(function (c, k) {
         // walking names each grade under its own swatch; the % and traffic keys print the edge between classes
         var lab = !tr && mode === "walk" ? '<i class="g">' + ed[k] + "</i>" : k ? "<i>" + ed[k - 1] + "</i>" : "";
@@ -2154,7 +2183,9 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function storySet(st, o) {
     o = o || {};
     storyPad = o.padding || null;
-    return setViewState(st || {}, { padding: storyPad || { top: 8, right: 8, bottom: 8, left: 8 }, duration: o.duration == null ? 1400 : o.duration }).then(storyIdle);
+    var set = setViewState(st || {}, { padding: storyPad || { top: 8, right: 8, bottom: 8, left: 8 }, duration: o.duration == null ? 1400 : o.duration });
+    cityPaint();
+    return set.then(storyIdle);
   }
   if (STORY) {
     document.documentElement.classList.add("story");

@@ -88,6 +88,8 @@ export function shownFor(entries, pagePath) {
 // as it is when it already says draft.
 export const draftTitle = (title) => (/\bdraft\b/i.test(String(title)) ? String(title) : `${title} (Draft)`);
 
+const WHITE_PAPER = "/transportation/safer-streets-whitepaper";
+
 // [{path, title, line, parent?, order?, views?}] sorted by path, so every
 // build lists them in the same order.
 export function normalise(entries) {
@@ -143,6 +145,9 @@ function item(e, entries, current) {
  */
 export function fillDirectory(html, pagePath, entries) {
   if (!html.includes(DIRECTORY_MARK)) return html;
+  // The white paper's pages show what their docs say and nothing more: their own links, the Next card and the table of
+  // contents are the way through (Bryan, 2026-12-11: "not sure why you added in a 'more on Part 1' section").
+  if (pagePath === WHITE_PAPER || pagePath.startsWith(`${WHITE_PAPER}/`)) return html.replace(DIRECTORY_MARK, "");
   const all = normalise(shownFor(entries, pagePath));
   if (pagePath !== "/") {
     const s = sectionOf(pagePath);

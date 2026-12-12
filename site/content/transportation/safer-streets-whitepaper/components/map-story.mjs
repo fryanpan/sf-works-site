@@ -3,11 +3,14 @@
 //   import MapStory from './components/map-story.mjs'
 //   import MapStep from './components/map-step.mjs'
 //
-//   <MapStory map="comfort" learnings={["One takeaway.", "Another."]}>
+//   <MapStory map="comfort">
 //   <MapStep state={{"mode": "walk"}}>
 //   One to three sentences.
 //   </MapStep>
 //   </MapStory>
+//
+// A card may come in parts, each a stop of its own: "[2]" or "[2, 2s]" in its words and states={{"2": {...}}} on its
+// tag (site/src/safety-map/frame-story.mjs, "Beats").
 //
 // The site draws the same tags itself (site/src/safety-map/story.mjs) and drops the two import lines, so one doc
 // publishes as it reads on the board. The map is pinned with CSS position: sticky and fills the doc's whole visible
@@ -28,13 +31,18 @@
 // to make ({cw: "relay", kind: "fetch"} with a port to answer on). The board answers that for its own app frames, not
 // for a frame a component makes, so this answers it, for addresses under the door only.
 
-// The maps a board story may name: the tool's story-mode address and the messages its story mode speaks.
+import { flowStory, FLOW_CSS } from './flow-story.mjs';
+
+// The maps a board story may name: the tool's story-mode address and the messages its story mode speaks. A map with flow: true runs the story whose words
+// scroll over the map (flow-story.mjs, which the site's page runs too); the others keep the stepped story below.
 const MAPS = {
-  comfort: { path: '/transportation/comfort-map/?story', state: 'sfworks:comfort-state', ready: 'sfworks:comfort-ready', idle: 'sfworks:comfort-idle' },
-  convenience: { path: '/transportation/convenience-map/?story=1', state: 'sfworks:cm-state', ready: 'sfworks:cm-ready', idle: 'sfworks:cm-idle' },
-  crowding: { path: '/transportation/muni/crowded-trips/story/?story=1', state: 'sfworks:cc-state', ready: 'sfworks:cc-ready', idle: 'sfworks:cc-idle' },
+  comfort: { flow: true, path: '/transportation/comfort-map/?story&flow', state: 'sfworks:comfort-state', ready: 'sfworks:comfort-ready', idle: 'sfworks:comfort-idle' },
+  convenience: { flow: true, path: '/transportation/convenience-map/?story=1&flow', state: 'sfworks:cm-state', ready: 'sfworks:cm-ready', idle: 'sfworks:cm-idle' },
+  crowding: { flow: true, path: '/transportation/muni/crowded-trips/story/?story=1&flow', state: 'sfworks:cc-state', ready: 'sfworks:cc-ready', idle: 'sfworks:cc-idle' },
+  // How We Measure Wait Time: a simulated bus stop in place of a map (site/src/wait-sim.mjs).
+  'wait-sim': { flow: true, path: '/transportation/muni/wait-time-simulation/?story=1&flow', state: 'sfworks:ws-state', ready: 'sfworks:ws-ready', idle: 'sfworks:ws-idle' },
   // The Street Safety map, for Part 1.8's injury story: its story frame (src/pages/embed-street-safety.mjs storyFrame()).
-  'street-safety': { path: '/embed/street-safety/story/?story=1', state: 'sfworks:sm-state', ready: 'sfworks:sm-ready', idle: 'sfworks:sm-idle' },
+  'street-safety': { flow: true, path: '/embed/street-safety/story/?story=1&flow', state: 'sfworks:sm-state', ready: 'sfworks:sm-ready', idle: 'sfworks:sm-idle' },
 };
 const SITE = 'https://sf-works.org';
 const NARROW = 640; // the story's own width below which the text box goes to the foot of the map
@@ -68,6 +76,73 @@ function boxPad(box, W, H, card, base, gap) {
 function wordedStep(worded, from, dir) {
   for (var i = from + dir; i >= 0 && i < worded.length; i += dir) if (worded[i]) return i;
   return -1;
+}
+// Beats, the parts of a card that are stops of their own. Copies of site/src/safety-map/frame-story.mjs's, which
+// tests/story-beats-test.mjs holds them to, word for word.
+function wrapBeats(root) {
+  var cur = 1, max = 1, after = {}, page = 1;
+  var paged = [].slice.call(root.querySelectorAll(".beat-mark")).some(function (m) { return m.getAttribute("data-fresh"); });
+  var bold = root.querySelector("strong"), title = bold && bold.parentNode;   // a first line all in bold
+  if (title && (title !== root.querySelector("p") || title.textContent.trim() !== bold.textContent.trim())) title = null;
+  (function walk(node) {
+    [].slice.call(node.childNodes).forEach(function (c) {
+      if (c.nodeType === 1 && c.classList.contains("beat-mark")) {
+        cur = Number(c.getAttribute("data-beat"));
+        max = Math.max(max, cur);
+        if (c.getAttribute("data-fresh")) page = cur;
+        if (c.getAttribute("data-after")) after[cur] = Number(c.getAttribute("data-after"));
+        node.removeChild(c);
+      } else if (c === title) return;
+      else if (c.nodeType === 1 && (cur === 1 || c.querySelector(".beat-mark"))) walk(c);
+      else if ((cur > 1 || paged) && (c.nodeType === 1 || (c.nodeType === 3 && c.textContent.trim()))) {
+        var el = c;
+        if (c.nodeType === 3) { el = document.createElement("span"); node.replaceChild(el, c); el.appendChild(c); }
+        el.classList.add("beat");
+        el.setAttribute("data-beat", cur);
+        if (paged) el.setAttribute("data-page", page);
+      }
+    });
+  })(root);
+  return { max: max, after: after };
+}
+function beatStops(state, states, marks) {
+  var more = states || {}, out = [];
+  var n = Math.max.apply(null, [marks.max].concat(Object.keys(more).map(function (key) { return Math.floor(Number(key)); })));
+  function lay(st, at) { Object.keys(at).forEach(function (key) { if (at[key] === null) delete st[key]; else st[key] = at[key]; }); return st; }
+  // A stop's "2.1", "2.2" ...: changes to the map that come in by themselves, each over the one before.
+  function stop(k, st, after) {
+    var s = { state: st, after: after }, last = st;
+    var subs = Object.keys(more).filter(function (key) { return key.indexOf(k + ".") === 0; }).sort(function (a, b) { return a.split(".")[1] - b.split(".")[1]; });
+    if (subs.length) s.subs = subs.map(function (key) {
+      var at = Object.assign({}, more[key]), wait = at.after || 1.5;
+      delete at.after;
+      last = lay(Object.assign({}, last), at);
+      return { state: last, after: wait };
+    });
+    out.push(s);
+    return last;
+  }
+  var end = stop(1, Object.assign({}, state), 0);
+  for (var k = 2; k <= n; k++) {
+    var st = Object.assign({}, end), at = Object.assign({}, more[k]), after = marks.after[k] || at.after || 0;
+    delete st.click;   // a click is acted out once, at its own beat
+    delete at.after;
+    end = stop(k, lay(st, at), after);
+  }
+  return out;
+}
+function showBeats(root, n) {
+  var bs = [].slice.call(root.querySelectorAll(".beat")), page = 1;
+  bs.forEach(function (b) {
+    var k = Number(b.getAttribute("data-beat"));
+    b.classList.toggle("is-later", k > n);
+    if (k <= n) page = Math.max(page, Number(b.getAttribute("data-page")) || 1);
+  });
+  bs.forEach(function (b) { var p = Number(b.getAttribute("data-page")); b.classList.toggle("is-gone", !!p && p !== page && n < 99); });
+  [].slice.call(root.querySelectorAll("p")).forEach(function (p) {   // a paragraph left with nothing to show
+    var has = [].slice.call(p.childNodes).filter(function (c) { return c.textContent.trim(); });
+    if (!p.classList.contains("beat")) p.classList.toggle("is-gone", has.length > 0 && has.every(function (c) { return c.nodeType === 1 && c.classList.contains("is-gone"); }));
+  });
 }
 // How a reader's scroll moves a story from step to step (Bryan, 2026-12-09: "There's a big gap between when I start
 // scrolling and when things start happening. Is it possible to have things start transitioning immediately? Card fading
@@ -181,6 +256,8 @@ const CSS = `
 .ms-box.is-empty { opacity: 0; pointer-events: none; }
 .ms-text { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity ${FADE_MS}ms ease, visibility 0s linear ${FADE_MS}ms; }
 .ms-text.is-on { opacity: 1; visibility: visible; transition: opacity ${FADE_MS}ms ease, visibility 0s; }
+.beat { transition: opacity 500ms ease; }
+.beat.is-later { opacity: 0; visibility: hidden; transition: none; }
 .ms-text p { margin: 0; }
 .ms-steps { position: relative; z-index: 1; margin-top: calc(-1 * var(--ms-h, 80vh)); padding: calc(0.12 * var(--ms-h, 80vh)) 0 calc(0.2 * var(--ms-h, 80vh)); pointer-events: none; }
 .ms-step { height: calc(${STEP_H} * var(--ms-h, 80vh)); scroll-snap-align: start; scroll-snap-stop: always; }
@@ -197,16 +274,14 @@ const CSS = `
 .ms .ms-box { display: flex; flex-direction: column; }
 .ms .ms-nav { order: -1; margin: 0 0 10px; padding: 0 0 10px; border-top: 0; border-bottom: 1px solid #e3e7ec; }
 .ms.is-narrow .ms-box { left: 10px; right: 10px; top: auto; bottom: 12px; transform: none; width: auto; max-width: none; font-size: 0.92rem; padding: 10px 12px; }
-@media (prefers-reduced-motion: reduce) { .ms-text, .ms-text.is-on, .ms-box { transition: none; } }
-.ms-learn { display: none; box-sizing: border-box; margin: 8px 0; padding: 20px 24px; border-left: 5px solid #2f7d76; border-radius: 10px; background: #e6f2f0; }
-.ms-learn h3 { margin: 0 0 12px; font-size: 1.5rem; font-weight: 700; line-height: 1.2; color: #15181c; }
-.ms-learn ul { margin: 0; padding-left: 1.2em; }
-.ms-learn li { margin: 0 0 12px; font-size: 1.15rem; line-height: 1.4; font-weight: 500; color: #15181c; }
-.ms-learn li::marker { color: #2f7d76; }
-.ms-learn button { margin-top: 6px; font: 600 1rem/1 "Public Sans", system-ui, sans-serif; min-height: 44px; padding: 0 22px; border-radius: 10px; border: 0; background: #2f7d76; color: #fff; cursor: pointer; }
-.ms.is-collapsed { width: auto !important; margin-left: 0 !important; }
-.ms.is-collapsed > .ms-graphic, .ms.is-collapsed > .ms-steps { display: none; }
-.ms.is-collapsed > .ms-learn { display: block; }
+.ms.is-narrow .ms-text .is-gone { display: none; }
+@media (prefers-reduced-motion: reduce) { .ms-text, .ms-text.is-on, .ms-box, .beat { transition: none; } }
+.ms-replay { display: none; font: 600 1rem/1 "Public Sans", system-ui, sans-serif; min-height: 44px; padding: 0 22px; border-radius: 10px; border: 0; background: #2f7d76; color: #fff; cursor: pointer; }
+.ms-replay:hover { background: #256660; }
+.ms.is-collapsed { display: flex; align-items: center; gap: 16px; width: auto !important; margin-left: 0 !important; }
+.ms.is-collapsed > .ms-steps, .ms.is-collapsed .ms-box { display: none; }
+.ms.is-collapsed > .ms-graphic { position: relative; top: auto; flex: none; border: 1px solid #b9c2cc; border-radius: 8px; cursor: pointer; }
+.ms.is-collapsed > .ms-replay { display: block; }
 `;
 
 // The element the doc scrolls in: the nearest ancestor that scrolls, or the window.
@@ -230,9 +305,80 @@ async function siteBase() {
   return { origin: SITE };
 }
 
+// The fetches the board's app door makes a framed page send its parent, answered for addresses under the door only.
+async function relayFetch(e, door) {
+  const port = e.ports?.[0], d = e.data;
+  if (!port) return;
+  try {
+    const url = new URL(String(d.url), location.href);
+    if (d.kind !== 'fetch' || !door || url.origin !== location.origin || !url.pathname.startsWith(`${door}/`)) throw new Error('not a fetch under the map’s door');
+    const method = d.method === 'HEAD' ? 'HEAD' : 'GET';
+    const r = await fetch(url, { method, credentials: 'same-origin' });
+    const body = method === 'HEAD' ? null : await r.arrayBuffer();
+    port.postMessage({ status: r.status, headers: [...r.headers], body }, body ? [body] : []);
+  } catch (err) {
+    port.postMessage({ error: err instanceof Error ? err.message : String(err) });
+  }
+}
+
+// Each <MapStep>'s paragraphs in a <MapStory> tag's source.
+function typedSteps(src) {
+  return src.split(/<MapStep\b/).slice(1).map((s) => {
+    const from = s.indexOf('}}>'), to = s.indexOf('</MapStep>');
+    return from < 0 || to < from ? [] : s.slice(from + 3, to).split(/\n[ \t]*\n/).filter((t) => t.trim());
+  });
+}
+
+// The board's adapter for flow-story.mjs: the cards are the <MapStep>s, and the map comes through the board's door.
+function mountFlow(el, props, spec) {
+  const make = (tag, cls) => { const n = document.createElement(tag); n.className = cls; return n; };
+  const box = make('div', 'ms-flow'), style = document.createElement('style'), graphic = make('div', 'ms-flow-graphic'), list = make('div', 'ms-flow-list'), replay = make('button', 'ms-flow-replay');
+  box.dataset.story = props.map;
+  style.textContent = `${FLOW_CSS}\n.ms-flow { margin: 16px 0; }\n.ms-flow-graphic iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }`;
+  replay.type = 'button';
+  replay.textContent = 'Replay the analysis';
+  box.append(graphic, list, replay);
+  el.append(style, box);
+  const kids = (props.children ?? []).filter((n) => n.nodeType === 1 && n.querySelector('.ms-card'));
+  // The paragraphs as they were typed, from the tag's own source, which the board keeps beside what it draws.
+  function retype() {
+    const typed = typedSteps(el.closest('.mdx-block')?.querySelector('.mdx-source')?.textContent ?? '');
+    if (typed.length === kids.length) kids.forEach((k, n) => (k.sfWords ?? k.querySelector('.ms-step')?.sfWords)?.(typed[n]));
+    // Failing that, a card's title still runs into its words: parted again, so the story leaves it off.
+    for (const k of kids) {
+      const p = k.querySelector('.ms-card').firstElementChild, b = p?.firstChild;
+      if (b?.nodeName !== 'STRONG' || p.childNodes.length < 2) continue;
+      const t = document.createElement('p');
+      t.append(b);
+      p.before(t);
+    }
+    return kids.map((k) => ({ card: k.querySelector('.ms-card'), state: JSON.parse(stepOf(k).dataset.state || '{}'), states: JSON.parse(stepOf(k).dataset.states || '{}') }));
+  }
+  const stepOf = (k) => (k.dataset.state ? k : k.querySelector('.ms-step') ?? k);
+  let story = null, gone = false, door = null;
+  // Started once the doc has placed the story, so its scroller and width are known.
+  requestAnimationFrame(() => {
+    if (gone) return;
+    story = flowStory({
+      box, graphic, slot: graphic, list, replay, cards: retype(), stops: beatStops, messages: spec, origin: '*', scroller: scrollerOf(el), fill: true,
+      frame: () => siteBase().then((base) => {
+        door = base.door ?? null;
+        const f = document.createElement('iframe');
+        f.title = 'Map set by the step being read';
+        f.src = door ? `${door}${spec.path}&cw-frame=1&cw-embed=1` : base.origin + spec.path;
+        return f;
+      }),
+      onMessage: (e) => { if (e.data.cw === 'relay') relayFetch(e, door); },
+    });
+  });
+  return () => { gone = true; story?.stop(); };
+}
+
 export default function mount(el, props) {
+  if (MAPS[props.map]?.flow) return mountFlow(el, props, MAPS[props.map]);
   const spec = MAPS[props.map];
-  const steps = (props.children ?? []).filter((n) => n.nodeType === 1);
+  const cards = (props.children ?? []).filter((n) => n.nodeType === 1), steps = [];   // a card's first stop is the card itself; each beat adds one
+  const cardOf = [], beatOf = [], afterOf = [], thenOf = cards.map((s) => s.dataset.then || 'fly');
   const box = document.createElement('div');
   box.className = 'ms';
   box.dataset.story = props.map ?? '';
@@ -248,16 +394,24 @@ export default function mount(el, props) {
   textBox.setAttribute('aria-live', 'polite');
   words.append(textBox);
   // Each step's words, with the box as tall as the ones on show.
-  const texts = steps.map((s) => {
+  const texts = cards.map((s, c) => {
     const t = document.createElement('div');
     t.className = 'ms-text';
     t.setAttribute('aria-hidden', 'true');
     const card = s.querySelector('.ms-card');
     if (card) t.append(...[...card.childNodes].map((n) => n.cloneNode(true)));
     textBox.append(t);
+    const marks = wrapBeats(t);
+    beatStops(JSON.parse(s.dataset.state || '{}'), JSON.parse(s.dataset.states || '{}'), marks).forEach((b, k) => {
+      const at = k ? document.createElement('div') : s;
+      if (k) at.className = 'ms-step ms-beat';
+      at.dataset.state = JSON.stringify(b.state);
+      steps.push(at); cardOf.push(c); beatOf.push(k + 1); afterOf.push(b.after);
+    });
     return t;
   });
-  const worded = texts.map((t) => !!t.textContent.trim());   // the steps Previous, Next and the counter stop at
+  const textOf = (i) => texts[cardOf[i]];
+  const worded = steps.map((s, i) => !!textOf(i).textContent.trim());   // the steps Previous, Next and the counter stop at
   // Previous, next and Exit, for readers who'd rather click than scroll.
   const nav = document.createElement('div');
   nav.className = 'ms-nav';
@@ -278,38 +432,22 @@ export default function mount(el, props) {
   const list = document.createElement('div');
   list.className = 'ms-steps';
   steps.forEach((s) => list.append(s));
-  // Key Learnings (props.learnings, a list of strings): the story collapses into them when it ends, on Exit or once
-  // the reader scrolls past its last step, and stays collapsed until Replay (Bryan, 2026-12-07: "collapse the story
-  // into a key learnings panel if the user clicks Exit? Normally the story ends, collapses, and transitions to the key
-  // learnings panel next"). The site draws the same panel in site/src/safety-map/story.mjs and frame-story.mjs.
-  const learnings = (Array.isArray(props.learnings) ? props.learnings : []).map((x) => String(x).trim()).filter(Boolean);
-  const learn = document.createElement('section');
-  learn.className = 'ms-learn';
-  learn.setAttribute('aria-label', 'Key learnings');
-  const lh = document.createElement('h3');
-  lh.textContent = String(props.learningsTitle || 'Key Learnings');   // e.g. learningsTitle="Key Learnings: Comfort Score"
-  const ul = document.createElement('ul');
-  for (const x of learnings) {
-    const li = document.createElement('li');
-    x.split(/\*\*(.+?)\*\*/).forEach((part, i) => {
-      if (!part) return;
-      if (i % 2) { const b = document.createElement('strong'); b.textContent = part; li.append(b); } else li.append(part);
-    });
-    ul.append(li);
-  }
+  // Exit, or scrolling past the last step, collapses the story to a small still of its map with a button to open it
+  // again, and Exit goes on to what follows it (Bryan, 2026-12-10: "'Exit' always collapses the story to just show a
+  // small thumbnail and takes you to the Key Asks or Learnings section right after"). The site's is in
+  // site/src/safety-map/frame-story.mjs.
   const replay = document.createElement('button');
   replay.type = 'button';
   replay.className = 'ms-replay';
-  replay.textContent = 'Replay the story';
-  learn.append(lh, ul, replay);
-  box.append(graphic, list);
-  if (learnings.length) box.append(learn);
+  replay.textContent = 'Replay the analysis';
+  box.append(graphic, list, replay);
   el.append(style, box);
   if (!spec) {
     textBox.textContent = `No map named "${props.map}" (known: ${Object.keys(MAPS).join(', ')})`;
     return;
   }
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let collapsed = false, came = -1, acting = false, move = 'fly', timer = 0;
   let frame = null, door = null, ready = false, active = 0, scroller = null, st = null, gone = false, snapWas = null;
 
   // The room the text box takes, as camera padding, so what a step points at lands where nothing covers it.
@@ -317,6 +455,7 @@ export default function mount(el, props) {
   const narrow = () => box.classList.contains('is-narrow');
   function cover() {
     const r = words.getBoundingClientRect(), g = graphic.getBoundingClientRect();
+    if (collapsed) return { left: 0, top: 0, right: 1, bottom: 1 };   // a thumbnail has no words over it
     return { left: Math.round(r.left - g.left), top: Math.round(r.top - g.top), right: Math.round(r.right - g.left), bottom: Math.round(r.bottom - g.top) };
   }
   // The convenience map's wide layout is a left panel, with the title and key at its head and the words at its foot.
@@ -344,48 +483,62 @@ export default function mount(el, props) {
   const canon = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
   function stateOf(i) {
     const state = boxOf(JSON.parse(steps[i].dataset.state || '{}')).state;
-    if (texts[i]?.textContent.trim() || i + 1 >= steps.length) return state;
+    if (textOf(i)?.textContent.trim() || i + 1 >= steps.length) return state;
     const next = boxOf(JSON.parse(steps[i + 1].dataset.state || '{}')).state, less = { ...next };
     delete less.district;
     return next.district && canon(less) === canon(state) ? next : state;
   }
   function send(i, duration) {
     if (!ready || !frame?.contentWindow) return;
-    const state = stateOf(i);
-    frame.contentWindow.postMessage({ type: spec.state, state, pad: pad(i), cover: narrow() ? null : cover(), duration: still() ? 0 : duration }, '*');
+    const state = stateOf(i), how = move, ms = still() || how !== 'fly' ? 0 : duration;
+    if (!acting || !ms) delete state.click;
+    acting = false; move = 'fly';
+    const post = () => { if (active === i) frame.contentWindow?.postMessage({ type: spec.state, state, pad: pad(i), cover: narrow() ? null : cover(), duration: ms }, '*'); };
+    frame.style.transition = 'opacity 300ms ease';
+    frame.style.opacity = '';
+    if (how !== 'fade' || still()) return post();
+    frame.style.opacity = '0';
+    setTimeout(() => { post(); setTimeout(() => { frame.style.opacity = ''; }, 350); }, 300);
   }
   // The words cross-fade as the map starts its flight to the step's view.
+  // A timed beat comes in by itself, counted from when the reader is stopped on the one before it and going forward.
+  // Any move ends the wait.
+  function arm(i, forward) {
+    clearTimeout(timer);
+    let left = (afterOf[i + 1] || 0) * 1000;
+    if (!forward || !left || still()) return;
+    (function tick() {
+      timer = setTimeout(() => {
+        if (gone || active !== i || collapsed) return;
+        const head = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0;
+        if (ready && !document.hidden && Math.abs(steps[i].getBoundingClientRect().top - head) < 0.15 * (scroller ? scroller.clientHeight : innerHeight)) left -= 100;
+        if (left <= 0) go(i + 1); else tick();
+      }, 100);
+    })();
+  }
   function enter(i) {
-    active = i;
+    const from = came, c0 = cardOf[from], c1 = cardOf[i];
+    active = came = i;
+    acting = i === from + 1;
+    move = from >= 0 && c0 !== c1 ? thenOf[Math.min(c0, c1)] : 'fly';
+    arm(i, i > from);
+    if (textOf(i)) showBeats(textOf(i), still() ? 99 : beatOf[i]);
     prev.hidden = wordedStep(worded, i, -1) < 0;
     next.hidden = wordedStep(worded, i, 1) < 0;
-    count.textContent = `${worded.slice(0, i + 1).filter(Boolean).length || 1} of ${worded.filter(Boolean).length}`;   // steps with words
-    words.classList.toggle('is-empty', !texts[i]?.textContent.trim());   // a step with no words is the map alone
+    const ws = texts.filter((t) => t.textContent.trim());
+    count.textContent = `${texts.slice(0, c1 + 1).filter((t) => ws.includes(t)).length || 1} of ${ws.length}`;   // cards with words, not their beats
+    words.classList.toggle('is-empty', !textOf(i)?.textContent.trim());   // a step with no words is the map alone
     steps.forEach((s, k) => s.classList.toggle('is-active', k === i));
     texts.forEach((t, k) => {
-      t.classList.toggle('is-on', k === i);
-      t.setAttribute('aria-hidden', k === i ? 'false' : 'true');
+      t.classList.toggle('is-on', k === c1);
+      t.setAttribute('aria-hidden', k === c1 ? 'false' : 'true');
     });
     place(i);
     send(i, 1400);
   }
-  async function relay(e) {
-    const port = e.ports?.[0], d = e.data;
-    if (!port) return;
-    try {
-      const url = new URL(String(d.url), location.href);
-      if (d.kind !== 'fetch' || !door || url.origin !== location.origin || !url.pathname.startsWith(`${door}/`)) throw new Error('not a fetch under the map’s door');
-      const method = d.method === 'HEAD' ? 'HEAD' : 'GET';
-      const r = await fetch(url, { method, credentials: 'same-origin' });
-      const body = method === 'HEAD' ? null : await r.arrayBuffer();
-      port.postMessage({ status: r.status, headers: [...r.headers], body }, body ? [body] : []);
-    } catch (err) {
-      port.postMessage({ error: err instanceof Error ? err.message : String(err) });
-    }
-  }
   function onMessage(e) {
     if (!frame || e.source !== frame.contentWindow || !e.data) return;
-    if (e.data.cw === 'relay') return void relay(e);
+    if (e.data.cw === 'relay') return void relayFetch(e, door);
     if (e.data.type === spec.ready) { ready = true; send(active, 0); }
     if (e.data.type === spec.idle) graphic.dataset.shown = String(e.data.n);
   }
@@ -421,35 +574,63 @@ export default function mount(el, props) {
   }
   prev.addEventListener('click', () => go(wordedStep(worded, active, -1)));
   next.addEventListener('click', () => go(wordedStep(worded, active, 1)));
-  let collapsed = false;
-  // The block after the story, keeping its place on screen as the story's height goes; Exit brings the panel into view.
+  // The next block of the doc after the story. The editor may wrap the component, so climb until a block follows,
+  // stopping at the doc's scroller. A hidden block and the doc's own import lines (which the board shows as a line of
+  // code) are passed over.
+  function nextBlock() {
+    const skip = (n) => !n.getClientRects().length || /^\s*import\s/.test(n.textContent || '');
+    let after = null;
+    for (let n = el; n && n !== scroller && !after; n = n.parentElement) {
+      after = n.nextElementSibling;
+      while (after && skip(after)) after = after.nextElementSibling;
+    }
+    return after;
+  }
+  // The map as it stands, drawn small: the frame keeps its size, so nothing in it lays out again, and is scaled down.
+  function thumb(W, H) {
+    const s = narrow() ? 200 / W : 260 / W, y = narrow() ? -0.26 * H : 0;   // a tall map's thumbnail starts below its key
+    graphic.style.width = `${Math.round(W * s)}px`;
+    graphic.style.height = `${Math.round(Math.min(150, H * s))}px`;
+    if (frame) Object.assign(frame.style, { width: `${W}px`, height: `${H}px`, transformOrigin: '0 0', transform: `scale(${s}) translateY(${y}px)` });
+  }
+  const viewTop = () => (scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0);
+  // Exit brings the thumbnail to the top with what follows it just below; scrolling past keeps the text where it is.
+  let size = null;
   function collapse(how) {
-    if (!learnings.length || collapsed) return;
-    const after = el.nextElementSibling, before = after ? after.getBoundingClientRect().top : 0;
+    if (collapsed) return;
+    const after = nextBlock(), before = after ? after.getBoundingClientRect().top : 0;
+    size = [graphic.clientWidth, graphic.clientHeight];
     collapsed = true;
+    clearTimeout(timer);
     st?.free();
     box.classList.add('is-collapsed');
+    thumb(...size);
     const sc = scroller ?? document.scrollingElement;
-    if (how === 'exit') {
-      const top = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0;
-      sc.scrollBy({ top: learn.getBoundingClientRect().top - top - 40, behavior: 'auto' });
-    } else if (after) sc.scrollBy({ top: after.getBoundingClientRect().top - before, behavior: 'auto' });
+    if (how === 'exit') sc.scrollBy({ top: box.getBoundingClientRect().top - viewTop() - 16, behavior: 'instant' });
+    else if (after) sc.scrollBy({ top: after.getBoundingClientRect().top - before, behavior: 'instant' });
   }
   function expand() {
     if (!collapsed) return;
     collapsed = false;
+    size = null;
     box.classList.remove('is-collapsed');
+    graphic.style.width = graphic.style.height = '';
+    if (frame) Object.assign(frame.style, { width: '', height: '', transform: '' });
     layout();
     const sc = scroller ?? document.scrollingElement;
-    const top = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0;
-    sc.scrollBy({ top: (steps[0] ?? box).getBoundingClientRect().top - top, behavior: 'auto' });
+    const up = () => { if (!collapsed) sc.scrollBy({ top: (steps[0] ?? box).getBoundingClientRect().top - viewTop(), behavior: 'instant' }); };
+    up();
+    // Again until it holds: as the story grows back, the browser may move the page to keep the text below in place.
+    [0, 60, 150, 300].forEach((ms) => setTimeout(() => { if (!gone && active === 0 && Math.abs((steps[0] ?? box).getBoundingClientRect().top - viewTop()) < innerHeight) up(); }, ms));
+    came = -1;
     enter(0);
   }
   replay.addEventListener('click', expand);
+  graphic.addEventListener('click', expand);
   let pastRaf = 0;
   function checkPast() {
     pastRaf = 0;
-    if (collapsed || !learnings.length || !box.getClientRects().length) return;
+    if (collapsed || !box.getClientRects().length) return;
     const bottom = scroller ? scroller.getBoundingClientRect().top + scroller.clientHeight : innerHeight;
     const top = scroller ? scroller.getBoundingClientRect().top : 0;
     if (box.getBoundingClientRect().bottom < top + (bottom - top) * 0.5) collapse('past');
@@ -457,27 +638,12 @@ export default function mount(el, props) {
   const onPast = () => { if (!pastRaf) pastRaf = requestAnimationFrame(checkPast); };
   box.sfCollapse = collapse;
   box.sfExpand = expand;
-  // Exit: with Key Learnings, collapse into them; otherwise to the doc's next block after the story, or, with none, to
-  // the story's end.
-  exit.addEventListener('click', (e) => {
-    e.preventDefault();
-    if (learnings.length) return collapse('exit');
-    st?.free();
-    // The editor may wrap the component, so climb until a block follows, stopping at the doc's scroller. A hidden block
-    // and the doc's own import lines (which the board shows as a line of code) are passed over.
-    const skip = (n) => !n.getClientRects().length || /^\s*import\s/.test(n.textContent || '');
-    let after = null;
-    for (let n = el; n && n !== scroller && !after; n = n.parentElement) {
-      after = n.nextElementSibling;
-      while (after && skip(after)) after = after.nextElementSibling;
-    }
-    scrollToY(after ? after.getBoundingClientRect().top : box.getBoundingClientRect().bottom);
-  });
+  exit.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); collapse('exit'); });
   let rz = 0, ro = null;
   function onResize() {
     clearTimeout(rz);
     rz = setTimeout(() => {
-      if (!st) return;
+      if (!st || collapsed) return;
       layout();
       send(active, 0);
     }, 150);
@@ -525,11 +691,13 @@ export default function mount(el, props) {
       frame.setAttribute('aria-hidden', 'true');
       frame.src = door ? `${door}${spec.path}&cw-frame=1&cw-embed=1` : base.origin + spec.path;
       graphic.prepend(frame);
+      if (size) thumb(...size);
     });
   });
   return () => {
     gone = true;
     clearTimeout(rz);
+    clearTimeout(timer);
     (scroller ?? window).removeEventListener('scroll', onPast);
     if (snapWas) [(scroller ?? document.documentElement).style.scrollSnapType, (scroller ?? document.documentElement).style.scrollPaddingTop] = snapWas;
     removeEventListener('message', onMessage);

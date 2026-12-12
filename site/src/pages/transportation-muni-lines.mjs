@@ -126,7 +126,7 @@ const peakOnly = (w) => data.windows[w].lines.map((r) => r.line).filter((l) => s
 // Speed is muni.json's lineSpeedHours.
 const KEYS = {
   mph: { y: "Average speed (mph)", head: "Average speed" },
-  trip: { y: "Minutes end to end (estimated)", head: "End-to-end time (estimated)" },
+  trip: { y: "Estimated minutes end to end", head: "Estimated end-to-end time" },
   ewt: { y: "Excess Wait (minutes)", head: "Excess wait" },
   pct: { y: "% longer than expected", head: "% longer than expected" },
 };

@@ -66,6 +66,7 @@ const TOOL_CODE = {
   "/transportation/how-residents-travel": ["pages/neighborhood-travel.mjs"],
   "/transportation/muni/crowded-trips": ["pages/transportation-muni-crowded-trips.mjs", "pages/transportation-muni-crowded-trips-story.mjs"],
   "/transportation/what-people-want": ["pages/transportation-what-people-want.mjs", "survey-tree.mjs"],
+  "/transportation/muni/wait-time-simulation": ["pages/transportation-muni-wait-time-simulation.mjs", "wait-sim.mjs"],
 };
 const PART = path.join(SITE, "content/transportation/safer-streets-whitepaper");
 const docs = [path.join(PART, "part-1.mdx"), ...fs.readdirSync(path.join(PART, "part-1")).filter((f) => f.endsWith(".mdx")).map((f) => path.join(PART, "part-1", f))];

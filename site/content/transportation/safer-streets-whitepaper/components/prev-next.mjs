@@ -10,10 +10,21 @@
 // The site draws the same tag in site/src/md-components.mjs.
 const SITE = 'https://sf-works.org';
 const CSS = `
-.pn-links { display: flex; justify-content: space-between; gap: 12px; margin: 24px 0 8px; padding-top: 14px; border-top: 1px solid #dfe3e9; }
-.pn-links a { display: flex; flex-direction: column; max-width: 48%; text-decoration: none; color: #b5332e; font-weight: 600; }
-.pn-links a small { color: #59626f; font-weight: 400; font-size: .8rem; }
-.pn-links a.next { margin-left: auto; text-align: right; }
+/* The editor styles every link in a doc (blue, underlined), so the colours here are marked to win over it. */
+nav.pn-links { display: flex; gap: 12px; margin: 48px 0 24px; font-family: "Public Sans", ui-sans-serif, system-ui, -apple-system, sans-serif; }
+nav.pn-links a { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 18px 22px; border: 1px solid #dfe3e9; border-radius: 10px; text-decoration: none !important; line-height: 1.3; }
+nav.pn-links a, nav.pn-links a span { font-family: inherit; }
+nav.pn-links a .w { font-size: .9rem; font-weight: 400; }
+nav.pn-links a.prev { flex: 1 1 0; position: relative; padding-left: 64px; color: #15181c !important; background: #fff; }
+nav.pn-links a.prev .t { color: #15181c !important; }
+nav.pn-links a.prev .w { color: #59626f !important; }
+nav.pn-links a.next { flex: 1 1 0; position: relative; padding-right: 64px; background: #2f7d76; border-color: #2f7d76; }
+nav.pn-links a.next, nav.pn-links a.next span { color: #fff !important; }
+nav.pn-links a.next .t { font-size: 1.3rem; font-weight: 700; }
+nav.pn-links a.prev::before { content: "\\2190"; left: 22px; color: #2f7d76; }
+nav.pn-links a.next::after { content: "\\2192"; right: 22px; }
+nav.pn-links a.prev::before, nav.pn-links a.next::after { position: absolute; top: 50%; transform: translateY(-50%); font-size: 1.8rem; line-height: 1; }
+@media (max-width: 640px) { nav.pn-links { flex-direction: column-reverse; } nav.pn-links a { flex: none !important; } }
 `;
 
 async function siteBase() {
@@ -40,9 +51,8 @@ export default function mount(el, props) {
     a.className = cls;
     a.href = SITE + href;
     a.target = '_top';
-    const s = document.createElement('small');
-    s.textContent = word;
-    a.append(s, String(title || href));
+    const part = (cls, text) => Object.assign(document.createElement('span'), { className: cls, textContent: text });
+    a.append(part('w', word), ' ', part('t', String(title || href)));
     nav.append(a);
     links.push([a, href]);
   }

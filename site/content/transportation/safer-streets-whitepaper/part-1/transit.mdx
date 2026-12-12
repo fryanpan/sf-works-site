@@ -2,7 +2,7 @@
 title: Transit Convenience by Community
 status: published
 draft: true
-crumb: "Transit Delays & Crowding"
+crumb: Transit Convenience
 order: 5
 ---
 
@@ -10,77 +10,141 @@ order: 5
 
 Transit is an essential part of the city's transportation network.  About 59% of residents use it at least once a week, and 20% use transit daily.^[SF Controller, [2026 City Survey](https://media.api.sf.gov/documents/2026_City_Survey_Findings.pdf), 2,504 residents, asked how often they use public transportation such as Muni or BART. 59% is the weighted share answering daily (20.3%), 3 to 6 days a week (21.3%) or 1 to 2 days a week (17.1%), from the survey's [dataset](https://data.sfgov.org/d/nufj-bfbw).] Many riders want more convenient transit, with shorter trips, less wait time, and less crowding.  And research shows that more convenient transit leads to higher ridership.
 
-For a broader overview of Muni performance, see the [full Muni dashboard](https://sf-works.org/transportation/muni/).  It pulls together data from [511.org](http://511.org) and SFMTA.  
+For a broader overview of Muni performance, see the [full Muni dashboard](https://sf-works.org/transportation/muni/).  It pulls together data from [511.org](http://511.org) and SFMTA. 
 
 For the analyses below, we look into how transit trips feel in each community for two common trip types: commutes and getting to school.
 
-<MapStory map="crowding" learningsTitle="Key Learnings: Standing-Room Buses" learnings={["On a typical rush-hour trip, 59% of San Francisco's transit commuters ride a bus or train with standing room only.", "The far ends of the busiest lines are hit hardest: 81% ride a standing-room bus or train in the Outer Richmond, against 23% in the Financial District.", "The average transit commuter spends 13.2 minutes a day on standing-room buses and trains and waits 3.2 minutes a day longer than the timetable promises.", "High schoolers have it worse: 61% are on a standing-room bus or train on a typical trip at the bell."]}>
-<MapStep state={{"layer": "dest", "district": 11, "box": "top-left"}}>
+## Estimated Crowded Commutes
+
+Let's investigate first how crowded commutes are in different communities and whether some neighborhoods are disproportionately affected by crowding.  We've collected live [511.org](http://511.org) data from the last month using SFMTA's own automated passenger counters to build the report below.
+
+<MapStory map="crowding">
+<MapStep state={{"layer": "dest", "district": 11, "box": "top-left"}} states={{"2": {"layer": "dest", "district": 11, "box": "top-left", "hilite": ["Financial District/South Beach", "Tenderloin", "South of Market"]}}}>
 
 **District 11: Commuting by Transit**
 
-Let's look at the transit experience for District 11 residents who commute within the city. About 5,500 residents get to work by transit, and many go downtown to the Financial District, Tenderloin or SoMa.
+[1] Let’s look at how District 11 residents who commute by transit go.  Each circle shows roughly how many people go by transit to workplaces in different parts of the city. [2] About 5,500 residents take transit to work in the city
+
+2,000 go to the downtown area (Financial District, Tenderloin and SoMa)
 
 </MapStep>
-<MapStep state={{"layer": "lines", "metric": "crowd", "district": 11, "box": "top-left"}}>
+<MapStep state={{"layer": "lines", "metric": "crowd", "district": 11, "box": "top-left"}} states={{"1.5": {"layer": "lines", "metric": "crowd", "district": 11, "box": "top-left", "callout": "riders"}, "2": {"layer": "lines", "metric": "crowd", "district": 11, "box": "top-left", "callout": "crowd"}}}>
 
-**A Community's View**
+**Crowding on the Commutes**
 
-Now let's look at transit metrics from a community perspective. They differ from SFMTA's usual system-level metrics, which are still useful for managing the system but often misleading when working with communities.
+[1] Here are the lines residents ride to work. [1.5] The width of each line shows how many riders are on board on that part of the bus line.  Roughly two in three District 11 riders use the 14R Mission Rapid to get to work.
 
-</MapStep>
-<MapStep state={{"layer": "lines", "metric": "crowd", "district": 11, "box": "top-left"}}>
-
-**Crowding on the Morning Commute**
-
-More than half of District 11's riders depend on the 14R Mission Rapid bus. In the morning rush, the average rider spends about 12 of their 27 minutes on Muni on a bus or train that's standing room only.
+[2] We use color to show the fraction of buses at each point that are standing-room-only. Each day, the average District 11 resident riding transit spends about 24 minutes on a standing-room-only bus.
 
 </MapStep>
-<MapStep state={{"layer": "lines", "metric": "ewt", "district": 11, "box": "top-left"}}>
-
-**Wait Time on the Morning Commute**
-
-District 11's commuters also wait 15.5 minutes a day. The map shows excess wait at each stop, the time beyond what the timetable promises. Transport for London uses it because it shows delays better than SFMTA's usual metrics.
-
-</MapStep>
-<MapStep state={{"layer": "areas", "measure": "wait", "box": "top-right"}}>
-
-**Average Wait Time by Community**
-
-Zooming out to all neighborhoods, transit commuters in Twin Peaks wait longest, 32.6 minutes a day, against 17.9 citywide. Japantown, the Outer Mission and the Outer Richmond wait least, under 13.
-
-</MapStep>
-<MapStep state={{"layer": "areas", "measure": "share", "box": "top-right"}}>
+<MapStep state={{"layer": "areas", "measure": "crowd", "box": "top-left"}}>
 
 **Crowding by Community**
 
-On a typical rush-hour trip, 81% of the Outer Richmond's transit commuters ride a standing-room bus or train, against 23% in the Financial District. Citywide it's 59%.
+[1] Across the city, riders in some neighborhoods spend far more time on standing-room-only buses than riders in others.
+
+</MapStep>
+<MapStep state={{"layer": "areas", "measure": "crowd", "box": "top-left", "slide": {"credit": "Source: SFMTA, Muni Service Equity Strategy Update, 17 March 2026, slide 9", "href": "https://www.sfmta.com/media/44654/download?inline", "ratio": 1.3333, "marks": []}}} states={{"1.2": {"layer": "areas", "measure": "crowd", "box": "top-left", "slide": {"credit": "Source: SFMTA, Muni Service Equity Strategy Update, 17 March 2026, slide 9", "href": "https://www.sfmta.com/media/44654/download?inline", "ratio": 1.3333, "marks": [[5.5, 50.1, 33.7, 34.4]]}}, "2": {"layer": "areas", "measure": "crowd", "box": "top-left", "slide": {"credit": "Source: SFMTA, Muni Service Equity Strategy Update, 17 March 2026, slide 9", "href": "https://www.sfmta.com/media/44654/download?inline", "ratio": 1.3333, "marks": [[41.8, 45.8, 29.3, 5.0, "10 bus lines", "key"], [41.8, 50.8, 29.3, 5.1, "1 bus line: the 28", "key"]]}}, "2.5": {"layer": "areas", "measure": "crowd", "box": "top-left", "slide": {"src": "images/sfmta-overcapacity-definition-figure-8.webp", "label": "SFMTA's over-capacity definition", "credit": "Source: SFMTA, Muni Service Equity Strategy Update FY 26-27 & FY 27-28, Figure 8", "href": "https://www.sfmta.com/media/44786/download?inline", "ratio": 3.5947, "marks": [[20.6, 64, 77.5, 26]]}}}}>
+
+**SFMTA's Equity Analysis**
+
+![SFMTA slide 9, Data Review: Crowding: weekday daytime share of trips over capacity, equity against non-equity routes, by service category](images/sfmta-equity-crowding-slide-9.webp)
+
+![SFMTA Figure 8, crowding row: SFMTA's over-capacity definition](images/sfmta-overcapacity-definition-figure-8.webp)
+
+[1] In March 2026, SFMTA told its Board that "Muni Equity route crowding is similar or better to non-equity routes in the same service category."
+
+[2] SFMTA fails to share that the "Frequent" equity lines include every frequent line in the city, except 1.  This is a misleading comparison at best.
+
+[2.5] Also, "over capacity" only counts when the bus is full (which is indeed bad!), but not when the bus is standing room only (which is when people start feeling stressed)
 
 </MapStep>
 </MapStory>
 
-## School Trips: Where High Schoolers Ride Standing-Room Buses (Estimated)
+> ##  Key Ask: Measure Transit Success by Person or Community
+>
+> As we saw above, when we stop focusing on people and focus on buses or lines, we lose sight of what people care about.  As a result, we hide where substantial inequality happens every day in San Francisco.
+>
+> If we truly care about equitable access to opportunity, we should do the following:
+>
+> - Pick metrics that capture what each person experiences and what matters to them
+> - Compare people's experiences by community, not by line or intersection
+> - Above all else, have someone check your work and make sure your conclusions match reality(or open source more data and analysis so the community can check your work)
+
+## Wait Time on Commutes
+
+In this section, we look into average wait times for commuters in different communities.  This captures both how frequently the buses are scheduled to arrive and extra wait time due to uneven gaps between buses.
+
+<MapStory map="wait-sim">
+<MapStep state={{"scene": "schedule"}} states={{"2": {"scene": "timers"}, "3": {"scene": "expected"}, "4": {"scene": "uneven"}, "5": {"scene": "split"}, "6": {"scene": "adherence"}, "8": {"scene": "summary"}}}>
+[1] Let's show how we measure wait time, using the metric Transport for London uses, and show why it matches what riders feel.  Here's a simulated bus stop with buses arriving on schedule every 6 minutes.  Passengers arrive at random.
+
+[2] Let's time each rider's wait and average them as they board.
+
+[3] If all buses follow the 6-minute schedule exactly, then the average wait is 3.0 minutes.
+
+[4] Now let's say the buses keep the 6-minute schedule on average, but arrive with uneven gaps, from 1 to 10 minutes.
+
+[5] Now the average wait is 4.2 minutes.  3.0 minutes based on the schedule, plus 1.2 minutes beyond the schedule.
+
+[6] SFMTA's rule is that a bus is OK if its gap is no more than 5 minutes longer than the scheduled gap.  Let's run the simulation again and see how this plays out.
+
+[7] Every bus that says "OK" meets SFMTA's "headway adherence" standard.
+
+[8] By SFMTA's rule, all 5 buses are OK. By Transport for London's metric, riders waited 1.2 minutes longer than the schedule promised, 40% more.
+</MapStep>
+<MapStep state={{"scene": "map", "map": {"layer": "areas", "group": "commute", "measure": "wait"}}}>
+[1] Here's the average wait for transit commuters in each neighborhood. This captures both transit frequency and excess wait time during gaps.
+</MapStep>
+<MapStep state={{"scene": "map", "map": {"layer": "areas", "group": "commute", "measure": "wait"}, "slide": {"credit": "Source: SFMTA, Muni Service Equity Strategy Update FY 26-27 & FY 27-28, Figure 13", "href": "https://www.sfmta.com/media/44786/download?inline", "ratio": 1.8435, "marks": []}}} states={{"2": {"scene": "map", "map": {"layer": "areas", "group": "commute", "measure": "wait"}, "slide": {"credit": "Source: SFMTA, Muni Service Equity Strategy Update FY 26-27 & FY 27-28, Figure 13", "href": "https://www.sfmta.com/media/44786/download?inline", "ratio": 1.8435, "marks": [[36.6, 21.1, 28.9, 18.1], [36.6, 39.3, 28.9, 17.9]]}}}}>
+![SFMTA Figure 13, Reliability by Service Category (Daytime): weekday daytime headway adherence and on-time performance, equity against non-equity routes](images/sfmta-equity-reliability-figure-13.webp)
+
+[1] Compare what we found with what SFMTA reported in their 2026-27 Equity Strategy Update
+
+[2] SFMTA said "Muni Equity Route performance is better or similar to non-equity routes in the same service category"
+</MapStep>
+</MapStory>
+
+This again shows how SFMTA's metrics, like "headway adherence" and equity analysis by bus line category, keep us disconnected from what people actually experience. 
+
+Some neighborhoods spend almost 30 minutes a day waiting for buses, compared with 12 minutes in the best-served neighborhoods.  That’s an extra 60 hours of waiting each year.
+
+> **Why Excess Wait**?
+>
+> Studies find most riders on frequent lines arrive at random rather than by the schedule, with the cutoff between 5 and 12 minutes between buses.^[Neumann, Kaddoura and Nagel, [Mind the Gap: Passenger Arrival Patterns in Multi-agent Simulations](https://svn.vsp.tu-berlin.de/repos/public-svn/publications/vspwp/2013/13-14/NeumannEtAl2016MindTheGap_submitted_2016-02-05.pdf), TU Berlin working paper, reviewing earlier studies.] 
+>
+> Some riders, who check a real-time app can wait less: in Seattle, app users waited almost 2 minutes less than riders going by the schedule.^[[Where Is My Bus? Impact of Mobile Real-Time Information on the Perceived and Actual Wait Time of Transit Riders](https://ideas.repec.org/a/eee/transa/v45y2011i8p839-848.html), Transportation Research Part A 45(8), 2011.] We don't account for this yet!
+>
+> So if we want to try to capture how bad a wait feels to each person, Transport for London's metric "excess wait" does a better job.  It calculates how long people actually wait compared to how long they would have waited if busses followed the scheduled gap.^[Transport for London, [QSI Statistics Explained v2.0](https://foi.tfl.gov.uk/FOI-0143-2122/QSI%20Statistics%20Explained%20v2.0%2009.12.13.pdf), 2013, which TfL uses to score its bus operators.]
+
+## Crowded Bus Rides to High School
+
+Another community we can estimate the transit experience for is high school students, based on where SFUSD students come from.
 
 <MapStory map="crowding">
 <MapStep state={{"layer": "flow", "school": "Lincoln High", "box": "top-left"}}>
 
 **School Trips: Crowding on Key Routes**
 
-One way to look at school trips is by school. Students ride the 48 to Lincoln High, where then Supervisor Joel Engardio [asked for more room](https://engardio.com/blog/school-visit). In the morning bell window, 15 of its 24 trips a day hit standing room.
+There are two ways to think about the communities involved in school trips.
+
+[2] One way is to look at one school community, like Lincoln High, where then Supervisor Joel Engardio [asked for more room on the overcrowded 48](https://engardio.com/blog/school-visit) that students take to school, and we see 15 of the 48's 24 trips a day hit standing room in the morning bell window.  This map shows an estimate of how students coming to school experience crowded buses, based on the SFUSD attendance distribution for Lincoln High.
 
 </MapStep>
-<MapStep state={{"layer": "areas", "group": "school", "measure": "crowd", "box": "top-left"}}>
+<MapStep state={{"layer": "areas", "group": "school", "measure": "crowd", "box": "top-left"}} states={{"2": {"layer": "flow", "group": "school", "district": 9}}}>
 
 **School Trips: Crowding by Home Community**
 
-The other way is by neighborhood: how do we give each one safer, more convenient routes to school?
+The other way to think about a community is how do you give each neighborhood safer more convenient routes to school?
+
+[2] Let's look at Supervisor Jackie Fielder's District 9, and see where its public high school students need to go and how much crowding they get. At the morning bell, 953 of the 1,352 riding Muni (70%) get a standing-room bus or train, against 58% citywide.
 
 </MapStep>
-<MapStep state={{"layer": "flow", "group": "school", "district": 1, "box": "top-left"}}>
+<MapStep state={{"layer": "pair", "group": "school", "measure": "crowd", "box": "top-left"}}>
 
-**District 1's High Schoolers**
+**Most Crowding**
 
-Let's look at District 1, where Supervisor Connie Chan's newsletter [backed fixing overcrowded buses on the 29](https://sfbos.archive.sf.gov/supervisor-chan-09082021-newsletter). Of its 709 public high schoolers riding Muni, 304 (43%) get a standing-room bus at the morning bell. Citywide, 58% do.
+Zooming out to an overview, we can see that some schools (e.g. Galileo, Lincoln) and some districts (District 9, District 10) experience more busy busses than others. [2] The 1,528 Galileo students riding Muni spend 17.0 standing-room minutes a day and Lincoln's 1,102 spend 15.8, while District 9's high schoolers spend 19.2 and District 10's 17.5, against 13.4 citywide.
 
 </MapStep>
 </MapStory>

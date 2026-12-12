@@ -8,6 +8,8 @@
 //
 // Part of `npm run check` in site/.
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import vm from "node:vm";
 import { MAP_LAYERS_JS, LAYER_IDS, injuryDrawing } from "../src/map-layers/index.mjs";
 
@@ -73,6 +75,48 @@ assert.deepEqual(draw(pair, { order: ["rail-lab", "rail", "cor-lab", "cor-edge",
 assert.throws(() => draw(pair, { order: ["rail"] }), /not listed rail-lab, cor, cor-edge, cor-lab/);
 assert.deepEqual(draw([L.item("trf", { data: fc() }), L.item("cap", { data: fc() })])[1], ["traffic"], "two layers on one source add it once");
 assert.deepEqual(draw([L.item({ id: "mine", sources: { m: fc }, layers: [{ id: "m", type: "line", source: "m" }] })])[0], ["m"]);
+
+// The standard injury layer (Bryan, 2026-12-10: "Make that the standard injury layer with a shared
+// implementation"): every map that shows injuries draws them with injuryLayer, and no other file holds a heat map of its
+// own. The Street Safety map is the one the shared layer's drawing is lifted from.
+{
+  const ROOT = path.resolve(import.meta.dirname, "../.."), src = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+  const INJURY_MAPS = ["tools/travel/comfort-map.html", "site/data/comfort-map/page.html", "tools/street-safety/side-street-traffic.py", "site/data/side-street-traffic/page.html",
+    "site/data/embeds/side-street-traffic.html", "site/src/traffic-map/map.js", "site/src/pages/transportation-school-trips.mjs", "site/src/injury-page.mjs"];
+  for (const f of INJURY_MAPS) {
+    assert.match(src(f), /injuryLayer\.add\(/, `${f}: its injuries aren't the shared layer`);
+    // the embed and no other carries the shared layer's own code inline
+    if (!f.includes("/embeds/")) assert.ok(!/type: ?"heatmap", (id|source)|id: "inj", type: "(heatmap|circle)"/.test(src(f).replace(/var heat = function \(k\) \{ return \{ type: "heatmap", id: "heat", name/, "")), `${f}: a heat map of its own`);
+  }
+  const I = ctx.injuryLayer, hi = ctx.injuryDrawing(el);
+  // One icon a person: road user and severity pick it, everyone at one corner fans out, the worst hurt on top.
+  const F = plain(I.features([{ c: [0, 0], sv: 3, u: "Walking" }, { c: [0, 0], sv: 0, u: "Walking" }, { c: [1, 1], sv: 1, u: "Biking" }, { c: [2, 2], sv: 2, u: "Other" }], hi.lightIcon));
+  assert.deepEqual(F.map((f) => [f.properties.sp, f.properties.si]), [["walk-adult-p", 0], ["walk-adult-k", 1], ["bike-s", 0], ["dot-v", 0]]);
+  assert.ok(F.every((f) => Object.keys(hi.sprites).includes(f.properties.sp)), "an icon that isn't drawn");
+  // Heat or icons at every zoom: the icons are full where the heat begins to go.
+  const [h, p] = plain(I.crossfade(hi.layers.filter((l) => l.id === "heat" || l.id === "fan"), hi.zoom));
+  assert.ok(p.minzoom < hi.zoom && hi.zoom < h.maxzoom, `icons from ${p.minzoom}, heat to ${h.maxzoom}`);
+  const at = (e, z) => { const [a, va, b, vb] = e.slice(3); return z <= a ? va : z >= b ? vb : va + (vb - va) * (z - a) / (b - a); };
+  for (let z = 12; z < 18; z += 0.01) {
+    const heat = z < h.maxzoom ? at(h.paint["heatmap-opacity"], z) : 0, people = z >= p.minzoom ? at(p.paint["icon-opacity"], z) : 0;
+    assert.ok(Math.max(heat, people) >= 0.5, `zoom ${z.toFixed(2)}: heat ${heat}, icons ${people}`);
+  }
+  assert.deepEqual(plain(I.decode([[0, 0], [1, 1]], "ag")), [{ c: [0, 0], sv: 0, u: "Walking" }, { c: [1, 1], sv: 2, u: "Biking" }]);
+  // Every injured person on the traffic map has a letter.
+  const T = JSON.parse(src("site/data/side-street-traffic/data.json")).inj;
+  assert.equal(T.who.length, T.level.length);
+  assert.ok([...T.who].every((c, i) => (c.charCodeAt(0) - 97) % 4 === T.level[i]), "a letter's severity isn't the person's");
+}
+
+// The School Trips map colours each kid's icon by how badly they were hurt, like the other maps' icons.
+{
+  const pts = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../data/school-sim/injuries.json"), "utf8")).pts, page = fs.readFileSync(path.join(import.meta.dirname, "../src/pages/transportation-school-trips.mjs"), "utf8");
+  assert.ok(pts.every((p) => p.length === 5 && [0, 1, 2, 3].includes(p[4])) && new Set(pts.map((p) => p[4])).size === 4, "a kid with no severity");
+  const icon = /icon: ("walk-kid-" \+ "ksvp"\[p\[4\]\])/.exec(page);
+  assert.ok(icon && /sv: p\[4\]/.test(page), "the School Trips map doesn't draw a kid's severity");
+  const have = Object.keys(ctx.injuryDrawing(el).sprites), want = new Set(pts.map((p) => new Function("p", "return " + icon[1])(p)));
+  assert.deepEqual([...want].filter((k) => !have.includes(k)), [], "an icon the injury layer doesn't draw");
+}
 
 // About the data, and the injury drawing still lifts cleanly from the Street Safety map.
 assert.match(L.about([L.item("slow", { data: fc(), asOf: "November 2026" })]), /^<li>Slow Streets: <a href="https:\/\/data\.sfgov\.org\/d\/hkz3-itiu"[^>]*>DataSF hkz3-itiu<\/a>, November 2026\.<\/li>$/);

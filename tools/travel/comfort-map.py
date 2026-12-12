@@ -882,7 +882,7 @@ def crossing_cell(c):
 def block_rows(i, cnet, comfort, layer_row, speed_rows, tod=None):
     """The panel's rows for block i: {"i": {...}, "s": [[label, value, kind, source]] (traffic, speed, lanes), "b":
     [...] (the biking inputs) or None.
-    kind is "measured" (a count, survey or city inventory), "modelled" (estimated from other data) or "default"
+    kind is "measured" (a count, survey or city inventory), "modelled" (inferred from other data) or "default"
     (Jensen's base condition or a citywide figure, the same on every block like it). tod: (period label, volume factor,
     speed factor, shape value, shape source) when cnet is a time of day's network (lib/traffic_periods.py)."""
     B = cnet.B

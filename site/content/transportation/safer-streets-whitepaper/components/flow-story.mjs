@@ -300,9 +300,10 @@ export function flowStory(o) {
     panels.forEach(function (el) { if (el.classList.contains("fl-more")) el.style.opacity = still() ? "" : fadeOf(el.getBoundingClientRect().bottom - T, H).toFixed(3); });
     // how far the panel has come, from its top at the screen's foot to its foot at the screen's top
     var r = panels[at].getBoundingClientRect(), far = Math.min(late[at].length, Math.max(0, Math.floor((T + H - r.top) / (H + r.height) * (late[at].length + 1))));
-    // a story that opens on a wordless card shows its map until the first panel's top comes up into the screen
+    // a story that opens on a wordless card shows its map until the first panel's top comes up into the screen (within
+    // a pixel: at the story's top, as Replay leaves it, the panel sits a fraction either side of the screen's foot)
     var was = pre;
-    pre = !!opening && at === 0 && panels[0].getBoundingClientRect().top >= T + H;
+    pre = !!opening && at === 0 && panels[0].getBoundingClientRect().top > T + H - 1;
     if (pre !== was && at === active) { send(700); }
     if (at === active && far !== lateAt) {
       clearTimeout(wait); wait = null;

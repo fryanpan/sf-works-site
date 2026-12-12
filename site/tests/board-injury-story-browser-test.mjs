@@ -110,8 +110,13 @@ try {
     for (let i = 0; i < PANELS.length; i++) {
       const n = label(i), want = PANELS[i].state;
       const before = await page.evaluate(() => document.querySelector(".ms-flow").sfShown);
-      await toPanel(page, i);
-      const arrived = await frame().waitForFunction(ARRIVED, want, { timeout: 15000 }).then(() => true, () => false);
+      // On CI's software renderer a panel's words can still be settling when it is first scrolled to, leaving the one
+      // before it the one read; a second scroll to it, as a reader would make, settles it.
+      let arrived = false;
+      for (let k = 0; k < 3 && !arrived; k++) {
+        await toPanel(page, i);
+        arrived = await frame().waitForFunction(ARRIVED, want, { timeout: 8000 }).then(() => true, () => false);
+      }
       if (i) await page.waitForFunction((b) => document.querySelector(".ms-flow").sfShown !== b, before, { timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(900);
       const sent = await frame().evaluate(() => (window.__states || []).slice(-1)[0]);

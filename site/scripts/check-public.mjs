@@ -13,12 +13,14 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const ROOT = path.resolve(import.meta.dirname, "..");
+// CHECK_PUBLIC_ROOT points the check at another folder (tests/check-public-test.mjs).
+const ROOT = path.resolve(process.env.CHECK_PUBLIC_ROOT || path.join(import.meta.dirname, ".."));
 const SKIP = new Set([".git", "node_modules", "dist", ".wrangler", ".astro"]);
 
 // Paths that only exist in the private repo. A reference to one means either a
-// file was copied across or a build step is reaching outside this tree.
-const FORBIDDEN_PATHS = [/\btopics\//, /\bnotes\//, /\bproposals\//, /\bdigests\//];
+// file was copied across or a build step is reaching outside this tree. A name joined to a longer one by a hyphen,
+// dot or letter is someone else's folder ("health-topics/" in a WHO address), so it passes.
+const FORBIDDEN_PATHS = [/(?<![\w.-])topics\//, /(?<![\w.-])notes\//, /(?<![\w.-])proposals\//, /(?<![\w.-])digests\//];
 
 // Any traversal out of this repo, however it is spelled.
 const ESCAPES = [/\.\.\/\.\.\//, /\bsf-works\/(topics|notes|proposals|digests)\b/];

@@ -377,8 +377,8 @@ export function flowStory(o) {
     else panels.forEach(function (el) { el.style.visibility = ""; if (/\bfl-(more|near)\b/.test(el.className)) el.style.opacity = still() ? "" : fadeOf(el.getBoundingClientRect().bottom - T, H).toFixed(3); else el.style.opacity = ""; });
     // how far the panel has come, from its top at the screen's foot to its foot at the screen's top
     var r = natBox(at), far = Math.min(late[at].length, Math.max(0, Math.floor((T + H - r.top) / (H + r.height) * (late[at].length + 1))));
-    // a story that opens on a wordless card shows its map until the first panel's top comes up into the screen (within
-    // a pixel: at the story's top, as Replay leaves it, the panel sits a fraction either side of the screen's foot)
+    // a story that opens on a wordless card shows its map until the first panel is wholly on screen, its foot up past
+    // the screen's foot (within a pixel: at the story's top, as Replay leaves it, the panel sits a fraction either side)
     var was = pre;
     pre = !!opening && at === 0 && natBox(0).bottom > T + H + 1;
     if (pre !== was && at === active) { send(700); }

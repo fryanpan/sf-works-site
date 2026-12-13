@@ -138,6 +138,7 @@ try {
     const slug = url.split("/").at(-2);
     const n = await page.evaluate(() => [...document.querySelectorAll(".sm-story")].map((b) => b.querySelectorAll(".fl-panel").length));
     check(n.length > 0 && n.every((k) => k > 0), `${slug} ${w}: its stories have words panels (${n.join(", ")})`);
+    let drawn = 0;
     for (const [si, count] of n.entries()) for (let i = 0; i < count; i++) {
       await goTo(page, si, i, i === 0);
       const tag = `${slug} ${w} story ${si + 1} step ${i + 1}`;
@@ -150,12 +151,15 @@ try {
         check(!under.length, `${tag}: Skip to End covers no key and no words${under.length ? " (covers " + under.join(", ") + ")" : ""}`);
       }
       const labels = await page.evaluate(LABELS, si), words = (await page.evaluate(SUBJECTS, si)).panels;
+      drawn += labels.length;
       for (const l of labels) {
         check(!l.numbered && /[A-Za-z]{3}/.test(l.text), `${tag}: the ${l.kind} "${l.text}" is words, with no number badge`);
         check(l.line, `${tag}: the ${l.kind} "${l.text}" has its leader line`);
         check(!words.some((p) => meet(p, l.box)) && !(l.of && meet(l.of, l.box)), `${tag}: the ${l.kind} "${l.text}" sits clear of the words and of what it labels`);
       }
     }
+    // the label checks above mean something only if labels were drawn: comfort's factors and transit's slide 9 rows
+    if (/comfort|transit/.test(slug)) check(drawn > 0, `${slug} ${w}: its labels are drawn (${drawn} over its steps)`);
     check(!errors.length, `${slug} ${w}: no script errors${errors.length ? ": " + errors.join("; ") : ""}`);
     await page.close();
   }

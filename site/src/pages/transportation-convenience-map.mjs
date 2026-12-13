@@ -118,8 +118,8 @@ export function render() {
       ["</head>", "<style>.side > .site-license { grid-column: 1 / -1; } @media (max-width: 760px) { .side > .site-license { order: 6; padding: 4px 12px 16px; } }</style>\n</head>"],
       ['\n  $("about-open").addEventListener("click", function (e) { e.preventDefault(); $("about").showModal(); });', ""],
       ['\n  $("about-close").addEventListener("click", function () { $("about").close(); });', ""],
-      ['\n  $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();', "\n  cutText();"],
-      ['\n      $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();', "\n      cutText();"],
+      ['\n  $("about-body").innerHTML = "<p>" + esc(D.lede || "") + "</p>" + D.about; cutText();', "\n  cutText();"],
+      ['\n      $("about-body").innerHTML = "<p>" + esc(D.lede || "") + "</p>" + D.about; cutText();', "\n      cutText();"],
       // the page script runs once data.json lands (DATA_V above); in story mode it first listens for the story's
       // steps (src/convenience-map/story.mjs)
       [END, STORY_HOOK + VIEW_LINE + "});\n" + START + "\n</script>\n</body></html>"],

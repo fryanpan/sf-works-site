@@ -1,10 +1,28 @@
 {
- "about": "The convenience map's ratio curve (Bryan, 2026-12-13: \"Smooth 1.5x curve\", sf-works repo docs/decisions/site.md). A trip's share of people free to not drive is 1 / (1 + (r / centre) ^ slope), r = its quickest walk, bike or Muni minutes over the drive's, so the share is 0.5 at the centre and falls smoothly either side (a logistic in log r). The centres are Bryan's: Typical 1.5, Easy Car Access 1.1, Expensive Paid Parking 2.4, and high school 2.0 under every choice. The slope is the one the centred-curve test used (sf-works repo scratch/runs/qa-curves/curve_3.py; board doc \"Replacing the 1.5x Cutoff With a Curve\"): the logistic fitted to our ActivitySim run of MTC Travel Model One, share of tours not by car against best non-car time over car time (scratch/runs/cutoff-ratio/ratio_curve.json, segments.all.wt_fit.slope_per_log_ratio = -1.735). No mode constant, parking cost or household car ownership enters. On the ACS tract test the Typical curve misses each tract's share of commuters not driving by 14.3 points (qa-curves out/summary-curve3.txt), a sanity check, not a target. convenience-map.py mode_choice() reads this file.",
+ "about": "The convenience map's ratio curve (Bryan, 2026-12-13: \"Smooth 1.5x curve\", sf-works repo docs/decisions/site.md). A trip's share of people free to not drive is 1 / (1 + (r / centre) ^ slope), r = its quickest walk, bike or Muni minutes over the drive's, so the share is 0.5 at the centre and falls smoothly either side (a logistic in log r). The centres are Bryan's: Typical 1.5, Easy Car Access 1.1, Expensive Paid Parking 2.4, and high school 2.0 under every choice. The slope is the one the centred-curve test used (sf-works repo scratch/runs/qa-curves/curve_3.py; board doc \"Replacing the 1.5x Cutoff With a Curve\"): the logistic fitted to our ActivitySim run of MTC Travel Model One (output-8), the share of all 998,106 SF tours not made by car against min(walk, transit) minutes over car minutes, bike not in the ratio (scratch/runs/cutoff-ratio/ratio_curve.json, segments.all.wt_fit.slope_per_log_ratio = -1.735, half at 1.45x). The map applies that slope to a ratio that includes the bike. No mode constant, parking cost or household car ownership enters. check: out/convenience-map/map.json scored on 238 tracts against ACS 2020-24 B08301 (the share of each tract's commuters not driving), pre-send review of 2026-12-13; citywide_average_mae is the same score with every tract at the citywide average. cutoff_1_5: the share a hard 1.5x cutoff gives (everyone up to 1.5x counts, no one past it), from the cutoff build of 2026-12-12 (the live site's data.json), the same review. convenience-map.py mode_choice() reads this file.",
  "centres": {
   "easy": 1.1,
   "high": 2.0,
   "paid": 2.4,
   "typical": 1.5
+ },
+ "check": {
+  "acs_share_pct": 47.6,
+  "bias_points": 6.1,
+  "citywide_average_mae_points": 18.1,
+  "mae_points": 15.0,
+  "map_share_pct": 55.1,
+  "tracts": 238
+ },
+ "cutoff_1_5": {
+  "grocery": 92,
+  "work": 63
+ },
+ "fit": {
+  "half_at": 1.45,
+  "ratio": "min(walk, transit) / car",
+  "run": "output-8",
+  "tours": 998106
  },
  "slope": 1.735
 }

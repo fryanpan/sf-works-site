@@ -946,11 +946,13 @@ def alt_key(c):
 # (the drive with parking and walking at both ends; a school drop-off parks at neither end, NO_PARKING). p is 0.5 at the
 # centre and falls smoothly either side: a logistic curve in log r. SLOPE, 1.735 per log ratio, is the one the
 # "centred curves" test used (sf-works repo scratch/runs/qa-curves/curve_3.py, the board doc "Replacing the 1.5x Cutoff
-# With a Curve"): the logistic fitted to our ActivitySim run of MTC Travel Model One, share of tours not by car against
-# the best non-car time over car time (scratch/runs/cutoff-ratio/ratio_curve.json segments.all.wt_fit,
-# slope_per_log_ratio -1.735, half at 1.45x). Only the slope is taken from that run; the centres are Bryan's. On the ACS
-# tract test the 1.5x curve misses each tract's share of commuters not driving by 14.3 points (qa-curves
-# out/summary-curve3.txt, curve-1.5), a sanity check, not a target (same ruling).
+# With a Curve"): the logistic fitted to our ActivitySim run of MTC Travel Model One (output-8), the share of all 998,106
+# SF tours not made by car against min(walk, transit) minutes over car minutes, bike not in the ratio
+# (scratch/runs/cutoff-ratio/ratio_curve.json segments.all.wt_fit, slope_per_log_ratio -1.735, half at 1.45x). The map
+# applies that slope to a ratio that includes the bike. Only the slope is taken from that run; the centres are Bryan's.
+# Scored on 238 tracts against ACS 2020-24 B08301, the built map misses each tract's share of commuters not driving by
+# 15.0 points and reads 6.1 high; every tract at the citywide average misses by 18.1 (MODE_CHOICE_FILE "check"), a
+# sanity check, not a target (same ruling).
 # The driving choices are three centres of the one curve (OPTIONS, keyed by the cut each replaced, so a link's car= and
 # map.json's "cut1.1" / "cut2.4" blocks keep their meaning):
 #   Typical (1.5)                  half at 1.5x the drive
@@ -964,10 +966,12 @@ MODE_CHOICE_FILE = pathlib.Path(__file__).with_name("convenience-mode-choice.jso
 OPTIONS = {1.5: "typical", 2.0: "typical", 1.1: "easy", 2.4: "paid"}
 MODE_CAT = {"walk": "walk", "walk_c": "walk", "bike": "bike", "bike_c": "bike", "transit": "transit", "bt_c": "transit",
             "btb_c": "transit"}   # the curve's three alternatives: a ride to Muni is a Muni trip
-MODE_CHOICE_SOURCE = ("A smooth curve on the time ratio to driving, half at the driving choice's centre (Typical 1.5x, "
-                      "Easy Car Access 1.1x, Expensive Paid Parking 2.4x; high school 2x), slope 1.735 per log ratio "
-                      "from our ActivitySim run of MTC Travel Model One; misses ACS commutes by tract by 14.3 points at "
-                      "1.5x")
+MODE_CHOICE_SOURCE = ("A smooth curve on the time ratio to driving (the quickest walk, bike or Muni time over the "
+                      "drive's), half at the driving choice's centre (Typical 1.5x, Easy Car Access 1.1x, Expensive "
+                      "Paid Parking 2.4x; high school 2x), slope 1.735 per log ratio: fitted in our ActivitySim run of "
+                      "MTC Travel Model One to all 998,106 SF tours on min(walk, transit) over car, bike not in that "
+                      "ratio; the built map misses ACS 2020-24 commutes by tract by 15.0 points, against 18.1 for the "
+                      "citywide average")
 
 COMPETITIVE_SOURCE = ("Gartsman et al. 2020, TR-D 87 (pmc.ncbi.nlm.nih.gov/articles/PMC7430282): 1.5x to 2x car "
                       "time still competitive; the strict end")
@@ -3588,6 +3592,13 @@ def mode_choice():
     return _MC
 
 
+def mode_choice_notes():
+    """MODE_CHOICE_FILE's figures for the About text: the fit ("fit"), the ACS tract check ("check") and what a hard 1.5x
+    cutoff gives ("cutoff_1_5")."""
+    M = read(MODE_CHOICE_FILE)
+    return {k: M[k] for k in ("fit", "check", "cutoff_1_5")}
+
+
 def mode_choice_params():
     """mode_choice() for the page (convenience-map-core.js C.pTrip()): the slope, each driving choice's centre, and the
     trip types centred at high school's centre whatever the choice (STEP_KINDS)."""
@@ -4307,8 +4318,12 @@ def write_html(d):
     def page_of(dd):
         """A build's page data: map.json less its private keys, with its data date and About."""
         pg = {k: v for k, v in dd.items() if not k.startswith("_")}
+        # the curve's description is this code's, not the build's copy of it: an --html run over an older map.json
+        # still names the method as it now reads
+        pg["params"] = dict(dd["params"], mode_choice_source=MODE_CHOICE_SOURCE)
         tp = dd["params"]["transit"]
         pg["updated"] = {"transit_read": tp.get("gtfs_fetched") or "unknown", "service": tp["departure"][:10]}
+        pg["lede"], pg["lede_figures"] = lede(dd)
         pg["about"] = about(dd) + (
             '<p>Where: a district view counts the residents of the blocks whose centre falls in that supervisor '
             'district (<a href="%s">%s</a>, rows updated %s, read %s). Work counts commuters by their home block '
@@ -4801,7 +4816,7 @@ def about(d):
         "code's students actually attend, and to work using the block group's actual commutes (<a "
         "href='https://lehd.ces.census.gov/data/'>LEHD LODES 2023</a>, SF residents' jobs anywhere in the Bay Area%s; "
         "a block is shaded by the share of its block group's commuters whose own commute is competitive). Each mode's door-to-door time is divided by the car's.</p>" % (
-            ": %s of the %s commuters work outside SF" % ("{:,}".format(d["commuters_regional"]), "{:,}".format(d["commuters"]))
+            ": %s of the %s commuters the map covers work outside SF" % ("{:,}".format(d["commuters_regional"]), "{:,}".format(d["commuters"]))
             if d.get("commuters_regional") else ""),
         high_about(d), extra_about(d),
         # what the block panel and the map show, moved here from the page (Bryan, 2026-12-02: "Too much explanatory
@@ -4816,15 +4831,7 @@ def about(d):
         "minutes. The share line counts each person by how comfortable their route is and by how its time compares "
         "with the drive, by the curve under Competitive below, and the minutes in the table are the middle "
         "trip's, ranked by that ratio.</p>" % (),
-        "<p><b>Competitive</b>: each trip counts by a smooth curve on how long its quickest walk, bike or Muni trip "
-        "takes against the drive. Half of people count at 1.5&times; the drive for Typical, 1.1&times; for Easy Car "
-        "Access and 2.4&times; for Expensive Paid Parking, and high school is centred at 2&times; whichever is picked. "
-        "Quicker trips count for more people and slower ones for fewer, with no jump at the centre. The curve's "
-        "steepness comes from our run of <a href='https://github.com/ActivitySim/activitysim/tree/main/activitysim/"
-        "examples/prototype_mtc/configs'>MTC Travel Model One</a> (share of trips not by car against that time "
-        "ratio); nothing else from the model enters, so the map shows who has a competitive option rather than how "
-        "people travel today. A ride also counts only for the share of people comfortable on its route. As a check, "
-        "Typical misses each tract's share of commuters not driving (Census, 2020-24) by about 14 points on average.</p>",
+        competitive_about(d),
         "<p><b>Car</b>: the quickest drive on OpenStreetMap's streets, one-way streets kept, with each street at the "
         "speed SFCTA's travel model <a href='https://api.sfcta.org/api/'>SF-CHAMP</a> gives it at this time of day. "
         "The model's streets run faster than Google's drives, so a drive takes %g minutes plus %g times the model's "
@@ -4926,12 +4933,6 @@ def about(d):
                                       p["corner_waits"]["clear_fps"], p["corner_waits"]["total_fps"],
                                       p["corner_waits"]["clearance_s"], p["corner_waits"]["stop_s"],
                                       p["corner_waits"]["stop_min_vph"]),
-        "<p><b>The parking minutes decide a lot.</b> At 1.5&times; the car, with both ends' parking and walking, %s of residents have a "
-        "competitive comfortable option to the nearest grocery and %d%% of commuters to work. With the home end's "
-        "only, it's %s and %s; with none, as Access Across America counts, %s and %s.</p>" % (
-            pct(d, "grocery", None), round(100 * d["work_commuter_share"]),
-            pct(d, "grocery", "home"), pct(d, "work", "home"), pct(d, "grocery", "0.0"), pct(d, "work", "0.0"))
-        if "home" in d["sensitivity"] else "",
         "<p>Walk and bike times start at the block's centre point and Muni times at its street frontage, so a short "
         "walk or ride reads a minute or two longer than Muni's would.</p>",
         "<p>Trips over %d minutes count as no trip. Inside SF, work covers %s of LODES's %s SF-to-SF commuters: those who stay "
@@ -4942,6 +4943,87 @@ def about(d):
             p["limit_min"], "{:,}".format(d.get("commuters_sf", d["commuters"])), "{:,}".format(d["sf_to_sf_jobs"]), tp["departure"][:10]),
         regional_about(d),
     ])
+
+
+CURVE_TABLE = (0.5, 1.0, 1.5, 2.0, 3.0)   # the ratios the About's table of the Typical curve shows
+LEDE_PLACES = (("grocery", "the nearest grocery"), ("park", "a park"), ("commercial", "shops and services"),
+               ("library", "a library"))
+LEDE_NAMES = {"work": "work", "high": "high school", "middle": "middle school", "elementary": "elementary school",
+              "caltrain": "Caltrain", "bart": "BART", "ggp": "Golden Gate Park", "park50": "a large park"}
+
+
+def kind_pct(d, kind):
+    """The page's own citywide figure for a trip type under Typical with every mode (convenience-map-core.js C.pct()):
+    residents for a place, commuters for work, students for high school."""
+    if kind == "high":
+        return round(100.0 * d["headline"]["high"] / sum(x or 0 for x in d["school"]["high"]["students"]))
+    return int(pct(d, kind, None)[:-1])
+
+
+def lede(d):
+    """The map's summary, from the build's figures: the four everyday places, then the four trip types that fall
+    furthest behind. Returns (text, {kind: percent}) so a test can check each figure against the page's core."""
+    fig = {k: kind_pct(d, k) for k, _ in KINDS}
+    low = sorted(fig, key=lambda k: (fig[k], k))[:4]
+    places = ["%d%% to %s" % (fig[k], w) for k, w in LEDE_PLACES]
+    who = {"work": " of commuters", "high": " of students"}
+    text = ("With typical car access, %s of residents can walk, bike or take Muni comfortably to %s in a time that "
+            "competes with driving and parking, %s and %s. Those options fall furthest behind for %s." % (
+                "%d%%" % fig["grocery"], LEDE_PLACES[0][1], ", ".join(places[1:-1]), places[-1],
+                ", ".join("%s (%d%%%s)" % (LEDE_NAMES.get(k, k), fig[k], who.get(k, "")) for k in low[:-1])
+                + " and %s (%d%%%s)" % (LEDE_NAMES.get(low[-1], low[-1]), fig[low[-1]], who.get(low[-1], ""))))
+    return text, {k: fig[k] for k in [x for x, _ in LEDE_PLACES] + low}
+
+
+def competitive_about(d):
+    """About's Competitive section: the curve, a table of what it counts, each centre's source, the slope's
+    provenance, the parking minutes' weight and the ACS check (MODE_CHOICE_FILE)."""
+    M, N = mode_choice(), mode_choice_notes()
+    c, f, k, cut = M["centres"], N["fit"], N["check"], N["cutoff_1_5"]
+    sens = d.get("sensitivity", {})
+    parking = ("" if "home" not in sens else
+               " Every drive adds the minutes to park and walk at both ends (Car, below), and that moves the figures "
+               "more than anything else: with both ends, %s of residents count for the nearest grocery and %s of "
+               "commuters for work; with the home end only, %s and %s; with none, as Access Across America counts, "
+               "%s and %s." % (pct(d, "grocery", None), pct(d, "work", None), pct(d, "grocery", "home"),
+                               pct(d, "work", "home"), pct(d, "grocery", "0.0"), pct(d, "work", "0.0")))
+    rows = "".join("<tr><td>%g&times;</td><td class='v'>%d%%</td></tr>" % (r, round(100 * p_curve(r, c["typical"])))
+                   for r in CURVE_TABLE)
+    return (
+        "<p><b>Competitive</b>: each trip counts by a smooth curve on r, its quickest walk, bike or Muni time over the "
+        "drive's: it counts for 1 / (1 + (r / centre)<sup>%g</sup>) of people, half at the centre, more for quicker "
+        "trips and fewer for slower ones, with no jump. For Typical, centred at %g&times;:</p>"
+        "<table><tr><th>Time against the drive</th><th class='v'>Counts for</th></tr>%s</table>"
+        "<p>A hard %g&times; cutoff, which counts everyone up to the line and no one past it, gives %d%% for the "
+        "nearest grocery and %d%% for work.</p>"
+        "<p><b>Typical</b> stands for SF residents as a whole, households with and without a car: its centre is the "
+        "strict end of the range <a href='https://pmc.ncbi.nlm.nih.gov/articles/PMC7430282'>Gartsman et al. "
+        "2020</a>, citing the Transit Capacity and Quality of Service Manual, give for transit that "
+        "&ldquo;can take up to 1.5&times; to 2&times; as long as driving and still be sufficiently competitive&rdquo;, "
+        "and drivers who regularly ride transit see it at about 1.6&times; car time (<a href='https://research.vu.nl/"
+        "ws/files/2817896/perceptionsofpublictransport.pdf'>van Exel and Rietveld 2010</a>). <b>Easy Car Access</b> "
+        "is centred at %g&times;: in households with a car for every driver, half of trips still go without a car at "
+        "1.1&times; car time, in our run of MTC's travel model. <b>Expensive Paid Parking</b> is centred at %g&times;: "
+        "in the same run, half of work trips to places with priced parking still go without driving when another way "
+        "takes 2.44&times; as long. High school stays centred at %g&times; whichever is picked: a drop-off parks at "
+        "neither end, so the price of parking doesn't reach it, and a teenager can go alone, so a slower trip doesn't "
+        "cost a parent the time both ways, which keeps elementary and middle school at the strict end.</p>"
+        "<p>The curve's steepness, %g, comes from our <a href='https://github.com/ActivitySim/activitysim/tree/main/"
+        "activitysim/examples/prototype_mtc/configs'>ActivitySim run of MTC Travel Model One</a>: the share of all "
+        "{tours} SF tours not made by car, against the quicker of walking and transit over the drive, which crosses "
+        "half at %g&times;. Bike wasn't in that ratio; the map applies the same steepness to a ratio that includes "
+        "the bike. Nothing else from the model enters, so the map shows who has a competitive option rather than how "
+        "people travel today. A ride also counts only for the share of people comfortable on its route.%s</p>"
+        "<p>As a check against <a href='https://data.census.gov/table/ACSDT5Y2024.B08301?g=050XX00US06075$1400000'>"
+        "ACS 2020-24 table B08301</a>, the share of each tract's commuters who don't drive to work, Typical misses by "
+        "%.1f points on average over %d tracts and reads about %.0f points above it (%.0f%% of commuters citywide "
+        "against %.0f%%); giving every tract the citywide average misses by %.1f. In dense tracts where most "
+        "commuters already go without a car, the map can read below that share: even a trip as quick as the drive "
+        "counts for two thirds of people, not all, so the map measures how well the options compete with the car, "
+        "not who already uses them.</p>" % (
+            M["slope"], c["typical"], rows, c["typical"], cut["grocery"], cut["work"], c["easy"], c["paid"], c["high"],
+            M["slope"], f["half_at"], parking, k["mae_points"], k["tracts"], k["bias_points"], k["map_share_pct"],
+            k["acs_share_pct"], k["citywide_average_mae_points"])).replace("{tours}", "{:,}".format(f["tours"]))
 
 
 def regional_about(d):
@@ -4989,12 +5071,13 @@ def high_about(d):
     # Where high schoolers go, in plain words (Bryan, 2026-12-07: "do a better job explaining the school assignment
     # distribution and distance distribution")
     return ("<p><b>Where high schoolers go.</b> SFUSD publishes how many 9th to 12th graders from each zip code attend "
-            "each of its high schools (<a href=\"https://public.tableau.com/views/SFUSDPublicDataDashboard/Story1\">SFUSD "
-            "Public Data Dashboard</a>, Enrollment Overview, 2025-26). It doesn't publish anything smaller than a zip code, so "
+            "each of its high schools (<a href=\"https://public.tableau.com/views/SFUSDPublicDataDashboard/SFUSDPublicDataDashboard\">SFUSD "
+            "Public Data Dashboard</a>, Enrollment Overview, the 2025-26 version, read 2026-10-08; SFUSD has since "
+            "republished it for 2026-27, which counts 14,658). It doesn't publish anything smaller than a zip code, so "
             "every block in a zip gets the same mix of schools: in 94110, 15%% of students go to Lowell, 14%% to Lincoln and "
             "14%% to Mission. The count beside each school is the whole zip's. We share a zip's students out among its blocks "
             "by how many people live in each, so most blocks have just a handful. The map counts %d SFUSD high schools; the "
-            "dashboard counts %s students in 9-12 and places %s in an SF zip. "
+            "2025-26 dashboard counted %s students in 9-12 and placed %s in an SF zip. "
             "We count students, not blocks: a block is "
             "shaded by the share of its students with a competitive trip they're comfortable on, and the citywide "
             "figure adds those students up over all students. A school's own minutes show when its circle is tapped. Elementary and middle school are the "

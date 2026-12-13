@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+// The convenience map's summary and About text say what this build says (pre-send review of the smooth curve,
+// 2026-12-13). Through the map's own core over the build's data (site/data/convenience-map/data.json):
+//   (1) the summary (D.lede, written by convenience-map.py lede()) names each figure the core gives for that trip type,
+//       and the trip types it calls furthest behind are the core's four lowest;
+//   (2) Competitive gives the parking minutes' weight: grocery and work with both ends, the home end only and none, as
+//       data.json's sensitivity key holds them;
+//   (3) the slope (1.735) is printed, said to come from min(walk, transit) over car with bike left out, and applied to
+//       a ratio that includes the bike; the settings' provenance says the same;
+//   (4) Competitive gives the built map's ACS check (15.0 points, against 18.1 for the citywide average) with ACS
+//       B08301 linked, each centre's source, who Typical stands for, why high school stays at 2x, the curve at 0.5x to
+//       3x, a hard cutoff's grocery and work, and why the map can read below today's car-free share;
+//   (5) LODES's 401,338 is named as the commuters the map covers;
+//   (6) the SFUSD dashboard link is the live one, and the 2025-26 version is named;
+//   (7) the MTC Equity Priority Communities region is MTC's consolidated Plan Bay Area 2050+ set: 78 tracts, both
+//       vintages, and the About page says 78.
+//
+//   node tests/convenience-about-figures-test.mjs
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { ROOT } from "../scripts/lib/repo.mjs";
+
+const STEP = /^const STEP = ([0-9e.]+);/m.exec(fs.readFileSync(path.join(ROOT, "site/src/maplibre.mjs"), "utf8"))[1];
+const D = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/convenience-map/data.json"), "utf8"));
+const ctx = { window: {}, document: {}, navigator: {}, location: { href: "" } };
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(ROOT, "tools/travel/convenience-map-core.js"), "utf8").replace("__STEP__", STEP), ctx);
+const C = ctx.window.CMCore(D);
+
+let passes = 0, failures = 0;
+const check = (ok, what) => { if (ok) passes++; else failures++; console.log((ok ? "  ok   " : "  FAIL ") + what); };
+const text = (h) => String(h || "").replace(/<\/t[dh]>/g, " ").replace(/<[^>]+>/g, "").replace(/&times;/g, "x").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ");
+const about = D.about || "", aboutT = text(about);
+
+// (1) the summary
+const lede = D.lede || "", figs = D.lede_figures || {};
+const NAME = { grocery: /grocery/, park: /a park/, commercial: /shops/, library: /library/, work: /work/, high: /high school/,
+  middle: /middle school/, elementary: /elementary school/, caltrain: /Caltrain/, bart: /BART/, ggp: /Golden Gate Park/ };
+check(lede.length > 0 && Object.keys(figs).length === 8, `(1) the build writes a summary and its eight figures (${Object.keys(figs).length})`);
+for (const [k, v] of Object.entries(figs)) {
+  check(C.pct(k) === v, `(1) ${k}: the summary's ${v}% is the core's ${C.pct(k)}%`);
+  const at = lede.indexOf(v + "%"), name = NAME[k] && NAME[k].exec(lede);
+  check(at >= 0 && !!name, `(1) ${k}: the summary names it with ${v}%`);
+}
+check((lede.match(/\d+%/g) || []).length === Object.keys(figs).length, "(1) the summary gives no figure the build didn't");
+const low = C.KINDS.slice().sort((a, b) => C.pct(a) - C.pct(b) || (a < b ? -1 : 1)).slice(0, 4);
+check(low.every((k) => k in figs) && /furthest behind/.test(lede), `(1) the trips furthest behind are the core's four lowest (${low.join(", ")})`);
+check(!/a little over half|Work, BART and Caltrain/.test(lede + about), "(1) the old hand-written summary is gone");
+
+// (2) the parking minutes
+const S = D.sensitivity, pw = Math.round(100 * D.work_commuter_share);
+const park = new RegExp(`with both ends, ${C.pct("grocery")}% of residents count for the nearest grocery and ${pw}% of commuters for work; ` +
+  `with the home end only, ${S.home.grocery}% and ${S.home.work}%; with none, as Access Across America counts, ${S["0.0"].grocery}% and ${S["0.0"].work}%`);
+const comp = aboutT.slice(aboutT.indexOf("Competitive: each trip"), aboutT.indexOf("Car: the quickest drive"));
+check(park.test(comp), `(2) Competitive gives grocery and work with both ends, the home end only and none (${S.home.grocery}/${S["0.0"].grocery})`);
+
+// (3) the slope's provenance
+const MC = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/travel/convenience-mode-choice.json"), "utf8"));
+check(/1\.735/.test(comp) && /quicker of walking and transit/.test(comp) && /Bike wasn't in that ratio/.test(comp) && /includes the bike/.test(comp),
+  "(3) About prints the slope 1.735, fitted on walking and transit, applied to a ratio with the bike");
+check(/min\(walk, transit\)/.test(MC.about) && !/best non-car time/.test(MC.about) && MC.fit.tours === 998106 && MC.fit.run === "output-8",
+  "(3) the settings' provenance: min(walk, transit) over car, all 998,106 tours, output-8");
+check(/min\(walk, transit\)/.test(D.params.mode_choice_source) && !/14\.3/.test(D.params.mode_choice_source), "(3) the build's mode_choice_source says the same");
+const py = fs.readFileSync(path.join(ROOT, "tools/travel/convenience-map.py"), "utf8");
+check(!/against\n# the best non-car time over car time/.test(py) && /min\(walk, transit\) minutes over car minutes, bike not in the ratio/.test(py),
+  "(3) the build's comment says min(walk, transit), bike not in the ratio");
+
+// (4) the Competitive section
+check(/misses by 15\.0 points/.test(comp) && /reads about 6 points above/.test(comp) && /citywide average misses by 18\.1/.test(comp),
+  "(4) the ACS check is the built map's: 15.0 points, about 6 high, against 18.1 for the citywide average");
+check(/ACSDT5Y2024\.B08301/.test(about), "(4) ACS 2020-24 B08301 is linked");
+check(/Gartsman et al\.\s+2020/.test(comp) && /van Exel and Rietveld 2010/.test(comp) && /2\.44x/.test(comp), "(4) each centre's source: Gartsman, van Exel and Rietveld, the model's 2.44x");
+check(/Typical stands for SF residents as a whole/.test(comp), "(4) says who Typical stands for");
+check(/High school stays centred at 2x whichever is picked: a drop-off parks at neither end/.test(comp), "(4) gives the reason high school stays at 2x");
+const centre = D.params.mode_choice.centres.typical, curve = (r) => Math.round(100 / (1 + Math.pow(r / centre, D.params.mode_choice.slope)));
+const want = [0.5, 1, 1.5, 2, 3].map((r) => `${r}x ${curve(r)}%`);
+check(want.every((w) => comp.includes(w)) && want.join(",") === "0.5x 87%,1x 67%,1.5x 50%,2x 38%,3x 23%",
+  `(4) the table of the curve: ${want.join(", ")}`);
+check(new RegExp(`hard 1\\.5x cutoff.*gives ${MC.cutoff_1_5.grocery}% for the nearest grocery and ${MC.cutoff_1_5.work}% for work`).test(comp) && MC.cutoff_1_5.grocery === 92 && MC.cutoff_1_5.work === 63,
+  "(4) a hard 1.5x cutoff: grocery 92%, work 63%");
+check(/the map can read below that share/.test(comp), "(4) says why the map can read below today's car-free share in dense tracts");
+
+// (5) LODES
+check(new RegExp(`of the ${D.commuters.toLocaleString("en-US")} commuters the map covers work outside SF`).test(aboutT) && D.commuters === 401338,
+  "(5) 401,338 is the commuters the map covers");
+
+// (6) SFUSD
+check(!/SFUSDPublicDataDashboard\/Story1/.test(about) && /SFUSDPublicDataDashboard\/SFUSDPublicDataDashboard/.test(about), "(6) the SFUSD dashboard link is the live one");
+check(/the 2025-26 version, read 2026-10-08/.test(aboutT) && /2025-26 dashboard counted 15,125 students/.test(aboutT) && /14,658/.test(aboutT),
+  "(6) our 15,125 is the 2025-26 version's, read 2026-10-08; 2026-27 counts 14,658");
+
+// (7) MTC Equity Priority Communities
+const epc = C.REGIONS.find((r) => r.id === "epc"), tracts = epc.t.split(" ");
+const MORE = "012001 012405 015801 015900 017803 020101 022902 025702 026001 026201 026202 026404 031202 031301 031401 031402 042700 980600".split(" ");
+const pop = D.geoid.reduce((s, g, i) => s + (tracts.includes(g.slice(5, 11)) ? D.pop[i] : 0), 0);
+check(tracts.length === 78 && MORE.every((t) => tracts.includes(t)), `(7) the region is MTC's consolidated set: 78 tracts, the 2014-2018 vintage's 18 included (${tracts.length})`);
+check(pop === 259880, `(7) its residents: 259,880, the 60 tracts' 195,246 and the 18's 64,634 (${pop.toLocaleString("en-US")})`);
+const ab = fs.readFileSync(path.join(ROOT, "site/src/pages/transportation-convenience-map-about.mjs"), "utf8");
+check(ab.includes(`are the ${tracts.length} San Francisco census tracts`), "(7) the About page names the same count");
+
+console.log(`convenience about figures: ${passes} passed, ${failures} failed`);
+if (failures) process.exit(1);

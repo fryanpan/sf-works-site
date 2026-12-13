@@ -269,7 +269,7 @@ __CORE_JS__
   function fmtMode(v, m) { return v == null && /^walk/.test(m) ? "over " + P.limit_min + " min" : fmtM(v); }
 
 
-  var LEDE = "With typical car access, a little over half of residents can walk, bike or take Muni comfortably to the nearest grocery, park, shops or library in a time that competes with driving and parking. Work, BART and Caltrain are where those options fall behind.";
+  // the summary at the top of About, written by the build from its own figures (convenience-map.py lede())
   $("lede").style.display = "none";   // the summary sentence lives in About this data, with the method (labels stay under five words)
 
   // controls
@@ -1532,7 +1532,7 @@ __CORE_JS__
   function subDate() { var d = String(D.updated.transit_read); return +d.slice(8, 10) + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+d.slice(5, 7) - 1] + " " + d.slice(0, 4); }
   $("about-open").addEventListener("click", function (e) { e.preventDefault(); $("about").showModal(); });
   $("about-close").addEventListener("click", function () { $("about").close(); });
-  $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();
+  $("about-body").innerHTML = "<p>" + esc(D.lede || "") + "</p>" + D.about; cutText();
   // Time of Day: another period's data loads by script tag (data-<period>.js beside the page; a board embed's frame
   // can't fetch()), then replaces the figures in place. The route files are the AM peak's, so another period draws no
   // route.
@@ -1552,7 +1552,7 @@ __CORE_JS__
       C.setPeriodData(id === PERIOD0 ? null : window.__cmPeriod[id]);
       D.routes = id === PERIOD0 ? ROUTES0 : false;
       if (id !== PERIOD0) { RT = null; S.rm = null; }
-      $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();
+      $("about-body").innerHTML = "<p>" + esc(D.lede || "") + "</p>" + D.about; cutText();
       syncPeriod(S.period, false); render(); if (S.sel != null) loadRoute(S.sel);
     }, function () { syncPeriod(S.period, false); });
   }

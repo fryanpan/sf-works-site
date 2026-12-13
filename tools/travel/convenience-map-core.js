@@ -146,7 +146,9 @@
     var TS = D.tshare || null, TIX = { transit: 0, walk_c: 1, bike_c: 2 }, TBIT = { transit: 1, bike_c: 2, walk_c: 4 };
     function tierShare(i, k, m) {
       var a = TS && TS[String(C.cutFor(k))], v = a && a[k] ? a[k][i] : null;
-      if (!v) return null;
+      if (v == null) return null;
+      // the public page's light data carries the typical choice's all-modes value alone until needModes() brings the sets
+      if (typeof v === "number") return m === "best" && C.mask === 7 ? v / 100 : null;
       if (v.length === 7) { var mk = m === "best" ? C.mask : TBIT[m]; return mk ? v[mk - 1] / 100 : null; }
       if (m === "best") { var b = 0; Object.keys(TIX).forEach(function (q) { if (allowed(q) && v[TIX[q]] > b) b = v[TIX[q]]; }); return b / 100; }
       return TIX[m] != null ? v[TIX[m]] / 100 : null;
@@ -376,7 +378,10 @@
     // it lands the map keeps the choice it shows, and C.pendingCar is the one picked, for the selector and the link.
     // needsShare(v): the cut whose shares choice v needs and the page's own data lacks, or null; addShare() files them.
     // A choice's own block (ALTS) may be a stub too ({cut, deferred: true}); its file then carries { tshare, alt }.
-    var TS0 = D.tshare || null;
+    var TS0 = D.tshare || null, FILES0 = D.tshare_files || [];
+    // the cut whose mode sets the page's data holds only as all-modes values (D.tshare_modes), until addShare() files them
+    var MLITE = D.tshare_modes != null ? String(D.tshare_modes) : null;
+    C.needsModes = function () { return TS0 && MLITE && FILES0.indexOf(MLITE) >= 0 ? MLITE : null; };
     C.pendingCar = undefined;
     C.needsShare = function (v) {
       var q = CARS.filter(function (x) { return x[0] && x[0] === v; })[0], c = String(q ? q[1] : P.competitive);
@@ -387,6 +392,7 @@
       if (!TS0) return;
       var both = x && x.tshare && x.alt;
       TS0[c] = both ? x.tshare : x;
+      if (c === MLITE) MLITE = null;
       if (!both) return;
       var k = "cut" + c;   // under another time of day the page's own block waits in BASE (setPeriodData())
       if (Object.prototype.hasOwnProperty.call(BASE, k)) BASE[k] = x.alt;
@@ -550,7 +556,7 @@
     C.modesPicker = function (box, onChange) {
       box.innerHTML = '<span class="pick" id="modes-l">Available Modes</span><div class="modes" role="group" aria-labelledby="modes-l">' + MBITS.map(function (b) { return '<label><input type="checkbox" value="' + b[1] + '"> ' + esc(b[2]) + "</label>"; }).join("") + "</div>";
       var boxes = Array.prototype.slice.call(box.querySelectorAll("input"));
-      function sync() { boxes.forEach(function (c) { c.checked = !!(C.mask & +c.value); }); var one = boxes.filter(function (o) { return o.checked; }).length === 1; boxes.forEach(function (c) { c.disabled = one && c.checked; }); }
+      function sync() { var M = C.pendingMask || C.mask; boxes.forEach(function (c) { c.checked = !!(M & +c.value); }); var one = boxes.filter(function (o) { return o.checked; }).length === 1; boxes.forEach(function (c) { c.disabled = one && c.checked; }); }
       boxes.forEach(function (c) { c.addEventListener("change", function () { var m = 0; boxes.forEach(function (o) { if (o.checked) m |= +o.value; }); if (!m) { sync(); return; } onChange(m); sync(); }); });
       sync();
       return sync;

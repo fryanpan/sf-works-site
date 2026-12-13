@@ -538,9 +538,12 @@ __CORE_JS__
   }
   // A driving choice's shares on the public site (C.needsShare(), site/src/convenience-lite.mjs): the page carries the
   // typical choice's, and tshare/<cut>.json beside it the others', fetched once when the reader picks that choice.
+  // The typical choice's sets of modes come the same way (C.needsModes()): the page opens with every mode checked and
+  // carries only that value; unchecking a mode, picking one mode or opening a block fetches the file once.
   var SHP = {};
-  function needShare(car) {
-    var c = C.needsShare(car); if (!c) return null;
+  function needShare(car) { var c = C.needsShare(car); return c ? loadShare(c) : null; }
+  function needModes() { var c = C.needsModes(); return c ? loadShare(c) : null; }
+  function loadShare(c) {
     if (!SHP[c]) {
       SHP[c] = fetch("tshare/" + c + ".json").then(function (r) { if (!r.ok) throw new Error("tshare/" + c + ".json " + r.status); return r.json(); })
         .then(function (x) { C.addShare(c, x); });
@@ -1446,6 +1449,13 @@ __CORE_JS__
     var st = o.merge ? getViewState() : {};
     if (o.merge && patch && !("camera" in patch)) delete st.camera;
     Object.keys(patch || {}).forEach(function (k) { if (patch[k] == null) delete st[k]; else st[k] = patch[k]; });
+    // a view that reads the mode sets waits for them, so the map never shades from a set it doesn't have yet
+    var mP = !o.noModes && ((C.parseModes(st.modes || null) || 7) !== 7 || (st.mode && st.mode !== "best")) ? needModes() : null;
+    if (mP) {   // the checkboxes show the pick meanwhile (C.pendingMask), as the driving selector does (C.pendingCar)
+      C.pendingMask = C.parseModes(st.modes || null) || 7; if (syncModes) syncModes();
+      var again = function () { C.pendingMask = undefined; return setViewState(patch, Object.assign({}, o, { noModes: true })); };
+      return mP.then(again, again);
+    }
     var dur = o.animate === false ? 0 : o.duration == null ? 250 : o.duration, timed = o.animate === false || o.duration != null;
     var kind = st.kind === "major_park" || st.kind === "park15" ? "park50" : st.kind;
     S.kind = kind && LABEL[kind] ? kind : "all";
@@ -1475,6 +1485,9 @@ __CORE_JS__
     if (t !== S.period) done.push(setPeriod(t));
     gridAnim = 0;
     if (S.sel != null) done.push(loadRoute(S.sel));
+    // a block's panel names each mode's share (countsNote()); it draws without them and again once they land
+    var bP = S.sel != null ? needModes() : null;
+    if (bP) done.push(bP.then(function () { render(); }));
     var cam = st.camera, pad = o.padding != null ? o.padding : 12;
     if (map) {
       if (cam && cam.center) map[dur ? "flyTo" : "jumpTo"]({ center: cam.center, zoom: cam.zoom || 14, duration: dur });

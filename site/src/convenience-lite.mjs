@@ -51,11 +51,20 @@ export function liteData(D, { chunked = true } = {}) {
           out[k] = { cut: alt.cut, deferred: true };
         } else shares[c] = D.tshare[c];
       }
+      // The typical choice's own shares hold, per block and trip type, one value for each set of modes (7). With every
+      // mode checked and the overall best shown, which is how the page opens, only the all-modes value is read, so the
+      // page carries that one number, and the full sets go in tshare/<typical>.json, fetched when the reader unchecks a
+      // mode, picks one mode or opens a block (convenience-map.html, needModes()); about 430 KB of the page's 770 KB brotli.
+      const all = {};
+      for (const [k, a] of Object.entries(D.tshare[keep])) all[k] = Array.isArray(a) ? a.map((v) => (Array.isArray(v) && v.length === 7 ? v[6] : v)) : a;
+      out.tshare = { [keep]: all };
+      shares[keep] = D.tshare[keep];
+      out.tshare_modes = keep;
       out.tshare_files = Object.keys(shares);
     }
     // High school is always read at its own cut ("cut2", the page's C.altS: convenience-map-core.js schShare()), so the
     // top-level high school shares at 1.5x (school.high.share, subsets.high) are never read on the page, and work is
-    // never counted at 2x, so cut2's work subsets aren't either; each is left out (about 100 KB compressed). Student
+    // never counted at 2x, so cut2's work subsets aren't either; each is left out (about 470 KB raw, 100 KB gzipped). Student
     // counts stay: they weight high school's figures. Another time of day's file brings its own full copies.
     const hs = D[INLINE_CUT];
     if (hs && hs.high_share && hs.subsets && hs.subsets.high) {

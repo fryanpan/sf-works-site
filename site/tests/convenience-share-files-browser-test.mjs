@@ -10,7 +10,10 @@
 //   (b) picking Easy Car Access fetches tshare/1.1.json once, carrying its shares and block, and the citywide figure
 //       and the link follow the pick;
 //   (c) picking Expensive Paid Parking fetches tshare/2.4.json once, likewise;
-//   (d) going back to Typical, then to Easy Car Access again, fetches nothing more.
+//   (d) going back to Typical, then to Easy Car Access again, fetches nothing more;
+//   (e) the page carries Typical's all-modes share alone, and unchecking a mode fetches Typical's sets of modes
+//       (tshare/<typical>.json) once: the box stays unchecked while it loads, the figure follows, and checking the
+//       box again fetches nothing more.
 //
 //   node tests/convenience-share-files-browser-test.mjs
 // Needs Playwright's Chromium (npx playwright install chromium) and the network, for MapLibre and the basemap.
@@ -71,6 +74,28 @@ try {
   await page.selectOption("#car", "1");
   await page.waitForTimeout(1500);
   check(got.length === before, `(d) back to Typical and to Easy Car Access again fetches nothing more (${got.slice(before).join(", ") || "none"})`);
+  // (e) Typical's sets of modes, on a trip type counted by tshare (work counts by its own subsets)
+  await page.selectOption("#car", "");
+  await page.selectOption("#kind", "grocery");
+  await page.waitForTimeout(1500);
+  const allModes = await fig(), b0 = got.length;
+  const typ = String(JSON.parse(doc).params.competitive);
+  check(/"tshare":\{"[0-9.]+":\{"[a-z0-9_]+":\[(null|\d+),/.test(doc) && JSON.parse(doc).tshare_modes === typ,
+    `(e) the page carries Typical's all-modes share alone (tshare_modes ${JSON.parse(doc).tshare_modes})`);
+  const mresp = page.waitForResponse((r) => r.url().includes(`/tshare/${typ}.json`), { timeout: 30000 });
+  await page.click('#modes-w input[value="2"]');
+  check(!(await page.isChecked('#modes-w input[value="2"]')), "(e) the unchecked box stays unchecked while the file loads");
+  const mr = await mresp.catch(() => null);
+  check(!!mr && mr.ok(), `(e) unchecking Bike fetches tshare/${typ}.json (${mr ? mr.status() : "no request"})`);
+  await page.waitForFunction((w) => new URLSearchParams(location.search).get("modes") != null, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(800);
+  const noBike = await fig();
+  check(noBike !== allModes && /\d+%/.test(noBike), `(e) the figure follows the boxes ("${allModes.slice(0, 50)}" -> "${noBike.slice(0, 50)}")`);
+  check(!(await page.isChecked('#modes-w input[value="2"]')), "(e) the box is still unchecked once the file lands");
+  await page.click('#modes-w input[value="2"]');
+  await page.waitForTimeout(1200);
+  check(await fig() === allModes, "(e) checking the box again restores the all-modes figure");
+  check(got.length - b0 === 1, `(e) one file fetched for the sets of modes (${got.slice(b0).join(", ")})`);
   check(!errors.length, `no page errors (${errors.slice(0, 2).join(" | ")})`);
   await page.close();
 } finally {

@@ -4,7 +4,9 @@
 // same counts, in all of SF and in every district, with every set of mode boxes and with each driving choice, once
 // the page has fetched that choice's shares file as it does (needShare()). And the rows files put every block's full
 // row back, and the light data carries only the typical choice's shares, with Easy Car Access's and Expensive Paid
-// Parking's own blocks deferred to their files too.
+// Parking's own blocks deferred to their files too. The typical choice's shares come as the all-modes value alone,
+// which draws the page as it opens (every mode checked, the best option) the same as the full data; its sets of modes
+// are a file the page fetches when a mode control or a block needs them (needModes()).
 //
 //   node site/tests/convenience-lite-test.mjs
 import fs from "node:fs";
@@ -30,6 +32,26 @@ function core(D) {
 const A = core(FULL), B = core(LITE);
 const MODES = ["best", "transit", "walk_c", "bike_c"];
 let checks = 0;
+
+// the page as it opens, before any file: every mode checked, the best option, typical driving
+for (const d of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+  A.setDistrict(d); B.setDistrict(d);
+  assert.equal(JSON.stringify(B.COUNT), JSON.stringify(A.COUNT), `on open, district ${d}: the count of competitive trip types`);
+  assert.equal(JSON.stringify(B.perKind), JSON.stringify(A.perKind), `on open, district ${d}: each trip type's people`);
+  assert.equal(B.WS, A.WS, `on open, district ${d}: work's share`);
+  checks += 3;
+}
+A.setDistrict(0); B.setDistrict(0);
+for (const k of A.KINDS) {
+  for (let i = 0; i < FULL.pop.length; i++) {
+    if (A.colorFor(i, k, "best") !== B.colorFor(i, k, "best")) assert.fail(`on open: block ${i} ${k} shades ${B.colorFor(i, k, "best")} on the light data, ${A.colorFor(i, k, "best")} on the full`);
+  }
+  checks++;
+}
+const keep = String(FULL.params.competitive);
+assert.equal(B.needsModes(), keep, "the typical choice's sets of modes are a file");
+B.addShare(keep, JSON.parse(JSON.stringify(shares[keep])));
+assert.equal(B.needsModes(), null, "nothing left to fetch for the sets of modes");
 
 for (const car of A.carChoices().map((c) => c[0] || null)) {
   const want = B.needsShare(car);
@@ -59,7 +81,11 @@ for (const car of A.carChoices().map((c) => c[0] || null)) {
 assert.ok(JSON.stringify(chunks.flat()) === JSON.stringify(FULL.rows), "the rows files hold every block's full row, in order");
 assert.equal(chunks.length, Math.ceil(FULL.rows.length / ROWS_CHUNK));
 assert.deepEqual(Object.keys(LITE.tshare), [String(FULL.params.competitive)], "the page carries only the typical choice's shares");
-assert.deepEqual([...LITE.tshare_files, String(FULL.params.competitive)].sort(), Object.keys(FULL.tshare).sort(), "every other choice's shares are a file");
+assert.deepEqual([...LITE.tshare_files].sort(), Object.keys(FULL.tshare).sort(), "every choice's shares are a file, the typical one's sets of modes included");
+assert.ok(LITE.tshare_modes === keep && shares[keep] === FULL.tshare[keep], "tshare/<typical>.json carries the typical choice's full sets of modes");
+let lone = 0;
+for (const [k, a] of Object.entries(FULL.tshare[keep])) a.forEach((v, i) => { const w = LITE.tshare[keep][k][i]; if (Array.isArray(v) ? w !== v[6] : w !== v) lone++; });
+assert.equal(lone, 0, "the page's typical shares are each block's all-modes value");
 assert.ok(!LITE.params.muni_waits || !LITE.params.muni_waits.adjust, "Muni's wait table is left out");
 // Easy Car Access and Expensive Paid Parking load on demand, block and shares together (coordinator, 2026-12-13: "load
 // the Easy and Paid blocks on demand, the same way the other share files load"); high school's default block stays
@@ -75,6 +101,7 @@ assert.ok(!LITE.cut2.subsets.work && !LITE.subsets.high && !LITE.school.high.sha
   "the page leaves out high school's 1.5x shares and work's 2x subsets, and keeps work's subsets and high school's students");
 const fresh = core(LITE);
 assert.equal(fresh.needsShare(null), null, "Typical needs no file");
+assert.equal(fresh.needsModes(), keep, "a fresh page still needs the sets of modes");
 assert.deepEqual([fresh.needsShare("1"), fresh.needsShare("2.4")], ["1.1", "2.4"], "Easy Car Access and Expensive Paid Parking each need their file");
 assert.deepEqual(JSON.parse(JSON.stringify(fresh.carChoices())), JSON.parse(JSON.stringify(A.carChoices())), "the picker offers every choice before its file lands");
 console.log(`ok: the light data shades and counts as the full data (${checks} checks), and its ${chunks.length} rows files hold every row`);

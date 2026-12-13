@@ -190,10 +190,14 @@ n += 4
 import contextlib  # noqa: E402
 import io  # noqa: E402
 fr = load("pipeline/refresh-freshness.py", "refresh_freshness")
-pipeline_state.record("legistar:bos-calendar", "failed", last_good="2026-12-06T00:31:41",
+# A marker of its own (the cases above already recorded legistar:bos-calendar, whose carried-over last good check is
+# this run's time), checked ten days on, so the result does not hang on the clock.
+import datetime as _dt  # noqa: E402
+pipeline_state.record("legistar:test-calendar", "failed", last_good="2026-12-06T00:31:41",
                       detail="stale: upstream did not answer (403 while retrieving "
                              "https://sfgov.legistar.com/Calendar.aspx); last good file kept")
-argv, sys.argv = sys.argv, ["refresh-freshness.py", "--now", "2026-12-13T13:40:00"]
+later = (_dt.datetime.now() + _dt.timedelta(days=10)).isoformat(timespec="seconds")
+argv, sys.argv = sys.argv, ["refresh-freshness.py", "--now", later]
 buf = io.StringIO()
 try:
     with contextlib.redirect_stdout(buf):
@@ -201,7 +205,7 @@ try:
 finally:
     sys.argv = argv
 out = buf.getvalue()
-line = [ln for ln in out.splitlines() if ln.strip().startswith("legistar:bos-calendar")]
+line = [ln for ln in out.splitlines() if ln.strip().startswith("legistar:test-calendar ")]
 assert code == 1 and line, out
 after = out.splitlines()[out.splitlines().index(line[0]) + 1]
 assert "403 while retrieving https://sfgov.legistar.com/Calendar.aspx" in after, out

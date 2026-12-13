@@ -10,7 +10,7 @@
 //   - direct: the page at the site's root, as sf-works.org and the dev server's own address serve it;
 //   - board: built with SITE_BASE_PATH, served only under that prefix, and opened inside a sandboxed iframe on
 //     another origin, as the board's app door shows it.
-// Each run opens the deep link ?kind=caltrain&block=0171022002, then clicks block 0303013002 on the map canvas at
+// Each run opens the deep link ?kind=caltrain&block=0171022002 (on the mode for the most people, as (c)), then clicks block 0303013002 on the map canvas at
 // its projected centre, and checks that:
 //   (a) the clicked block is the one outlined (the b-sel layer's source holds it) and marked Home;
 //   (b) the walk, bike and Muni rows each draw a route with features on the route layers;
@@ -133,7 +133,14 @@ async function run(label, BASE) {
     check(s.home > 0, `the deep link's block is marked Home`);
     check(!/didn't load|updated since/.test(s.panel), `the deep link's route loads (${s.panel})`);
     check(s.route > 0, `the deep link draws its route (${s.route} route features)`);
-    check(s.rows.some((r) => /^bike/.test(r.m) && r.on) && s.lineFt > 0, `the deep link's Caltrain trip opens on the bike route and draws it (${JSON.stringify(s.rows)})`);
+    {
+      // the deep link's Caltrain trip opens on the mode for the most of the block's people, as (c) below, and draws it
+      const dm = s.rows.map((r) => r.m), don = s.rows.filter((r) => r.on).map((r) => r.m);
+      const dbest = ["transit", "walk_c", "bike_c"].filter((m) => dm.includes(m)).map((m) => [m, CMC.shareOf(DEEP, "caltrain", m) || 0]);
+      const dtop = Math.max(...dbest.map(([, v]) => v));
+      check(don.length === 1 && dbest.some(([m, v]) => m === don[0] && v === dtop) && s.lineFt > 0,
+        `the deep link's Caltrain trip opens on the mode for the most people and draws it (${JSON.stringify(s.rows)}; ${dbest.map((b) => b.join(" ")).join(", ")})`);
+    }
 
     // -- a click on another block, at its projected centre ----------------------------------------------------
     let KIND = "grocery";

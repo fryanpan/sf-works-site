@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // The convenience map's light data (src/convenience-lite.mjs) draws the same map as the full data: the page logic
 // (tools/travel/convenience-map-core.js) over each gives the same shade for every block, trip type and mode, and the
-// same counts, in all of SF and in every district, with every set of mode boxes and with each driving choice. And the
-// rows files put every block's full row back.
+// same counts, in all of SF and in every district, with every set of mode boxes and with each driving choice, once
+// the page has fetched that choice's shares file as it does (needShare()). And the rows files put every block's full
+// row back, and the light data carries only the typical choice's shares.
 //
 //   node site/tests/convenience-lite-test.mjs
 import fs from "node:fs";
@@ -16,7 +17,7 @@ import { liteData, ROWS_CHUNK } from "../src/convenience-lite.mjs";
 const CORE = fs.readFileSync(path.join(ROOT, "tools/travel/convenience-map-core.js"), "utf8");
 const STEP = /^const STEP = ([0-9e.]+);/m.exec(fs.readFileSync(path.join(ROOT, "site/src/maplibre.mjs"), "utf8"))[1];
 const FULL = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/convenience-map/data.json"), "utf8"));
-const { data: LITE, chunks } = liteData(FULL);
+const { data: LITE, chunks, shares } = liteData(FULL);
 
 // (each core runs in its own realm, so its objects are compared as JSON)
 function core(D) {
@@ -30,6 +31,9 @@ const MODES = ["best", "transit", "walk_c", "bike_c"];
 let checks = 0;
 
 for (const car of A.carChoices().map((c) => c[0] || null)) {
+  const want = B.needsShare(car);
+  if (want) { assert.ok(shares[want], `car ${car}: a shares file for cut ${want}`); B.addShare(want, JSON.parse(JSON.stringify(shares[want]))); }
+  assert.equal(B.needsShare(car), null, `car ${car}: nothing left to fetch`);
   A.setCar(car); B.setCar(car);
   for (const mask of [7, 1, 2, 4, 3, 5, 6]) {
     A.setModes(mask); B.setModes(mask);
@@ -51,5 +55,7 @@ for (const car of A.carChoices().map((c) => c[0] || null)) {
 }
 assert.deepEqual(chunks.flat(), FULL.rows, "the rows files hold every block's full row, in order");
 assert.equal(chunks.length, Math.ceil(FULL.rows.length / ROWS_CHUNK));
+assert.deepEqual(Object.keys(LITE.tshare), [String(FULL.params.competitive)], "the page carries only the typical choice's shares");
+assert.deepEqual([...LITE.tshare_files, String(FULL.params.competitive)].sort(), Object.keys(FULL.tshare).sort(), "every other choice's shares are a file");
 assert.ok(!LITE.params.muni_waits || !LITE.params.muni_waits.adjust, "Muni's wait table is left out");
 console.log(`ok: the light data shades and counts as the full data (${checks} checks), and its ${chunks.length} rows files hold every row`);

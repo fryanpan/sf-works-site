@@ -98,10 +98,11 @@
     var YLGNBU7 = ["#ffffcc", "#c7e9b4", "#7fcdbb", "#41b6c4", "#1d91c0", "#225ea8", "#0c2c84"];
     // Five fixed classes, over every block in the city whatever the district (so a district's map reads on the city's scale). Bryan, 2026-12-07, on the near-equal classes: "Too much
     // resolution up top on competitive trip types, we want to summarize the bottom of the scale." The cuts are set so no
-    // class holds more than 40% of blocks: since walks count by time alone, half the blocks reach 17 trip types or
-    // more, so the top has two classes. The arrays change in place, since the page keeps references to them.
+    // class holds more than 40% of blocks: with every trip counted on MTC's mode choice curve, half the blocks reach 9
+    // trip types or fewer and almost none more than 16, so the classes step by two from 8. The arrays change in place,
+    // since the page keeps references to them.
     function bands(COUNT) {
-      var cuts = [10, 13, 16, 18], out = [], lo = 0;
+      var cuts = [8, 10, 12, 14], out = [], lo = 0;
       cuts.forEach(function (c) { if (c < NT) { out.push([lo, c]); lo = c + 1; } });
       out.push([lo, NT]);
       C.CBANDS.length = 0;
@@ -382,8 +383,19 @@
     C.carChoices = function () { return CARS.filter(function (x) { return hasCut(x[0]); }).map(function (x) { return [x[0], x[2]]; }); };
     C.parseCar = function (v) { v = String(v == null ? "" : v); return v && hasCut(v) ? v : null; };
     C.hasCar = hasCut("1");
-    C.setCar = function (v) { C.car = C.parseCar(v === true ? "1" : v); applyCut(); };
-    C.carParam = function () { return C.car; };
+    C.setCar = function (v) { C.car = C.parseCar(v === true ? "1" : v); C.pendingCar = undefined; applyCut(); };
+    // On the public site the page carries only the typical choice's shares; each other driving choice's are a file
+    // beside it (D.tshare_files, site/src/convenience-lite.mjs) that the page fetches when the reader picks it. Until
+    // it lands the map keeps the choice it shows, and C.pendingCar is the one picked, for the selector and the link.
+    // needsShare(v): the cut whose shares choice v needs and the page's own data lacks, or null; addShare() files them.
+    var TS0 = D.tshare || null;
+    C.pendingCar = undefined;
+    C.needsShare = function (v) {
+      var q = CARS.filter(function (x) { return x[0] && x[0] === v; })[0], c = String(q ? q[1] : P.competitive);
+      return TS0 && !TS0[c] && (D.tshare_files || []).indexOf(c) >= 0 ? c : null;
+    };
+    C.addShare = function (c, x) { if (TS0) TS0[c] = x; };
+    C.carParam = function () { return C.pendingCar !== undefined ? C.pendingCar : C.car; };
     C.workShare = workShare;
     // a trip type's headline, people first (Bryan, 2026-10-08), as HTML for the line above the map and as short words
     // for the phone's control bar: "412,000 residents (52%) free to not drive", and "412,000 (52%)"
@@ -553,7 +565,7 @@
       if (cs.length < 2 || !A2) { box.style.display = "none"; return function () {}; }
       box.innerHTML = '<label class="pick" for="car">What Is Competitive?</label><select id="car">' + cs.map(function (c) { return '<option value="' + c[0] + '">' + esc(c[1]) + "</option>"; }).join("") + "</select>";
       var sel = box.querySelector("select");
-      function sync() { sel.value = C.car || ""; }
+      function sync() { sel.value = C.carParam() || ""; }
       sel.addEventListener("change", function () { onChange(sel.value || null); sync(); });
       sync();
       return sync;

@@ -536,6 +536,18 @@ __CORE_JS__
     }
     return ROWP[c];
   }
+  // A driving choice's shares on the public site (C.needsShare(), site/src/convenience-lite.mjs): the page carries the
+  // typical choice's, and tshare/<cut>.json beside it the others', fetched once when the reader picks that choice.
+  var SHP = {};
+  function needShare(car) {
+    var c = C.needsShare(car); if (!c) return null;
+    if (!SHP[c]) {
+      SHP[c] = fetch("tshare/" + c + ".json").then(function (r) { if (!r.ok) throw new Error("tshare/" + c + ".json " + r.status); return r.json(); })
+        .then(function (x) { C.addShare(c, x); });
+      SHP[c].catch(function () { delete SHP[c]; });
+    }
+    return SHP[c];
+  }
   function mark(n) { if (window.performance && performance.mark) performance.mark(n); }
   function fetchBlock(i) {
     needRows(i);
@@ -1445,8 +1457,10 @@ __CORE_JS__
     if (moved && !timed) dur = 1000;
     S.district = d; if (moved || C.district !== d) setIN(); C.district = d; if (syncWhere) syncWhere();
     var mk = C.parseModes(st.modes || null); if ((mk || 7) !== C.mask) C.setModes(mk); if (syncModes) syncModes();
-    var car = C.parseCar(st.car == null ? null : String(st.car));
-    if (car !== C.car) { C.setCar(car); cutText(); }
+    var car = C.parseCar(st.car == null ? null : String(st.car)), carP = car !== C.car ? needShare(car) : null;
+    C.pendingCar = carP ? car : undefined;
+    if (carP) carP.then(function () { if (C.pendingCar !== car) return; C.setCar(car); cutText(); if (syncCar) syncCar(); render(); syncURL(); }, function () { if (C.pendingCar === car) { C.pendingCar = undefined; if (syncCar) syncCar(); syncURL(); } });
+    else if (car !== C.car) { C.setCar(car); cutText(); }
     if (syncCar) syncCar();
     S.sel = null;
     if (st.block != null) { var bi = D.geoid.indexOf("06075" + st.block); if (bi >= 0) S.sel = bi; }
@@ -1454,7 +1468,7 @@ __CORE_JS__
     S.rm = S.sel != null && ROUTE_MODES.indexOf(st.route) >= 0 ? st.route : null;
     linkView = !o.merge && !STORY_MODE && st.camera && st.camera.center ? S.sel : null;
     modeOptions();
-    var done = [];
+    var done = carP ? [carP] : [];
     gridAnim = moved ? dur : 0;
     if (o.lazy) { panelShown(); card(S.sel); paint(); requestAnimationFrame(function () { setTimeout(function () { render(true); }); }); } else render();
     var t = st.time && (D.periods || []).some(function (pp) { return pp[0] === st.time; }) ? st.time : PERIOD0;

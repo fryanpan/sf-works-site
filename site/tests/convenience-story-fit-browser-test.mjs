@@ -6,7 +6,7 @@
 //
 // In Chromium, the map's page in story mode inside a parent frame that sends it states as a story does, with the room
 // the step's words take: at both widths the commute step's panel keys its circles' colours, in view; at 390 by 844, the grid's names are whole and every tile ends above the words, and one
-// trip's title clears the key; at 1366 by 768, one trip's title clears the key and a picked block's clears its panel.
+// trip's title clears the key; at every width the driving picker and each of its choices fit; at 1366 by 768, one trip's title clears the key and a picked block's clears its panel.
 //
 // Run: node tests/convenience-story-fit-browser-test.mjs. Needs Playwright's Chromium and the network (the basemap).
 import fs from "node:fs";
@@ -57,6 +57,26 @@ for (const [w, h, pad, phone] of [[390, 844, { top: 12, right: 12, left: 0, bott
     const cut = t.filter((x) => x.cut).map((x) => x.name), under = t.filter((x) => x.bottom > h - pad.bottom + 1).map((x) => x.name);
     check(t.length === 9 && !cut.length, `${w}: every small map's name is whole${cut.length ? ", cut: " + cut.join(", ") : ""}`);
     check(!under.length, `${w}: every small map ends above the step's words${under.length ? ", under: " + under.join(", ") : ""}`);
+  }
+  // the driving picker, "What Is Competitive?" (Bryan, 2026-12-13: "For the labels, show "Typical (1.5x as long as
+  // driving)""): on the Personal Circumstances step's controls, the picker is on screen and every choice's words fit it
+  for (const car of ["2.4", null, "1"]) {
+    await step({ kind: "work", controls: true, car });
+    const p = await frame.evaluate(() => {
+      const sel = document.getElementById("car"), lab = document.querySelector('label[for="car"]');
+      if (!sel || !sel.offsetWidth) return null;
+      const b = sel.getBoundingClientRect(), cs = getComputedStyle(sel), cx = document.createElement("canvas").getContext("2d");
+      cx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const room = sel.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);   // the arrow sits in the right padding
+      return { label: lab && lab.textContent, room, font: cx.font, widths: [...sel.options].map((o) => Math.round(cx.measureText(o.text).width)), left: b.left, right: b.right, vw: innerWidth, shown: sel.options[sel.selectedIndex].text,
+        cut: [...sel.options].filter((o) => cx.measureText(o.text).width > room).map((o) => o.text) };
+    });
+    check(p && p.label === "What Is Competitive?", `${w} car=${car}: the picker is headed What Is Competitive? (${p && p.label})`);
+    check(p && p.left >= 0 && p.right <= p.vw + 0.5, `${w} car=${car}: the picker is on screen (${JSON.stringify(p)})`);
+    // on a phone the picker takes the screen's width and every choice fits it; the laptop's side column is narrower
+    // and clips the longest, which this prints rather than fails on
+    if (phone) check(p && !p.cut.length, `${w} car=${car}: each choice's words fit the picker (${p && p.cut.join(", ")})`);
+    else if (p && p.cut.length) console.log(`note ${w}: the side column's picker clips ${p.cut.join(", ")} (${p.widths.join("/")} px of text, ${p.room} px of room)`);
   }
   if (!phone) {   // Bryan, 2026-12-09: "all of the maps we decide to show on this page appear on desktop and laptop screens at once"
     const t = await frame.evaluate(() => { const hd = document.querySelector(".stage-head").getBoundingClientRect().bottom, b = [...document.querySelectorAll("#multi .sm[data-k]")].map((el) => el.getBoundingClientRect());

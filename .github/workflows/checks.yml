@@ -330,6 +330,10 @@ jobs:
         if: matrix.group == 'stories-3'
         run: node tests/story-steps-clear-browser-test.mjs
         working-directory: site
+      - name: Part 1 scroll stories never ask a map to fit into less room than it has (every fitBounds keeps the map some room, no script errors, at 390 and 360 wide)
+        if: matrix.group == 'stories-3'
+        run: node tests/story-map-padding-browser-test.mjs
+        working-directory: site
       - name: Board convenience story in a browser (the grid, the district zooms, the commute step's panel, no blank frame, at 1366, 1180 and 390)
         if: matrix.group == 'stories-3'
         run: node tests/board-convenience-story-browser-test.mjs

@@ -171,14 +171,23 @@ export function flowStory(o) {
   }
   // The room the map keeps clear: the panels' column on a wide screen, and on a phone only a margin.
   function pad() {
-    // on a phone the map keeps clear of the tallest panel, but always keeps 160 px of its own: padding past the map's
-    // height leaves MapLibre no room to fit a view (it throws "Invalid LngLat (NaN, -90)")
-    if (narrow()) {
-      var gh = collapsed && size ? size[1] : graphic.clientHeight || high();
-      return { top: 64, right: 12, bottom: Math.max(0, Math.min(Math.round(band + 2 * REST), gh - 64 - 160)), left: 12 };
-    }
+    // on a phone the map keeps clear of the tallest panel; on a wider screen, of the column of panels on the left
+    if (narrow()) return roomy({ top: 64, right: 12, bottom: Math.round(band + 2 * REST), left: 12 });
     var r = panels[0].getBoundingClientRect(), g = box.getBoundingClientRect();
-    return { top: 72, right: 24, bottom: 30, left: Math.round(r.right - g.left + 30) };
+    return roomy({ top: 72, right: 24, bottom: 30, left: Math.round(r.right - g.left + 30) });
+  }
+  // Padding is finite and leaves the map at least 120 px each way, at any width and height, and while collapsed to its
+  // thumbnail (the frame keeps its full size then): padding past the map's own size leaves MapLibre no room to fit a
+  // view, and it throws "Invalid LngLat object: (NaN, -90)". Sides shrink in proportion when they would not fit.
+  function roomy(p) {
+    var w = collapsed && size ? size[0] : graphic.clientWidth || window.innerWidth, h = collapsed && size ? size[1] : graphic.clientHeight || high();
+    var fit = function (a, b, room) {
+      a = isFinite(a) ? Math.max(0, a) : 0; b = isFinite(b) ? Math.max(0, b) : 0;
+      var f = a + b > room ? Math.max(0, room) / (a + b) : 1;
+      return [Math.floor(a * f), Math.floor(b * f)];
+    };
+    var v = fit(p.top, p.bottom, h - 120), u = fit(p.left, p.right, w - 120);
+    return { top: v[0], right: u[1], bottom: v[1], left: u[0] };
   }
   function stateAt(i) { return pre ? opening : lateAt ? late[i][lateAt - 1] : shown[i] ? subs[i][shown[i] - 1].state : states[i]; }
   // The panel's own timed changes, once it is wholly on screen and the map is up.

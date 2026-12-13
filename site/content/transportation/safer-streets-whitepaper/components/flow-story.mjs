@@ -171,7 +171,12 @@ export function flowStory(o) {
   }
   // The room the map keeps clear: the panels' column on a wide screen, and on a phone only a margin.
   function pad() {
-    if (narrow()) return { top: 64, right: 12, bottom: Math.round(band + 2 * REST), left: 12 };
+    // on a phone the map keeps clear of the tallest panel, but always keeps 160 px of its own: padding past the map's
+    // height leaves MapLibre no room to fit a view (it throws "Invalid LngLat (NaN, -90)")
+    if (narrow()) {
+      var gh = collapsed && size ? size[1] : graphic.clientHeight || high();
+      return { top: 64, right: 12, bottom: Math.max(0, Math.min(Math.round(band + 2 * REST), gh - 64 - 160)), left: 12 };
+    }
     var r = panels[0].getBoundingClientRect(), g = box.getBoundingClientRect();
     return { top: 72, right: 24, bottom: 30, left: Math.round(r.right - g.left + 30) };
   }

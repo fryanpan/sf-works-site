@@ -134,7 +134,7 @@ check(Object.values(T.districts).every((d) => d.lines.length && d.dest.length &&
     "every district has a middle in the city and at least one arrow");
   check(T.districts["4"].center[0] > -122.52, `District 4's middle is in the Sunset, not the Farallones (${T.districts["4"].center})`);
   const S = ct.CROWDED_TRIPS_SCRIPT;
-  check(S.includes(ct.flowArrows.toString()) && /"cc-flow": "dest", "cc-flow-head": "dest"/.test(S) && /setData\(S\.layer === "dest" \? flowFeatures\(/.test(S),
+  check(S.includes(ct.flowArrows.toString()) && /"cc-flow": "dest", "cc-flow-head": "dest"/.test(S) && /\["cc-flow", S\.layer === "dest" \? flowFeatures\(/.test(S),
     "the page draws the arrows from the same function, on the dest layer only");
   check(S.indexOf('id: "cc-flow"') < S.indexOf('id: "cc-dest"') && /"line-color": "#7d8ea3", "line-opacity": 0\.6/.test(S), "the arrows are a calm grey under the bubbles");
 }

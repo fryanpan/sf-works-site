@@ -321,11 +321,12 @@ async function relayFetch(e, door) {
   }
 }
 
-// Each <MapStep>'s paragraphs in a <MapStory> tag's source.
+// Each <MapStep>'s paragraphs in a <MapStory> tag's source: every line its own, a blank line between them or not
+// (Bryan, 2026-12-12: "please keep the paragraphs separate in the textbox instead of jumbling them together").
 function typedSteps(src) {
   return src.split(/<MapStep\b/).slice(1).map((s) => {
     const from = s.indexOf('}}>'), to = s.indexOf('</MapStep>');
-    return from < 0 || to < from ? [] : s.slice(from + 3, to).split(/\n[ \t]*\n/).filter((t) => t.trim());
+    return from < 0 || to < from ? [] : s.slice(from + 3, to).split(/\n/).filter((t) => t.trim());
   });
 }
 

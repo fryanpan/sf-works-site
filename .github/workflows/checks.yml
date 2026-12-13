@@ -334,6 +334,10 @@ jobs:
         if: matrix.group == 'stories-4'
         run: node tests/board-injury-story-browser-test.mjs
         working-directory: site
+      - name: White paper charts in a browser (the car miles goal label clear of the line, the Economic Impacts bars' words 11px or more on a phone, the bike chart says Tap on touch, at 1366 and 390)
+        if: matrix.group == 'stories-4'
+        run: node tests/whitepaper-chart-text-browser-test.mjs
+        working-directory: site
       - name: Convenience map's count classes spread blocks (no class over 40% of populated blocks)
         if: matrix.group == 'stories-4'
         run: node tests/convenience-count-bands-test.mjs

@@ -1,4 +1,4 @@
-// Muni, line by line: every stop on the frequent lines coloured by its excess
+// Muni, line by line: every stop on the frequent lines colored by its excess
 // wait over the chosen period, beside the lines ranked worst first in their
 // groups (trains, buses, cable cars). Picking a line, from the list or the
 // picker, picks out its stops and route on the map. Each line has its own page
@@ -530,7 +530,7 @@ ${DRAFT_NOTE}
 ${forPeriod(list)}
 </div>
 <button type="button" class="ml-more" aria-expanded="false">Show all lines</button>
-<div><div class="glmap ml-map" role="img" aria-label="Map of San Francisco with every stop on Muni's frequent lines coloured by its excess wait"></div>
+<div><div class="glmap ml-map" role="img" aria-label="Map of San Francisco with every stop on Muni's frequent lines colored by its excess wait"></div>
 <p class="key-line">Excess wait at each stop: <span class="ramp"></span> ${RAMP.domain[0]} to ${RAMP.domain[2]}+ min.</p>
 <p class="ml-pick"></p></div>
 </div></div>

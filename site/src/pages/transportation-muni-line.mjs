@@ -205,7 +205,7 @@ ${cite("Trends", "line-trend", [SRC_511, SRC_CROWD])}
 
 <h2 id="stops">Stop by stop</h2>
 ${!L ? `<p class="verdict-note">No map: neither SFMTA's current schedule nor its September 2022 one, the two we draw lines from, carries the ${esc(line)}.</p>` : `<div class="seg ln-metric" role="group" aria-label="Map shows">${fq ? `<button type="button" data-m="ewt" aria-pressed="true">Excess wait</button>` : ""}<button type="button" data-m="early" aria-pressed="${fq ? "false" : "true"}">Left early</button>${speed.length ? `<button type="button" data-m="speed" aria-pressed="false">Speed</button>` : ""}</div>
-<div class="glmap ln-map" role="img" aria-label="Map of the ${esc(lineName(line))} with each stop coloured by its ${fq ? "excess wait" : "share of departures that left early"}"></div>
+<div class="glmap ln-map" role="img" aria-label="Map of the ${esc(lineName(line))} with each stop colored by its ${fq ? "excess wait" : "share of departures that left early"}"></div>
 ${fq ? `<p class="key-line ln-key" data-m="ewt">Excess wait at each stop: <span class="ramp"></span> ${RAMP.domain[0]} to ${RAMP.domain[2]}+ min.</p>` : ""}
 <p class="key-line ln-key" data-m="early"${fq ? " hidden" : ""}>Left more than 1 min early: <span class="ramp"></span> ${EARLY_RAMP.domain[0] * 100}% to ${EARLY_RAMP.domain[2] * 100}%+ of departures.</p>
 <p class="key-line ln-key" data-m="speed" hidden>Speed to the next stop: <span class="ramp"></span> ${SPEED_RAMP.domain[2]} mph or more to ${SPEED_RAMP.domain[0]} or less.</p>`}

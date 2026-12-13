@@ -510,14 +510,24 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
   // a neighborhood bubble's figure: average wait in whole minutes, "13 min"; in the story, standing-room minutes the same
   // way (Bryan, 2026-12-12, on "Crowding by Community": 'Each bubble contains a number like "31 min"')
   var areaLabel = function (m, v) { return m === "wait" || (m === "crowd" && inStory()) ? Math.round(v) + " min" : show(m, v); };
+  // Every bubble prints its figure (Bryan, 2026-12-12: "Can't see the numbers here?"): inside where it fits at the zoom
+  // drawn, else beside the bubble in dark ink on a white halo. A bubble's radius in pixels is the cc layer's (RS), and a
+  // figure's width about 0.62 of its font size a character.
+  var bubbleR = function (s, z) { var t = Math.max(0, Math.min(1, (z - 10) / 4)), a = Math.max(9, 0.3 * Math.sqrt(s)), b = Math.max(13, 1.3 * Math.sqrt(s)); return a + t * (b - a); };
+  var fitsIn = function (text, size, r) { return text.length * size * 0.62 <= 2 * r - 3; };
   function areaFeatures() {
-    var gi = S.group === "school" ? 3 : 2, cuts = MS[S.measure].cuts;
+    var gi = S.group === "school" ? 3 : 2, cuts = MS[S.measure].cuts, z = map ? map.getZoom() : 12;
     return { type: "FeatureCollection", features: D.hoods.map(function (h) {
       var r = h[gi], n = r[0], v = r[COL[S.measure]], why = greyReason(r, S.measure, D.few, D.cover, D.routed);
       var few = !!why, k = few ? -1 : bin(v, cuts);
       return { type: "Feature", geometry: { type: "Point", coordinates: h[1] },
         properties: { name: h[0], key: h[4], n: n, s: n * D.scale[S.group], v: v == null ? -1 : v, few: few ? 1 : 0, why: why || "", routed: r[7], fill: few ? "#d6dde4" : D.colors[k],
           ink: k >= 3 ? "#ffffff" : "#15181c", label: few ? "" : areaLabel(S.measure, v) } };
+    }).map(function (f) {
+      var p = f.properties, size = p.s < 400 ? 9 : 11, r = bubbleR(p.s, z);
+      p.fits = p.label && fitsIn(p.label, size, r) ? 1 : 0;
+      p.off = (r + 2) / 10;
+      return f;
     }) };
   }
   function destFeatures() {
@@ -697,10 +707,11 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
   function pairFeatures(k, z) {
     var cuts = MS.crowd.cuts, kz = pairK(z);
     return { type: "FeatureCollection", features: D.pair[k].slice().sort(function (a, b) { return b[3] - a[3]; }).map(function (r) {
-      var b = r[4] == null ? -1 : bin(r[4], cuts);
+      // every bubble with a figure prints it: inside where it fits, else beside it (pf); the names (pt) give way
+      var b = r[4] == null ? -1 : bin(r[4], cuts), rad = kz * Math.sqrt(r[3]), fig = b >= 0 ? areaLabel("crowd", r[4]) : "", inside = fig && fitsIn(fig, 10.5, rad);
       return { type: "Feature", geometry: { type: "Point", coordinates: r[2] }, properties: { name: r[1], n: r[3], fill: b < 0 ? "#d6dde4" : D.colors[b], ink: b >= 3 ? "#ffffff" : "#15181c",
-        label: b >= 0 && kz * Math.sqrt(r[3]) >= 15 ? areaLabel("crowd", r[4]) : "",
-        tag: k === "school" && r[3] < 600 ? "" : r[1].replace(/ High$/, "") + (b >= 0 && kz * Math.sqrt(r[3]) < 15 ? " " + areaLabel("crowd", r[4]) : ""), off: (kz * Math.sqrt(r[3]) + 2) / 11 } };
+        label: inside ? fig : "", out: inside ? "" : fig,
+        tag: k === "school" && r[3] < 600 ? "" : r[1].replace(/ High$/, ""), off: (rad + 2) / 11 } };
     }) };
   }
   function drawPair(opts) {
@@ -723,6 +734,7 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
         m.addLayer({ id: "p", type: "circle", source: "p", layout: { "circle-sort-key": ["-", 0, ["get", "n"]] },
           paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, ["*", pairK(9), ["sqrt", ["get", "n"]]], 12, ["*", pairK(12), ["sqrt", ["get", "n"]]]], "circle-color": ["get", "fill"], "circle-opacity": 0.9, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.2 } });
         m.addLayer({ id: "pt", type: "symbol", source: "p", layout: { "text-field": ["get", "tag"], "text-size": 11, "text-font": ["Noto Sans Bold"], "text-variable-anchor": ["top", "bottom", "left", "right"], "text-radial-offset": ["get", "off"], "symbol-sort-key": ["-", 0, ["get", "n"]], "text-padding": 0, "text-allow-overlap": false }, paint: { "text-color": "#15181c", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
+        m.addLayer({ id: "pf", type: "symbol", source: "p", layout: { "text-field": ["get", "out"], "text-size": 10.5, "text-font": ["Noto Sans Bold"], "text-variable-anchor": ["right", "left", "top", "bottom"], "text-radial-offset": ["get", "off"], "text-allow-overlap": true }, paint: { "text-color": "#15181c", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
         m.addLayer({ id: "pl", type: "symbol", source: "p", layout: { "text-field": ["get", "label"], "text-size": 10.5, "text-line-height": 1, "text-font": ["Noto Sans Bold"], "text-allow-overlap": true }, paint: { "text-color": ["get", "ink"] } });
         m.once("idle", function () { ok(m); }); m.triggerRepaint();
       }); });
@@ -852,8 +864,14 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
       map.addSource("cc", { type: "geojson", data: empty });
       map.addLayer({ id: "cc", type: "circle", source: "cc", layout: { "circle-sort-key": ["-", 0, ["get", "s"]] },
         paint: { "circle-radius": RS, "circle-color": ["get", "fill"], "circle-opacity": 0.9, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.2 } });
+      // a figure too wide for its bubble goes beside it, over the names and never dropped
+      // the figures go inside or beside each bubble for the zoom it's drawn at
+      map.on("zoomend", function () { if (S.layer === "areas") map.getSource("cc").setData(areaFeatures()); });
+      map.addLayer({ id: "cc-label-out", type: "symbol", source: "cc",
+        layout: { "text-field": ["case", ["==", ["get", "fits"], 1], "", ["get", "label"]], "text-size": 10.5, "text-font": ["Noto Sans Bold"], "text-variable-anchor": ["right", "left", "top", "bottom"], "text-radial-offset": ["get", "off"], "text-allow-overlap": true, "symbol-sort-key": ["get", "s"] },
+        paint: { "text-color": "#15181c", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
       map.addLayer({ id: "cc-label", type: "symbol", source: "cc",
-        layout: { "text-field": ["get", "label"], "text-size": ["case", ["<", ["get", "s"], 400], 9, 11], "text-font": ["Noto Sans Bold"], "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": ["get", "ink"] } });
+        layout: { "text-field": ["case", ["==", ["get", "fits"], 1], ["get", "label"], ""], "text-size": ["case", ["<", ["get", "s"], 400], 9, 11], "text-font": ["Noto Sans Bold"], "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": ["get", "ink"] } });
       // the riders' flow over everything (src/muni-riders.mjs)
       sfRiders.addLayers(map);
       // the stops where a district's commuters get on, over its lines and under their badges, each with its wait

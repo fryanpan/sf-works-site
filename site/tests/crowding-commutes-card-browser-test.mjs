@@ -176,8 +176,14 @@ try {
     const r = await page.evaluate(() => {
       const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; };
       const maps = [...document.querySelectorAll(".cct-pair [data-pair]")].map(box), key = box(document.querySelector(".cct-key"));
-      const labels = [].concat(...[...document.querySelectorAll(".cct-pair [data-pair]")].map((d) => d.sfGL ? d.sfGL.queryRenderedFeatures({ layers: ["pl", "pt"] }).map((f) => f.properties.label || f.properties.tag) : []));
-      return { maps, key, W: innerWidth, H: innerHeight, labels: labels.filter(Boolean) };
+      const gl = [...document.querySelectorAll(".cct-pair [data-pair]")].map((d) => d.sfGL).filter(Boolean);
+      const labels = [].concat(...gl.map((m) => m.queryRenderedFeatures({ layers: ["pl", "pf"] }).map((f) => f.properties.label || f.properties.out)));
+      // each drawn bubble with a figure shows it, inside or beside
+      const missing = [].concat(...gl.map((m) => {
+        const shown = new Set(m.queryRenderedFeatures({ layers: ["pl", "pf"] }).map((f) => f.properties.name));
+        return m.queryRenderedFeatures({ layers: ["p"] }).filter((f) => f.properties.label || f.properties.out).map((f) => f.properties.name).filter((n) => !shown.has(n));
+      }));
+      return { maps, key, W: innerWidth, H: innerHeight, labels: labels.filter(Boolean), missing };
     });
     const [a, b] = r.maps, apart = (p, q) => p.r <= q.l || q.r <= p.l || p.b <= q.t || q.b <= p.t;
     check(r.maps.length === 2 && apart(a, b), `${w} Most Crowding: two maps that don't overlap`);
@@ -190,6 +196,7 @@ try {
       check(a.b <= b.t, `${w} Most Crowding: one above the other`);
       check(r.maps.every((m) => m.w >= 0.9 * r.W), `${w} Most Crowding: each map at least 90% of the width (${r.maps.map((m) => Math.round(m.w)).join(", ")} of ${r.W})`);
     }
+    check(!r.missing.length, `${w} Most Crowding: every bubble shows its figure (missing: ${r.missing.join(", ")})`);
     const mins = r.labels.join(" ").match(/\d[\d.]*(?= min)/g) || [];
     check(mins.length > 5 && mins.every((m) => /^\d+$/.test(m)) && !/\d\.\d/.test(r.labels.join(" ")), `${w} Most Crowding: whole minutes, "${mins[0]} min" (${r.labels.slice(0, 4).join(" | ")})`);
     check(!errors.length, `${w} Most Crowding: no script errors ${errors.join("; ")}`);
@@ -197,15 +204,34 @@ try {
     await page.close();
   }
   // "Crowding by Community": each neighborhood's standing-room minutes, whole, like "31 min"
+  // and every bubble shows its figure, inside where it fits, else beside it (Bryan, 2026-12-12: "Can't see the numbers
+  // here?"); the average-wait map the same
+  for (const [w, h] of [[1366, 768], [390, 844]]) {
+    for (const measure of ["wait"]) {
+      const { page, errors } = await open(browser, w, h, "?story=1&flow", { layer: "areas", measure }, false);
+      const r = await page.evaluate(() => {
+        const map = document.querySelector(".cct-map").sfGL, names = (ls) => new Set(map.queryRenderedFeatures({ layers: ls }).map((f) => f.properties.name));
+        const bubbles = [...names(["cc"])].filter((n) => map.queryRenderedFeatures({ layers: ["cc"] }).some((f) => f.properties.name === n && !f.properties.few)), shown = names(["cc-label", "cc-label-out"]);
+        return { n: bubbles.length, missing: bubbles.filter((n) => !shown.has(n)) };
+      });
+      check(r.n > 20 && !r.missing.length, `${w} ${measure} map: all ${r.n} bubbles show their figure (missing: ${r.missing.join(", ")})`);
+      check(!errors.length, `${w} ${measure} map: no script errors ${errors.join("; ")}`);
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${measure}-${w}.png`) });
+      await page.close();
+    }
+  }
   for (const [w, h] of [[1366, 768], [390, 844]]) {
     const { page, errors } = await open(browser, w, h, "?story=1&flow", { layer: "areas", measure: "crowd" }, false);
     const r = await page.evaluate(() => {
       const map = document.querySelector(".cct-map").sfGL, D = JSON.parse(document.getElementById("cct-data").textContent);
       const seen = {}, f = map.queryRenderedFeatures({ layers: ["cc"] }).filter((x) => !x.properties.few && !seen[x.properties.name] && (seen[x.properties.name] = 1));
       const want = Object.fromEntries(D.hoods.map((h) => [h[0], h[2][2]]));
-      return f.map((x) => [x.properties.name, x.properties.label, want[x.properties.name]]);
+      const shown = new Set(map.queryRenderedFeatures({ layers: ["cc-label", "cc-label-out"] }).map((x) => x.properties.name));
+      return f.map((x) => [x.properties.name, x.properties.label, want[x.properties.name], shown.has(x.properties.name)]);
     });
-    const bad = r.filter(([, l, v]) => l !== `${Math.round(v)} min`);
+    const hidden = r.filter((x) => !x[3]).map((x) => x[0]);
+    check(!hidden.length, `${w} Crowding by Community: every bubble shows its figure (missing: ${hidden.join(", ")})`);
+    const bad = r.filter(([, l, v]) => l !== `${Math.round(v)} min`).map((x) => x.slice(0, 3));
     check(r.length > 20 && !bad.length, `${w} Crowding by Community: ${r.length} bubbles read like "${r[0] && r[0][1]}", whole standing-room minutes (${bad.slice(0, 3).map((b) => b.join(" ")).join("; ")})`);
     check(!errors.length, `${w} Crowding by Community: no script errors ${errors.join("; ")}`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `card3-${w}.png`) });

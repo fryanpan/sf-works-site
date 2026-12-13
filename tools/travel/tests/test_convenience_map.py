@@ -60,20 +60,16 @@ class Params(unittest.TestCase):
         self.assertEqual(MAP["cut1.1"]["cut"], 1.1)    # easy access to a car
         self.assertEqual(MAP["cut2.4"]["cut"], 2.4)    # expensive paid parking
 
-    def test_paid_parking_prices_one_hour(self):   # R6: Bryan, 2026-12-13, "Plain + 1-hr parking"
-        # Expensive Paid Parking prices a one-hour stay at MTC's downtown rate, not the whole tour: each trip type's
-        # parking term is coef_ivt x 0.6 x one hour at its rate / its value of time, in the build and in map.json
-        spec = json.loads((ROOT / "tools/travel/convenience-mode-choice.json").read_text())["parking"]
-        self.assertEqual(spec["stay_hours"], 1.0)
-        M = CM.mode_choice()["kinds"]
-        built = MAP["params"]["mode_choice"]["kinds"]
-        for k, tt in spec["kinds"].items():
-            T = spec["tour_types"][tt]
-            want = M[k]["ivt"] * 0.6 * spec["rate_cents_per_hour"][T["rate"]] * 1.0 / T["value_of_time"]
-            self.assertAlmostEqual(M[k]["park"], want, places=9, msg=k)
-            self.assertAlmostEqual(built[k]["park"], want, places=5, msg=k + " in map.json")
-        # one hour of short-term parking for a grocery run: 0.6 x 546 cents / $6.14 an hour of time, times coef_ivt
-        self.assertAlmostEqual(M["grocery"]["park"] / M["grocery"]["ivt"], 0.6 * 546.0 / 6.14, places=6)
+    def test_curve_settings_are_only_slope_and_centres(self):   # R6: Bryan, 2026-12-13, "Smooth 1.5x curve"
+        # the curve's settings hold its slope and the four centres and nothing of MTC's fit: no mode constants, no
+        # parking cost, no stay_hours; the build writes the same to map.json for the page
+        spec = json.loads((ROOT / "tools/travel/convenience-mode-choice.json").read_text())
+        self.assertEqual(set(spec), {"about", "centres", "slope"})
+        self.assertEqual(spec["centres"], {"typical": 1.5, "easy": 1.1, "paid": 2.4, "high": 2.0})
+        self.assertEqual(spec["slope"], 1.735)   # scratch/runs/qa-curves/curve_3.py SLOPE
+        self.assertEqual(MAP["params"]["p_competitive"], "ratio_curve")
+        self.assertEqual(MAP["params"]["mode_choice"], {"slope": 1.735, "centres": spec["centres"], "high_kinds": ["high"]})
+        self.assertNotIn("zc", MAP)
 
     def test_comfort_and_speeds(self):   # R9, R10
         p = MAP["params"]
@@ -188,71 +184,87 @@ def upto(x, r):
     return [x if t <= r else None for t in CM.BANDS]
 
 
-def pn(kind, car, zc=None, opt="typical", **t):
-    """the map's chance a trip goes without the car (p_noncar()), with t's alternatives on offer"""
-    return CM.p_noncar(kind, t, car, zc, opt)
+def pn(kind, car, opt="typical", **t):
+    """the map's share of people free to not drive a trip (p_noncar()), with t's alternatives on offer"""
+    return CM.p_noncar(kind, t, car, opt)
+
+
+def curve(r, centre):
+    """the ratio curve as the centred-curve test wrote it (scratch/runs/qa-curves/curve_3.py), not the map's code"""
+    return 1.0 / (1.0 + (r / centre) ** 1.735)
 
 
 class Tiers(unittest.TestCase):   # counting by share (Bryan, 2026-12-04)
-    def test_typical_is_mtc_v2_as_fitted(self):
-        # Bryan, 2026-12-13: "Like for Muni, one block over it goes from 0% to 100%" ... "we can have Typical be one
-        # curve, Paid parking be a different one and car owner be a third curve". Typical is MTC Travel Model One as
-        # fitted to SF (scratch/runs/qa-curves spec tm1-v2, 8.5 points held out on ACS commutes by tract); these are
-        # that harness's own predictions (score_curve.predict(), walk minutes at the map's 230 ft a minute), so the
-        # map's function is checked against code it doesn't share
-        for (kind, w, b, t, car, zc), want in [
-                (("grocery", 12.0, None, 15.0, 10.0, 0.3), 0.527464771), (("work", None, 20.0, 30.0, 25.0, 0.5), 0.6472638649),
-                (("middle", 25.0, 15.0, 35.0, 12.0, 0.2), 0.237652106), (("library", 40.0, 18.0, None, 9.0, 0.0), 0.0450106498)]:
-            self.assertAlmostEqual(CM.p_noncar(kind, {"walk": w, "bike": b, "transit": t}, car, zc), want, places=9)
+    def test_typical_is_the_curve_on_the_quickest_option(self):
+        # Bryan, 2026-12-13: "Smooth 1.5x curve". A trip counts by the curve at its quickest option's ratio to the
+        # drive, half at 1.5x for Typical; nothing else enters (no mode constant, no car ownership)
+        for (kind, w, b, t, car) in [("grocery", 12.0, None, 15.0, 10.0), ("work", None, 20.0, 30.0, 25.0),
+                                     ("middle", 25.0, 15.0, 35.0, 12.0), ("library", 40.0, 18.0, None, 9.0)]:
+            best = min(v for v in (w, b, t) if v is not None)
+            self.assertAlmostEqual(CM.p_noncar(kind, {"walk": w, "bike": b, "transit": t}, car), curve(best / car, 1.5), places=12)
         self.assertEqual(pn("grocery", None, transit=5.0), 0.0)
         self.assertEqual(pn("grocery", 10.0), 0.0)
-        self.assertEqual(pn("grocery", 10.0, walk=80.0), 0.0)   # TM1 offers no walk over 3 miles (80 minutes is 3.5)
+        self.assertAlmostEqual(pn("grocery", 10.0, walk=80.0), curve(8.0, 1.5), places=12)   # no distance cap: the curve fades
+        self.assertEqual(pn("grocery", 10.0, walk=0.0), 1.0)
 
-    def test_high_school_keeps_its_2x_cutoff(self):
-        # Fable review, 2026-12-12: the model's school constants were fitted to kindergartners and gave high school 17%
-        # not by car citywide, against 48% in our ActivitySim run, so high school keeps Bryan's 2x cutoff
-        # (2026-12-04), under every driving choice
+    def test_a_quick_ride_counts_for_its_comfortable_share(self):
+        # (a) block 0206011010 to Caltrain: a 19.6-minute ride against a 21.6-minute drive. MTC's bike constant put it at
+        # about 1% and the map then multiplied by comfort again; on the curve a ride at 0.91x the drive counts for most
+        # of the people comfortable on it, times comfort once
+        p = pn("caltrain", 21.6, bike=19.6)
+        self.assertAlmostEqual(p, curve(19.6 / 21.6, 1.5), places=12)
+        self.assertGreater(p, 0.69)
+        for lv in (20, 40, 70):
+            self.assertAlmostEqual(CM.mix_share([(lv, "bike", 19.6)], "caltrain", 21.6), lv / 100.0 * p, places=12)
+
+    def test_half_at_each_centre_and_no_jump(self):
+        # (b) the curve is 0.5 at each choice's centre, falls as the ratio grows, and has no step: 1.49x and 1.51x
+        # the drive count within a point (the 1.5x cutoff counted 100% and 0%)
+        for o, c in (("typical", 1.5), ("easy", 1.1), ("paid", 2.4)):
+            for car in (6.0, 10.0, 25.0):
+                self.assertAlmostEqual(pn("grocery", car, o, transit=c * car), 0.5, places=12)
+                a, b = pn("grocery", car, o, transit=(c - 0.01) * car), pn("grocery", car, o, transit=(c + 0.01) * car)
+                self.assertGreater(a, b)
+                self.assertLess(a - b, 0.01)
+            ps = [pn("grocery", 10.0, o, transit=10.0 * r / 20.0) for r in range(1, 81)]
+            self.assertTrue(all(x > y for x, y in zip(ps, ps[1:])), o)
+        self.assertLess(pn("grocery", 10.0, transit=14.9) - pn("grocery", 10.0, transit=15.1), 0.01)
+
+    def test_high_school_is_centred_at_2x(self):
+        # (d) high school is centred at 2x under every driving choice, in place of its cutoff
         for o in ("typical", "easy", "paid"):
-            self.assertEqual(CM.p_noncar("high", {"transit": 24.0}, 12.0, 0.3, o), 1.0)
-            self.assertEqual(CM.p_noncar("high", {"transit": 24.2, "walk": 40.0}, 12.0, 0.3, o), 0.0)
-            self.assertEqual(CM.p_noncar("high", {"walk": 30.0, "bike": 23.0}, 12.0, 0.3, o), 1.0)
-        self.assertEqual(CM.mode_choice_params()["step"], {"kinds": ["high"], "cut": 2.0})
-
-    def test_a_trip_just_over_15x_counts_about_the_same(self):
-        # the old step counted Muni at 14.9 minutes against a 10-minute drive as 1 and at 15.1 as 0 (harness: 0.2244, 0.2228)
-        a, b = pn("grocery", 10.0, 0.3016, transit=14.9), pn("grocery", 10.0, 0.3016, transit=15.1)
-        self.assertAlmostEqual(a, 0.2243665322, places=9)
-        self.assertAlmostEqual(b, 0.2228202192, places=9)
-        self.assertLess(a - b, 0.01)
-        self.assertGreater(a, b)
+            self.assertAlmostEqual(CM.p_noncar("high", {"transit": 24.0}, 12.0, o), 0.5, places=12)
+            self.assertAlmostEqual(CM.p_noncar("high", {"transit": 24.2, "walk": 40.0}, 12.0, o), curve(24.2 / 12.0, 2.0), places=12)
+            self.assertGreater(CM.p_noncar("high", {"transit": 24.2}, 12.0, o), 0.49)   # the cutoff gave 0
+            self.assertLess(CM.p_noncar("high", {"transit": 23.8}, 12.0, o), 0.51)      # and 1 here
+        self.assertEqual(CM.mode_choice_params()["high_kinds"], ["high"])
+        self.assertEqual(CM.mode_choice_params()["centres"]["high"], 2.0)
 
     def test_each_driving_choice_is_its_own_curve(self):
-        for kind in ("grocery", "work", "restaurant", "library"):
-            for r in (0.5, 1.0, 1.5, 2.0, 3.0):
+        # (c) Easy Car Access < Typical < Expensive Paid Parking at every ratio, for every trip type but high school
+        for kind in ("grocery", "work", "restaurant", "library", "elementary", "middle", "caltrain"):
+            for r in (0.2, 0.5, 1.0, 1.5, 2.0, 3.0, 6.0):
                 t = {"transit": 10.0 * r, "walk": 10.0 * r}
-                easy, typ, paid = (CM.p_noncar(kind, t, 10.0, 0.3, o) for o in ("easy", "typical", "paid"))
-                self.assertLess(easy, typ, (kind, r))   # every household on the car owners' curve
-                self.assertLess(typ, paid, (kind, r))   # parking at MTC's downtown rates
-                self.assertAlmostEqual(easy, CM.p_noncar(kind, t, 10.0, 0.0), places=12)
-                self.assertGreater(CM.p_noncar(kind, t, 10.0, 1.0), typ)   # a tract with no cars goes without more
-        for kind in ("elementary", "middle", "high"):   # a school drop-off pays no parking
-            self.assertEqual(pn(kind, 10.0, 0.3, "paid", walk=12.0), pn(kind, 10.0, 0.3, walk=12.0))
+                easy, typ, paid = (CM.p_noncar(kind, t, 10.0, o) for o in ("easy", "typical", "paid"))
+                self.assertLess(easy, typ, (kind, r))
+                self.assertLess(typ, paid, (kind, r))
+        self.assertEqual(len({pn("high", 10.0, o, walk=12.0) for o in ("easy", "typical", "paid")}), 1)
         self.assertEqual({CM.option_of(c) for c in CM.ALT_CUTS + (CM.COMPETITIVE,)}, {"typical", "easy", "paid"})
         self.assertEqual((CM.option_of(1.1), CM.option_of(2.4), CM.option_of(None)), ("easy", "paid", "typical"))
 
     def test_a_ride_counts_by_its_comfort_share_times_the_curve(self):
         # Bryan, 2026-12-13: "don't use a threshold on the comfort score, find a way to use it's % continuously as a
         # way to find what % of people consider the alternative route okay". A ride whose worst point 40% of people are
-        # comfortable at counts 0.4 x the model's chance of riding it, and one at 42% counts 0.42 x, not its band's 40
+        # comfortable at counts 0.4 x the curve, and one at 42% counts 0.42 x, not its band's 40
         n = len(CM.BANDS)
         for lv in (40, 42, 7, 93):
             ride = CM.with_any(12.0, [12.0] * 3 + [None] * (n - 4), cf=[lv] * 4 + [None] * (n - 4))
             for car in (6.0, 10.0, 25.0):
                 for o in (None, 1.1, 2.4):
-                    want = lv / 100.0 * CM.p_noncar("grocery", {"bike": 12.0}, car, 0.3, CM.option_of(o))
-                    self.assertAlmostEqual(CM.best_share({"bike_c": ride}, car, "grocery", o, 0.3), want, places=12)
-                    self.assertAlmostEqual(CM.tier_share("bike_c", ride, car, "grocery", o, 0.3), want, places=12)
-        self.assertAlmostEqual(CM.mix_share([(40, "bike", 12.0)], "work", 10.0, 0.3), 0.4 * pn("work", 10.0, 0.3, bike=12.0), places=12)
+                    want = lv / 100.0 * CM.p_noncar("grocery", {"bike": 12.0}, car, CM.option_of(o))
+                    self.assertAlmostEqual(CM.best_share({"bike_c": ride}, car, "grocery", o), want, places=12)
+                    self.assertAlmostEqual(CM.tier_share("bike_c", ride, car, "grocery", o), want, places=12)
+        self.assertAlmostEqual(CM.mix_share([(40, "bike", 12.0)], "work", 10.0), 0.4 * pn("work", 10.0, bike=12.0), places=12)
 
     def test_a_ride_adds_its_people_to_muni(self):
         # Fable review, 2026-12-12: taking the largest of level x curve let Muni at 100% always beat a quicker ride at
@@ -573,7 +585,7 @@ class FastShares(unittest.TestCase):
     bike and Muni among the routes of every mode at or above its level."""
 
     @staticmethod
-    def slow_share(tls, car, kind, cut=None, zc=None):
+    def slow_share(tls, car, kind, cut=None):
         if not car:
             return 0.0
         rs = []
@@ -586,7 +598,7 @@ class FastShares(unittest.TestCase):
             for lv, a, t in rs:
                 if lv >= u + 0.5 and (a not in best or t < best[a]):
                     best[a] = t
-            tot += CM.p_noncar(kind, best, car, zc, CM.option_of(cut)) if best else 0.0
+            tot += CM.p_noncar(kind, best, car, CM.option_of(cut)) if best else 0.0
         return tot / 100.0
 
     def slow_subsets(self, x, cut):
@@ -594,7 +606,7 @@ class FastShares(unittest.TestCase):
         out = []
         for mask in range(1, 8):
             ms = [m for m in CM.subset_modes(mask) if m in pt]
-            yes = sum(wt[j] * self.slow_share({m: pt[m][j] for m in ms}, car[j], kind, cut, x["_zc"]) for j in range(len(wt)))
+            yes = sum(wt[j] * self.slow_share({m: pt[m][j] for m in ms}, car[j], kind, cut) for j in range(len(wt)))
             out.append(round(1000 * yes / sum(wt)))
         return out
 
@@ -610,14 +622,13 @@ class FastShares(unittest.TestCase):
             pt = {m: [CM.Bands([val() for _ in range(nb)], [rnd.choice([None, rnd.randint(0, 100)]) for _ in range(nb)])
                       for _ in range(n)]
                   for m in rnd.sample(["transit", "walk_c", "bike_c", "bt_c", "btb_c"], rnd.randint(0, 5))}
-            x = {"_pt": pt, "_wt": [rnd.randint(1, 50) for _ in range(n)], "_per": {"car": car}, "_kind": kind,
-                 "_zc": rnd.choice([None, 0.0, rnd.random()])}
+            x = {"_pt": pt, "_wt": [rnd.randint(1, 50) for _ in range(n)], "_per": {"car": car}, "_kind": kind}
             for cut in (CM.COMPETITIVE, 1.1, 2.4):
                 self.assertEqual(CM.subset_shares(x, cut), self.slow_subsets(x, cut))
                 for m in pt:
                     for j in range(n):
-                        self.assertAlmostEqual(CM.tier_share(m, pt[m][j], car[j], kind, cut, x["_zc"]),
-                                               self.slow_share({m: pt[m][j]}, car[j], kind, cut, x["_zc"]), places=12)
+                        self.assertAlmostEqual(CM.tier_share(m, pt[m][j], car[j], kind, cut),
+                                               self.slow_share({m: pt[m][j]}, car[j], kind, cut), places=12)
             for m in pt:
                 self.assertAlmostEqual(CM.tier_share(m, pt[m][0], car[0], kind), self.slow_share({m: pt[m][0]}, car[0], kind),
                                        places=12)

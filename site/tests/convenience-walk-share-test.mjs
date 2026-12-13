@@ -84,10 +84,10 @@ try {
   check(!s.spot && !s.notes.some((n) => /comfortable/i.test(n)), `(b) no comfort spot is marked or named on a walk (${s.spot} marked; ${JSON.stringify(s.notes)})`);
   CMC.mask = 4;
   const counted = CMC.tierShare(BLOCK, KIND, "walk_c");
-  // a walk counts by its time alone: the travel model with the walk alone on offer (Bryan, 2026-12-13)
+  // a walk counts by its time alone: the curve with the walk alone on offer (Bryan, 2026-12-13)
   const cx = CMC.cell(BLOCK, KIND), byTime = CMC.pTrip(BLOCK, KIND, { walk: cx[CMC.MI.walk] }, cx[CMC.MI.car]);
   check(Math.abs(counted - byTime) <= 0.011 && s.sub.includes(Math.round(100 * counted) + "%"), `(c) the walk counts by its time alone (${counted} against ${byTime}; ${s.sub})`);
-  check(s.notes.filter((n) => /^A walk counts by its time alone, on MTC's travel model/.test(n)).length === 1, `(c) the panel says the walk counts by its time (${JSON.stringify(s.notes)})`);
+  check(s.notes.filter((n) => /^A walk counts by its time alone, on a smooth curve/.test(n)).length === 1, `(c) the panel says the walk counts by its time (${JSON.stringify(s.notes)})`);
   check(!s.notes.some((n) => /%/.test(n)), `(d) no share in the route notes (${JSON.stringify(s.notes)})`);
 
   if (process.argv[2] && KIND === TRIPS[0]) await page.screenshot({ path: process.argv[2] });

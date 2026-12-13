@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The ride a tap draws on the convenience map is never a less comfortable one than the ride its figure counts. The
 figure counts the ride whose comfort tier times the curve for its time against the drive is largest (convenience-map.py
-counted_tiers(), comfort_band(); p_noncar(): the travel model, and high school's 2x cutoff); where that ride is more than 25% longer than the shortest, past the limit the drawn ride keeps
+counted_tiers(), comfort_band(); p_noncar(): the ratio curve, centred at 2x for high school); where that ride is more than 25% longer than the shortest, past the limit the drawn ride keeps
 (test_bike_route_most_comfortable.py), the counted ride is drawn (drawn_level()). Bryan, 2026-12-10: "Can we simplify
 and remove the 25% criteria? It seems like the 1.5x already covers it."
 
@@ -34,7 +34,7 @@ def expect(car, kind="grocery"):
         if t is None or not math.isfinite(t):
             continue
         v = r * CM.p_noncar(kind, {"bike": t}, car)
-        if v > 0 and v >= top:   # a ride that counts for nobody (high school's cutoff) is no tier
+        if v > 0 and v >= top:   # a ride that counts for nobody is no tier
             best, top = r, v
     return best
 
@@ -58,8 +58,8 @@ class CountedRide(unittest.TestCase):
             self.assertEqual(CM.bike_start({"bike": [CM.r1(RIDE[counted(car)])]})["bike"][0], CM.comfort_pick(tl, car, "grocery", "bike_c"))
 
     def test_high_school_takes_its_own_curve(self):
-        # high school keeps its 2x cutoff, not the errands' curve (expect(car, "high") above)
-        self.assertEqual(CM.p_noncar("high", {"bike": 11.0}, 8.0), 1.0)
+        # high school is centred at 2x, not the errands' 1.5x (expect(car, "high") above)
+        self.assertAlmostEqual(CM.p_noncar("high", {"bike": 16.0}, 8.0), 0.5, places=12)
         self.assertNotAlmostEqual(CM.p_noncar("high", {"bike": 11.0}, 8.0), CM.p_noncar("grocery", {"bike": 11.0}, 8.0))
 
     def test_drawn(self):

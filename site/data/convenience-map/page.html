@@ -298,40 +298,26 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     var BEST = C.BEST = D.modes.length;       // index of the best comfortable option's ratio in a row cell
     MI.bt_c = BEST + 3; MI.btb_c = BEST + 4;   // work only, after its commuters and share: bike to transit, bike at both ends
     var P = C.P = D.params;
-    // A trip's chance of going without the car (convenience-map.py p_noncar()): MTC Travel Model One's mode choice as
-    // fitted to SF, the build's params.mode_choice, over the walk, bike and Muni minutes on offer (t: {walk, bike,
-    // transit}) against the drive, mixed by the block's zero-car households (D.zc). The driving choice picks the curve
-    // (Bryan, 2026-12-13: "we can have Typical be one curve, Paid parking be a different one and car owner be a third
-    // curve"): a cut of 1.1 is Easy Car Access (every household on the car owners' curve), 2.4 Expensive Paid Parking
-    // (MTC's parking cost for a one-hour stay at downtown rates), anything else Typical; high school keeps its 2x cutoff. C.pAt is the step a build from before the model
-    // counts by, which has no mode_choice and no D.tshare.
+    // A trip's share of people free to not drive it (convenience-map.py p_noncar()): a smooth curve on its time ratio,
+    // the quickest walk, bike or Muni minutes on offer (t: {walk, bike, transit}) over the drive, 1 / (1 + (r / centre)
+    // ^ slope), half at the centre (Bryan, 2026-12-13: "Smooth 1.5x curve"). The build's params.mode_choice carries the
+    // slope and the centres: a cut of 1.1 is Easy Car Access, 2.4 Expensive Paid Parking, anything else Typical, and
+    // high school takes its own centre (2) under every choice. C.pAt is the step a build from before the curve counts
+    // by, which has no mode_choice and no D.tshare.
     var MC = P.mode_choice || null;
     C.pAt = function (r, cut) { return r != null && isFinite(r) && r <= cut + 1e-9 ? 1 : 0; };
     C.optionOf = function (cut) { return cut === 1.1 ? "easy" : cut === 2.4 ? "paid" : "typical"; };
+    C.pCurve = function (r, centre) { return r <= 0 ? 1 : 1 / (1 + Math.pow(r / centre, MC.slope)); };
     C.pTrip = function (i, k, t, car) {
-      var K = MC && MC.kinds[k]; if (!K || !car) return 0;
-      if (MC.step && MC.step.kinds.indexOf(k) >= 0) {   // high school keeps its 2x cutoff (p_noncar's STEP_KINDS)
-        var ts = [t.walk, t.bike, t.transit].filter(function (v) { return v != null; });
-        return ts.length && Math.min.apply(null, ts) / car <= MC.step.cut + 1e-9 ? 1 : 0;
-      }
-      var opt = C.optionOf(C.cutFor(k)), u = [];
-      if (t.walk != null) { var dw = Math.max(t.walk, 0) * MC.walk_fpm / 5280; if (dw <= 3) u.push([0, K.ivt * 2 * (2 * Math.min(dw, 1.5) + 10 * Math.max(dw - 1.5, 0)) * 20]); }
-      if (t.bike != null) { var db = Math.max(t.bike, 0) * MC.ride_fpm / 5280; if (db <= 8) u.push([1, K.ivt * 2 * (4 * Math.min(db, 6) + 20 * Math.max(db - 6, 0)) * 5]); }
-      if (t.transit != null) u.push([2, K.ivt * 2 * K.tw * Math.max(t.transit, 0)]);
-      if (!u.length) return 0;
-      var uc = K.ivt * 2 * car + (opt === "paid" ? K.park : 0);
-      var z = opt === "easy" ? 0 : (D.zc && D.zc[i] != null ? D.zc[i] : MC.city_zc), out = 0;
-      [[0, z], [1, 1 - z]].forEach(function (ow) {
-        if (ow[1] <= 0) return;
-        var c = K.c[ow[0]], vs = u.map(function (x) { return x[1] + c[x[0]]; }), top = Math.max.apply(null, vs.concat([uc]));
-        var e = vs.reduce(function (a, v) { return a + Math.exp(v - top); }, 0);
-        out += ow[1] * e / (e + Math.exp(uc - top));
-      });
-      return out;
+      if (!MC || !car) return 0;
+      var ts = [t.walk, t.bike, t.transit].filter(function (v) { return v != null; });
+      if (!ts.length) return 0;
+      var c = MC.high_kinds.indexOf(k) >= 0 ? MC.centres.high : MC.centres[C.optionOf(C.cutFor(k))];
+      return C.pCurve(Math.max(Math.min.apply(null, ts), 0) / car, c);
     };
     C.MCAT = { walk: "walk", walk_c: "walk", bike: "bike", bike_c: "bike", transit: "transit", bt_c: "transit", btb_c: "transit" };
-    // The competitive cuts. High school trips count within 2x the car and every other trip, elementary and middle
-    // school included, within 1.5x (Bryan, 2026-12-04: "Sounds good, let's keep it at 1.5x for elementary and 2x for high
+    // The competitive cuts, now the ratio curve's centres (p_noncar()). High school trips are centred at 2x the car and
+    // every other trip, elementary and middle school included, at 1.5x (Bryan, 2026-12-04: "Sounds good, let's keep it at 1.5x for elementary and 2x for high
     // school", answering 1.5x for elementary and middle; the 2026-12-03 ruling had put every school trip at 2x). There is
     // no control to change them (2026-12-04). The build writes the figures at 1.5x at the top of map.json and at each other
     // cut in its own block ("cut2", "cut1.1"), held in ALTS by cut. C.CUT is the cut for every trip but high school and
@@ -342,7 +328,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     // have a 1.5x multiplier 1.1x"), and the three choices are his, 2026-12-10: "add a 2.2x threshold on the other
     // side and change the selector to "Expensive paid parking (2.2x)" "Typical (1.5x)" "Easy Access to Car (1.1x)"", with
     // the first moved to 2.4x the same day: our run of MTC's model crosses 50% not driving at 2.44x, for work trips to
-    // priced parking. The picker is "What Is Competitive?". Since each choice is now a curve of MTC's model, not a
+    // priced parking. The picker is "What Is Competitive?". Since each choice is now the centre of a smooth curve, not a
     // cutoff, the choices carry plain names with no multiplier (Bryan, 2026-12-13, choosing "Plain + 1-hr parking":
     // "Typical, Easy Car Access, Expensive Paid Parking"); the cuts stay only as the keys a link's car= carries.
     // The values are what a link's car= carries; "1" is from when this was an on/off switch.
@@ -371,11 +357,11 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     var YLGNBU7 = ["#ffffcc", "#c7e9b4", "#7fcdbb", "#41b6c4", "#1d91c0", "#225ea8", "#0c2c84"];
     // Five fixed classes, over every block in the city whatever the district (so a district's map reads on the city's scale). Bryan, 2026-12-07, on the near-equal classes: "Too much
     // resolution up top on competitive trip types, we want to summarize the bottom of the scale." The cuts are set so no
-    // class holds more than 40% of blocks: with every trip counted on MTC's mode choice curve, half the blocks reach 9
-    // trip types or fewer and almost none more than 16, so the classes step by two from 8. The arrays change in place,
+    // class holds more than 40% of blocks: with every trip counted on the ratio curve, half the blocks reach 14 trip
+    // types or more and almost none more than 18, so the classes step by two from 10. The arrays change in place,
     // since the page keeps references to them.
     function bands(COUNT) {
-      var cuts = [8, 10, 12, 14], out = [], lo = 0;
+      var cuts = [10, 12, 14, 16], out = [], lo = 0;
       cuts.forEach(function (c) { if (c < NT) { out.push([lo, c]); lo = c + 1; } });
       out.push([lo, NT]);
       C.CBANDS.length = 0;
@@ -636,9 +622,9 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     C.setModes = function (m) { C.mask = m || 7; recount(); };
     // With the driving selector off typical, a cut of 1.5x reads as the cut it names
     function eff(c) { var q = CARS.filter(function (x) { return x[0] && x[0] === C.car; })[0]; return q && c === P.competitive ? q[1] : c; }
-    // the driving choice in words, for the notes: "on MTC's travel model, at typical car access"
+    // the driving choice in words, for the notes: "on a smooth curve, at typical car access"
     var OPT_WORD = { typical: "typical car access", easy: "easy car access", paid: "expensive paid parking" };
-    function cutsLabel(o, s) { return MC ? "on MTC's travel model, at " + OPT_WORD[C.optionOf(o)] : "within " + o + "× the drive" + (o === s ? "" : " (" + s + "× for high school)"); }
+    function cutsLabel(o, s) { return MC ? "on a smooth curve, at " + OPT_WORD[C.optionOf(o)] : "within " + o + "× the drive" + (o === s ? "" : " (" + s + "× for high school)"); }
     function applyCut() {
       var o = C.cutMode === "" ? P.competitive : +C.cutMode, s = C.cutMode === "" && A2 ? A2.cut : o;
       C.CUT = eff(o); C.SCUT = eff(s);

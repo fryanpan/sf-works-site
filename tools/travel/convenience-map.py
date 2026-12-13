@@ -118,11 +118,10 @@ ROUTES (--paths, write_routes())  The route behind each walk and bike figure, an
   in scratch/embeds/convenience-map/routes/<block>.json, which the page fetches on a tap; spread trips (work, high
   school) list each destination there instead, drawn as circles.
 
-THE MEASURE  A trip counts by its chance of going without the car: MTC Travel Model One's mode choice as fitted to SF
-  (p_noncar(), MODE_CHOICE_FILE), over the trip's walk, bike and Muni minutes against the drive with parking, mixed by
-  the block's tract's zero-car households (zero_car()). Each route counts for the share of people comfortable on it, so
-  a trip's expected share sums, over slices of people by comfort, the model's chance with the routes that slice is at
-  ease on (mix_share(), best_share(); Bryan, 2026-12-04: "a route counts by its share comfortable"). The driving
+THE MEASURE  A trip counts by the share of people free to not drive it: a smooth curve on its time ratio, the
+  quickest of its walk, bike and Muni minutes over the drive with parking, half at the driving choice's centre (p_noncar(),
+  MODE_CHOICE_FILE). Each route counts for the share of people comfortable on it, so a trip's expected share sums, over
+  slices of people by comfort, the curve over the routes that slice is at ease on (mix_share(), best_share(); Bryan, 2026-12-04: "a route counts by its share comfortable"). The driving
   choices are OPTIONS. A trip type's headline is the sum over blocks of residents (students, commuters) x that share.
 
 Checks (a failure exits 1 and leaves the old files): every block once, residents sum to the 2020 Census total the
@@ -937,41 +936,38 @@ def alt_key(c):
     return "cut%g" % c
 
 
-# Each trip counts by MTC Travel Model One's mode choice as fitted to SF, not a cutoff (Bryan, 2026-12-13, on Muni going
-# from 0% to 100% one block over: "see if there's a realistic curve we might use? And then we can have Typical be one
-# curve, Paid parking be a different one and car owner be a third curve"). The model is MODE_CHOICE_FILE's spec: TM1's
-# time terms as published (ActivitySim prototype_mtc tour_mode_choice), its constants fitted to SF commutes by tract
-# (ACS B08301), SF adults' other trips (BATS 2023) and SFUSD kindergarten, and a car-owner shift per purpose fitted to
-# SFMTA's 2019 Travel Decision Survey respondents with a car (sf-works repo scratch/runs/qa-curves refit_v2.py, spec
-# tm1-v2). On the ACS tract test it misses each tract's share of commuters not driving by 8.5 points held out, where
-# the 1.5x cutoff missed by 15.1 (qa-curves out/holdout-tm1-v2.log, holdout-step-1.5.log); on this map's own commutes
-# (today's minutes, comfort-weighted routes, constants as fitted on all tracts, so not held out) it misses by 8.7
-# (qa-curves out/map-built.log). A trip's chance of not
-# driving is the multinomial logit over its walk, bike and Muni options and the car, mixed by the block's tract's
-# share of households with no vehicle (ZERO_CAR_FILE): zc x the zero-car curve + (1 - zc) x the car-owner curve.
-# The driving choices are three curves of one model (OPTIONS, keyed by the cut each replaced, so a link's car= and
+# Each trip counts by a smooth curve on its time ratio to driving, not a cutoff and not a fitted travel model (Bryan,
+# 2026-12-13, answering "Convenience map: measure who has an option, or how people will travel?": "Smooth 1.5x curve";
+# and, by voice: "we want a model that responds to changes in the street. And not just builds in assumptions about what
+# can't be changed"; sf-works repo docs/decisions/site.md). The map measures who has a competitive option, not how people
+# travel today, so no mode's constant enters: MTC's fitted bike constant carries how few people bike now and, times the
+# route's comfort share, counted bike comfort twice. A trip's share of people free to not drive is
+#     p(r) = 1 / (1 + (r / centre) ^ SLOPE),   r = the quickest walk, bike or Muni minutes on offer / the drive's minutes
+# (the drive with parking and walking at both ends; a school drop-off parks at neither end, NO_PARKING). p is 0.5 at the
+# centre and falls smoothly either side: a logistic curve in log r. SLOPE, 1.735 per log ratio, is the one the
+# "centred curves" test used (sf-works repo scratch/runs/qa-curves/curve_3.py, the board doc "Replacing the 1.5x Cutoff
+# With a Curve"): the logistic fitted to our ActivitySim run of MTC Travel Model One, share of tours not by car against
+# the best non-car time over car time (scratch/runs/cutoff-ratio/ratio_curve.json segments.all.wt_fit,
+# slope_per_log_ratio -1.735, half at 1.45x). Only the slope is taken from that run; the centres are Bryan's. On the ACS
+# tract test the 1.5x curve misses each tract's share of commuters not driving by 14.3 points (qa-curves
+# out/summary-curve3.txt, curve-1.5), a sanity check, not a target (same ruling).
+# The driving choices are three centres of the one curve (OPTIONS, keyed by the cut each replaced, so a link's car= and
 # map.json's "cut1.1" / "cut2.4" blocks keep their meaning):
-#   Typical (1.5)                  the model as fitted, each block at its own zero-car share
-#   Easy Car Access (1.1)          every household on the car-owner curve (zc = 0)
-#   Expensive Paid Parking (2.4)   Typical plus TM1's parking cost term for a one-hour stay, every destination priced
-#                                  as MTC's downtown zones (MODE_CHOICE_FILE "parking"); school drop-offs pay none.
-#                                  One hour, not the whole tour (Bryan, 2026-12-13, choosing "Plain + 1-hr parking").
-# The picker names the three choices plainly, with no multiplier (same answer): the curves replaced the cutoffs.
-# High school keeps its 2x cutoff (ALT_CUT; Bryan, 2026-12-04, above) under every driving choice: the spec's school
-# constants were fitted to SFUSD kindergarten drop-offs, and on high school trips they give 19% not by car where our
-# ActivitySim run gives 48% and the SRTS tally about two in three (sf-works repo
-# research/notes/convenience-map-2026-12/2026-12-02-cutoff-prior-work.md), so MTC has no curve fitted to high school.
-# Elementary and middle school take the school curve, and the driving choices move them as they move every other trip.
+#   Typical (1.5)                  half at 1.5x the drive
+#   Easy Car Access (1.1)          half at 1.1x
+#   Expensive Paid Parking (2.4)   half at 2.4x; paid parking enters only as this centre, no cost term
+# The picker names the three choices plainly, with no multiplier (Bryan, 2026-12-13, "Plain + 1-hr parking").
+# High school is centred at 2.0 (ALT_CUT; Bryan, 2026-12-04, above) under every driving choice, in place of its cutoff.
+# A ride counts by its route's comfort share once, in mix_share(), and the curve itself carries no comfort.
 STEP_KINDS = ALT_CUT_KINDS
 MODE_CHOICE_FILE = pathlib.Path(__file__).with_name("convenience-mode-choice.json")
-ZERO_CAR_FILE = ROOT / "data/extract/census-acs/zero-car-tract-2024.json"
 OPTIONS = {1.5: "typical", 2.0: "typical", 1.1: "easy", 2.4: "paid"}
 MODE_CAT = {"walk": "walk", "walk_c": "walk", "bike": "bike", "bike_c": "bike", "transit": "transit", "bt_c": "transit",
-            "btb_c": "transit"}   # the model's three alternatives: a ride to Muni is a Muni trip, as the fit had it
-MODE_CHOICE_SOURCE = ("MTC Travel Model One tour mode choice, constants fitted to SF (ACS B08301 commutes by tract, BATS "
-                      "2023, SFUSD K, TDS 2019 car owners); mixed by each tract's zero-car households (ACS 2020-24 "
-                      "B25044); misses ACS commutes by tract by 8.5 points held out, 8.7 on this map's own trips; high "
-                      "school keeps its 2x cutoff")
+            "btb_c": "transit"}   # the curve's three alternatives: a ride to Muni is a Muni trip
+MODE_CHOICE_SOURCE = ("A smooth curve on the time ratio to driving, half at the driving choice's centre (Typical 1.5x, "
+                      "Easy Car Access 1.1x, Expensive Paid Parking 2.4x; high school 2x), slope 1.735 per log ratio "
+                      "from our ActivitySim run of MTC Travel Model One; misses ACS commutes by tract by 14.3 points at "
+                      "1.5x")
 
 COMPETITIVE_SOURCE = ("Gartsman et al. 2020, TR-D 87 (pmc.ncbi.nlm.nih.gov/articles/PMC7430282): 1.5x to 2x car "
                       "time still competitive; the strict end")
@@ -1347,15 +1343,14 @@ def best_levels(tot_at, levels, base, cap=MOST_CAP):
     return best
 
 
-def counted_tiers(tot_at, car, kind, zcs=None):
+def counted_tiers(tot_at, car, kind):
     """Per home, the tier of TIERS whose ride the map counts (comfort_band()), None for the fastest on any street.
     tot_at(tier or None): each home's shortest ride on that tier's streets, in minutes before BIKE_START_MIN (inf where
-    there is none); car: each home's drive, in minutes, None where there is none; zcs: each home's zero-car share
-    (zero_car()), None for the city's."""
+    there is none); car: each home's drive, in minutes, None where there is none."""
     bands = [bike_start({"bike": [r1(float(t)) for t in tot_at(r)]})["bike"] for r in [None] + TIERS]
     out = []
     for i, c in enumerate(car):
-        q = comfort_band([b[i] for b in bands], c, kind, "bike_c", None if zcs is None else zcs[i])
+        q = comfort_band([b[i] for b in bands], c, kind, "bike_c")
         out.append(BANDS[q] if q else None)
     return out
 
@@ -1579,7 +1574,7 @@ def walkbike_paths():
                 car = [None if kind not in CAR else CAR[kind][i] if sub is None else CAR[kind][i].get(sub) for i in blist]
                 tots = {r: tot_at(r) for r in [None] + TIERS}
                 pick = [drawn_level(lv, r, float(tots[r][q]), float(tots[None][q])) for q, (lv, r) in enumerate(zip(
-                    best_levels(tot_at, levels, tots[None]), counted_tiers(tots.get, car, kind, [zero_car(R["geoid"][i]) for i in blist])))]
+                    best_levels(tot_at, levels, tots[None]), counted_tiers(tots.get, car, kind)))]
                 runs_by = {}
                 for i, lv in zip(blist, pick):
                     runs_by.setdefault(lv, []).append(i)
@@ -1985,10 +1980,11 @@ def assigned_minutes(a):
 
 
 def assigned_shares(geoids, pop, blocks, home_end):
-    """Residents' expected share (tier_share()) within COMPETITIVE and 2x the car with their best comfortable option, to
+    """Residents' expected share (tier_share(), the ratio curve) at cuts COMPETITIVE and 2 with their best comfortable option, to
     the assigned school (assigned.json) and to the nearest (the map's elementary and middle), per level; None when
     assigned.json is absent. The car is the drop-off: its moving minutes plus the home end, as the nearest-school
-    kinds (NO_PARKING). Muni to an assigned school has no legs on file, so its walks aren't scored."""
+    kinds (NO_PARKING). Muni to an assigned school has no legs on file, so its walks aren't scored. Both cuts name
+    Typical (OPTIONS), so under the curve the "2" block repeats "1.5"; the key is kept for readers of older files."""
     if not ASSIGNED.exists():
         return None
     A = bike_start(read(ASSIGNED))
@@ -1996,9 +1992,9 @@ def assigned_shares(geoids, pop, blocks, home_end):
         sys.exit("CHECK FAILED: assigned.json lists other blocks")
     MS = ("best", "transit", "walk_c", "bike_c")
 
-    def shares(tl, car, lvl, c, zc):
-        out = {m: tier_share(m, tl[m], car, lvl, c, zc) for m in MS if m != "best"}
-        out["best"] = best_share({m: tl[m] for m in MS if m != "best"}, car, lvl, c, zc)
+    def shares(tl, car, lvl, c):
+        out = {m: tier_share(m, tl[m], car, lvl, c) for m in MS if m != "best"}
+        out["best"] = best_share({m: tl[m] for m in MS if m != "best"}, car, lvl, c)
         return out
     out = {}
     for lvl, key in (("elementary", "es"), ("middle", "ms")):
@@ -2014,13 +2010,13 @@ def assigned_shares(geoids, pop, blocks, home_end):
                           "walk_c": with_any(x["walk"], x["tiers"]["walk"], x["tiers"][CF % "walk"]),
                           "bike_c": with_any(x["bike"], x["tiers"]["bike"], x["tiers"][CF % "bike"])}
                     for c in cuts["assigned"]:
-                        for m, v in shares(tl, car, lvl, c, zero_car(geoids[bi])).items():
+                        for m, v in shares(tl, car, lvl, c).items():
                             cuts["assigned"][c][m] += p * w * v
             y = blocks[bi][lvl]
             if y is not None and y["car"]:
                 nn += p
                 for c in cuts["nearest"]:
-                    for m, v in shares(y["_t"], y["car"], lvl, c, zero_car(geoids[bi])).items():
+                    for m, v in shares(y["_t"], y["car"], lvl, c).items():
                         cuts["nearest"][c][m] += p * v
         out[lvl] = {run: {str(c): {m: round(v / (na if run == "assigned" else nn), 3) for m, v in d.items()}
                           for c, d in cuts[run].items()} for run in cuts}
@@ -3581,77 +3577,22 @@ def everyone(tl):
 _MC = {}
 
 
-def _merge(spec, over):
-    """score_curve.py merge(), as the fit applied it: over's fields replace spec's, except asc_shift (added to asc) and
-    offset_shift (added to asc_offset)."""
-    import copy
-    s = copy.deepcopy(spec)
-    for k, v in (over or {}).items():
-        if k not in ("asc_shift", "beta_scale", "offset_shift"):
-            s[k] = copy.deepcopy(v)
-    osh = (over or {}).get("offset_shift")
-    if osh is not None:
-        s.pop("offset_shift", None)
-        s["asc_offset"] = {a: s.get("asc_offset", {}).get(a, 0.0) + osh.get(a, 0.0) for a in ("walk", "bike", "transit")}
-    sh = (over or {}).get("asc_shift")
-    if sh is not None:
-        s["asc"] = {a: s.get("asc", {}).get(a, 0.0) + sh.get(a, 0.0) for a in ("walk", "bike", "transit")}
-    return s
-
-
-KIND_LIKE = {"park15": "park", "major_park": "park"}   # parks of other sizes count on the park curve [assumption]
-
-
 def mode_choice():
-    """MODE_CHOICE_FILE read once: per trip type, the time coefficient, each alternative's constant for zero-car
-    households and for car owners (score_curve.py variant(): the school block for school trips, then the trip type's,
-    then its car_owner's), Muni's time weight and, for Expensive Paid Parking, the parking term in utility (TM1's
-    coef_ivt x 0.6 x the cost of a stay of the file's stay_hours, one hour, / value of time); and ZERO_CAR_FILE's share of households with no vehicle per tract."""
+    """MODE_CHOICE_FILE read once: the curve's slope and each driving choice's centre, with high school's."""
     if _MC:
         return _MC
     M = read(MODE_CHOICE_FILE)
-    spec, park = M["spec"], M["parking"]
-    school = {"elementary", "middle", "high"}
-    kinds = {}
-    for k in spec["kinds"]:
-        base = _merge(spec, spec["school"]) if k in school and spec.get("school") else dict(spec)
-        base = _merge(base, spec["kinds"][k])
-        const = []
-        for own in (0, 1):
-            v = _merge(base, base["car_owner"]) if own and base.get("car_owner") else base
-            const.append({a: v.get("asc", {}).get(a, 0.0) + v.get("asc_offset", {}).get(a, 0.0) for a in ("walk", "bike", "transit")})
-        ivt = base["ivt"]
-        tt = park["kinds"].get(k)
-        pk = 0.0
-        if tt:
-            T = park["tour_types"][tt]
-            pk = ivt * park["ivt_cost_multiplier"] * park["rate_cents_per_hour"][T["rate"]] * park["stay_hours"] / T["value_of_time"]
-        kinds[k] = {"ivt": ivt, "const": const, "tw": base.get("transit_weight", 1.5), "park": pk}
-    for k, like in KIND_LIKE.items():   # trip types the build times but the fit had no rows for
-        kinds.setdefault(k, kinds[like])
-    Z = read(ZERO_CAR_FILE)["tracts"]
-    zc = {t: n0 / float(h) for t, (h, n0) in Z.items()}
-    city = sum(n0 for _h, n0 in Z.values()) / float(sum(h for h, _n in Z.values()))
-    _MC.update(kinds=kinds, zc=zc, city=city)
+    _MC.update(slope=float(M["slope"]), centres={k: float(v) for k, v in M["centres"].items()})
+    if set(_MC["centres"]) != {"typical", "easy", "paid", "high"} or not _MC["slope"] > 0:
+        sys.exit("CHECK FAILED: %s needs a positive slope and centres for typical, easy, paid and high" % MODE_CHOICE_FILE)
     return _MC
 
 
 def mode_choice_params():
-    """mode_choice() for the page (convenience-map-core.js C.pTrip()), rounded: per trip type the time coefficient,
-    the zero-car and car-owner constants [walk, bike, Muni], Muni's weight and the parking term; the city's zero-car
-    share, the paces that turn minutes into miles, and the trip types still counted by a cutoff (STEP_KINDS)."""
+    """mode_choice() for the page (convenience-map-core.js C.pTrip()): the slope, each driving choice's centre, and the
+    trip types centred at high school's centre whatever the choice (STEP_KINDS)."""
     M = mode_choice()
-    r = lambda v: round(v, 6)  # noqa: E731
-    return {"walk_fpm": WALK_FPM, "ride_fpm": round(RIDE_FPM, 6), "city_zc": r(M["city"]),
-            "step": {"kinds": sorted(STEP_KINDS), "cut": ALT_CUT},
-            "kinds": {k: {"ivt": P["ivt"], "c": [[r(c[a]) for a in ("walk", "bike", "transit")] for c in P["const"]],
-                          "tw": P["tw"], "park": r(P["park"])} for k, P in sorted(M["kinds"].items())}}
-
-
-def zero_car(geoid):
-    """The share of households with no vehicle in a block's tract (ZERO_CAR_FILE), else the city's."""
-    M = mode_choice()
-    return M["zc"].get(geoid[:11], M["city"])
+    return {"slope": M["slope"], "centres": dict(sorted(M["centres"].items())), "high_kinds": sorted(STEP_KINDS)}
 
 
 def option_of(cut):
@@ -3659,67 +3600,38 @@ def option_of(cut):
     return "typical" if cut is None else OPTIONS[cut]
 
 
-def p_noncar(trip_type, t, car, zc=None, option="typical"):
-    """The chance a trip goes without the car, 0 to 1, by MTC Travel Model One's mode choice as fitted to SF
-    (MODE_CHOICE_FILE): t, the minutes of each alternative on offer ({"walk", "bike", "transit"}: None or absent where
-    there's none), against car, the drive with parking. TM1's utilities, round trip: walk ivt x 2 x minutes at 3 mph
-    of its miles, x2 up to 1.5 miles and x10 beyond, unavailable over 3 miles; bike ivt x 2 x minutes at 12 mph, x4 up
-    to 6 miles and x20 beyond, unavailable over 8; Muni ivt x 2 x its weight x minutes; the car ivt x 2 x minutes
-    (plus parking under option "paid"). Each alternative's miles are its minutes at the map's own pace (WALK_FPM,
-    RIDE_FPM). zc: the block's share of households with no vehicle (zero_car(); None for the city's), 0 under "easy"."""
+def p_curve(r, centre):
+    """The ratio curve: the share of people free to not drive a trip whose best non-car time is r times the drive's,
+    1 / (1 + (r / centre) ^ slope), 0.5 at the centre (MODE_CHOICE_FILE)."""
+    if r <= 0:
+        return 1.0
+    return 1.0 / (1.0 + (r / centre) ** mode_choice()["slope"])
+
+
+def p_noncar(trip_type, t, car, option="typical"):
+    """The share of people free to make a trip without the car, 0 to 1: p_curve() at the ratio of the quickest
+    alternative on offer (t: {"walk", "bike", "transit"} minutes, None or absent where there's none) to car, the drive
+    with parking, centred at the driving choice's centre (option: "typical", "easy", "paid"), or at high school's
+    under every choice. 0 with no alternative or no drive."""
     if not car:
         return 0.0
-    if trip_type in STEP_KINDS:   # high school: 1 when any option on offer is within ALT_CUT of the drive
-        ts = [v for v in (t.get("walk"), t.get("bike"), t.get("transit")) if v is not None]
-        return 1.0 if ts and min(ts) / car <= ALT_CUT + 1e-9 else 0.0
-    return _p_noncar(trip_type, t.get("walk"), t.get("bike"), t.get("transit"), car, zc, option)
-
-
-@functools.lru_cache(maxsize=1 << 21)
-def _p_noncar(trip_type, w, b, m, car, zc, option):
-    """p_noncar() on hashable arguments, cached: the build asks for the same trip under every subset of modes and
-    every driving choice, and its minutes are rounded to a tenth."""
-    import math
-    M = mode_choice()
-    P = M["kinds"][trip_type]
-    ivt = P["ivt"]
-    u = {}
-    if w is not None:
-        d = max(w, 0.0) * WALK_FPM / 5280.0
-        if d <= 3:
-            u["walk"] = ivt * 2 * (2 * min(d, 1.5) + 10 * max(d - 1.5, 0.0)) * 20.0
-    if b is not None:
-        d = max(b, 0.0) * RIDE_FPM / 5280.0
-        if d <= 8:
-            u["bike"] = ivt * 2 * (4 * min(d, 6) + 20 * max(d - 6, 0.0)) * 5.0
-    if m is not None:
-        u["transit"] = ivt * 2 * P["tw"] * max(m, 0.0)
-    if not u:
+    ts = [v for v in (t.get("walk"), t.get("bike"), t.get("transit")) if v is not None]
+    if not ts:
         return 0.0
-    uc = ivt * 2 * car + (P["park"] if option == "paid" else 0.0)
-    z = 0.0 if option == "easy" else (M["city"] if zc is None else zc)
-    out = 0.0
-    for own, wt in ((0, z), (1, 1.0 - z)):
-        if wt <= 0:
-            continue
-        c = P["const"][own]
-        vs = [u[a] + c[a] for a in u]
-        top = max(vs + [uc])
-        e = sum(math.exp(v - top) for v in vs)
-        out += wt * e / (e + math.exp(uc - top))
-    return out
+    C = mode_choice()["centres"]
+    return p_curve(max(min(ts), 0.0) / car, C["high"] if trip_type in STEP_KINDS else C[option])
 
 
-def comfort_pick(tl, car, trip_type, mode, zc=None):
+def comfort_pick(tl, car, trip_type, mode):
     """The comfortable bike or Muni figure a cell shows, from its minutes per band (BANDS: any street, then each of
     TIERS): the ride of the band that earns the trip its share (comfort_band()), else the fastest on any street.
     Bryan, 2026-12-04: "a route counts by its share comfortable (the share at its worst point), not pass or fail at
     70%", and "don't have a 70% cutoff for comfort"; the 70% tier's ride alone left the figure blank wherever no route
     clears 70% (most of the city, with quiet streets at 42% by bike)."""
-    return tl[comfort_band(tl, car, trip_type, mode, zc)]
+    return tl[comfort_band(tl, car, trip_type, mode)]
 
 
-def comfort_band(tl, car, trip_type, mode, zc=None):
+def comfort_band(tl, car, trip_type, mode):
     """The index into BANDS of the route comfort_pick() shows: the band whose level times p_noncar() with that route
     alone on offer is largest (the more comfortable band on a tie), else ANY (0) where no band scores."""
     cf = getattr(tl, "cf", None) or BANDS
@@ -3728,7 +3640,7 @@ def comfort_band(tl, car, trip_type, mode, zc=None):
     for q, t in enumerate(tl):   # any street first, then the tiers from the least to the most comfortable
         if t is None:
             continue
-        v = min(cf[q] if cf[q] is not None else BANDS[q], NO_LIMIT_LEVEL) * p_noncar(trip_type, {cat: t}, car, zc)
+        v = min(cf[q] if cf[q] is not None else BANDS[q], NO_LIMIT_LEVEL) * p_noncar(trip_type, {cat: t}, car)
         if v > 0 and v >= top - 1e-12:
             best, top = q, max(v, top)
     return best
@@ -3748,7 +3660,7 @@ def _routes(mode, tmins):
             for q, t in enumerate(tmins) if t is not None]
 
 
-def mix_share(routes, trip_type, car, zc=None, option="typical"):
+def mix_share(routes, trip_type, car, option="typical"):
     """The expected share of people a trip counts for, over routes [(level, alternative, minutes)]: a route of level L
     suits the L% of people least bothered by traffic (the levels nest, so whoever a route suits also finds every route
     of a higher level comfortable), and each person's chance of not driving is p_noncar() over the quickest walk,
@@ -3769,34 +3681,33 @@ def mix_share(routes, trip_type, car, zc=None, option="typical"):
                 moved = True
             k += 1
         if moved:
-            p = p_noncar(trip_type, best, car, zc, option)
+            p = p_noncar(trip_type, best, car, option)
         nxt = rs[k][0] if k < len(rs) else 0.0
         tot += (lv - max(nxt, 0.0)) * p
     return tot / 100.0
 
 
-def tier_share(mode, tmins, car, trip_type, cut=None, zc=None):
+def tier_share(mode, tmins, car, trip_type, cut=None):
     """The expected share of people the trip counts for by one mode (tmins, one minute per band, any street first):
     best_share() with that mode alone on offer; 0 with no route."""
     if len(tmins) != len(BANDS):
         raise ValueError("tier_share() takes one minute per band (BANDS), got %d" % len(tmins))
-    return best_share({mode: tmins}, car, trip_type, cut, zc)
+    return best_share({mode: tmins}, car, trip_type, cut)
 
 
-def best_share(lists, car, trip_type, cut=None, zc=None):
+def best_share(lists, car, trip_type, cut=None):
     """The expected share of people with a trip that goes without the car, by any of several modes (lists: {mode:
     per-band minutes}, modes as MODE_CAT): mix_share() over every mode's routes together, so a ride adds the people
-    comfortable on it to Muni's. cut names the driving choice (OPTIONS; None is Typical); zc, the block's zero-car
-    share (zero_car())."""
+    comfortable on it to Muni's. cut names the driving choice (OPTIONS; None is Typical)."""
     if not car:
         return 0.0
-    return mix_share([r for m, t in lists.items() for r in _routes(m, t)], trip_type, car, zc, option_of(cut))
+    return mix_share([r for m, t in lists.items() for r in _routes(m, t)], trip_type, car, option_of(cut))
 
 
-def hist_bin(lists, car, trip_type, cut=None, zc=None):
+def hist_bin(lists, car, trip_type, cut=None):
     """tier_hist's bin for a trip: 0 where it counts for under half a percent (no route, or one far slower than the
     drive), else 1 plus the share's tens digit, capped at 10 (so 1 is under 10%, 10 is 90% or more)."""
-    s = best_share(lists, car, trip_type, cut, zc)
+    s = best_share(lists, car, trip_type, cut)
     if s < 0.005:
         return 0
     return 1 + min(9, int(s * 10 + 1e-9))
@@ -3829,7 +3740,7 @@ def subset_shares(x, cut=COMPETITIVE):
     out = []
     for mask in range(1, 8):
         ms = [m for m in subset_modes(mask) if m in pt]
-        yes = sum(wt[j] * best_share({m: pt[m][j] for m in ms}, car[j], kind, cut, x["_zc"]) for j in range(len(wt)))
+        yes = sum(wt[j] * best_share({m: pt[m][j] for m in ms}, car[j], kind, cut) for j in range(len(wt)))
         out.append(round(1000 * yes / sum(wt)))
     return out
 
@@ -3858,7 +3769,7 @@ def subset_ratios(x):
     return out
 
 
-def spread(per, wt, pt, kind, zc=None):
+def spread(per, wt, pt, kind):
     """A block's figures over many trips (work's commutes, high school's schools), each weighted. per: {mode: [minutes
     per trip]} at the 70% tier, "car" the car's full time; pt: {mode: [[minutes per tier] per trip]} for the comfortable
     modes. share: the weighted expected share with a competitive comfortable option (tier_share()); the minutes are the
@@ -3882,11 +3793,11 @@ def spread(per, wt, pt, kind, zc=None):
     w = {m: per[m][jm] for m in per}
     w["n"] = sum(wt)
     w["best_ratio"] = best[jm]
-    w["share"] = sum(n * best_share(b, c, kind, COMPETITIVE, zc) for b, c, n in zip(bt, carp, wt)) / float(sum(wt))
-    w["share_alt"] = {a: sum(n * best_share(b, c, kind, a, zc) for b, c, n in zip(bt, carp, wt)) / float(sum(wt)) for a in ALT_CUTS}
+    w["share"] = sum(n * best_share(b, c, kind, COMPETITIVE) for b, c, n in zip(bt, carp, wt)) / float(sum(wt))
+    w["share_alt"] = {a: sum(n * best_share(b, c, kind, a) for b, c, n in zip(bt, carp, wt)) / float(sum(wt)) for a in ALT_CUTS}
     w["_pairs"] = [(c, b, n) for c, b, n in zip(carp, bt, wt)]
     w["_mid"] = jm
-    w["_per"], w["_wt"], w["_best"], w["_pt"], w["_kind"], w["_zc"] = per, wt, best, pt, kind, zc
+    w["_per"], w["_wt"], w["_best"], w["_pt"], w["_kind"] = per, wt, best, pt, kind
     return w
 
 
@@ -4029,7 +3940,7 @@ def build():
         # Muni shows the trip of its most comfortable competitive band, as the bike does (comfort_pick()), else R5's
         # trip on any street: the 70% tier's alone left Muni blank wherever a walk leg had no 70% path (the corpus
         # audit, 2026-12-06: 120 Hancock St to the 22nd St Caltrain station)
-        x["transit"] = comfort_pick(tt, x["car"], k, "transit", zero_car(geoids[bi]))
+        x["transit"] = comfort_pick(tt, x["car"], k, "transit")
         x["_wq"] = x["bike_c"] is not None and x["walk_c"] is not None and x["bike_c"] >= x["walk_c"]
     blocks, slow_any = [], []
     for bi, g in enumerate(geoids):
@@ -4055,14 +3966,14 @@ def build():
                     ex = HMW["high"].get("%d|%d" % (bi, j)) if t is not None else None
                     unscored["high"] += t is not None and "%d|%d" % (bi, j) not in HMW["high"]
                     pt["transit"].append(transit_tiers(t, ex, HMW["levels"]["high"].get("%d|%d" % (bi, j))))
-                per["transit"] = [comfort_pick(tl, c, "high", "transit", zero_car(g)) for tl, c in zip(pt["transit"], per["car"])]
-                x = spread(per, wt, pt, "high", zero_car(g))
+                per["transit"] = [comfort_pick(tl, c, "high", "transit") for tl, c in zip(pt["transit"], per["car"])]
+                x = spread(per, wt, pt, "high")
                 x["school"] = js[x["_mid"]]
                 hm = hc[x["_mid"]]   # the middle school's drive, for the sensitivity rows
                 x["_c0"], x["_c1"] = hm, None if hm is None else hm + (home_end(bi) if zone else 0.0)
                 x["_js"] = js
                 # Bryan, 2026-12-02: count students, not blocks: per mode, the share of the block's students whose
-                # trip is within COMPETITIVE x the drop-off drive ("best", the best comfortable option)
+                # trip counts on the ratio curve against the drop-off drive ("best", the best comfortable option)
                 x["_msh"], x["_msh_alt"] = {}, {a: {} for a in ALT_CUTS}
                 for m in ("best", "transit", "walk", "walk_c", "bike", "bike_c"):
                     yes, yes_alt = 0.0, {a: 0.0 for a in ALT_CUTS}
@@ -4071,9 +3982,9 @@ def build():
                         # the fastest walk and ride on any street have no tiers: everyone or no one
                         tls = ({q: pt[q][j] for q in pt} if m == "best" else {m: pt[m][j]} if m in pt
                                else {m: everyone([per[m][j]] * len(BANDS))})
-                        yes += wt[j] * best_share(tls, c, "high", COMPETITIVE, zero_car(g))
+                        yes += wt[j] * best_share(tls, c, "high", COMPETITIVE)
                         for a in ALT_CUTS:
-                            yes_alt[a] += wt[j] * best_share(tls, c, "high", a, zero_car(g))
+                            yes_alt[a] += wt[j] * best_share(tls, c, "high", a)
                     x["_msh"][m] = yes / sum(wt)
                     for a in ALT_CUTS:
                         x["_msh_alt"][a][m] = yes_alt[a] / sum(wt)
@@ -4119,7 +4030,7 @@ def build():
                 ex = MW["work"].get(str(i)) if t else None
                 unscored["work"] += bool(t) and str(i) not in MW["work"]
                 pt["transit"].append(transit_tiers(t, ex, MW["levels"]["work"].get(str(i))))
-            per["transit"] = [comfort_pick(tl, c, "work", "transit", zero_car(g)) for tl, c in zip(pt["transit"], per["car"])]
+            per["transit"] = [comfort_pick(tl, c, "work", "transit") for tl, c in zip(pt["transit"], per["car"])]
             # commutes to the other eight counties: R5's times there (no walk-only trip, bike comfort by R5's stress)
             for r in rhome:
                 # outside SF there's no zone TERMINAL in LAND_USE, so the far end takes SF's median [assumption]
@@ -4138,7 +4049,7 @@ def build():
                 pt["bike_c"].append(r5_tiers(per["bike_c"][-1], per["bike"][-1]))
                 pt["bt_c"].append(r5_tiers(per["bt_c"][-1], bike_rule(RW["bike_transit"][r], RW["transit"][r])))
                 pt["btb_c"].append(r5_tiers(per["btb_c"][-1], bike_rule(RW["bike_transit_bike"][r], RW["transit"][r])))
-            mins["work"] = spread(per, wt, pt, "work", zero_car(g))
+            mins["work"] = spread(per, wt, pt, "work")
             mins["work"]["_c01"] = [(None, None) if c is None else (c, c + home_end(bi)) for c in wmv]
             mins["work"]["_ix"] = ix
             mins["work"]["_rix"] = rhome
@@ -4157,7 +4068,7 @@ def build():
         per = dict(x["_per"])   # a copy, so subset_ratios() keeps reading the 70% tier
         pt = x["_pt"].get("bike_c")
         if pt is not None:
-            per["bike_c"] = [comfort_pick(pt[t], per["car"][t], x["_kind"], "bike_c", x["_zc"]) for t in range(len(pt))]
+            per["bike_c"] = [comfort_pick(pt[t], per["car"][t], x["_kind"], "bike_c") for t in range(len(pt))]
         return per
     for g, mins in zip(geoids, blocks):
         x = mins["high"]
@@ -4194,12 +4105,12 @@ def build():
                 x = mins[k]
                 for c in CUTS:
                     tshare["%g" % c][k].append(None if x is None else
-                                               [round(100 * best_share({m: x["_t"][m] for m in subset_modes(mask) if m in x["_t"]}, x["car"], k, c, zero_car(geoids[bi])))
+                                               [round(100 * best_share({m: x["_t"][m] for m in subset_modes(mask) if m in x["_t"]}, x["car"], k, c))
                                                 for mask in range(1, 8)])
                 if x is not None:
                     for m in tiers_hist:
                         tls = x["_t"] if m == "best" else {m: x["_t"][m]}
-                        tiers_hist[m][hist_bin(tls, x["car"], k, None, zero_car(geoids[bi]))] += pop[bi]
+                        tiers_hist[m][hist_bin(tls, x["car"], k, None)] += pop[bi]
             x = mins[k]
             if x is None:
                 row.append(None)
@@ -4214,7 +4125,7 @@ def build():
             # bike_c shows the ride of its most comfortable competitive band (comfort_pick()), not the 70% tier's
             tl = x["_t"]["bike_c"] if "_t" in x else (x["_pt"]["bike_c"][x["_mid"]] if "_pt" in x and "_mid" in x else None)
             if tl is not None:
-                vals[modes.index("bike_c")] = comfort_pick(tl, x["car"], k, "bike_c", zero_car(geoids[bi]))
+                vals[modes.index("bike_c")] = comfort_pick(tl, x["car"], k, "bike_c")
             row.append(vals + [br] + ([x["n"], round(x["share"], 3)] if k in SPREAD else [])
                        + ([x.get(m) for m in WORK_EXTRA] if k == "work" else []))
         out_rows.append(row)
@@ -4236,7 +4147,7 @@ def build():
                 c = x["_c0"] if acc == "0.0" else x["_c1"]
                 # a spread kind (high school) has no "_t": its middle trip's tiers, as its minutes and drive are
                 tls = x["_t"] if "_t" in x else {m: x["_pt"][m][x["_mid"]] for m in COMFORT_MODES if m in x["_pt"]}
-                y += p * best_share(tls, c, k, COMPETITIVE, zero_car(g))
+                y += p * best_share(tls, c, k, COMPETITIVE)
             row[k] = round(100.0 * y / n)
         y = n = 0
         seen = set()
@@ -4247,7 +4158,7 @@ def build():
             for (c, b, w), (c0, c1) in zip(mins["work"]["_pairs"], mins["work"]["_c01"]):
                 n += w
                 cc = c0 if acc == "0.0" else c1
-                y += w * best_share(b, cc, "work", COMPETITIVE, zero_car(g))
+                y += w * best_share(b, cc, "work", COMPETITIVE)
         row["work"] = round(100.0 * y / n)
         sens[acc] = row
     # Work by commuter, each home block group once
@@ -4285,7 +4196,7 @@ def build():
             msh[m].append(round(x["_msh"][m], 3))
             for a in ALT_CUTS:
                 msh_alt[a][m].append(round(x["_msh_alt"][a][m], 3))
-    # every cut-dependent figure again at each of ALT_CUTS, for the Advanced options' cutoffs, under alt_key(cut): the
+    # every cut-dependent figure again at each of ALT_CUTS, for the driving choices' centres, under alt_key(cut): the
     # count of trip types, high school's per-mode student shares, work's per-block share and citywide share, the
     # mode-subset shares
     # the headline figures at the default cuts (high school ALT_CUT, others COMPETITIVE), every mode checked: expected
@@ -4318,8 +4229,6 @@ def build():
         "work_commuter_share": round(wy / wn, 6),
         "sf_to_sf_jobs": C["lodes"]["sf_to_sf_jobs"],
         "sensitivity": sens,
-        # each block's tract's share of households with no vehicle (zero_car()), which the travel model mixes by
-        "zc": [round(zero_car(g), 4) for g in geoids],
         "kinds": KINDS, "modes": modes, "geoid": geoids, "pop": pop, "rows": out_rows, "walk_quicker": wq,
         # Golden Gate Park's entry points (park_places()), so a test can check none is in the Panhandle
         "ggp_entries": [[x, y] for x, y, _n in extra_pts("ggp")],
@@ -4337,7 +4246,7 @@ def build():
         "nth": NTH,
         "params": {"walk_fpm": WALK_FPM, "ride_mph": RIDE_MPH, "comfort_pct": COMFORT_PCT, "limit_min": LIMIT_MIN,
                    "bike_hills": bike_hills_params(),
-                   "tier_w": TIER_W, "p_competitive": "mtc_logit", "mode_choice": mode_choice_params(), "mode_choice_source": MODE_CHOICE_SOURCE, "bike_start_min": BIKE_START_MIN,
+                   "tier_w": TIER_W, "p_competitive": "ratio_curve", "mode_choice": mode_choice_params(), "mode_choice_source": MODE_CHOICE_SOURCE, "bike_start_min": BIKE_START_MIN,
                    "corner_waits": corner_waits_params(), "share_rule": SHARE_RULE,
                    "car_a_min": CAR_A_MIN, "car_move_mph": CAR_MOVE_MPH, "car_oneway": True,
                    "car_speeds": CAR_SPEEDS, "car_champ_b": CAR_CHAMP_B,
@@ -4905,16 +4814,17 @@ def about(d):
         "a block has many destinations: one circle per work block group or school, sized by its share of the block's "
         "commuters or students and shaded by the best comfortable option against the car; tap a circle for its "
         "minutes. The share line counts each person by how comfortable their route is and by how its time compares "
-        "with the drive, by the travel model under Competitive below, and the minutes in the table are the middle "
+        "with the drive, by the curve under Competitive below, and the minutes in the table are the middle "
         "trip's, ranked by that ratio.</p>" % (),
-        "<p><b>Competitive</b>: each trip counts by how likely people are to make it without a car, by <a href='https://"
-        "github.com/ActivitySim/activitysim/tree/main/activitysim/examples/prototype_mtc/configs'>MTC Travel Model "
-        "One</a>'s mode choice with its constants fitted to how San Franciscans travel (Census commutes by tract, BATS "
-        "2023, SFUSD), mixed by each tract's share of households with no car (ACS 2020-24). Typical is that model, Easy "
-        "Car Access puts every household on its car owners' curve, and Expensive Paid Parking adds an hour of parking "
-        "at MTC's downtown rate to every drive but school drop-offs. On this map's commutes it misses each tract's share "
-        "of commuters not driving by about 9 points on average, where a 1.5&times; cutoff missed by 15. High school "
-        "keeps its 2&times; cutoff, because the model's school curve was fitted to kindergartners.</p>",
+        "<p><b>Competitive</b>: each trip counts by a smooth curve on how long its quickest walk, bike or Muni trip "
+        "takes against the drive. Half of people count at 1.5&times; the drive for Typical, 1.1&times; for Easy Car "
+        "Access and 2.4&times; for Expensive Paid Parking, and high school is centred at 2&times; whichever is picked. "
+        "Quicker trips count for more people and slower ones for fewer, with no jump at the centre. The curve's "
+        "steepness comes from our run of <a href='https://github.com/ActivitySim/activitysim/tree/main/activitysim/"
+        "examples/prototype_mtc/configs'>MTC Travel Model One</a> (share of trips not by car against that time "
+        "ratio); nothing else from the model enters, so the map shows who has a competitive option rather than how "
+        "people travel today. A ride also counts only for the share of people comfortable on its route. As a check, "
+        "Typical misses each tract's share of commuters not driving (Census, 2020-24) by about 14 points on average.</p>",
         "<p><b>Car</b>: the quickest drive on OpenStreetMap's streets, one-way streets kept, with each street at the "
         "speed SFCTA's travel model <a href='https://api.sfcta.org/api/'>SF-CHAMP</a> gives it at this time of day. "
         "The model's streets run faster than Google's drives, so a drive takes %g minutes plus %g times the model's "

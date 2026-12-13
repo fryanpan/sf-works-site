@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The ride a tap draws on the convenience map is never a less comfortable one than the ride its figure counts. The
-figure counts the fastest ride at the highest comfort tier still competitive with the drive (convenience-map.py
-counted_tiers()); where that ride is more than 25% longer than the shortest, past the limit the drawn ride keeps
+figure counts the ride whose comfort tier times the curve for its time against the drive is largest (convenience-map.py
+counted_tiers(), comfort_band(); the curve counts a trip half at 1.5x the drive, 2x for high school); where that ride is more than 25% longer than the shortest, past the limit the drawn ride keeps
 (test_bike_route_most_comfortable.py), the counted ride is drawn (drawn_level()). Bryan, 2026-12-10: "Can we simplify
 and remove the 25% criteria? It seems like the 1.5x already covers it."
 
@@ -25,15 +25,36 @@ def counted(car, kind="grocery"):
     return CM.counted_tiers(lambda r: [RIDE[r]], [car], kind)[0]
 
 
+def pc(r, cut=1.5):
+    """the curve a trip counts on (convenience-map.py p_competitive())"""
+    return 1.0 / (1.0 + (r / cut) ** 1.735)
+
+
+def expect(car, cut=1.5):
+    """the tier whose floor x pc(minutes with the start / car) is largest, the more comfortable on a tie"""
+    best, top = None, 0.0
+    for r in CM.TIERS:
+        t = CM.bike_start({"bike": [CM.r1(RIDE[r])]})["bike"][0]
+        if t is None or not math.isfinite(t):
+            continue
+        v = r * pc(t / car, cut)
+        if v >= top:
+            best, top = r, v
+    return best
+
+
 class CountedRide(unittest.TestCase):
-    def test_a_longer_ride_within_the_limit_is_counted(self):
-        self.assertEqual(counted(8.0), 50)   # 11.4 minutes with the start, 12 allowed: 38% longer than the shortest
+    def test_a_longer_more_comfortable_ride_is_counted(self):
+        self.assertEqual(counted(8.0), 50)   # 11.4 minutes with the start: 50 x pc(1.43) beats 20 x pc(1.05)
+        self.assertEqual(counted(7.0), 50)   # and still past 1.5x: 50 x pc(1.63) beats 20 x pc(1.2)
 
-    def test_a_ride_over_the_limit_is_not(self):
-        self.assertEqual(counted(7.0), 20)   # 10.5 allowed
+    def test_the_counted_tier_is_the_largest_level_times_the_curve(self):
+        for car in (2.0, 5.5, 6.0, 7.0, 8.0, 14.0, 25.0, 40.0):
+            self.assertEqual(counted(car), expect(car), car)
+            self.assertEqual(counted(car, "high"), expect(car, 2.0), car)
+        self.assertEqual(counted(40.0), 60)   # on a long drive the 20-minute ride at 60% earns more
 
-    def test_nothing_competitive_is_the_fastest(self):
-        self.assertIsNone(counted(2.0))
+    def test_no_drive_is_the_fastest(self):
         self.assertIsNone(counted(None))
 
     def test_the_counted_ride_takes_the_minutes_the_map_shows(self):
@@ -42,8 +63,9 @@ class CountedRide(unittest.TestCase):
             self.assertEqual(CM.bike_start({"bike": [CM.r1(RIDE[counted(car)])]})["bike"][0], CM.comfort_pick(tl, car, "grocery"))
 
     def test_high_school_takes_its_own_cut(self):
-        self.assertEqual(counted(6.0, "high"), 50)   # 2x: 12 allowed
-        self.assertEqual(counted(6.0), 20)           # 1.5x: 9
+        # at 2x a slower ride counts more than at 1.5x, so high school takes the 60% ride on a shorter drive
+        self.assertEqual(counted(22.0, "high"), 60)
+        self.assertEqual(counted(22.0), 50)
 
     def test_drawn(self):
         best = CM.best_levels(lambda r: [RIDE.get(r, math.inf)], CM.TIERS, [RIDE[None]])[0]

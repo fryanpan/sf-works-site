@@ -26,6 +26,17 @@
     var BEST = C.BEST = D.modes.length;       // index of the best comfortable option's ratio in a row cell
     MI.bt_c = BEST + 3; MI.btb_c = BEST + 4;   // work only, after its commuters and share: bike to transit, bike at both ends
     var P = C.P = D.params;
+    // How likely a trip r times the drive is to compete with it, 0 to 1, on the curve that counts it half at its cut
+    // (convenience-map.py p_competitive(): 1 / (1 + (r / cut) ** slope), the slope MTC Travel Model One's shape, the
+    // build's params.curve_slope). Bryan, 2026-12-13, on Muni going from 0% to 100% one block over: "we can have
+    // Typical be one curve, Paid parking be a different one and car owner be a third curve". A build from before the
+    // curve has no slope and keeps its step.
+    var SLOPE = P.curve_slope || null;
+    C.pAt = function (r, cut) {
+      if (r == null || !isFinite(r)) return 0;
+      if (!SLOPE) return r <= cut + 1e-9 ? 1 : 0;
+      return r <= 0 ? 1 : 1 / (1 + Math.pow(r / cut, SLOPE));
+    };
     // The competitive cuts. High school trips count within 2x the car and every other trip, elementary and middle
     // school included, within 1.5x (Bryan, 2026-12-04: "Sounds good, let's keep it at 1.5x for elementary and 2x for high
     // school", answering 1.5x for elementary and middle; the 2026-12-03 ruling had put every school trip at 2x). There is
@@ -88,7 +99,7 @@
                              [3.0, "#edf8b1", "Up to 3×"], [Infinity, "#ffffd9", "More than 3×"]];
     // the legend's line on the dark blue (Bryan, 2026-12-03, on the 1.1x threshold: what research shows it takes to shift a
     // member of a household where everyone who travels has a car)
-    C.CAR_NOTE = "Research shows it takes 1.1× car time or less to shift someone in a household where everyone who travels has a car.";
+    C.CAR_NOTE = "In households with a car for every driver, half of trips still go without a car at 1.1× car time, in our run of MTC's travel model.";
     var NONE = C.NONE = "#a9a9a9";
     var NODATA = C.NODATA = "#ececec";   // work or high school with no trips in the source data
     C.NODATA_TXT = { work: "No commute data", high: "No SFUSD students counted" };
@@ -167,7 +178,7 @@
       if (k === "high" && m === "best" && C.mask !== 7 && D.subsets) { var s = (C.altS ? C.altS.subsets : D.subsets).high[i]; return s ? s[C.mask - 1] / 1000 : null; }
       if (k === "high") { var a = C.altS ? C.altS.high_share[m] : D.school && D.school.high.share[m]; return a ? a[i] : null; }
       if (TS) return tierShare(i, k, m) || 0;
-      var r = ratioOf(i, k, m); return r != null && r <= C.cutFor(k) + 1e-9 ? 1 : 0;
+      return C.pAt(ratioOf(i, k, m), C.cutFor(k));
     }
     function schWeight(i, k) { return k === "high" ? (D.school.high.students[i] || 0) : D.pop[i]; }
     // a colour dark enough for text on white (contrast 4.5:1 or more), kept in its hue by scaling all three channels
@@ -178,9 +189,9 @@
       return "#" + c.map(function (x) { return ("0" + Math.round(x * f).toString(16)).slice(-2); }).join("");
     };
     function scolor(v) { if (v == null) return NODATA; for (var j = 0; j < SBANDS.length; j++) if (v <= SBANDS[j][0] + 1e-9) return SBANDS[j][1]; return SBANDS[SBANDS.length - 1][1]; }
-    function rcolor(r, cut) {   // cut: the trip's cutoff in use; a block past it never takes a counted shade, so the driving selector moves the map
+    function rcolor(r) {   // the ratio's own band: trips count on a curve, so no band reads as in or out
       if (r == null) return NONE;
-      for (var j = 0; j < RBANDS.length; j++) if (r <= RBANDS[j][0] + 1e-9) return cut != null && r > cut + 1e-9 && RBANDS[j][0] <= 1.5 ? RBANDS[2][1] : RBANDS[j][1];
+      for (var j = 0; j < RBANDS.length; j++) if (r <= RBANDS[j][0] + 1e-9) return RBANDS[j][1];
       return NONE;
     }
     // a bike trip dropped because the comfortable walk is as quick (the build's bike_rule): its own shade and legend
@@ -217,7 +228,7 @@
       if (SHARE[k]) return scolor(shareOf(i, k, m));
       var r = ratioOf(i, k, m);
       if (r == null && bikeWhy(m) && walkQuicker(i, k)) return WALKQ;
-      return rcolor(r, C.cutFor(k));
+      return rcolor(r);
     }
     // A story step can pick out the blocks under a share (C.under, 0 when off; Bryan, 2026-12-09: "highlight areas under
     // 50% and fade slightly the rest"): on the grid, every block at or over it is drawn 70% of the way to white.
@@ -296,7 +307,7 @@
           if (k === "work") n += workShare(i, x) || 0;
           else if (SCH[k]) n += schShare(i, k, "best") || 0;
           else if (TS) n += tierShare(i, k, "best") || 0;
-          else { var r = ratioOf(i, k, "best"); n += r != null && r <= C.cutFor(k) + 1e-9 ? 1 : 0; }
+          else n += C.pAt(ratioOf(i, k, "best"), C.cutFor(k));
         });
         return Math.round(n);
       });
@@ -314,7 +325,7 @@
         POP.forEach(function (p, i) {
           if (!cell(i, k)) return; n += p;
           if (TS) { y += p * (tierShare(i, k, "best") || 0); return; }
-          var r = ratioOf(i, k, "best"); if (r != null && r <= C.cutFor(k) + 1e-9) y += p;
+          y += p * C.pAt(ratioOf(i, k, "best"), C.cutFor(k));
         }); perKind[k] = [y, n];
       });
       if (!C.district && C.mask === 7) { C.WS = C.alt ? C.alt.work_commuter_share : D.work_commuter_share; C.WC = D.commuters; return; }
@@ -327,13 +338,13 @@
     C.setModes = function (m) { C.mask = m || 7; recount(); };
     // With the driving selector off typical, a cut of 1.5x reads as the cut it names
     function eff(c) { var q = CARS.filter(function (x) { return x[0] && x[0] === C.car; })[0]; return q && c === P.competitive ? q[1] : c; }
-    function cutsLabel(o, s) { return o === s ? o + "× for all trips" : "High school " + s + "×, others " + o + "×"; }
+    // the curves' middles in words: "half at 1.5× the drive (2× for high school)"
+    function cutsLabel(o, s) { return "half at " + o + "× the drive" + (o === s ? "" : " (" + s + "× for high school)"); }
     function applyCut() {
       var o = C.cutMode === "" ? P.competitive : +C.cutMode, s = C.cutMode === "" && A2 ? A2.cut : o;
       C.CUT = eff(o); C.SCUT = eff(s);
       C.alt = C.CUT === P.competitive ? null : ALTS[String(C.CUT)];
       C.altS = C.SCUT === P.competitive ? null : ALTS[String(C.SCUT)];
-      RBANDS[2] = C.CUT > 2 ? [C.CUT, RBANDS[2][1], "Up to " + C.CUT + "×"] : [2.0, RBANDS[2][1], "Up to 2×"];   // the key's step past 1.5x ends where trips stop counting
       recount();
     }
     // The cuts are fixed: high school 2x, every other trip 1.5x. There is no cutoff select (Bryan, 2026-12-04: "Never asked
@@ -389,7 +400,7 @@
         if (opts.onPick) box.addEventListener("click", function (e) { var b = e.target.closest(".sm[data-k]"); if (b) opts.onPick(b.dataset.k); });
       }
       var kc = box.querySelector(".key-cell .key");
-      if (kc) kc.innerHTML = TS ? '<li class="srow-wide">' + C.scaleHTML() + "</li>" : RBANDS.filter(function (b) { return !(b[0] === 1.5 && C.CUT < 1.5); }).map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[0] === 2.0 && C.CUT < 1.5 ? C.CUT + "× to 2×" : b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
+      if (kc) kc.innerHTML = TS ? '<li class="srow-wide">' + C.scaleHTML() + "</li>" : RBANDS.map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
         // without the shares, the time-vs-car key, then the share tiles' scale (work and school)
         + '<li class="kh">Work and school: share</li><li class="srow-wide">' + C.scaleHTML() + "</li>";
       var kn = box.querySelector(".key-cell .kn"); if (kn) kn.textContent = C.CAR_NOTE;

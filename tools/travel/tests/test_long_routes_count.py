@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """A comfortable walk or ride counts on the convenience map however much longer than the shortest route it is, as long
-as it is within the trip's time limit against the drive (convenience-map.py run_variants(), tier_share()). Bryan,
-2026-12-10, of a 25% limit on a route's length: "Can we simplify and remove the 25% criteria? It seems like the 1.5x
-already covers it."
+as its time against the drive earns it (convenience-map.py run_variants(), tier_share(): its level times the curve
+that counts a trip half at 1.5x the drive). Bryan, 2026-12-10, of a 25% limit on a route's length: "Can we simplify and
+remove the 25% criteria? It seems like the 1.5x already covers it."
 
 One home and a store at a corner 1,000 ft away on a 20%-comfortable street, or 2,000 ft on an 80%-comfortable one.
 The search itself needs numpy and scipy, which CI's Python has neither of; the rest runs there.
@@ -28,6 +28,11 @@ except ImportError:
     np = None
 
 
+def pc(r, cut=1.5):
+    """the curve a trip counts on (convenience-map.py p_competitive()), half at the cut"""
+    return 1.0 / (1.0 + (r / cut) ** 1.735)
+
+
 def share(minutes, levels, car):
     """The share counted for one home's rides: minutes and levels per band (BANDS), as the build counts them."""
     return CM.tier_share(CM.with_any(minutes[0], minutes[1:], levels), car, "grocery")
@@ -38,11 +43,13 @@ class CountingRule(unittest.TestCase):
     MINS = [10.0, 10.0, 10.0] + [13.0] * 6 + [None]
     LEVELS = [20, 20, 20] + [80] * 6 + [None]
 
-    def test_longer_ride_within_the_time_limit_counts(self):
-        self.assertAlmostEqual(share(self.MINS, self.LEVELS, 10.0), 0.8)
+    def test_longer_ride_counts_by_its_level_and_time(self):
+        self.assertAlmostEqual(share(self.MINS, self.LEVELS, 10.0), 0.8 * pc(1.3))
 
-    def test_longer_ride_over_the_time_limit_does_not(self):
-        self.assertAlmostEqual(share(self.MINS, self.LEVELS, 8.0), 0.2)   # 1.5 x 8 = 12 minutes
+    def test_longer_ride_far_slower_than_the_drive_counts_less(self):
+        # against a 4-minute drive the 13-minute ride counts 0.8 x pc(3.25), below the short ride's 0.2 x pc(2.5)
+        self.assertAlmostEqual(share(self.MINS, self.LEVELS, 4.0), max(0.2 * pc(2.5), 0.8 * pc(3.25)))
+        self.assertLess(share(self.MINS, self.LEVELS, 4.0), share(self.MINS, self.LEVELS, 10.0))
 
 
 class Pool:
@@ -70,7 +77,7 @@ class Variants(unittest.TestCase):
             cols = CM.run_variants({}, {}, {m: [{}] for m in ("walk", "bike")}, 1)
         mins = [CM.r1(cols["bike"][0][0])] + [CM.r1(cols["bike_t%d" % r][0][0]) for r in CM.TIERS]
         self.assertEqual(mins, CountingRule.MINS)
-        self.assertAlmostEqual(share(mins, CM.band_levels(cols, "bike", 0, 0), 10.0), 0.8)
+        self.assertAlmostEqual(share(mins, CM.band_levels(cols, "bike", 0, 0), 10.0), 0.8 * pc(1.3))
 
 
 class FakeNet:
@@ -99,7 +106,7 @@ class Search(unittest.TestCase):
             self.assertAlmostEqual(got[r], 2 * short, places=4)
         self.assertFalse(math.isfinite(got[90]))
         mins = [CM.r1(short)] + [CM.r1(got[r]) for r in CM.TIERS]
-        self.assertAlmostEqual(share(mins, CM.band_levels(cols, "bike", 0, 0), 2 * short), 0.8)
+        self.assertAlmostEqual(share(mins, CM.band_levels(cols, "bike", 0, 0), 2 * short), 0.8 * pc(1.0), places=2)   # minutes to 0.1
 
 
 if __name__ == "__main__":

@@ -119,10 +119,11 @@ ROUTES (--paths, write_routes())  The route behind each walk and bike figure, an
   school) list each destination there instead, drawn as circles.
 
 THE MEASURE  Each mode's minutes divided by the car's; p_competitive() says how likely that trip is to compete with
-  the drive (for now a step at COMPETITIVE, ALT_CUT for school). A trip's expected share is the highest comfort level
-  among its walk, bike and Muni routes (any street and each tier) that p_competitive() counts (tier_share(),
-  best_share(); Bryan, 2026-12-04: "a route counts by its share comfortable"), and a trip type's headline is the sum
-  over blocks of residents (students, commuters) x that share (BANDS). The shading reads the COMFORT_PCT tier.
+  the drive (a curve that counts a trip half at COMPETITIVE times the drive, ALT_CUT for high school; CURVE_SLOPE). A
+  trip's expected share is the largest, over its walk, bike and Muni routes (any street and each tier), of the route's
+  comfort level times p_competitive() (tier_share(), best_share(); Bryan, 2026-12-04: "a route counts by its share
+  comfortable"), and a trip type's headline is the sum over blocks of residents (students, commuters) x that share
+  (BANDS). The shading reads the COMFORT_PCT tier.
 
 Checks (a failure exits 1 and leaves the old files): every block once, residents sum to the 2020 Census total the
 Daily Trips map uses; every minute in 0..LIMIT_MIN or null; comfortable never faster than the fastest of its mode;
@@ -934,6 +935,25 @@ ALT_CUTS = (ALT_CUT, 1.1, 2.4)
 def alt_key(c):
     """map.json's key for the figures at cut c: "cut2", "cut1.1", "cut2.4"."""
     return "cut%g" % c
+
+
+# The cut is the middle of a curve, not a step (Bryan, 2026-12-13, on the map going from 0% to 100% one block over: "see
+# if there's a realistic curve we might use? And then we can have Typical be one curve, Paid parking be a different one
+# and car owner be a third curve"). A trip whose option takes r times the drive counts
+#     p(r) = 1 / (1 + (r / cut) ** CURVE_SLOPE),
+# a logit in the log of the ratio, so it counts half at its cut (1.1, 1.5 or 2.4 for the driving choices, 2 for high
+# school), more when quicker and less when slower. CURVE_SLOPE is the shape of MTC Travel Model One's mode choice as our
+# fitted ActivitySim run of it plays out over SF: 998,106 resident tours, each tour's non-car share against the ratio
+# of its faster walk or Muni time to its drive plus parking, a logit of the share fitted on log ratio (weighted least
+# squares on 40 quantile bins), slope -1.735 per unit log ratio, 50% at 1.45x [inference: sf-works repo,
+# scratch/runs/cutoff-ratio/model_ratio_curve.py fit50(), its ratio_curve.json segments.all.wt_fit; the run and its
+# method are research/notes/convenience-map-2026-12/2026-12-02-cutoff-prior-work.md section 2]. The segments that
+# set each choice's middle have slopes near it: households with a car per driver -1.60 (50% at 1.08x), errands -2.12
+# (1.49x), work to priced parking -1.63 (2.44x), high school with a car at home -1.73 (1.92x). One slope for all keeps
+# the curves from crossing, so the easy-access curve never counts a trip for more than the typical one does.
+CURVE_SLOPE = 1.735
+CURVE_SOURCE = ("MTC Travel Model One's shape: logit of the non-car share on log(ratio), slope -1.735, fitted to our "
+                "ActivitySim run of it (998,106 SF tours); each choice's curve counts a trip half at its ratio")
 
 COMPETITIVE_SOURCE = ("Gartsman et al. 2020, TR-D 87 (pmc.ncbi.nlm.nih.gov/articles/PMC7430282): 1.5x to 2x car "
                       "time still competitive; the strict end")
@@ -3539,33 +3559,39 @@ def everyone(tl):
 
 
 def p_competitive(t_mode, t_car, trip_type, cut=None):
-    """Whether a trip of t_mode minutes is competitive with a drive of t_car minutes: a step, 1 within the trip type's
-    cut times the drive, else 0; cut: COMPETITIVE, ALT_CUT for a high school trip (ALT_CUT_KINDS), or the one given (the driving selector's 1.1 or 2.4).
-    The map shows who is free to choose, so the cut stays a step (Bryan, 2026-12-04: "keep the threshold at 1.5x").
-    Every share and headline sum reads it."""
+    """How likely a trip of t_mode minutes is to compete with a drive of t_car minutes, 0 to 1: the curve
+    1 / (1 + (r / cut) ** CURVE_SLOPE) at r = t_mode / t_car, so 1/2 at cut times the drive (CURVE_SLOPE says where its
+    shape comes from). cut: COMPETITIVE, ALT_CUT for a high school trip (ALT_CUT_KINDS), or the one given (the driving
+    selector's 1.1 or 2.4). Every share and headline sum reads it (tier_share() inlines it)."""
     if t_mode is None or not t_car:
         return 0.0
     if cut is None:
         cut = ALT_CUT if trip_type in ALT_CUT_KINDS else COMPETITIVE
-    return 1.0 if t_mode <= cut * t_car + 1e-9 else 0.0
+    if t_mode <= 0:
+        return 1.0
+    return 1.0 / (1.0 + (t_mode / (cut * t_car)) ** CURVE_SLOPE)
 
 
 def comfort_pick(tl, car, trip_type):
     """The comfortable bike figure a cell shows (bike_c), from its minutes per band (BANDS: any street, then each of
-    TIERS): the ride of the most comfortable band that is competitive with the drive (p_competitive(), 1.5x), else
-    the fastest ride on any street. Bryan, 2026-12-04: "a route counts by its share comfortable (the share at its
-    worst point), not pass or fail at 70%", and "don't have a 70% cutoff for comfort"; the 70% tier's ride alone left
-    the figure blank wherever no route clears 70% (most of the city, with quiet streets at 42% by bike)."""
+    TIERS): the ride of the band that earns the trip its share (comfort_band()), else the fastest ride on any street.
+    Bryan, 2026-12-04: "a route counts by its share comfortable (the share at its worst point), not pass or fail at
+    70%", and "don't have a 70% cutoff for comfort"; the 70% tier's ride alone left the figure blank wherever no route
+    clears 70% (most of the city, with quiet streets at 42% by bike)."""
     return tl[comfort_band(tl, car, trip_type)]
 
 
 def comfort_band(tl, car, trip_type):
-    """The index into BANDS of the ride comfort_pick() shows: the most comfortable band competitive with the drive,
-    else ANY (0)."""
-    best = 0
+    """The index into BANDS of the ride comfort_pick() shows: the band whose level times p_competitive() is largest,
+    the one tier_share() counts (the more comfortable band on a tie), else ANY (0) where no band scores."""
+    cf = getattr(tl, "cf", None) or BANDS
+    best, top = 0, 0.0
     for q, t in enumerate(tl):   # any street first, then the tiers from the least to the most comfortable
-        if t is not None and p_competitive(t, car, trip_type):
-            best = q
+        if t is None:
+            continue
+        v = min(cf[q] if cf[q] is not None else BANDS[q], NO_LIMIT_LEVEL) * p_competitive(t, car, trip_type)
+        if v > 0 and v >= top - 1e-12:
+            best, top = q, max(v, top)
     return best
 
 
@@ -3575,24 +3601,25 @@ def tier_best(lists):
 
 
 def tier_share(tmins, car, trip_type, cut=None):
-    """The expected share of people with a competitive trip: the highest route level, over 100, among the bands whose
-    minutes (tmins, one per band, any street first) p_competitive() counts; 0 where none does. A band's level is
-    tmins.cf's (Bands), else the band's floor (BANDS). p_competitive()'s test is inlined, word for word."""
+    """The expected share of people the trip counts for: over the bands (tmins, one minute per band, any street first),
+    the largest of the band's route level, over 100, times p_competitive() of its minutes; 0 with no route. A band's
+    level is tmins.cf's (Bands), else the band's floor (BANDS). p_competitive() is inlined, word for word."""
     if len(tmins) != len(BANDS):
         raise ValueError("tier_share() takes one minute per band (BANDS), got %d" % len(tmins))
     if not car:
         return 0.0
     if cut is None:
         cut = ALT_CUT if trip_type in ALT_CUT_KINDS else COMPETITIVE
-    thr = cut * car + 1e-9
+    mid = cut * car
     cf = getattr(tmins, "cf", None) or BANDS
-    best = -1
+    best = 0.0
     for q, t in enumerate(tmins):
-        if t is not None and t <= thr:
-            c = cf[q] if cf[q] is not None else BANDS[q]
-            if c > best:
-                best = c
-    return 0.0 if best < 0 else min(best, NO_LIMIT_LEVEL) / 100.0
+        if t is not None:
+            c = min(cf[q] if cf[q] is not None else BANDS[q], NO_LIMIT_LEVEL)
+            v = c * (1.0 if t <= 0 else 1.0 / (1.0 + (t / mid) ** CURVE_SLOPE))
+            if v > best:
+                best = v
+    return best / 100.0
 
 
 def best_share(lists, car, trip_type, cut=None):
@@ -3602,21 +3629,12 @@ def best_share(lists, car, trip_type, cut=None):
 
 
 def hist_bin(lists, car, trip_type, cut=None):
-    """tier_hist's bin for a trip: 0 with no competitive route, else 1 plus the share's tens digit, capped at 10 (so
-    1 is a route under 10%, 10 one at 90% or more)."""
-    if not any(_n_competitive(t, car, trip_type, cut) for t in lists):
+    """tier_hist's bin for a trip: 0 where it counts for under half a percent (no route, or one far slower than the
+    drive), else 1 plus the share's tens digit, capped at 10 (so 1 is under 10%, 10 is 90% or more)."""
+    s = best_share(lists, car, trip_type, cut)
+    if s < 0.005:
         return 0
-    return 1 + min(9, int(best_share(lists, car, trip_type, cut) * 10 + 1e-9))
-
-
-def _n_competitive(tmins, car, trip_type, cut=None):
-    """How many of tmins p_competitive() counts (its test inlined: None or no car is never competitive)."""
-    if not car:
-        return 0
-    if cut is None:
-        cut = ALT_CUT if trip_type in ALT_CUT_KINDS else COMPETITIVE
-    thr = cut * car + 1e-9
-    return sum(1 for t in tmins if t is not None and t <= thr)
+    return 1 + min(9, int(s * 10 + 1e-9))
 
 
 def transit_tiers(base, extra, levels=None):
@@ -4001,8 +4019,7 @@ def build():
     out_rows = []
     wq = []   # per block, a bit per trip type (KINDS order) whose comfortable walk is as quick as its comfortable ride
     # tshare[cut][kind]: per block, [transit, walk_c, bike_c] expected shares in percent (tier_share()), None for no
-    # cell; the page takes the largest over the checked modes, exact under the step (each mode's competitive tiers
-    # run from the lowest up, so the union is the longest run)
+    # cell; the page takes the largest over the checked modes, which is best_share() exactly
     CUTS = (COMPETITIVE,) + ALT_CUTS
     tshare = {"%g" % c: {k: [] for k, _l in KINDS if k not in SPREAD} for c in CUTS}
     tiers_hist = {m: [0] * (len(BANDS) + 1) for m in ("best", "transit", "walk_c", "bike_c")}   # residents x kind, by competitive bands
@@ -4154,7 +4171,7 @@ def build():
         "nth": NTH,
         "params": {"walk_fpm": WALK_FPM, "ride_mph": RIDE_MPH, "comfort_pct": COMFORT_PCT, "limit_min": LIMIT_MIN,
                    "bike_hills": bike_hills_params(),
-                   "tier_w": TIER_W, "p_competitive": "step", "bike_start_min": BIKE_START_MIN,
+                   "tier_w": TIER_W, "p_competitive": "curve", "curve_slope": CURVE_SLOPE, "curve_source": CURVE_SOURCE, "bike_start_min": BIKE_START_MIN,
                    "corner_waits": corner_waits_params(), "share_rule": SHARE_RULE,
                    "car_a_min": CAR_A_MIN, "car_move_mph": CAR_MOVE_MPH, "car_oneway": True,
                    "car_speeds": CAR_SPEEDS, "car_champ_b": CAR_CHAMP_B,
@@ -4721,15 +4738,18 @@ def about(d):
         "its least comfortable block with the share of people comfortable there. For work and high school "
         "a block has many destinations: one circle per work block group or school, sized by its share of the block's "
         "commuters or students and shaded by the best comfortable option against the car; tap a circle for its "
-        "minutes. The share line counts the people with a trip within the cutoff (<span class='cutx'>high school 2&times;, others %s&times;</span>) on a route they're comfortable on, "
+        "minutes. The share line counts each person by how comfortable their route is and by how its time compares "
+        "with the drive, on a curve that counts a trip <span class='cutx'>half at %s&times; the drive (2&times; for high school)</span>, "
         "and the minutes in the table are the middle trip's, ranked by that ratio.</p>" % p["competitive"],
-        "<p><b>Competitive</b> means at most 2&times; the car's time for high school trips and %s&times; for every other trip, elementary and middle school included. <a href='https://pmc.ncbi.nlm.nih.gov/articles/"
-        "PMC7430282'>Gartsman et al. 2020</a>, citing the Transit Capacity and Quality of Service Manual, say transit "
-        "&ldquo;can take up to 1.5&times; to 2&times; as long as driving and still be sufficiently competitive&rdquo;; "
-        "high school trips take the loose end of that range and other trips the strict end. Elementary and middle school trips stay at the strict end because most parents don't let a younger child go alone, so a slower trip costs the parent the extra time both ways. The Parking and Car Access menu moves the 1.5&times; trips, and high school trips keep 2&times;. Expensive paid parking counts trips up to 2.4&times; the car's time: in our run of MTC's travel model, half of work trips to places with priced parking still go without driving when another way takes 2.44&times; as long. Easy Access to Car counts them up to 1.1&times;: research shows it takes 1.1&times; car time or less to shift someone in a household where everyone who travels has a car. Drivers who regularly ride transit see it at about 1.6&times; car time "
-        "(<a href='https://research.vu.nl/ws/files/2817896/perceptionsofpublictransport.pdf'>van Exel and Rietveld "
-        "2010</a>). The cutoff is a rough line: how much slower a trip people will accept varies by person and by trip, even "
-        "within one mode, and depends on things like parking cost, car ownership and habit.</p>" % p["competitive"],
+        "<p><b>Competitive</b>: each trip counts on a curve, not a cutoff. A trip that takes the drive's time times the "
+        "menu's chosen ratio counts half (Typical %s&times;, Expensive paid parking 2.4&times;, Easy Car "
+        "Access 1.1&times;, and 2&times; for high school), a quicker one more and a slower one less, so at Typical a trip "
+        "as long as the drive counts %d%% and one twice as long %d%%. The curve's shape is <a href='https://github.com/"
+        "ActivitySim/activitysim/tree/main/activitysim/examples/prototype_mtc/configs'>MTC Travel Model One</a>'s, as "
+        "our run of it plays out over SF's trips, and each ratio is where half that run's trips still go without a car: "
+        "households with a car for every driver at 1.1&times;, errands at 1.5&times;, work trips to priced parking at "
+        "2.44&times; and high schoolers with a car at home at 1.9&times;.</p>" % (
+            p["competitive"], round(100 * p_competitive(1.0, 1.0, "grocery")), round(100 * p_competitive(2.0, 1.0, "grocery"))),
         "<p><b>Car</b>: the quickest drive on OpenStreetMap's streets, one-way streets kept, with each street at the "
         "speed SFCTA's travel model <a href='https://api.sfcta.org/api/'>SF-CHAMP</a> gives it at this time of day. "
         "The model's streets run faster than Google's drives, so a drive takes %g minutes plus %g times the model's "
@@ -4803,10 +4823,10 @@ def about(d):
         "SFMTA's 2023 survey) gives every block the share of people comfortable riding it. For each level from 10%% "
         "to 90%%, in steps of 10, we find the fastest ride that uses only blocks at that level or higher. A ride "
         "counts by the share of people comfortable on its worst block: a ride whose least comfortable block suits "
-        "42%% of people counts for 42%% of residents if it's competitive with the car. A trip's share is the most "
-        "comfortable competitive route we found, so a confident rider can count where a cautious one doesn't. The "
-        "Bike figure is the ride of the most comfortable level that is still competitive with the car, or the "
-        "fastest ride on any street where none is. The map draws that ride, or a more comfortable one about as long. Corners add time, not discomfort. "
+        "42%% of people counts for 42%% of residents times the curve above for its time, so 21%% at the choice's "
+        "ratio. A trip's share is the best of its routes, so a confident rider can count where a "
+        "cautious one doesn't. The Bike figure is the ride that earns that share, or the fastest ride on any street "
+        "where none does. The map draws that ride, or a more comfortable one about as long. Corners add time, not discomfort. "
         "Each ride in SF gets %g minutes on top for getting on and off the bike, fitted to Google's bike times. "
         "Walks and rides wait at corners: at a signal, the <a href='https://www.trb.org/Main/Blurbs/175169.aspx'>"
         "Highway Capacity Manual</a>'s average wait for a %.0f-second cycle, the average of three signals we timed, "

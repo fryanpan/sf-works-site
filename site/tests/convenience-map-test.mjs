@@ -110,7 +110,8 @@ test("R8 each choice moves the 1.5x trips and leaves high school at 2x; an old l
   }
   C.setCar(C.parseCar("1")); assert.equal(C.carParam(), "1"); assert.equal(C.CUT, 1.1);
   C.setCar(C.parseCar("2.4")); assert.equal(C.carParam(), "2.4"); assert.equal(C.CUT, 2.4);
-  assert.equal(C.RBANDS[2][2], "Up to 2.4×", "the time-against-driving key ends its step at the cutoff");
+  // trips count on a curve (Bryan, 2026-12-13), so the time-against-driving key's bands stay on the ratio alone
+  assert.equal(C.RBANDS[2][2], "Up to 2×", "the time-against-driving key doesn't move with the choice");
   C.setCar(C.parseCar("nonsense")); assert.equal(C.carParam(), null); assert.equal(C.CUT, 1.5);
   assert.equal(C.RBANDS[2][2], "Up to 2×");
 });

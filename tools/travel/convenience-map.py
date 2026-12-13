@@ -944,7 +944,9 @@ def alt_key(c):
 # (ACS B08301), SF adults' other trips (BATS 2023) and SFUSD kindergarten, and a car-owner shift per purpose fitted to
 # SFMTA's 2019 Travel Decision Survey respondents with a car (sf-works repo scratch/runs/qa-curves refit_v2.py, spec
 # tm1-v2). On the ACS tract test it misses each tract's share of commuters not driving by 8.5 points held out, where
-# the 1.5x cutoff missed by 15.1 (qa-curves out/holdout-tm1-v2.log, holdout-step-1.5.log). A trip's chance of not
+# the 1.5x cutoff missed by 15.1 (qa-curves out/holdout-tm1-v2.log, holdout-step-1.5.log); on this map's own commutes
+# (today's minutes, comfort-weighted routes, constants as fitted on all tracts, so not held out) it misses by 8.7
+# (qa-curves out/map-built.log). A trip's chance of not
 # driving is the multinomial logit over its walk, bike and Muni options and the car, mixed by the block's tract's
 # share of households with no vehicle (ZERO_CAR_FILE): zc x the zero-car curve + (1 - zc) x the car-owner curve.
 # The driving choices are three curves of one model (OPTIONS, keyed by the cut each replaced, so a link's car= and
@@ -953,9 +955,12 @@ def alt_key(c):
 #   Easy Car Access (1.1)          every household on the car-owner curve (zc = 0)
 #   Expensive paid parking (2.4)   Typical plus TM1's parking cost term with every destination priced as MTC's
 #                                  downtown zones (MODE_CHOICE_FILE "parking"); school drop-offs pay none
-# High school (2) is Typical on the spec's school curve (its constants fitted to SFUSD kindergarten only, so nothing
-# in hand tests it at high school distances [assumption]); the driving choices move elementary and middle school
-# (fitted the same way) as they move every other trip, and leave high school on Typical, as the page always has.
+# High school keeps its 2x cutoff (ALT_CUT; Bryan, 2026-12-04, above) under every driving choice: the spec's school
+# constants were fitted to SFUSD kindergarten drop-offs, and on high school trips they give 19% not by car where our
+# ActivitySim run gives 48% and the SRTS tally about two in three (sf-works repo
+# research/notes/convenience-map-2026-12/2026-12-02-cutoff-prior-work.md), so MTC has no curve fitted to high school.
+# Elementary and middle school take the school curve, and the driving choices move them as they move every other trip.
+STEP_KINDS = ALT_CUT_KINDS
 MODE_CHOICE_FILE = pathlib.Path(__file__).with_name("convenience-mode-choice.json")
 ZERO_CAR_FILE = ROOT / "data/extract/census-acs/zero-car-tract-2024.json"
 OPTIONS = {1.5: "typical", 2.0: "typical", 1.1: "easy", 2.4: "paid"}
@@ -963,7 +968,8 @@ MODE_CAT = {"walk": "walk", "walk_c": "walk", "bike": "bike", "bike_c": "bike", 
             "btb_c": "transit"}   # the model's three alternatives: a ride to Muni is a Muni trip, as the fit had it
 MODE_CHOICE_SOURCE = ("MTC Travel Model One tour mode choice, constants fitted to SF (ACS B08301 commutes by tract, BATS "
                       "2023, SFUSD K, TDS 2019 car owners); mixed by each tract's zero-car households (ACS 2020-24 "
-                      "B25044); held-out miss 8.5 points per tract on ACS commutes")
+                      "B25044); misses ACS commutes by tract by 8.5 points held out, 8.7 on this map's own trips; high "
+                      "school keeps its 2x cutoff")
 
 COMPETITIVE_SOURCE = ("Gartsman et al. 2020, TR-D 87 (pmc.ncbi.nlm.nih.gov/articles/PMC7430282): 1.5x to 2x car "
                       "time still competitive; the strict end")
@@ -3631,10 +3637,11 @@ def mode_choice():
 def mode_choice_params():
     """mode_choice() for the page (convenience-map-core.js C.pTrip()), rounded: per trip type the time coefficient,
     the zero-car and car-owner constants [walk, bike, Muni], Muni's weight and the parking term; the city's zero-car
-    share and the paces that turn minutes into miles."""
+    share, the paces that turn minutes into miles, and the trip types still counted by a cutoff (STEP_KINDS)."""
     M = mode_choice()
     r = lambda v: round(v, 6)  # noqa: E731
     return {"walk_fpm": WALK_FPM, "ride_fpm": round(RIDE_FPM, 6), "city_zc": r(M["city"]),
+            "step": {"kinds": sorted(STEP_KINDS), "cut": ALT_CUT},
             "kinds": {k: {"ivt": P["ivt"], "c": [[r(c[a]) for a in ("walk", "bike", "transit")] for c in P["const"]],
                           "tw": P["tw"], "park": r(P["park"])} for k, P in sorted(M["kinds"].items())}}
 
@@ -3660,6 +3667,9 @@ def p_noncar(trip_type, t, car, zc=None, option="typical"):
     RIDE_FPM). zc: the block's share of households with no vehicle (zero_car(); None for the city's), 0 under "easy"."""
     if not car:
         return 0.0
+    if trip_type in STEP_KINDS:   # high school: 1 when any option on offer is within ALT_CUT of the drive
+        ts = [v for v in (t.get("walk"), t.get("bike"), t.get("transit")) if v is not None]
+        return 1.0 if ts and min(ts) / car <= ALT_CUT + 1e-9 else 0.0
     return _p_noncar(trip_type, t.get("walk"), t.get("bike"), t.get("transit"), car, zc, option)
 
 
@@ -4900,8 +4910,9 @@ def about(d):
         "One</a>'s mode choice with its constants fitted to how San Franciscans travel (Census commutes by tract, BATS "
         "2023, SFUSD), mixed by each tract's share of households with no car (ACS 2020-24). Typical is that model, Easy "
         "Car Access puts every household on its car owners' curve, and Expensive paid parking adds MTC's parking cost "
-        "at downtown rates to every drive but school drop-offs. Fitted this way it misses each tract's share of "
-        "commuters not driving by 8.5 points on average, where a 1.5&times; cutoff missed by 15.</p>",
+        "at downtown rates to every drive but school drop-offs. On this map's commutes it misses each tract's share "
+        "of commuters not driving by about 9 points on average, where a 1.5&times; cutoff missed by 15. High school "
+        "keeps its 2&times; cutoff, because the model's school curve was fitted to kindergartners.</p>",
         "<p><b>Car</b>: the quickest drive on OpenStreetMap's streets, one-way streets kept, with each street at the "
         "speed SFCTA's travel model <a href='https://api.sfcta.org/api/'>SF-CHAMP</a> gives it at this time of day. "
         "The model's streets run faster than Google's drives, so a drive takes %g minutes plus %g times the model's "

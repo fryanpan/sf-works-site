@@ -31,13 +31,17 @@
     // transit}) against the drive, mixed by the block's zero-car households (D.zc). The driving choice picks the curve
     // (Bryan, 2026-12-13: "we can have Typical be one curve, Paid parking be a different one and car owner be a third
     // curve"): a cut of 1.1 is Easy Car Access (every household on the car owners' curve), 2.4 Expensive paid parking
-    // (MTC's parking cost at downtown rates), anything else Typical. C.pAt is the step a build from before the model
+    // (MTC's parking cost at downtown rates), anything else Typical; high school keeps its 2x cutoff. C.pAt is the step a build from before the model
     // counts by, which has no mode_choice and no D.tshare.
     var MC = P.mode_choice || null;
     C.pAt = function (r, cut) { return r != null && isFinite(r) && r <= cut + 1e-9 ? 1 : 0; };
     C.optionOf = function (cut) { return cut === 1.1 ? "easy" : cut === 2.4 ? "paid" : "typical"; };
     C.pTrip = function (i, k, t, car) {
       var K = MC && MC.kinds[k]; if (!K || !car) return 0;
+      if (MC.step && MC.step.kinds.indexOf(k) >= 0) {   // high school keeps its 2x cutoff (p_noncar's STEP_KINDS)
+        var ts = [t.walk, t.bike, t.transit].filter(function (v) { return v != null; });
+        return ts.length && Math.min.apply(null, ts) / car <= MC.step.cut + 1e-9 ? 1 : 0;
+      }
       var opt = C.optionOf(C.cutFor(k)), u = [];
       if (t.walk != null) { var dw = Math.max(t.walk, 0) * MC.walk_fpm / 5280; if (dw <= 3) u.push([0, K.ivt * 2 * (2 * Math.min(dw, 1.5) + 10 * Math.max(dw - 1.5, 0)) * 20]); }
       if (t.bike != null) { var db = Math.max(t.bike, 0) * MC.ride_fpm / 5280; if (db <= 8) u.push([1, K.ivt * 2 * (4 * Math.min(db, 6) + 20 * Math.max(db - 6, 0)) * 5]); }

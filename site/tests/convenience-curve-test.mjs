@@ -10,7 +10,8 @@
 //       (scratch/runs/qa-curves score_curve.py, spec tm1-v2), and the build says it counts by that model;
 //   (b) a Muni trip at 1.49x and at 1.51x the drive count within a point of each other (the step counted 100% and 0%);
 //   (c) each driving choice is its own curve: Easy Car Access below Typical below Expensive paid parking on every
-//       block's errands, and high school stays on Typical whichever is picked;
+//       block's errands, and high school keeps its 2x cutoff whichever is picked (the model's school constants were
+//       fitted to kindergartners; Fable review, 2026-12-12);
 //   (d) a walk counts by its time alone, so a block's walk share is the model with the walk alone on offer.
 //
 //   node tests/convenience-curve-test.mjs
@@ -36,7 +37,7 @@ check(D.params.p_competitive === "mtc_logit" && D.params.mode_choice && Array.is
 C.setCar(null);
 const zc0 = D.zc[0];
 for (const [k, t, car, zc, want] of [["grocery", { walk: 12, transit: 15 }, 10, 0.3, 0.527464771], ["work", { bike: 20, transit: 30 }, 25, 0.5, 0.6472638649],
-  ["high", { walk: 25, bike: 15, transit: 35 }, 12, 0.2, 0.237652106], ["library", { walk: 40, bike: 18 }, 9, 0, 0.0450106498]]) {
+  ["middle", { walk: 25, bike: 15, transit: 35 }, 12, 0.2, 0.237652106], ["library", { walk: 40, bike: 18 }, 9, 0, 0.0450106498]]) {
   D.zc[0] = zc;
   const got = C.pTrip(0, k, t, car);
   check(near(got, want, 1e-5), `(a) ${k}: the page gives the fitted model's ${want.toFixed(4)} (${got.toFixed(6)})`);
@@ -61,7 +62,9 @@ C.setCar(null);
 check(C.carChoices().length === 3, `(c) the build has all three choices (${C.carChoices().map((c) => c[1]).join(", ")})`);
 const [easy, typ, paid] = ["1", "", "2.4"].map((v) => byChoice[v]);
 check(easy.share < typ.share && typ.share < paid.share, `(c) errands: Easy Car Access ${(100 * easy.share).toFixed(1)}% < Typical ${(100 * typ.share).toFixed(1)}% < Expensive paid parking ${(100 * paid.share).toFixed(1)}%`);
-check([easy, typ, paid].every((c) => c.high === 2), "(c) high school stays on Typical whichever choice is picked");
+check([easy, typ, paid].every((c) => c.high === 2), "(c) high school stays on its 2x cutoff whichever choice is picked");
+check(C.pTrip(0, "high", { transit: 24 }, 12) === 1 && C.pTrip(0, "high", { transit: 24.2, walk: 40 }, 12) === 0,
+  "(c) high school counts a trip within 2x the drive, and none beyond it");
 
 // (d) a walk's share is the model with the walk alone, at the block's zero-car share
 let checked = 0, off = 0;

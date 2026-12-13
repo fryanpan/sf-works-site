@@ -187,11 +187,21 @@ class Tiers(unittest.TestCase):   # counting by share (Bryan, 2026-12-04)
         # map's function is checked against code it doesn't share
         for (kind, w, b, t, car, zc), want in [
                 (("grocery", 12.0, None, 15.0, 10.0, 0.3), 0.527464771), (("work", None, 20.0, 30.0, 25.0, 0.5), 0.6472638649),
-                (("high", 25.0, 15.0, 35.0, 12.0, 0.2), 0.237652106), (("library", 40.0, 18.0, None, 9.0, 0.0), 0.0450106498)]:
+                (("middle", 25.0, 15.0, 35.0, 12.0, 0.2), 0.237652106), (("library", 40.0, 18.0, None, 9.0, 0.0), 0.0450106498)]:
             self.assertAlmostEqual(CM.p_noncar(kind, {"walk": w, "bike": b, "transit": t}, car, zc), want, places=9)
         self.assertEqual(pn("grocery", None, transit=5.0), 0.0)
         self.assertEqual(pn("grocery", 10.0), 0.0)
         self.assertEqual(pn("grocery", 10.0, walk=80.0), 0.0)   # TM1 offers no walk over 3 miles (80 minutes is 3.5)
+
+    def test_high_school_keeps_its_2x_cutoff(self):
+        # Fable review, 2026-12-12: the model's school constants were fitted to kindergartners and gave high school 17%
+        # not by car citywide, against 48% in our ActivitySim run, so high school keeps Bryan's 2x cutoff
+        # (2026-12-04), under every driving choice
+        for o in ("typical", "easy", "paid"):
+            self.assertEqual(CM.p_noncar("high", {"transit": 24.0}, 12.0, 0.3, o), 1.0)
+            self.assertEqual(CM.p_noncar("high", {"transit": 24.2, "walk": 40.0}, 12.0, 0.3, o), 0.0)
+            self.assertEqual(CM.p_noncar("high", {"walk": 30.0, "bike": 23.0}, 12.0, 0.3, o), 1.0)
+        self.assertEqual(CM.mode_choice_params()["step"], {"kinds": ["high"], "cut": 2.0})
 
     def test_a_trip_just_over_15x_counts_about_the_same(self):
         # the old step counted Muni at 14.9 minutes against a 10-minute drive as 1 and at 15.1 as 0 (harness: 0.2244, 0.2228)
@@ -214,6 +224,20 @@ class Tiers(unittest.TestCase):   # counting by share (Bryan, 2026-12-04)
             self.assertEqual(pn(kind, 10.0, 0.3, "paid", walk=12.0), pn(kind, 10.0, 0.3, walk=12.0))
         self.assertEqual({CM.option_of(c) for c in CM.ALT_CUTS + (CM.COMPETITIVE,)}, {"typical", "easy", "paid"})
         self.assertEqual((CM.option_of(1.1), CM.option_of(2.4), CM.option_of(None)), ("easy", "paid", "typical"))
+
+    def test_a_ride_counts_by_its_comfort_share_times_the_curve(self):
+        # Bryan, 2026-12-13: "don't use a threshold on the comfort score, find a way to use it's % continuously as a
+        # way to find what % of people consider the alternative route okay". A ride whose worst point 40% of people are
+        # comfortable at counts 0.4 x the model's chance of riding it, and one at 42% counts 0.42 x, not its band's 40
+        n = len(CM.BANDS)
+        for lv in (40, 42, 7, 93):
+            ride = CM.with_any(12.0, [12.0] * 3 + [None] * (n - 4), cf=[lv] * 4 + [None] * (n - 4))
+            for car in (6.0, 10.0, 25.0):
+                for o in (None, 1.1, 2.4):
+                    want = lv / 100.0 * CM.p_noncar("grocery", {"bike": 12.0}, car, 0.3, CM.option_of(o))
+                    self.assertAlmostEqual(CM.best_share({"bike_c": ride}, car, "grocery", o, 0.3), want, places=12)
+                    self.assertAlmostEqual(CM.tier_share("bike_c", ride, car, "grocery", o, 0.3), want, places=12)
+        self.assertAlmostEqual(CM.mix_share([(40, "bike", 12.0)], "work", 10.0, 0.3), 0.4 * pn("work", 10.0, 0.3, bike=12.0), places=12)
 
     def test_a_ride_adds_its_people_to_muni(self):
         # Fable review, 2026-12-12: taking the largest of level x curve let Muni at 100% always beat a quicker ride at

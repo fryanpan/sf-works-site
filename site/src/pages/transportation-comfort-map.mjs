@@ -40,7 +40,7 @@ html.story.flow .skey { top: 66px; }
 html.story.flow.spanel .skey { top: 12px; }
 /* A corner's details in a flow story: its score, why it was rated that way, and the street picture, nothing more. */
 html.story.flow.spanel .panel { height: auto !important; bottom: auto; padding: 14px 92px 14px 16px; overflow: hidden; border-bottom: 1px solid var(--rule); -webkit-mask-image: none; mask-image: none; }
-html.story.flow.spanel .panel .dv-head { display: block; padding: 0; }
+html.story.flow.spanel .panel .dv-head { display: block; padding: 0 54px 0 0; }   /* the name wraps short of Skip to End, about 126 px wide */
 html.story.flow.spanel .panel .dv-head > :not(h3):not(.big), html.story.flow.spanel .panel .dv-rows > h2, html.story.flow.spanel .panel details.xing:not([open]), html.story.flow.spanel .panel details.xing dl,
 html.story.flow.spanel .panel .dv-rows p.meta, html.story.flow.spanel .panel .dv-img > h2, html.story.flow.spanel .panel .dv-img .mly-bs, html.story.flow.spanel .panel .dv-img > .meta { display: none; }
 html.story.flow.spanel .panel .big { margin: 4px 0 8px; }
@@ -51,18 +51,18 @@ html.story.flow.spanel .panel details.xing { border: 0; }
 html.story.flow.spanel .panel details.xing > summary { padding: 4px 0; }
 html.story.flow.spanel .panel details.xing > summary::before { display: none; }
 html.story.flow.spanel .panel .pts { margin: 0; }
-.pts .fx { background: #fdeec4; color: #22262c !important; font-weight: 700; box-shadow: 0 0 0 2px #fdeec4; }
-.pts .fx[data-n]::before, .fx-card b { content: attr(data-n); display: inline-block; width: 16px; height: 16px; margin-right: 4px; border-radius: 50%; background: #22262c; color: #fff; font: 700 11px/16px "Public Sans", system-ui, sans-serif; text-align: center; }
-.fx-card { position: fixed; z-index: 6; box-sizing: border-box; display: flex; align-items: flex-start; gap: 6px; padding: 8px 10px; border-radius: 8px; background: #fdeec4; color: #22262c; box-shadow: 0 2px 10px rgba(10,15,20,.3); font: 600 14px/1.3 "Public Sans", system-ui, sans-serif; }
-.fx-card b { flex: none; width: 20px; height: 20px; line-height: 20px; margin: 0; }
-.fx-card i { display: block; font-style: normal; font-weight: 400; font-size: 12.5px; }
-.fx-lines { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; stroke: #22262c; stroke-width: 2; }
+/* A factor's row, its label in clear room and a line between them, the label fading in with its words. */
+.pts .fx { color: #22262c !important; font-weight: 700; }
+@keyframes fx-in { from { opacity: 0; } to { opacity: 1; } }
+.fx-card { position: fixed; z-index: 6; box-sizing: border-box; max-width: 240px; padding: 5px 10px; border-radius: 6px; background: #fff; color: #22262c; box-shadow: 0 1px 8px rgba(10,15,20,.28); font: 700 14px/1.3 "Public Sans", system-ui, sans-serif; animation: fx-in .5s; }
+.fx-lines { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; fill: none; stroke: #22262c; stroke-width: 1.5; animation: fx-in .5s; }
+@media (prefers-reduced-motion: reduce) { .fx-card, .fx-lines { animation: none; } }
 .callout { position: relative; width: 0; height: 0; pointer-events: none; }
 .callout-photo { display: block; height: 108px; margin: -1px -5px 6px; border-radius: 5px; background: #d5dae0; }
 .callout svg { position: absolute; left: 0; top: 0; overflow: visible; }
 .callout span { position: absolute; left: 0; top: 0; padding: 5px 9px; border-radius: 8px; background: rgba(255,255,255,.96); color: #22262c; box-shadow: 0 2px 10px rgba(10,15,20,.3); font: 600 14px/1.25 "Public Sans", system-ui, sans-serif; width: 200px; box-sizing: border-box; text-align: center; transform: translate(-50%, -50%); }
 @media (max-width: 760px) {
-  html.story.flow .skey { top: 8px; right: 92px; }
+  html.story.flow .skey { top: 60px; right: 12px; }
   /* Across the top third: the name and grade on a row, then the picture beside the reasons. */
   html.story.flow.spanel .panel { padding: 8px 12px 10px; }
   html.story.flow.spanel .panel .dv { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 10px; }
@@ -93,40 +93,67 @@ html.story.flow.spanel .panel .pts { margin: 0; }
       // A step's callouts (src/comfort-map/callouts.mjs): the named streets' blocks outlined, and a card for each. One a
       // step shares with the step before it stays as it is.
       ["  // A step is a view state, set as the full map sets any view,", `  var storyKeyWas = null, storyWas = null;
-  // The n inputs that add the most to the score in a corner's panel, marked there and named in cards beside it.
-  function factors(n) {
-    document.querySelectorAll(".fx-card, .fx-lines").forEach(function (e) { e.remove(); });
-    document.querySelectorAll("#panel .pts .fx").forEach(function (e) { e.classList.remove("fx"); e.removeAttribute("data-n"); });
+  // A corner's stress factors, pointed out in its panel: a label in clear room beside the panel with a line to the
+  // factor's row, no numbers and nothing else on the label (Bryan, 2026-12-12: "Stop using callouts using numbers. Lay
+  // out a label somewhere on the page that doesn't cover important content, near the thing you're labeling and draw a
+  // line to it", "Don't use redundant visual symbology and keep it minimal but clear"). want is [[row, label], ...], the
+  // panel's row names and the words for each, or n, the n rows that add the most, named by their rows. A label that
+  // stays from one step to the next stays put; a new one fades in with its words.
+  var fxOn = {};
+  function factors(want) {
     var cells = [].slice.call(document.querySelectorAll("#panel details.xing[open] .pts > span")), rows = [];
     for (var i = 0; i + 2 < cells.length; i += 3) {
       var name = cells[i].textContent, pts = parseFloat(cells[i + 2].textContent);
-      if (!cells[i].classList.contains("tot") && name !== "Base" && pts > 0) rows.push({ cells: cells.slice(i, i + 3), name: name, val: cells[i + 1].textContent, pts: pts });
+      if (!cells[i].classList.contains("tot") && name !== "Base") rows.push({ cells: cells.slice(i, i + 3), name: name, val: cells[i + 1].textContent, pts: pts });
     }
-    rows.sort(function (a, b) { return b.pts - a.pts; });
-    rows = n ? rows.slice(0, n) : [];
-    if (!rows.length || !document.documentElement.classList.contains("spanel")) return;
-    var panel = document.getElementById("panel").getBoundingClientRect(), phone = window.innerWidth <= 760, under = 0, lines = "";
-    rows.forEach(function (r, k) {
-      r.cells.forEach(function (c) { c.classList.add("fx"); });
-      r.cells[0].setAttribute("data-n", k + 1);
-      var lab = r.name === "Lanes" ? r.val + " lanes to cross" : r.name === "Traffic" ? r.val.replace("/min, ", " cars a minute at ") : r.name === "Turning cars" ? r.val.replace("/min", "") + " turning cars a minute" : r.name + (r.val ? ": " + r.val : "");
-      var el = document.createElement("div");
-      el.className = "fx-card";
-      el.innerHTML = "<b>" + (k + 1) + "</b><span>" + esc(lab) + "<i>adds " + r.pts.toFixed(2) + " to the score</i></span>";
-      document.body.appendChild(el);
-      r.el = el;
+    var pick = [];
+    if (Array.isArray(want)) want.forEach(function (w) { var r = rows.filter(function (x) { return x.name === w[0]; })[0]; if (r) pick.push({ row: r, label: w[1] }); });
+    else if (want) rows.filter(function (r) { return r.pts > 0; }).sort(function (a, b) { return b.pts - a.pts; }).slice(0, want).forEach(function (r) {
+      pick.push({ row: r, label: r.name === "Lanes" ? r.val + " lanes to cross" : r.name === "Traffic" ? r.val.replace("/min, ", " cars a minute at ") : r.name + (r.val ? ": " + r.val : "") });
     });
-    // beside the panel, level with their rows from the top one down; on a phone, side by side under it
-    rows.slice().sort(function (a, b) { return a.cells[0].getBoundingClientRect().top - b.cells[0].getBoundingClientRect().top; }).forEach(function (r) {
-      var box = r.cells[0].getBoundingClientRect(), k = rows.indexOf(r), y = box.top + box.height / 2;
-      if (phone) { var w = (window.innerWidth - 12 * (n + 1)) / n; r.el.style.width = w + "px"; r.el.style.left = 12 + k * (w + 12) + "px"; r.el.style.top = panel.bottom + 10 + "px"; return; }
-      var top = Math.max(y - r.el.offsetHeight / 2, 96, under);
-      under = top + r.el.offsetHeight + 10;
-      r.el.style.top = top + "px";
-      r.el.style.left = panel.left - 44 - r.el.offsetWidth + "px";
-      lines += '<line x1="' + (panel.left - 44) + '" y1="' + (top + r.el.offsetHeight / 2) + '" x2="' + (box.left - 4) + '" y2="' + y + '"/>';
+    if (!document.documentElement.classList.contains("spanel")) pick = [];
+    document.querySelectorAll("#panel .pts .fx").forEach(function (e) { e.classList.remove("fx"); });
+    var keep = {};
+    pick.forEach(function (p) { keep[p.label] = 1; });
+    Object.keys(fxOn).forEach(function (k) { if (!keep[k]) { fxOn[k].card.remove(); fxOn[k].line.remove(); delete fxOn[k]; } });
+    if (!pick.length) return;
+    pick.forEach(function (p) {
+      p.row.cells.forEach(function (c) { c.classList.add("fx"); });
+      if (fxOn[p.label]) return;
+      var el = document.createElement("div"), ln = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      el.className = "fx-card"; el.textContent = p.label;
+      ln.setAttribute("class", "fx-lines"); ln.innerHTML = "<polyline/>";
+      document.body.appendChild(ln); document.body.appendChild(el);
+      fxOn[p.label] = { card: el, line: ln };
     });
-    if (lines) document.body.insertAdjacentHTML("beforeend", '<svg class="fx-lines">' + lines + "</svg>");
+    var panel = document.getElementById("panel").getBoundingClientRect(), phone = window.innerWidth <= 760, under = 0;
+    var byRow = pick.slice().sort(function (a, b) { return a.row.cells[0].getBoundingClientRect().top - b.row.cells[0].getBoundingClientRect().top; });
+    var rowsLeft = Math.min.apply(null, byRow.map(function (p) { return p.row.cells[0].getBoundingClientRect().left; }));
+    byRow.forEach(function (p, k) {
+      var o = fxOn[p.label], el = o.card, box = p.row.cells[0].getBoundingClientRect(), y = box.top + box.height / 2, pts;
+      if (phone) {
+        // under the panel, the lowest row's label first, each line up the gap left of the rows and into its row, the
+        // lines nested so none crosses another
+        var x = rowsLeft - 3 - 3 * (byRow.length - 1 - k);
+        el.style.left = rowsLeft + 6 + "px"; el.style.maxWidth = window.innerWidth - rowsLeft - 18 + "px";
+        p.y = y; p.x = x; return;
+      }
+      var t = Math.max(y - el.offsetHeight / 2, 96, under);
+      under = t + el.offsetHeight + 10;
+      el.style.top = t + "px";
+      el.style.left = panel.left - 44 - el.offsetWidth + "px";
+      pts = [panel.left - 44, t + el.offsetHeight / 2, box.left - 4, y];
+      o.line.querySelector("polyline").setAttribute("points", pts.join(" "));
+    });
+    if (phone) {
+      var at = panel.bottom + 10;
+      byRow.slice().reverse().forEach(function (p) {
+        var o = fxOn[p.label], el = o.card, mid = at + el.offsetHeight / 2;
+        el.style.top = at + "px";
+        o.line.querySelector("polyline").setAttribute("points", [rowsLeft - 1, p.y, p.x, p.y, p.x, mid, rowsLeft + 6, mid].join(" "));
+        at += el.offsetHeight + 8;
+      });
+    }
   }
   var CALLOUTS = ${JSON.stringify(CALLOUTS)};
   var calloutMarks = {}, calloutN = 0;
@@ -178,7 +205,9 @@ html.story.flow.spanel .panel .pts { margin: 0; }
   // where each photo goes: it draws them, since a photo's own page won't run in the board's sandboxed frame.
   function calloutPlace() {
     var W = map.getCanvas().clientWidth, H = map.getCanvas().clientHeight, phone = W <= 760, p = storyPad || {}, photos = [];
-    var edge = { left: phone ? 6 : p.left || 6, right: phone ? 6 : 20, top: phone ? 66 : 12, bottom: phone ? 26 : 30 };
+    var edge = { left: phone ? 6 : p.left || 6, right: phone ? 6 : 20, top: phone ? 66 : 12, bottom: phone ? (p.bottom || 26) : 30 };
+    var sk = document.getElementById ? document.getElementById("skey") : null;   // under the key on a phone, where it sits below Exit
+    if (phone && sk && getComputedStyle(sk).display !== "none") edge.top = Math.max(edge.top, sk.getBoundingClientRect().bottom + 8);
     if (window.origin === "null") edge.bottom = 110;   // in the board's frame, whose own buttons sit at the foot
     // A card is placed for where the map stands, so it waits out a move: mid-flight its line points at nothing.
     var moving = map.isMoving();
@@ -203,7 +232,7 @@ html.story.flow.spanel .panel .pts { margin: 0; }
     delete rest.callouts; delete rest.factors;
     var key = JSON.stringify([rest, storyPad, window.innerWidth, window.innerHeight]), same = key === storyKeyWas && storyWas;
     storyKeyWas = key;
-    factors(0);
+    if (!same) factors(0);
     var set = storyWas = same || setViewState(rest, {`],
       ["    cityPaint();\n    return set.then(storyIdle);", `    if (!same) cityPaint();
     var cn = ++calloutN;

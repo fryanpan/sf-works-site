@@ -31,7 +31,8 @@
 //   corner   [lng, lat], walking only: the corner nearest it is picked, its crossings drawn as a click draws them
 //   callouts ["JFK Promenade", "Slow Sanchez"]: streets to point out, by their names in callouts.mjs, each with its blocks
 //            outlined, its average % comfortable and a photo
-//   factors  2, with panel: the inputs that add the most to that corner's score, marked in its panel and named beside it
+//   factors  [["Lanes", "Many traffic lanes"], ...], with panel: rows of that corner's panel, each pointed out by a label
+//            with a line to its row (no numbers); or 2, the two rows that add the most, labelled by their rows
 //   panel    true with corner: the corner's panel beside the map, wider than a phone only
 // Walking draws corners alone and biking blocks alone (drawn()); an older step's lay key is ignored.
 //

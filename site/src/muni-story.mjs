@@ -28,6 +28,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { WHOLE_BOX_JS } from "./story-whole-box.mjs";
 
 const PEAK = path.join(import.meta.dirname, "..", "data", "muni-peak.json");
 
@@ -128,7 +129,7 @@ const CSS = `<style>
 }
 </style>`;
 
-const SCRIPT = `<script>
+const SCRIPT = `${WHOLE_BOX_JS}<script>
 (function () {
   var boxes = [].slice.call(document.querySelectorAll('[data-story="muni"]'));
   if (!boxes.length) return;
@@ -235,12 +236,11 @@ const SCRIPT = `<script>
     key(s.metric);
     apply(s, first ? 0 : 1400);
   }
-  boxes.forEach(function (b) { b.sfStep = enter; });
-  if (!window.scrollama) { enter(0); return; }
-  var scroller = scrollama();
-  scroller.setup({ step: steps, offset: window.innerWidth < 760 ? 0.8 : 0.55 }).onStepEnter(function (r) { enter(r.index); });
+  boxes.forEach(function (b) { b.sfStep = function (i) { if (whole) whole.sync(i); enter(i); }; });
+  // a step takes over once its whole words box is on screen (story-whole-box.mjs)
   enter(0);
-  window.addEventListener("resize", function () { scroller.resize(); if (active >= 0) apply(stateOf(steps[active]), 0); });
+  var whole = window.sfWholeStep ? window.sfWholeStep(steps, enter) : null;
+  window.addEventListener("resize", function () { if (active >= 0) apply(stateOf(steps[active]), 0); });
 })();
 </script>`;
 

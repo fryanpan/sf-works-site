@@ -11,8 +11,8 @@
 //     scoring panel simple", "It must fit on a phone without cutting off the score row"), and nothing else;
 //   - the story key stays clear of the panel, the panel's words stay clear of Exit, and the picked corner lands on the
 //     map where the panel doesn't cover it (tool UX Fail Check 4).
-// Then its two biggest stress factors are marked in the panel and named beside it, clear of everything, as many as the
-// step asks for and the ones the panel's own points say.
+// Then its stress factors are pointed out by Bryan's labels, each with a line to its row and no numbers, clear of
+// everything (2026-12-12: "Stop using callouts using numbers").
 // And the Intro to Biking step's callouts sit inside the frame, clear of Exit, the key and the left column's panels,
 // each with its street's figure from the data.
 //
@@ -54,8 +54,9 @@ const STATE = { mode: "walk", d: 3, corner: PT, panel: true, camera: { center: P
 const STEPS = [["JFK Promenade", "Slow Sanchez", "Portola painted lane"], ["JFK Promenade", "Valencia", "17th Street Quick Build"]];
 // The padding flow-story.mjs's pad() sends, and where its Exit button sits.
 const PROFILES = [
-  { label: "1366x768", w: 1366, h: 768, pad: { top: 72, right: 24, bottom: 30, left: 448 }, exit: { left: 1275, top: 12, right: 1347, bottom: 56 } },
-  ...[844, 667].map((h) => ({ label: `390x${h} phone`, w: 390, h, phone: true, pad: { top: 84, right: 12, bottom: 36, left: 12 }, exit: { left: 310, top: 8, right: 382, bottom: 52 } })),
+// Skip to End is about 126 px wide. On a phone the words stop at the screen's foot and the map keeps their room clear.
+  { label: "1366x768", w: 1366, h: 768, pad: { top: 72, right: 24, bottom: 30, left: 448 }, exit: { left: 1227, top: 12, right: 1354, bottom: 56 } },
+  ...[844, 667].map((h) => ({ label: `390x${h} phone`, w: 390, h, phone: true, pad: { top: 64, right: 12, bottom: 220, left: 12 }, exit: { left: 256, top: 8, right: 382, bottom: 52 } })),
 ];
 
 const inside = (p, r) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
@@ -116,18 +117,23 @@ try {
       r.corner.x > 0 && r.corner.x < r.W && r.corner.y > 0 && r.corner.y < r.H;
     check(clear, `${prof.label}: the corner lands on the map clear of the panel and the key (at ${Math.round(r.corner.x)}, ${Math.round(r.corner.y)})`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `comfort-story-stockton-${prof.w}x${prof.h}.png`), clip: { x: 0, y: 0, width: prof.w, height: prof.h } });
-    await send({ ...STATE, factors: 2 });
-    await fr.waitForTimeout(500);
+    // Bryan's labels for the corner (2026-12-12): words in clear room with a line to their row, no numbers ("Stop using
+    // callouts using numbers", "Replace all your labels and get rid of the numbers")
+    const WANT = [["Lanes", "Many traffic lanes"], ["Traffic", "High traffic volume"], ["Older residents", "Wide road is hard to cross for seniors"]];
+    await send({ ...STATE, factors: WANT });
+    await fr.waitForTimeout(700);
     const x = await fr.evaluate(() => {
       const q = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, text: el.textContent }; };
-      const cells = [...document.querySelectorAll("#panel details.xing[open] .pts > span")].map((e) => e.textContent), rows = [];
-      for (let i = 0; i + 2 < cells.length; i += 3) if (!["Base", "Score"].includes(cells[i])) rows.push([cells[i], parseFloat(cells[i + 2])]);
-      return { W: innerWidth, H: innerHeight, want: rows.sort((a, b) => b[1] - a[1]).slice(0, 2), marked: [...document.querySelectorAll(".pts .fx[data-n]")].sort((a, b) => a.dataset.n - b.dataset.n).map((e) => e.textContent),
+      const fx = [...document.querySelectorAll(".pts .fx")].map((e) => e.textContent);
+      return { W: innerWidth, H: innerHeight, marked: fx.filter((t, i) => i % 3 === 0), numbers: document.querySelectorAll(".pts .fx[data-n], .fx-card b").length,
+        lines: [...document.querySelectorAll(".fx-lines polyline")].map((l) => (l.getAttribute("points") || "").trim().split(/[ ,]+/).length),
         cards: [...document.querySelectorAll(".fx-card")].map(q), panel: q(document.getElementById("panel")), key: getComputedStyle(document.getElementById("skey")).display === "none" ? null : q(document.getElementById("skey")) };
     });
-    check(x.want.length === 2 && JSON.stringify(x.marked) === JSON.stringify(x.want.map((w) => w[0])), `${prof.label}: the two factors that add most are marked in the panel (${x.marked})`);
-    check(x.cards.length === 2 && x.cards.every((c, k) => c.text.includes(`adds ${x.want[k][1].toFixed(2)} to the score`)), `${prof.label}: and named in cards (${x.cards.map((c) => c.text)})`);
-    check(x.cards.length === 2 && !overlap(...x.cards) && x.cards.every((c) => c.left >= prof.pad.left - 12 && c.right <= x.W && c.top >= 0 && c.bottom <= x.H / (prof.phone ? 2 : 1) && !overlap(c, x.panel) && !overlap(c, prof.exit) && !(x.key && overlap(c, x.key))), `${prof.label}: clear of the panel, the key, Exit and the words`);
+    check(JSON.stringify(x.cards.map((c) => c.text).sort()) === JSON.stringify(WANT.map((w) => w[1]).sort()), `${prof.label}: the three labels in Bryan's words (${x.cards.map((c) => c.text).join(" | ")})`);
+    check(JSON.stringify(x.marked.sort()) === JSON.stringify(WANT.map((w) => w[0]).sort()), `${prof.label}: their rows are picked out in the panel (${x.marked})`);
+    check(!x.numbers && x.cards.every((c) => !/\d/.test(c.text)), `${prof.label}: no number on a label or its row`);
+    check(x.lines.length === 3 && x.lines.every((n) => n >= 4), `${prof.label}: a line from each label to its row (${x.lines.join(",")})`);
+    check(x.cards.length === 3 && !overlap(x.cards[0], x.cards[1]) && !overlap(x.cards[1], x.cards[2]) && !overlap(x.cards[0], x.cards[2]) && x.cards.every((c) => c.left >= 0 && c.right <= x.W && c.top >= 0 && c.bottom <= x.H - (prof.phone ? prof.pad.bottom : 0) && !overlap(c, x.panel) && !overlap(c, prof.exit) && !(x.key && overlap(c, x.key))), `${prof.label}: clear of each other, the panel, the key, Exit and the words`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `comfort-story-factors-${prof.w}x${prof.h}.png`), clip: { x: 0, y: 0, width: prof.w, height: prof.h } });
     await send(STATE);
     check(await fr.evaluate(() => !document.querySelector(".fx, .fx-card, .fx-lines")), `${prof.label}: and a step without factors drops them`);

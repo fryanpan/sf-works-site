@@ -306,6 +306,13 @@ export const STORY_HOOK = `  if (STORY_MODE) (function () {
       // (Bryan, 2026-12-09: "unnecessary mouse motion on this one")
       root.classList.toggle("cm-demo", tour && st.block != null);
       if (phone && ctl) mpad.top = Math.max(mpad.top, Math.round(document.querySelector(".head").getBoundingClientRect().bottom) + 6);   // the key and the controls under it
+      // whatever the story and the panel ask for, the camera keeps 120 px of the map's own canvas each way, or
+      // MapLibre has no room to fit the view and throws "Invalid LngLat object: (NaN, -90)" (a phone's tour step asks
+      // for 45% of the height on top of the story's own room under its words)
+      var fitIn = function (a, b, room) { a = isFinite(a) ? Math.max(0, a) : 0; b = isFinite(b) ? Math.max(0, b) : 0; var f = a + b > room ? Math.max(0, room) / (a + b) : 1; return [Math.floor(a * f), Math.floor(b * f)]; };
+      var mapEl = document.getElementById("map"), mh = mapEl && mapEl.clientHeight || window.innerHeight, mw = mapEl && mapEl.clientWidth || window.innerWidth;
+      var fv = fitIn(mpad.top, mpad.bottom, mh - 120), fh = fitIn(mpad.left, mpad.right, mw - 120);
+      mpad = { top: fv[0], right: fh[1], bottom: fv[1], left: fh[0] };
       setViewState(clicks.length ? before(st, clicks) : st, { padding: mpad, duration: dur, fit: true }).then(function () { idle(n); if (clicks.length) wait(dur).then(function () { if (n === seq) act(clicks, n); }); });
     });
     // for tests: the share under which the grid's blocks keep their colour, and whether any block is drawn faded

@@ -28,14 +28,14 @@ except ImportError:
     np = None
 
 
-def pc(r, cut=1.5):
-    """the curve a trip counts on (convenience-map.py p_competitive()), half at the cut"""
-    return 1.0 / (1.0 + (r / cut) ** 1.735)
+def pb(t, car):
+    """a grocery trip's chance of going without the car with a ride of t minutes on offer (convenience-map.py p_noncar())"""
+    return CM.p_noncar("grocery", {"bike": t}, car)
 
 
 def share(minutes, levels, car):
     """The share counted for one home's rides: minutes and levels per band (BANDS), as the build counts them."""
-    return CM.tier_share(CM.with_any(minutes[0], minutes[1:], levels), car, "grocery")
+    return CM.tier_share("bike_c", CM.with_any(minutes[0], minutes[1:], levels), car, "grocery")
 
 
 class CountingRule(unittest.TestCase):
@@ -45,10 +45,10 @@ class CountingRule(unittest.TestCase):
 
     def test_longer_ride_counts_by_its_level_and_time(self):
         # the 20% the short ride suits take it; the next 60% take the 80% ride
-        self.assertAlmostEqual(share(self.MINS, self.LEVELS, 10.0), 0.2 * pc(1.0) + 0.6 * pc(1.3))
+        self.assertAlmostEqual(share(self.MINS, self.LEVELS, 10.0), 0.2 * pb(10.0, 10.0) + 0.6 * pb(13.0, 10.0))
 
     def test_longer_ride_far_slower_than_the_drive_counts_less(self):
-        self.assertAlmostEqual(share(self.MINS, self.LEVELS, 4.0), 0.2 * pc(2.5) + 0.6 * pc(3.25))
+        self.assertAlmostEqual(share(self.MINS, self.LEVELS, 4.0), 0.2 * pb(10.0, 4.0) + 0.6 * pb(13.0, 4.0))
         self.assertLess(share(self.MINS, self.LEVELS, 4.0), share(self.MINS, self.LEVELS, 10.0))
 
 
@@ -77,7 +77,7 @@ class Variants(unittest.TestCase):
             cols = CM.run_variants({}, {}, {m: [{}] for m in ("walk", "bike")}, 1)
         mins = [CM.r1(cols["bike"][0][0])] + [CM.r1(cols["bike_t%d" % r][0][0]) for r in CM.TIERS]
         self.assertEqual(mins, CountingRule.MINS)
-        self.assertAlmostEqual(share(mins, CM.band_levels(cols, "bike", 0, 0), 10.0), 0.2 * pc(1.0) + 0.6 * pc(1.3))
+        self.assertAlmostEqual(share(mins, CM.band_levels(cols, "bike", 0, 0), 10.0), 0.2 * pb(10.0, 10.0) + 0.6 * pb(13.0, 10.0))
 
 
 class FakeNet:
@@ -106,7 +106,7 @@ class Search(unittest.TestCase):
             self.assertAlmostEqual(got[r], 2 * short, places=4)
         self.assertFalse(math.isfinite(got[90]))
         mins = [CM.r1(short)] + [CM.r1(got[r]) for r in CM.TIERS]
-        self.assertAlmostEqual(share(mins, CM.band_levels(cols, "bike", 0, 0), 2 * short), 0.2 * pc(0.5) + 0.6 * pc(1.0), places=2)   # minutes to 0.1
+        self.assertAlmostEqual(share(mins, CM.band_levels(cols, "bike", 0, 0), 2 * short), 0.2 * pb(short, 2 * short) + 0.6 * pb(2 * short, 2 * short), places=2)   # minutes to 0.1
 
 
 if __name__ == "__main__":

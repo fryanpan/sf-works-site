@@ -298,17 +298,34 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     var BEST = C.BEST = D.modes.length;       // index of the best comfortable option's ratio in a row cell
     MI.bt_c = BEST + 3; MI.btb_c = BEST + 4;   // work only, after its commuters and share: bike to transit, bike at both ends
     var P = C.P = D.params;
-    // How likely a trip r times the drive is to compete with it, 0 to 1, on the curve that counts it half at its cut
-    // (convenience-map.py p_competitive(): 1 / (1 + (r / cut) ** slope), the slope MTC Travel Model One's shape, the
-    // build's params.curve_slope). Bryan, 2026-12-13, on Muni going from 0% to 100% one block over: "we can have
-    // Typical be one curve, Paid parking be a different one and car owner be a third curve". A build from before the
-    // curve has no slope and keeps its step.
-    var SLOPE = P.curve_slope || null;
-    C.pAt = function (r, cut) {
-      if (r == null || !isFinite(r)) return 0;
-      if (!SLOPE) return r <= cut + 1e-9 ? 1 : 0;
-      return r <= 0 ? 1 : 1 / (1 + Math.pow(r / cut, SLOPE));
+    // A trip's chance of going without the car (convenience-map.py p_noncar()): MTC Travel Model One's mode choice as
+    // fitted to SF, the build's params.mode_choice, over the walk, bike and Muni minutes on offer (t: {walk, bike,
+    // transit}) against the drive, mixed by the block's zero-car households (D.zc). The driving choice picks the curve
+    // (Bryan, 2026-12-13: "we can have Typical be one curve, Paid parking be a different one and car owner be a third
+    // curve"): a cut of 1.1 is Easy Car Access (every household on the car owners' curve), 2.4 Expensive paid parking
+    // (MTC's parking cost at downtown rates), anything else Typical. C.pAt is the step a build from before the model
+    // counts by, which has no mode_choice and no D.tshare.
+    var MC = P.mode_choice || null;
+    C.pAt = function (r, cut) { return r != null && isFinite(r) && r <= cut + 1e-9 ? 1 : 0; };
+    C.optionOf = function (cut) { return cut === 1.1 ? "easy" : cut === 2.4 ? "paid" : "typical"; };
+    C.pTrip = function (i, k, t, car) {
+      var K = MC && MC.kinds[k]; if (!K || !car) return 0;
+      var opt = C.optionOf(C.cutFor(k)), u = [];
+      if (t.walk != null) { var dw = Math.max(t.walk, 0) * MC.walk_fpm / 5280; if (dw <= 3) u.push([0, K.ivt * 2 * (2 * Math.min(dw, 1.5) + 10 * Math.max(dw - 1.5, 0)) * 20]); }
+      if (t.bike != null) { var db = Math.max(t.bike, 0) * MC.ride_fpm / 5280; if (db <= 8) u.push([1, K.ivt * 2 * (4 * Math.min(db, 6) + 20 * Math.max(db - 6, 0)) * 5]); }
+      if (t.transit != null) u.push([2, K.ivt * 2 * K.tw * Math.max(t.transit, 0)]);
+      if (!u.length) return 0;
+      var uc = K.ivt * 2 * car + (opt === "paid" ? K.park : 0);
+      var z = opt === "easy" ? 0 : (D.zc && D.zc[i] != null ? D.zc[i] : MC.city_zc), out = 0;
+      [[0, z], [1, 1 - z]].forEach(function (ow) {
+        if (ow[1] <= 0) return;
+        var c = K.c[ow[0]], vs = u.map(function (x) { return x[1] + c[x[0]]; }), top = Math.max.apply(null, vs.concat([uc]));
+        var e = vs.reduce(function (a, v) { return a + Math.exp(v - top); }, 0);
+        out += ow[1] * e / (e + Math.exp(uc - top));
+      });
+      return out;
     };
+    C.MCAT = { walk: "walk", walk_c: "walk", bike: "bike", bike_c: "bike", transit: "transit", bt_c: "transit", btb_c: "transit" };
     // The competitive cuts. High school trips count within 2x the car and every other trip, elementary and middle
     // school included, within 1.5x (Bryan, 2026-12-04: "Sounds good, let's keep it at 1.5x for elementary and 2x for high
     // school", answering 1.5x for elementary and middle; the 2026-12-03 ruling had put every school trip at 2x). There is
@@ -402,13 +419,15 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       return v == null || !c ? null : v / c;
     }
     // A trip counts by its share (Bryan, 2026-12-04): the build's D.tshare holds, per cut, trip type and block, the
-    // expected share of residents with a competitive comfortable trip by Muni, walk and bike, in percent (the comfort
-    // level of the most comfortable competitive route: convenience-map.py tier_share()). With several modes checked the
-    // share is the largest of theirs, since each person takes whichever mode's route suits them.
-    var TS = D.tshare || null, TIX = { transit: 0, walk_c: 1, bike_c: 2 };
+    // expected share of residents with a competitive comfortable trip, in percent, for each subset of the modes 1..7
+    // (bits 1 Muni, 2 bike, 4 walk; convenience-map.py best_share()): each person takes the best of the routes they're
+    // comfortable on, so a subset's share is its own, not the largest of its modes'. A build from before the curve
+    // holds [Muni, walk, bike] and takes the largest of the checked ones.
+    var TS = D.tshare || null, TIX = { transit: 0, walk_c: 1, bike_c: 2 }, TBIT = { transit: 1, bike_c: 2, walk_c: 4 };
     function tierShare(i, k, m) {
       var a = TS && TS[String(C.cutFor(k))], v = a && a[k] ? a[k][i] : null;
       if (!v) return null;
+      if (v.length === 7) { var mk = m === "best" ? C.mask : TBIT[m]; return mk ? v[mk - 1] / 100 : null; }
       if (m === "best") { var b = 0; Object.keys(TIX).forEach(function (q) { if (allowed(q) && v[TIX[q]] > b) b = v[TIX[q]]; }); return b / 100; }
       return TIX[m] != null ? v[TIX[m]] / 100 : null;
     }
@@ -611,8 +630,9 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     C.setModes = function (m) { C.mask = m || 7; recount(); };
     // With the driving selector off typical, a cut of 1.5x reads as the cut it names
     function eff(c) { var q = CARS.filter(function (x) { return x[0] && x[0] === C.car; })[0]; return q && c === P.competitive ? q[1] : c; }
-    // the curves' middles in words: "half at 1.5× the drive (2× for high school)"
-    function cutsLabel(o, s) { return "half at " + o + "× the drive" + (o === s ? "" : " (" + s + "× for high school)"); }
+    // the driving choice in words, for the notes: "on MTC's travel model, at typical car access"
+    var OPT_WORD = { typical: "typical car access", easy: "easy car access", paid: "expensive paid parking" };
+    function cutsLabel(o, s) { return MC ? "on MTC's travel model, at " + OPT_WORD[C.optionOf(o)] : "within " + o + "× the drive" + (o === s ? "" : " (" + s + "× for high school)"); }
     function applyCut() {
       var o = C.cutMode === "" ? P.competitive : +C.cutMode, s = C.cutMode === "" && A2 ? A2.cut : o;
       C.CUT = eff(o); C.SCUT = eff(s);
@@ -949,7 +969,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   function fmtMode(v, m) { return v == null && /^walk/.test(m) ? "over " + P.limit_min + " min" : fmtM(v); }
 
 
-  var LEDE = "On the typical curve, most residents can walk, bike or take Muni comfortably to the nearest grocery, park or shops in a time that competes with driving and parking, and over half can reach a library, clinic or pharmacy that way. Work, high school and Caltrain are where those options fall behind.";
+  var LEDE = "With typical car access, a little over half of residents can walk, bike or take Muni comfortably to the nearest grocery, park, shops or library in a time that competes with driving and parking. Work, high school, BART and Caltrain are where those options fall behind.";
   $("lede").style.display = "none";   // the summary sentence lives in About this data, with the method (labels stay under five words)
 
   // controls
@@ -1708,11 +1728,10 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     if (n.spread || S.sel == null || (n.mode !== "walk_c" && n.mode !== "bike_c")) return "";
     var sh = C.tierShare(S.sel, S.kind, n.mode); if (sh == null) return "";
     var v = Math.round(100 * sh); if (v < 1) return "";
-    var cut = C.cutFor(S.kind);
-    if (n.mode === "walk_c") return "<p class=\"route\">A walk counts by its time alone, half at " + cut + "× the drive</p>";   // no comfort share beside a walk (2026-12-08)
+    if (n.mode === "walk_c") return "<p class=\"route\">A walk counts by its time alone, " + C.cutLabel() + "</p>";   // no comfort share beside a walk (2026-12-08)
     var drawn = !!n.worst || n.mins != null;
     var other = drawn && n.worst && Math.round(100 * n.worst.s) < v;
-    return "<p class=\"route\">Counts for " + v + "% of people, by how comfortable the " + nm + " is and its time, half at " + cut + "× the drive" +
+    return "<p class=\"route\">Counts for " + v + "% of people, by how comfortable the " + nm + " is and its time, " + C.cutLabel() +
       (!drawn ? ", on a route the map doesn't draw" : other ? ", on another route than the one drawn" : "") + "</p>";
   }
   // the drawn walk or ride's least comfortable spot, or the shortest route beside a comfortable one that detours
@@ -1813,8 +1832,8 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       });
       var nd2 = 0; C.POP.forEach(function (p, i) { if (!cell(i, sk)) nd2 += p; });
       if (nd2) h += '<li><span class="sw" style="background:' + NODATA + '"></span>' + NODATA_TXT[sk] + '<span class="n">' + n0(nd2) + "</span></li>";
-      note = sk === "work" ? "A commute counts by " + (S.mode === "best" ? "its best comfortable option" : MLABEL[S.mode]) + "'s time, half at " + C.CUT + "× the drive. Each block shows its block group's commuters (LODES 2023)."
-        : "A trip counts by " + (S.mode === "best" ? "its best comfortable option" : MLABEL[S.mode]) + "'s time, half at " + C.cutFor(sk) + "× the drop-off drive. " + (sk === "high" ? "Each block's students are its zip's SFUSD 9-12 students, shared by residents." : (sk === "middle" ? "Middle" : "Elementary") + " school is the nearest school, so this counts residents.");
+      note = sk === "work" ? "A commute counts by " + (S.mode === "best" ? "its best comfortable option" : MLABEL[S.mode]) + "'s time, " + C.cutLabel() + ". Each block shows its block group's commuters (LODES 2023)."
+        : "A trip counts by " + (S.mode === "best" ? "its best comfortable option" : MLABEL[S.mode]) + "'s time against the drop-off drive, " + C.cutLabel() + ". " + (sk === "high" ? "Each block's students are its zip's SFUSD 9-12 students, shared by residents." : (sk === "middle" ? "Middle" : "Elementary") + " school is the nearest school, so this counts residents.");
     } else {
       var kk = S.kind === "all" ? null : S.kind;
       t = "Time vs. car";
@@ -1862,7 +1881,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   // drive, 1 minus the block's share (C.shareOf, the figure the map colours the block by and the title above the map
   // gives). The rest is split by each destination's best comfortable option, the panel's own "best option": the
   // quickest checked mode on the route the map draws, each destination weighted by its people and the curve for that
-  // option's time against the drive (C.pAt). Where no drawn route counts (the share then comes from the looser comfort
+  // option's time against the drive (C.pTrip()). Where no drawn route counts (the share then comes from the looser comfort
   // levels alone), the split is by each mode's own share. Rounded by largest remainder so the rows add to 100%.
   var SUM_MODES = [["walk_c", "Walk", "#4269d0"], ["bike_c", "Bike", "#efb118"], ["transit", "Muni", "#6cc5b0"], ["bt", "Bike + Muni", "#a463f2"]];
   var SUM_DRIVE = "#9498a0";
@@ -1874,7 +1893,8 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     if (trips) trips.forEach(function (t) {
       var bm = null, bv = null;
       ["walk_c", "bike_c", "transit", "bt_c", "btb_c"].forEach(function (m) { var v = t[TI[m]]; if (C.allowed(m) && v != null && (bv == null || v < bv)) { bv = v; bm = m; } });
-      var w = bm && t[4] ? t[2] * C.pAt(bv / t[4], cut) : 0;
+      var tt = {}; if (bm) tt[C.MCAT[bm]] = bv;
+      var w = bm && t[4] ? t[2] * (C.P.mode_choice ? C.pTrip(i, k, tt, t[4]) : C.pAt(bv / t[4], cut)) : 0;
       if (w > 0) { cnt[bm.indexOf("bt") === 0 ? "bt" : bm] += w; tot += w; }
     });
     if (!tot && free > 0) ["walk_c", "bike_c", "transit"].forEach(function (m) { var v = C.allowed(m) ? C.shareOf(i, k, m) : null; if (v) { cnt[m] = v; tot += v; } });

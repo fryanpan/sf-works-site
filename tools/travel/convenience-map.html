@@ -269,7 +269,7 @@ __CORE_JS__
   function fmtMode(v, m) { return v == null && /^walk/.test(m) ? "over " + P.limit_min + " min" : fmtM(v); }
 
 
-  var LEDE = "On the typical curve, most residents can walk, bike or take Muni comfortably to the nearest grocery, park or shops in a time that competes with driving and parking, and over half can reach a library, clinic or pharmacy that way. Work, high school and Caltrain are where those options fall behind.";
+  var LEDE = "With typical car access, a little over half of residents can walk, bike or take Muni comfortably to the nearest grocery, park, shops or library in a time that competes with driving and parking. Work, high school, BART and Caltrain are where those options fall behind.";
   $("lede").style.display = "none";   // the summary sentence lives in About this data, with the method (labels stay under five words)
 
   // controls
@@ -1028,11 +1028,10 @@ __CORE_JS__
     if (n.spread || S.sel == null || (n.mode !== "walk_c" && n.mode !== "bike_c")) return "";
     var sh = C.tierShare(S.sel, S.kind, n.mode); if (sh == null) return "";
     var v = Math.round(100 * sh); if (v < 1) return "";
-    var cut = C.cutFor(S.kind);
-    if (n.mode === "walk_c") return "<p class=\"route\">A walk counts by its time alone, half at " + cut + "× the drive</p>";   // no comfort share beside a walk (2026-12-08)
+    if (n.mode === "walk_c") return "<p class=\"route\">A walk counts by its time alone, " + C.cutLabel() + "</p>";   // no comfort share beside a walk (2026-12-08)
     var drawn = !!n.worst || n.mins != null;
     var other = drawn && n.worst && Math.round(100 * n.worst.s) < v;
-    return "<p class=\"route\">Counts for " + v + "% of people, by how comfortable the " + nm + " is and its time, half at " + cut + "× the drive" +
+    return "<p class=\"route\">Counts for " + v + "% of people, by how comfortable the " + nm + " is and its time, " + C.cutLabel() +
       (!drawn ? ", on a route the map doesn't draw" : other ? ", on another route than the one drawn" : "") + "</p>";
   }
   // the drawn walk or ride's least comfortable spot, or the shortest route beside a comfortable one that detours
@@ -1133,8 +1132,8 @@ __CORE_JS__
       });
       var nd2 = 0; C.POP.forEach(function (p, i) { if (!cell(i, sk)) nd2 += p; });
       if (nd2) h += '<li><span class="sw" style="background:' + NODATA + '"></span>' + NODATA_TXT[sk] + '<span class="n">' + n0(nd2) + "</span></li>";
-      note = sk === "work" ? "A commute counts by " + (S.mode === "best" ? "its best comfortable option" : MLABEL[S.mode]) + "'s time, half at " + C.CUT + "× the drive. Each block shows its block group's commuters (LODES 2023)."
-        : "A trip counts by " + (S.mode === "best" ? "its best comfortable option" : MLABEL[S.mode]) + "'s time, half at " + C.cutFor(sk) + "× the drop-off drive. " + (sk === "high" ? "Each block's students are its zip's SFUSD 9-12 students, shared by residents." : (sk === "middle" ? "Middle" : "Elementary") + " school is the nearest school, so this counts residents.");
+      note = sk === "work" ? "A commute counts by " + (S.mode === "best" ? "its best comfortable option" : MLABEL[S.mode]) + "'s time, " + C.cutLabel() + ". Each block shows its block group's commuters (LODES 2023)."
+        : "A trip counts by " + (S.mode === "best" ? "its best comfortable option" : MLABEL[S.mode]) + "'s time against the drop-off drive, " + C.cutLabel() + ". " + (sk === "high" ? "Each block's students are its zip's SFUSD 9-12 students, shared by residents." : (sk === "middle" ? "Middle" : "Elementary") + " school is the nearest school, so this counts residents.");
     } else {
       var kk = S.kind === "all" ? null : S.kind;
       t = "Time vs. car";
@@ -1182,7 +1181,7 @@ __CORE_JS__
   // drive, 1 minus the block's share (C.shareOf, the figure the map colours the block by and the title above the map
   // gives). The rest is split by each destination's best comfortable option, the panel's own "best option": the
   // quickest checked mode on the route the map draws, each destination weighted by its people and the curve for that
-  // option's time against the drive (C.pAt). Where no drawn route counts (the share then comes from the looser comfort
+  // option's time against the drive (C.pTrip()). Where no drawn route counts (the share then comes from the looser comfort
   // levels alone), the split is by each mode's own share. Rounded by largest remainder so the rows add to 100%.
   var SUM_MODES = [["walk_c", "Walk", "#4269d0"], ["bike_c", "Bike", "#efb118"], ["transit", "Muni", "#6cc5b0"], ["bt", "Bike + Muni", "#a463f2"]];
   var SUM_DRIVE = "#9498a0";
@@ -1194,7 +1193,8 @@ __CORE_JS__
     if (trips) trips.forEach(function (t) {
       var bm = null, bv = null;
       ["walk_c", "bike_c", "transit", "bt_c", "btb_c"].forEach(function (m) { var v = t[TI[m]]; if (C.allowed(m) && v != null && (bv == null || v < bv)) { bv = v; bm = m; } });
-      var w = bm && t[4] ? t[2] * C.pAt(bv / t[4], cut) : 0;
+      var tt = {}; if (bm) tt[C.MCAT[bm]] = bv;
+      var w = bm && t[4] ? t[2] * (C.P.mode_choice ? C.pTrip(i, k, tt, t[4]) : C.pAt(bv / t[4], cut)) : 0;
       if (w > 0) { cnt[bm.indexOf("bt") === 0 ? "bt" : bm] += w; tot += w; }
     });
     if (!tot && free > 0) ["walk_c", "bike_c", "transit"].forEach(function (m) { var v = C.allowed(m) ? C.shareOf(i, k, m) : null; if (v) { cnt[m] = v; tot += v; } });

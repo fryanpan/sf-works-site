@@ -1,0 +1,503 @@
+{
+ "about": "The convenience map's mode choice (t-ZNyWj2bl9SZK): MTC Travel Model One's tour mode choice as fitted to SF in the sf-works repo's scratch/runs/qa-curves (spec tm1-v2, refit_v2.py): TM1's time terms as published (ActivitySim prototype_mtc tour_mode_choice), constants re-fitted to ACS B08301 commutes by tract (work), BATS 2023 SF adults (other trips) and SFUSD kindergarten tallies (school), and a car-owner shift per purpose fitted to SFMTA TDS 2019 respondents with a car. Held-out miss on the ACS tract test, 30 half splits: 8.5 points per tract (the 1.5x cutoff: 15.1). Fields as scratch/runs/qa-curves/score_curve.py's CURVE SPEC; convenience-map.py mode_params() applies them.",
+ "parking": {
+  "about": "Expensive paid parking: TM1's parking cost term, coef_ivt x ivt_cost_multiplier (0.6) x daily_parking_cost / value_of_time (tour_mode_choice.csv util_DRIVEALONEFREE_Parking_cost; annotate_choosers_preprocessor: daily cost = the destination's hourly PRKCST for work and school tours, OPRKCST otherwise, times the tour's duration in hours), with every destination priced at the median of MTC's downtown zones (land_use.csv area_type 0, 23 zones; cents per hour, 2000 dollars). Each trip type takes the mean duration and median value of time ($/hour, 2000 dollars) of its tour purpose's tours to priced zones in our ActivitySim run (output-8). School trips are drop-offs and pay none. Source: sf-works repo scratch/runs/qa-curves/parking_inputs.py, out/parking-inputs.txt.",
+  "ivt_cost_multiplier": 0.6,
+  "kinds": {
+   "bart": "othdiscr",
+   "caltrain": "othdiscr",
+   "clinic": "othmaint",
+   "coffee": "eatout",
+   "commercial": "shopping",
+   "ggp": "othdiscr",
+   "grocery": "shopping",
+   "hardware": "shopping",
+   "laundry": "othmaint",
+   "library": "othdiscr",
+   "major": "shopping",
+   "park": "othdiscr",
+   "park50": "othdiscr",
+   "pharmacy": "othmaint",
+   "pizza": "eatout",
+   "post": "othmaint",
+   "restaurant": "eatout",
+   "work": "work"
+  },
+  "rate_cents_per_hour": {
+   "long": 203.4,
+   "short": 546.0
+  },
+  "tour_types": {
+   "eatout": {
+    "hours": 3.03,
+    "rate": "short",
+    "value_of_time": 6.26
+   },
+   "othdiscr": {
+    "hours": 3.73,
+    "rate": "short",
+    "value_of_time": 6.11
+   },
+   "othmaint": {
+    "hours": 3.21,
+    "rate": "short",
+    "value_of_time": 6.04
+   },
+   "shopping": {
+    "hours": 2.49,
+    "rate": "short",
+    "value_of_time": 6.14
+   },
+   "work": {
+    "hours": 9.43,
+    "rate": "long",
+    "value_of_time": 7.01
+   }
+  }
+ },
+ "spec": {
+  "alts": {
+   "bike": [
+    "bike"
+   ],
+   "transit": [
+    "transit",
+    "bt_c",
+    "btb_c"
+   ],
+   "walk": [
+    "walk"
+   ]
+  },
+  "asc_offset": {
+   "bike": -2.1323,
+   "transit": -1.6966,
+   "walk": -0.2667
+  },
+  "form": "tm1",
+  "ivt": -0.0175,
+  "kinds": {
+   "bart": {
+    "asc": {
+     "bike": -0.3764232,
+     "transit": 2.153075236,
+     "walk": 3.2665946
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -0.695,
+      "transit": -3.0501,
+      "walk": -2.0032
+     },
+     "offset_shift": {
+      "bike": 0.8061,
+      "transit": 1.2818,
+      "walk": -0.9607
+     }
+    },
+    "ivt": -0.0175
+   },
+   "caltrain": {
+    "asc": {
+     "bike": -0.3764232,
+     "transit": 2.153075236,
+     "walk": 3.2665946
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -0.695,
+      "transit": -3.0501,
+      "walk": -2.0032
+     },
+     "offset_shift": {
+      "bike": 0.8061,
+      "transit": 1.2818,
+      "walk": -0.9607
+     }
+    },
+    "ivt": -0.0175
+   },
+   "clinic": {
+    "asc": {
+     "bike": 1.5394334,
+     "transit": 2.4736423359999997,
+     "walk": 1.287299
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -4.3477,
+      "transit": -4.1115,
+      "walk": -0.4873
+     },
+     "offset_shift": {
+      "bike": 1.6149,
+      "transit": 2.4069,
+      "walk": -0.8053
+     }
+    },
+    "ivt": -0.0175
+   },
+   "coffee": {
+    "asc": {
+     "bike": 0.86807096,
+     "transit": 2.502933536,
+     "walk": 5.1251173
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -2.0684,
+      "transit": -3.7063,
+      "walk": -3.5734
+     },
+     "offset_shift": {
+      "bike": 0.8061,
+      "transit": 1.2818,
+      "walk": -0.9607
+     }
+    },
+    "ivt": -0.0175
+   },
+   "commercial": {
+    "asc": {
+     "bike": 0.8341555,
+     "transit": 2.0160443359999998,
+     "walk": 2.3768773
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -3.4004,
+      "transit": -4.3104,
+      "walk": -1.6456
+     },
+     "offset_shift": {
+      "bike": 1.6149,
+      "transit": 2.4069,
+      "walk": -0.8053
+     }
+    },
+    "ivt": -0.0175
+   },
+   "elementary": {
+    "asc": {
+     "bike": -0.8668,
+     "transit": 2.5818,
+     "walk": 3.3747
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -1.2467,
+      "transit": -1.9009,
+      "walk": -2.727
+     }
+    },
+    "ivt": -0.0224
+   },
+   "ggp": {
+    "asc": {
+     "bike": -0.3764232,
+     "transit": 2.153075236,
+     "walk": 3.2665946
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -0.695,
+      "transit": -3.0501,
+      "walk": -2.0032
+     },
+     "offset_shift": {
+      "bike": 0.8061,
+      "transit": 1.2818,
+      "walk": -0.9607
+     }
+    },
+    "ivt": -0.0175
+   },
+   "grocery": {
+    "asc": {
+     "bike": 0.8341555,
+     "transit": 2.0160443359999998,
+     "walk": 2.3768773
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -3.4004,
+      "transit": -4.3104,
+      "walk": -1.6456
+     },
+     "offset_shift": {
+      "bike": 1.6149,
+      "transit": 2.4069,
+      "walk": -0.8053
+     }
+    },
+    "ivt": -0.0175
+   },
+   "hardware": {
+    "asc": {
+     "bike": 0.8341555,
+     "transit": 2.0160443359999998,
+     "walk": 2.3768773
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -3.4004,
+      "transit": -4.3104,
+      "walk": -1.6456
+     },
+     "offset_shift": {
+      "bike": 1.6149,
+      "transit": 2.4069,
+      "walk": -0.8053
+     }
+    },
+    "ivt": -0.0175
+   },
+   "high": {
+    "asc": {
+     "bike": -0.8668,
+     "transit": 2.5818,
+     "walk": 3.3747
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -1.2467,
+      "transit": -1.9009,
+      "walk": -2.727
+     }
+    },
+    "ivt": -0.0224
+   },
+   "laundry": {
+    "asc": {
+     "bike": 1.5394334,
+     "transit": 2.4736423359999997,
+     "walk": 1.287299
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -4.3477,
+      "transit": -4.1115,
+      "walk": -0.4873
+     },
+     "offset_shift": {
+      "bike": 1.6149,
+      "transit": 2.4069,
+      "walk": -0.8053
+     }
+    },
+    "ivt": -0.0175
+   },
+   "library": {
+    "asc": {
+     "bike": -0.3764232,
+     "transit": 2.153075236,
+     "walk": 3.2665946
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -0.695,
+      "transit": -3.0501,
+      "walk": -2.0032
+     },
+     "offset_shift": {
+      "bike": 0.8061,
+      "transit": 1.2818,
+      "walk": -0.9607
+     }
+    },
+    "ivt": -0.0175
+   },
+   "major": {
+    "asc": {
+     "bike": 0.8341555,
+     "transit": 2.0160443359999998,
+     "walk": 2.3768773
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -3.4004,
+      "transit": -4.3104,
+      "walk": -1.6456
+     },
+     "offset_shift": {
+      "bike": 1.6149,
+      "transit": 2.4069,
+      "walk": -0.8053
+     }
+    },
+    "ivt": -0.0175
+   },
+   "middle": {
+    "asc": {
+     "bike": -0.8668,
+     "transit": 2.5818,
+     "walk": 3.3747
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -1.2467,
+      "transit": -1.9009,
+      "walk": -2.727
+     }
+    },
+    "ivt": -0.0224
+   },
+   "park": {
+    "asc": {
+     "bike": -0.3764232,
+     "transit": 2.153075236,
+     "walk": 3.2665946
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -0.695,
+      "transit": -3.0501,
+      "walk": -2.0032
+     },
+     "offset_shift": {
+      "bike": 0.8061,
+      "transit": 1.2818,
+      "walk": -0.9607
+     }
+    },
+    "ivt": -0.0175
+   },
+   "park50": {
+    "asc": {
+     "bike": -0.3764232,
+     "transit": 2.153075236,
+     "walk": 3.2665946
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -0.695,
+      "transit": -3.0501,
+      "walk": -2.0032
+     },
+     "offset_shift": {
+      "bike": 0.8061,
+      "transit": 1.2818,
+      "walk": -0.9607
+     }
+    },
+    "ivt": -0.0175
+   },
+   "pharmacy": {
+    "asc": {
+     "bike": 1.5394334,
+     "transit": 2.4736423359999997,
+     "walk": 1.287299
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -4.3477,
+      "transit": -4.1115,
+      "walk": -0.4873
+     },
+     "offset_shift": {
+      "bike": 1.6149,
+      "transit": 2.4069,
+      "walk": -0.8053
+     }
+    },
+    "ivt": -0.0175
+   },
+   "pizza": {
+    "asc": {
+     "bike": 0.86807096,
+     "transit": 2.502933536,
+     "walk": 5.1251173
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -2.0684,
+      "transit": -3.7063,
+      "walk": -3.5734
+     },
+     "offset_shift": {
+      "bike": 0.8061,
+      "transit": 1.2818,
+      "walk": -0.9607
+     }
+    },
+    "ivt": -0.0175
+   },
+   "post": {
+    "asc": {
+     "bike": 1.5394334,
+     "transit": 2.4736423359999997,
+     "walk": 1.287299
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -4.3477,
+      "transit": -4.1115,
+      "walk": -0.4873
+     },
+     "offset_shift": {
+      "bike": 1.6149,
+      "transit": 2.4069,
+      "walk": -0.8053
+     }
+    },
+    "ivt": -0.0175
+   },
+   "restaurant": {
+    "asc": {
+     "bike": 0.86807096,
+     "transit": 2.502933536,
+     "walk": 5.1251173
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -2.0684,
+      "transit": -3.7063,
+      "walk": -3.5734
+     },
+     "offset_shift": {
+      "bike": 0.8061,
+      "transit": 1.2818,
+      "walk": -0.9607
+     }
+    },
+    "ivt": -0.0175
+   },
+   "work": {
+    "asc": {
+     "bike": 3.1940088,
+     "transit": 5.10231167,
+     "walk": 5.7672157
+    },
+    "asc_offset": {
+     "bike": -1.6087,
+     "transit": -2.3838,
+     "walk": -1.7654
+    },
+    "car_owner": {
+     "asc_shift": {
+      "bike": -4.774,
+      "transit": -5.9271,
+      "walk": -5.714
+     },
+     "offset_shift": {
+      "bike": 2.3323,
+      "transit": 3.0073,
+      "walk": 4.5288
+     }
+    },
+    "ivt": -0.0134
+   }
+  },
+  "name": "tm1-v2",
+  "school": {
+   "asc_offset": {
+    "bike": -1.0549,
+    "transit": -1.5583,
+    "walk": -1.7107
+   }
+  },
+  "source": "MTC TM1 tour mode choice (ActivitySim prototype_mtc), time terms as published; car-owner shift = TM1 auto-sufficient minus zero-auto ASCs; constants re-fitted to BATS 2023 SF and SFUSD K; v2: car-owner shift fitted per purpose to TDS 2019 car owners, work to ACS B08301 (car, transit, bike, walk), others to BATS 2023, school shift = mean shop and social shift, school constants to SFUSD K",
+  "transit_weight": 1.5,
+  "type": "logit"
+ }
+}

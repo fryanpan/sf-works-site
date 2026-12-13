@@ -25,19 +25,15 @@ def counted(car, kind="grocery"):
     return CM.counted_tiers(lambda r: [RIDE[r]], [car], kind)[0]
 
 
-def pc(r, cut=1.5):
-    """the curve a trip counts on (convenience-map.py p_competitive())"""
-    return 1.0 / (1.0 + (r / cut) ** 1.735)
-
-
-def expect(car, cut=1.5):
-    """the tier whose floor x pc(minutes with the start / car) is largest, the more comfortable on a tie"""
+def expect(car, kind="grocery"):
+    """the tier whose floor x the chance of going without the car with that ride (convenience-map.py p_noncar(), the
+    minutes with the start) is largest, the more comfortable on a tie"""
     best, top = None, 0.0
     for r in CM.TIERS:
         t = CM.bike_start({"bike": [CM.r1(RIDE[r])]})["bike"][0]
         if t is None or not math.isfinite(t):
             continue
-        v = r * pc(t / car, cut)
+        v = r * CM.p_noncar(kind, {"bike": t}, car)
         if v >= top:
             best, top = r, v
     return best
@@ -45,14 +41,13 @@ def expect(car, cut=1.5):
 
 class CountedRide(unittest.TestCase):
     def test_a_longer_more_comfortable_ride_is_counted(self):
-        self.assertEqual(counted(8.0), 50)   # 11.4 minutes with the start: 50 x pc(1.43) beats 20 x pc(1.05)
-        self.assertEqual(counted(7.0), 50)   # and still past 1.5x: 50 x pc(1.63) beats 20 x pc(1.2)
+        self.assertEqual(counted(8.0), 50)   # 11.4 minutes with the start at 50% beats 8.4 at 20%
+        self.assertEqual(counted(7.0), 50)   # and still on a shorter drive
 
     def test_the_counted_tier_is_the_largest_level_times_the_curve(self):
         for car in (2.0, 5.5, 6.0, 7.0, 8.0, 14.0, 25.0, 40.0):
             self.assertEqual(counted(car), expect(car), car)
-            self.assertEqual(counted(car, "high"), expect(car, 2.0), car)
-        self.assertEqual(counted(40.0), 60)   # on a long drive the 20-minute ride at 60% earns more
+            self.assertEqual(counted(car, "high"), expect(car, "high"), car)
 
     def test_no_drive_is_the_fastest(self):
         self.assertIsNone(counted(None))
@@ -60,12 +55,11 @@ class CountedRide(unittest.TestCase):
     def test_the_counted_ride_takes_the_minutes_the_map_shows(self):
         for car in (2.0, 5.5, 6.0, 7.0, 8.0, 14.0):
             tl = CM.bike_start({"bike": [CM.r1(RIDE[r]) for r in [None] + CM.TIERS]})["bike"]
-            self.assertEqual(CM.bike_start({"bike": [CM.r1(RIDE[counted(car)])]})["bike"][0], CM.comfort_pick(tl, car, "grocery"))
+            self.assertEqual(CM.bike_start({"bike": [CM.r1(RIDE[counted(car)])]})["bike"][0], CM.comfort_pick(tl, car, "grocery", "bike_c"))
 
-    def test_high_school_takes_its_own_cut(self):
-        # at 2x a slower ride counts more than at 1.5x, so high school takes the 60% ride on a shorter drive
-        self.assertEqual(counted(22.0, "high"), 60)
-        self.assertEqual(counted(22.0), 50)
+    def test_high_school_takes_its_own_curve(self):
+        # high school counts on the model's school curve, not the errands' (expect(car, "high") above)
+        self.assertNotAlmostEqual(CM.p_noncar("high", {"bike": 11.0}, 8.0), CM.p_noncar("grocery", {"bike": 11.0}, 8.0))
 
     def test_drawn(self):
         best = CM.best_levels(lambda r: [RIDE.get(r, math.inf)], CM.TIERS, [RIDE[None]])[0]

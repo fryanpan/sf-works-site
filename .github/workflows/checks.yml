@@ -246,6 +246,10 @@ jobs:
         if: matrix.group == 'map-panels'
         run: node tests/phone-overflow-browser-test.mjs
         working-directory: site
+      - name: Part 1.8's injuries figure grows its frame to the whole figure on a phone when its map loads late (Chromium, and WebKit as an iPhone)
+        if: matrix.group == 'map-panels' || (matrix.group == 'maps' && matrix.engine == 'webkit')
+        run: node tests/embed-height-late-legend-browser-test.mjs ${{ matrix.engine }}
+        working-directory: site
       - name: The Street Safety map's preview badge clears its count on a phone
         if: matrix.group == 'map-panels'
         run: node tests/street-safety-phone-title-browser-test.mjs

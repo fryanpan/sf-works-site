@@ -89,7 +89,7 @@ test("the headline share is large and bold, and reads '% of people are free to n
 // (2.2x)" "Typical (1.5x)" "Easy Access to Car (1.1x)"", moved to 2.4x the same day
 test("R8 the driving selector offers his three choices, typical the default", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(C.carChoices())),
-    [["2.4", "Expensive paid parking (2.4x)"], ["", "Typical (1.5x)"], ["1", "Easy Access to Car (1.1x)"]]);
+    [["2.4", "Expensive paid parking (2.4x as long as driving)"], ["", "Typical (1.5x as long as driving)"], ["1", "Easy Car Access (1.1x as long as driving)"]]);
   assert.equal(C.car, null);
   assert.equal(C.CUT, 1.5);
   const el = { value: null, addEventListener() {} };

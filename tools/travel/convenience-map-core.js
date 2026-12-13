@@ -49,13 +49,14 @@
     // have a 1.5x multiplier 1.1x"), and the three choices are his, 2026-12-10: "add a 2.2x threshold on the other
     // side and change the selector to "Expensive paid parking (2.2x)" "Typical (1.5x)" "Easy Access to Car (1.1x)"", with
     // the first moved to 2.4x the same day: our run of MTC's model crosses 50% not driving at 2.44x, for work trips to
-    // priced parking.
+    // priced parking. The picker is "What Is Competitive?" and each choice spells out its multiplier (Bryan, 2026-12-13:
+    // "For the labels, show "Typical (1.5x as long as driving)"", and the third "Easy Car Access (1.1x)").
     // The values are what a link's car= carries; "1" is from when this was an on/off switch.
     var ALTS = {};
     Object.keys(D).forEach(function (k) { if (/^cut[0-9.]+$/.test(k) && D[k] && D[k].cut) ALTS[String(D[k].cut)] = D[k]; });
     var A2 = D.cut2 || null;   // the default's high school cut
     var CAR_CUT = 1.1;
-    var CARS = [["2.4", 2.4, "Expensive paid parking (2.4x)"], ["", null, "Typical (1.5x)"], ["1", CAR_CUT, "Easy Access to Car (1.1x)"]];
+    var CARS = [["2.4", 2.4, "Expensive paid parking (2.4x as long as driving)"], ["", null, "Typical (1.5x as long as driving)"], ["1", CAR_CUT, "Easy Car Access (1.1x as long as driving)"]];
     function hasCut(v) { var q = CARS.filter(function (x) { return x[0] === v; })[0]; return !!q && (q[1] == null || !!ALTS[String(q[1])]); }   // a choice shows only over a build with its figures
     var SCUT_KINDS = C.SCUT_KINDS = { high: 1 };   // the trips on C.SCUT
     C.car = null;
@@ -528,7 +529,7 @@
     C.carPicker = function (box, onChange) {
       var cs = C.carChoices();
       if (cs.length < 2 || !A2) { box.style.display = "none"; return function () {}; }
-      box.innerHTML = '<label class="pick" for="car">Parking and Car Access</label><select id="car">' + cs.map(function (c) { return '<option value="' + c[0] + '">' + esc(c[1]) + "</option>"; }).join("") + "</select>";
+      box.innerHTML = '<label class="pick" for="car">What Is Competitive?</label><select id="car">' + cs.map(function (c) { return '<option value="' + c[0] + '">' + esc(c[1]) + "</option>"; }).join("") + "</select>";
       var sel = box.querySelector("select");
       function sync() { sel.value = C.car || ""; }
       sel.addEventListener("change", function () { onChange(sel.value || null); sync(); });

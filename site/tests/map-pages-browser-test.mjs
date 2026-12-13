@@ -544,7 +544,7 @@ async function modesRepaint(browser, prof, path) {
   check(differ(bike, walk) > 100, `${prof.label}: Walk only recolours the map (${differ(bike, walk)} blocks change)`);
   await pick(["1", "2", "4"]); const back = await colours();
   check(differ(all, back) === 0, `${prof.label}: all three boxes again draws the first map (${differ(all, back)} blocks differ)`);
-  // the driving selector, "Parking and Car Access", a <select> since the switch it replaced: "1" is easy car access
+  // the driving selector, "What Is Competitive?", a <select> since the switch it replaced: "1" is easy car access
   if (await page.locator('#car option[value="1"]').count()) {
     await page.locator("#car").selectOption("1"); await settle(page, 300);
     const withCar = await colours();

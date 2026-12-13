@@ -94,7 +94,10 @@ document.getElementById("host").replaceWith(tag(MapStory, { map: ${JSON.stringif
 export const WHERE = () => {
   const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
   const sc = document.querySelector(".prose"), view = box(sc), all = [...document.querySelectorAll(".ms-flow .fl-panel")];
-  const showing = all.map((t, k) => ({ k, t, b: box(t) })).filter(({ b }) => b.bottom > view.top && b.top < view.bottom);
+  // On a phone the panels stack at the foot of the screen and a passed one fades out where it sits (opacity 0,
+  // visibility hidden), so "on screen" means a panel a reader can see, not one whose box is in the viewport.
+  const seen = (t) => { const c = getComputedStyle(t); return c.visibility !== "hidden" && +c.opacity > 0.05; };
+  const showing = all.map((t, k) => ({ k, t, b: box(t) })).filter(({ t, b }) => b.bottom > view.top && b.top < view.bottom && seen(t));
   const mid = (view.top + view.bottom) / 2, one = showing.sort((a, b) => Math.abs((a.b.top + a.b.bottom) / 2 - mid) - Math.abs((b.b.top + b.b.bottom) / 2 - mid))[0];
   return { panels: all.length, showing: showing.map(({ k }) => k).sort((a, b) => a - b), at: one ? one.k : -1, text: one ? one.t.textContent.replace(/\s+/g, " ").trim() : "", box: one?.b,
     graphic: box(document.querySelector(".fl-graphic")), exit: box(document.querySelector(".fl-exit")), view, vw: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth };

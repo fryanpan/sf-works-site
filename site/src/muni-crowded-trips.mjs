@@ -677,6 +677,15 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
     // on a phone the key runs across the top, and the two maps start below it
     var keyEl = fig.querySelector(".cct-key"), kb = keyEl && box.clientWidth < 600 ? keyEl.getBoundingClientRect().bottom - box.getBoundingClientRect().top : 0;
     if (kb > p.top - 4) box.style.paddingTop = kb + 8 + "px";
+    // The two maps as large as the room left them allows, side by side or one over the other, whichever gives them more
+    // (Part 1.5's school story ended with them in the top quarter of the screen and the rest of it blank).
+    var cs = getComputedStyle(box), iw = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ih = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    var head = 26, side = Math.min((iw - 10) / 2, ih - head), stack = Math.min(iw, (ih - 10) / 2 - head), col = stack > side;
+    var sz = Math.max(80, Math.floor(col ? stack : side));
+    box.style.flexDirection = col ? "column" : "row";
+    box.style.alignItems = "center"; box.style.justifyContent = "center";
+    [].forEach.call(box.querySelectorAll(".cct-pane"), function (pn) { pn.style.flex = "none"; pn.style.width = sz + "px"; });
+    [].forEach.call(box.querySelectorAll("[data-pair]"), function (d) { d.style.width = d.style.height = sz + "px"; });
     var fit = function (m, k) { m.resize(); m.fitBounds(PAIR, { padding: 2, duration: 0 }); m.getSource("p").setData(pairFeatures(k, m.getZoom())); };
     if (!pairMaps) pairMaps = [].map.call(box.querySelectorAll("[data-pair]"), function (d) {
       var k = d.getAttribute("data-pair"), m = sfMap.create(d, { bounds: PAIR, padding: function () { return 6; }, interactive: false });

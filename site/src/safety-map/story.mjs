@@ -100,6 +100,9 @@ function balanced(s, i) {
   return -1;
 }
 
+/** A step's words with each line its own paragraph: a single line break becomes a blank line. */
+export const ownLines = (md) => String(md).replace(/([^\n])[ \t]*\n(?=[ \t]*\S)/g, "$1\n\n");
+
 /** The steps of one story's inner text, as [{state, html}]. Throws, naming the page, on a step it cannot read. */
 export function parseSteps(inner, owner) {
   const steps = [];
@@ -137,7 +140,10 @@ export function parseSteps(inner, owner) {
     const close = inner.indexOf("</MapStep>", bodyStart);
     if (close < 0) throw new Error(`${owner}: a <MapStep> never closes`);
     const words = splitThen(inner.slice(bodyStart, close).trim());
-    const step = { state, md: words.text };
+    // Every line of a step's words is its own paragraph, as the step doc shows it, not only those a blank line parts:
+    // markdown would run a single line break into the paragraph before (Bryan, 2026-12-12: "please keep the paragraphs
+    // separate in the textbox instead of jumbling them together. Formatting is important for clarity").
+    const step = { state, md: ownLines(words.text) };
     if (states) step.states = states;
     if (words.then !== "fly") step.then = words.then;
     steps.push(step);

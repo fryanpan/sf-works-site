@@ -153,10 +153,28 @@ try {
       // screen; each is read where it is the newest panel in, with the panel after it just below the screen's foot.
       const near = await page.evaluate((i) => { const ps = document.querySelectorAll(".ms-flow .fl-panel"); return [ps[i].classList.contains("fl-near"), i > 0 && ps[i - 1].classList.contains("fl-near")]; }, i);
       const paired = near[0] || near[1];
-      if (paired) {
+      // On a narrow screen (760 px and under) the panels rest one at a time at the screen's foot, clear of the stage's
+      // focus above, so the pair share the screen while the partner rises over the first: the check is made there,
+      // from the first of the pair, with the partner half way up its own height.
+      const stack = w <= 760;
+      if (paired && stack && near[0]) {
+        await page.waitForTimeout(300);
+        await page.evaluate((i) => {
+          const sc = document.querySelector(".prose"), r = document.querySelectorAll(".ms-flow .fl-panel")[i + 1].getBoundingClientRect(), foot = sc.getBoundingClientRect().top + sc.clientTop + sc.clientHeight;
+          sc.scrollBy({ top: r.top - foot + r.height / 2, behavior: "instant" });
+        }, i);
+        await page.waitForTimeout(300);
+        const both = await page.evaluate(WHERE);
+        check(both.showing.includes(i) && both.showing.includes(i + 1), `${w} ${S}: ${n}: as its [n.m] partner rises, the two share the screen (${both.showing.map((k) => k + 1)})`);
+        await page.evaluate((i) => document.querySelector(".ms-flow").sfStep(i), i);
+        await page.waitForTimeout(300);
+      }
+      if (paired && !stack) {
         await page.waitForTimeout(300);
         const both = await page.evaluate(WHERE), pair = near[0] ? i + 1 : i - 1;
         check(both.showing.includes(i) && both.showing.includes(pair), `${w} ${S}: ${n}: held at the middle, it shares the screen with its [n.m] partner, panel ${pair + 1} (${both.showing.map((k) => k + 1)})`);
+      }
+      if (paired) {
         if (i + 1 < PANELS.length) await page.evaluate((i) => {
           const sc = document.querySelector(".prose"), r = document.querySelectorAll(".ms-flow .fl-panel")[i + 1].getBoundingClientRect(), top = sc.getBoundingClientRect().top + sc.clientTop;
           sc.scrollBy({ top: r.top - (top + sc.clientHeight) - 12, behavior: "instant" });

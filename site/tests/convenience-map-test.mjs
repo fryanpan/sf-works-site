@@ -85,11 +85,12 @@ test("the headline share is large and bold, and reads '% of people are free to n
   }
 });
 
-// Bryan, 2026-12-10: "Can we add a 2.2x threshold on the other side and change the selector to "Expensive paid parking
-// (2.2x)" "Typical (1.5x)" "Easy Access to Car (1.1x)"", moved to 2.4x the same day
-test("R8 the driving selector offers his three choices, typical the default", () => {
+// Bryan, 2026-12-10: three driving choices, paid parking, typical and easy access to a car; and 2026-12-13, choosing
+// "Plain + 1-hr parking": the choices are curves now, not cutoffs, so their names carry no multiplier
+test("R8 the driving selector offers his three choices, plainly named, typical the default", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(C.carChoices())),
-    [["2.4", "Expensive paid parking (2.4x as long as driving)"], ["", "Typical (1.5x as long as driving)"], ["1", "Easy Car Access (1.1x as long as driving)"]]);
+    [["2.4", "Expensive Paid Parking"], ["", "Typical"], ["1", "Easy Car Access"]]);
+  for (const [, label] of C.carChoices()) assert.ok(!/\d(\.\d+)?\s*(x|×|times)|as long as driving/i.test(label), `"${label}" names no ratio`);
   assert.equal(C.car, null);
   assert.equal(C.CUT, 1.5);
   const el = { value: null, addEventListener() {} };

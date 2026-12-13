@@ -9,10 +9,13 @@
 //   (a) Typical is the model as fitted: the page's function gives the fitting harness's own predictions
 //       (scratch/runs/qa-curves score_curve.py, spec tm1-v2), and the build says it counts by that model;
 //   (b) a Muni trip at 1.49x and at 1.51x the drive count within a point of each other (the step counted 100% and 0%);
-//   (c) each driving choice is its own curve: Easy Car Access below Typical below Expensive paid parking on every
+//   (c) each driving choice is its own curve: Easy Car Access below Typical below Expensive Paid Parking on every
 //       block's errands, and high school keeps its 2x cutoff whichever is picked (the model's school constants were
 //       fitted to kindergartners; Fable review, 2026-12-12);
-//   (d) a walk counts by its time alone, so a block's walk share is the model with the walk alone on offer.
+//   (d) a walk counts by its time alone, so a block's walk share is the model with the walk alone on offer;
+//   (e) Expensive Paid Parking prices a one-hour stay at MTC's downtown rate, not the whole tour (Bryan, 2026-12-13,
+//       choosing "Plain + 1-hr parking"): each trip type's parking term is coef_ivt x 0.6 x one hour's cost / its
+//       value of time (tools/travel/convenience-mode-choice.json "parking").
 //
 //   node tests/convenience-curve-test.mjs
 import fs from "node:fs";
@@ -61,7 +64,7 @@ for (const [v, label] of C.carChoices()) {
 C.setCar(null);
 check(C.carChoices().length === 3, `(c) the build has all three choices (${C.carChoices().map((c) => c[1]).join(", ")})`);
 const [easy, typ, paid] = ["1", "", "2.4"].map((v) => byChoice[v]);
-check(easy.share < typ.share && typ.share < paid.share, `(c) errands: Easy Car Access ${(100 * easy.share).toFixed(1)}% < Typical ${(100 * typ.share).toFixed(1)}% < Expensive paid parking ${(100 * paid.share).toFixed(1)}%`);
+check(easy.share < typ.share && typ.share < paid.share, `(c) errands: Easy Car Access ${(100 * easy.share).toFixed(1)}% < Typical ${(100 * typ.share).toFixed(1)}% < Expensive Paid Parking ${(100 * paid.share).toFixed(1)}%`);
 check([easy, typ, paid].every((c) => c.high === 2), "(c) high school stays on its 2x cutoff whichever choice is picked");
 check(C.pTrip(0, "high", { transit: 24 }, 12) === 1 && C.pTrip(0, "high", { transit: 24.2, walk: 40 }, 12) === 0,
   "(c) high school counts a trip within 2x the drive, and none beyond it");
@@ -78,6 +81,15 @@ for (const k of KINDS) {
   }
 }
 check(checked > 1000 && off <= 0.01 * checked, `(d) a walk's share is the model with the walk alone (${off} of ${checked} blocks more than a point off)`);
+
+// (e) one hour of parking
+const PK = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/travel/convenience-mode-choice.json"), "utf8")).parking;
+check(PK.stay_hours === 1, `(e) the mode-choice settings price a stay of one hour (${PK.stay_hours})`);
+const offPark = Object.entries(PK.kinds).filter(([k, tt]) => {
+  const K = D.params.mode_choice.kinds[k], T = PK.tour_types[tt];
+  return !K || !near(K.park, K.ivt * PK.ivt_cost_multiplier * PK.rate_cents_per_hour[T.rate] * 1 / T.value_of_time, 1e-5);
+}).map(([k]) => `${k} ${D.params.mode_choice.kinds[k] && D.params.mode_choice.kinds[k].park}`);
+check(!offPark.length, `(e) every trip type's parking term is one hour at MTC's downtown rate${offPark.length ? "; off: " + offPark.join(", ") : ""}`);
 
 console.log(`convenience curve: ${passes} passed, ${failures} failed`);
 if (failures) process.exit(1);

@@ -953,8 +953,10 @@ def alt_key(c):
 # map.json's "cut1.1" / "cut2.4" blocks keep their meaning):
 #   Typical (1.5)                  the model as fitted, each block at its own zero-car share
 #   Easy Car Access (1.1)          every household on the car-owner curve (zc = 0)
-#   Expensive paid parking (2.4)   Typical plus TM1's parking cost term with every destination priced as MTC's
-#                                  downtown zones (MODE_CHOICE_FILE "parking"); school drop-offs pay none
+#   Expensive Paid Parking (2.4)   Typical plus TM1's parking cost term for a one-hour stay, every destination priced
+#                                  as MTC's downtown zones (MODE_CHOICE_FILE "parking"); school drop-offs pay none.
+#                                  One hour, not the whole tour (Bryan, 2026-12-13, choosing "Plain + 1-hr parking").
+# The picker names the three choices plainly, with no multiplier (same answer): the curves replaced the cutoffs.
 # High school keeps its 2x cutoff (ALT_CUT; Bryan, 2026-12-04, above) under every driving choice: the spec's school
 # constants were fitted to SFUSD kindergarten drop-offs, and on high school trips they give 19% not by car where our
 # ActivitySim run gives 48% and the SRTS tally about two in three (sf-works repo
@@ -3603,8 +3605,8 @@ KIND_LIKE = {"park15": "park", "major_park": "park"}   # parks of other sizes co
 def mode_choice():
     """MODE_CHOICE_FILE read once: per trip type, the time coefficient, each alternative's constant for zero-car
     households and for car owners (score_curve.py variant(): the school block for school trips, then the trip type's,
-    then its car_owner's), Muni's time weight and, for Expensive paid parking, the parking term in utility (TM1's
-    coef_ivt x 0.6 x daily cost / value of time); and ZERO_CAR_FILE's share of households with no vehicle per tract."""
+    then its car_owner's), Muni's time weight and, for Expensive Paid Parking, the parking term in utility (TM1's
+    coef_ivt x 0.6 x the cost of a stay of the file's stay_hours, one hour, / value of time); and ZERO_CAR_FILE's share of households with no vehicle per tract."""
     if _MC:
         return _MC
     M = read(MODE_CHOICE_FILE)
@@ -3623,7 +3625,7 @@ def mode_choice():
         pk = 0.0
         if tt:
             T = park["tour_types"][tt]
-            pk = ivt * park["ivt_cost_multiplier"] * park["rate_cents_per_hour"][T["rate"]] * T["hours"] / T["value_of_time"]
+            pk = ivt * park["ivt_cost_multiplier"] * park["rate_cents_per_hour"][T["rate"]] * park["stay_hours"] / T["value_of_time"]
         kinds[k] = {"ivt": ivt, "const": const, "tw": base.get("transit_weight", 1.5), "park": pk}
     for k, like in KIND_LIKE.items():   # trip types the build times but the fit had no rows for
         kinds.setdefault(k, kinds[like])
@@ -4909,8 +4911,8 @@ def about(d):
         "github.com/ActivitySim/activitysim/tree/main/activitysim/examples/prototype_mtc/configs'>MTC Travel Model "
         "One</a>'s mode choice with its constants fitted to how San Franciscans travel (Census commutes by tract, BATS "
         "2023, SFUSD), mixed by each tract's share of households with no car (ACS 2020-24). Typical is that model, Easy "
-        "Car Access puts every household on its car owners' curve, and Expensive paid parking adds MTC's parking cost "
-        "at downtown rates to every drive but school drop-offs. On this map's commutes it misses each tract's share "
+        "Car Access puts every household on its car owners' curve, and Expensive Paid Parking adds an hour of parking "
+        "at MTC's downtown rate to every drive but school drop-offs. On this map's commutes it misses each tract's share "
         "of commuters not driving by about 9 points on average, where a 1.5&times; cutoff missed by 15. High school "
         "keeps its 2&times; cutoff, because the model's school curve was fitted to kindergartners.</p>",
         "<p><b>Car</b>: the quickest drive on OpenStreetMap's streets, one-way streets kept, with each street at the "

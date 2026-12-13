@@ -77,19 +77,20 @@ test("the map's grid subtitle is only its Data updated line", () => {
   }
 });
 
-// Bryan, 2026-12-13: the driving picker's heading is "What Is Competitive?", and "For the labels, show "Typical (1.5x as
-// long as driving)"", each choice with its own multiplier.
-test("the driving picker is headed What Is Competitive? and spells out each multiplier", () => {
+// Bryan, 2026-12-13: the driving picker's heading is "What Is Competitive?", and (choosing "Plain + 1-hr parking") its
+// choices are named plainly, with no multiplier: "Typical, Easy Car Access, Expensive Paid Parking".
+test("the driving picker is headed What Is Competitive? and names its choices without a ratio", () => {
   const el = { style: {}, innerHTML: "", querySelector: () => ({ addEventListener() {} }) };
   C.carPicker(el, () => {});
   assert.match(el.innerHTML, /<label class="pick" for="car">What Is Competitive\?<\/label>/);
   assert.ok(!/Parking and Car Access/.test(el.innerHTML), "the old heading is gone");
   const opts = [...el.innerHTML.matchAll(/<option value="[^"]*">([^<]*)<\/option>/g)].map((m) => m[1]);
-  assert.deepEqual(opts, ["Expensive paid parking (2.4x as long as driving)", "Typical (1.5x as long as driving)", "Easy Car Access (1.1x as long as driving)"]);
+  assert.deepEqual(opts, ["Expensive Paid Parking", "Typical", "Easy Car Access"]);
   for (const f of ["site/data/convenience-map/page.html", "site/data/embeds/convenience-highlights.html", "site/data/embeds/convenience-overview.html"]) {
     const html = fs.readFileSync(path.join(ROOT, f), "utf8");
     assert.ok(html.includes('for="car">What Is Competitive?</label>') && !/Parking and Car Access/.test(html), `${f}: the picker's heading`);
-    assert.ok(html.includes('"Typical (1.5x as long as driving)"'), `${f}: the choices spell out their multiplier`);
+    const cars = (html.match(/var CARS = \[.*\];/) || [""])[0];   // the choices as the page ships them (comments may quote old wording)
+    assert.ok(cars.includes('["", null, "Typical"]') && !/\d(\.\d+)?\s*(x|×|times)|as long as driving/i.test(cars), `${f}: the choices name no ratio (${cars})`);
   }
 });
 

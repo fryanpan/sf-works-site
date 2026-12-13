@@ -30,8 +30,8 @@
     // fitted to SF, the build's params.mode_choice, over the walk, bike and Muni minutes on offer (t: {walk, bike,
     // transit}) against the drive, mixed by the block's zero-car households (D.zc). The driving choice picks the curve
     // (Bryan, 2026-12-13: "we can have Typical be one curve, Paid parking be a different one and car owner be a third
-    // curve"): a cut of 1.1 is Easy Car Access (every household on the car owners' curve), 2.4 Expensive paid parking
-    // (MTC's parking cost at downtown rates), anything else Typical; high school keeps its 2x cutoff. C.pAt is the step a build from before the model
+    // curve"): a cut of 1.1 is Easy Car Access (every household on the car owners' curve), 2.4 Expensive Paid Parking
+    // (MTC's parking cost for a one-hour stay at downtown rates), anything else Typical; high school keeps its 2x cutoff. C.pAt is the step a build from before the model
     // counts by, which has no mode_choice and no D.tshare.
     var MC = P.mode_choice || null;
     C.pAt = function (r, cut) { return r != null && isFinite(r) && r <= cut + 1e-9 ? 1 : 0; };
@@ -70,14 +70,15 @@
     // have a 1.5x multiplier 1.1x"), and the three choices are his, 2026-12-10: "add a 2.2x threshold on the other
     // side and change the selector to "Expensive paid parking (2.2x)" "Typical (1.5x)" "Easy Access to Car (1.1x)"", with
     // the first moved to 2.4x the same day: our run of MTC's model crosses 50% not driving at 2.44x, for work trips to
-    // priced parking. The picker is "What Is Competitive?" and each choice spells out its multiplier (Bryan, 2026-12-13:
-    // "For the labels, show "Typical (1.5x as long as driving)"", and the third "Easy Car Access (1.1x)").
+    // priced parking. The picker is "What Is Competitive?". Since each choice is now a curve of MTC's model, not a
+    // cutoff, the choices carry plain names with no multiplier (Bryan, 2026-12-13, choosing "Plain + 1-hr parking":
+    // "Typical, Easy Car Access, Expensive Paid Parking"); the cuts stay only as the keys a link's car= carries.
     // The values are what a link's car= carries; "1" is from when this was an on/off switch.
     var ALTS = {};
     Object.keys(D).forEach(function (k) { if (/^cut[0-9.]+$/.test(k) && D[k] && D[k].cut) ALTS[String(D[k].cut)] = D[k]; });
     var A2 = D.cut2 || null;   // the default's high school cut
     var CAR_CUT = 1.1;
-    var CARS = [["2.4", 2.4, "Expensive paid parking (2.4x as long as driving)"], ["", null, "Typical (1.5x as long as driving)"], ["1", CAR_CUT, "Easy Car Access (1.1x as long as driving)"]];
+    var CARS = [["2.4", 2.4, "Expensive Paid Parking"], ["", null, "Typical"], ["1", CAR_CUT, "Easy Car Access"]];
     function hasCut(v) { var q = CARS.filter(function (x) { return x[0] === v; })[0]; return !!q && (q[1] == null || !!ALTS[String(q[1])]); }   // a choice shows only over a build with its figures
     var SCUT_KINDS = C.SCUT_KINDS = { high: 1 };   // the trips on C.SCUT
     C.car = null;

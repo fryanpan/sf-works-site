@@ -60,6 +60,21 @@ class Params(unittest.TestCase):
         self.assertEqual(MAP["cut1.1"]["cut"], 1.1)    # easy access to a car
         self.assertEqual(MAP["cut2.4"]["cut"], 2.4)    # expensive paid parking
 
+    def test_paid_parking_prices_one_hour(self):   # R6: Bryan, 2026-12-13, "Plain + 1-hr parking"
+        # Expensive Paid Parking prices a one-hour stay at MTC's downtown rate, not the whole tour: each trip type's
+        # parking term is coef_ivt x 0.6 x one hour at its rate / its value of time, in the build and in map.json
+        spec = json.loads((ROOT / "tools/travel/convenience-mode-choice.json").read_text())["parking"]
+        self.assertEqual(spec["stay_hours"], 1.0)
+        M = CM.mode_choice()["kinds"]
+        built = MAP["params"]["mode_choice"]["kinds"]
+        for k, tt in spec["kinds"].items():
+            T = spec["tour_types"][tt]
+            want = M[k]["ivt"] * 0.6 * spec["rate_cents_per_hour"][T["rate"]] * 1.0 / T["value_of_time"]
+            self.assertAlmostEqual(M[k]["park"], want, places=9, msg=k)
+            self.assertAlmostEqual(built[k]["park"], want, places=5, msg=k + " in map.json")
+        # one hour of short-term parking for a grocery run: 0.6 x 546 cents / $6.14 an hour of time, times coef_ivt
+        self.assertAlmostEqual(M["grocery"]["park"] / M["grocery"]["ivt"], 0.6 * 546.0 / 6.14, places=6)
+
     def test_comfort_and_speeds(self):   # R9, R10
         p = MAP["params"]
         self.assertEqual(p["comfort_pct"], 70)

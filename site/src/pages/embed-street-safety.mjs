@@ -126,6 +126,9 @@ ${Object.keys(BLOCKS).map((b) => `<li><a href="/embed/street-safety/${b}/">${b}<
 //             clicking". The story leaves it out on the way back, and reduced motion does too.
 //   hover     a bar of the chart, as a reader's pointer on it: only its people on the map
 //   mark      "factor": the open crash card's primary factor line, marked
+//   callout   { bar, text, after }: a label reading `text` (else the bar's own name) beside the chart's bar `bar`, with
+//             a line to it, `after` seconds (default 1) after the step's map has drawn; it holds while the step is sent
+//             again
 //   cameras   true: an icon at each of the city's fixed speed cameras, one of them named. "red-light": the same at each
 //             intersection on SFMTA's red light camera list, the one that catches illegal right turns named apart
 // and a step's `crash` opens that crash's card in the key and chart's place.
@@ -165,6 +168,12 @@ html.sst-narrow .sst .sst-cam.below span { top: 18px; }
 html.sst-narrow .sst-cam.speed span { left: -30px; top: -32px; }
 .sst-cam span { position: absolute; left: 24px; top: -2px; padding: 2px 8px; border-radius: 6px; background: #fff; color: #1d2733; font: 600 13px/18px system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 4px rgba(20,30,40,.35); }
 .sst .sst-mark { background: #fdf0c8; box-shadow: 0 0 0 3px #efb118; border-radius: 3px; }
+.sst-callout { position: absolute; z-index: 4; padding: 3px 9px; border-radius: 6px; background: #fff; color: #1d2733; font: 600 13px/18px system-ui, sans-serif; box-shadow: 0 1px 4px rgba(20,30,40,.35); pointer-events: none; animation: sst-in .3s ease-out; }
+.sst-callout[hidden] { display: none; }
+.sst-callout-line { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; overflow: visible; }
+.sst-callout-line line { stroke: #1d2733; stroke-width: 1.5; }
+@keyframes sst-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sst-callout { animation: none; } }
 .sst .sm-hit.sst-hot { background: rgba(47,125,118,.16); outline: 2px solid #2f7d76; outline-offset: -1px; }
 .sst-mouse { position: absolute; z-index: 9; left: 0; top: 0; width: 26px; height: 26px; opacity: 0; pointer-events: none; transition: transform 700ms ease-in-out, opacity 200ms; }
 .sst-mouse.on { opacity: 1; }
@@ -265,7 +274,56 @@ ${CHART_SCRIPT}
       if (r.bottom > v.bottom - 4) box.scrollTop += r.bottom - v.bottom + 4; else if (r.top < v.top) box.scrollTop += r.top - v.top;
     });
   }
-  ctl.on(function () { requestAnimationFrame(hot); });
+  // A step's callout: a label beside one bar of the chart with a line to it, coming in a set time after the step's map
+  // has drawn (Bryan, 2026-12-12: "Add a callout on Pedestrian violation just slightly after the text appears"). Timed
+  // from the drawn map, not from the words, so it never lands on the chart the step before left and then moves when
+  // the bars re-sort. It stays put while the step is sent again, and goes the moment a step without it arrives.
+  var call = { key: "", el: null, line: null, timer: 0, on: false, armed: false };
+  function callout(spec) {
+    var key = spec && spec.bar ? JSON.stringify(spec) : "";
+    if (key === call.key) return;   // the same callout, shown or on its way: leave it
+    clearTimeout(call.timer);
+    call.key = key; call.on = call.armed = false;
+    if (call.el) { call.el.remove(); call.line.remove(); call.el = call.line = null; }
+  }
+  function armCallout() {
+    if (!call.key || call.armed) return;
+    call.armed = true;
+    var key = call.key, after = JSON.parse(key).after;
+    call.timer = setTimeout(function () {
+      if (call.key !== key) return;
+      var el = document.createElement("div"), line = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      el.className = "sst-callout"; el.setAttribute("data-callout", JSON.parse(key).bar);
+      line.setAttribute("class", "sst-callout-line"); line.setAttribute("aria-hidden", "true");
+      line.innerHTML = "<line/>";
+      root.appendChild(line); root.appendChild(el);
+      call.el = el; call.line = line; call.on = true;
+      placeCallout();
+    }, Math.max(0, +(after == null ? 1 : after)) * 1000);
+  }
+  function placeCallout() {
+    if (!call.on) return;
+    var spec = JSON.parse(call.key), chart = root.querySelector("[data-chart]"), hit = root.querySelector('.sm-hit[data-key="' + spec.bar + '"]');
+    var hits = [].slice.call(root.querySelectorAll(".sm-chart-hits .sm-hit")), rects = root.querySelectorAll('.sm-chart-slot g[aria-label="bar"] rect');
+    var rect = hit && rects[hits.indexOf(hit)];
+    var gone = !rect || chart.hidden || !chart.getBoundingClientRect().height;
+    if (!gone) { var cr = chart.getBoundingClientRect(), rr = rect.getBoundingClientRect(); gone = rr.bottom < cr.top || rr.top > cr.bottom; }
+    call.el.hidden = gone; call.line.style.display = gone ? "none" : "";
+    if (gone) return;
+    var b = root.getBoundingClientRect(), lg = root.querySelector(".sm-legend").getBoundingClientRect();
+    call.el.textContent = spec.text || (hit.getAttribute("aria-label") || "").split(":")[0];
+    call.el.style.maxWidth = Math.max(120, cr.left - b.left - 40) + "px";
+    var w = call.el.offsetWidth, h = call.el.offsetHeight, y = (rr.top + rr.bottom) / 2 - b.top;
+    var x = cr.left - b.left - 28 - w, top = y - h / 2;
+    // On a phone the key sits to the chart's left: the label goes under it, its line angled up to the bar.
+    if (x < lg.right - b.left + 4 && top < lg.bottom - b.top + 6 && top + h > lg.top - b.top) top = lg.bottom - b.top + 8;
+    call.el.style.left = Math.round(Math.max(6, x)) + "px"; call.el.style.top = Math.round(top) + "px";
+    var l = call.line.firstChild;
+    l.setAttribute("x1", Math.round(Math.max(6, x) + w)); l.setAttribute("y1", Math.round(top + h / 2));
+    l.setAttribute("x2", Math.round(rr.left - b.left - 3)); l.setAttribute("y2", Math.round(y));
+  }
+  ctl.on(function () { requestAnimationFrame(function () { hot(); placeCallout(); }); });
+  window.addEventListener("resize", function () { requestAnimationFrame(placeCallout); });
   function mark(n, tries) {
     if (n !== seq) return;
     var k = [].filter.call(root.querySelectorAll("[data-card] .cc-k, [data-card] dt"), function (e) { return /^Primary factor/.test(e.textContent); })[0];
@@ -320,6 +378,7 @@ ${CHART_SCRIPT}
     // flow story (?flow) sends none, so its frame goes by its own width.
     html.classList.toggle("sst-narrow", !m.cover && !(html.classList.contains("sst-flow") && !matchMedia("(max-width: 760px)").matches));
     pad = m.pad || pad;
+    callout(m.state && m.state.callout);
     if (m.state && m.state.click && m.duration && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return act(m, n, function () { draw(m, n); });
     mouse.classList.remove("on", "down");
     draw(m, n);
@@ -329,23 +388,29 @@ ${CHART_SCRIPT}
     cur = { hover: st.hover || null, crash: st.crash || null };
     var want = st.controls, marked = st.mark;
     cameras(st.cameras);
-    ["box", "controls", "click", "hover", "mark", "cameras"].forEach(function (k) { delete st[k]; });
+    ["box", "controls", "click", "hover", "mark", "cameras", "callout"].forEach(function (k) { delete st[k]; });
     var ms = m.duration == null ? 1400 : m.duration;
     root.classList.toggle("has-card", !!st.crash);
-    // The layers and the chart first, at the camera already showing and with no area, so the key and the chart take
-    // their size; then the camera, clear of them and of the words.
+    // The step's data first, all of it at once (its filters and its area together, so no frame shows one without the
+    // other), at the camera already showing, so the key and the chart take their size; then the camera, clear of them
+    // and of the words.
     var was = ctl.getState(), keep = Object.assign({}, st, { camera: was.camera });
     if (was.crash !== st.crash) delete keep.crash;   // a card opens with the camera, and one already open stays
-    if (st.filter && st.filter.area) keep.filter = Object.assign({}, st.filter, { area: was.filter.area });
-    ctl.chartHover(null);
     ctl.setState(keep, { duration: 0, replace: true, fit: false });
+    // The hovered bar goes from one cause straight to the next, in the same frame as the state: clearing it first drew
+    // the whole map for a frame between two causes, a blink that hides what changed (Bryan, 2026-12-12: "all of the
+    // data blinks in between switching to the next filtered item ... Built all transition in a way where there's no
+    // intermediate step").
+    ctl.chartHover(cur.hover);
     controls(SafetyMapState.normalize(st), want);
     requestAnimationFrame(function () {
       if (n !== seq) return;
       map.setPadding(room());
       ctl.setState(st, { duration: ms, replace: true });
       ctl.chartHover(cur.hover);
-      hot();
+      hot(); placeCallout();
+      // the step's chart has drawn by the frame after this one: its callout's time starts then
+      requestAnimationFrame(function () { requestAnimationFrame(function () { if (n === seq) armCallout(); }); });
       [].forEach.call(root.querySelectorAll(".sst-mark"), function (e) { e.classList.remove("sst-mark"); });
       if (marked === "factor") mark(n, 40);
       // A step with no camera and no area shows the whole city, framed again for this step's padding.

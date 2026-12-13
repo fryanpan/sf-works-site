@@ -17,6 +17,8 @@ const test = (name, fn) => { fn(); n++; console.log(`ok ${n} ${name}`); };
 
 const ctx = { window: {} };
 vm.createContext(ctx);
+// the key is the site's sequential key (src/seq-key.mjs), whose script a page with the map loads first
+vm.runInContext((await import(path.join(ROOT, "site/src/seq-key.mjs"))).SEQ_KEY_JS.replace(/^<script>|<\/script>$/g, ""), ctx);
 vm.runInContext(fs.readFileSync(path.join(ROOT, "site/src/traffic-map/map.js"), "utf8"), ctx);
 const TM = ctx.window.TrafficMap;
 const page = fs.readFileSync(path.join(ROOT, "site/data/side-street-traffic/page.html"), "utf8");
@@ -65,8 +67,9 @@ test("the over-4 step fades the blocks at 4 a minute or under, so its map shows 
   // UX review, 2026-12-06: step 2 said "over 4 cars a minute" while its map drew the 2 to 4 class at full strength.
   const s2 = steps.find((s) => /residential_over_4/.test(s.md));
   assert.equal(s2.state.focus, "busy4");
-  const key = TM.keyHtml({ ...TM.DEFAULTS, focus: "busy4" }).replace(/<[^>]+>/g, "|");
-  assert.ok(!key.includes("2 to 4") && key.includes("4 to 10") && key.includes("10 or more"), key);
+  // The key fades the classes under 4 a minute, as the map does (the sequential key, src/seq-key.mjs).
+  const key = TM.keyHtml({ ...TM.DEFAULTS, focus: "busy4" }, D);
+  assert.deepEqual([...key.matchAll(/class="sk-c([^"]*)"/g)].map((m) => /\boff\b/.test(m[1])), [true, true, true, false, false], key);
   // The blocks the map keeps at full strength in busy4 are the ones the sentence counts (class 3 and up).
   const own = D.p.filter((p) => p[0] >= 0 && p[2] !== 4);
   assert.equal(own.filter((p) => p[0] >= 3).length, figures().residential_over_4);

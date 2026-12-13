@@ -23,6 +23,7 @@ import { draftTitle } from "../directory.mjs";
 import { EARLY_PREVIEW, licenseLine } from "../layout.mjs";
 import { liteData } from "../convenience-lite.mjs";
 import { STORY_HEAD, STORY_HOOK } from "../convenience-map/story.mjs";
+import { SEQ_KEY_HEAD } from "../seq-key.mjs";
 
 export const path = "/transportation/convenience-map";
 export const file = "transportation/convenience-map/index.html";
@@ -65,7 +66,8 @@ const END = VIEW_LINE + "})();\n</script>\n</body></html>";
 
 export function render() {
   return dropDialog("convenience-map", mapPage("convenience-map", {
-    fill: { "(function () {\n  var D = __DATA__;": "window.__cmStart = (function (D) {" },
+    // the binned keys are the site's sequential key (src/seq-key.mjs), whose style and script the template takes here
+    fill: { "__SEQ_KEY__": SEQ_KEY_HEAD, "(function () {\n  var D = __DATA__;": "window.__cmStart = (function (D) {" },
     edits: [
       ["<title>Estimated Residents with Competitive Alternatives to Driving</title>", `<title>${draftTitle("Estimated Residents with Competitive Alternatives to Driving")} — SF Works</title>`],
       ['<h1 class="title" id="title">Estimated Residents with Competitive Alternatives to Driving</h1>', `<h1 class="title" id="title">Estimated Residents with Competitive Alternatives to Driving ${EARLY_PREVIEW}</h1>`],

@@ -29,6 +29,10 @@
 //   level   the lowest step shown, 0 for all
 //   aria    the slider's label
 //   text    optional (level) => the slider's aria-valuetext
+//   slider  false for a key with no slider: the numbers and the colour bar only. A scroll story's map (the white paper's)
+//           takes no controls, so its keys are this one without the slider (Bryan, 2026-12-12, on Part 1.5's wait map:
+//           "make the Average wait time per day a standard range legend with sequential categorical colors ... Please
+//           make sure all legends comply with this")
 
 /**
  * The key's inner HTML. Written in plain ES5 so the browser runs this same function (SEQ_KEY_JS sends its source):
@@ -43,6 +47,7 @@ export function seqKeyHtml(o) {
   for (k = 0; k <= n; k++) h += '<span class="sk-l' + (k === 0 ? " end0" : k === n ? " endn" : "") + off(k) + '" style="left:' + (100 * k / n) + '%">' + esc(o.labels[k]) + "</span>";
   h += "</div>";
   for (k = 0; k < n; k++) h += '<span class="sk-c' + (k === 0 ? " first" : "") + (k === n - 1 ? " last" : "") + off(k) + '" style="background:' + o.colors[k] + '"' + (o.titles ? ' title="' + esc(o.titles[k]) + '"' : "") + "></span>";
+  if (o.slider === false) return h;
   h += '<input type="range" class="sk-r" id="' + o.id + '" aria-label="' + esc(o.aria || "Lowest step shown") + '" style="--p:' + (n > 1 ? 100 * level / (n - 1) : 0) + '%" min="0" max="' + (n - 1) + '" step="1" value="' + level + '" aria-valuetext="' + esc(text) + '">';
   return h;
 }
@@ -111,6 +116,8 @@ window.seqKey = (function () {
   }
   function bind(el, o, onLevel) {
     var inp = el.querySelector("input.sk-r");
+    // a key drawn with slider: false has nothing to bind, only its numbers to fit
+    if (!inp) { watch(el); return null; }
     inp.addEventListener("input", function () {
       var level = +inp.value;
       o.level = level;
@@ -128,7 +135,7 @@ window.seqKey = (function () {
     el.style.setProperty("--n", o.colors.length);
     el.innerHTML = html(o);
     var inp = bind(el, o, onLevel);
-    if (had) inp.focus();
+    if (had && inp) inp.focus();
     return inp;
   }
   function filter(prop, cuts, level) { return level ? [">=", ["get", prop], cuts[level - 1]] : null; }

@@ -183,7 +183,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   <div class="stage">
     <div class="stage-head">
       <h1 class="title" id="title">Estimated Residents with Competitive Alternatives to Driving</h1>
-      <p class="sub" id="sub">Estimated percent of residents who are free to choose not to drive.</p>
+      <p class="sub" id="sub">&nbsp;</p>
     </div>
     <div class="stage-body">
       <div id="map" class="glmap" aria-label="Map of San Francisco census blocks"></div>
@@ -1352,8 +1352,9 @@ __CORE_JS__
     var ttl = S.kind === "all" ? C.title() : C.wayTitle(S.kind);
     $("title").textContent = ttl;
     // under the title, one trip's share (Bryan, 2026-12-05: "In specific trip mode, show the % on top of the map"), or
-    // in the grid how to open a map; the hint to see more shows until the first block is picked
-    $("sub").innerHTML = S.kind === "all" ? "Estimated percent of residents who are free to choose not to drive. Data updated " + subDate() + "." : "<b>" + C.pct(S.kind) + "%</b> of people are free to not drive";
+    // in the grid only the date the data was read (Bryan, 2026-12-13: "Just show data updated. The subtitle now says
+    // almost the same thing as the top"); the hint to see more shows until the first block is picked
+    $("sub").innerHTML = S.kind === "all" ? "Data updated " + subDate() + "." : "<b>" + C.pct(S.kind) + "%</b> of people are free to not drive";
     blockHead();
     if (S.sel != null) hintDone = true;
     $("maphint").hidden = hintDone || (S.kind === "all" && S.overview === "multiples");

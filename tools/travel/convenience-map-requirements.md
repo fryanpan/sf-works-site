@@ -39,7 +39,8 @@ Each requirement below quotes Bryan's ruling with its date. "Test" names the aut
 - 2026-12-04: "Never asked for an advanced cutoff option that works like this. Remove this."
 - Test: `js` R7.
 
-**R8. The driving selector.** Three choices: "Expensive paid parking (2.4x)", "Typical (1.5x)" (the default) and "Easy Access to Car (1.1x)". The choice moves every trip that counts at 1.5x to its cutoff, elementary and middle school included. High school trips keep 2x. A link's `car=1`, from when this was an on/off switch, opens at 1.1x; `car=2.4` opens at 2.4x.
+**R8. The driving selector.** Headed "What Is Competitive?", with three choices: "Expensive paid parking (2.4x as long as driving)", "Typical (1.5x as long as driving)" (the default) and "Easy Car Access (1.1x as long as driving)". The choice moves every trip that counts at 1.5x to its cutoff, elementary and middle school included. High school trips keep 2x. A link's `car=1`, from when this was an on/off switch, opens at 1.1x; `car=2.4` opens at 2.4x.
+- 2026-12-13: the heading "What Is Competitive?"; "For the labels, show "Typical (1.5x as long as driving)""; the third named "Easy Car Access (1.1x)".
 - 2026-12-10: "Can we add a 2.2x threshold on the other side and change the selector to "Expensive paid parking (2.2x)" "Typical (1.5x)" "Easy Access to Car (1.1x)"". Moved to 2.4x the same day, where our run of MTC's model crosses 50% not driving for work trips to priced parking (2.44x).
 - 2026-12-03: "add a slider that says whether family already owns a car? If so, make all of the places that have a 1.5x multiplier 1.1x".
 - Test: `py` Params.test_cuts; `js` R8.

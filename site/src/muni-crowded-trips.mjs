@@ -715,7 +715,8 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
     renderPanel();
     if (!map || !map.sfReady) return Promise.resolve();
     var fk = flowKey();
-    if (!fk) { flowData = null; sfRiders.clear(map); fig.removeAttribute("data-flow"); }
+    // a flow going out stays on screen until the next step has drawn; draw2 clears it then
+    if (!fk) { flowData = null; fig.removeAttribute("data-flow"); }
     else return sfRiders.load(fk).then(function (e) { if (flowKey() === fk) { flowData = e; renderPanel(); fig.querySelector(".cct-key").innerHTML = keyHtml(); } return draw2(opts); }, function () { flowData = null; return draw2(opts); });
     return draw2(opts);
   }
@@ -802,7 +803,83 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
     if (!calloutHooked) { calloutHooked = true; map.on("moveend", function () { if (calloutSet.length) placeCallouts(); }); }
     placeCallouts();
   }
+  // A step's layers change over with no blank frame between (Bryan, 2026-12-12: "Built all transition in a way where
+  // there's no intermediate step"). MapLibre builds a layer's marks only from data its worker read while the layer was
+  // visible, so a layer shown at once is empty for a few frames, and one whose data was sent while it was hidden can
+  // stay empty. So the layers coming in are made visible at no opacity before their data is sent, and once each of them
+  // has marks on the map they take their opacity and the layers going out are hidden, in one frame; until then the
+  // step before stays on screen. Data the same as before is not sent again, since every send re-reads the source.
+  var OPAC = { cc: ["circle-opacity", "circle-stroke-opacity"], "cc-label": ["text-opacity"], "cc-flow": ["line-opacity"], "cc-flow-head": ["fill-opacity"], "cc-dest": ["circle-opacity", "circle-stroke-opacity"], "cc-dest-label": ["text-opacity"], "cc-lines": ["line-opacity"] };
+  var SRC = { cc: "cc", "cc-label": "cc", "cc-flow": "cc-flow", "cc-flow-head": "cc-flow", "cc-dest": "cc-dest", "cc-dest-label": "cc-dest", "cc-lines": "cc-lines" };
+  var MARKS = ["cc", "cc-dest", "cc-lines", "cc-flow"];   // the layers whose marks are the step; labels may place none
+  var sent = {}, pending = null;
+  function put(id, data) {
+    var j = JSON.stringify(data);
+    if (sent[id] === j) return;
+    sent[id] = j;
+    map.getSource(id).setData(data);
+  }
+  // how many marks a layer has on the map, read from what its tiles draw. MapLibre's queryRenderedFeatures can't be the
+  // measure: after data is sent twice in quick succession a tile's feature index can lose its raw data, and the query
+  // then answers 0 (or throws) for a layer that is plainly drawn, until the next send. Falls back to the query if the
+  // map's tiles can't be read.
+  function marksOf(id) {
+    var L = map.getLayer(id), tm = L && map.style && map.style.tileManagers && map.style.tileManagers[L.source];
+    if (!tm || !tm._inViewTiles) { try { return map.queryRenderedFeatures({ layers: [id] }).length; } catch (e) { return 0; } }
+    return tm._inViewTiles.getAllTiles().reduce(function (n, t) { var b = t.buckets && t.buckets[id]; return n + (b && b.layoutVertexArray ? b.layoutVertexArray.length : 0); }, 0);
+  }
+  function count(src) { var d = map.getSource(src).serialize().data; return d && d.features ? d.features.length : 1; }
+  // begins the change: the layers coming in turn visible at no opacity; returns a function that, given what to do
+  // next, waits for their marks and then finishes the change
+  function changeOver(want, flowIn, clearFlow) {
+    if (pending) pending();   // a change still waiting finishes first, so no layer is left at no opacity
+    var on = [], off = [], saved = {};
+    Object.keys(want).forEach(function (id) {
+      var shown = map.getLayoutProperty(id, "visibility") !== "none";
+      if (want[id] && !shown) on.push(id); else if (!want[id] && shown) off.push(id);
+    });
+    on.forEach(function (id) {
+      saved[id] = OPAC[id].map(function (k) { var v = map.getPaintProperty(id, k); return v === undefined ? 1 : v; });
+      OPAC[id].forEach(function (k) { map.setPaintProperty(id, k, 0); });
+      map.setLayoutProperty(id, "visibility", "visible");
+    });
+    var finished = false, timer = 0, done = null, misses = 0, resent = false;
+    function finish() {
+      if (finished) return;
+      finished = true; pending = null; clearTimeout(timer);
+      map.off("render", check); map.off("sourcedata", check);
+      on.forEach(function (id) { OPAC[id].forEach(function (k, i) { map.setPaintProperty(id, k, saved[id][i]); }); });
+      off.forEach(function (id) { map.setLayoutProperty(id, "visibility", "none"); });
+      if (clearFlow) sfRiders.clear(map);
+      if (done) done();
+    }
+    var marks = on.filter(function (id) { return MARKS.indexOf(id) >= 0; });
+    var srcs = on.map(function (id) { return SRC[id]; }).concat(flowIn && off.length ? ["rf"] : []);
+    function check() {
+      if (finished) return;
+      if (!srcs.every(function (sId) { return !map.getSource(sId) || map.isSourceLoaded(sId); })) return;
+      var empty = marks.filter(function (id) { return count(SRC[id]) > 0 && !marksOf(id); });
+      if (!empty.length) return finish();
+      // loaded and still no marks: the worker read the data while the layer was hidden, so it reads it once more
+      if (++misses > 2 && !resent) {
+        resent = true;
+        empty.forEach(function (id) { var s = map.getSource(SRC[id]); s.setData(s.serialize().data); });
+      }
+      map.triggerRepaint();
+    }
+    pending = finish;
+    return function (next) {
+      done = next;
+      if (finished) return next();
+      if (!srcs.length) return finish();
+      timer = setTimeout(finish, 4000);   // a layer that never draws doesn't hold the step
+      // from the next frame on, once the map has asked the sources for the new marks
+      map.once("render", function () { if (finished) return; map.on("render", check); map.on("sourcedata", check); check(); });
+      map.triggerRepaint();
+    };
+  }
   function draw2(opts) {
+    if (pending) pending();
     if (S.layer === "pair") { sfRiders.clear(map); return drawPair(opts); }
     fig.querySelector(".cct-pair").hidden = true;
     var F = flowData ? sfRiders.show(map, flowData, flowGroup(), flowMode()) : null;
@@ -810,15 +887,12 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
     var sc = S.layer === "flow" ? schoolOf() : null;
     var ring = (sc ? [sc] : []).concat(S.layer === "flow" && S.schools ? D.schools.filter(function (x) { return S.schools.indexOf(x[0]) >= 0 && (!sc || x[0] !== sc[0]); }) : []);
     map.getSource("cc-school").setData({ type: "FeatureCollection", features: ring.map(function (x) { return { type: "Feature", geometry: { type: "Point", coordinates: x[1] }, properties: { name: x[0] } }; }) });
-    if (!F) sfRiders.clear(map);
     drawCallouts(F);
     // under an open flow the bubbles fade, so the lines read; the clicked one keeps its colour
     var fl = !!(F && S.flow);
     map.setPaintProperty("cc", "circle-opacity", fl ? ["case", ["==", ["get", "key"], S.flow], 0.85, 0.18] : 0.9);
     map.setPaintProperty("cc", "circle-stroke-opacity", fl ? 0.3 : 1);
-    map.setLayoutProperty("cc-label", "visibility", fl || S.layer !== "areas" ? "none" : "visible");
-    map.getSource("cc").setData(areaFeatures());
-    map.getSource("cc-dest").setData(destFeatures());
+    var puts = [["cc", areaFeatures()], ["cc-dest", destFeatures()]];
     // a step's highlighted work neighborhoods stay strong with a dark ring; the others fade, and so do their arrows
     var hl = !!(S.hilite && S.hilite.length);
     map.setPaintProperty("cc-dest", "circle-opacity", hl ? ["case", ["==", ["get", "hi"], 1], 0.9, 0.2] : 0.75);
@@ -832,23 +906,26 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
     map.getSource("cc-stops").setData(stopFeatures());
     // the arrows stop at the bubbles' edge at the zoom the camera is about to fly to
     var cam = S.layer === "dest" && opts.fit !== false ? map.cameraForBounds(boundsFor(), { padding: opts.padding || defPad() }) : null;
-    map.getSource("cc-flow").setData(S.layer === "dest" ? flowFeatures(cam && cam.zoom != null ? cam.zoom : map.getZoom()) : { type: "FeatureCollection", features: [] });
-    map.getSource("cc-lines").setData(lineFeatures());
+    puts.push(["cc-flow", S.layer === "dest" ? flowFeatures(cam && cam.zoom != null ? cam.zoom : map.getZoom()) : { type: "FeatureCollection", features: [] }]);
+    puts.push(["cc-lines", lineFeatures()]);
     var d = D.districts[S.district];
     map.getSource("cc-district").setData({ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: d ? d.outline : [] } });
     // the dest step names its district on the map (Bryan, 2026-12-11: "also label District 11 on the map")
     map.getSource("cc-dname").setData({ type: "FeatureCollection", features: d && d.center && (S.layer === "dest" || S.layer === "areas" || S.layer === "flow") ? [{ type: "Feature", geometry: { type: "Point", coordinates: d.center }, properties: { name: "District " + S.district } }] : [] });
-    var vis = { cc: "areas", "cc-flow": "dest", "cc-flow-head": "dest", "cc-dest": "dest", "cc-dest-label": "dest", "cc-lines": "lines" };
-    for (var id in vis) map.setLayoutProperty(id, "visibility", vis[id] === S.layer && !(id === "cc-lines" && storyFlow()) ? "visible" : "none");
+    var vis = { cc: "areas", "cc-label": "areas", "cc-flow": "dest", "cc-flow-head": "dest", "cc-dest": "dest", "cc-dest-label": "dest", "cc-lines": "lines" }, want = {};
+    for (var id in vis) want[id] = vis[id] === S.layer && !(id === "cc-lines" && storyFlow()) && !(id === "cc-label" && fl);
+    // the layers coming in turn visible before their data goes, so the worker builds their marks
+    var settle = changeOver(want, !!F, !F);
+    puts.forEach(function (p) { put(p[0], p[1]); });
     if (opts.fit !== false) map.fitBounds(boundsFor(F), { padding: opts.padding || defPad(), duration: opts.duration == null ? 0 : opts.duration });
-    return new Promise(function (ok) { map.once("idle", function () {
+    return new Promise(function (ok) { settle(function () { map.once("idle", function () {
       var ids = S.layer === "areas" ? ["cc"] : S.layer === "dest" ? ["cc-dest"] : ["cc-lines"];
-      fig.setAttribute("data-drawn", storyFlow() ? (F ? F.fc.features.length : 0) : map.queryRenderedFeatures({ layers: ids }).length);
+      fig.setAttribute("data-drawn", storyFlow() ? (F ? F.fc.features.length : 0) : marksOf(ids[0]));
       if (F) fig.setAttribute("data-flow", F.fc.features.length);
       // which work neighborhoods a dest step highlights, for the story's tests
       fig.setAttribute("data-hilite", S.layer === "dest" && S.hilite ? destFeatures().features.filter(function (f) { return f.properties.hi; }).map(function (f) { return f.properties.name; }).join("|") : "");
       ok();
-    }); map.triggerRepaint(); });
+    }); map.triggerRepaint(); }); });
   }
   function draw() {
     if (!window.sfMap) { el.textContent = "The map didn't load."; return Promise.resolve(); }
@@ -886,7 +963,7 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
         paint: { "circle-radius": RS, "circle-color": ["get", "fill"], "circle-opacity": 0.9, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.2 } });
       // a figure too wide for its bubble goes beside it, over the names and never dropped
       // the figures go inside or beside each bubble for the zoom it's drawn at
-      map.on("zoomend", function () { if (S.layer === "areas") map.getSource("cc").setData(areaFeatures()); });
+      map.on("zoomend", function () { if (S.layer === "areas") put("cc", areaFeatures()); });
       map.addLayer({ id: "cc-label-out", type: "symbol", source: "cc",
         layout: { "text-field": ["case", ["==", ["get", "fits"], 1], "", ["get", "label"]], "text-size": 10.5, "text-font": ["Noto Sans Bold"], "text-variable-anchor": ["right", "left", "top", "bottom"], "text-radial-offset": ["get", "off"], "text-allow-overlap": true, "symbol-sort-key": ["get", "s"] },
         paint: { "text-color": "#15181c", "text-halo-color": "#ffffff", "text-halo-width": 2 } });

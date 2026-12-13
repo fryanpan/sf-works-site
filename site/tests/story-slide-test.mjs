@@ -48,7 +48,7 @@ assert.match(state.slide.credit, /SFMTA.*slide 9/, "and names it");
 assert.equal(state.slide.marks.length, 0, "the slide comes in plain");
 assert.equal(states["1.2"].slide.marks.length, 1, "then SFMTA's statement is marked");
 assert.equal(states["2"].slide.marks.length, 2, "then the Frequent equity and non-equity rows");
-for (const m of [...states["1.2"].slide.marks, ...states["2"].slide.marks]) assert.ok((m.length === 4 || (m.length === 5 && typeof m[4] === "string") || (m.length === 6 && typeof m[4] === "string" && m[5] === "key")) && m.slice(0, 4).every((v) => v >= 0 && v <= 100), "each mark is a box in percent of the slide");
+for (const m of [...states["1.2"].slide.marks, ...states["2"].slide.marks]) assert.ok((m.length === 4 || (m.length === 5 && typeof m[4] === "string") || (m.length === 6 && typeof m[4] === "string" && ["left", "right", "above", "below"].includes(m[5]))) && m.slice(0, 4).every((v) => v >= 0 && v <= 100), "each mark is a box in percent of the slide");
 const html = renderPage(page, { feedbackOn: false });
 assert.match(html, /<img [^>]*src="[^"]*part-1\/images\/sfmta-equity-crowding-slide-9\.webp"/, "the page publishes the slide image");
 
@@ -67,7 +67,7 @@ assert.equal(relState.slide.href, "https://www.sfmta.com/media/44786/download?in
 assert.match(relState.slide.credit, /Figure 13/, "and names the figure");
 assert.equal(relState.slide.marks.length, 0, "the table comes in plain");
 assert.equal(relStates["2"].slide.marks.length, 2, "then the Metro/Rapid and Frequent headway-adherence cells are marked");
-for (const m of relStates["2"].slide.marks) assert.ok((m.length === 4 || (m.length === 5 && typeof m[4] === "string") || (m.length === 6 && typeof m[4] === "string" && m[5] === "key")) && m.slice(0, 4).every((v) => v >= 0 && v <= 100), "each mark is a box in percent of the table");
+for (const m of relStates["2"].slide.marks) assert.ok((m.length === 4 || (m.length === 5 && typeof m[4] === "string") || (m.length === 6 && typeof m[4] === "string" && ["left", "right", "above", "below"].includes(m[5]))) && m.slice(0, 4).every((v) => v >= 0 && v <= 100), "each mark is a box in percent of the table");
 assert.match(html, /<img [^>]*src="[^"]*part-1\/images\/sfmta-equity-reliability-figure-13\.webp"/, "the page publishes Figure 13");
 
 // 3c. After the Frequent rows, "2.5" cross-fades to SFMTA's own over-capacity definition, Figure 8's crowding row,
@@ -127,8 +127,12 @@ assert.ok(!/!\[/.test(stepEl.textContent), "and no markdown left as words");
   assert.equal(stop2.subs[0].state.slide.src, "images/sfmta-overcapacity-definition-figure-8.webp", "its state, 2.5, is Figure 8");
 }
 
-// 3g. A mark may carry a label, its fifth element: a pill just right of the box, or inside the box's right edge when it
-// would run off the slide (a phone).
+// 3g. A mark may carry a label, its fifth element: words in clear room over or under the slide (or beside it, where
+// there is room), near the mark, with a line to it, and no number anywhere (Bryan, 2026-12-12: "Stop using callouts
+// using numbers. Lay out a label somewhere on the page that doesn't cover important content, near the thing you're
+// labeling and draw a line to it"). A mark in the slide's top half is labelled over it and one in its bottom half
+// under it, so no line runs across the other's mark; the room is kept whichever step is showing, so the slide holds
+// still as the labels come in.
 {
   const { document: d } = parseHTML('<html><body><div id="box"><div id="g"></div><div id="l"></div><div id="c"><p>One.</p></div></div></body></html>');
   const keep = [globalThis.document, globalThis.window, globalThis.IntersectionObserver], $ = (id) => d.getElementById(id);
@@ -136,43 +140,28 @@ assert.ok(!/!\[/.test(stepEl.textContent), "and no markdown left as words");
   globalThis.window = { innerHeight: 800, matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {} };
   const proto = Object.getPrototypeOf(Object.getPrototypeOf(d.createElement("div")));
   proto.getBoundingClientRect = function () { return { top: 0, bottom: 800, left: 0, right: this.id === "g" ? 1000 : 400, width: this.id === "g" ? 1000 : 400, height: 800 }; };
-  // the slide comes out 588 wide; a label is 100 wide, each mark's offsets from its percent
-  Object.defineProperty(proto, "offsetWidth", { configurable: true, get() { return this.className === "fl-slide-mark-label" ? 100 : this.className === "fl-slide-mark" ? parseFloat(this.style.width) * 5.88 : 0; } });
-  Object.defineProperty(proto, "offsetLeft", { configurable: true, get() { return this.className === "fl-slide-mark" ? parseFloat(this.style.left) * 5.88 : 0; } });
-  const marks = [[10, 10, 20, 20, "Frequent"], [70, 10, 25, 10, "Off the edge"], [10, 50, 20, 20]];
-  flow.flowStory({ box: $("box"), graphic: $("g"), slot: $("g"), list: $("l"), cards: [{ card: $("c"), state: { slide: { src: "https://x.org/a.webp", ratio: 1, marks } } }],
+  const marks = [[41.8, 45.8, 29.3, 5, "10 bus lines"], [41.8, 50.8, 29.3, 5.1, "1 bus line: the 28"], [10, 10, 20, 20]];
+  const plain = { src: "https://x.org/a.webp", ratio: 1, marks: [] }, labelled = { ...plain, marks };
+  flow.flowStory({ box: $("box"), graphic: $("g"), slot: $("g"), list: $("l"), cards: [{ card: $("c"), state: { slide: plain }, states: { 2: { slide: labelled } } }],
     stops: (st) => [{ state: st }], frame: () => d.createElement("iframe"), messages: {}, origin: "*" });
-  const labels = [...d.querySelectorAll(".fl-slide-mark")].map((m) => { const t = m.querySelector(".fl-slide-mark-label"); return t ? [t.textContent, t.classList.contains("fl-inside")] : null; });
-  assert.deepEqual(labels, [["Frequent", false], ["Off the edge", true], null], "a labelled mark shows its label, inside its box when it would run off the slide, and an unlabelled one none");
-  delete proto.offsetWidth; delete proto.offsetLeft;
+  const slideTop = () => parseFloat(d.querySelector(".fl-slide-in").style.top);
+  const before = [slideTop(), d.querySelector(".fl-slide-in").style.width];
+  assert.equal(d.querySelectorAll(".fl-slide-tag").length, 0, "the step before shows no labels");
+  // the card's step 2, as its words come in
+  flow.flowStory({ box: $("box"), graphic: $("g"), slot: $("g"), list: $("l"), cards: [{ card: $("c"), state: { slide: labelled }, states: { 2: { slide: plain } } }],
+    stops: (st) => [{ state: st }], frame: () => d.createElement("iframe"), messages: {}, origin: "*" });
+  const layer = [...d.querySelectorAll(".fl-slide-layer")].at(-1);
+  const tags = [...layer.querySelectorAll(".fl-slide-tag")];
+  assert.deepEqual(tags.map((t) => t.textContent), ["10 bus lines", "1 bus line: the 28"], "each labelled mark has its label, in its own words, and an unlabelled one none");
+  assert.equal(d.querySelectorAll(".fl-slide-mark-num, .fl-slide-key, .fl-slide-mark-label").length, 0, "no numbered badge, no key, no label on the slide itself");
+  assert.equal(layer.querySelectorAll(".fl-slide-lines line").length, 2, "a line for each label");
+  const top = parseFloat(layer.querySelector(".fl-slide-in").style.top), h = parseFloat(layer.querySelector(".fl-slide-in").style.height);
+  assert.ok(parseFloat(tags[0].style.top) < top && parseFloat(tags[1].style.top) > top + h - 1, `the top-half mark's label sits over the slide and the bottom-half one's under it (${tags.map((t) => t.style.top)}, slide ${top} to ${top + h})`);
+  assert.deepEqual([top, layer.querySelector(".fl-slide-in").style.width], before, "and the slide sits where it did before its labels came in");
   [globalThis.document, globalThis.window, globalThis.IntersectionObserver] = keep;
 }
-assert.match(FLOW_STORY_CSS, /\.fl-slide-mark-label \{[^}]*left: 100%[^}]*border: 2px solid #efb118[^}]*background: #fff[^}]*font: 700 clamp\(13px, 1\.6vw, 18px\)/, "the label is a white pill with a gold border, bold, just right of the box");
-assert.match(FLOW_STORY_CSS, /\.fl-slide-mark-label\.fl-inside \{[^}]*right: 4px/, "or inside its right edge");
-
-// 3h. A mark whose sixth element is "key" shows a numbered badge inside its right edge and puts its label in a key under
-// the slide, so no label sits on the slide's own figures (Bryan, 2026-12-11: card 4's labels covered SFMTA's 7% and 13%).
-{
-  const { document: d } = parseHTML('<html><body><div id="box"><div id="g"></div><div id="l"></div><div id="c"><p>One.</p></div></div></body></html>');
-  const keep = [globalThis.document, globalThis.window, globalThis.IntersectionObserver], $ = (id) => d.getElementById(id);
-  globalThis.document = d;
-  globalThis.window = { innerHeight: 800, matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {} };
-  const proto = Object.getPrototypeOf(Object.getPrototypeOf(d.createElement("div")));
-  proto.getBoundingClientRect = function () { return { top: 0, bottom: 800, left: 0, right: this.id === "g" ? 1000 : 400, width: this.id === "g" ? 1000 : 400, height: 800 }; };
-  const marks = [[41.8, 45.8, 29.3, 5, "10 bus lines", "key"], [41.8, 50.8, 29.3, 5.1, "1 bus line: the 28", "key"], [10, 10, 20, 20, "Right of it"]];
-  flow.flowStory({ box: $("box"), graphic: $("g"), slot: $("g"), list: $("l"), cards: [{ card: $("c"), state: { slide: { src: "https://x.org/a.webp", ratio: 1, marks } } }],
-    stops: (st) => [{ state: st }], frame: () => d.createElement("iframe"), messages: {}, origin: "*" });
-  const ms = [...d.querySelectorAll(".fl-slide-mark")];
-  assert.deepEqual(ms.map((m) => { const n = m.querySelector(".fl-slide-mark-num"); return n ? n.textContent : null; }), ["1", "2", null], "each keyed mark carries its number");
-  assert.equal(ms[0].querySelector(".fl-slide-mark-label"), null, "and no label on the slide");
-  assert.ok(ms[2].querySelector(".fl-slide-mark-label"), "an unkeyed mark keeps its label");
-  const key = d.querySelector(".fl-slide-key");
-  assert.ok(key && !key.hidden, "the key shows");
-  assert.deepEqual([...key.querySelectorAll(".fl-slide-key-item")].map((it) => it.textContent), ["110 bus lines", "21 bus line: the 28"], "the key lists each number with its label");
-  [globalThis.document, globalThis.window, globalThis.IntersectionObserver] = keep;
-}
-assert.match(FLOW_STORY_CSS, /\.fl-slide-mark > \.fl-slide-mark-num \{[^}]*right: 4px/, "the badge sits inside the box's right edge");
-assert.match(FLOW_STORY_CSS, /\.fl-slide-key-item \{[^}]*border: 2px solid #efb118[^}]*font: 700 clamp\(13px/, "the key is gold-bordered pills, bold, at least 13px");
+assert.match(FLOW_STORY_CSS, /\.fl-slide-tag \{[^}]*background: #fff[^}]*font: 700/, "a label is bold words on white");
+assert.doesNotMatch(FLOW_STORY_CSS, /fl-slide-mark-num|fl-slide-key|fl-slide-mark-label/, "and nothing styles a numbered badge or a key");
 
 // 4. The site's copy of the story carries the slide layer.
 assert.match(FLOW_STORY_CSS, /\.fl-slide \{/, "the slide layer is styled");

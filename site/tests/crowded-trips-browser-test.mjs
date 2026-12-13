@@ -82,6 +82,24 @@ const VIEW = (names) => {
     school: map && map.getSource("cc-school") ? map.getSource("cc-school").serialize().data.features.map((f) => f.properties.name) : [] };
 };
 const NAMES = ["Outer Richmond", "Portola", "Castro/Upper Market"];
+// In the frame, from now on: how many frames the map renders, and in how many of them none of the riders' marks (the
+// bubbles, the lines, the flow) has a feature on screen. A step's change-over keeps the step before on screen until the
+// next has loaded, so that count stays 0 (Bryan, 2026-12-12: "Built all transition in a way where there's no
+// intermediate step").
+const BLANKS = () => {
+  const map = document.querySelector("figure.cct .cct-map").sfGL;
+  if (window.__blankOff) window.__blankOff();
+  window.__blank = { frames: 0, blank: 0 };
+  const f = () => {
+    const ids = ["cc", "cc-dest", "cc-lines", "rf-line"].filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+    window.__blank.frames++;
+    // marks counted from what the tiles draw, since MapLibre's query can answer 0 for a layer that is drawn
+    const marks = (id) => map.style.tileManagers[map.getLayer(id).source]._inViewTiles.getAllTiles().reduce((n, t) => n + (t.buckets[id] && t.buckets[id].layoutVertexArray ? t.buckets[id].layoutVertexArray.length : 0), 0);
+    if (!ids.some((id) => marks(id) > 0)) window.__blank.blank++;
+  };
+  map.on("render", f);
+  window.__blankOff = () => map.off("render", f);
+};
 
 const browser = await chromium.launch();
 try {
@@ -146,6 +164,9 @@ try {
     for (let i = 0; i < PANELS.length; i++) {
       const n = label(i);
       const before = await page.evaluate(() => document.querySelector(".ms-flow").sfShown);
+      // the pair step's two small maps cover the big one, so a change into or out of it isn't watched
+      const watch = i > 0 && PANELS[i].state.layer !== "pair" && PANELS[i - 1].state.layer !== "pair";
+      if (watch) await frame().evaluate(BLANKS);
       await page.evaluate((i) => document.querySelector(".ms-flow").sfStep(i), i);
       // A "[n.m]" part's panel follows the one before it at a quarter screen, so it comes in while that one is only
       // halfway up (Bryan, 2026-12-11: "I want it in a separate text box appearing sooner than usual (when the first
@@ -153,10 +174,28 @@ try {
       // screen; each is read where it is the newest panel in, with the panel after it just below the screen's foot.
       const near = await page.evaluate((i) => { const ps = document.querySelectorAll(".ms-flow .fl-panel"); return [ps[i].classList.contains("fl-near"), i > 0 && ps[i - 1].classList.contains("fl-near")]; }, i);
       const paired = near[0] || near[1];
-      if (paired) {
+      // On a narrow screen (760 px and under) the panels rest one at a time at the screen's foot, clear of the stage's
+      // focus above, so the pair share the screen while the partner rises over the first: the check is made there,
+      // from the first of the pair, with the partner half way up its own height.
+      const stack = w <= 760;
+      if (paired && stack && near[0]) {
+        await page.waitForTimeout(300);
+        await page.evaluate((i) => {
+          const sc = document.querySelector(".prose"), r = document.querySelectorAll(".ms-flow .fl-panel")[i + 1].getBoundingClientRect(), foot = sc.getBoundingClientRect().top + sc.clientTop + sc.clientHeight;
+          sc.scrollBy({ top: r.top - foot + r.height / 2, behavior: "instant" });
+        }, i);
+        await page.waitForTimeout(300);
+        const both = await page.evaluate(WHERE);
+        check(both.showing.includes(i) && both.showing.includes(i + 1), `${w} ${S}: ${n}: as its [n.m] partner rises, the two share the screen (${both.showing.map((k) => k + 1)})`);
+        await page.evaluate((i) => document.querySelector(".ms-flow").sfStep(i), i);
+        await page.waitForTimeout(300);
+      }
+      if (paired && !stack) {
         await page.waitForTimeout(300);
         const both = await page.evaluate(WHERE), pair = near[0] ? i + 1 : i - 1;
         check(both.showing.includes(i) && both.showing.includes(pair), `${w} ${S}: ${n}: held at the middle, it shares the screen with its [n.m] partner, panel ${pair + 1} (${both.showing.map((k) => k + 1)})`);
+      }
+      if (paired) {
         if (i + 1 < PANELS.length) await page.evaluate((i) => {
           const sc = document.querySelector(".prose"), r = document.querySelectorAll(".ms-flow .fl-panel")[i + 1].getBoundingClientRect(), top = sc.getBoundingClientRect().top + sc.clientTop;
           sc.scrollBy({ top: r.top - (top + sc.clientHeight) - 12, behavior: "instant" });
@@ -179,6 +218,10 @@ try {
       const st = { layer: "areas", group: "commute", measure: "crowd", metric: "crowd", ...PANELS[i].state };
       const v = await frame().evaluate(VIEW, NAMES).catch((e) => ({ error: e.message.slice(0, 160) }));
       if (v.error) { check(false, `${w} ${S}: ${n}: the frame answers (${v.error})`); continue; }
+      if (watch) {
+        const b = await frame().evaluate(() => { window.__blankOff(); return window.__blank; });
+        check(b.frames > 0 && b.blank === 0, `${w} ${S}: ${n}: no frame on the way from the step before is empty (${b.blank} of ${b.frames})`);
+      }
       // the crowding step on the lines and the flow layer draw a riders' flow instead (src/muni-riders.mjs; Bryan's step 2 spec)
       const flowStep = (st.layer === "lines" && st.metric === "crowd") || st.layer === "flow";
       if (st.layer === "pair") {

@@ -85,13 +85,14 @@ export function flowStory(o) {
   var box = o.box, graphic = o.graphic, sc = o.scroller || null, gone = false;
   var busy = false, busyT = null, panels = [], states = [], frame = null, ready = false, active = -1, subs = [], shown = [], late = [], lateAt = 0, wait = null, photos = {}, collapsed = false, size = null, off = [];
   var still = function () { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
+  var REST = 12, band = 0;   // on a phone, the gap under a stopped panel, and the tallest panel's height
   var narrow = function () { return (size ? size[0] : box.clientWidth) <= 760; };
   var top0 = function () { return sc ? sc.getBoundingClientRect().top + sc.clientTop : 0; };   // the top of what's on screen
   var high = function () { return sc ? sc.clientHeight : window.innerHeight; };
   var move = function (d) { (sc || window).scrollBy({ top: d, behavior: "instant" }); };
   function on(t, k, f, opt) { t.addEventListener(k, f, opt); off.push(function () { t.removeEventListener(k, f, opt); }); }
 
-  var slides = [], slideBox = null, cardPics = [], opening = null, pre = false;
+  var slides = [], slideBox = null, cardPics = [], cardStates = [], opening = null, pre = false;
   o.cards.forEach(function (c) {
     // a step may show a slide over the map: an image on a line of its own in the card, which its state's "slide" places
     var pics = [].slice.call(c.card.querySelectorAll("img")).filter(function (im) { return !im.parentNode.textContent.trim(); }), pic = pics[0] || null;
@@ -108,6 +109,7 @@ export function flowStory(o) {
       panels.push(el);
       slides.push(pic);
       cardPics.push(pics);
+      cardStates.push([c.state].concat(Object.keys(c.states || {}).map(function (key) { return c.states[key]; })));
       var s = stops[p.beat - 1], all = s.subs || [];
       // the beat's changes "1.1", "1.2" ..., by number; a "[1.5]" panel starts with every change up to 1.5 made, and
       // plays those after it, up to the next "[1.m]" panel's
@@ -126,7 +128,9 @@ export function flowStory(o) {
   });
   if (!panels.length) return { collapse: function () {}, expand: function () {}, step: function () {}, stop: function () {} };
   o.list.textContent = "";
-  panels.forEach(function (el) { o.list.appendChild(el); });
+  // before each panel a mark with no height: where the panel's top would be if it scrolled, as it does on a wide screen,
+  // since on a phone the panel stops at the screen's foot (CSS sticky) and its own box stays put there
+  var ats = panels.map(function (el) { var at = document.createElement("div"); at.className = "fl-at"; at.setAttribute("aria-hidden", "true"); o.list.appendChild(at); o.list.appendChild(el); return at; });
   box.classList.add("fl-on");
   graphic.classList.add("fl-graphic");
   o.list.classList.add("fl-list");
@@ -147,12 +151,43 @@ export function flowStory(o) {
       box.style.marginLeft = Math.round(r.left + (sc ? sc.clientLeft : 0) - box.getBoundingClientRect().left) + "px";
     }
     if (!collapsed) box.classList.toggle("fl-narrow", narrow());
+    // On a phone each panel comes up from the foot of the screen and stops there, its foot REST above the screen's, and
+    // the next comes up over it, so no panel crosses what the map shows above them (Bryan's tool UX rule: nothing covers
+    // the content on a phone). The map keeps the room the tallest panel takes clear (pad).
+    band = 0;
+    panels.forEach(function (el) {
+      if (collapsed || !narrow()) { el.style.top = ""; return; }
+      var h = el.offsetHeight || 0;
+      band = Math.max(band, h);
+      el.style.top = "calc(var(--fl-top, 0px) + " + Math.round(high() - REST - h) + "px)";
+    });
+  }
+  // A panel's box as it would be if it scrolled with the page: on a phone its mark's top and its own height.
+  function natBox(i) {
+    var r = panels[i].getBoundingClientRect();
+    if (!narrow() || !ats[i].getBoundingClientRect) return r;
+    var t = ats[i].getBoundingClientRect().top;
+    return { top: t, bottom: t + r.height, height: r.height };
   }
   // The room the map keeps clear: the panels' column on a wide screen, and on a phone only a margin.
   function pad() {
-    if (narrow()) return { top: 84, right: 12, bottom: 36, left: 12 };
+    // on a phone the map keeps clear of the tallest panel; on a wider screen, of the column of panels on the left
+    if (narrow()) return roomy({ top: 64, right: 12, bottom: Math.round(band + 2 * REST), left: 12 });
     var r = panels[0].getBoundingClientRect(), g = box.getBoundingClientRect();
-    return { top: 72, right: 24, bottom: 30, left: Math.round(r.right - g.left + 30) };
+    return roomy({ top: 72, right: 24, bottom: 30, left: Math.round(r.right - g.left + 30) });
+  }
+  // Padding is finite and leaves the map at least 120 px each way, at any width and height, and while collapsed to its
+  // thumbnail (the frame keeps its full size then): padding past the map's own size leaves MapLibre no room to fit a
+  // view, and it throws "Invalid LngLat object: (NaN, -90)". Sides shrink in proportion when they would not fit.
+  function roomy(p) {
+    var w = collapsed && size ? size[0] : graphic.clientWidth || window.innerWidth, h = collapsed && size ? size[1] : graphic.clientHeight || high();
+    var fit = function (a, b, room) {
+      a = isFinite(a) ? Math.max(0, a) : 0; b = isFinite(b) ? Math.max(0, b) : 0;
+      var f = a + b > room ? Math.max(0, room) / (a + b) : 1;
+      return [Math.floor(a * f), Math.floor(b * f)];
+    };
+    var v = fit(p.top, p.bottom, h - 120), u = fit(p.left, p.right, w - 120);
+    return { top: v[0], right: u[1], bottom: v[1], left: u[0] };
   }
   function stateAt(i) { return pre ? opening : lateAt ? late[i][lateAt - 1] : shown[i] ? subs[i][shown[i] - 1].state : states[i]; }
   // The panel's own timed changes, once it is wholly on screen and the map is up.
@@ -168,7 +203,10 @@ export function flowStory(o) {
   function wantOf(i) {
     var n = subs[i].length;
     if (!n || still()) return n;
-    var H = high(), d = top0() + H / 2 - panels[i].getBoundingClientRect().top;   // how far its top is above the screen's middle
+    var H = high();
+    // on a phone, where the panel stops at the foot: how far it would have come up past being wholly on screen
+    if (narrow()) { var f = top0() + H - natBox(i).bottom; return f <= 0 ? 0 : Math.min(n, Math.floor(f / (SUB_STEP * H))); }
+    var d = top0() + H / 2 - panels[i].getBoundingClientRect().top;   // how far its top is above the screen's middle
     return d < 0 ? 0 : Math.min(n, 1 + Math.floor(d / (SUB_STEP * H)));
   }
   function arm() {
@@ -247,56 +285,87 @@ export function flowStory(o) {
       layer = document.createElement("div");
       layer.className = "fl-slide-layer";
       layer.setAttribute("data-src", src);
-      layer.innerHTML = '<div class="fl-slide-label"></div><div class="fl-slide-in"><img alt=""></div><div class="fl-slide-key" hidden></div><a class="fl-slide-credit" target="_blank" rel="noopener"></a>';
+      layer.innerHTML = '<div class="fl-slide-label"></div><div class="fl-slide-in"><a class="fl-slide-open" target="_blank" rel="noopener" title="Open full size"><img alt=""></a></div><svg class="fl-slide-lines" aria-hidden="true"></svg><a class="fl-slide-credit" target="_blank" rel="noopener"></a>';
       var im = layer.querySelector("img");
       var from = (cardPics[active] || []).filter(function (p) { return p.src === src; })[0];
       im.src = src; im.alt = (from && from.alt) || sl.label || "";
+      // a tap opens the slide full size, since on a phone its words are small
+      layer.querySelector(".fl-slide-open").href = src;
       slideBox.appendChild(layer);
     }
-    var lab = layer.querySelector(".fl-slide-label"), inner = layer.querySelector(".fl-slide-in"), cr = layer.querySelector(".fl-slide-credit"), key = layer.querySelector(".fl-slide-key");
+    var lab = layer.querySelector(".fl-slide-label"), inner = layer.querySelector(".fl-slide-in"), cr = layer.querySelector(".fl-slide-credit"), lines = layer.querySelector(".fl-slide-lines");
     lab.textContent = sl.label || ""; lab.hidden = !sl.label;
     cr.textContent = sl.credit || "Source";
     if (/^https:\/\//.test(sl.href || "")) cr.href = sl.href; else cr.removeAttribute("href");
     var marks = JSON.stringify(sl.marks || []);
     if (layer.getAttribute("data-marks") !== marks) {
       layer.setAttribute("data-marks", marks);
-      [].slice.call(inner.querySelectorAll(".fl-slide-mark")).forEach(function (d) { d.parentNode.removeChild(d); });
-      key.innerHTML = ""; var nk = 0;
+      [].slice.call(layer.querySelectorAll(".fl-slide-mark, .fl-slide-tag")).forEach(function (d) { d.parentNode.removeChild(d); });
       (sl.marks || []).forEach(function (m) {
         var d = document.createElement("div");
         d.className = "fl-slide-mark";
         ["left", "top", "width", "height"].forEach(function (k, n) { d.style[k] = Number(m[n]) + "%"; });
-        // a mark may name what it outlines, in a label just right of it, or, when its sixth element is "key", in a key
-        // under the slide, numbered to match a badge inside the box's right edge, so the label covers none of the
-        // slide's own words or figures (Bryan, 2026-12-11: the Frequent rows' labels sat over SFMTA's percentages)
-        if (typeof m[4] === "string" && m[4] && m[5] === "key") {
-          nk++;
-          var b = document.createElement("span"); b.className = "fl-slide-mark-num"; b.textContent = String(nk); d.appendChild(b);
-          var it = document.createElement("div"); it.className = "fl-slide-key-item";
-          it.innerHTML = '<span class="fl-slide-mark-num"></span><span></span>';
-          it.firstChild.textContent = String(nk); it.lastChild.textContent = m[4];
-          key.appendChild(it);
-        } else if (typeof m[4] === "string" && m[4]) { var t = document.createElement("span"); t.className = "fl-slide-mark-label"; t.textContent = m[4]; d.appendChild(t); }
         inner.appendChild(d);
+        // A mark may name what it outlines, its fifth element: a label in clear room beside or under the slide, near the
+        // mark, with a line to it, coming in with the words that name it (Bryan, 2026-12-12: "Stop using callouts using
+        // numbers. Lay out a label somewhere on the page that doesn't cover important content, near the thing you're
+        // labeling and draw a line to it"). Its sixth, if any, says which side: "right" or "left".
+        if (typeof m[4] === "string" && m[4]) {
+          var t = document.createElement("div"); t.className = "fl-slide-tag"; t.textContent = m[4];
+          t.sfMark = { box: m.slice(0, 4).map(Number), side: m[5] || "" };
+          layer.appendChild(t);
+        }
       });
-      key.hidden = !nk;
     }
-    var LH = sl.label ? 26 : 0, KH = key.hidden ? 0 : (key.offsetHeight || 0) + 6;
-    var g = graphic.getBoundingClientRect(), r = pad(), w = g.width - r.left - r.right, h = g.height - r.top - r.bottom - 28 - LH - KH;
+    var tags = [].slice.call(layer.querySelectorAll(".fl-slide-tag"));
+    var LH = sl.label ? 26 : 0, g = graphic.getBoundingClientRect(), r = pad(), w = g.width - r.left - r.right;
     var ratio = sl.ratio || (!sl.src && pic && pic.naturalWidth && pic.naturalHeight ? pic.naturalWidth / pic.naturalHeight : 4 / 3);
-    var W = Math.max(0, Math.min(w, h * ratio));
-    inner.style.width = Math.round(W) + "px"; inner.style.height = Math.round(W / ratio) + "px";
-    // a label that would run off the slide's right edge (on a phone) sits inside its box's right edge instead
-    [].slice.call(inner.querySelectorAll(".fl-slide-mark-label")).forEach(function (t) {
-      var mk = t.parentNode;
-      t.classList.remove("fl-inside");
-      t.classList.toggle("fl-inside", mk.offsetLeft + mk.offsetWidth + 8 + t.offsetWidth > W);
+    // Labels go beside the slide where there is room for them, else over or under it: over for a mark in the slide's
+    // top half, under for one in its bottom half, so no label's line runs across another's mark. The room is kept for
+    // the most labels any of the card's steps puts on this slide, so the slide doesn't move as they come in (Bryan,
+    // 2026-12-12: "Make sure the slide doesn't shift at all between 1-2, so the only motion is the callouts").
+    var sideOf = function (m) { var s = m[5]; return s === "left" || s === "right" || s === "above" || s === "below" ? s : Number(m[1]) + Number(m[3]) / 2 < 50 ? "above" : "below"; };
+    var most = { above: 0, below: 0, any: tags.length };
+    (cardStates[active] || []).forEach(function (x) {
+      var o = x && x.slide;
+      if (!o || (o.src || "") !== (sl.src || "")) return;
+      var n = { above: 0, below: 0, any: 0 };
+      (o.marks || []).forEach(function (m) { if (typeof m[4] === "string" && m[4]) { n.any++; var sd = sideOf(m); if (sd === "above" || sd === "below") n[sd]++; } });
+      most.above = Math.max(most.above, n.above); most.below = Math.max(most.below, n.below); most.any = Math.max(most.any, n.any);
     });
-    inner.style.left = Math.round(r.left + (w - W) / 2) + "px"; var y = LH + (narrow() ? r.top : r.top + (h - W / ratio) / 2);   // on a phone, at the top, clear of where the panels come in
-    inner.style.top = Math.round(y) + "px";
-    lab.style.left = inner.style.left; lab.style.top = Math.round(y - LH) + "px";
-    key.style.left = inner.style.left; key.style.top = Math.round(y + W / ratio + 6) + "px";
-    cr.style.left = inner.style.left; cr.style.top = Math.round(y + W / ratio + 6 + KH) + "px";
+    var tagH = tags.reduce(function (a, t) { return Math.max(a, t.offsetHeight || 0); }, 0) || 26;
+    var h0 = g.height - r.top - r.bottom - 28 - LH, W0 = Math.max(0, Math.min(w, h0 * ratio));
+    var beside = most.any && (w - W0) / 2 >= 248;
+    var KA = most.above && !beside ? most.above * (tagH + 14) : 0, KB = most.below && !beside ? most.below * (tagH + 14) : 0, h = h0 - KA - KB;
+    var W = beside ? W0 : Math.max(0, Math.min(w, h * ratio)), SH = W / ratio;
+    inner.style.width = Math.round(W) + "px"; inner.style.height = Math.round(SH) + "px";
+    var x0 = Math.round(r.left + (w - W) / 2), y = LH + KA + (narrow() ? r.top : r.top + (h - SH) / 2);   // on a phone, at the top, clear of where the panels come in
+    inner.style.left = x0 + "px"; inner.style.top = Math.round(y) + "px";
+    lab.style.left = inner.style.left; lab.style.top = Math.round(y - KA - LH) + "px";
+    // each label level with its mark beside the slide, or over or under it, in the marks' order, the nearest the slide
+    // for the mark nearest that edge; a straight line from the label to the mark, through the empty right part of its box
+    var segs = [], low = { left: -1e9, right: -1e9 };
+    var over = tags.filter(function (t) { return !beside && sideOf(t.sfMark.box.concat(["", t.sfMark.side])) === "above"; }).sort(function (a, b) { return a.sfMark.box[1] - b.sfMark.box[1]; });
+    var under = tags.filter(function (t) { return !beside && sideOf(t.sfMark.box.concat(["", t.sfMark.side])) === "below"; }).sort(function (a, b) { return a.sfMark.box[1] - b.sfMark.box[1]; });
+    tags.forEach(function (t) {
+      var b = t.sfMark.box, mx = x0 + b[0] / 100 * W, my = y + b[1] / 100 * SH, mw = b[2] / 100 * W, mh = b[3] / 100 * SH;
+      var lw = t.offsetWidth || 0, lh = t.offsetHeight || 0, lx, ly, ax, ay, bx, by, k;
+      if (beside) {
+        var side = t.sfMark.side === "left" || t.sfMark.side === "right" ? t.sfMark.side : mx + mw / 2 < x0 + W / 2 ? "left" : "right";
+        ly = Math.max(my + mh / 2 - lh / 2, low[side]); low[side] = ly + lh + 8;
+        lx = side === "left" ? x0 - 20 - lw : x0 + W + 20;
+        ax = side === "left" ? lx + lw : lx; ay = ly + lh / 2; bx = side === "left" ? mx : mx + mw; by = my + mh / 2;
+      } else {
+        bx = mx + mw * (over.indexOf(t) >= 0 ? 0.88 : 0.7); ax = bx;   // the two sides' lines apart, so neither reads as running on through the other's mark
+        lx = Math.max(r.left, Math.min(g.width - r.right - lw, bx - lw / 2));
+        if ((k = over.indexOf(t)) >= 0) { ly = y - (over.length - k) * (tagH + 14) + 6; ay = ly + lh; by = my; }
+        else { k = under.indexOf(t); ly = y + SH + 8 + k * (tagH + 14); ay = ly; by = my + mh; }
+      }
+      t.style.left = Math.round(lx) + "px"; t.style.top = Math.round(ly) + "px";
+      segs.push('<line x1="' + Math.round(ax) + '" y1="' + Math.round(ay) + '" x2="' + Math.round(bx) + '" y2="' + Math.round(by) + '"/>');
+    });
+    lines.innerHTML = segs.join("");
+    cr.style.left = inner.style.left; cr.style.top = Math.round(y + SH + 6 + KB) + "px";
   }
   function send(duration) {
     drawSlide();
@@ -307,15 +376,25 @@ export function flowStory(o) {
   }
   function read() {
     if (collapsed || gone) return;
-    var H = high(), T = top0(), at = 0;
-    for (var i = 1; i < panels.length; i++) if (panels[i].getBoundingClientRect().top < T + H) at = i;
-    panels.forEach(function (el) { if (/\bfl-(more|near)\b/.test(el.className)) el.style.opacity = still() ? "" : fadeOf(el.getBoundingClientRect().bottom - T, H).toFixed(3); });
+    var H = high(), T = top0(), at = 0, nar = narrow();
+    // A panel's map comes in once the whole panel is on screen, its foot in, not as its top comes in (Bryan, 2026-12-12:
+    // "[1] on a text box is a timing point when the whole text box is visible on the bottom of screen, not when it starts").
+    for (var i = 1; i < panels.length; i++) if (natBox(i).bottom <= T + H + 1) at = i;
+    if (nar) panels.forEach(function (el, k) {
+      // a stopped panel goes as the next comes up over it, gone once that one is whole; the last fades as it leaves
+      var nb = k + 1 < panels.length ? natBox(k + 1) : null, r = el.getBoundingClientRect(), rest = T + H - REST - r.height;
+      var o = Math.min(nb ? (nb.top - (T + H - nb.height)) / Math.max(1, nb.height) : 1, 1 - (rest - r.top) / 80);
+      o = Math.max(0, Math.min(1, o));
+      el.style.opacity = o.toFixed(3);
+      el.style.visibility = o > 0 ? "" : "hidden";
+    });
+    else panels.forEach(function (el) { el.style.visibility = ""; if (/\bfl-(more|near)\b/.test(el.className)) el.style.opacity = still() ? "" : fadeOf(el.getBoundingClientRect().bottom - T, H).toFixed(3); else el.style.opacity = ""; });
     // how far the panel has come, from its top at the screen's foot to its foot at the screen's top
-    var r = panels[at].getBoundingClientRect(), far = Math.min(late[at].length, Math.max(0, Math.floor((T + H - r.top) / (H + r.height) * (late[at].length + 1))));
-    // a story that opens on a wordless card shows its map until the first panel's top comes up into the screen (within
-    // a pixel: at the story's top, as Replay leaves it, the panel sits a fraction either side of the screen's foot)
+    var r = natBox(at), far = Math.min(late[at].length, Math.max(0, Math.floor((T + H - r.top) / (H + r.height) * (late[at].length + 1))));
+    // a story that opens on a wordless card shows its map until the first panel is wholly on screen, its foot up past
+    // the screen's foot (within a pixel: at the story's top, as Replay leaves it, the panel sits a fraction either side)
     var was = pre;
-    pre = !!opening && at === 0 && panels[0].getBoundingClientRect().top > T + H - 1;
+    pre = !!opening && at === 0 && natBox(0).bottom > T + H + 1;
     if (pre !== was && at === active) { send(700); }
     if (at === active && far !== lateAt) {
       clearTimeout(wait); wait = null;
@@ -394,9 +473,17 @@ export function flowStory(o) {
   on(bar.querySelector(".fl-exit"), "click", function (e) { e.preventDefault(); e.stopPropagation(); collapse(); });
   if (o.replay) on(o.replay, "click", expand);
   on(graphic, "click", expand);
-  function step(i) { var r = panels[i].getBoundingClientRect(); move(r.top - top0() - (high() - r.height) / 2); read(); }
+  // To a panel: in the middle of the screen, or on a phone stopped at the foot with its timed changes in, before the next comes up
+  function step(i) {
+    var r = natBox(i), H = high();
+    if (!narrow()) { move(r.top - top0() - (H - r.height) / 2); read(); return; }
+    var room = i + 1 < panels.length ? natBox(i + 1).top - r.bottom - H * 0.02 : H / 2, want = Math.min(room, (subs[i].length + 0.5) * SUB_STEP * H);
+    move(r.bottom - top0() - H + Math.max(REST + 2, want)); read();
+  }
 
   layout();
+  // the panels' heights, which set where each stops on a phone, once the page's fonts are in
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!gone && !collapsed) { layout(); read(); } });
   if (window.IntersectionObserver) {
     var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) make(); }, { root: sc, rootMargin: "100% 0px" });
     io.observe(box);
@@ -429,7 +516,11 @@ export const FLOW_CSS = `
 .fl-panel > * { margin: 0 !important; color: #fff !important; font: inherit !important; }
 .fl-panel > * + * { margin-top: .6em !important; }
 .fl-panel a, .fl-panel a:visited { color: #fff !important; text-decoration: underline !important; }
-.fl-on.fl-narrow > .fl-list > .fl-panel { width: auto; max-width: none; margin-left: 12px; margin-right: 12px; padding: 14px 16px; }
+.fl-on.fl-narrow > .fl-list > .fl-panel { width: auto; max-width: none; margin-left: 12px; margin-right: 12px; padding: 14px 16px; position: sticky; }
+/* On a phone the last panel stops at the foot too, for half a screen, and the story ends half a screen after it. */
+.fl-on.fl-narrow > .fl-list { padding-bottom: calc(var(--fl-h, 100svh) / 2); }
+.fl-on.fl-narrow > .fl-list > .fl-panel:last-child { margin-bottom: calc(var(--fl-h, 100svh) / 2) !important; }
+.fl-at { height: 0; }
 /* A photo over the room the map keeps for it. Mapillary's viewer is drawn large and small again, its buttons off the edges. */
 .fl-photo { position: absolute; z-index: 1; overflow: hidden; border-radius: 5px; background: #d5dae0; }
 .fl-photo[hidden] { display: none; }
@@ -446,16 +537,13 @@ export const FLOW_CSS = `
 .fl-slide-in { position: absolute; box-shadow: 0 4px 22px rgba(10,15,20,.18); background: #fff; }
 .fl-slide-in img { display: block; width: 100%; height: 100%; margin: 0 !important; border: 0; border-radius: 0; }
 .fl-slide-mark { position: absolute; box-sizing: border-box; animation: fl-mark-in .5s; border: 3px solid #efb118; border-radius: 4px; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
-.fl-slide-mark-label { position: absolute; left: 100%; top: 50%; transform: translate(8px, -50%); white-space: nowrap; padding: 2px 10px; border: 2px solid #efb118; border-radius: 999px; background: #fff; color: #1f2933; font: 700 clamp(13px, 1.6vw, 18px)/1.3 "Public Sans", system-ui, sans-serif; }
-.fl-slide-mark-label.fl-inside { left: auto; right: 4px; transform: translateY(-50%); }
-.fl-slide-mark-num { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #efb118; color: #1f2933; font: 700 12px/1 "Public Sans", system-ui, sans-serif; }
-.fl-slide-mark > .fl-slide-mark-num { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); min-width: clamp(14px, 1.5vw, 20px); height: clamp(14px, 1.5vw, 20px); padding: 0 3px; font-size: clamp(11px, .9vw, 12px); box-shadow: 0 0 0 1px #fff; }
-.fl-slide-key { position: absolute; display: flex; flex-wrap: wrap; gap: 4px 8px; max-width: calc(100% - 24px); }
-.fl-slide-key[hidden] { display: none; }
-.fl-slide-key-item { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 3px; border: 2px solid #efb118; border-radius: 999px; background: #fff; color: #1f2933; font: 700 clamp(13px, 1.2vw, 16px)/1.3 "Public Sans", system-ui, sans-serif; white-space: nowrap; }
+.fl-slide-open { display: block; width: 100%; height: 100%; cursor: zoom-in; }
+/* A mark's label: plain words in a white box, with a dark line to the mark, faded in with its words. */
+.fl-slide-tag { position: absolute; z-index: 1; max-width: 220px; padding: 3px 9px; border-radius: 6px; background: #fff; color: #1f2933; box-shadow: 0 1px 6px rgba(10,15,20,.22); font: 700 clamp(13px, 1.2vw, 16px)/1.3 "Public Sans", system-ui, sans-serif; animation: fl-mark-in .5s; }
+.fl-slide-lines { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; stroke: #22262c; stroke-width: 1.5; animation: fl-mark-in .5s; }
 .fl-slide-credit { position: absolute; font: 500 12px/1.3 "Public Sans", system-ui, sans-serif; color: #3d4652 !important; }
 @keyframes fl-mark-in { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .fl-slide-mark, .fl-slide-layer { animation: none; } .fl-slide, .fl-slide.fl-up, .fl-slide-layer { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fl-slide-mark, .fl-slide-layer, .fl-slide-tag, .fl-slide-lines { animation: none; } .fl-slide, .fl-slide.fl-up, .fl-slide-layer { transition: none; } }
 /* Exit stays at the top right while the story is on screen, over the map and the panels. */
 .fl-bar { position: sticky; top: var(--fl-top, 0px); height: 0; z-index: 10; }
 .fl-exit { position: absolute; top: 12px; right: 12px; min-height: 44px; min-width: 72px; padding: 0 20px; border: 1px solid rgba(255,255,255,.2); border-radius: 22px; background: rgba(34,38,44,.86); color: #fff; font: 600 1rem/1 "Public Sans", system-ui, sans-serif; cursor: pointer; }

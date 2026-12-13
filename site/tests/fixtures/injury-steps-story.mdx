@@ -1,0 +1,33 @@
+<MapStory map="street-safety">
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "severity": "pain", "area": {"district": 5}}, "camera": {"center": [-122.4172, 37.7812], "zoom": 15}, "controls": ["area"], "crash": "220540995", "click": "crash"}} states={{"2": {"mark": "factor"}}}>
+
+**Crash Details**
+
+On the map, you can click on individual crashes and see more details, including who was hurt or killed, where the crash happened on the street map (if available), and what the primary assigned cause or conditions were.
+
+[2, 5s] Note, in this case the primary factor was a pedestrian violation.  We'll look into pedestrian violations again shortly.
+
+</MapStep>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026]}}} states={{"2": {"chart": {"id": "by-cause"}, "click": "chart"}, "3": {"hover": "unsafe-speed"}, "4": {"hover": "unsafe-turn-or-lane-change"}, "5": {"hover": "pedestrian-violation"}, "6": {"hover": "red-light", "after": 2}}}>
+
+**Top Causes of Severe Injuries and Death**
+
+Let's zoom back out and look only at people killed or severely injured (KSI) citywide since 2021.
+
+[2, 4s] You can use the "Summary" chart to categorize visible injuries, for example, to investigate common causes of KSI crashes as assigned by SFPD.
+
+[3] You can hover on each top cause to see, for example, where we had crashes due to unsafe speed, [4, 2s] unsafe turns or lane changes, [5, 2s] and pedestrian violations.
+
+</MapStep>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "severity": "killed"}, "chart": {"id": "by-cause"}, "controls": ["severity"], "click": "severity", "callout": {"bar": "pedestrian-violation", "text": "Top cause for people killed", "after": 1}}} states={{"2": {"filter": {"years": [2021, 2026], "severity": "killed", "cause": ["pedestrian-violation"]}, "click": "bar:pedestrian-violation", "callout": null}, "3": {"filter": {"years": [2021, 2026], "severity": "killed", "cause": ["pedestrian-violation"], "time": ["night"]}, "chart": {"id": "by-time"}, "click": "chart"}}}>
+
+**Pedestrian Violations**
+
+Let's filter to people killed.  The top cause for people killed is pedestrian violations.
+
+[2] If we only show pedestrian violations and look at subcategories, we see some of the reasons that come up, like crashes happening midblock. [3] Many of these crashes happened at night, when it's harder to see an unexpected pedestrian.[4*] The solutions we've focused on lately, like daylighting, improving signals, and intersections won't be of much help for crashes of this type.  We need other methods, like automated emergency braking, mid-block walking signals, or keeping through-traffic and pedestrians more separate at night.
+
+When we use only the "worst segments" from the HIN, we hide details like this that are critical for discussing good solutions.
+
+</MapStep>
+</MapStory>

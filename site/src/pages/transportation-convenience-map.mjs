@@ -24,6 +24,7 @@ import { EARLY_PREVIEW, licenseLine } from "../layout.mjs";
 import { liteData } from "../convenience-lite.mjs";
 import { STORY_HEAD, STORY_HOOK } from "../convenience-map/story.mjs";
 import { SEQ_KEY_HEAD } from "../seq-key.mjs";
+import { routeBadges } from "../muni-riders.mjs";
 
 export const path = "/transportation/convenience-map";
 export const file = "transportation/convenience-map/index.html";
@@ -52,6 +53,9 @@ if (routesOn) {
 } else if (ROUTES) {
   console.warn(`convenience map: routes.json (build ${ROUTES.v}) is for other blocks than data.json; the page draws no routes`);
 }
+// each block's street, for the ride's callout (streetsFile() below), at an address that changes with the file
+const STREETS = streetsFile();
+LITE.data.streets = "streets.json?h=" + crypto.createHash("sha256").update(STREETS).digest("hex").slice(0, 12);
 const RAW = JSON.stringify(LITE.data);
 // The data loads beside the page (data.json) rather than inline, so the page's heading and controls draw while it
 // arrives, and the map starts when it lands. The address carries a hash of it, so a cached copy never outlives a build.
@@ -59,6 +63,40 @@ const DATA_V = crypto.createHash("sha256").update(RAW).digest("hex").slice(0, 12
 const START = 'fetch("data.json?v=' + DATA_V + '").then(function (r) { if (!r.ok) throw new Error("data.json " + r.status); return r.json(); }).then(function (d) { setTimeout(function () { window.__cmStart(d); }); }, function () { var p = document.getElementById("panel"); if (p) p.innerHTML = \'<p class="route">The map didn\\\'t load. <a href="#" onclick="location.reload();return false">Reload</a></p>\'; });';
 // The date the lists show beside this page, the one its "Data updated" line gives: the day Muni's schedule was read.
 export const dataUpdated = D.updated.transit_read;
+
+// Each Muni line's badge, SFMTA's colours and shape from its GTFS (site/data/muni-map.json), as the Muni pages draw them:
+// the route view labels a ride with its line's badge (tools/travel/convenience-map.html lineBadge()).
+const MUNI_BADGES = routeBadges(Object.keys(readJSON("muni-map.json").lines).sort());
+
+// Each block's street, for a ride's callout at its least comfortable stretch (tools/travel/convenience-map.html
+// worstText()): the route files carry the stretch's line and share, not its street, so the page looks the street up by
+// position in streets.json beside it, fetched once a callout is drawn. The streets are the comfort map's blocks
+// (site/data/comfort-map/blocks.json, the same street network the routes are scored on), each block as its two ends,
+// in 1e-5 degrees, each value the difference from the one four places before it (the first block's from zero), and its
+// name's index: { names, b: [x1, y1, x2, y2, name, ...] }. Unnamed blocks are left out.
+/** A DataSF street name as people write it: "01ST ST" -> "1st St", "MCALLISTER ST" -> "McAllister St". */
+export function streetName(n) {
+  return String(n).toLowerCase().replace(/\b0+(?=\d)/g, "").replace(/\b([a-z])/g, (c) => c.toUpperCase())
+    .replace(/\b(\d+)(St|Nd|Rd|Th)\b/g, (m, d, x) => d + x.toLowerCase()).replace(/\bMc([a-z])/g, (m, c) => "Mc" + c.toUpperCase())
+    .replace(/\bO'([a-z])/g, (m, c) => "O'" + c.toUpperCase()).replace(/\bTi\b/g, "TI").replace(/\bOf\b/g, "of");
+}
+function streetsFile() {
+  const B = readJSON("comfort-map", "blocks.json"), d = B.lines.d, n = B.lines.n;
+  const names = [], idx = new Map(), out = [];
+  let x = 0, y = 0, k = 0, prev = [0, 0, 0, 0];
+  n.forEach((cnt, i) => {
+    const pts = [];
+    for (let j = 0; j < cnt; j++, k += 2) { x += d[k]; y += d[k + 1]; pts.push([x, y]); }
+    const nm = B.names[B.nm[i]];
+    if (!nm || /^UNNAMED\b/.test(nm) || pts.length < 2) return;
+    const name = streetName(nm);
+    if (!idx.has(name)) { idx.set(name, names.length); names.push(name); }
+    const a = pts[0], b = pts[pts.length - 1], v = [a[0], a[1], b[0], b[1]];
+    out.push(v[0] - prev[0], v[1] - prev[1], v[2] - prev[2], v[3] - prev[3], idx.get(name));
+    prev = v;
+  });
+  return JSON.stringify({ names, b: out });
+}
 
 // The template's last lines: the link's view set, and the page script's end.
 const VIEW_LINE = "  VIEW0 = setViewState(stateFromQuery(new URLSearchParams(location.search)), { animate: false, fit: false });\n";
@@ -87,17 +125,19 @@ export function render() {
       [END, STORY_HOOK + VIEW_LINE + "});\n" + START + "\n</script>\n</body></html>"],
       // story mode's class and layout, for a story page that frames this one with ?story=1
       ["</head>", STORY_HEAD + "\n</head>"],
+      ["</head>", `<script>window.__muniBadges = ${JSON.stringify(MUNI_BADGES)};</script>\n</head>`],
     ],
   }));
 }
 
 /** markers.json, which the page fetches beside itself, and each other time of day's data-<period>.js, which it loads
  * by script tag when the reader picks that period (tools/travel/convenience-map.py write_html()), and the blocks'
- * minutes in rows/<n>.json (src/convenience-lite.mjs). */
+ * minutes in rows/<n>.json (src/convenience-lite.mjs), and each block's street in streets.json (streetsFile()). */
 export function pages() {
   const dir = nodePath.join(DATA, "convenience-map");
   const periods = fs.readdirSync(dir).filter((f) => /^data-[a-z]+\.js$/.test(f)).sort();
   return [{ path: `${path}/data.json`, file: `${path.slice(1)}/data.json`, html: RAW, sitemap: false },
+    { path: `${path}/streets.json`, file: `${path.slice(1)}/streets.json`, html: STREETS, sitemap: false },
     { path: `${path}/markers.json`, file: `${path.slice(1)}/markers.json`, html: fs.readFileSync(nodePath.join(dir, "markers.json")), sitemap: false }]
     .concat(LITE.chunks.map((rows, n) => ({ path: `${path}/rows/${n}.json`, file: `${path.slice(1)}/rows/${n}.json`, html: JSON.stringify(rows), sitemap: false })))
     .concat(periods.map((f) => ({ path: `${path}/${f}`, file: `${path.slice(1)}/${f}`, html: fs.readFileSync(nodePath.join(dir, f)), sitemap: false })));

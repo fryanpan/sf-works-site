@@ -274,6 +274,10 @@ jobs:
         if: matrix.group == 'routes-muni'
         run: node tests/convenience-route-e2e-test.mjs
         working-directory: site
+      - name: The convenience map's trip view labels only Home, the end, Muni badges and the ride's least comfortable stretch
+        if: matrix.group == 'routes-muni'
+        run: node tests/convenience-route-labels-browser-test.mjs
+        working-directory: site
       - name: The Muni dashboard's rush-hour maps draw their lines, as sf-works.org and as the board's copy
         if: matrix.group == 'routes-muni'
         run: node tests/muni-overview-maps-browser-test.mjs

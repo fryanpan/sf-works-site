@@ -53,5 +53,45 @@ test("the Personal Circumstances card's three shares match the map", () => {
   assert.equal(car, c, "car owners (the card's states 3: car 1)");
 });
 
+// Bryan, 2026-12-13, on whether to keep the Equity Priority Communities card in the 1.6 story: "Cut it". No step of
+// the story may frame the map to the equity priority regions or name them.
+test("the story has no Equity Priority Communities step", () => {
+  const story = /<MapStory map="convenience">([\s\S]*?)<\/MapStory>/.exec(doc);
+  assert.ok(story, "the doc has its convenience story");
+  const steps = story[1].split("<MapStep").slice(1);
+  const epc = steps.filter((s) => /"district":\s*"epc"/.test(s) || /equity priority/i.test(s));
+  assert.equal(epc.length, 0, `${epc.length} step(s) still show the Equity Priority Communities: ${epc.map((s) => s.slice(0, 120)).join(" | ")}`);
+});
+
+// Bryan, 2026-12-13, on the 1.6 map's subtitle: "Just show data updated. The subtitle now says almost the same thing
+// as the top". Under the grid's title the map prints only its "Data updated <date>" line.
+test("the map's grid subtitle is only its Data updated line", () => {
+  for (const f of ["tools/travel/convenience-map.html", "site/data/convenience-map/page.html"]) {
+    const html = fs.readFileSync(path.join(ROOT, f), "utf8");
+    const stat = /<p class="sub" id="sub">([^<]*)<\/p>/.exec(html);
+    assert.ok(stat, `${f}: the map has its subtitle`);
+    assert.ok(!/free to choose/i.test(stat[1]), `${f}: the subtitle before the data loads repeats the title: ${stat[1]}`);
+    const set = /\$\("sub"\)\.innerHTML = S\.kind === "all" \? (.+?) : /.exec(html);
+    assert.ok(set, `${f}: the map sets its grid subtitle`);
+    assert.equal(set[1], '"Data updated " + subDate() + "."', `${f}: the grid subtitle is the Data updated line alone`);
+  }
+});
+
+// Bryan, 2026-12-13: the driving picker's heading is "What Is Competitive?", and "For the labels, show "Typical (1.5x as
+// long as driving)"", each choice with its own multiplier.
+test("the driving picker is headed What Is Competitive? and spells out each multiplier", () => {
+  const el = { style: {}, innerHTML: "", querySelector: () => ({ addEventListener() {} }) };
+  C.carPicker(el, () => {});
+  assert.match(el.innerHTML, /<label class="pick" for="car">What Is Competitive\?<\/label>/);
+  assert.ok(!/Parking and Car Access/.test(el.innerHTML), "the old heading is gone");
+  const opts = [...el.innerHTML.matchAll(/<option value="[^"]*">([^<]*)<\/option>/g)].map((m) => m[1]);
+  assert.deepEqual(opts, ["Expensive paid parking (2.4x as long as driving)", "Typical (1.5x as long as driving)", "Easy Car Access (1.1x as long as driving)"]);
+  for (const f of ["site/data/convenience-map/page.html", "site/data/embeds/convenience-highlights.html", "site/data/embeds/convenience-overview.html"]) {
+    const html = fs.readFileSync(path.join(ROOT, f), "utf8");
+    assert.ok(html.includes('for="car">What Is Competitive?</label>') && !/Parking and Car Access/.test(html), `${f}: the picker's heading`);
+    assert.ok(html.includes('"Typical (1.5x as long as driving)"'), `${f}: the choices spell out their multiplier`);
+  }
+});
+
 console.log(`${n} passed, ${failed} failed`);
 if (failed) process.exit(1);

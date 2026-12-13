@@ -4205,6 +4205,10 @@ def write_html(d):
         ["node", "--input-type=module", "-e",
          "import fs from 'node:fs'; const s = fs.readFileSync(%s, 'utf8'); const m = s.match(/:root\\s*\\{[^}]*\\}/); process.stdout.write(m ? m[0] : '');"
          % json.dumps(str(ROOT / "site/src/layout.mjs"))], check=True, capture_output=True, text=True).stdout
+    seq_key = subprocess.run(   # the site's sequential key (site/src/seq-key.mjs), which the core's binned keys draw
+        ["node", "--input-type=module", "-e",
+         "const m = await import(%s); process.stdout.write(m.SEQ_KEY_HEAD);" % json.dumps(str(ROOT / "site/src/seq-key.mjs"))],
+        check=True, capture_output=True, text=True).stdout
     daily = read(DAILY)
     sd = read(ROOT / "site/data/supervisor-districts.json")
 
@@ -4273,8 +4277,8 @@ def write_html(d):
 
     def fill(t):
         return (t.replace("__MAP_HEAD__", map_head).replace("__ROOT_TOKENS__", layout_css).replace("__CORE_CSS__", core_css)
-                .replace("__CORE_JS__", core_js).replace("__DATA__", blob))
-    if SITE:   # the site build fills __MAP_HEAD__, __ROOT_TOKENS__ and __DATA__ (site/src/pages/transportation-convenience-map.mjs)
+                .replace("__SEQ_KEY__", seq_key).replace("__CORE_JS__", core_js).replace("__DATA__", blob))
+    if SITE:   # the site build fills __MAP_HEAD__, __ROOT_TOKENS__, __SEQ_KEY__ and __DATA__ (site/src/pages/transportation-convenience-map.mjs)
         from lib.stable import write_json
         SITE_OUT.mkdir(parents=True, exist_ok=True)
         (SITE_OUT / "page.html").write_text(TEMPLATE.read_text().replace("__CORE_CSS__", core_css).replace("__CORE_JS__", core_js))

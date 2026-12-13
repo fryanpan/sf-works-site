@@ -140,11 +140,27 @@
     var SRAMP = C.SRAMP = ["#f1e51d", "#95d840", "#44bf70", "#1f9f88", "#287d8e", "#375a8c", "#46307e", "#440154"];
     var SBANDS = C.SBANDS = SRAMP.map(function (c, j) { return [(j + 1) / 8, c, (j * 12.5) + "–" + ((j + 1) * 12.5) + "%"]; });
     C.SCALE_TITLE = "% of people free to not drive";
-    // the scale as one horizontal bar of its eight steps, with 0, 25, 50, 75 and 100% under the step edges
+    // A binned key is the site's sequential key (site/src/seq-key.mjs, window.seqKey, whose style and script the page
+    // carries): a number at every boundary between steps, ends included, over one bar of the steps' colours, and no
+    // slider (Bryan, 2026-12-12: "make the Average wait time per day a standard range legend with sequential categorical
+    // colors. The current legend is hard to read. Please make sure all legends comply with this").
+    function rangeKey(colors, labels, titles, aria) {
+      return '<div class="seq-key" style="--n:' + colors.length + '" role="img" aria-label="' + esc(aria) + '">' +
+        window.seqKey.html({ colors: colors, labels: labels, titles: titles, slider: false }) + "</div>";
+    }
+    // the share's scale: its eight steps, 0 to 100% at every 12.5 points
     C.scaleHTML = function () {
-      return '<div class="sbar" role="img" aria-label="' + esc(C.SCALE_TITLE + ": eight steps from 0% (pale yellow) to 100% (dark purple)") + '">' +
-        SBANDS.map(function (b) { return '<span style="background:' + b[1] + '" title="' + esc(b[2]) + '"></span>'; }).join("") + '</div><div class="sticks">' +
-        [0, 25, 50, 75, 100].map(function (v) { return '<span style="left:' + v + '%">' + v + "%</span>"; }).join("") + "</div>";
+      return rangeKey(SRAMP, [0].concat(SBANDS.map(function (b) { return b[0]; })).map(function (v, j) { return (v * 100) + (j === SBANDS.length ? "%" : ""); }),
+        SBANDS.map(function (b) { return b[2]; }), C.SCALE_TITLE + ": eight steps from 0% (pale yellow) to 100% (dark purple)");
+    };
+    // the count overview's classes (bands() above), fewest trip types first; each boundary is the first count of the
+    // class to its right, and the last is every trip type. A class's people are in its title, not on the key.
+    C.COUNT_TITLE = "Competitive trip types, of " + NT;
+    C.countKeyHTML = function () {
+      var bs = C.CBANDS.slice().reverse();
+      return rangeKey(bs.map(function (b) { return RAMP8[b[1]]; }), bs.map(function (b) { return String(b[0]); }).concat(String(NT)),
+        bs.map(function (b) { var n = 0; for (var c = b[0]; c <= b[1]; c++) n += C.byCount ? C.byCount[c] : 0; return b[2] + " trip types: " + n0(n) + " people"; }),
+        C.COUNT_TITLE + ": " + bs.length + " steps from 0 (pale yellow) to " + NT + " (dark blue)");
     };
     function schShare(i, k, m) {
       if (!cell(i, k)) return null;

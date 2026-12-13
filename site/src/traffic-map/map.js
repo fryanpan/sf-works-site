@@ -6,8 +6,8 @@
 //   requests   true to show the speed hump request dots
 //   injuries   true to show the people hurt since 2021, the site's standard injury layer (src/map-layers/injuries.js)
 //   focus      "busy" to fade every block at 2 cars a minute or under, so the busy ones carry the picture; the key
-//              then lists only the classes over 2 a minute. "busy4" does the same at 4 a minute, for a step about
-//              the blocks over 4.
+//              fades the classes under 2 a minute the same way. "busy4" does the same at 4 a minute, for a step
+//              about the blocks over 4.
 //   mark       "hurt" or "request": of the busy blocks, keep only those with someone hurt mid-block since 2021 (p[3],
 //              the full map's mid-block rule) or with a speed hump request, and fade the rest
 //   street     a street name ("Laguna St"): its blocks drawn over a wide pale halo, named in the key
@@ -16,10 +16,16 @@
 // A state is laid over these defaults, never over the step before, so scrolling back lands on the same map. The
 // colours are the full map's, and tests/traffic-story-test.mjs fails if they drift apart.
 //
+// The cars-a-minute key is the site's sequential key with no slider (src/seq-key.mjs, window.seqKey, which a page
+// with this map loads first; story.mjs): a number at each boundary between the classes, ends included, over one bar
+// of their colours. Bryan, 2026-12-12, on the white paper's maps: "make ... a standard range legend with sequential
+// categorical colors. The current legend is hard to read. Please make sure all legends comply with this".
+//
 // Defines window.TrafficMap = { create(el, opts) } -> { setState(state, {duration}), ready, map() }.
 (function () {
   // Ordered classes of cars a minute from one sequential ramp (ColorBrewer Purples), darkest over 2 a minute.
   var VC = ["#dadaeb", "#9e9ac8", "#6a51a3", "#4a1486", "#24003d"], VL = ["Under 1", "1 to 2", "2 to 4", "4 to 10", "10 or more"];
+  var VE = ["0", "1", "2", "4", "10"];   // the boundaries under each class; the top one is the busiest block drawn (top())
   var GREY = "#cfd3d8";
   // Request status: built against not built, Observable 10's first two colours; not reviewed is a ring.
   var RC = ["#4269d0", "#efb118", "#efb118"], RL = ["Built", "Accepted, not built", "Not yet reviewed"];
@@ -35,13 +41,22 @@
 
   // The lowest class a focus keeps at full strength: 2 (over 2 a minute) for "busy", 3 (over 4) for "busy4", else 0.
   function floor(cur) { return cur.focus === "busy4" ? 3 : cur.focus === "busy" ? 2 : 0; }
-  // The key for a state: the traffic ramp, then each layer that is on. Plain HTML, so a phone can carry it in a card.
-  function keyHtml(cur) {
-    // In busy focus the quiet classes, the dashed estimates and the grey streets are faded traces, so the key leaves
-    // them out and keeps to what the step is showing.
-    var res = cur.view !== "counted", lo = floor(cur), busy = lo > 0, from = lo;
-    var h = '<p class="tm-key-h">Rush-hour cars a minute</p><ul class="tm-ramp">' +
-      VC.slice(from).map(function (c, i) { return '<li><i style="background:' + c + '"></i>' + VL[i + from] + "</li>"; }).join("") + "</ul>";
+  // The key's top number: the busiest block the view draws, in cars a minute rounded up (p[1] is cars an hour; a
+  // block's class is p[0] in the residential view, p[7] in the counted one). Empty until the data is in.
+  function top(cur, D) {
+    if (!D) return "";
+    var res = cur.view !== "counted", m = 10;
+    D.p.forEach(function (p) { if ((res ? p[0] : p[7]) === 4) m = Math.max(m, p[1] / 60); });
+    return String(Math.ceil(m));
+  }
+  // The key for a state: the traffic classes as the sequential key, then each layer that is on. Plain HTML, so a
+  // phone can carry it in a card. D, the map's data, gives the key its top number.
+  function keyHtml(cur, D) {
+    // In busy focus the quiet classes are faded on the key as on the map, and the dashed estimates and the grey
+    // streets, faded traces then, are left out, so the key keeps to what the step is showing.
+    var res = cur.view !== "counted", lo = floor(cur), busy = lo > 0;
+    var h = '<p class="tm-key-h">Rush-hour cars a minute</p><div class="seq-key" style="--n:' + VC.length + '">' +
+      window.seqKey.html({ colors: VC, labels: VE.concat([top(cur, D)]), titles: VL.map(function (l) { return l + " a minute"; }), level: lo, slider: false }) + "</div>";
     if (res && !busy) h += '<p class="tm-key-n"><i class="tm-dash"></i>Dashed: our estimate</p><p class="tm-key-n"><i class="tm-sw" style="background:' + GREY + '"></i>Grey: bus or main street</p>';
     if (MARKS[cur.mark]) h += '<p class="tm-key-n"><i class="tm-sw" style="background:' + VC[3] + ';opacity:0.22"></i>' + MARKS[cur.mark] + "</p>";
     if (cur.street) h += '<p class="tm-key-n"><i class="tm-halo"></i>' + String(cur.street).replace(/[&<>"]/g, "") + "</p>";
@@ -55,7 +70,12 @@
     var cur = merge(opts.initial), map = null, inj = null, D = null, done, failed;
     var ready = new Promise(function (y, n) { done = y; failed = n; });
     var narrow = function () { return window.matchMedia("(max-width: 760px)").matches; };
-    function key() { if (opts.key) opts.key.innerHTML = keyHtml(cur); }
+    function key() {
+      if (!opts.key) return;
+      opts.key.innerHTML = keyHtml(cur, D);
+      var sk = opts.key.querySelector(".seq-key");
+      if (sk && window.seqKey.fit) window.seqKey.fit(sk);
+    }
     key();
     // The step cards sit over the map: a column on the left on a wide screen, the lower part of a phone. The camera
     // frames what is left.

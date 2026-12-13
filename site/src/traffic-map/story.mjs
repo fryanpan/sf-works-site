@@ -11,6 +11,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { WHOLE_BOX_JS } from "../story-whole-box.mjs";
 import { transformSync } from "esbuild";
 import { INJURY_LAYER_JS } from "../map-layers/index.mjs";
 import { SEQ_KEY_CSS, SEQ_KEY_JS } from "../seq-key.mjs";
@@ -122,7 +123,7 @@ export const CSS = `<style>
 // The component, whitespace and comments taken out, as the Street Safety map's is.
 const COMPONENT = transformSync(fs.readFileSync(path.join(HERE, "map.js"), "utf8"), { minifyWhitespace: true, legalComments: "none" }).code;
 
-const GLUE = `<script>
+const GLUE = `${WHOLE_BOX_JS}<script>
 (function () {
   // One map for every traffic block on the page; the stage moves into whichever block is being read, and the steps
   // of every block are one list.
@@ -153,13 +154,12 @@ const GLUE = `<script>
     steps.forEach(function (s, k) { s.classList.toggle("is-active", k === i); });
     ctl.setState(stateOf(steps[i]), { duration: 1400 });
   }
-  boxes.forEach(function (b) { b.sfStory = ctl; b.sfStep = enter; });
+  boxes.forEach(function (b) { b.sfStory = ctl; b.sfStep = function (i) { if (whole) whole.sync(i); enter(i); }; });
   ctl.ready.then(function () { window.__ready = 2; }, function () { window.__ready = 2; });
-  if (!window.scrollama) { enter(0); return; }
-  var scroller = scrollama();
-  scroller.setup({ step: steps, offset: window.innerWidth < 760 ? 0.8 : 0.55 }).onStepEnter(function (r) { enter(r.index); });
+  // a step takes over once its whole words box is on screen (story-whole-box.mjs)
   enter(0);
-  window.addEventListener("resize", function () { scroller.resize(); dock(active); });
+  var whole = window.sfWholeStep ? window.sfWholeStep(steps, enter) : null;
+  window.addEventListener("resize", function () { dock(active); });
 })();
 </script>`;
 

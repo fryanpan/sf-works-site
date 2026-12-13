@@ -41,6 +41,7 @@ import { esc } from "../html.mjs";
 import { codeLine, STORY_TOOLS } from "../tool-code.mjs";
 import { BOXES, markBeats, splitThen, beatStops } from "./frame-story.mjs";
 import { flowStoryGlue, FLOW_STORY_CSS } from "./flow-story.mjs";
+import { WHOLE_BOX_JS } from "../story-whole-box.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, SCROLLAMA, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, dataMeta } from "./index.mjs";
 import { STORY as MUNI } from "../muni-story.mjs";
@@ -269,7 +270,7 @@ html:has(.sm-story) { overflow-x: clip; }
 .sm-step-card > * { opacity: 1; }
 </style></noscript>`;
 
-const STORY_SCRIPT = `<script>
+const STORY_SCRIPT = `${WHOLE_BOX_JS}<script>
 (function () {
   // One map per page for each map name: every block of that map shares it, and its stage (the map, key, chart and
   // card) moves into whichever block's frame fills more of the screen. The steps of all the blocks are one list, so
@@ -306,8 +307,8 @@ const STORY_SCRIPT = `<script>
       var m = ctl.map && ctl.map();
       if (m) m.resize();
     }
-    function enter(i) {
-      moveTo(boxOf[i]);
+    function enter(i) { moveTo(boxOf[i]); show(i); }
+    function show(i) {
       active = i;
       dock(i);
       steps.forEach(function (s, k) { s.classList.toggle("is-active", k === i); });
@@ -318,22 +319,21 @@ const STORY_SCRIPT = `<script>
         chartBox.scrollTop = on ? Math.max(0, on.getBoundingClientRect().top - chartBox.getBoundingClientRect().top + chartBox.scrollTop - 24) : 0;
       }, 300);
     }
-    // Between two blocks both frames can be on screen; the map goes to the one showing more of itself, at that
-    // block's nearest step, so the reader never scrolls into a block whose map shows another block's step.
+    // Between two blocks both frames can be on screen; the stage goes to the one showing more of itself, so the reader
+    // never scrolls into an empty frame. Which step it shows is the whole-box rule's (story-whole-box.mjs): the last
+    // step whose words are wholly on screen, so a block's first step takes over once its box is all in.
     function place() {
       var best = here, most = -1, H = window.innerHeight;
       boxes.forEach(function (b, bi) {
         var r = b.querySelector(".sm-story-graphic").getBoundingClientRect(), v = Math.min(r.bottom, H) - Math.max(r.top, 0);
         if (v > most) { most = v; best = bi; }
       });
-      if (best !== here && most > 0) enter(best > here ? boxOf.indexOf(best) : boxOf.lastIndexOf(best));
+      if (best !== here && most > 0) moveTo(best);
     }
-    boxes.forEach(function (b) { b.sfStory = ctl; b.sfStep = enter; });
-    if (!window.scrollama) { enter(0); return; }
-    var scroller = scrollama(), raf = 0;
-    scroller.setup({ step: steps, offset: window.innerWidth < 760 ? 0.8 : 0.55 }).onStepEnter(function (r) { enter(r.index); });
+    var whole = window.sfWholeStep ? window.sfWholeStep(steps, function (i) { place(); show(i); }) : null, raf = 0;
+    boxes.forEach(function (b) { b.sfStory = ctl; b.sfStep = function (i) { if (whole) whole.sync(i); enter(i); }; });
     if (boxes.length > 1) window.addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; place(); }); }, { passive: true });
-    window.addEventListener("resize", function () { scroller.resize(); dock(active); });
+    window.addEventListener("resize", function () { dock(active); });
     ctl.ready.then(function () { window.__ready = 2; }, function () { window.__ready = 2; });
   });
 })();

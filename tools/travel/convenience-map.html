@@ -531,7 +531,10 @@ __CORE_JS__
     var c = Math.floor(i / ROWC);
     if (!ROWP[c]) {
       ROWP[c] = fetch("rows/" + c + ".json").then(function (r) { if (!r.ok) throw new Error("rows/" + c + ".json " + r.status); return r.json(); })
-        .then(function (x) { x.forEach(function (row, j) { ROWS0[c * ROWC + j] = row; ROWOK[c * ROWC + j] = 1; }); });
+        .then(function (x) {   // the rows, or { rows, ts } with the blocks' sets of modes (C.addModeRows())
+          if (!Array.isArray(x)) { C.addModeRows(c * ROWC, x.ts); x = x.rows; }
+          x.forEach(function (row, j) { ROWS0[c * ROWC + j] = row; ROWOK[c * ROWC + j] = 1; });
+        });
       ROWP[c].catch(function () { delete ROWP[c]; });
     }
     return ROWP[c];
@@ -539,7 +542,8 @@ __CORE_JS__
   // A driving choice's shares on the public site (C.needsShare(), site/src/convenience-lite.mjs): the page carries the
   // typical choice's, and tshare/<cut>.json beside it the others', fetched once when the reader picks that choice.
   // The typical choice's sets of modes come the same way (C.needsModes()): the page opens with every mode checked and
-  // carries only that value; unchecking a mode, picking one mode or opening a block fetches the file once.
+  // carries only that value; unchecking a mode or picking one mode fetches the file once, and a block's panel reads
+  // its own block's sets from its rows file (needRows()).
   var SHP = {};
   function needShare(car) { var c = C.needsShare(car); return c ? loadShare(c) : null; }
   function needModes() { var c = C.needsModes(); return c ? loadShare(c) : null; }
@@ -1485,9 +1489,6 @@ __CORE_JS__
     if (t !== S.period) done.push(setPeriod(t));
     gridAnim = 0;
     if (S.sel != null) done.push(loadRoute(S.sel));
-    // a block's panel names each mode's share (countsNote()); it draws without them and again once they land
-    var bP = S.sel != null ? needModes() : null;
-    if (bP) done.push(bP.then(function () { render(); }));
     var cam = st.camera, pad = o.padding != null ? o.padding : 12;
     if (map) {
       if (cam && cam.center) map[dur ? "flyTo" : "jumpTo"]({ center: cam.center, zoom: cam.zoom || 14, duration: dur });

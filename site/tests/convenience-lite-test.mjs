@@ -29,7 +29,7 @@ function core(D) {
   vm.runInContext(CORE.replace("__STEP__", STEP), ctx);
   return ctx.window.CMCore(JSON.parse(JSON.stringify(D)));
 }
-const A = core(FULL), B = core(LITE);
+const A = core(FULL), B = core(LITE), A0 = core(FULL);
 const MODES = ["best", "transit", "walk_c", "bike_c"];
 let checks = 0;
 
@@ -78,7 +78,13 @@ for (const car of A.carChoices().map((c) => c[0] || null)) {
 }
 // Big objects are compared by identity or by one string, never assert.deepEqual: a failing deepEqual on data this size
 // builds a full inspect-and-diff of both sides, which ran one test process to 86 GB on 2026-12-13.
-assert.ok(JSON.stringify(chunks.flat()) === JSON.stringify(FULL.rows), "the rows files hold every block's full row, in order");
+assert.ok(JSON.stringify(chunks.map((c) => c.rows).flat()) === JSON.stringify(FULL.rows), "the rows files hold every block's full row, in order");
+// each rows file carries its blocks' typical sets of modes, which a block's panel reads (C.addModeRows())
+const P = core(LITE);
+chunks.forEach((c, n) => P.addModeRows(n * ROWS_CHUNK, JSON.parse(JSON.stringify(c.ts))));
+let off = 0;
+for (const k of P.KINDS.filter((q) => String(A0.cutFor(q)) === keep)) for (const m of MODES) for (let i = 0; i < FULL.pop.length; i++) if (P.tierShare(i, k, m) !== A0.tierShare(i, k, m)) off++;
+assert.equal(off, 0, "with every rows file in, each block's share by each mode matches the full data");
 assert.equal(chunks.length, Math.ceil(FULL.rows.length / ROWS_CHUNK));
 assert.deepEqual(Object.keys(LITE.tshare), [String(FULL.params.competitive)], "the page carries only the typical choice's shares");
 assert.deepEqual([...LITE.tshare_files].sort(), Object.keys(FULL.tshare).sort(), "every choice's shares are a file, the typical one's sets of modes included");

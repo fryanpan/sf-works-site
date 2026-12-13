@@ -382,6 +382,11 @@
     // the cut whose mode sets the page's data holds only as all-modes values (D.tshare_modes), until addShare() files them
     var MLITE = D.tshare_modes != null ? String(D.tshare_modes) : null;
     C.needsModes = function () { return TS0 && MLITE && FILES0.indexOf(MLITE) >= 0 ? MLITE : null; };
+    // a rows file's sets of modes for its blocks, from block i0 on (site/src/convenience-lite.mjs): a block's panel reads them
+    C.addModeRows = function (i0, ts) {
+      var a = MLITE && TS0 && TS0[MLITE]; if (!a || !ts) return;
+      Object.keys(ts).forEach(function (k) { if (a[k]) ts[k].forEach(function (v, j) { if (v != null) a[k][i0 + j] = v; }); });
+    };
     C.pendingCar = undefined;
     C.needsShare = function (v) {
       var q = CARS.filter(function (x) { return x[0] && x[0] === v; })[0], c = String(q ? q[1] : P.competitive);

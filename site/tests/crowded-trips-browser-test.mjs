@@ -189,7 +189,7 @@ try {
         const want = flowStep ? "" : { areas: "cc", dest: "cc-dest", lines: "cc-lines" }[st.layer];
         check(v.layer === st.layer && v.shown.join() === want && (flowStep ? v.rf > 0 : v.drawn > 0), `${w} ${S}: ${n} shows only its ${flowStep ? "flow" : st.layer + " layer"}, drawn (${v.layer}, ${v.shown}, ${flowStep ? v.rf : v.drawn} features)`);
         if (st.layer === "areas") check(v.group === st.group && v.measure === measureId(st.measure) && v.district === 0, `${w} ${S}: ${n} sets ${st.group} and ${st.measure} (${v.group}, ${v.measure})`);
-        else if (st.school) check(v.school.join() === st.school && v.district === 0 && v.key.includes(st.school) && v.city.includes(st.school), `${w} ${S}: ${n} rings ${st.school} and its key and title name it (${v.school}; ${v.city})`);
+        else if (st.school) check(v.school.join() === st.school && v.district === 0 && v.key.trim().startsWith("% of students on standing-room only bus") && v.city.includes(st.school), `${w} ${S}: ${n} rings ${st.school}, its title names it and its key is only "% of students on standing-room only bus" and the scale (${v.school}; ${v.key}; ${v.city})`);
         // the story's view of the commuters' flow drops the map's title, so only the outline names the district there
         // (Bryan, 2026-12-11, on "Crowding on the Commutes": "there's too many confusing numbers on the map")
         else if (flowStep && st.layer === "lines") check(v.district > 0 && !v.school.length, `${w} ${S}: ${n} outlines District ${st.district} (${v.district} points)`);

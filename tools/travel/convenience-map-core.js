@@ -129,13 +129,15 @@
       return v == null || !c ? null : v / c;
     }
     // A trip counts by its share (Bryan, 2026-12-04): the build's D.tshare holds, per cut, trip type and block, the
-    // expected share of residents with a competitive comfortable trip by Muni, walk and bike, in percent (the comfort
-    // level of the most comfortable competitive route: convenience-map.py tier_share()). With several modes checked the
-    // share is the largest of theirs, since each person takes whichever mode's route suits them.
-    var TS = D.tshare || null, TIX = { transit: 0, walk_c: 1, bike_c: 2 };
+    // expected share of residents with a competitive comfortable trip, in percent, for each subset of the modes 1..7
+    // (bits 1 Muni, 2 bike, 4 walk; convenience-map.py best_share()): each person takes the best of the routes they're
+    // comfortable on, so a subset's share is its own, not the largest of its modes'. A build from before the curve
+    // holds [Muni, walk, bike] and takes the largest of the checked ones.
+    var TS = D.tshare || null, TIX = { transit: 0, walk_c: 1, bike_c: 2 }, TBIT = { transit: 1, bike_c: 2, walk_c: 4 };
     function tierShare(i, k, m) {
       var a = TS && TS[String(C.cutFor(k))], v = a && a[k] ? a[k][i] : null;
       if (!v) return null;
+      if (v.length === 7) { var mk = m === "best" ? C.mask : TBIT[m]; return mk ? v[mk - 1] / 100 : null; }
       if (m === "best") { var b = 0; Object.keys(TIX).forEach(function (q) { if (allowed(q) && v[TIX[q]] > b) b = v[TIX[q]]; }); return b / 100; }
       return TIX[m] != null ? v[TIX[m]] / 100 : null;
     }

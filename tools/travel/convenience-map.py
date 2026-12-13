@@ -947,10 +947,13 @@ def alt_key(c):
 # of its faster walk or Muni time to its drive plus parking, a logit of the share fitted on log ratio (weighted least
 # squares on 40 quantile bins), slope -1.735 per unit log ratio, 50% at 1.45x [inference: sf-works repo,
 # scratch/runs/cutoff-ratio/model_ratio_curve.py fit50(), its ratio_curve.json segments.all.wt_fit; the run and its
-# method are research/notes/convenience-map-2026-12/2026-12-02-cutoff-prior-work.md section 2]. The segments that
-# set each choice's middle have slopes near it: households with a car per driver -1.60 (50% at 1.08x), errands -2.12
-# (1.49x), work to priced parking -1.63 (2.44x), high school with a car at home -1.73 (1.92x). One slope for all keeps
-# the curves from crossing, so the easy-access curve never counts a trip for more than the typical one does.
+# method are research/notes/convenience-map-2026-12/2026-12-02-cutoff-prior-work.md section 2]. The segments whose
+# observed 50% crossings set each choice's middle (households with a car per driver 1.08x, errands 1.49x, work to
+# priced parking 2.44x, high school with a car at home 1.92x: the share binned at 0.1, interpolated) have fitted
+# slopes near it: -1.60, -2.12, -1.63 and -1.73. One slope for all keeps the curves from crossing, so the easy-access
+# curve never counts a trip for more than the typical one does. The fit's share counts bike tours but its ratio is the
+# walk or Muni trip's (a bike at the model's flat 12 mph beats both almost everywhere); the map applies the curve to
+# each mode's own time [assumption].
 CURVE_SLOPE = 1.735
 CURVE_SOURCE = ("MTC Travel Model One's shape: logit of the non-car share on log(ratio), slope -1.735, fitted to our "
                 "ActivitySim run of it (998,106 SF tours); each choice's curve counts a trip half at its ratio")
@@ -2918,8 +2921,9 @@ def rail_series(m):
     out = {}
     for c, by in m["tshare"].items():
         for k, col in by.items():
-            out["%s@%s best" % (k, c)] = [None if v is None else max(v) for v in col]
-            out["%s@%s transit" % (k, c)] = [None if v is None else v[0] for v in col]
+            # every mode: mask 7 of a curve build's subsets, the largest of [Muni, walk, bike] before it
+            out["%s@%s best" % (k, c)] = [None if v is None else (v[6] if len(v) == 7 else max(v)) for v in col]
+            out["%s@%s transit" % (k, c)] = [None if v is None else v[0] for v in col]   # Muni alone (mask 1)
     for key in sorted(x for x in m if x.startswith("cut")):
         if "work_share" in m[key]:   # none at high school's 2x cut (build())
             out["work@%s" % key[3:]] = m[key]["work_share"]
@@ -3600,32 +3604,57 @@ def tier_best(lists):
     return [min([t[q] for t in lists if t[q] is not None], default=None) for q in range(len(BANDS))]
 
 
+def _routes(tmins, car, mid):
+    """[(level, p)] for each band of tmins with a route: its level (tmins.cf's, else the band's floor, capped at
+    NO_LIMIT_LEVEL) and the curve at its minutes against the drive, mid = cut x car (p_competitive(), inlined)."""
+    cf = getattr(tmins, "cf", None) or BANDS
+    out = []
+    for q, t in enumerate(tmins):
+        if t is not None:
+            out.append((min(cf[q] if cf[q] is not None else BANDS[q], NO_LIMIT_LEVEL),
+                        1.0 if t <= 0 else 1.0 / (1.0 + (t / mid) ** CURVE_SLOPE)))
+    return out
+
+
+def mix_share(routes):
+    """The expected share of people a trip counts for, over routes [(level, p)]: each person takes the best p among the
+    routes they're comfortable on, a route of level L suiting the L% of people least bothered by traffic (the levels
+    nest, so whoever a route suits also finds every route of a higher level comfortable). Integrated over people from
+    the most to the least tolerant: sum over the distinct levels, high to low, of the slice of people between that
+    level and the next one down times the best p among the routes at that level or higher. With a step for p this is
+    the highest level among the competitive routes, the rule before the curve."""
+    if not routes:
+        return 0.0
+    rs = sorted(routes, key=lambda x: -x[0])
+    tot, best, k = 0.0, 0.0, 0
+    while k < len(rs):
+        lv = rs[k][0]
+        while k < len(rs) and rs[k][0] == lv:
+            best = max(best, rs[k][1])
+            k += 1
+        nxt = rs[k][0] if k < len(rs) else 0.0
+        tot += (lv - max(nxt, 0.0)) * best
+    return tot / 100.0
+
+
 def tier_share(tmins, car, trip_type, cut=None):
-    """The expected share of people the trip counts for: over the bands (tmins, one minute per band, any street first),
-    the largest of the band's route level, over 100, times p_competitive() of its minutes; 0 with no route. A band's
-    level is tmins.cf's (Bands), else the band's floor (BANDS). p_competitive() is inlined, word for word."""
+    """The expected share of people the trip counts for by one mode (tmins, one minute per band, any street first):
+    mix_share() over its bands' routes, each route's level and p_competitive() at its minutes; 0 with no route."""
     if len(tmins) != len(BANDS):
         raise ValueError("tier_share() takes one minute per band (BANDS), got %d" % len(tmins))
+    return best_share([tmins], car, trip_type, cut)
+
+
+def best_share(lists, car, trip_type, cut=None):
+    """The share with a competitive trip by any of several modes (each a per-band list): mix_share() over every mode's
+    routes together, since each person takes whichever route suits them best, so a ride quicker than Muni adds the
+    people comfortable on it even where Muni counts for everyone at a lower rate."""
     if not car:
         return 0.0
     if cut is None:
         cut = ALT_CUT if trip_type in ALT_CUT_KINDS else COMPETITIVE
     mid = cut * car
-    cf = getattr(tmins, "cf", None) or BANDS
-    best = 0.0
-    for q, t in enumerate(tmins):
-        if t is not None:
-            c = min(cf[q] if cf[q] is not None else BANDS[q], NO_LIMIT_LEVEL)
-            v = c * (1.0 if t <= 0 else 1.0 / (1.0 + (t / mid) ** CURVE_SLOPE))
-            if v > best:
-                best = v
-    return best / 100.0
-
-
-def best_share(lists, car, trip_type, cut=None):
-    """The share with a competitive trip by any of several modes (each a per-band list): the largest of theirs, since
-    each person takes whichever mode's route suits them."""
-    return max([tier_share(t, car, trip_type, cut) for t in lists], default=0.0)
+    return mix_share([r for t in lists for r in _routes(t, car, mid)])
 
 
 def hist_bin(lists, car, trip_type, cut=None):
@@ -3659,14 +3688,12 @@ def r5_tiers(m, any_min):
 
 def subset_shares(x, cut=COMPETITIVE):
     """A spread trip's expected share of its weighted trips with a competitive comfortable option among each subset of
-    modes 1..7 (SUBSET_MODES bits), in thousandths: per trip, the largest of its modes' shares (best_share()), each
-    mode's found once per trip."""
+    modes 1..7 (SUBSET_MODES bits), in thousandths: per trip, best_share() over the subset's modes."""
     pt, wt, car, kind = x["_pt"], x["_wt"], x["_per"]["car"], x["_kind"]
-    sh = {m: [tier_share(pt[m][j], car[j], kind, cut) for j in range(len(wt))] for m in pt}
     out = []
     for mask in range(1, 8):
         ms = [m for m in subset_modes(mask) if m in pt]
-        yes = sum(wt[j] * max([sh[m][j] for m in ms], default=0.0) for j in range(len(wt)))
+        yes = sum(wt[j] * best_share([pt[m][j] for m in ms], car[j], kind, cut) for j in range(len(wt)))
         out.append(round(1000 * yes / sum(wt)))
     return out
 
@@ -4018,8 +4045,9 @@ def build():
     # the per-block arrays the page draws
     out_rows = []
     wq = []   # per block, a bit per trip type (KINDS order) whose comfortable walk is as quick as its comfortable ride
-    # tshare[cut][kind]: per block, [transit, walk_c, bike_c] expected shares in percent (tier_share()), None for no
-    # cell; the page takes the largest over the checked modes, which is best_share() exactly
+    # tshare[cut][kind]: per block, the expected share in percent with each subset of modes 1..7 checked (SUBSET_MODES
+    # bits: 1 Muni, 2 bike, 4 walk; best_share() over the subset), None for no cell. Shares don't combine by taking
+    # the largest, since a ride adds the people comfortable on it to Muni's, so the page reads its subset's own
     CUTS = (COMPETITIVE,) + ALT_CUTS
     tshare = {"%g" % c: {k: [] for k, _l in KINDS if k not in SPREAD} for c in CUTS}
     tiers_hist = {m: [0] * (len(BANDS) + 1) for m in ("best", "transit", "walk_c", "bike_c")}   # residents x kind, by competitive bands
@@ -4030,7 +4058,8 @@ def build():
                 x = mins[k]
                 for c in CUTS:
                     tshare["%g" % c][k].append(None if x is None else
-                                               [round(100 * tier_share(x["_t"][m], x["car"], k, c)) for m in ("transit", "walk_c", "bike_c")])
+                                               [round(100 * best_share([x["_t"][m] for m in subset_modes(mask) if m in x["_t"]], x["car"], k, c))
+                                                for mask in range(1, 8)])
                 if x is not None:
                     for m in tiers_hist:
                         tls = list(x["_t"].values()) if m == "best" else [x["_t"][m]]
@@ -4134,7 +4163,7 @@ def build():
             headline[k] = round(sum((st or 0) * (sh or 0) for st, sh in zip(stud, msh_alt[ALT_CUT]["best"])))
         else:
             c = "%g" % (ALT_CUT if k in ALT_CUT_KINDS else COMPETITIVE)
-            headline[k] = round(sum(p * max(v) / 100.0 for p, v in zip(pop, tshare[c][k]) if v is not None))
+            headline[k] = round(sum(p * v[6] / 100.0 for p, v in zip(pop, tshare[c][k]) if v is not None))   # every mode
     # work is never counted at ALT_CUT (2x is high school's cut only), so that block carries no work share: a 2x work
     # figure overstates how many commuters have a competitive trip (the 2026-12-09 review)
     alt = {alt_key(a): dict({"cut": a, "high_share": msh_alt[a],
@@ -4945,8 +4974,8 @@ def pct(d, kind, acc):
     if kind == "work":
         return "%d%%" % round(100 * d["work_commuter_share"])
     ki = [k for k, _ in KINDS].index(kind)
-    b = len(d["modes"])
-    y = sum(p for p, r in zip(d["pop"], d["rows"]) if r[ki] and r[ki][b] is not None and r[ki][b] <= COMPETITIVE)
+    ts = d["tshare"]["%g" % COMPETITIVE][kind]   # every mode checked: the headline's own share (mask 7)
+    y = sum(p * ts[i][6] / 100.0 for i, (p, r) in enumerate(zip(d["pop"], d["rows"])) if r[ki] and ts[i])
     return "%d%%" % round(100.0 * y / sum(p for p, r in zip(d["pop"], d["rows"]) if r[ki]))
 
 

@@ -3,7 +3,8 @@
 // (tools/travel/convenience-map-core.js) over each gives the same shade for every block, trip type and mode, and the
 // same counts, in all of SF and in every district, with every set of mode boxes and with each driving choice, once
 // the page has fetched that choice's shares file as it does (needShare()). And the rows files put every block's full
-// row back, and the light data carries only the typical choice's shares.
+// row back, and the light data carries only the typical choice's shares, with Easy Car Access's and Expensive Paid
+// Parking's own blocks deferred to their files too.
 //
 //   node site/tests/convenience-lite-test.mjs
 import fs from "node:fs";
@@ -53,9 +54,23 @@ for (const car of A.carChoices().map((c) => c[0] || null)) {
     }
   }
 }
-assert.deepEqual(chunks.flat(), FULL.rows, "the rows files hold every block's full row, in order");
+// Big objects are compared by identity or by one string, never assert.deepEqual: a failing deepEqual on data this size
+// builds a full inspect-and-diff of both sides, which ran one test process to 86 GB on 2026-12-13.
+assert.ok(JSON.stringify(chunks.flat()) === JSON.stringify(FULL.rows), "the rows files hold every block's full row, in order");
 assert.equal(chunks.length, Math.ceil(FULL.rows.length / ROWS_CHUNK));
 assert.deepEqual(Object.keys(LITE.tshare), [String(FULL.params.competitive)], "the page carries only the typical choice's shares");
 assert.deepEqual([...LITE.tshare_files, String(FULL.params.competitive)].sort(), Object.keys(FULL.tshare).sort(), "every other choice's shares are a file");
 assert.ok(!LITE.params.muni_waits || !LITE.params.muni_waits.adjust, "Muni's wait table is left out");
+// Easy Car Access and Expensive Paid Parking load on demand, block and shares together (coordinator, 2026-12-13: "load
+// the Easy and Paid blocks on demand, the same way the other share files load"); high school's default block stays
+for (const c of ["1.1", "2.4"]) {
+  const stub = JSON.stringify(LITE["cut" + c]).slice(0, 80);
+  assert.ok(stub === JSON.stringify({ cut: +c, deferred: true }), `the page carries only a stub of cut${c} (${stub})`);
+  assert.ok(!!shares[c] && shares[c].tshare === FULL.tshare[c] && shares[c].alt === FULL["cut" + c], `tshare/${c}.json carries that choice's shares and its block`);
+}
+assert.ok(LITE.cut2 === FULL.cut2, "high school's default block stays on the page");
+const fresh = core(LITE);
+assert.equal(fresh.needsShare(null), null, "Typical needs no file");
+assert.deepEqual([fresh.needsShare("1"), fresh.needsShare("2.4")], ["1.1", "2.4"], "Easy Car Access and Expensive Paid Parking each need their file");
+assert.deepEqual(JSON.parse(JSON.stringify(fresh.carChoices())), JSON.parse(JSON.stringify(A.carChoices())), "the picker offers every choice before its file lands");
 console.log(`ok: the light data shades and counts as the full data (${checks} checks), and its ${chunks.length} rows files hold every row`);

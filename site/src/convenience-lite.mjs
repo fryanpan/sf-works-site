@@ -13,15 +13,21 @@
 // The shares (tshare) hold, per driving choice, trip type and block, the share of people for each set of modes. The
 // page opens on the typical choice (params.competitive), so it carries only that one's; each other choice's go in
 // tshare/<cut>.json beside the page (data.tshare_files names them), fetched when the reader picks it
-// (tools/travel/convenience-map.html, needShare()).
+// (tools/travel/convenience-map.html, needShare()). The same goes for each other choice's own block (map.json's
+// "cut1.1", "cut2.4": high school's, work's and the mode sets' shares under that choice), about 100 KB compressed each
+// on the ratio curve: the page keeps a stub ({cut, deferred: true}) so the picker still offers the choice, and the
+// choice's file carries { tshare, alt } (Bryan's page budget, 2026-12-05; coordinator, 2026-12-13: load Easy and Paid
+// "on demand, the same way the other share files load"). "cut2" stays inline: it is high school's default (the page's
+// D.cut2), read on first view.
 //
 // Muni's per-line wait and crowding table (params.muni_waits.adjust, about 110 KB compressed) feeds the About text at
 // build time and nothing on the page, so it goes too; its setting stays.
 
 export const ROWS_CHUNK = 64;
+const INLINE_CUT = "cut2";   // high school's default cut, read on first view
 
 /** data.json, light: { data, chunks, shares } with chunks[n] the full rows of blocks n*ROWS_CHUNK onward and shares[cut]
- * each other driving choice's tshare (chunked only). */
+ * each other driving choice's tshare, or { tshare, alt } where that choice's own block is deferred too (chunked only). */
 export function liteData(D, { chunked = true } = {}) {
   const wk = D.kinds.findIndex((k) => (Array.isArray(k) ? k[0] : k) === "work");
   const rows = D.rows.map((r) => r.map((c, ki) => (c == null ? null : ki === wk ? c : [])));
@@ -37,7 +43,14 @@ export function liteData(D, { chunked = true } = {}) {
     const keep = D.params && D.params.competitive != null ? String(D.params.competitive) : null;
     if (D.tshare && keep && D.tshare[keep]) {
       out.tshare = { [keep]: D.tshare[keep] };
-      for (const c of Object.keys(D.tshare).sort()) if (c !== keep) shares[c] = D.tshare[c];
+      for (const c of Object.keys(D.tshare).sort()) {
+        if (c === keep) continue;
+        const k = "cut" + c, alt = D[k];
+        if (k !== INLINE_CUT && alt && alt.cut != null && String(alt.cut) === c) {
+          shares[c] = { tshare: D.tshare[c], alt };
+          out[k] = { cut: alt.cut, deferred: true };
+        } else shares[c] = D.tshare[c];
+      }
       out.tshare_files = Object.keys(shares);
     }
   }

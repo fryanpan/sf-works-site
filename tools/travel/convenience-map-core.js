@@ -375,13 +375,23 @@
     // beside it (D.tshare_files, site/src/convenience-lite.mjs) that the page fetches when the reader picks it. Until
     // it lands the map keeps the choice it shows, and C.pendingCar is the one picked, for the selector and the link.
     // needsShare(v): the cut whose shares choice v needs and the page's own data lacks, or null; addShare() files them.
+    // A choice's own block (ALTS) may be a stub too ({cut, deferred: true}); its file then carries { tshare, alt }.
     var TS0 = D.tshare || null;
     C.pendingCar = undefined;
     C.needsShare = function (v) {
       var q = CARS.filter(function (x) { return x[0] && x[0] === v; })[0], c = String(q ? q[1] : P.competitive);
-      return TS0 && !TS0[c] && (D.tshare_files || []).indexOf(c) >= 0 ? c : null;
+      var stub = ALTS[c] && ALTS[c].deferred;
+      return TS0 && (!TS0[c] || stub) && (D.tshare_files || []).indexOf(c) >= 0 ? c : null;
     };
-    C.addShare = function (c, x) { if (TS0) TS0[c] = x; };
+    C.addShare = function (c, x) {
+      if (!TS0) return;
+      var both = x && x.tshare && x.alt;
+      TS0[c] = both ? x.tshare : x;
+      if (!both) return;
+      var k = "cut" + c;   // under another time of day the page's own block waits in BASE (setPeriodData())
+      if (Object.prototype.hasOwnProperty.call(BASE, k)) BASE[k] = x.alt;
+      else { D[k] = x.alt; ALTS[c] = x.alt; }
+    };
     C.carParam = function () { return C.pendingCar !== undefined ? C.pendingCar : C.car; };
     C.workShare = workShare;
     // a trip type's headline, people first (Bryan, 2026-10-08), as HTML for the line above the map and as short words

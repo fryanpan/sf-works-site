@@ -179,6 +179,15 @@ def cached(*parts):
     return os.path.join(CACHE, key + ".json")
 
 
+def _cause(err):
+    """': <the scraper's last stderr line>', or '' when it printed nothing."""
+    try:
+        lines = [ln.strip() for ln in open(err, encoding="utf-8", errors="replace") if ln.strip()]
+    except OSError:
+        return ""
+    return (": " + lines[-1][:300]) if lines else ""
+
+
 def fetch(term, years, refetch):
     """Every file matching one phrase, with the count Legistar returned."""
     path = cached(term, years)
@@ -193,18 +202,26 @@ def fetch(term, years, refetch):
     # ALLOW_SHORT because a sweep would rather record which phrases Legistar
     # truncated than stop at the first one; the report prints them.
     env = dict(os.environ, SF_LEGISTAR_ALLOW_SHORT="1")
+    err = tmp + ".err"
     try:
-        subprocess.check_call(
-            [sys.executable, paths.script("sf_legistar.py"),
-             "search", '"%s"' % term, years, tmp],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+        # The scraper's stderr is kept, not dropped: its last line names what Legistar answered (from 2026-12-07 a
+        # 403 on every page), and that goes into the failed marker's detail, which the freshness alert prints.
+        with open(err, "w", encoding="utf-8") as errfh:
+            subprocess.check_call(
+                [sys.executable, paths.script("sf_legistar.py"),
+                 "search", '"%s"' % term, years, tmp],
+                stdout=subprocess.DEVNULL, stderr=errfh, env=env)
     except subprocess.CalledProcessError as exc:
         if exc.returncode == TEMPFAIL:
             # Legistar did not answer: nothing is written, the step keeps its last good report and the run goes on
             # (lib/fetch.upstream_failed). On 2026-12-06 a dropped connection here stopped the whole site refresh.
-            fetch_lib.upstream_failed(MARKER, ConnectionError("Legistar search %r %s did not answer" % (term, years)),
+            fetch_lib.upstream_failed(MARKER, ConnectionError("Legistar search %r %s did not answer%s"
+                                                              % (term, years, _cause(err))),
                                       step=STEP, copy="out/bos-records/street-items.json")
         raise
+    finally:
+        if os.path.exists(err):
+            os.remove(err)
     rows = json.load(open(tmp, encoding="utf-8"))
     still = json.load(open(tmp + ".capped", encoding="utf-8"))
     os.remove(tmp)

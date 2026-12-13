@@ -143,14 +143,22 @@ rec = load("tools/meetings/bos-street-records.py", "bos_street_records")
 rec.CACHE = os.path.join(TMP, "bos-records")
 real_call = rec.subprocess.check_call
 try:
+    REFUSED = "Legistar did not answer: HTTPError: 403 while retrieving https://sfgov.legistar.com/Legislation.aspx"
+
     def tempfail(cmd, **kw):
+        # sf_legistar.py prints what Legistar answered on stderr before it exits TEMPFAIL.
+        if hasattr(kw.get("stderr"), "write"):
+            kw["stderr"].write("Traceback ...\n" + REFUSED + "\n")
         raise subprocess.CalledProcessError(rec.TEMPFAIL, cmd)
     rec.subprocess.check_call = tempfail
     assert exits(lambda: rec.fetch("bikeway", "2025", True)) == 0
     st = state()[rec.MARKER]
     assert st["status"] == "failed" and "did not answer" in st["detail"], st
     assert st.get("last_good"), st
-    n += 3
+    # The marker names what Legistar answered (2026-12-13: seven days of alerts said only "did not answer").
+    assert "403 while retrieving" in st["detail"], st
+    assert not [f for f in os.listdir(rec.CACHE) if f.endswith(".err")], os.listdir(rec.CACHE)
+    n += 5
 
     def broken(cmd, **kw):
         raise subprocess.CalledProcessError(1, cmd)
@@ -177,5 +185,30 @@ pipeline_state.refreshed("upcoming:test3", ["x"], copy="data/upcoming-meetings/m
 assert state()["upcoming:test3"]["last_good"] == good
 assert pipeline_state.committed("no/such/file.json") is None
 n += 4
+
+# The freshness alert prints each stale source's recorded cause under its line, so the alert issue names the 403.
+import contextlib  # noqa: E402
+import io  # noqa: E402
+fr = load("pipeline/refresh-freshness.py", "refresh_freshness")
+# A marker of its own (the cases above already recorded legistar:bos-calendar, whose carried-over last good check is
+# this run's time), checked ten days on, so the result does not hang on the clock.
+import datetime as _dt  # noqa: E402
+pipeline_state.record("legistar:test-calendar", "failed", last_good="2026-12-06T00:31:41",
+                      detail="stale: upstream did not answer (403 while retrieving "
+                             "https://sfgov.legistar.com/Calendar.aspx); last good file kept")
+later = (_dt.datetime.now() + _dt.timedelta(days=10)).isoformat(timespec="seconds")
+argv, sys.argv = sys.argv, ["refresh-freshness.py", "--now", later]
+buf = io.StringIO()
+try:
+    with contextlib.redirect_stdout(buf):
+        code = fr.main()
+finally:
+    sys.argv = argv
+out = buf.getvalue()
+line = [ln for ln in out.splitlines() if ln.strip().startswith("legistar:test-calendar ")]
+assert code == 1 and line, out
+after = out.splitlines()[out.splitlines().index(line[0]) + 1]
+assert "403 while retrieving https://sfgov.legistar.com/Calendar.aspx" in after, out
+n += 2
 
 print("legistar-outage-test: %d passed" % n)

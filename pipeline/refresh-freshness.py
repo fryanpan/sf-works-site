@@ -140,7 +140,8 @@ def main():
     ap.add_argument("--now", help="ISO time to check against, for testing")
     a = ap.parse_args()
     now = dt.datetime.fromisoformat(a.now) if a.now else dt.datetime.now()
-    bad, pub = stale(now, pipeline_state.load()), published_stale(now)
+    state = pipeline_state.load()
+    bad, pub = stale(now, state), published_stale(now)
     if not bad and not pub:
         print("freshness: every scheduled step was checked inside its interval, and every published date is current")
         return 0
@@ -148,6 +149,10 @@ def main():
         print("freshness FAILED: %d step(s) or source(s) past their update interval:" % len(bad))
     for name, days, age in bad:
         print("  %-30s interval %dd, last good check %s" % (name, days, "never" if age is None else "%.1f days ago" % age))
+        # The failed check's own detail, so the alert names the cause (a 403, a 502) without a trip to the VM's logs.
+        why = (state.get(name) or {}).get("detail") if (state.get(name) or {}).get("status") == "failed" else None
+        if why:
+            print("    %s" % why[:300])
     if pub:
         print("freshness FAILED: %d published file(s) past their interval:" % len(pub))
     for rel, what, days, age in pub:

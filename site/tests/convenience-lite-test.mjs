@@ -68,7 +68,11 @@ for (const c of ["1.1", "2.4"]) {
   assert.ok(stub === JSON.stringify({ cut: +c, deferred: true }), `the page carries only a stub of cut${c} (${stub})`);
   assert.ok(!!shares[c] && shares[c].tshare === FULL.tshare[c] && shares[c].alt === FULL["cut" + c], `tshare/${c}.json carries that choice's shares and its block`);
 }
-assert.ok(LITE.cut2 === FULL.cut2, "high school's default block stays on the page");
+assert.ok(JSON.stringify(LITE.cut2.high_share) === JSON.stringify(FULL.cut2.high_share) && JSON.stringify(LITE.cut2.subsets.high) === JSON.stringify(FULL.cut2.subsets.high),
+  "high school's default block stays on the page");
+// read nowhere on the page (high school is always at cut2, work never is): left out, students kept for the weights
+assert.ok(!LITE.cut2.subsets.work && !LITE.subsets.high && !LITE.school.high.share && LITE.subsets.work && LITE.school.high.students,
+  "the page leaves out high school's 1.5x shares and work's 2x subsets, and keeps work's subsets and high school's students");
 const fresh = core(LITE);
 assert.equal(fresh.needsShare(null), null, "Typical needs no file");
 assert.deepEqual([fresh.needsShare("1"), fresh.needsShare("2.4")], ["1.1", "2.4"], "Easy Car Access and Expensive Paid Parking each need their file");

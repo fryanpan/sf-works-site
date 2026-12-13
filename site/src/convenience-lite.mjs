@@ -53,6 +53,17 @@ export function liteData(D, { chunked = true } = {}) {
       }
       out.tshare_files = Object.keys(shares);
     }
+    // High school is always read at its own cut ("cut2", the page's C.altS: convenience-map-core.js schShare()), so the
+    // top-level high school shares at 1.5x (school.high.share, subsets.high) are never read on the page, and work is
+    // never counted at 2x, so cut2's work subsets aren't either; each is left out (about 100 KB compressed). Student
+    // counts stay: they weight high school's figures. Another time of day's file brings its own full copies.
+    const hs = D[INLINE_CUT];
+    if (hs && hs.high_share && hs.subsets && hs.subsets.high) {
+      if (D.school && D.school.high) { const { share, ...high } = D.school.high; out.school = { ...D.school, high }; }
+      if (D.subsets && D.subsets.high) { const { high, ...rest } = D.subsets; out.subsets = rest; }
+      const { work, ...sub } = hs.subsets;
+      out[INLINE_CUT] = { ...hs, subsets: sub };
+    }
   }
   return { data: out, chunks, shares };
 }

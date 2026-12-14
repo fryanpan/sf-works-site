@@ -32,7 +32,7 @@ export const CARDS = [
     alt: "Map of Muni bus lines colored by how often buses are at standing room or fuller at rush hour" },
   { img: "convenience", href: `${W}/part-1/convenience/`, title: "Can People Travel Fast Enough on Safe Routes?",
     line: "Where we can get around without driving, trip by trip.", date: "2026-12-09", updated: true,
-    alt: "Eight small maps of San Francisco showing the share of residents free to not drive for each kind of trip" },
+    alt: "Eight small maps of San Francisco showing the share of people with a competitive option to driving for each kind of trip" },
   { img: "cameras", href: `${T}/speed-cameras/`, title: "Speed Cameras Work in SF. Let's Make Them Even More Effective and Equitable",
     line: "Move cameras at random among hundreds of signed sites.", date: "2026-12-07",
     alt: "Map of fixed and proposed mobile speed cameras across San Francisco" },

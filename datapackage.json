@@ -1663,6 +1663,28 @@
    "scriptNote": "No script here makes it."
   },
   {
+   "name": "zero-car-tract",
+   "title": "Households with no car, by census tract",
+   "kind": "data",
+   "path": "data/extract/census-acs/zero-car-tract-2024.json",
+   "sources": [
+    {
+     "title": "Census Bureau ACS 5-year 2020-2024, table B25044 (Tenure by Vehicles Available)",
+     "path": "https://data.census.gov/table/ACSDT5Y2024.B25044"
+    },
+    {
+     "title": "Census Bureau: terms of service",
+     "path": "https://www.census.gov/data/developers/about/terms-of-service.html"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.6"
+   ],
+   "script": null,
+   "scriptNote": "Read once from the Census Reporter API; no script here makes it. tools/travel/convenience-map.py reads it for each block's share of households with no car."
+  },
+  {
    "name": "school-bells",
    "title": "School start and end times",
    "kind": "data",

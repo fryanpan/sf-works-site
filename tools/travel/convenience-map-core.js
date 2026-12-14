@@ -157,12 +157,14 @@
     // School trips count students (Bryan, 2026-12-02): a block's expected share of students with a competitive trip
     // by the mode. High school from the build's per-block shares; elementary and middle from D.tshare.
     var SCH = C.SCH = D.school ? { high: 1, elementary: 1, middle: 1 } : {};   // a preview over a build without student counts shades schools as before
-    // The share's scale: eight even steps of 12.5 points, viridis reversed (Bryan, 2026-12-06:
-    // "a sequential scale with about 8 steps, with clear hue shifts in the 50, 75% ranges. And make it work for color
-    // blind folks"). Lightness falls step by step from pale yellow to dark purple, so the order reads under protanopia,
-    // deuteranopia and tritanopia alike; the hue turns green to teal at 50% and blue to purple at 75%. Each step is
-    // [upper bound, colour, label]; v <= the bound takes the step, so 0% sits in the first.
-    var SRAMP = C.SRAMP = ["#f1e51d", "#95d840", "#44bf70", "#1f9f88", "#287d8e", "#375a8c", "#46307e", "#440154"];
+    // The share's scale: eight even steps of 12.5 points, diverging at 50% on ColorBrewer PuOr (Bryan, 2026-12-14:
+    // "Please switch back to using a more diverging scale, that's still color blind friendly, and has a bigger
+    // discontinuity around 50"). Below 50% the steps are oranges that darken toward 0%, so the places with less than
+    // half stand out; above it they are purples that darken toward 100%. Orange against purple holds under
+    // protanopia, deuteranopia and tritanopia, and lightness carries the order on each side. The two steps either side
+    // of 50% are the calm middle (tests/map-contrast-test.mjs). Each step is [upper bound, colour, label]; v <= the
+    // bound takes the step, so 0% sits in the first.
+    var SRAMP = C.SRAMP = ["#4f2009", "#7f3b08", "#b35806", "#d97a17", "#9e9ac8", "#8073ac", "#542788", "#2d004b"];
     var SBANDS = C.SBANDS = SRAMP.map(function (c, j) { return [(j + 1) / 8, c, (j * 12.5) + "–" + ((j + 1) * 12.5) + "%"]; });
     C.SCALE_TITLE = "% of people with a competitive option";   // Bryan, 2026-12-14, with the headline
     // what the share counts, said once under its key (pre-send review, 2026-12-13): a weighted score, not a head count
@@ -178,7 +180,7 @@
     // the share's scale: its eight steps, 0 to 100% at every 12.5 points
     C.scaleHTML = function () {
       return rangeKey(SRAMP, [0].concat(SBANDS.map(function (b) { return b[0]; })).map(function (v, j) { return (v * 100) + (j === SBANDS.length ? "%" : ""); }),
-        SBANDS.map(function (b) { return b[2]; }), C.SCALE_TITLE + ": eight steps from 0% (pale yellow) to 100% (dark purple)");
+        SBANDS.map(function (b) { return b[2]; }), C.SCALE_TITLE + ": four orange steps from 0% (dark) to 50%, then four purple steps to 100% (dark)");
     };
     // the count overview's classes (bands() above), fewest trip types first; each boundary is the first count of the
     // class to its right, and the last is every trip type. A class's people are in its title, not on the key.

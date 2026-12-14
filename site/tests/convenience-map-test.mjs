@@ -432,5 +432,30 @@ test("R16 every convenience map title reads 'Estimated Residents with Competitiv
   assert.ok(page.includes(`<title>${MAP_TITLE} (Draft)`) || page.includes(`<title>${MAP_TITLE} —`), "the site page's <title>");
 });
 
+// Bryan, 2026-12-14, on 1.5: "The new color scale no longer highlights areas with less than 50 ... Please switch back
+// to using a more diverging scale, that's still color blind friendly, and has a bigger discontinuity around 50." So the
+// four steps below 50% are warm (oranges), the four above are cool (purples), each side gets lighter toward 50%, and
+// the step across 50% is the biggest colour change on the scale.
+test("the share scale diverges at 50%: warm below, cool above, biggest change at the break", () => {
+  const lab = (h) => {
+    const s2l = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const [r, g, b] = [1, 3, 5].map((i) => s2l(parseInt(h.slice(i, i + 2), 16) / 255)), f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    const X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+    return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))];
+  };
+  for (const f of ["tools/travel/convenience-map-core.js", "site/data/convenience-map/page.html", "site/data/embeds/convenience-overview.html", "site/data/embeds/convenience-highlights.html"]) {
+    const m = fs.readFileSync(path.join(ROOT, f), "utf8").match(/var SRAMP = C\.SRAMP = (\[[^\]]*\])/);
+    assert.ok(m, `${f}: no SRAMP`);
+    const ramp = JSON.parse(m[1]), L = ramp.map(lab);
+    assert.equal(ramp.length, 8, `${f}: eight steps`);
+    L.slice(0, 4).forEach((c, j) => assert.ok(c[2] > 20, `${f}: step ${j} (below 50%) is warm, b* ${c[2].toFixed(0)}`));
+    L.slice(4).forEach((c, j) => assert.ok(c[2] < 0, `${f}: step ${j + 4} (above 50%) is cool, b* ${c[2].toFixed(0)}`));
+    for (let j = 0; j < 3; j++) assert.ok(L[j][0] < L[j + 1][0], `${f}: below 50% lightens toward the break`);
+    for (let j = 4; j < 7; j++) assert.ok(L[j][0] > L[j + 1][0], `${f}: above 50% darkens away from the break`);
+    const dE = ramp.slice(1).map((c, j) => Math.hypot(...L[j].map((v, i) => v - L[j + 1][i])));
+    assert.ok(dE[3] >= 2 * Math.max(...dE.filter((_, j) => j !== 3)), `${f}: the change across 50% (${dE[3].toFixed(0)}) is at least twice any other step's`);
+  }
+});
+
 console.log(failed ? `${failed} failed, ${n} passed` : `all ${n} passed`);
 process.exit(failed ? 1 : 0);

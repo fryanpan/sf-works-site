@@ -471,7 +471,7 @@ async function gridLayout(browser) {
   // a link straight to one trip
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   await page.goto(BASE + cm.path + "/?kind=work");
-  await page.waitForFunction(() => /% of people are free/.test(document.getElementById("sub").innerText), null, { timeout: 60000 });
+  await page.waitForFunction(() => /% of people have a competitive option/.test(document.getElementById("sub").innerText), null, { timeout: 60000 });
   check((await page.$eval("#title", (t) => t.firstChild.nodeValue.trim())) === "Who has a Safe and Convenient Way to Work", "?kind=work: titled \"Who has a Safe and Convenient Way to Work\"");
   const kt = await page.$eval(".keys", (k) => k.innerText);
   check(/% of people with a competitive option/i.test(kt) && !/resident/i.test(kt), `?kind=work: the same key, no counts (${kt.replace(/\s+/g, " ").slice(0, 80)})`);

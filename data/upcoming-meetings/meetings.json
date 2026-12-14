@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-12",
+ "generated": "2026-12-14",
  "windowDays": 90,
  "sources": [
   {
@@ -199,9 +199,7 @@
    "url": "https://www.sfmta.com/calendar/geary-community-advisory-committee-meeting-january-13-2027",
    "agenda": null,
    "items": [],
-   "projectPages": [
-    "https://www.sfmta.com/projects/geary-boulevard-improvement-project"
-   ],
+   "projectPages": [],
    "id": "sfmta:2027-01-13:geary-community-advisory-committee-meeting-january-13-2027",
    "agendaPosted": false
   },

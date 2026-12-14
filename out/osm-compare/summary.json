@@ -1,7 +1,7 @@
 {
-  "generated": "2026-12-13",
+  "generated": "2026-12-14",
   "sfmtaTag": "[DataSF ygmz-vaxd \u2014 queried 2026-12-08]",
-  "osmDate": "2026-12-13",
+  "osmDate": "2026-12-14",
   "toleranceM": 25.0,
   "blocks": 2828,
   "verdicts": {
@@ -11,8 +11,8 @@
     "unmatchable": 5,
     "sfmta-higher": 74
   },
-  "osmOnlyWays": 358,
-  "unnamedOsmWays": 560,
+  "osmOnlyWays": 359,
+  "unnamedOsmWays": 559,
   "byStreet": {
     "07TH ST": {
       "agree": 2,

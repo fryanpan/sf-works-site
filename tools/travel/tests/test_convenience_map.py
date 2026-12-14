@@ -64,10 +64,10 @@ class Params(unittest.TestCase):
         # the curve's settings hold its slope and the four centres and nothing of MTC's fit: no mode constants, no
         # parking cost, no stay_hours; the build writes the same to map.json for the page
         spec = json.loads((ROOT / "tools/travel/convenience-mode-choice.json").read_text())
-        # beside them only the About's notes (the fit's provenance, the ACS check, a hard cutoff's figures), which the
+        # beside them only the About's notes (the fit's provenance, the ACS check, a hard cutoff's figures, the slope reruns), which the
         # curve doesn't read, with no constant, cost or stay length among them
-        self.assertEqual(set(spec), {"about", "centres", "slope", "fit", "check", "cutoff_1_5"})
-        self.assertNotRegex(json.dumps([spec["fit"], spec["check"], spec["cutoff_1_5"]]), r"(?i)asc|const|cost|stay|coef")
+        self.assertEqual(set(spec), {"about", "centres", "slope", "fit", "check", "cutoff_1_5", "slope_rerun"})
+        self.assertNotRegex(json.dumps([spec["fit"], spec["check"], spec["cutoff_1_5"], spec["slope_rerun"]]), r"(?i)asc|const|cost|stay|coef")
         self.assertEqual(spec["centres"], {"typical": 1.5, "easy": 1.1, "paid": 2.4, "high": 2.0})
         self.assertEqual(spec["slope"], 1.735)   # scratch/runs/qa-curves/curve_3.py SLOPE
         self.assertEqual(MAP["params"]["p_competitive"], "ratio_curve")

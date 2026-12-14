@@ -1125,7 +1125,7 @@ __CORE_JS__
     var h = '<li class="srow-wide">' + C.scaleHTML() + "</li>";
     var nd = 0; if (sk) C.POP.forEach(function (p, i) { if (!cell(i, sk)) nd += p; });
     if (nd) h += '<li><span class="sw" style="background:' + NODATA + '"></span>' + NODATA_TXT[sk] + "</li>";
-    $("key-title").textContent = C.SCALE_TITLE; $("key").innerHTML = h; $("key-note").textContent = "";
+    $("key-title").textContent = C.SCALE_TITLE; $("key").innerHTML = h; $("key-note").textContent = C.shareNote();
     fitKey();
   }
   // the key's boundary numbers stay on one row, a size smaller where two would touch (window.seqKey.fit)

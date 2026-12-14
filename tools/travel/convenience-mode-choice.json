@@ -1,5 +1,5 @@
 {
- "about": "The convenience map's ratio curve (Bryan, 2026-12-13: \"Smooth 1.5x curve\", sf-works repo docs/decisions/site.md). A trip's share of people free to not drive is 1 / (1 + (r / centre) ^ slope), r = its quickest walk, bike or Muni minutes over the drive's, so the share is 0.5 at the centre and falls smoothly either side (a logistic in log r). The centres are Bryan's: Typical 1.5, Easy Car Access 1.1, Expensive Paid Parking 2.4, and high school 2.0 under every choice. The slope is the one the centred-curve test used (sf-works repo scratch/runs/qa-curves/curve_3.py; board doc \"Replacing the 1.5x Cutoff With a Curve\"): the logistic fitted to our ActivitySim run of MTC Travel Model One (output-8), the share of all 998,106 SF tours not made by car against min(walk, transit) minutes over car minutes, bike not in the ratio (scratch/runs/cutoff-ratio/ratio_curve.json, segments.all.wt_fit.slope_per_log_ratio = -1.735, half at 1.45x). The map applies that slope to a ratio that includes the bike. No mode constant, parking cost or household car ownership enters. check: out/convenience-map/map.json scored on 238 tracts against ACS 2020-24 B08301 (the share of each tract's commuters not driving), pre-send review of 2026-12-13; citywide_average_mae is the same score with every tract at the citywide average. cutoff_1_5: the share a hard 1.5x cutoff gives (everyone up to 1.5x counts, no one past it), from the cutoff build of 2026-12-12 (the live site's data.json), the same review. convenience-map.py mode_choice() reads this file.",
+ "about": "The convenience map's ratio curve (Bryan, 2026-12-13: \"Smooth 1.5x curve\", sf-works repo docs/decisions/site.md). A trip's share of people free to not drive is 1 / (1 + (r / centre) ^ slope), r = its quickest walk, bike or Muni minutes over the drive's, so the share is 0.5 at the centre and falls smoothly either side (a logistic in log r). The centres are Bryan's: Typical 1.5, Easy Car Access 1.1, Expensive Paid Parking 2.4, and high school 2.0 under every choice. The slope is the one the centred-curve test used (sf-works repo scratch/runs/qa-curves/curve_3.py; board doc \"Replacing the 1.5x Cutoff With a Curve\"): the logistic fitted to our ActivitySim run of MTC Travel Model One (output-8), the share of all 998,106 SF tours not made by car against min(walk, transit) minutes over car minutes, bike not in the ratio (scratch/runs/cutoff-ratio/ratio_curve.json, segments.all.wt_fit.slope_per_log_ratio = -1.735, half at 1.45x). The map applies that slope to a ratio that includes the bike. No mode constant, parking cost or household car ownership enters. check: out/convenience-map/map.json scored on 238 tracts against ACS 2020-24 B08301 (the share of each tract's commuters not driving), pre-send review of 2026-12-13; citywide_average_mae is the same score with every tract at the citywide average. cutoff_1_5: the share a hard 1.5x cutoff gives (everyone up to 1.5x counts, no one past it), from the cutoff build of 2026-12-12 (the live site's data.json), the same review. convenience-map.py mode_choice() reads this file. slope_rerun: Typical shares (%, residents; high school over students; work over commuters) from exact reruns of the build at each slope, same inputs and code, pre-send review of 2026-12-13.",
  "centres": {
   "easy": 1.1,
   "high": 2.0,
@@ -24,5 +24,58 @@
   "run": "output-8",
   "tours": 998106
  },
- "slope": 1.735
+ "slope": 1.735,
+ "slope_rerun": {
+  "order_note": "at slopes 1.1 and 1.33 high school falls just below Caltrain, within a point",
+  "shares": {
+   "caltrain": [
+    51.8,
+    52.3,
+    53.2,
+    53.9
+   ],
+   "commercial": [
+    82.8,
+    86.0,
+    89.7,
+    91.9
+   ],
+   "grocery": [
+    73.4,
+    76.3,
+    80.1,
+    82.6
+   ],
+   "high": [
+    51.4,
+    52.3,
+    53.9,
+    55.2
+   ],
+   "middle": [
+    54.3,
+    55.0,
+    55.9,
+    56.5
+   ],
+   "park": [
+    79.1,
+    82.4,
+    86.5,
+    89.2
+   ],
+   "work": [
+    52.9,
+    53.7,
+    55.0,
+    56.0
+   ]
+  },
+  "slopes": [
+   1.1,
+   1.33,
+   1.735,
+   2.12
+  ]
+ }
 }

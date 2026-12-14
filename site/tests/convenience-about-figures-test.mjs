@@ -43,10 +43,21 @@ for (const [k, v] of Object.entries(figs)) {
   const at = lede.indexOf(v + "%"), name = NAME[k] && NAME[k].exec(lede);
   check(at >= 0 && !!name, `(1) ${k}: the summary names it with ${v}%`);
 }
-check((lede.match(/\d+%/g) || []).length === Object.keys(figs).length, "(1) the summary gives no figure the build didn't");
+const S0 = D.sensitivity, range = [S0.home.grocery, S0.home.work, S0["0.0"].grocery, S0["0.0"].work];
+check(JSON.stringify((lede.match(/\d+(?=%)/g) || []).map(Number).sort()) === JSON.stringify([...Object.values(figs), ...range].sort()),
+  "(1) the summary gives no figure the build didn't");
 const low = C.KINDS.slice().sort((a, b) => C.pct(a) - C.pct(b) || (a < b ? -1 : 1)).slice(0, 4);
 check(low.every((k) => k in figs) && /furthest behind/.test(lede), `(1) the trips furthest behind are the core's four lowest (${low.join(", ")})`);
 check(!/a little over half|Work, BART and Caltrain/.test(lede + about), "(1) the old hand-written summary is gone");
+// how a resident counts, once in each place a reader meets the figure (second pre-send review, 2026-12-13)
+check(lede.startsWith("Counting each resident by how competitive their trip is,") && lede.includes(`at ${D.params.mode_choice.centres.typical}× the drive's time counts half`),
+  "(1) the summary says how a resident counts: by how competitive their trip is, half at the centre");
+check(/counts half/.test(C.shareNote()) && /how competitive their best trip is/.test(C.shareNote()), `(1) the legend's note says the same (${C.shareNote()})`);
+check(/So each resident counts by how competitive their best trip is/.test(aboutT) && /average 80% competitive, not that 80% of residents have one/.test(aboutT),
+  "(1) About says plainly that the figure is an average, not a head count");
+// the parking minutes' range in the summary's own paragraph
+check(lede.includes(`counting the home end only, grocery is ${S0.home.grocery}% and work ${S0.home.work}%; counting neither end, ${S0["0.0"].grocery}% and ${S0["0.0"].work}%`),
+  "(2) the summary gives the parking minutes' range: home end only and neither end");
 
 // (2) the parking minutes
 const S = D.sensitivity, pw = Math.round(100 * D.work_commuter_share);
@@ -57,6 +68,10 @@ check(park.test(comp), `(2) Competitive gives grocery and work with both ends, t
 
 // (3) the slope's provenance
 const MC = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/travel/convenience-mode-choice.json"), "utf8"));
+const car = aboutT.slice(aboutT.indexOf("Car: the quickest drive"), aboutT.indexOf("Muni: "));
+check(/isn't a measured time/.test(car) && /buildTazdata\.py/.test(about) && /sfpark_pilot_project_evaluation\.pdf/.test(about) && /5\.6 to 11\.6 minutes/.test(car),
+  "(2) Car says TERMINAL is MTC's formula, not a measured time, and cites SFpark's 5.6 to 11.6 minutes of search");
+check(!/no stated reason/.test(about) && /density term is large there/.test(car), "(2) zone 115's 25.5 minutes is put down to the formula's density term");
 check(/1\.735/.test(comp) && /quicker of walking and transit/.test(comp) && /Bike wasn't in that ratio/.test(comp) && /includes the bike/.test(comp),
   "(3) About prints the slope 1.735, fitted on walking and transit, applied to a ratio with the bike");
 check(/min\(walk, transit\)/.test(MC.about) && !/best non-car time/.test(MC.about) && MC.fit.tours === 998106 && MC.fit.run === "output-8",
@@ -85,10 +100,25 @@ check(/the map can read below that share/.test(comp), "(4) says why the map can 
 check(new RegExp(`of the ${D.commuters.toLocaleString("en-US")} commuters the map covers work outside SF`).test(aboutT) && D.commuters === 401338,
   "(5) 401,338 is the commuters the map covers");
 
+check(/the 149,678 SF residents the map routes to jobs in the other eight Bay Area counties, of LEHD LODES 2023's 150,061, count too/.test(aboutT),
+  "(5) the 149,678 outside SF is the map's routed share of LODES's 150,061");
+check(new RegExp(`covers ${D.commuters_sf.toLocaleString("en-US")} of LODES's ${D.sf_to_sf_jobs.toLocaleString("en-US")} SF-to-SF commuters: .*nor the 71 in block groups with no street`).test(aboutT),
+  "(5) the SF-to-SF gap names both causes: same block group and the 71 with no street");
+// (TCQSM) the manual's own words, on in-vehicle times
+check(/Tolerable for choice riders/.test(comp) && /Tedious for all riders/.test(comp) && /Exhibit 5-24/.test(comp) && /its car time leaves out parking, and ours includes it at both ends/.test(comp),
+  "(4) TCQSM's own bands, in-vehicle and without parking, against our car time with parking");
+// the bike start constant
+check(/fitted to Google's bike times under an earlier corner-wait rule; a refit under the current one gives 0\.46/.test(aboutT), "the bike start constant says it predates the current corner rule");
+// the slope reruns: exact figures, no broad claims
+const RR = MC.slope_rerun, moves = Object.entries(RR.shares).map(([k, v]) => [k, Math.max(...v) - Math.min(...v)]).sort((a, b) => b[1] - a[1]);
+check(!/under 3 points|ranking does not change/.test(about) && comp.includes(`Rerun at slopes from ${Math.min(...RR.slopes)} to ${Math.max(...RR.slopes)}, the figures move by up to ${moves[0][1].toFixed(1)} points`)
+  && moves.every(([, m]) => comp.includes(m.toFixed(1))) && /high school falls just below Caltrain/.test(comp),
+  `(slope) About gives the reruns' exact moves (${moves.map(([k, m]) => k + " " + m.toFixed(1)).join(", ")}) and the one swap`);
+
 // (6) SFUSD
 check(!/SFUSDPublicDataDashboard\/Story1/.test(about) && /SFUSDPublicDataDashboard\/SFUSDPublicDataDashboard/.test(about), "(6) the SFUSD dashboard link is the live one");
-check(/the 2025-26 version, read 2026-10-08/.test(aboutT) && /2025-26 dashboard counted 15,125 students/.test(aboutT) && /14,658/.test(aboutT),
-  "(6) our 15,125 is the 2025-26 version's, read 2026-10-08; 2026-27 counts 14,658");
+check(/the 2025-26 version, read 2026-10-08/.test(aboutT) && /2025-26 dashboard counted 15,125 students/.test(aboutT) && /its schools' totals add to 14,883/.test(aboutT) && !/14,658/.test(aboutT),
+  "(6) 15,125 (2025-26) against 14,883 (2026-27), both as the schools' totals; not the district figure 14,658");
 
 // (7) MTC Equity Priority Communities
 const epc = C.REGIONS.find((r) => r.id === "epc"), tracts = epc.t.split(" ");

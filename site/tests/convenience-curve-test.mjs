@@ -106,8 +106,8 @@ check(checked > 1000 && off <= 0.01 * checked, `(e) a walk's share is the curve 
 const SET = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/travel/convenience-mode-choice.json"), "utf8"));
 // beside them only the About's notes: the fit's provenance, the ACS check and what a hard cutoff gives (pre-send review,
 // 2026-12-13), none of which the curve reads, and no constant, cost or stay length among them
-const NOTES = JSON.stringify({ fit: SET.fit, check: SET.check, cutoff_1_5: SET.cutoff_1_5 });
-check(Object.keys(SET).sort().join() === "about,centres,check,cutoff_1_5,fit,slope" && SET.slope === 1.735 && JSON.stringify(SET.centres) === JSON.stringify({ easy: 1.1, high: 2, paid: 2.4, typical: 1.5 })
+const NOTES = JSON.stringify({ fit: SET.fit, check: SET.check, cutoff_1_5: SET.cutoff_1_5, slope_rerun: SET.slope_rerun });
+check(Object.keys(SET).sort().join() === "about,centres,check,cutoff_1_5,fit,slope,slope_rerun" && SET.slope === 1.735 && JSON.stringify(SET.centres) === JSON.stringify({ easy: 1.1, high: 2, paid: 2.4, typical: 1.5 })
   && !/asc|const|cost|stay|coef/i.test(NOTES),
   `(f) the curve's settings are its slope and four centres, with the About's notes only (${Object.keys(SET).join(", ")})`);
 check(!("zc" in D), "(f) the build carries no zero-car share per block");

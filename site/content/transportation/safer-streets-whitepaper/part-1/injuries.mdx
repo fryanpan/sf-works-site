@@ -1,12 +1,12 @@
 ---
-title: "Expanding the High Injury Network with a Detailed Injury Analysis"
+title: Why do Crashes Happen?
 status: published
 draft: true
-crumb: "High Injury Network"
+crumb: Why Crashes Happen
 order: 9
 ---
 
-# Expanding the High Injury Network with a Detailed Injury Analysis
+# Why do Crashes Happen?
 
 ## Goal
 
@@ -14,7 +14,7 @@ We already have a [2024 High Injury Network](https://www.sf.gov/2024-high-injury
 
 However, the HIN doesn't say anything about root cause or about the people involved and why they were traveling.
 
-The main reason why we built a tool to supplement the HIN is so we can answer this question: 
+The main reason why I built a tool to supplement the HIN is so we can answer this question: 
 
 > **Key Question**
 >
@@ -22,18 +22,18 @@ The main reason why we built a tool to supplement the HIN is so we can answer th
 
 This question is one of the best practices in the Netherlands, where the [Sustainable Safety](https://www.swov.nl/node/17085/) approach says the first line of defense is to cut people's exposure to risk, for example by giving cyclists their own routes and keeping through-traffic off local side streets. [WHO's Global Plan for road safety](https://www.who.int/publications/m/item/global-plan-for-the-decade-of-action-for-road-safety-2021-2030) also suggests that when someone shifts to walking, cycling or transit (with safe enough streets), they reduce risk for themselves and for others.
 
-US Safe Systems programs borrowed some of the Dutch approach but dropped key principles.  As a result, SFMTA’s Safe Systems, which builds on the US version, is missing some best practices from elsewhere in the world.
+US Safe Systems programs borrowed some of the Dutch approach but dropped key principles.^[Sweden and the Netherlands were the first to adopt the Safe System idea ([UNC Highway Safety Research Center](https://www.roadsafety.unc.edu/wp-content/uploads/2018/08/SafeSystemsSynthesis-FinalReport_3.pdf#page=4)). The Dutch give each street one function (e.g. through-traffic vs. local traffic vs. bikeway) and avoid big gaps in speed, direction and mass ([same report](https://www.roadsafety.unc.edu/wp-content/uploads/2018/08/SafeSystemsSynthesis-FinalReport_3.pdf#page=26)). Neither is among the six principles in the [US strategy](https://www.transportation.gov/sites/dot.gov/files/2022-02/USDOT-National-Roadway-Safety-Strategy.pdf#page=10).]  As a result, SFMTA’s Safe Systems, which builds on the US version, is missing some best practices from elsewhere in the world.
 
-P.S. Also see Transpomaps "[San Francisco Traffic Fatalities](https://transpomaps.org/projects/san-francisco/traffic-fatalities/map)" map.  They made it long before this tool, and it does a better job than our tool of gathering and telling the stories of people who died on our streets.
+P.S. Also see Transpomaps "[San Francisco Traffic Fatalities](https://transpomaps.org/projects/san-francisco/traffic-fatalities/map)" map.  They made their map long before this tool, and it does a better job than my tool of gathering and telling the stories each person who died on our streets.
 
 ## Methods
 
-1. **Center individual people and their communities**We try to represent every person injured and each person who died on our streets, and understand more about the community they were traveling to or from.
+1. **Center individual people and their communities**I try to represent every person injured and each person who died on our streets, and understand more about the community they were traveling to or from.
 2. **Provide ways to understand top problem categories and find solutions**You can investigate top categories of police-reported causes, vehicle types, and where crashes happened on the block.
 
 ## Injury Map (Early Preview)
 
-We show below a few insights we've learned from using the map so far (for the full map, see [here](https://sf-works.org/transportation/street-safety/))
+I show below a few insights I've learned from using the map so far (for the full map, see [here](https://sf-works.org/transportation/street-safety/))
 
 <MapStory map="street-safety">
 <MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "severity": "pain"}, "controls": ["area"]}} states={{"2": {"filter": {"years": [2021, 2026], "severity": "pain", "area": {"district": 5}}, "click": "area"}, "3": {"camera": {"center": [-122.4172, 37.7812], "zoom": 15}}}}>
@@ -42,7 +42,7 @@ We show below a few insights we've learned from using the map so far (for the fu
 
 Our map lets you investigate every crash reported to police in the [public DataSF dataset "Traffic Crashes Resulting in Injury."](https://data.sfgov.org/d/nwes-mmgh) [2] You can filter by district or neighborhood.  Here we show District 5
 
-[3] When you zoom in, each crash appears as an icon showing who was hurt and whether they were walking, biking, or driving.  Icons in yellow show people injured, and those in purple are people who died.
+[3] When you zoom in, each crash appears as an icon showing who was hurt and whether they were walking, biking, or driving.  Icons in yellow show people injured, and those in blue are people who died.
 
 </MapStep>
 <MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "severity": "pain", "area": {"district": 5}}, "camera": {"center": [-122.4172, 37.7812], "zoom": 15}, "controls": ["area"], "crash": "220540995", "click": "crash"}} states={{"2": {"mark": "factor"}}}>
@@ -65,15 +65,15 @@ Let's zoom back out and look only at people killed or severely injured (KSI) cit
 [3] You can hover on each top cause to see, for example, where we had crashes due to unsafe speed, [4, 2s] unsafe turns or lane changes, [5, 2s] and pedestrian violations.
 
 </MapStep>
-<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "severity": "killed"}, "chart": {"id": "by-cause"}, "controls": ["severity"], "click": "severity"}} states={{"2": {"filter": {"years": [2021, 2026], "severity": "killed", "cause": ["pedestrian-violation"]}, "click": "bar:pedestrian-violation"}, "3": {"filter": {"years": [2021, 2026], "severity": "killed", "cause": ["pedestrian-violation"], "time": ["night"]}, "chart": {"id": "by-time"}, "click": "chart"}}}>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "severity": "killed"}, "chart": {"id": "by-cause"}, "controls": ["severity"], "click": "severity", "callout": {"bar": "pedestrian-violation", "text": "Top cause for people killed", "after": 1}}} states={{"2": {"filter": {"years": [2021, 2026], "severity": "killed", "cause": ["pedestrian-violation"]}, "click": "bar:pedestrian-violation", "callout": null}, "3": {"filter": {"years": [2021, 2026], "severity": "killed", "cause": ["pedestrian-violation"], "time": ["night"]}, "chart": {"id": "by-time"}, "click": "chart"}}}>
 
 **Pedestrian Violations**
 
 Let's filter to people killed.  The top cause for people killed is pedestrian violations.
 
-[2] If we only show pedestrian violations and look at subcategories, we see some of the reasons that come up, like crashes happening midblock. [3] Many of these crashes happened at night, when it's harder to see an unexpected pedestrian.[4*] The solutions we've focused on lately, like daylighting, improving signals, and intersections won't be of much help for crashes of this type.  We need other methods, like automated emergency braking, mid-block walking signals, or keeping through-traffic and pedestrians more separate at night.
+[2] If we only show pedestrian violations and look at subcategories, we see some of the reasons that come up, like crashes happening midblock. [3] Many of these crashes happened at night, when it's harder to see an unexpected pedestrian.[4*] The solutions we've focused on lately, like daylighting, improving signals, and intersections help only a little bit for crashes of this type.  We need other methods, like automated emergency braking, mid-block walking signals, or keeping through-traffic and pedestrians more separate at night.
 
-When we use only the "worst segments" from the HIN, we hide details like this that are critical for discussing good solutions.
+When we use a tool like the HIN that only highlights "worst segments", we lose track of details that are important for discussing good solutions.
 
 </MapStep>
 <MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "cause": ["unsafe-speed"]}, "chart": {"id": "by-cause", "top": true}}} states={{"2": {"chart": {"id": "by-hin"}, "click": "chart"}, "3": {"cameras": true}}}>
@@ -117,17 +117,9 @@ However, please remember what’s not even on the list.  Why did each person inv
 > **Key Asks**
 >
 > - **Details Help Us Identify Root Cause** When we look at the details, we see more than the High Injury Network reveals
-> - **We Need Better Solutions** We also see that for some of our top types of KSI crashes, our current solutions either don't work well or are hard to scale up across a whole city.
+> - **We Need Better Solutions** We also see that for some of our top types of KSI crashes, our current solutions aren't enough to help the whole city
 > - **Do A Gap Analysis** We need to better identify the top problems and ensure each is sufficiently covered by cost-effective solutions.
 > - **Area-Based Risk Reduction** Police assign a root cause that blames a person or an intersection.  But what if there were a way to avoid people ever needing to be in the same place at the same time? Or what if they'd all been walking?
-
-::scratch{block="hin-people-injuries"}
-
-> ### Key Learnings
->
-> Understanding root cause is important to apply effective solutions
->
-> -
 
 <PrevNext prev="/transportation/safer-streets-whitepaper/part-1/through-traffic" prevTitle="Through-Traffic" next="/transportation/safer-streets-whitepaper/part-1/whats-next" nextTitle="What's Next" />
 

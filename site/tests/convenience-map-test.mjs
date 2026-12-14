@@ -85,7 +85,7 @@ test("the headline share is large and bold, and reads '% of people have a compet
     assert.ok(sub && +sub[1] >= +px[1], `${t}: the headline row's height clips the figure`);
     assert.ok(s.includes("%</b> of people have a competitive option"), `${t}: the headline's wording`);
     assert.ok(!/%<\/b> of (people|residents|commuters|students)[^"]*free to not drive/.test(s) && !s.includes("%</b> people are free"), `${t}: "free to not drive" is gone from the headline`);
-    assert.ok(s.includes('" have a competitive option" + (m >= 1'), `${t}: a picked block's line has the same wording`);
+    assert.ok(s.includes('noun + " have a competitive option";'), `${t}: a picked block's line has the same wording, with no count after it, so it stays one row on a phone`);
   }
 });
 

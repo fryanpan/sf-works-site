@@ -4144,16 +4144,18 @@ def build():
                 row.append(None)
                 continue
             vals = [x[m] for m in modes]
-            if k in SPREAD:
-                br = x["best_ratio"]
-            else:
-                opts = [x[m] for m in ("transit", "walk_c", "bike_c") if x[m] is not None]
-                br = min(opts) / x["car"] if opts and x["car"] else None
-            br = None if br is None else round(br, 2)   # the 70% tier's, for the shading
             # bike_c shows the ride of its most comfortable competitive band (comfort_pick()), not the 70% tier's
             tl = x["_t"]["bike_c"] if "_t" in x else (x["_pt"]["bike_c"][x["_mid"]] if "_pt" in x and "_mid" in x else None)
             if tl is not None:
                 vals[modes.index("bike_c")] = comfort_pick(tl, x["car"], k, "bike_c")
+            # the ratio the block's table prints beside "Best option": the quickest option the cell shows (the bike as
+            # picked above; for work, bike to Muni too) over the drive, so it is that option's own. Display only: the
+            # shading and every share read tshare. It once took the 70% tier's quickest, so a ride under 70% named
+            # as the best option sat beside Muni's ratio (Bryan, 2026-12-14).
+            shown = [vals[modes.index(m)] for m in ("transit", "walk_c", "bike_c")] + ([x.get(m) for m in WORK_EXTRA] if k == "work" else [])
+            shown = [v for v in shown if v is not None]
+            car = vals[modes.index("car")]
+            br = round(min(shown) / car, 2) if shown and car else None
             row.append(vals + [br] + ([x["n"], round(x["share"], 3)] if k in SPREAD else [])
                        + ([x.get(m) for m in WORK_EXTRA] if k == "work" else []))
         out_rows.append(row)

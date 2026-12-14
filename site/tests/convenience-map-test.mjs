@@ -71,7 +71,9 @@ test("R7 no cutoff control: no Advanced options select on the map, the overview 
 });
 
 // Bryan, 2026-12-06, on the map's "46% people are free to not drive" line: "Make this number bigger -- it's hard to see."
-test("the headline share is large and bold, and reads '% of people are free to not drive'", () => {
+// Bryan, 2026-12-14, on the board: the line reads "% of people have a competitive option", not "free to not drive".
+test("the headline share is large and bold, and reads '% of people have a competitive option'", () => {
+  assert.equal(C.SCALE_TITLE, "% of people with a competitive option", "the key's title");
   for (const t of ["tools/travel/convenience-map.html", "site/data/convenience-map/page.html"]) {
     const s = fs.readFileSync(path.join(ROOT, t), "utf8");
     const b = /\.stage-head \.sub b \{([^}]*)\}/.exec(s);
@@ -81,7 +83,9 @@ test("the headline share is large and bold, and reads '% of people are free to n
     assert.match(b[1], /font-weight:\s*(700|bold)/, `${t}: the headline figure isn't bold`);
     const sub = /\.stage-head \.sub \{[^}]*height:\s*(\d+)px/.exec(s);
     assert.ok(sub && +sub[1] >= +px[1], `${t}: the headline row's height clips the figure`);
-    assert.ok(s.includes("%</b> of people are free to not drive") && !s.includes("%</b> people are free"), `${t}: wording`);
+    assert.ok(s.includes("%</b> of people have a competitive option"), `${t}: the headline's wording`);
+    assert.ok(!/%<\/b> of (people|residents|commuters|students)[^"]*free to not drive/.test(s) && !s.includes("%</b> people are free"), `${t}: "free to not drive" is gone from the headline`);
+    assert.ok(s.includes('" have a competitive option" + (m >= 1'), `${t}: a picked block's line has the same wording`);
   }
 });
 
@@ -314,6 +318,41 @@ test("R28 every time of day the page offers has its data, and switching back res
     C.setPeriodData(null);
     assert.deepEqual(KINDS.map((k) => citywide(k)), own, `${q}: switching back changed a figure`);
   }
+});
+
+// Bryan, 2026-12-14, on the all-trips table: "Best option: Bike, 19.6 min" sat beside Muni's 1.62x, because the
+// build stored the quickest option at 70% comfort or more as the best ratio while the table names the quickest shown
+// option. The ratio beside the best option is that option's own, in every block, trip type and time of day.
+test("the ratio beside the best option is that option's own ratio, every block, trip type and time of day", () => {
+  C.setModes(7); C.setDistrict(0);
+  const ex = D.geoid.indexOf("060750206011010");
+  assert.ok(ex >= 0, "block 0206011010 is in the data");
+  const ec = D.rows[ex][KINDS.indexOf("caltrain")];
+  assert.equal(ec[C.MI.bike_c], 19.6, "block 0206011010 to Caltrain: the bike's 19.6 minutes");
+  assert.equal(C.ratioOf(ex, "caltrain", "best"), 0.91, "block 0206011010 to Caltrain: the best option's ratio");
+  const OPTS = ["transit", "walk_c", "bike_c", "bt_c", "btb_c"];
+  const ctx = { window: {} };
+  vm.createContext(ctx);
+  const sets = [["am", D.rows]];
+  for (const [q] of (D.periods || []).slice(1)) {
+    vm.runInContext(fs.readFileSync(path.join(path.dirname(DATA), `data-${q}.js`), "utf8"), ctx);
+    sets.push([q, ctx.window.__cmPeriod[q].rows]);
+  }
+  const bad = [];
+  let seen = 0;
+  for (const [q, rows] of sets) {
+    rows.forEach((row, i) => KINDS.forEach((k, ki) => {
+      const x = row[ki];
+      if (!x || !x[C.MI.car]) return;
+      const shown = OPTS.map((m) => x[C.MI[m]]).filter((v) => v != null);
+      if (!shown.length) return;
+      seen++;
+      const want = Math.min(...shown) / x[C.MI.car];   // the build rounds it to two places
+      if (x[C.BEST] == null || Math.abs(x[C.BEST] - want) > 0.005 + 1e-9) bad.push(`${q} ${D.geoid[i]} ${k}: stored ${x[C.BEST]}, best option's ${want.toFixed(3)}`);
+    }));
+  }
+  assert.ok(seen > 100000, `only ${seen} trips checked`);
+  assert.equal(bad.length, 0, `${bad.length} of ${seen} trips show another option's ratio, e.g.\n${bad.slice(0, 5).join("\n")}`);
 });
 
 // Bryan, 2026-12-10, on Part 1.6: "Can you change all titles to "Estimated Trips Competitive with

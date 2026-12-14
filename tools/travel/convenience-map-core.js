@@ -164,7 +164,7 @@
     // [upper bound, colour, label]; v <= the bound takes the step, so 0% sits in the first.
     var SRAMP = C.SRAMP = ["#f1e51d", "#95d840", "#44bf70", "#1f9f88", "#287d8e", "#375a8c", "#46307e", "#440154"];
     var SBANDS = C.SBANDS = SRAMP.map(function (c, j) { return [(j + 1) / 8, c, (j * 12.5) + "–" + ((j + 1) * 12.5) + "%"]; });
-    C.SCALE_TITLE = "% of people free to not drive";
+    C.SCALE_TITLE = "% of people with a competitive option";   // Bryan, 2026-12-14, with the headline
     // what the share counts, said once under its key (pre-send review, 2026-12-13): a weighted score, not a head count
     C.shareNote = function () { return "Each person counts by how competitive their best trip is: a trip at " + C.CUT + "× the drive counts half, a quicker one more."; };
     // A binned key is the site's sequential key (site/src/seq-key.mjs, window.seqKey, whose style and script the page

@@ -85,12 +85,12 @@ test("the driving picker is headed What Is Competitive? and names its choices wi
   assert.match(el.innerHTML, /<label class="pick" for="car">What Is Competitive\?<\/label>/);
   assert.ok(!/Parking and Car Access/.test(el.innerHTML), "the old heading is gone");
   const opts = [...el.innerHTML.matchAll(/<option value="[^"]*">([^<]*)<\/option>/g)].map((m) => m[1]);
-  assert.deepEqual(opts, ["Expensive Paid Parking", "Typical", "Easy Car Access"]);
+  assert.deepEqual(opts, ["Expensive Paid Parking", "Typical Scenario", "Easy Car Access"]);
   for (const f of ["site/data/convenience-map/page.html", "site/data/embeds/convenience-highlights.html", "site/data/embeds/convenience-overview.html"]) {
     const html = fs.readFileSync(path.join(ROOT, f), "utf8");
     assert.ok(html.includes('for="car">What Is Competitive?</label>') && !/Parking and Car Access/.test(html), `${f}: the picker's heading`);
     const cars = (html.match(/var CARS = \[.*\];/) || [""])[0];   // the choices as the page ships them (comments may quote old wording)
-    assert.ok(cars.includes('["", null, "Typical"]') && !/\d(\.\d+)?\s*(x|×|times)|as long as driving/i.test(cars), `${f}: the choices name no ratio (${cars})`);
+    assert.ok(cars.includes('["", null, "Typical Scenario"]') && !/\d(\.\d+)?\s*(x|×|times)|as long as driving/i.test(cars), `${f}: the choices name no ratio (${cars})`);
   }
 });
 

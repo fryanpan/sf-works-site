@@ -31,8 +31,8 @@ const failures = [];
 const check = (ok, msg) => { console.log(`${ok ? "ok  " : "FAIL"} ${msg}`); if (!ok) failures.push(msg); };
 const lum = (hex) => { const v = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
 
-/** One key's markup: a seq-key wrapper, N cells, N + 1 boundary numbers, no slider, lightness falling cell by cell. */
-function isSeqKey(name, h) {
+/** One key's markup: a seq-key wrapper, N cells, N + 1 boundary numbers, no slider, lightness falling cell by cell (or, given mid, rising to the break and falling after). */
+function isSeqKey(name, h, mid) {
   if (typeof h !== "string") { check(false, `${name}: the core draws it (${typeof h})`); return; }
   const cells = [...h.matchAll(/<span class="sk-c[^"]*" style="background:(#[0-9a-f]{6})"/gi)].map((m) => m[1]);
   const labels = [...h.matchAll(/<span class="sk-l[^"]*"[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
@@ -42,11 +42,14 @@ function isSeqKey(name, h) {
   check(!/<input/.test(h), `${name}: no slider in the map's key (the story takes no controls)`);
   check(!/class="sw"|class="sbar"|class="sticks"/.test(h), `${name}: no swatch-per-line list or old bar left`);
   const L = cells.map(lum);
-  check(L.every((x, j) => !j || x < L[j - 1]), `${name}: lightness falls cell by cell, so the order reads in any colour vision (${cells.join(" ")})`);
+  if (mid == null) check(L.every((x, j) => !j || x < L[j - 1]), `${name}: lightness falls cell by cell, so the order reads in any colour vision (${cells.join(" ")})`);
+  // a diverging key (Bryan, 2026-12-14: "a more diverging scale ... with a bigger discontinuity around 50"): lightness
+  // rises cell by cell to the break and falls after it, so each side's order reads in any colour vision
+  else check(L.every((x, j) => !j || (j < mid ? x > L[j - 1] : j === mid || x < L[j - 1])), `${name}: lightness rises to the break at cell ${mid} and falls after it (${cells.join(" ")})`);
 }
 
 // the share free to not drive: the grid's key, and one trip type's (work, a district, the controls step)
-isSeqKey("share key (C.scaleHTML)", C.scaleHTML && C.scaleHTML());
+isSeqKey("share key (C.scaleHTML)", C.scaleHTML && C.scaleHTML(), 4);
 // the count overview: how many trip types each block has a competitive trip to
 isSeqKey("count key (C.countKeyHTML)", C.countKeyHTML && C.countKeyHTML());
 if (C.countKeyHTML) {

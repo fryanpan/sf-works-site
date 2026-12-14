@@ -107,17 +107,17 @@ test("a block's line leads with its count of people, then the share, in the map'
 });
 
 // One measure, one wording (2026-12-14): no string a reader sees on the map, its grid or the two story embeds says
-// "free to not drive". Code comments and the About text's explanation of the average are left out of the check.
+// "free to not drive" or "freedom to not drive", nor does the home page's image of it. Code comments and the About text's explanation of the average are left out of the check.
 test("no reader-facing string on the convenience map or its story embeds says 'free to not drive'", () => {
   const files = ["tools/travel/convenience-map.html", "tools/travel/convenience-map-core.js", "tools/travel/convenience-overview.html",
     "site/data/convenience-map/page.html", "site/data/embeds/convenience-overview.html", "site/data/embeds/convenience-highlights.html",
-    "site/src/convenience-map/story.mjs"];
+    "site/src/convenience-map/story.mjs", "site/src/pages/home.mjs"];
   for (const f of files) {
     const s = fs.readFileSync(path.join(ROOT, f), "utf8")
       .replace(/"about":"(?:[^"\\]|\\.)*"/g, '"about":""')     // the About text, inline data in an embed
       .replace(/\/\*[\s\S]*?\*\//g, "")                       // block comments
       .split("\n").map((l) => l.replace(/(^|[^:"'\\])\/\/.*$/, "$1")).join("\n");   // line comments, not "https://"
-    const at = s.search(/free to not drive/i);
+    const at = s.search(/free(dom)? to not drive/i);
     assert.equal(at, -1, `${f}: "${s.slice(Math.max(0, at - 60), at + 30)}"`);
   }
   for (const [q, d] of [["am", D]]) assert.ok(!/free to not drive/i.test(JSON.stringify({ ...d, about: "" })), `${q}: the page data outside About`);

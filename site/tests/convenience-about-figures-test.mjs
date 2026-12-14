@@ -43,7 +43,8 @@ for (const [k, v] of Object.entries(figs)) {
   const at = lede.indexOf(v + "%"), name = NAME[k] && NAME[k].exec(lede);
   check(at >= 0 && !!name, `(1) ${k}: the summary names it with ${v}%`);
 }
-const S0 = D.sensitivity, range = [S0.home.grocery, S0.home.work, S0["0.0"].grocery, S0["0.0"].work];
+const S0 = D.sensitivity, SD = S0.dest || {}, z0 = Object.values(S0["0.0"]);
+const range = [S0.home.grocery, S0.home.work, SD.grocery, SD.work, S0["0.0"].grocery, S0["0.0"].work, Math.min(...z0), Math.max(...z0)];
 check(JSON.stringify((lede.match(/\d+(?=%)/g) || []).map(Number).sort()) === JSON.stringify([...Object.values(figs), ...range].sort()),
   "(1) the summary gives no figure the build didn't");
 const low = C.KINDS.slice().sort((a, b) => C.pct(a) - C.pct(b) || (a < b ? -1 : 1)).slice(0, 4);
@@ -56,21 +57,36 @@ check(/counts half/.test(C.shareNote()) && /how competitive their best trip is/.
 check(/So each resident counts by how competitive their best trip is/.test(aboutT) && /average 80% competitive, not that 80% of residents have one/.test(aboutT),
   "(1) About says plainly that the figure is an average, not a head count");
 // the parking minutes' range in the summary's own paragraph
-check(lede.includes(`counting the home end only, grocery is ${S0.home.grocery}% and work ${S0.home.work}%; counting neither end, ${S0["0.0"].grocery}% and ${S0["0.0"].work}%`),
-  "(2) the summary gives the parking minutes' range: home end only and neither end");
+check(lede.includes(`counting the home end only, grocery is ${S0.home.grocery}% and work ${S0.home.work}%; the far end only, ${SD.grocery}% and ${SD.work}%; neither end, ${S0["0.0"].grocery}% and ${S0["0.0"].work}%, with every trip type between ${Math.min(...z0)}% and ${Math.max(...z0)}%`),
+  `(2) the summary gives the parking minutes' range: home end only, far end only, neither end, and every trip type's span with none (${Math.min(...z0)} to ${Math.max(...z0)})`);
+// the parking rows are on each headline's own basis: a school trip parks only at home, so its home-end row is its
+// headline and its far-end row is its no-parking row; the build writes every trip type in each row (third pre-send review)
+check(["0.0", "home", "dest"].every((a) => S0[a] && C.KINDS.every((k) => typeof S0[a][k] === "number")), "(2) the parking rows cover every trip type, far end only included");
+check(["elementary", "middle", "high"].every((k) => S0.home[k] === C.pct(k) && SD[k] === S0["0.0"][k]),
+  `(2) school trips: home end only is the headline, far end only is no parking (high ${S0.home.high} vs ${C.pct("high")}, ${SD.high} vs ${S0["0.0"].high})`);
 
 // (2) the parking minutes
 const S = D.sensitivity, pw = Math.round(100 * D.work_commuter_share);
 const park = new RegExp(`with both ends, ${C.pct("grocery")}% of residents count for the nearest grocery and ${pw}% of commuters for work; ` +
-  `with the home end only, ${S.home.grocery}% and ${S.home.work}%; with none, as Access Across America counts, ${S["0.0"].grocery}% and ${S["0.0"].work}%`);
+  `with the home end only, ${S.home.grocery}% and ${S.home.work}%; with the far end only, ${SD.grocery}% and ${SD.work}%; ` +
+  `with none, as Access Across America counts, ${S["0.0"].grocery}% and ${S["0.0"].work}%, and every trip type falls between ${Math.min(...z0)}% and ${Math.max(...z0)}%`);
 const comp = aboutT.slice(aboutT.indexOf("Competitive: each trip"), aboutT.indexOf("Car: the quickest drive"));
 check(park.test(comp), `(2) Competitive gives grocery and work with both ends, the home end only and none (${S.home.grocery}/${S["0.0"].grocery})`);
 
 // (3) the slope's provenance
 const MC = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/travel/convenience-mode-choice.json"), "utf8"));
 const car = aboutT.slice(aboutT.indexOf("Car: the quickest drive"), aboutT.indexOf("Muni: "));
-check(/isn't a measured time/.test(car) && /buildTazdata\.py/.test(about) && /sfpark_pilot_project_evaluation\.pdf/.test(about) && /5\.6 to 11\.6 minutes/.test(car),
-  "(2) Car says TERMINAL is MTC's formula, not a measured time, and cites SFpark's 5.6 to 11.6 minutes of search");
+check(/isn't a measured time/.test(car) && /buildTazdata\.py/.test(about) && /sfpark_pilot_project_evaluation\.pdf/.test(about),
+  "(2) Car says TERMINAL is MTC's formula, not a measured time, and links SFpark's evaluation");
+// SFpark like for like (third pre-send review): what drivers said, what SFMTA timed, 11.6 as the pre-SFpark figure,
+// against the map's priced zones, and no claim that SF's figures run at or above the map's
+check(/Drivers asked there said they looked for 11\.6 minutes in the pilot areas in spring 2011, before SFpark, and 5\.6 to 6\.6 after it/.test(car)
+  && /timed search runs found a space within 9\.2 minutes 98% of the time before and 6\.6 after/.test(car)
+  && /average search was 4 minutes in 2012 and 1\.6 in 2013/.test(car),
+  "(2) SFpark: reported search 11.6 (spring 2011, before) and 5.6 to 6.6 after; timed 98th percentile 9.2 to 6.6; Sundays 4 and 1.6");
+check(/the 59 zones with priced parking add a median of 4\.59 minutes \(3\.31 to 5\.90\) to park and walk at the destination/.test(car)
+  && /Nothing measured in SF covers the home end/.test(car) && !/at or above/.test(car) && !/against a median of/.test(car),
+  "(2) SFpark is set against the 59 priced zones' median 4.59 (3.31 to 5.90), the home end has no SF measurement, no 'at or above'");
 check(!/no stated reason/.test(about) && /density term is large there/.test(car), "(2) zone 115's 25.5 minutes is put down to the formula's density term");
 check(/1\.735/.test(comp) && /quicker of walking and transit/.test(comp) && /Bike wasn't in that ratio/.test(comp) && /includes the bike/.test(comp),
   "(3) About prints the slope 1.735, fitted on walking and transit, applied to a ratio with the bike");
@@ -87,7 +103,7 @@ check(/misses by 15\.0 points/.test(comp) && /reads about 6 points above/.test(c
 check(/ACSDT5Y2024\.B08301/.test(about), "(4) ACS 2020-24 B08301 is linked");
 check(/Gartsman et al\.\s+2020/.test(comp) && /van Exel and Rietveld 2010/.test(comp) && /2\.44x/.test(comp), "(4) each centre's source: Gartsman, van Exel and Rietveld, the model's 2.44x");
 check(/Typical stands for SF residents as a whole/.test(comp), "(4) says who Typical stands for");
-check(/High school stays centred at 2x whichever is picked: a drop-off parks at neither end/.test(comp), "(4) gives the reason high school stays at 2x");
+check(/High school stays centred at 2x whichever is picked: a drop-off doesn't park at the school/.test(comp), "(4) gives the reason high school stays at 2x");
 const centre = D.params.mode_choice.centres.typical, curve = (r) => Math.round(100 / (1 + Math.pow(r / centre, D.params.mode_choice.slope)));
 const want = [0.5, 1, 1.5, 2, 3].map((r) => `${r}x ${curve(r)}%`);
 check(want.every((w) => comp.includes(w)) && want.join(",") === "0.5x 87%,1x 67%,1.5x 50%,2x 38%,3x 23%",
@@ -105,13 +121,21 @@ check(/the 149,678 SF residents the map routes to jobs in the other eight Bay Ar
 check(new RegExp(`covers ${D.commuters_sf.toLocaleString("en-US")} of LODES's ${D.sf_to_sf_jobs.toLocaleString("en-US")} SF-to-SF commuters: .*nor the 71 in block groups with no street`).test(aboutT),
   "(5) the SF-to-SF gap names both causes: same block group and the 71 with no street");
 // (TCQSM) the manual's own words, on in-vehicle times
-check(/Tolerable for choice riders/.test(comp) && /Tedious for all riders/.test(comp) && /Exhibit 5-24/.test(comp) && /its car time leaves out parking, and ours includes it at both ends/.test(comp),
-  "(4) TCQSM's own bands, in-vehicle and without parking, against our car time with parking");
+check(/Tolerable for choice riders/.test(comp) && /Tedious for all riders/.test(comp) && /Exhibit 5-24/.test(comp)
+  && /It compares riding times, leaving out the walk and first wait for transit and parking for the car; ours counts all of them, door to door/.test(comp),
+  "(4) TCQSM's own bands, on riding times both sides, against our door-to-door times");
+// which drive the slope's model run timed (third pre-send review): with parking at both ends, as the map's is
+check(new RegExp(`Our model run below times the drive the same way, with MTC's parking minutes at both ends \\(the home end only for school\\), and its curve crosses half at ${MC.fit.half_at}x`).test(comp),
+  "(4) says the model run's drive includes the parking minutes at both ends, as the map's does");
+// links: TRB's site has been down since mid-November 2026, and the TCQSM link opened the HCM's page; DOIs instead
+check(/<a href='https:\/\/doi\.org\/10\.17226\/24766'>Transit\s+Capacity and Quality of Service Manual/.test(about)
+  && /<a href='https:\/\/doi\.org\/10\.17226\/24798'>Highway Capacity Manual/.test(about) && !/trb\.org/.test(about),
+  "(links) TCQSM is doi 10.17226/24766, the HCM doi 10.17226/24798, and nothing links trb.org");
 // the bike start constant
 check(/fitted to Google's bike times under an earlier corner-wait rule; a refit under the current one gives 0\.46/.test(aboutT), "the bike start constant says it predates the current corner rule");
 // the slope reruns: exact figures, no broad claims
 const RR = MC.slope_rerun, moves = Object.entries(RR.shares).map(([k, v]) => [k, Math.max(...v) - Math.min(...v)]).sort((a, b) => b[1] - a[1]);
-check(!/under 3 points|ranking does not change/.test(about) && comp.includes(`Rerun at slopes from ${Math.min(...RR.slopes)} to ${Math.max(...RR.slopes)}, the figures move by up to ${moves[0][1].toFixed(1)} points`)
+check(!/under 3 points|ranking does not change/.test(about) && comp.includes(`Rerun at slopes from ${Math.min(...RR.slopes)} to ${Math.max(...RR.slopes)}, the range the same run gives for households with no car, grade school and errand and leisure tours, the figures move by up to ${moves[0][1].toFixed(1)} points`)
   && moves.every(([, m]) => comp.includes(m.toFixed(1))) && /high school falls just below Caltrain/.test(comp),
   `(slope) About gives the reruns' exact moves (${moves.map(([k, m]) => k + " " + m.toFixed(1)).join(", ")}) and the one swap`);
 

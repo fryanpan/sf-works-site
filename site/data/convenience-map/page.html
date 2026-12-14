@@ -93,6 +93,7 @@ body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-
 .stage-head { flex: none; padding: 10px 92px 6px 14px; }
 .stage-head h1 { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0; line-height: 26px; height: 26px; }
 .stage-head .sub { margin: 0; font-size: 13.5px; line-height: 30px; height: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.stage-head .sub .pc, .route .pc { font-size: 12px; color: var(--muted); }   /* the share after a count of people, smaller */
 .stage-head .sub b { color: var(--ink); font-variant-numeric: tabular-nums; font-size: 26px; font-weight: 700; vertical-align: -2px; }
 .stage-head.wrap2 h1 { white-space: normal; height: auto; line-height: 1.2; }   /* a picked block's long title */
 .stage-body { position: relative; flex: 1 1 auto; min-height: 0; }
@@ -682,11 +683,11 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     C.carParam = function () { return C.pendingCar !== undefined ? C.pendingCar : C.car; };
     C.workShare = workShare;
     // a trip type's headline, people first (Bryan, 2026-10-08), as HTML for the line above the map and as short words
-    // for the phone's control bar: "412,000 residents (52%) free to not drive", and "412,000 (52%)"
+    // for the phone's control bar: "412,000 residents (52%) have a competitive option", and "412,000 (52%)"
     C.figure = function (k) {
       var pk = k === "work" ? [C.WS * C.WC, C.WC] : C.perKind[k], pc = pk[1] ? Math.round(100 * pk[0] / pk[1]) : 0;
       var who = k === "work" ? "commuters" : k === "high" ? "students" : "residents";
-      return { html: "<b>" + n0(pk[0]) + "</b> " + who + ' <span class="pc">(' + pc + "%)</span> free to not drive", say: n0(pk[0]) + " (" + pc + "%)" };
+      return { html: "<b>" + n0(pk[0]) + "</b> " + who + ' <span class="pc">(' + pc + "%)</span> have a competitive option", say: n0(pk[0]) + " (" + pc + "%)" };
     };
     // a trip type's share free to not drive, in whole percent
     C.pct = function (k) { var pk = k === "work" ? [C.WS, 1] : C.perKind[k]; return pk[1] ? Math.round(100 * pk[0] / pk[1]) : 0; };
@@ -716,7 +717,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
           var open = opts.href ? '<a class="sm" data-k="' + k + '" href="' + esc(opts.href(k)) + '" target="_self">' : '<button type="button" class="sm" data-k="' + k + '">';
           var head = opts.compact ? '<h3 class="one"><span class="nm">' + esc(C.short(k)) + '</span><span class="pc"></span></h3><div class="pbar"><i></i></div>' : '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p>';
           return open + head + '<div class="cw"><canvas></canvas></div>' + (opts.href ? "</a>" : "</button>");
-        }).join("") + (opts.compact ? "" : '<div class="sm key-cell"><h3>' + (TS ? "Share free to not drive" : "Best comfortable option vs. car") + '</h3><ul class="key"></ul><p class="kn"></p><p class="hint">' + esc(opts.hint) + "</p></div>");
+        }).join("") + (opts.compact ? "" : '<div class="sm key-cell"><h3>' + (TS ? "Share with a competitive option" : "Best comfortable option vs. car") + '</h3><ul class="key"></ul><p class="kn"></p><p class="hint">' + esc(opts.hint) + "</p></div>");
         box.dataset.built = 1;
         if (opts.onPick) box.addEventListener("click", function (e) { var b = e.target.closest(".sm[data-k]"); if (b) opts.onPick(b.dataset.k); });
       }
@@ -736,7 +737,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
           var h3 = el.querySelector("h3"), nm = el.querySelector(".nm"); h3.style.fontSize = "";
           for (var fz = 11.5; nm.scrollWidth > nm.clientWidth + 1 && fz >= 10; fz -= 0.5) h3.style.fontSize = fz + "px";
         }
-        else el.querySelector(".n").innerHTML = "<b>" + C.shareText(el.dataset.k) + " free to not drive";   // Bryan's wording, 2026-12-02
+        else el.querySelector(".n").innerHTML = "<b>" + C.pct(el.dataset.k) + "%</b> have a competitive option";   // Bryan's wording, 2026-12-14; the tile names the trip, so no "of residents"
         if (opts.href) el.setAttribute("href", opts.href(el.dataset.k));
       });
       // opts.animate (ms): a change of district zooms each tile from the old frame to the new one (Bryan, 2026-12-07, on
@@ -1868,7 +1869,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     } else if (C.SHARE[S.kind]) {
       // work counts each home block group's commuters once; school counts students (high) or residents
       var sk = S.kind, unit = sk === "work" ? " commuters" : sk === "high" ? " students" : " residents";
-      t = sk === "work" ? "Commuters free to not drive" : sk === "high" ? "Students free to not drive" : "Residents free to not drive";
+      t = sk === "work" ? "Commuters with a competitive option" : sk === "high" ? "Students with a competitive option" : "Residents with a competitive option";
       SBANDS.forEach(function (b, j) {
         var n = 0, seenBG = {}; C.POP.forEach(function (p, i) {
           if (!C.IN[i] || !cell(i, sk)) return;
@@ -1968,7 +1969,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     var h = '<div class="sumbar" role="img" aria-label="' + esc(s.rows.map(function (o) { return o.lab + " " + o.pct + "%"; }).join(", ")) + '">' +
       s.rows.map(function (o) { return o.pct ? '<span style="width:' + o.pct + "%;background:" + o.c + '"></span>' : ""; }).join("") + "</div>";
     h += '<table class="sum"><tr><th>Best option</th>' + (counts ? '<th class="v">' + noun.charAt(0).toUpperCase() + noun.slice(1) + "</th>" : "") + '<th class="v">Share</th></tr>' +
-      s.rows.map(function (o) { return '<tr data-sm="' + o.m + '"><td><span class="chip" style="background:' + o.c + '"></span>' + esc(o.lab) + (o.m === "car" ? ' <span class="hint">(not free to not drive)</span>' : "") + "</td>" + (counts ? '<td class="v">' + n0(o.n) + "</td>" : "") + '<td class="v">' + o.pct + "%</td></tr>"; }).join("") + "</table>";
+      s.rows.map(function (o) { return '<tr data-sm="' + o.m + '"><td><span class="chip" style="background:' + o.c + '"></span>' + esc(o.lab) + (o.m === "car" ? ' <span class="hint">(no competitive option)</span>' : "") + "</td>" + (counts ? '<td class="v">' + n0(o.n) + "</td>" : "") + '<td class="v">' + o.pct + "%</td></tr>"; }).join("") + "</table>";
     if (s.n != null) h += spKey();
     h += '<p class="hint">' + (s.n != null ? "Across " + n0(s.n) + " " + (k === "work" ? "destinations" : "schools") + ". " : "Loading the destinations… ") + '<span class="h-click">Click</span><span class="h-tap">Tap</span> a circle for its times and routes</p>';
     if (k === "high") h += '<p class="hint">' + MIX_NOTE + "</p>";
@@ -1982,7 +1983,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     }
     if (i == null) {
       el.innerHTML = S.kind === "all"
-        ? "<h3>Residents free to not drive</h3><table><tr><th>Trip</th><th class=\"v\">Residents</th><th class=\"v\">Share</th></tr>" + KINDS.map(function (k) { var pk = k === "work" ? [C.WS * C.WC, C.WC] : C.perKind[k]; return '<tr><td><a href="#" data-k="' + k + '">' + esc(LABEL[k]) + (k === "work" ? " (commuters)" : "") + '</a></td><td class="v">' + n0(pk[0]) + '</td><td class="v">' + (pk[1] ? Math.round(100 * pk[0] / pk[1]) : 0) + "%</td></tr>"; }).join("") + "</table><p class=\"hint\">Tap a block or trip</p>"
+        ? "<h3>Residents with a competitive option</h3><table><tr><th>Trip</th><th class=\"v\">Residents</th><th class=\"v\">Share</th></tr>" + KINDS.map(function (k) { var pk = k === "work" ? [C.WS * C.WC, C.WC] : C.perKind[k]; return '<tr><td><a href="#" data-k="' + k + '">' + esc(LABEL[k]) + (k === "work" ? " (commuters)" : "") + '</a></td><td class="v">' + n0(pk[0]) + '</td><td class="v">' + (pk[1] ? Math.round(100 * pk[0] / pk[1]) : 0) + "%</td></tr>"; }).join("") + "</table><p class=\"hint\">Tap a block or trip</p>"
         : "";   // a picked trip's citywide figure and the hint to tap a block are above the map (#fig, #maphint)
       return;
     }
@@ -2016,9 +2017,9 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       if (!x) { h += "<p>" + (S.kind === "work" ? "No commuters in the data" : "No SFUSD students counted") + "</p>"; el.innerHTML = h; return; }
       // one line, in the overview tiles' wording; the method is in About this data (Bryan, 2026-12-02: "Too much explanatory text")
       if (!hover) blockHead();
-      else if (SCH[S.kind]) { var sv = schShare(i, S.kind, S.mode), sw = schWeight(i, S.kind); h += '<p class="route"><b>' + Math.round(100 * sv) + "%</b> of " + (Math.round(sw) >= 1 ? n0(Math.round(sw)) + " " : "its ") + (S.kind === "high" ? "students" : "residents") + " free to not drive</p>"; }   // a block's share of its zip's students is often under one
-      else if (S.kind !== "work" && C.tierShare(i, S.kind, S.mode) != null) h += '<p class="route"><b>' + Math.round(100 * C.tierShare(i, S.kind, S.mode)) + "%</b> of " + n0(D.pop[i]) + " residents free to not drive</p>";
-      if (S.kind === "work" && hover) h += '<p class="route"><b>' + Math.round(100 * C.workShare(i, x)) + "%</b> of " + n0(x[BEST + 1]) + " commuters free to not drive</p>";
+      else if (SCH[S.kind]) { var sv = schShare(i, S.kind, S.mode), sw = schWeight(i, S.kind); h += '<p class="route">' + haveLine(sv, Math.round(sw), S.kind === "high" ? "students" : "residents") + "</p>"; }   // a block's share of its zip's students is often under one
+      else if (S.kind !== "work" && C.tierShare(i, S.kind, S.mode) != null) h += '<p class="route">' + haveLine(C.tierShare(i, S.kind, S.mode), D.pop[i], "residents") + "</p>";
+      if (S.kind === "work" && hover) h += '<p class="route">' + haveLine(C.workShare(i, x), x[BEST + 1], "commuters") + "</p>";
       var rf0 = RT && RT.i === i ? routeFeats() : null, shown = rf0 && rf0.info.mode;
       // a trip timed to the Nth-nearest place says so first, and names the place the route goes to (Bryan, 2026-12-07,
       // on a block two blocks from a Safeway routed many blocks away: the map times major groceries, clinics, food and
@@ -2061,6 +2062,15 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   function blockView() { return S.sel != null && S.kind !== "all"; }
   // a picked block in one trip: the title names the block (Bryan, 2026-12-07: "Who has a Safe and Convenient Way to
   // Work from Census Block ????") and under it the block's share, the figure the map colours it by, with its people
+  // a block's people with a competitive option, the count first and the share smaller (Bryan, 2026-10-08: figures
+  // about people lead with the count; 2026-12-14: "have a competitive option"): "79 of 141 residents have a competitive
+  // option (56%)". Under one person (a block's share of its zip's students) the share leads, as there is no count.
+  // noPc: the line under the map's title leaves the share off, so it stays one row on a phone.
+  function haveLine(sh, m, noun, noPc) {
+    if (!(m >= 1)) return "<b>" + Math.round(100 * sh) + "%</b> of its " + noun + " have a competitive option";
+    return "<b>" + n0(Math.round(sh * m)) + "</b> of " + n0(m) + " " + (m === 1 ? noun.slice(0, -1) + " has" : noun + " have") +
+      " a competitive option" + (noPc ? "" : ' <span class="pc">(' + Math.round(100 * sh) + "%)</span>");
+  }
   function blockHead() {
     var t = $("title"); t.style.fontSize = ""; t.parentNode.classList.remove("wrap2");
     if (!blockView()) return;
@@ -2069,7 +2079,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     var sh = D.rows[i] ? C.shareOf(i, k, S.mode) : null;
     if (sh != null) {
       var m = Math.round(C.shareWeight(i, k)), noun = k === "work" ? "commuters" : k === "high" ? "students" : "residents";
-      $("sub").innerHTML = "<b>" + Math.round(100 * sh) + "%</b> of " + (m >= 2 ? n0(m) + " " : "") + noun + " have a competitive option";   // one row on a phone (Bryan, 2026-12-14 wording)
+      $("sub").innerHTML = haveLine(sh, m, noun, true);
     } else $("sub").textContent = D.rows[i] ? "No data for this block" : "";
     // one line on a laptop where it fits at 16 px or more, else two lines, so the block's number is never cut off
     for (var px = 18; px > 16 && t.scrollWidth > t.clientWidth + 1; px--) t.style.fontSize = px - 1 + "px";

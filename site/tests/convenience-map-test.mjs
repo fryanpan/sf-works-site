@@ -85,8 +85,42 @@ test("the headline share is large and bold, and reads '% of people have a compet
     assert.ok(sub && +sub[1] >= +px[1], `${t}: the headline row's height clips the figure`);
     assert.ok(s.includes("%</b> of people have a competitive option"), `${t}: the headline's wording`);
     assert.ok(!/%<\/b> of (people|residents|commuters|students)[^"]*free to not drive/.test(s) && !s.includes("%</b> people are free"), `${t}: "free to not drive" is gone from the headline`);
-    assert.ok(s.includes('noun + " have a competitive option";'), `${t}: a picked block's line has the same wording, with no count after it, so it stays one row on a phone`);
   }
+});
+
+// Bryan, 2026-10-08: figures about people lead with the count, the percent smaller; and one wording across the map
+// (2026-12-14). A picked block's line, and the panel's lines, read "79 of 141 residents have a competitive option (56%)".
+test("a block's line leads with its count of people, then the share, in the map's one wording", () => {
+  for (const t of ["tools/travel/convenience-map.html", "site/data/convenience-map/page.html"]) {
+    const src = /  function haveLine\(sh, m, noun, noPc\) \{[\s\S]*?\n  \}\n/.exec(fs.readFileSync(path.join(ROOT, t), "utf8"));
+    assert.ok(src, `${t}: no haveLine()`);
+    const ctx = { n0: (v) => Math.round(v).toLocaleString("en-US") };
+    vm.createContext(ctx);
+    vm.runInContext(src[0], ctx);
+    assert.equal(ctx.haveLine(0.56, 141, "residents"), '<b>79</b> of 141 residents have a competitive option <span class="pc">(56%)</span>', t);
+    assert.equal(ctx.haveLine(0.5, 2340, "commuters"), '<b>1,170</b> of 2,340 commuters have a competitive option <span class="pc">(50%)</span>', t);
+    assert.equal(ctx.haveLine(1, 1, "residents"), '<b>1</b> of 1 resident has a competitive option <span class="pc">(100%)</span>', t);
+    assert.equal(ctx.haveLine(0.4, 0, "students"), "<b>40%</b> of its students have a competitive option", `${t}: under one student, the share leads`);
+    assert.equal(ctx.haveLine(0.56, 141, "residents", true), "<b>79</b> of 141 residents have a competitive option", `${t}: under the title, no share`);
+    assert.ok(fs.readFileSync(path.join(ROOT, t), "utf8").includes('$("sub").innerHTML = haveLine(sh, m, noun, true);'), `${t}: the line under the title is count first`);
+  }
+});
+
+// One measure, one wording (2026-12-14): no string a reader sees on the map, its grid or the two story embeds says
+// "free to not drive". Code comments and the About text's explanation of the average are left out of the check.
+test("no reader-facing string on the convenience map or its story embeds says 'free to not drive'", () => {
+  const files = ["tools/travel/convenience-map.html", "tools/travel/convenience-map-core.js", "tools/travel/convenience-overview.html",
+    "site/data/convenience-map/page.html", "site/data/embeds/convenience-overview.html", "site/data/embeds/convenience-highlights.html",
+    "site/src/convenience-map/story.mjs"];
+  for (const f of files) {
+    const s = fs.readFileSync(path.join(ROOT, f), "utf8")
+      .replace(/"about":"(?:[^"\\]|\\.)*"/g, '"about":""')     // the About text, inline data in an embed
+      .replace(/\/\*[\s\S]*?\*\//g, "")                       // block comments
+      .split("\n").map((l) => l.replace(/(^|[^:"'\\])\/\/.*$/, "$1")).join("\n");   // line comments, not "https://"
+    const at = s.search(/free to not drive/i);
+    assert.equal(at, -1, `${f}: "${s.slice(Math.max(0, at - 60), at + 30)}"`);
+  }
+  for (const [q, d] of [["am", D]]) assert.ok(!/free to not drive/i.test(JSON.stringify({ ...d, about: "" })), `${q}: the page data outside About`);
 });
 
 // Bryan, 2026-12-10: three driving choices, paid parking, typical and easy access to a car; and 2026-12-13, choosing

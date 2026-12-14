@@ -410,11 +410,11 @@
     C.carParam = function () { return C.pendingCar !== undefined ? C.pendingCar : C.car; };
     C.workShare = workShare;
     // a trip type's headline, people first (Bryan, 2026-10-08), as HTML for the line above the map and as short words
-    // for the phone's control bar: "412,000 residents (52%) free to not drive", and "412,000 (52%)"
+    // for the phone's control bar: "412,000 residents (52%) have a competitive option", and "412,000 (52%)"
     C.figure = function (k) {
       var pk = k === "work" ? [C.WS * C.WC, C.WC] : C.perKind[k], pc = pk[1] ? Math.round(100 * pk[0] / pk[1]) : 0;
       var who = k === "work" ? "commuters" : k === "high" ? "students" : "residents";
-      return { html: "<b>" + n0(pk[0]) + "</b> " + who + ' <span class="pc">(' + pc + "%)</span> free to not drive", say: n0(pk[0]) + " (" + pc + "%)" };
+      return { html: "<b>" + n0(pk[0]) + "</b> " + who + ' <span class="pc">(' + pc + "%)</span> have a competitive option", say: n0(pk[0]) + " (" + pc + "%)" };
     };
     // a trip type's share free to not drive, in whole percent
     C.pct = function (k) { var pk = k === "work" ? [C.WS, 1] : C.perKind[k]; return pk[1] ? Math.round(100 * pk[0] / pk[1]) : 0; };
@@ -444,7 +444,7 @@
           var open = opts.href ? '<a class="sm" data-k="' + k + '" href="' + esc(opts.href(k)) + '" target="_self">' : '<button type="button" class="sm" data-k="' + k + '">';
           var head = opts.compact ? '<h3 class="one"><span class="nm">' + esc(C.short(k)) + '</span><span class="pc"></span></h3><div class="pbar"><i></i></div>' : '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p>';
           return open + head + '<div class="cw"><canvas></canvas></div>' + (opts.href ? "</a>" : "</button>");
-        }).join("") + (opts.compact ? "" : '<div class="sm key-cell"><h3>' + (TS ? "Share free to not drive" : "Best comfortable option vs. car") + '</h3><ul class="key"></ul><p class="kn"></p><p class="hint">' + esc(opts.hint) + "</p></div>");
+        }).join("") + (opts.compact ? "" : '<div class="sm key-cell"><h3>' + (TS ? "Share with a competitive option" : "Best comfortable option vs. car") + '</h3><ul class="key"></ul><p class="kn"></p><p class="hint">' + esc(opts.hint) + "</p></div>");
         box.dataset.built = 1;
         if (opts.onPick) box.addEventListener("click", function (e) { var b = e.target.closest(".sm[data-k]"); if (b) opts.onPick(b.dataset.k); });
       }
@@ -464,7 +464,7 @@
           var h3 = el.querySelector("h3"), nm = el.querySelector(".nm"); h3.style.fontSize = "";
           for (var fz = 11.5; nm.scrollWidth > nm.clientWidth + 1 && fz >= 10; fz -= 0.5) h3.style.fontSize = fz + "px";
         }
-        else el.querySelector(".n").innerHTML = "<b>" + C.shareText(el.dataset.k) + " free to not drive";   // Bryan's wording, 2026-12-02
+        else el.querySelector(".n").innerHTML = "<b>" + C.pct(el.dataset.k) + "%</b> have a competitive option";   // Bryan's wording, 2026-12-14; the tile names the trip, so no "of residents"
         if (opts.href) el.setAttribute("href", opts.href(el.dataset.k));
       });
       // opts.animate (ms): a change of district zooms each tile from the old frame to the new one (Bryan, 2026-12-07, on

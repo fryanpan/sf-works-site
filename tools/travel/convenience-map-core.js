@@ -64,7 +64,7 @@
     Object.keys(D).forEach(function (k) { if (/^cut[0-9.]+$/.test(k) && D[k] && D[k].cut) ALTS[String(D[k].cut)] = D[k]; });
     var A2 = D.cut2 || null;   // the default's high school cut
     var CAR_CUT = 1.1;
-    var CARS = [["2.4", 2.4, "Expensive Paid Parking"], ["", null, "Typical"], ["1", CAR_CUT, "Easy Car Access"]];
+    var CARS = [["2.4", 2.4, "Expensive Paid Parking"], ["", null, "Typical Scenario"], ["1", CAR_CUT, "Easy Car Access"]];
     function hasCut(v) { var q = CARS.filter(function (x) { return x[0] === v; })[0]; return !!q && (q[1] == null || !!ALTS[String(q[1])]); }   // a choice shows only over a build with its figures
     var SCUT_KINDS = C.SCUT_KINDS = { high: 1 };   // the trips on C.SCUT
     C.car = null;

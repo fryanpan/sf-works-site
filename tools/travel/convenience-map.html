@@ -1044,6 +1044,26 @@ __CORE_JS__
   // and a ride by both. The route files carry the shortest route and the 70% level's, so where the drawn ride's least
   // comfortable spot is below the share, the panel says the counted ride is another one; and where no walk or ride is
   // drawn as the trip (no route at the 70% level), it says the counted ride isn't drawn.
+  // a mode's time on the competitive curve: its minutes over the drive's, at this trip's centre (C.pTrip)
+  var MODE_DET = {};
+  function modePc(r) {
+    var MC = P.mode_choice; if (r == null || !MC) return null;
+    var c = MC.high_kinds.indexOf(S.kind) >= 0 ? MC.centres.high : MC.centres[C.optionOf(C.cutFor(S.kind))];
+    return C.pCurve(r, c);
+  }
+  function pcCell(p) { return p == null ? "—" : '<span class="chip" style="background:' + scolor(p) + '"></span>' + Math.round(100 * p) + "%"; }
+  // the tapped row's details: its distance, its time against the drive and what that scores, and for a ride how many
+  // people its least comfortable stretch suits (the map labels the place the route goes to)
+  function modeDetail(n) {
+    var d = n.mode && MODE_DET[n.mode]; if (!d || n.mode === "car") return "";
+    var h = "", where = [];
+    if (d.mi != null) where.push(d.mi.toFixed(1) + " mi");
+    if (where.length) h += '<p class="route">' + esc(MLABEL[n.mode]) + ", " + where.join(", ") + "</p>";
+    var p = modePc(d.r);
+    if (d.r != null && p != null) h += '<p class="route">' + fmtR(d.r) + " the drive = <b>" + Math.round(100 * p) + "%</b> competitive</p>";
+    if (n.mode === "bike_c" && n.worst) h += '<p class="route">Route is safe enough for <b>' + Math.round(100 * n.worst.s) + "%</b></p>";
+    return h;
+  }
   function countsNote(n, nm) {
     if (n.spread || S.sel == null || (n.mode !== "walk_c" && n.mode !== "bike_c")) return "";
     var sh = C.tierShare(S.sel, S.kind, n.mode); if (sh == null) return "";
@@ -1062,7 +1082,7 @@ __CORE_JS__
     // (Bryan, 2026-12-04: free to choose at 1.5x, comfort counted as a share, no 70% gate)
     var nm = n.mode === "walk_c" ? "walk" : "ride";
     // the drawn route's least comfortable stretch is named on the map, by its callout (routeFeats())
-    h += countsNote(n, nm);
+    h += modeDetail(n);
     if (n.alt) h += "<p class=\"route\"><span class=\"ln alt\"></span>Shortest " + (n.alt.m === "walk" ? "walk" : "ride") + ", " + fmtM(n.alt.v) + (n.alt.place ? " to " + esc(n.alt.place) : "") +
       (n.alt.w ? ": <span class=\"dot worst\"></span>" + (n.alt.w.t === "corner" ? "a crossing" : "a block") + " only " + Math.round(100 * n.alt.w.s) + "% comfortable" : "") + "</p>";
     return h;
@@ -1300,7 +1320,12 @@ __CORE_JS__
       if (nth) { var nw = NTH_WORD[nth] || nth + "th-nearest", nn = NTH_NOUN[S.kind] || LABEL[S.kind].toLowerCase();
         h += '<p class="route nth">' + (rf0 && rf0.info.place ? "<b>" + nw + " " + esc(nn) + ":</b> " + esc(rf0.info.place) + (rf0.info.mi != null ? ", " + rf0.info.mi.toFixed(1) + " mi" : "") : "Timed to the " + nw.toLowerCase() + " " + esc(nn)) + "</p>"; }
       var hp = S.kind === "high" && RT && RT.i === i && RT.data.high && RT.data.high.paths;
-      h += "<table class=\"modes\"><tr><th>" + esc(LABEL[S.kind]) + " by</th><th class=\"v\">Minutes</th><th class=\"v\">vs. car</th><th></th></tr>";
+      h += "<table class=\"modes\"><tr><th>" + esc(LABEL[S.kind]) + " by</th><th class=\"v\">Minutes</th><th class=\"v\">Competitive</th><th></th></tr>";
+      // Bryan, 2026-12-14, on a block's mode rows: "Too much detail. Also it's getting cut off on the page. Please show
+      // minutes and % competitive. And if I click on one (e.g. Biking) give me extra details like 1.5x = 50% competitive
+      // Route is safe enough for 42%". So a row is its minutes and its time's share on the curve; the ratio, distance,
+      // place and comfort go in the tapped row's details (modeDetail()).
+      MODE_DET = {};
       // a destination's details: its own minutes in place of the block's middle trip
       if (spT) { var x1 = x.slice(); Object.keys(TI).forEach(function (m) { if (MI[m] != null) x1[MI[m]] = spT[TI[m]] == null ? null : spT[TI[m]]; }); x = x1; }
       var rec0 = RT && RT.i === i ? RT.data[S.kind] : null, xv = function (m) { return x[MI[m]]; };
@@ -1320,8 +1345,9 @@ __CORE_JS__
         if (mi != null) wk += ' <span class="hint">· ' + mi.toFixed(1) + " mi</span>";
         var pick = (!SPREAD[S.kind] || (hp && m !== "transit" && m !== "car")) && D.routes && ROUTE_MODES.indexOf(m) >= 0 && (v != null || (m === "walk_c" && x[MI.walk] != null) || (m === "bike_c" && x[MI.bike] != null))
           && (m !== "car" || !!(rec0 && rec0.car));   // a route file from before the drive was drawn has none
+        MODE_DET[m] = { v: v, r: r, mi: mi, place: dn[m] || null };
         var cls = (m === S.mode ? " on" : "") + (pick ? " pick" : "") + (pick && m === shown ? " rt" : "");
-        h += "<tr" + (cls ? ' class="' + cls.slice(1) + '"' : "") + (pick ? ' data-rm="' + m + '" role="button" tabindex="0" aria-pressed="' + (m === shown) + '" aria-label="' + esc("Show the " + lab + " route") + '"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && !spT && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtMode(v, m)) + wk + (dn[m] ? ' <span class="hint">· to ' + esc(dn[m]) + "</span>" : "") + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(r) + '"></span>' + (v == null ? "—" : fmtR(r))) + '</td><td class="chev" aria-hidden="true">' + (pick ? "›" : "") + "</td></tr>";
+        h += "<tr" + (cls ? ' class="' + cls.slice(1) + '"' : "") + (pick ? ' data-rm="' + m + '" role="button" tabindex="0" aria-pressed="' + (m === shown) + '" aria-label="' + esc("Show the " + lab + " route") + '"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && !spT && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtMode(v, m)) + '</td><td class="v">' + (m === "car" ? "" : v == null ? "—" : pcCell(modePc(r))) + '</td><td class="chev" aria-hidden="true">' + (pick ? "›" : "") + "</td></tr>";
       });
       h += "</table>";
       if (spT && S.kind === "high") h += '<p class="hint">' + MIX_NOTE + "</p>";

@@ -127,7 +127,7 @@ test("no reader-facing string on the convenience map or its story embeds says 'f
 // "Plain + 1-hr parking": the choices are curves now, not cutoffs, so their names carry no multiplier
 test("R8 the driving selector offers his three choices, plainly named, typical the default", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(C.carChoices())),
-    [["2.4", "Expensive Paid Parking"], ["", "Typical"], ["1", "Easy Car Access"]]);
+    [["2.4", "Expensive Paid Parking"], ["", "Typical Scenario"], ["1", "Easy Car Access"]]);
   for (const [, label] of C.carChoices()) assert.ok(!/\d(\.\d+)?\s*(x|×|times)|as long as driving/i.test(label), `"${label}" names no ratio`);
   assert.equal(C.car, null);
   assert.equal(C.CUT, 1.5);
@@ -454,6 +454,21 @@ test("the share scale diverges at 50%: warm below, cool above, biggest change at
     for (let j = 4; j < 7; j++) assert.ok(L[j][0] > L[j + 1][0], `${f}: above 50% darkens away from the break`);
     const dE = ramp.slice(1).map((c, j) => Math.hypot(...L[j].map((v, i) => v - L[j + 1][i])));
     assert.ok(dE[3] >= 2 * Math.max(...dE.filter((_, j) => j !== 3)), `${f}: the change across 50% (${dE[3].toFixed(0)}) is at least twice any other step's`);
+  }
+});
+
+// Bryan, 2026-12-14, on a block's mode rows: "Too much detail. Also it's getting cut off on the page. Please show
+// minutes and % competitive. And if I click on one (e.g. Biking) give me extra details like 1.5x = 50% competitive
+// Route is safe enough for 42%". So the rows carry minutes and a % competitive column and no distance or place hint,
+// and the tapped row's details give the ratio's score and, for a ride, its comfort share.
+test("a block's mode rows show minutes and % competitive; a tapped row gives the ratio's score and the ride's comfort", () => {
+  for (const f of ["tools/travel/convenience-map.html", "site/data/convenience-map/page.html"]) {
+    const s = fs.readFileSync(path.join(ROOT, f), "utf8");
+    assert.ok(s.includes(' by</th><th class=\\"v\\">Minutes</th><th class=\\"v\\">Competitive</th>'), `${f}: the modes table's columns are Minutes and Competitive`);
+    assert.ok(!s.includes(`' <span class="hint">· to ' + esc(dn[m])`), `${f}: no "· to <place>" hint in a row`);
+    assert.ok(!/fmtMode\(v, m\)\) \+ wk/.test(s), `${f}: no distance hint in a row`);
+    assert.ok(s.includes('" the drive = <b>" + Math.round(100 * p) + "%</b> competitive'), `${f}: the tapped row says "<ratio> the drive = N% competitive"`);
+    assert.ok(s.includes("Route is safe enough for <b>"), `${f}: a tapped ride says "Route is safe enough for N%"`);
   }
 });
 

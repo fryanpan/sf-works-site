@@ -86,7 +86,9 @@ try {
   const counted = CMC.tierShare(BLOCK, KIND, "walk_c");
   // a walk counts by its time alone: the curve with the walk alone on offer (Bryan, 2026-12-13)
   const cx = CMC.cell(BLOCK, KIND), byTime = CMC.pTrip(BLOCK, KIND, { walk: cx[CMC.MI.walk] }, cx[CMC.MI.car]);
-  check(Math.abs(counted - byTime) <= 0.011 && s.sub.includes(Math.round(100 * counted) + "%"), `(c) the walk counts by its time alone (${counted} against ${byTime}; ${s.sub})`);
+  // the line under the title leads with the count (Bryan, 2026-12-14): "321 of 391 residents have a competitive option"
+  const cn = /^([\d,]+) of ([\d,]+) /.exec(s.sub), num = (v) => +v.replace(/,/g, "");
+  check(Math.abs(counted - byTime) <= 0.011 && cn && num(cn[1]) === Math.round(counted * num(cn[2])), `(c) the walk counts by its time alone (${counted} against ${byTime}; ${s.sub})`);
   check(s.notes.filter((n) => /^A walk counts by its time alone, on a smooth curve/.test(n)).length === 1, `(c) the panel says the walk counts by its time (${JSON.stringify(s.notes)})`);
   check(!s.notes.some((n) => /%/.test(n)), `(d) no share in the route notes (${JSON.stringify(s.notes)})`);
 

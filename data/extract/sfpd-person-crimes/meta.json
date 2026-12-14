@@ -343,5 +343,5 @@
   "[(((year - 2018) * 5 + group) * 7 + weekday (Sunday 0)) * 6 + period (PERIODS, 5 no time), incidents, ...]"
  ],
  "years_reread": "on --update, the years ending within 400 days of the window's end are re-read and older years come from the cache until it is 90 days old",
- "rows_updated_ts": 1797098393
+ "rows_updated_ts": 1797184727
 }

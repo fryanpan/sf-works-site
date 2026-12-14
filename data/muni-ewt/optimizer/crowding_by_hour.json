@@ -1,6 +1,5 @@
 {
  "complete_days": [
-  "20261115",
   "20261116",
   "20261117",
   "20261118",
@@ -26,7 +25,8 @@
   "20261209",
   "20261210",
   "20261211",
-  "20261212"
+  "20261212",
+  "20261213"
  ],
  "days_by_type": {
   "weekday": 19,
@@ -279,21 +279,21 @@
    "0": {
     "motor": {
      "max": 87,
-     "mean": 39.0
+     "mean": 40.7
     },
     "trolley": {
      "max": 35,
-     "mean": 19.1
+     "mean": 20.0
     }
    },
    "1": {
     "motor": {
-     "max": 36,
+     "max": 37,
      "mean": 23.5
     },
     "trolley": {
      "max": 24,
-     "mean": 18.7
+     "mean": 20.4
     }
    },
    "10": {
@@ -303,53 +303,53 @@
     },
     "trolley": {
      "max": 83,
-     "mean": 80.4
+     "mean": 81.0
     }
    },
    "11": {
     "motor": {
-     "max": 281,
-     "mean": 275.5
+     "max": 280,
+     "mean": 275.2
     },
     "trolley": {
      "max": 83,
-     "mean": 80.7
+     "mean": 81.0
     }
    },
    "12": {
     "motor": {
      "max": 281,
-     "mean": 275.6
-    },
-    "trolley": {
-     "max": 84,
-     "mean": 81.0
-    }
-   },
-   "13": {
-    "motor": {
-     "max": 281,
-     "mean": 276.1
+     "mean": 275.0
     },
     "trolley": {
      "max": 84,
      "mean": 81.7
     }
    },
-   "14": {
+   "13": {
     "motor": {
-     "max": 282,
-     "mean": 277.2
+     "max": 281,
+     "mean": 275.5
     },
     "trolley": {
      "max": 84,
-     "mean": 82.4
+     "mean": 82.3
+    }
+   },
+   "14": {
+    "motor": {
+     "max": 282,
+     "mean": 276.9
+    },
+    "trolley": {
+     "max": 84,
+     "mean": 82.5
     }
    },
    "15": {
     "motor": {
      "max": 284,
-     "mean": 277.8
+     "mean": 277.4
     },
     "trolley": {
      "max": 84,
@@ -359,11 +359,11 @@
    "16": {
     "motor": {
      "max": 281,
-     "mean": 275.3
+     "mean": 275.6
     },
     "trolley": {
      "max": 84,
-     "mean": 81.5
+     "mean": 81.4
     }
    },
    "17": {
@@ -379,7 +379,7 @@
    "18": {
     "motor": {
      "max": 272,
-     "mean": 260.4
+     "mean": 260.2
     },
     "trolley": {
      "max": 84,
@@ -389,11 +389,11 @@
    "19": {
     "motor": {
      "max": 255,
-     "mean": 236.1
+     "mean": 236.4
     },
     "trolley": {
      "max": 78,
-     "mean": 68.6
+     "mean": 68.8
     }
    },
    "2": {
@@ -403,23 +403,23 @@
     },
     "trolley": {
      "max": 20,
-     "mean": 18.6
+     "mean": 18.7
     }
    },
    "20": {
     "motor": {
      "max": 223,
-     "mean": 210.7
+     "mean": 211.0
     },
     "trolley": {
      "max": 69,
-     "mean": 64.8
+     "mean": 64.9
     }
    },
    "21": {
     "motor": {
      "max": 200,
-     "mean": 177.6
+     "mean": 177.8
     },
     "trolley": {
      "max": 70,
@@ -429,27 +429,27 @@
    "22": {
     "motor": {
      "max": 159,
-     "mean": 104.5
+     "mean": 105.2
     },
     "trolley": {
      "max": 57,
-     "mean": 45.7
+     "mean": 45.6
     }
    },
    "23": {
     "motor": {
      "max": 97,
-     "mean": 57.2
+     "mean": 61.6
     },
     "trolley": {
      "max": 40,
-     "mean": 29.2
+     "mean": 29.7
     }
    },
    "3": {
     "motor": {
      "max": 30,
-     "mean": 24.0
+     "mean": 24.1
     },
     "trolley": {
      "max": 21,
@@ -459,7 +459,7 @@
    "4": {
     "motor": {
      "max": 87,
-     "mean": 30.8
+     "mean": 30.7
     },
     "trolley": {
      "max": 46,
@@ -473,13 +473,13 @@
     },
     "trolley": {
      "max": 49,
-     "mean": 44.4
+     "mean": 44.5
     }
    },
    "6": {
     "motor": {
      "max": 205,
-     "mean": 125.1
+     "mean": 136.5
     },
     "trolley": {
      "max": 58,
@@ -489,11 +489,11 @@
    "7": {
     "motor": {
      "max": 235,
-     "mean": 186.3
+     "mean": 198.5
     },
     "trolley": {
      "max": 69,
-     "mean": 62.8
+     "mean": 63.1
     }
    },
    "8": {
@@ -503,17 +503,17 @@
     },
     "trolley": {
      "max": 78,
-     "mean": 70.7
+     "mean": 71.4
     }
    },
    "9": {
     "motor": {
      "max": 275,
-     "mean": 266.7
+     "mean": 266.6
     },
     "trolley": {
      "max": 83,
-     "mean": 77.4
+     "mean": 78.1
     }
    }
   }
@@ -1671,9 +1671,5 @@
   }
  ],
  "no_counter_vehicles": 75,
- "short_hours": {
-  "20261115": [
-   "00"
-  ]
- }
+ "short_hours": {}
 }

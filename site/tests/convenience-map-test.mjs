@@ -71,7 +71,9 @@ test("R7 no cutoff control: no Advanced options select on the map, the overview 
 });
 
 // Bryan, 2026-12-06, on the map's "46% people are free to not drive" line: "Make this number bigger -- it's hard to see."
-test("the headline share is large and bold, and reads '% of people are free to not drive'", () => {
+// Bryan, 2026-12-14, on the board: the line reads "% of people have a competitive option", not "free to not drive".
+test("the headline share is large and bold, and reads '% of people have a competitive option'", () => {
+  assert.equal(C.SCALE_TITLE, "% of people with a competitive option", "the key's title");
   for (const t of ["tools/travel/convenience-map.html", "site/data/convenience-map/page.html"]) {
     const s = fs.readFileSync(path.join(ROOT, t), "utf8");
     const b = /\.stage-head \.sub b \{([^}]*)\}/.exec(s);
@@ -81,15 +83,52 @@ test("the headline share is large and bold, and reads '% of people are free to n
     assert.match(b[1], /font-weight:\s*(700|bold)/, `${t}: the headline figure isn't bold`);
     const sub = /\.stage-head \.sub \{[^}]*height:\s*(\d+)px/.exec(s);
     assert.ok(sub && +sub[1] >= +px[1], `${t}: the headline row's height clips the figure`);
-    assert.ok(s.includes("%</b> of people are free to not drive") && !s.includes("%</b> people are free"), `${t}: wording`);
+    assert.ok(s.includes("%</b> of people have a competitive option"), `${t}: the headline's wording`);
+    assert.ok(!/%<\/b> of (people|residents|commuters|students)[^"]*free to not drive/.test(s) && !s.includes("%</b> people are free"), `${t}: "free to not drive" is gone from the headline`);
   }
 });
 
-// Bryan, 2026-12-10: "Can we add a 2.2x threshold on the other side and change the selector to "Expensive paid parking
-// (2.2x)" "Typical (1.5x)" "Easy Access to Car (1.1x)"", moved to 2.4x the same day
-test("R8 the driving selector offers his three choices, typical the default", () => {
+// Bryan, 2026-10-08: figures about people lead with the count, the percent smaller; and one wording across the map
+// (2026-12-14). A picked block's line, and the panel's lines, read "79 of 141 residents have a competitive option (56%)".
+test("a block's line leads with its count of people, then the share, in the map's one wording", () => {
+  for (const t of ["tools/travel/convenience-map.html", "site/data/convenience-map/page.html"]) {
+    const src = /  function haveLine\(sh, m, noun, noPc\) \{[\s\S]*?\n  \}\n/.exec(fs.readFileSync(path.join(ROOT, t), "utf8"));
+    assert.ok(src, `${t}: no haveLine()`);
+    const ctx = { n0: (v) => Math.round(v).toLocaleString("en-US") };
+    vm.createContext(ctx);
+    vm.runInContext(src[0], ctx);
+    assert.equal(ctx.haveLine(0.56, 141, "residents"), '<b>79</b> of 141 residents have a competitive option <span class="pc">(56%)</span>', t);
+    assert.equal(ctx.haveLine(0.5, 2340, "commuters"), '<b>1,170</b> of 2,340 commuters have a competitive option <span class="pc">(50%)</span>', t);
+    assert.equal(ctx.haveLine(1, 1, "residents"), '<b>1</b> of 1 resident has a competitive option <span class="pc">(100%)</span>', t);
+    assert.equal(ctx.haveLine(0.4, 0, "students"), "<b>40%</b> of its students have a competitive option", `${t}: under one student, the share leads`);
+    assert.equal(ctx.haveLine(0.56, 141, "residents", true), "<b>79</b> of 141 residents have a competitive option", `${t}: under the title, no share`);
+    assert.ok(fs.readFileSync(path.join(ROOT, t), "utf8").includes('$("sub").innerHTML = haveLine(sh, m, noun, true);'), `${t}: the line under the title is count first`);
+  }
+});
+
+// One measure, one wording (2026-12-14): no string a reader sees on the map, its grid or the two story embeds says
+// "free to not drive". Code comments and the About text's explanation of the average are left out of the check.
+test("no reader-facing string on the convenience map or its story embeds says 'free to not drive'", () => {
+  const files = ["tools/travel/convenience-map.html", "tools/travel/convenience-map-core.js", "tools/travel/convenience-overview.html",
+    "site/data/convenience-map/page.html", "site/data/embeds/convenience-overview.html", "site/data/embeds/convenience-highlights.html",
+    "site/src/convenience-map/story.mjs"];
+  for (const f of files) {
+    const s = fs.readFileSync(path.join(ROOT, f), "utf8")
+      .replace(/"about":"(?:[^"\\]|\\.)*"/g, '"about":""')     // the About text, inline data in an embed
+      .replace(/\/\*[\s\S]*?\*\//g, "")                       // block comments
+      .split("\n").map((l) => l.replace(/(^|[^:"'\\])\/\/.*$/, "$1")).join("\n");   // line comments, not "https://"
+    const at = s.search(/free to not drive/i);
+    assert.equal(at, -1, `${f}: "${s.slice(Math.max(0, at - 60), at + 30)}"`);
+  }
+  for (const [q, d] of [["am", D]]) assert.ok(!/free to not drive/i.test(JSON.stringify({ ...d, about: "" })), `${q}: the page data outside About`);
+});
+
+// Bryan, 2026-12-10: three driving choices, paid parking, typical and easy access to a car; and 2026-12-13, choosing
+// "Plain + 1-hr parking": the choices are curves now, not cutoffs, so their names carry no multiplier
+test("R8 the driving selector offers his three choices, plainly named, typical the default", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(C.carChoices())),
-    [["2.4", "Expensive paid parking (2.4x as long as driving)"], ["", "Typical (1.5x as long as driving)"], ["1", "Easy Car Access (1.1x as long as driving)"]]);
+    [["2.4", "Expensive Paid Parking"], ["", "Typical"], ["1", "Easy Car Access"]]);
+  for (const [, label] of C.carChoices()) assert.ok(!/\d(\.\d+)?\s*(x|×|times)|as long as driving/i.test(label), `"${label}" names no ratio`);
   assert.equal(C.car, null);
   assert.equal(C.CUT, 1.5);
   const el = { value: null, addEventListener() {} };
@@ -110,7 +149,8 @@ test("R8 each choice moves the 1.5x trips and leaves high school at 2x; an old l
   }
   C.setCar(C.parseCar("1")); assert.equal(C.carParam(), "1"); assert.equal(C.CUT, 1.1);
   C.setCar(C.parseCar("2.4")); assert.equal(C.carParam(), "2.4"); assert.equal(C.CUT, 2.4);
-  assert.equal(C.RBANDS[2][2], "Up to 2.4×", "the time-against-driving key ends its step at the cutoff");
+  // trips count on a curve (Bryan, 2026-12-13), so the time-against-driving key's bands stay on the ratio alone
+  assert.equal(C.RBANDS[2][2], "Up to 2×", "the time-against-driving key doesn't move with the choice");
   C.setCar(C.parseCar("nonsense")); assert.equal(C.carParam(), null); assert.equal(C.CUT, 1.5);
   assert.equal(C.RBANDS[2][2], "Up to 2×");
 });
@@ -134,7 +174,10 @@ test("R8 a looser choice never lowers a share: 2.4x >= 1.5x >= 1.1x, every trip 
           if (x[ki].city < y[ki].city - EPS) bad.push(`${k} city ${t}: ${x[ki].city} < ${y[ki].city}`);
           for (let i = 0; i < N; i++) if (x[ki].b[i] < y[ki].b[i] - 0.0015) bad.push(`${k} ${D.geoid[i]} ${t}`);
         }
-        if (k === "high" ? hi[ki].city !== mid[ki].city : !(hi[ki].city > mid[ki].city)) bad.push(`${k} city: 2.4x ${hi[ki].city}, 1.5x ${mid[ki].city}`);
+        // every trip but high school moves to Expensive Paid Parking's 2.4x centre, school drop-offs included (Bryan,
+        // 2026-12-13, "Smooth 1.5x curve": paid parking is only the centre now); high school stays centred at 2x
+        const fixed = k === "high";
+        if (fixed ? Math.abs(hi[ki].city - mid[ki].city) > 1e-12 : !(hi[ki].city > mid[ki].city)) bad.push(`${k} city: 2.4x ${hi[ki].city}, 1.5x ${mid[ki].city}`);
       });
     }
   } finally { C.setPeriodData(null); C.setCar(null); }
@@ -211,6 +254,8 @@ test("R12 with only Bike checked, short trips still have a competitive ride for 
   C.setModes(BITS.bike_c);
   const got = Object.fromEntries(["restaurant", "grocery", "library"].map((k) => [k, citywide(k)]));
   C.setModes(7);
+  // the ratio curve carries no bike constant (Bryan, 2026-12-13, "Smooth 1.5x curve"), so a ride counts by its time
+  // and its route's comfort share alone; 6% or more, the floor the 1.5x step held
   for (const [k, v] of Object.entries(got)) assert.ok(v >= 0.06, `${k}: ${(100 * v).toFixed(1)}% of residents with Bike only`);
 });
 
@@ -307,6 +352,41 @@ test("R28 every time of day the page offers has its data, and switching back res
     C.setPeriodData(null);
     assert.deepEqual(KINDS.map((k) => citywide(k)), own, `${q}: switching back changed a figure`);
   }
+});
+
+// Bryan, 2026-12-14, on the all-trips table: "Best option: Bike, 19.6 min" sat beside Muni's 1.62x, because the
+// build stored the quickest option at 70% comfort or more as the best ratio while the table names the quickest shown
+// option. The ratio beside the best option is that option's own, in every block, trip type and time of day.
+test("the ratio beside the best option is that option's own ratio, every block, trip type and time of day", () => {
+  C.setModes(7); C.setDistrict(0);
+  const ex = D.geoid.indexOf("060750206011010");
+  assert.ok(ex >= 0, "block 0206011010 is in the data");
+  const ec = D.rows[ex][KINDS.indexOf("caltrain")];
+  assert.equal(ec[C.MI.bike_c], 19.6, "block 0206011010 to Caltrain: the bike's 19.6 minutes");
+  assert.equal(C.ratioOf(ex, "caltrain", "best"), 0.91, "block 0206011010 to Caltrain: the best option's ratio");
+  const OPTS = ["transit", "walk_c", "bike_c", "bt_c", "btb_c"];
+  const ctx = { window: {} };
+  vm.createContext(ctx);
+  const sets = [["am", D.rows]];
+  for (const [q] of (D.periods || []).slice(1)) {
+    vm.runInContext(fs.readFileSync(path.join(path.dirname(DATA), `data-${q}.js`), "utf8"), ctx);
+    sets.push([q, ctx.window.__cmPeriod[q].rows]);
+  }
+  const bad = [];
+  let seen = 0;
+  for (const [q, rows] of sets) {
+    rows.forEach((row, i) => KINDS.forEach((k, ki) => {
+      const x = row[ki];
+      if (!x || !x[C.MI.car]) return;
+      const shown = OPTS.map((m) => x[C.MI[m]]).filter((v) => v != null);
+      if (!shown.length) return;
+      seen++;
+      const want = Math.min(...shown) / x[C.MI.car];   // the build rounds it to two places
+      if (x[C.BEST] == null || Math.abs(x[C.BEST] - want) > 0.005 + 1e-9) bad.push(`${q} ${D.geoid[i]} ${k}: stored ${x[C.BEST]}, best option's ${want.toFixed(3)}`);
+    }));
+  }
+  assert.ok(seen > 100000, `only ${seen} trips checked`);
+  assert.equal(bad.length, 0, `${bad.length} of ${seen} trips show another option's ratio, e.g.\n${bad.slice(0, 5).join("\n")}`);
 });
 
 // Bryan, 2026-12-10, on Part 1.6: "Can you change all titles to "Estimated Trips Competitive with

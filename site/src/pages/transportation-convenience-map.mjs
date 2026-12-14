@@ -118,8 +118,8 @@ export function render() {
       ["</head>", "<style>.side > .site-license { grid-column: 1 / -1; } @media (max-width: 760px) { .side > .site-license { order: 6; padding: 4px 12px 16px; } }</style>\n</head>"],
       ['\n  $("about-open").addEventListener("click", function (e) { e.preventDefault(); $("about").showModal(); });', ""],
       ['\n  $("about-close").addEventListener("click", function () { $("about").close(); });', ""],
-      ['\n  $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();', "\n  cutText();"],
-      ['\n      $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();', "\n      cutText();"],
+      ['\n  $("about-body").innerHTML = "<p>" + esc(D.lede || "") + "</p>" + D.about; cutText();', "\n  cutText();"],
+      ['\n      $("about-body").innerHTML = "<p>" + esc(D.lede || "") + "</p>" + D.about; cutText();', "\n      cutText();"],
       // the page script runs once data.json lands (DATA_V above); in story mode it first listens for the story's
       // steps (src/convenience-map/story.mjs)
       [END, STORY_HOOK + VIEW_LINE + "});\n" + START + "\n</script>\n</body></html>"],
@@ -132,7 +132,7 @@ export function render() {
 
 /** markers.json, which the page fetches beside itself, and each other time of day's data-<period>.js, which it loads
  * by script tag when the reader picks that period (tools/travel/convenience-map.py write_html()), and the blocks'
- * minutes in rows/<n>.json (src/convenience-lite.mjs), and each block's street in streets.json (streetsFile()). */
+ * minutes in rows/<n>.json and each other driving choice's shares in tshare/<cut>.json (src/convenience-lite.mjs), and each block's street in streets.json (streetsFile()). */
 export function pages() {
   const dir = nodePath.join(DATA, "convenience-map");
   const periods = fs.readdirSync(dir).filter((f) => /^data-[a-z]+\.js$/.test(f)).sort();
@@ -140,5 +140,6 @@ export function pages() {
     { path: `${path}/streets.json`, file: `${path.slice(1)}/streets.json`, html: STREETS, sitemap: false },
     { path: `${path}/markers.json`, file: `${path.slice(1)}/markers.json`, html: fs.readFileSync(nodePath.join(dir, "markers.json")), sitemap: false }]
     .concat(LITE.chunks.map((rows, n) => ({ path: `${path}/rows/${n}.json`, file: `${path.slice(1)}/rows/${n}.json`, html: JSON.stringify(rows), sitemap: false })))
+    .concat(Object.entries(LITE.shares).map(([c, x]) => ({ path: `${path}/tshare/${c}.json`, file: `${path.slice(1)}/tshare/${c}.json`, html: JSON.stringify(x), sitemap: false })))
     .concat(periods.map((f) => ({ path: `${path}/${f}`, file: `${path.slice(1)}/${f}`, html: fs.readFileSync(nodePath.join(dir, f)), sitemap: false })));
 }

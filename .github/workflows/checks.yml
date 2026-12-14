@@ -274,6 +274,10 @@ jobs:
         if: matrix.group == 'convenience'
         run: node tests/convenience-walk-share-test.mjs
         working-directory: site
+      - name: The convenience map fetches Easy Car Access's and Expensive Paid Parking's figures only when picked
+        if: matrix.group == 'convenience'
+        run: node tests/convenience-share-files-browser-test.mjs
+        working-directory: site
       - name: The convenience map's clicked block outlines and draws its routes, directly and in the board's sandboxed frame
         if: matrix.group == 'routes-muni'
         run: node tests/convenience-route-e2e-test.mjs

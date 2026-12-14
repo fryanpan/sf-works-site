@@ -9,7 +9,7 @@
 // rule, has no comfortable walk (hardware) and has one 800 ft longer than the shortest (clinic):
 //   (a) the map draws the shortest walk, the one the panel's minutes time;
 //   (b) the panel names no least comfortable spot, and the map marks none;
-//   (c) the panel says the trip counts for everyone, as the block's share does;
+//   (c) the panel says the walk counts by its time alone, as the block's share does (the curve at its ratio);
 //   (d) no percentage shows in the route notes.
 //
 //   node tests/convenience-walk-share-test.mjs [screenshot.png]
@@ -84,8 +84,12 @@ try {
   check(!s.spot && !s.notes.some((n) => /comfortable/i.test(n)), `(b) no comfort spot is marked or named on a walk (${s.spot} marked; ${JSON.stringify(s.notes)})`);
   CMC.mask = 4;
   const counted = CMC.tierShare(BLOCK, KIND, "walk_c");
-  check(counted === 1 && s.sub.includes("100%"), `(c) the walk counts for everyone in the block (${counted}; ${s.sub})`);
-  check(s.notes.filter((n) => /^Counts for everyone: a walk within/.test(n)).length === 1, `(c) the panel says the walk counts for everyone (${JSON.stringify(s.notes)})`);
+  // a walk counts by its time alone: the curve with the walk alone on offer (Bryan, 2026-12-13)
+  const cx = CMC.cell(BLOCK, KIND), byTime = CMC.pTrip(BLOCK, KIND, { walk: cx[CMC.MI.walk] }, cx[CMC.MI.car]);
+  // the line under the title leads with the count (Bryan, 2026-12-14): "321 of 391 residents have a competitive option"
+  const cn = /^([\d,]+) of ([\d,]+) /.exec(s.sub), num = (v) => +v.replace(/,/g, "");
+  check(Math.abs(counted - byTime) <= 0.011 && cn && num(cn[1]) === Math.round(counted * num(cn[2])), `(c) the walk counts by its time alone (${counted} against ${byTime}; ${s.sub})`);
+  check(s.notes.filter((n) => /^A walk counts by its time alone, on a smooth curve/.test(n)).length === 1, `(c) the panel says the walk counts by its time (${JSON.stringify(s.notes)})`);
   check(!s.notes.some((n) => /%/.test(n)), `(d) no share in the route notes (${JSON.stringify(s.notes)})`);
 
   if (process.argv[2] && KIND === TRIPS[0]) await page.screenshot({ path: process.argv[2] });

@@ -111,7 +111,7 @@ export function withoutBike(kinds = ["work", "elementary", "middle", "high"]) {
 export const read = () => load().D.updated.transit_read;
 
 // The story's frame and its glue (src/safety-map/flow-story.mjs, shared with the comfort map's story).
-const GLUE = flowStoryGlue({ story: "convenience", stage: ".cm-story-stage", src: "data-frame", title: "Map of who is free to not drive, set by the step being read",
+const GLUE = flowStoryGlue({ story: "convenience", stage: ".cm-story-stage", src: "data-frame", title: "Map of who has a competitive option, set by the step being read",
   state: "sfworks:cm-state", ready: "sfworks:cm-ready", idle: "sfworks:cm-idle" });
 
 const CSS = FLOW_STORY_CSS + `<style>

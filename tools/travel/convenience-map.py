@@ -98,6 +98,11 @@ MUNI'S ACTUAL WAITS AND CROWDING (--muni-waits, ewt-crowd by default)  Bryan, 20
   fastest_trip() over the minutes that search lists), which can ride another line than the trip the matrix timed. A
   trip walking is faster for counts as a walk in every figure, which takes the best of Muni, walk and bike.
   tools/travel/muni-actual-waits.py says how the waits and crowding are added.
+  TIMED ARRIVAL: where a trip's first ride is on a line-hour less frequent than every 12 minutes (Muni, by
+  heat_line_hour.csv; Caltrain always, BART never), its wait at the first stop is 2 minutes and the wait at home isn't
+  counted (lib/timed_wait.py; Bryan, 2026-12-14: "switch to timed arrival please for buses that are less frequent
+  than 12 minutes. Please also do this for the convenience map"). muni-adjust.json carries it as each trip's fourth
+  term, which muni_add() adds with the others.
   --muni-waits schedule, ewt or ewt-ukdft (MTC's crowding bands, for comparison) writes map-<setting>.json only.
 TIME OF DAY (--period)  The same answer: "update convenience map to use different times of day (i.e. AM peak, PM peak,
   etc.)". The weekday AM peak (the default) writes out/convenience-map/; midday, PM peak and evening
@@ -2478,8 +2483,11 @@ def itin_meta(m, adj):
     if m.get("sched") is not None:
         out["min"] = round(m["sched"], 1)
     if adj and m.get("cov") is not None:
-        out.update(cov=m["cov"], adj=[round(m["ewt"] - m["sched"], 2), round(m["crowd"] - m["ewt"], 2),
-                                      round(m["ukdft"] - m["ewt"], 2)])
+        # [excess wait, crowding at the multiplier, crowding on MTC's bands, timed arrival] (muni-actual-waits.py):
+        # the excess wait over the timed trip, and the timing over the schedule
+        tm = m.get("timed", m["sched"])
+        out.update(cov=m["cov"], adj=[round(m["ewt"] - tm, 2), round(m["crowd"] - m["ewt"], 2),
+                                      round(m["ukdft"] - m["ewt"], 2), round(tm - m["sched"], 2)])
     if m.get("listed"):
         out["listed"] = m["listed"]
     return out
@@ -3518,12 +3526,14 @@ MUNI_ADJUST = OUT / "muni-adjust.json"
 
 
 def muni_add(adj):
-    """The minutes muni-adjust.json adds to one Muni trip: its excess wait, and with crowding its crowding penalty
-    minutes, at the multiplier (ewt-crowd, the published map) or on MTC's bands (ewt-ukdft, for comparison). A trip
-    with no entry (no itinerary found) stays on the schedule."""
+    """The minutes muni-adjust.json adds to one Muni trip: timed arrival where its first line runs less often than every
+    12 minutes (lib/timed_wait.py; Bryan, 2026-12-14: "switch to timed arrival please for buses that are less frequent
+    than 12 minutes. Please also do this for the convenience map"), its excess wait, and with crowding its crowding
+    penalty minutes, at the multiplier (ewt-crowd, the published map) or on MTC's bands (ewt-ukdft, for comparison). A
+    trip with no entry (no itinerary found) stays on the schedule, random arrival included."""
     if adj is None:
         return 0.0
-    return adj[0] + {"ewt-crowd": adj[1], "ewt-ukdft": adj[2]}.get(MUNI_WAITS, 0.0)
+    return adj[0] + {"ewt-crowd": adj[1], "ewt-ukdft": adj[2]}.get(MUNI_WAITS, 0.0) + (adj[3] if len(adj) > 3 else 0.0)
 
 
 def tpair(t, adj):

@@ -29,6 +29,17 @@ are never negative.
 EACH RIDE. R5's own: the ride's GTFS route, its trip pattern's GTFS direction_id, its boarding clock time and its ride
 minutes on the schedule.
 
+TIMED ARRIVAL. Bryan, 2026-12-14: "Okay, switch to timed arrival please for buses that are less frequent than 12
+minutes. Please also do this for the convenience map." R5 times a trip from every departure minute of the hour and
+takes the median minute, so the wait at the first stop is a rider's who arrives at random. Where the trip's first ride
+is on a line-hour that runs less often than every 12 minutes (lib/timed_wait.py says which, from heat_line_hour.csv for
+Muni; Caltrain always, BART never), the rider times their trip instead: that option's wait at the first stop is
+2 minutes and the wait at home before it isn't counted (lib/r5_fast.py fastest_trip(), Adjuster.timed_first()). A
+transfer's wait is the timetable's connection, which R5 already times, so it is left as R5 has it. The pair's timed
+trip is the median minute over those options, and the excess wait and crowding are added to it. muni-adjust.json's
+fourth term per trip is that timing: median(timed) - median(schedule), never above 2 minutes a trip; --muni-waits
+schedule leaves it out, for comparison.
+
 EXCESS WAIT. Added once per boarding (transfers included): the line's weekday excess wait in the boarding hour over the
 latest twelve months in data/muni-ewt/summary/heat_line_hour.csv ("last12", periods.txt), TfL's method
 (tools/muni/muni-ewt/ewt_aggregate.py: actual average wait minus scheduled average wait from SFMTA's vehicle
@@ -47,7 +58,8 @@ and standing factors by load band (UKDFT_BANDS), with each 511 level read as a l
 Buses only: light rail, the F and cable cars send no passenger counts in that feed, so their rides carry no crowding.
 A line-direction-hour with fewer than MIN_READS reads is left unadjusted and counted.
 
-Writes per trip the three adjustments above, or null (no Muni trip), plus coverage counts over each picked trip's rides
+Writes per trip four adjustments, [excess wait, crowding at the multiplier, crowding on MTC's bands, timed arrival]
+(the first is now median(timed + excess wait) - median(timed)), or null (no Muni trip), plus coverage counts over each picked trip's rides
 (boardings, rail_schedule, no_ewt, not_bus, bus_no_dir, bus_no_reads, bus_crowding) and trips the adjustment pushes past LIMIT_MIN
 (past_limit_*), which drop off the map as no Muni trip.
 Checks (a failure exits 1 and keeps the old file): transit-only.json's and muni-legs.json's GTFS hash matches --gtfs;
@@ -70,7 +82,7 @@ import os
 import zipfile
 
 ROOT = pathlib.Path(paths.ROOT)
-from lib import traffic_periods  # noqa: E402
+from lib import timed_wait, traffic_periods  # noqa: E402
 PERIOD = traffic_periods.DEFAULT
 OUT = ROOT / "out" / "convenience-map"
 TO_FILE = OUT / "transit-only.json"
@@ -111,9 +123,10 @@ BUS_MODES = {"BUS"}
 RAIL_PREFIXES = ("BART:", "CT:")
 RAIL_MODES = {"SUBWAY", "RAIL"}
 CROWD_MULT = 1.4      # Bryan, 2026-12-03: "And 1.4 sounds fine." (module docstring, CROWDING)
-ADJ_VERSION = 1       # bump when Adjuster's arithmetic changes: Adjuster.key() is part of the R5 itinerary cache key
+ADJ_VERSION = 2       # 2: timed arrival on line-hours less frequent than every 12 minutes (lib/timed_wait.py). Bump when Adjuster's arithmetic changes: Adjuster.key() is part of the R5 itinerary cache key
 #                       (not bumped for RAIL_*: they change no Muni-only answer, and a cache routed with rail feeds
 #                       hashes those feeds, so none predates the rule)
+TIMED_SAVE_MAX = 60   # a trip's timing can't take off more minutes than this (checks())
 LIMIT_MIN = 60        # convenience-map.py LIMIT_MIN: a trip the adjustment pushes past it drops off the map, counted here
 NEAREST_HOURS = 1     # a line with no excess wait figure in the boarding hour takes one an hour either side
 MIN_READS = 60        # crowding_by_hour.py's MIN_LINE_HOUR_READS
@@ -178,6 +191,7 @@ class Adjuster:
         self.mult = float(crowd_mult)
         self.E = ewt_table()
         self.CR = crowd_table()
+        self.T = timed_wait.line_hour_table(EWT_FILE)
 
     def key(self):
         """What an itinerary picked with this Adjuster depends on, for the R5 cache key."""
@@ -185,19 +199,39 @@ class Adjuster:
         for f in (EWT_FILE, CROWD_FILE):
             h.update(pathlib.Path(f).read_bytes())
         h.update(json.dumps([ADJ_VERSION, self.mult, NEAREST_HOURS, MIN_READS, sorted(BUS_MODES), list(CROWDED),
-                             LEVEL_LOAD]).encode())
+                             LEVEL_LOAD, timed_wait.TIMED_HEADWAY_MIN, timed_wait.TIMED_WAIT_MIN,
+                             timed_wait.LOW_FREQ_SHARE, sorted(timed_wait.RAIL_TIMED.items())]).encode())
         return h.hexdigest()
 
     def params(self):
         return {"crowd_mult": self.mult, "crowded_levels": list(CROWDED), "level_load": LEVEL_LOAD,
                 "level_factor": LEVEL_FACTOR, "bus_modes": sorted(BUS_MODES), "min_reads": MIN_READS,
-                "nearest_hours": NEAREST_HOURS, "version": ADJ_VERSION}
+                "nearest_hours": NEAREST_HOURS, "version": ADJ_VERSION,
+                "timed": {"headway_over_min": timed_wait.TIMED_HEADWAY_MIN, "wait_min": timed_wait.TIMED_WAIT_MIN,
+                          "low_freq_share": timed_wait.LOW_FREQ_SHARE, "rail": timed_wait.RAIL_TIMED,
+                          "source": "lib/timed_wait.py (Bryan, 2026-12-14)"}}
 
     def ewt(self, route, hr):
         for dh in [0] + [s * k for k in range(1, NEAREST_HOURS + 1) for s in (1, -1)]:
             if (route, hr + dh) in self.E:
                 return self.E[(route, hr + dh)], dh
         return None, None
+
+    def timed_first(self, route, mode, board_s):
+        """True when a trip whose first ride is this one is timed (lib/timed_wait.py): BART and Caltrain by
+        RAIL_TIMED, a Muni line by its line-hour in heat_line_hour.csv (an hour either side when that hour has no row,
+        as ewt()), and False for a line with no row, which keeps R5's random-arrival wait."""
+        r = timed_wait.rail_timed(route)
+        if r is not None:
+            return r
+        if mode in RAIL_MODES:
+            return False
+        hr = int(board_s // 3600)
+        for dh in [0] + [s * k for k in range(1, NEAREST_HOURS + 1) for s in (1, -1)]:
+            v = self.T.get((route, hr + dh))
+            if v is not None:
+                return v[1]
+        return False
 
     def rides(self, rides, cov=None):
         """(excess wait, crowding at the multiplier, crowding on MTC's bands) minutes for one option's rides
@@ -262,7 +296,7 @@ def adjust(a):
         if t is None or adj is None:
             return
         t = t + 0.5 if grp != "near" and float(t).is_integer() else t
-        if t <= LIMIT_MIN < round(t + adj[0] + adj[1], 1):
+        if t <= LIMIT_MIN < round(t + adj[0] + adj[1] + (adj[3] if len(adj) > 3 else 0.0), 1):
             cov["past_limit_" + grp] += 1
 
     out = {"near": {}, "high": None, "work": None}
@@ -334,7 +368,8 @@ def checks(d):
         flat = [x for r in v.values() for x in r] if grp == "near" else (
             [x for r in v for x in r] if grp == "high" else v)
         for x in flat:
-            if x is not None and (len(x) != 3 or abs(x[0]) > EWT_ABS * 4 or min(x[1:]) < 0 or max(x[1:]) > top * 60):
+            if x is not None and (len(x) != 4 or abs(x[0]) > EWT_ABS * 4 or min(x[1:3]) < 0 or max(x[1:3]) > top * 60
+                                  or not -TIMED_SAVE_MAX <= x[3] <= timed_wait.TIMED_WAIT_MIN + 0.01):
                 bad.append("%s: an adjustment out of range %s" % (grp, x))
                 break
     return bad
@@ -344,12 +379,14 @@ def keys():
     """The high school and commute pairs whose verdict at the page's default cut (KEY_CUT) or below can turn on the
     Muni minutes: Muni within KEY_CUT of the car. The comfortable walk doesn't rule a pair out, since at a stricter
     comfort tier the walk can be slower than Muni (convenience-map.py TIERS). An adjustment adds minutes, bar a negative
-excess wait, which is rare and under half a minute (and so
-    does scoring the walk legs' comfort, convenience-map.py --muni-walk), so any other pair keeps its verdict at those
-    cuts; their minutes stay on the schedule. convenience-map.py --muni-legs routes the same pairs for the walk legs. The car is the build's: drive plus each end's parking, the home end taken at its block group's longest."""
+    excess wait, which is rare and under half a minute, and timed arrival (TIMED ARRIVAL), which takes off at most the
+    period's longest timed random wait less 2 minutes (timed_save_bound()); so a pair counts as within the cut when its
+    schedule less that bound is, and any other pair keeps its verdict at those cuts (scoring the walk legs' comfort,
+    convenience-map.py --muni-walk, only adds minutes); their minutes stay on the schedule. convenience-map.py --muni-legs routes the same pairs for the walk legs. The car is the build's: drive plus each end's parking, the home end taken at its block group's longest."""
     TO, HM, HS, R = read(TO_FILE), read(OUT / "high.json"), read(OUT / "high-schools.json"), read(OUT / "routes.json")
     C = read(ROOT / "site/data/street-roles/commutes.json")
     H, tor = HM["minutes"], HM["t_orig"]
+    save = timed_save_bound()
 
     def rmin(t):
         if t is None:
@@ -362,7 +399,7 @@ excess wait, which is rare and under half a minute (and so
             t, c = rmin(TO["high"][b][j]), H["car_moving"][b][j]
             if t is None or c is None:
                 continue
-            if t <= KEY_CUT["high"] * (c + tor[b]):
+            if t - save <= KEY_CUT["high"] * (c + tor[b]):
                 out.append("h|%d|%d" % (b, j))
     far = {}
     for bi, g in enumerate(TO["geoid"]):
@@ -371,9 +408,21 @@ excess wait, which is rare and under half a minute (and so
         t, c = rmin(TO["work"][i]), R["work"]["car_moving"][i]
         if t is None or not c:
             continue
-        if t <= KEY_CUT["work"] * (c + R["work"]["t_dest"][i] + far[C["bg"][o]]):
+        if t - save <= KEY_CUT["work"] * (c + R["work"]["t_dest"][i] + far[C["bg"][o]]):
             out.append("w|%d" % i)
-    return {"cut": KEY_CUT, "keys": out}
+    return {"cut": KEY_CUT, "timed_save_bound": save, "keys": out}
+
+
+def timed_save_bound(period=None):
+    """The most minutes timed arrival can take off a trip in the period's hour: R5's random-arrival median wait at the
+    first stop is about the line-hour's scheduled wait swt, and a timed rider waits TIMED_WAIT_MIN instead. The longest
+    swt of a timed Muni line-hour within NEAREST_HOURS of the period's hour, or Caltrain's (RAIL_SWT_MAX,
+    lib/timed_wait.py rail_check()), whichever is longer, less the 2 minutes."""
+    hr = traffic_periods.TRIP_HOURS[period or PERIOD]
+    T = timed_wait.line_hour_table(EWT_FILE)
+    longest = max([v[0] for (_r, h), v in T.items() if v[1] and abs(h - hr) <= NEAREST_HOURS] +
+                  [timed_wait.RAIL_SWT_MAX])
+    return round(longest - timed_wait.TIMED_WAIT_MIN, 2)
 
 
 SCHOOL = {"elementary", "middle", "high"}

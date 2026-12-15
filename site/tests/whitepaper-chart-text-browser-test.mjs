@@ -104,7 +104,7 @@ try {
     const small = r.sizes.filter((s) => s.px < 11);
     check(r.sizes.length >= 8 && small.length === 0, `${w}: all ${r.sizes.length} words on the bar chart are 11px or more${small.length ? `; smallest "${small[0].text}" at ${Math.min(...small.map((s) => s.px)).toFixed(1)}px` : ""}`);
     check(r.fits, `${w}: the bar chart fits the screen`);
-    for (const k of ["KSI collisions", "Other: congestion, climate, air, noise", "$1.0B"]) check(r.sizes.some((s) => s.text === k), `${w}: the bar chart says "${k}"`);
+    for (const k of ["KSI collisions", "Other: congestion, climate, air, noise", "$548M"]) check(r.sizes.some((s) => s.text === k), `${w}: the bar chart says "${k}"`);
     if (SHOTS) await page.locator("figure.md-chart").screenshot({ path: path.join(SHOTS, `costs-chart-${w}.png`) });
     await page.close();
   }

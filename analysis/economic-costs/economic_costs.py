@@ -13,21 +13,34 @@ other collisions adds the cars damaged where nobody was hurt, from the Budget an
 DRIVING. Car miles on SF roads at USDOT's values a mile for congestion, climate, air pollution and noise. USDOT's
 congestion rate is one more car's, so the total is an upper bound.
 
-HEALTH. Not a cost paid: the deaths avoided if 40% of trips were by car instead of 53%. The trips that switch are car
-trips inside SF, every distance at the same rate. Following the short trips rule of Maizlish et al. 2013
+HEALTH. Not a cost paid: the deaths avoided if 40% of trips were by car instead of 53%. The trips that switch come from
+all car trips to, from and within SF in proportion: 61.5% start and end inside SF (SFCTA, CMP 2025), and those switch at
+every distance at the same rate. Following the short trips rule of Maizlish et al. 2013
 (https://pmc.ncbi.nlm.nih.gov/articles/PMC3673232), the shortest are walked and the next longest biked. The transit
-step is ours: the rest take transit, and walk to and from it. WHO's HEAT turns the new minutes into a lower risk of
-dying. HEAT counts walking at ages 20 to 74 and cycling at 20 to 64. State death counts don't split out 20 to 24, so
-ages here start at 25. New crash deaths, cleaner air and lost walking by transit riders aren't counted.
+step is ours: the rest of the trips inside SF, and every switched trip that crosses the city line, take transit and walk
+to and from it. WHO's HEAT turns the new minutes into a lower risk of dying. HEAT counts walking at ages 20 to 74 and
+cycling at 20 to 64. State death counts don't split out 20 to 24, so ages here start at 25. The deaths at 25 to 64 leave
+out accidental overdoses (OCME, 2024), since drivers who switch a trip are unlikely to come from that group, and so do
+the 65 to 74 deaths, by an assumed share of OCME's 65 and up. New crash deaths among the new walkers and riders are
+taken off, at SF's deaths a trip today (2022 to 2024 deaths over today's walk and bike trips), so a new trip carries the
+same risk as a trip today. The walk to and from a new transit trip carries the walking risk for its minutes. Not
+counted: fewer crash deaths from less driving, and safety in numbers, which both make the net larger; cleaner air; and
+lost walking by transit riders. Crash deaths count every age, while HEAT's gains stop at 74. HEAT's minutes are spread
+over SF's residents and priced at SF's death rates, though some new trips, mostly those crossing the city line, are
+made by people who live elsewhere, so the deaths avoided are not all SF residents'. The trip total and car share are
+2019 (Travel Decision Survey), the shares inside SF and today's walk and bike shares 2023 (BATS, in CMP 2025), and the
+distance mix 2012.
 
-THE HEALTH RANGE. Six inputs carry a low and a high in inputs.json: HEAT's walking and cycling risks (its 95%
+THE HEALTH RANGE. Every input with a low and a high in inputs.json is drawn: HEAT's walking and cycling risks (its 95%
 confidence intervals), how far people bike (2 to 5 miles), minutes walked on a transit trip (2.5 to 9.5), e-bike effort
-(0.76 to 1) and whether walkers aged 65 to 74 count. Each of 20,000 draws, from a fixed seed, takes every input from a
-triangular spread between its low and high peaking at its central value, except the walking ages, which count to 74 in
-3 draws in 4. The range is the 5th to 95th percentile of the draws. The inputs are drawn independently of one another,
-so the range is narrower than one where they move together: every input at the end that gives fewer deaths gives 11,
-every input at the other end 149. The draws' median, 70, sits below the central 75 because the quarter of draws
-that stop counting walkers at 64 give about 56.
+(0.76 to 1), whether walkers aged 65 to 74 count, the share of car trips inside SF (43% to 61.5%), the overdose deaths
+taken out at 25 to 64 (370 to 505) and 65 to 74 (0 to 106), and the crash deaths and trip shares that set the new
+crash deaths. Each of 20,000 draws, from
+a fixed seed, takes every input from a triangular spread between its low and high peaking at its central value, except
+the walking ages, which count to 74 in 3 draws in 4 (our assumption, not HEAT's). The range is the 5th to 95th
+percentile of the draws. The inputs are drawn independently of one another, so the range is narrower than one where
+they move together (health_corners gives that). Several inputs peak at the end of their range that gives more deaths
+avoided, so the draws' median sits below the central value: print both.
 """
 import argparse
 import json
@@ -38,7 +51,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 KM_PER_MILE = 1.609344
 LONGEST = 8.0   # miles: no car trip inside SF is longer
 # The inputs with a range, in the order each draw takes them. Changing the order changes the draws.
-UNCERTAIN = ("walk_risk", "bike_risk", "bike_up_to_miles", "transit_walk_minutes", "ebike_effort", "walk_ages_to_74")
+UNCERTAIN = ("walk_risk", "bike_risk", "bike_up_to_miles", "transit_walk_minutes", "ebike_effort", "walk_ages_to_74",
+             "inside_sf_share", "overdoses_25_64", "overdoses_65_74", "walkers_killed", "riders_killed", "walk_share_now", "ride_share_now")
 DRAWS, SEED = 20_000, 1
 
 
@@ -91,13 +105,15 @@ def health(i):
     points, walk_to, bike_to = distances(i), i["walk_up_to_miles"], i["bike_up_to_miles"]
     walk, bike, transit = between(points, 0, walk_to), between(points, walk_to, bike_to), between(points, bike_to, LONGEST)
     switched = (i["car_share_today"] - i["car_share_then"]) * i["trips_a_weekday"]
-    trips = {"walk": switched * walk[0], "bike": switched * bike[0], "transit": switched * transit[0]}
+    inside = switched * i["inside_sf_share"]   # the rest cross the city line and take transit
+    trips = {"walk": inside * walk[0], "bike": inside * bike[0], "transit": inside * transit[0] + switched - inside}
     minutes = {"walk": walk[1] * KM_PER_MILE / i["walk_km_per_hour"] * 60,
                "bike": bike[1] * KM_PER_MILE / i["bike_km_per_hour"] * 60,
                "transit": i["transit_walk_minutes"]}
     weeks = i["weekdays_a_year"] / 52   # weekdays' worth of travel a week
-    adults, died = i["people_25_64"], i["deaths_25_64"]
-    older, died_older = (adults + i["people_65_74"], died + i["deaths_65_74"]) if i["walk_ages_to_74"] else (adults, died)
+    adults, died = i["people_25_64"], i["deaths_25_64"] - i["overdoses_25_64"]
+    older, died_older = ((adults + i["people_65_74"], died + i["deaths_65_74"] - i["overdoses_65_74"])
+                         if i["walk_ages_to_74"] else (adults, died))
 
     def walking(mode):
         counted = trips[mode] * minutes[mode] * weeks * older / i["people"]
@@ -106,7 +122,21 @@ def health(i):
     counted = trips["bike"] * minutes["bike"] * i["ebike_effort"] * weeks * adults / i["people"]
     deaths = {"walk": walking("walk"), "transit": walking("transit"),
               "bike": counted / i["bike_reference_minutes"] * (1 - i["bike_risk"]) * died / adults}
-    return {"trips": trips, "minutes": minutes, "deaths": deaths}
+    crashes = new_crash_deaths(i, trips, minutes)
+    return {"trips": trips, "minutes": minutes, "deaths": deaths, "new_crash_deaths": crashes,
+            "net": sum(deaths.values()) - sum(crashes.values())}
+
+
+def new_crash_deaths(i, trips, minutes):
+    """{mode: crash deaths a year among the new trips}, at SF's deaths a trip today. Walking risk goes by the minute, so
+    the walk to and from a new transit trip carries its share: a walk trip today is taken to last as long as a new one."""
+    trips_a_year = i["trips_a_weekday"] * i["weekdays_a_year"] * i["crash_years"]
+    walk_trip = i["walkers_killed"] / (i["walk_share_now"] * trips_a_year)
+    bike_trip = i["riders_killed"] / (i["ride_share_now"] * trips_a_year)
+    days = i["weekdays_a_year"]
+    return {"walk": trips["walk"] * days * walk_trip,
+            "transit": trips["transit"] * days * walk_trip * minutes["transit"] / minutes["walk"],
+            "bike": trips["bike"] * days * bike_trip}
 
 
 def health_range(i, spans=None):
@@ -122,7 +152,7 @@ def health_range(i, spans=None):
                 d[k] = v["high"] if rng.random() < v["chance"] else v["low"]
             else:
                 d[k] = rng.triangular(v["low"], v["high"], i[k])
-        out.append(sum(health(d)["deaths"].values()))
+        out.append(health(d)["net"])
     out.sort()
     deaths = {"p%d" % p: out[int(p / 100 * DRAWS)] for p in (5, 50, 95)}
     return {"draws": DRAWS, "seed": SEED, "deaths": deaths, "dollars": {k: x * i["death_value"] for k, x in deaths.items()}}
@@ -131,7 +161,7 @@ def health_range(i, spans=None):
 def health_corners(i, spans=None):
     """(deaths avoided with every UNCERTAIN input at the end that gives fewer, at the end that gives more)"""
     spans = spans or ranges()
-    deaths = lambda d: sum(health(d)["deaths"].values())  # noqa: E731
+    deaths = lambda d: health(d)["net"]  # noqa: E731
     ends = {k: sorted((spans[k]["low"], spans[k]["high"]), key=lambda x: deaths(dict(i, **{k: x}))) for k in UNCERTAIN}
     return deaths(dict(i, **{k: e[0] for k, e in ends.items()})), deaths(dict(i, **{k: e[1] for k, e in ends.items()}))
 
@@ -139,7 +169,7 @@ def health_corners(i, spans=None):
 def results(i):
     ksi, other = crash_costs(i)
     driving, h = driving_costs(i), health(i)
-    deaths = sum(h["deaths"].values())
+    deaths = h["net"]
     return {"ksi_collisions": ksi, "other_collisions": other, "driving": sum(driving.values()), "driving_by_cause": driving,
             "total": ksi + other + sum(driving.values()),
             "deaths_avoided": deaths, "health": deaths * i["death_value"], "health_detail": h,
@@ -172,10 +202,10 @@ def main():
     print("  Range, 5th to 95th percentile of %s draws: %.0f to %.0f fewer deaths (median %.0f), %s to %s"
           % (format(g["draws"], ","), g["deaths"]["p5"], g["deaths"]["p95"], g["deaths"]["p50"],
              m(g["dollars"]["p5"]), m(g["dollars"]["p95"])))
+    h = r["health_detail"]
     for k in ("walk", "bike", "transit"):
-        h = r["health_detail"]
-        print("  %-8s %9s new trips a weekday, %.0f active minutes each, %.0f fewer deaths"
-              % (k, format(round(h["trips"][k]), ","), h["minutes"][k], h["deaths"][k]))
+        print("  %-8s %9s new trips a weekday, %.0f active minutes each, %.0f fewer deaths, %.1f new crash deaths"
+              % (k, format(round(h["trips"][k]), ","), h["minutes"][k], h["deaths"][k], h["new_crash_deaths"].get(k, 0)))
 
 
 if __name__ == "__main__":

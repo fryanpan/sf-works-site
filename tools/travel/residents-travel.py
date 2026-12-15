@@ -19,9 +19,8 @@ COMFORT  Bryan's 2026-11-29 ruling (docs/decisions/street-safety.md in sf-works,
   walking at WALK_FPM feet a minute (lib/trip_weights.py's pace, Bryan's 2026-11-28 ruling) and riding at RIDE_MPH
   (the Daily Trips map's riding speed, tools/travel/access-time.py). A resident counts for "short" when the nearest
   place of a kind is within that distance on any street. The trip's comfort is the best worst-edge share over the
-  routes that are both short and within the detour cap of the shortest route (DETOUR_PCT or DETOUR_FT longer,
-  whichever allows more: the calm metric proposal, research/notes/street-safety-2026-11/2026-11-29-calm-metric-
-  proposal.mdx in sf-works), found by searching the graph of edges at or above each whole-point level from the top
+  routes that are both short and within the detour cap of the shortest route (DETOUR_PCT longer, with no fixed-feet
+  alternative: Bryan's 2026-12-07 ruling, docs/decisions/street-safety.md in sf-works), found by searching the graph of edges at or above each whole-point level from the top
   down. The route may end at a different place of the kind than the nearest. The figure is residents x trip comfort
   summed over the residents with a short trip. The straight-line gaps from home to its corner and from the place to
   its corner are walked or ridden too, count toward the trip's length, and carry no score. A home at the place's
@@ -108,8 +107,7 @@ LEVELS = 100      # comfort is searched in whole points of share comfortable
 # Walking counts by time only (Bryan, 2026-12-08: "walking counts by time only, with no block comfort score"): every
 # walkable block carries share 1.0, so a walk's level is 100 and the comfortable walk is the fastest walk.
 WALK_BY_TIME = True
-DETOUR_PCT = 25   # the calm metric proposal's detour cap: 25% or 1,760 ft longer than the shortest route,
-DETOUR_FT = 1760  # whichever allows more (Mekuria, Furth and Nixon 2012, pp. 14-15)
+DETOUR_PCT = 25   # the detour cap: at most 25% longer than the shortest route, with no fixed-feet alternative
 # The kinds of place, in the order the page lists them. "work" is the commute, the rest the nearest place.
 KINDS = [("work", "Work"), ("grocery", "Grocery store"), ("library", "Library"), ("park", "Park"),
          ("commercial", "Commercial district"), ("elementary", "Elementary school"), ("high", "High school")]
@@ -422,10 +420,10 @@ def crossed_legs(legs_, w1, w2):
 
 
 def detour_cap(d):
-    """The longest route the comfort score may take for a trip whose shortest route is d feet: 25% longer or
-    DETOUR_FT longer, whichever allows more (the calm metric proposal's cap, Mekuria, Furth and Nixon 2012)."""
+    """The longest route the comfort score may take for a trip whose shortest route is d feet: DETOUR_PCT longer,
+    and nothing more (Bryan, 2026-12-07: the cap is 25% only)."""
     import numpy as np
-    return np.maximum(d * (1 + DETOUR_PCT / 100.0), d + DETOUR_FT)
+    return np.asarray(d, dtype=float) * (1 + DETOUR_PCT / 100.0)
 
 
 def nearest_any(G, net, sources, limit, level=None, pred=False):
@@ -897,7 +895,7 @@ def build():
         "about": __doc__.split("\n")[0],
         "params": {"short_min": SHORT_MIN, "walk_fpm": WALK_FPM, "ride_mph": RIDE_MPH, "ebike_mph": EBIKE_MPH,
                    "work_min": list(WORK_MIN), "snap_ft": SNAP_FT,
-                   "detour_pct": DETOUR_PCT, "detour_ft": DETOUR_FT, "stop_ft": STOP_FT},
+                   "detour_pct": DETOUR_PCT, "stop_ft": STOP_FT},
         "kinds": KINDS,
         "residents": int(pop.sum()),
         "residents_unsnapped": {m: int(pop[homes[m][0] < 0].sum()) for m in homes},

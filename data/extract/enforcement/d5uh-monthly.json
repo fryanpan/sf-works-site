@@ -1,0 +1,67 @@
+{
+ "months": {
+  "2025-04": {
+   "citations": 0,
+   "warnings": 31993
+  },
+  "2025-05": {
+   "citations": 0,
+   "warnings": 99730
+  },
+  "2025-06": {
+   "citations": 0,
+   "warnings": 66887
+  },
+  "2025-07": {
+   "citations": 0,
+   "warnings": 149506
+  },
+  "2025-08": {
+   "citations": 16555,
+   "warnings": 43749
+  },
+  "2025-09": {
+   "citations": 19216,
+   "warnings": 28229
+  },
+  "2025-10": {
+   "citations": 19840,
+   "warnings": 23886
+  },
+  "2025-11": {
+   "citations": 19100,
+   "warnings": 21792
+  },
+  "2025-12": {
+   "citations": 18664,
+   "warnings": 19845
+  },
+  "2026-01": {
+   "citations": 18949,
+   "warnings": 19348
+  },
+  "2026-02": {
+   "citations": 23668,
+   "warnings": 21683
+  },
+  "2026-03": {
+   "citations": 28628,
+   "warnings": 24313
+  },
+  "2026-04": {
+   "citations": 32418,
+   "warnings": 26404
+  },
+  "2026-05": {
+   "citations": 19989,
+   "warnings": 6140
+  },
+  "2026-06": {
+   "citations": 19479,
+   "warnings": 1963
+  }
+ },
+ "queried": "2026-11-12",
+ "rowsUpdatedAt": 1787694973,
+ "rows_updated": "2026-08-25"
+}

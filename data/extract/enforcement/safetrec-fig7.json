@@ -1,0 +1,525 @@
+{
+ "phase_lines": [
+  "2025-06-06",
+  "2025-07-31"
+ ],
+ "read": "2026-11-12",
+ "source_pdf_page": 23,
+ "weeks": [
+  {
+   "camera": 24.8,
+   "comparison": 24.2,
+   "week": "2024-04-01"
+  },
+  {
+   "camera": 25.5,
+   "comparison": 25.0,
+   "week": "2024-04-08"
+  },
+  {
+   "camera": 24.1,
+   "comparison": 23.6,
+   "week": "2024-04-15"
+  },
+  {
+   "camera": 24.0,
+   "comparison": 23.5,
+   "week": "2024-04-22"
+  },
+  {
+   "camera": 24.4,
+   "comparison": 23.9,
+   "week": "2024-04-29"
+  },
+  {
+   "camera": 23.9,
+   "comparison": 23.4,
+   "week": "2024-05-06"
+  },
+  {
+   "camera": 23.9,
+   "comparison": 23.9,
+   "week": "2024-05-13"
+  },
+  {
+   "camera": 24.4,
+   "comparison": 24.4,
+   "week": "2024-05-20"
+  },
+  {
+   "camera": 25.7,
+   "comparison": 25.2,
+   "week": "2024-05-27"
+  },
+  {
+   "camera": 25.0,
+   "comparison": 25.4,
+   "week": "2024-06-03"
+  },
+  {
+   "camera": 25.6,
+   "comparison": 25.3,
+   "week": "2024-06-10"
+  },
+  {
+   "camera": 25.9,
+   "comparison": 25.2,
+   "week": "2024-06-17"
+  },
+  {
+   "camera": 25.1,
+   "comparison": 25.1,
+   "week": "2024-06-24"
+  },
+  {
+   "camera": 27.9,
+   "comparison": 27.1,
+   "week": "2024-07-01"
+  },
+  {
+   "camera": 27.5,
+   "comparison": 27.0,
+   "week": "2024-07-08"
+  },
+  {
+   "camera": 25.7,
+   "comparison": 26.4,
+   "week": "2024-07-15"
+  },
+  {
+   "camera": 26.0,
+   "comparison": 26.6,
+   "week": "2024-07-22"
+  },
+  {
+   "camera": 26.8,
+   "comparison": 27.6,
+   "week": "2024-07-29"
+  },
+  {
+   "camera": 27.4,
+   "comparison": 27.8,
+   "week": "2024-08-05"
+  },
+  {
+   "camera": 26.5,
+   "comparison": 27.2,
+   "week": "2024-08-12"
+  },
+  {
+   "camera": 25.7,
+   "comparison": 25.7,
+   "week": "2024-08-19"
+  },
+  {
+   "camera": 25.6,
+   "comparison": 25.6,
+   "week": "2024-08-26"
+  },
+  {
+   "camera": 26.6,
+   "comparison": 26.2,
+   "week": "2024-09-02"
+  },
+  {
+   "camera": 26.6,
+   "comparison": 25.6,
+   "week": "2024-09-09"
+  },
+  {
+   "camera": 24.5,
+   "comparison": 24.5,
+   "week": "2024-09-16"
+  },
+  {
+   "camera": 24.8,
+   "comparison": 25.4,
+   "week": "2024-09-23"
+  },
+  {
+   "camera": 26.1,
+   "comparison": 24.2,
+   "week": "2024-09-30"
+  },
+  {
+   "camera": 26.6,
+   "comparison": 25.4,
+   "week": "2024-10-07"
+  },
+  {
+   "camera": 27.3,
+   "comparison": 26.7,
+   "week": "2024-10-14"
+  },
+  {
+   "camera": 25.6,
+   "comparison": 25.1,
+   "week": "2024-10-21"
+  },
+  {
+   "camera": 25.3,
+   "comparison": 25.3,
+   "week": "2024-10-28"
+  },
+  {
+   "camera": 25.3,
+   "comparison": 24.8,
+   "week": "2024-11-04"
+  },
+  {
+   "camera": 26.8,
+   "comparison": 25.9,
+   "week": "2024-11-11"
+  },
+  {
+   "camera": 23.5,
+   "comparison": 24.1,
+   "week": "2024-11-18"
+  },
+  {
+   "camera": 27.3,
+   "comparison": 26.6,
+   "week": "2024-11-25"
+  },
+  {
+   "camera": 23.9,
+   "comparison": 23.9,
+   "week": "2024-12-02"
+  },
+  {
+   "camera": 23.3,
+   "comparison": 24.0,
+   "week": "2024-12-09"
+  },
+  {
+   "camera": 22.9,
+   "comparison": 23.7,
+   "week": "2024-12-16"
+  },
+  {
+   "camera": 28.0,
+   "comparison": 27.2,
+   "week": "2024-12-23"
+  },
+  {
+   "camera": 26.5,
+   "comparison": 25.7,
+   "week": "2024-12-30"
+  },
+  {
+   "camera": 23.9,
+   "comparison": 23.9,
+   "week": "2025-01-06"
+  },
+  {
+   "camera": 23.2,
+   "comparison": 23.2,
+   "week": "2025-01-13"
+  },
+  {
+   "camera": 23.9,
+   "comparison": 23.5,
+   "week": "2025-01-20"
+  },
+  {
+   "camera": 23.4,
+   "comparison": 23.4,
+   "week": "2025-01-27"
+  },
+  {
+   "camera": 23.3,
+   "comparison": 22.6,
+   "week": "2025-02-03"
+  },
+  {
+   "camera": 23.2,
+   "comparison": 22.3,
+   "week": "2025-02-10"
+  },
+  {
+   "camera": 24.1,
+   "comparison": 23.5,
+   "week": "2025-02-17"
+  },
+  {
+   "camera": 22.5,
+   "comparison": 22.1,
+   "week": "2025-02-24"
+  },
+  {
+   "camera": 22.4,
+   "comparison": 22.4,
+   "week": "2025-03-03"
+  },
+  {
+   "camera": 22.6,
+   "comparison": 23.2,
+   "week": "2025-03-10"
+  },
+  {
+   "camera": 21.7,
+   "comparison": 22.4,
+   "week": "2025-03-17"
+  },
+  {
+   "camera": 21.7,
+   "comparison": 22.3,
+   "week": "2025-03-24"
+  },
+  {
+   "camera": 22.2,
+   "comparison": 22.8,
+   "week": "2025-03-31"
+  },
+  {
+   "camera": 22.4,
+   "comparison": 22.8,
+   "week": "2025-04-07"
+  },
+  {
+   "camera": 23.1,
+   "comparison": 22.6,
+   "week": "2025-04-14"
+  },
+  {
+   "camera": 22.5,
+   "comparison": 22.5,
+   "week": "2025-04-21"
+  },
+  {
+   "camera": 24.1,
+   "comparison": 24.9,
+   "week": "2025-04-28"
+  },
+  {
+   "camera": 22.7,
+   "comparison": 23.2,
+   "week": "2025-05-05"
+  },
+  {
+   "camera": 21.4,
+   "comparison": 21.9,
+   "week": "2025-05-13"
+  },
+  {
+   "camera": 22.1,
+   "comparison": 23.4,
+   "week": "2025-05-21"
+  },
+  {
+   "camera": 24.5,
+   "comparison": 25.1,
+   "week": "2025-05-29"
+  },
+  {
+   "camera": 24.1,
+   "comparison": 25.7,
+   "week": "2025-06-06"
+  },
+  {
+   "camera": 23.3,
+   "comparison": 24.9,
+   "week": "2025-06-14"
+  },
+  {
+   "camera": 23.9,
+   "comparison": 25.4,
+   "week": "2025-06-22"
+  },
+  {
+   "camera": 25.2,
+   "comparison": 27.5,
+   "week": "2025-06-30"
+  },
+  {
+   "camera": 23.2,
+   "comparison": 25.8,
+   "week": "2025-07-07"
+  },
+  {
+   "camera": 20.4,
+   "comparison": 23.8,
+   "week": "2025-07-15"
+  },
+  {
+   "camera": 18.4,
+   "comparison": 21.9,
+   "week": "2025-07-23"
+  },
+  {
+   "camera": 17.5,
+   "comparison": 20.8,
+   "week": "2025-07-31"
+  },
+  {
+   "camera": 16.1,
+   "comparison": 21.2,
+   "week": "2025-08-08"
+  },
+  {
+   "camera": 15.9,
+   "comparison": 20.5,
+   "week": "2025-08-16"
+  },
+  {
+   "camera": 19.0,
+   "comparison": 21.8,
+   "week": "2025-08-24"
+  },
+  {
+   "camera": 19.7,
+   "comparison": 21.8,
+   "week": "2025-09-01"
+  },
+  {
+   "camera": 19.2,
+   "comparison": 22.3,
+   "week": "2025-09-08"
+  },
+  {
+   "camera": 20.3,
+   "comparison": 23.2,
+   "week": "2025-09-15"
+  },
+  {
+   "camera": 19.9,
+   "comparison": 22.7,
+   "week": "2025-09-22"
+  },
+  {
+   "camera": 18.7,
+   "comparison": 21.6,
+   "week": "2025-09-29"
+  },
+  {
+   "camera": 19.0,
+   "comparison": 21.8,
+   "week": "2025-10-06"
+  },
+  {
+   "camera": 19.3,
+   "comparison": 22.2,
+   "week": "2025-10-13"
+  },
+  {
+   "camera": 19.2,
+   "comparison": 22.1,
+   "week": "2025-10-20"
+  },
+  {
+   "camera": 19.3,
+   "comparison": 21.2,
+   "week": "2025-10-27"
+  },
+  {
+   "camera": 18.3,
+   "comparison": 20.4,
+   "week": "2025-11-03"
+  },
+  {
+   "camera": 19.7,
+   "comparison": 22.1,
+   "week": "2025-11-10"
+  },
+  {
+   "camera": 19.3,
+   "comparison": 22.1,
+   "week": "2025-11-17"
+  },
+  {
+   "camera": 21.6,
+   "comparison": 24.0,
+   "week": "2025-11-24"
+  },
+  {
+   "camera": 17.3,
+   "comparison": 20.6,
+   "week": "2025-12-01"
+  },
+  {
+   "camera": 16.6,
+   "comparison": 20.4,
+   "week": "2025-12-08"
+  },
+  {
+   "camera": 17.2,
+   "comparison": 20.6,
+   "week": "2025-12-15"
+  },
+  {
+   "camera": 19.5,
+   "comparison": 22.8,
+   "week": "2025-12-22"
+  },
+  {
+   "camera": 19.2,
+   "comparison": 22.5,
+   "week": "2025-12-29"
+  },
+  {
+   "camera": 17.1,
+   "comparison": 20.8,
+   "week": "2026-01-05"
+  },
+  {
+   "camera": 16.7,
+   "comparison": 20.6,
+   "week": "2026-01-12"
+  },
+  {
+   "camera": 17.5,
+   "comparison": 21.2,
+   "week": "2026-01-19"
+  },
+  {
+   "camera": 17.5,
+   "comparison": 21.3,
+   "week": "2026-01-26"
+  },
+  {
+   "camera": 17.3,
+   "comparison": 21.1,
+   "week": "2026-02-02"
+  },
+  {
+   "camera": 16.6,
+   "comparison": 21.0,
+   "week": "2026-02-09"
+  },
+  {
+   "camera": 17.6,
+   "comparison": 21.3,
+   "week": "2026-02-16"
+  },
+  {
+   "camera": 16.3,
+   "comparison": 20.2,
+   "week": "2026-02-23"
+  },
+  {
+   "camera": 16.1,
+   "comparison": 19.8,
+   "week": "2026-03-02"
+  },
+  {
+   "camera": 16.7,
+   "comparison": 20.4,
+   "week": "2026-03-09"
+  },
+  {
+   "camera": 17.0,
+   "comparison": 20.2,
+   "week": "2026-03-16"
+  },
+  {
+   "camera": 17.0,
+   "comparison": 20.7,
+   "week": "2026-03-23"
+  },
+  {
+   "camera": 16.0,
+   "comparison": 20.9,
+   "week": "2026-03-30"
+  }
+ ]
+}

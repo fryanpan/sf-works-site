@@ -1,0 +1,85 @@
+{
+ "note": "The DataSF reads behind out/program-coverage/program-coverage.json: dataset, query, the date read, the row count and the SHA-256 of the rows as JSON with sorted keys and no spaces. Written by tools/street-safety/program-coverage.py --write.",
+ "reads": [
+  {
+   "dataset": "3psu-pn9h",
+   "fetched_on": "2026-11-10",
+   "query": {
+    "$order": ":id",
+    "$select": "cnn,streetname,street,st_type,f_st,t_st,f_node_cnn,t_node_cnn,classcode,layer,oneway,line",
+    "$where": "active='true'"
+   },
+   "rows": 16378,
+   "sha256": "b012f62d4ab186ca76d28c2d8a79af3b46d5caa1d77768d1c6921950f1931269",
+   "url": "https://data.sfgov.org/d/3psu-pn9h"
+  },
+  {
+   "dataset": "8gtc-pjc6",
+   "fetched_on": "2026-12-14",
+   "query": {
+    "$order": ":id",
+    "$select": "case_id_pkey,party_number_ckey,party_type,at_fault,move_pre_acc,dir_of_travel,stwd_vehicle_type,unique_id,data_updated_at",
+    "$where": "collision_datetime >= '2021-01-01T00:00:00'"
+   },
+   "rows": 35967,
+   "sha256": "db82cd49f5d24100e21d4b5299c05269942e765c8eae86295b5b5345ff4b7733",
+   "url": "https://data.sfgov.org/d/8gtc-pjc6"
+  },
+  {
+   "dataset": "8gtc-pjc6",
+   "fetched_on": "2026-11-10",
+   "query": {
+    "$order": ":id",
+    "$select": "case_id_pkey,party_number_ckey,party_type,street_of_travel,dir_of_travel"
+   },
+   "rows": 139619,
+   "sha256": "0fdd170cee17a600b26444244874f5bd0b0ba8d3b59c1c51ce30e5caa45beeb1",
+   "url": "https://data.sfgov.org/d/8gtc-pjc6"
+  },
+  {
+   "dataset": "8gtc-pjc6",
+   "fetched_on": "2026-12-14",
+   "query": {
+    "$order": ":id",
+    "$select": "case_id_pkey,party_number_ckey,party_type,oaf_viol_section,collision_datetime",
+    "$where": "collision_datetime >= '2021-01-01T00:00:00'"
+   },
+   "rows": 35967,
+   "sha256": "163de5b6669c6745afa6b0265d7eaef81d5b3249d667384a9845754f48ffcbf3",
+   "url": "https://data.sfgov.org/d/8gtc-pjc6"
+  },
+  {
+   "dataset": "d5uh-bk84",
+   "fetched_on": "2026-12-07",
+   "query": {
+    "$order": ":id"
+   },
+   "rows": 27734,
+   "sha256": "8c58e598779b005926bef3180254b7b785076def70f6ce12c91e746f4107fe19",
+   "url": "https://data.sfgov.org/d/d5uh-bk84"
+  },
+  {
+   "dataset": "nwes-mmgh",
+   "fetched_on": "2026-10-20",
+   "query": {
+    "$order": ":id",
+    "$select": "case_id_pkey,victim_id,victim_age,victim_degree_of_injury,victim_role,collision_datetime,collision_time,tb_latitude,tb_longitude,primary_rd,secondary_rd,intersection,distance,ped_action,street_of_travel,move_pre_acc,party_type,party_number_ckey,type_of_collision,vz_pcf_code"
+   },
+   "rows": 84112,
+   "sha256": "4dfabf31c485ef23ecb17b93605a5c1d54974d321d2c6ede9ea9bcca80b677a1",
+   "url": "https://data.sfgov.org/d/nwes-mmgh"
+  },
+  {
+   "dataset": "ubvf-ztfx",
+   "fetched_on": "2026-12-14",
+   "query": {
+    "$order": ":id",
+    "$select": "case_id_pkey,collision_datetime,vz_pcf_code,vz_pcf_description,control_device,intersection,cnn_intrsctn_fkey,primary_rd,secondary_rd,party_at_fault,number_injured,unique_id,data_updated_at",
+    "$where": "collision_datetime >= '2021-01-01T00:00:00'"
+   },
+   "rows": 17311,
+   "sha256": "1de1f33bb09746d70aeb092c8fe05e073d595ed62c7efac1b393842c9cc0ac93",
+   "url": "https://data.sfgov.org/d/ubvf-ztfx"
+  }
+ ]
+}

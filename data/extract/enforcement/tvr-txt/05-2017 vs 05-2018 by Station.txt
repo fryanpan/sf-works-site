@@ -1,0 +1,44 @@
+                                              Citywide Violations Issuance by Unit - May 2017 vs May 2018
+                         21453 22450a      21950a        22350          21801 23123              12500a         14601a
+
+                                                           Failure to                                                                                     Other          Total     Focus on    Focus    Non-
+                         Red     Stop     Ped Right          Yield                   Cell     Unlicensed     Suspended        Ped      Bike              Traffic       Traffic     the Five   on the  Traffic
+Month        Unit        Light   Sign      of Way Speeding w/Turning                Phone       Driver        License       Offenses Offenses           Violations    Violations    Totals    Five % Violations
+ May Central                64       67         40           45              1         19              5               4          15            1             442          703          217      31%        108
+ 2017 Southern              30       10         24          180              6          6              7               6           1            2             202          474          250      53%          0
+         Bayview            27      106          3           13              3         12             21              12          11            2             204          414          152      37%          0
+         Mission            24       63         24           35             62         29             11               7          40            4             256          555          208      37%        125
+         Northern           65       86          5           46              1         30              6               5           7            1             164          416          203      49%          0
+         Park               16      221         20           51              4         52              2               2          11            3             220          602          312      52%        128
+         Richmond           32      141         41          139             10         19              9              12           7            2             230          642          363      57%         10
+         Ingleside          18      256          9          136              9         22              9               8           6            1             142          616          428      69%          0
+         Taraval            17      170         23          221             15         17             10               5           2            0             276          756          446      59%          0
+         Tenderloin         30        0         19           24              0          2              4              10          28           22             186          325           73      22%        560
+         Traffic            59      155         90          352            598        153             11              18           0            7             719        2,162        1,254      58%          0
+      Subtotal            382    1,275        298        1,242            709        361             95              89         128           45           3,041         7,665        3,906      51%        931
+ May Central                36     72              14            8             3         7              3               5            9            5          394           556         133       24%        101
+ 2018 Southern              27      7              18           92             1         6              2               5            2            3          189           352         145       41%         18
+         Bayview            13     17               1            7             1         1              6               7            4            4          118           179          39       22%          0
+         Mission            35     41          -            -              -         -              -               -            -            -               10            86          76       88%          0
+         Northern           25    200              18       19                  7        25              7              4            6        -              447           758         269       35%        212
+         Park                9    143              12       61                  2        30              2              2        -            -              294           555         227       41%        248
+         Richmond           12     50               1      153                  3         5              4              7        -                4           41           280         219       78%          0
+         Ingleside           4     55               1       33                  2         5              8              9        -                1          146           264          95       36%          2
+         Taraval            35     64              12      163                 13        26              5              4            3        -              238           563         287       51%          0
+         Tenderloin         14     12              10       11            -          -                   4              9            8            3          199           270          47       17%        184
+         Traffic            34    110              22       44            224        129                13              8            2        -              438         1,024         434       42%          0
+      Subtotal            244     771         109          591            256        234             54              60           34          20           2,514         4,887       1,971       40%       765
+Increase / Decrease (-
+           )             (138)    (504)      (189)        (651)          (453) (127)                (41)            (29)         (94)         (25)          (527)       (2,778)     (1,935)
+
+% Change - Citywide      -36%     -40%        -63%        -52%           -64%        -35%          -43%           -33%          -73%        -56%             -17%         -36%        -50%
+                                           If deducted violations that issued on specialized enforcements (total 44) from others, it will jump to 44%
+
+May 18     Traffic          34     110             22           44         224        129               13              8            2            0           394          980         434       44%
+
+
+
+
+                                                                                                                                                                                   Prepared by Traffic Company
+                                                                                                                                                                     Source: SFPD Traffic Enforcement Database
+

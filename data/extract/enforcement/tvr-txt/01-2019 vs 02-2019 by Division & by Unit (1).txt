@@ -1,0 +1,55 @@
+                                       Citywide Violations Issuance by Division and Unit - Jan. 2019 vs Feb. 2019
+                    21453 22450a           21950a       22350          21801      23123         12500a           14601a
+                                                                  Failure to                                                                                Other         Total     Focus on   Focus on    Non-
+                    Red                  Ped Right                                Cell      Unlicensed        Suspended        Ped          Bike
+Month      Unit              Stop Sign               Speeding       Yield                                                                                   Traffic      Traffic    the Five   the Five   Traffic
+                    Light                 of Way                                 Phone        Driver           License       Offenses     Offenses
+                                                                  w/Turning                                                                               Violations   Violations    Totals       %     Violations
+Jan. 19 -Traffic       64          68           32           48           252        102                 13              6            1              1          423       1,010          464      46%             1
+ Subtotal - Metro
+                       83         57           32           57              4         10             12               17           22               9          650          953         233       24%          383
+    Division
+Jan. Central           31          17           12           11              0          3                 3              5           6               2          242         332           71      21%           140
+2019 Southern          29           7           10           42              1          3                 4              4           4               6          144         254           89      35%            40
+        Mission        11          25            4            4              3          4                 2              4           0               0          156         213           47      22%            75
+        Northern        3           8            1            0              0          0                 2              1           2               0           83         100           12      12%            16
+      Tenderloin        9           0            5            0              0          0                 1              3          10               1           25          54           14      26%           112
+Subtotal - Golden
+                       67        264           33         298              20         45             24               10             7              2          761        1,531         682       45%          154
+ Gate Division
+Jan. Bayview            1           7            0           2               0          1                 1              1            0              0           40          53           10      19%             0
+2019 Park              22          61            2           5               3         25                 5              3            0              2          198         326           93      29%           151
+        Richmond        4          91           11         180               5         10                 5              2            3              0          100         411          291      71%             0
+        Ingleside      10          34            3           8               2          0                 7              4            4              0          156         228           57      25%             3
+        Taraval        30          71           17         103              10          9                 6              0            0              0          267         513          231      45%             0
+Grand Total-Jan.     214         389           97         403            276        157              49               33           30           12           1,834        3,494       1,379      39.5%          538
+ Feb. 19 -Traffic      47          75           15          46            282         64              11                8            2            1             450       1,001          465      46%             0
+ Subtotal - Metro
+                       77         55           27           15              6         10             20               17           17               5          705          954         180       19%          184
+    Division
+Feb. Central           27          21            9            0              3          2                 9            10             9              2          235         327           60      18%            84
+2019 Southern          34           4            7           12              3          5                 4             5             3              3          279         359           60      17%             5
+        Mission         6          27            9            2              0          3                 6             1             2              0          106         162           44      27%            46
+        Northern        3           3            1            0              0          0                 0             0             1              0           56          64            7      11%             6
+      Tenderloin        7           0            1            1              0          0                 1             1             2              0           29          42            9      21%            43
+Subtotal - Golden
+                       55        261           28         226              18         51             18               20             1          -              709        1,387         588       42%          132
+ Gate Division
+Feb. Bayview            1           7            0           2               0          1                 3              3            0              0           39          56           10      18%             2
+2019 Park              18          82            9          13               4         18                 2              1            0              0          228         375          126      34%           128
+        Richmond       11          57            4         105               3          5                 3              6            0              0          123         317          180      57%             0
+        Ingleside       3          39            6           4               0          2                 8              7            1              0          147         217           52      24%             2
+        Taraval        22          76            9         102              11         25                 2              3            0              0          172         422          220      52%             0
+Grand Total-Feb.     179         391           70         287            306        125              49               45           20               6        1,864        3,342       1,233      36.9%          316
+  Increase /
+                      (35)         2          (27)       (116)             30        (32)            -                12          (10)              (6)          30        (152)       (146)     -2.6%        (222)
+  Decrease (-)
+  % Change -
+                    -16%          1%         -28%        -29%            11%       -20%              0%             36%          -33%         -50%               2%          -4%       -11%      -6.5%        -41%
+   Citywide
+                                            If deducted violations that issued on specialized enforcements (total 66) from others, it will jump to 50%
+
+Feb. 19 -Traffic       47          75           15           46           282          64                11              8            2              1          384         935         465       50%             0
+
+                                                                       Source: SFPD Traffic Enforcement Database + eCitation System                                                       Prepared by Traffic Company
+

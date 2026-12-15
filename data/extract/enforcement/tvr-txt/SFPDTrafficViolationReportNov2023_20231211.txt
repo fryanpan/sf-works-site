@@ -1,0 +1,48 @@
+                        Department Wide Traffic Violations Issuance by Division and by Unit - Oct. 2023 vs Nov. 2023
+                                               Ped                 Failure to                                                   Other       Total     Focus on Focus on    Non-
+                      Red         Stop                                           Cell Unlicensed Suspended  Ped      Bike
+ Month       Unit                            Right of   Speeding     Yield                                                     Traffic    Traffic     the Five the Five  Traffic
+                      Light       Sign                                          Phone   Driver    License Offenses Offenses
+                                              Way                  w/Turning                                                  Violations Violations    Totals     %     Violations
+ Oct. 2023 -Traffic           5          4          0         9           11        6         1         0        0        0          32         68         29      43%         10
+  Subtotal - Metro
+     Division
+                          21         31             5         4           10       10         9         1        1        0        105         197         71      36%         43
+ Oct. Central              9         26             4         1            1        4         4         0        1        0          30         80         41      51%          6
+ 2023 Southern            10          1             0         1            3        1         2         1        0        0          26         45         15      33%          3
+         Mission           0          4             1         1            0        1         2         0        0        0           9         18          6      33%          4
+         Northern          2          0             0         1            6        4         1         0        0        0          36         50          9      18%         24
+       Tenderloin          0          0             0         0            0        0         0         0        0        0           4          4          0       0%          6
+  Subtotal - Golden
+   Gate Division
+                              6      29             3        65            7        4         4         4        0        0          44        166        110      66%         10
+ Oct. Bayview                 3       6             1         3            1        0         0         0        0        0           6         20         14      70%           2
+ 2023 Park                    1      10             2         2            6        3         3         1        0        0          19         47         21      45%           4
+         Richmond             0       0             0        52            0        0         0         1        0        0           4         57         52      91%           1
+         Ingleside            1      10             0         0            0        1         0         2        0        0           6         20         11      55%           0
+         Taraval              1       3             0         8            0        0         1         0        0        0           9         22         12      55%           3
+Grand Total-Oct.          32         64             8        78           28       20        14         5        1        0        181         431        210    48.7%         63
+Nov. 2023 -Traffic            5          8          1         4            3        3         0         0        0        1          22         47         21     45%          11
+  Subtotal - Metro
+     Division
+                          20         23             3         3            5        7         6         2       16        0        103         188         54      29%         30
+ Nov. Central              7         14             1         3            1        1         3         1       15        0          31         77         26      34%          1
+ 2023 Southern            13          7             0         0            1        4         1         1        1        0          22         50         21      42%          4
+         Mission           0          0             1         0            0        2         0         0        0        0           1          4          1      25%          6
+         Northern          0          2             0         0            0        0         0         0        0        0          45         47          2       4%          6
+       Tenderloin          0          0             1         0            3        0         2         0        0        0           4         10          4      40%         13
+  Subtotal - Golden
+   Gate Division
+                              4      14             1        65            6        0         4         1        0        0          21        116         90      78%         14
+ Nov. Bayview                 3          3          0         1            2        0         1         0        0        0           5         15          9      60%           4
+ 2023 Park                    0          3          1         0            2        0         0         0        0        0           4         10          6      60%           1
+         Richmond             0          0          0        59            2        0         1         0        0        0           1         63         61      97%           5
+         Ingleside            1          6          0         1            0        0         2         1        0        0           4         15          8      53%           2
+         Taraval              0          2          0         4            0        0         0         0        0        0           7         13          6      46%           2
+Grand Total-Nov.          29         45             5        72           14       10        10         3       16        1        146         351        165    47.0%         55
+    Increase /
+    Decrease (-)
+                          -3        -19            -3         -6         -14       -10        -4        -2      15        1         -35        -80         -45    -1.7%         -8
+
+% Change -Citywide      -9%       -30%         -38%         -8%        -50%      -50%      -29%      -40%    1500% #DIV/0!        -19%       -19%        -21%     -3.5%      -13%
+

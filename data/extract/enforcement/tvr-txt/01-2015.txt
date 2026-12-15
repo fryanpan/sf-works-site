@@ -1,0 +1,42 @@
+                                              Traffic Violations Issuance by Station - Jan. 2015 vs Jan. 2016
+                   21453 22450a           21950a         22350         21801       23123         12500a           14601a
+                                                               Failure to                                                                                                      Focus    Focus
+                   Red       Stop      Ped Right                 Yield              Cell     Unlicensed      Suspended         Ped             Bike         All     Citywide on the 5 - on the
+Month     Co.      Light     Sign       of Way        Speeding w/Turning           Phone       Driver         License        Offenses        Offenses     Others     Total     Total    Five %
+ Jan.      A          34         18             14           21              0         7                8              15            3              0         694   814           87      11%
+ 2015      B          45         27             11            3              0        14                8              10           14              6         445   583           86      15%
+           C          25        108              5           13              7        13               23              54            9              6         655   918          158      17%
+           D          20         36             14            8              1        10               18              23           23             20         439   612           79      13%
+           E          77         62              9           30              6        26                8              15            5             10         593   841          184      22%
+           F          20         95             86           17              6        22                9              16            0              0         566   837          224      27%
+           G          45        297             46          405              0        38                8              11            2              0         394 1,246          793      64%
+           H          27        107             22           10              3        35               33              25           30              3         480   775          169      22%
+            I         22         81             19          157              0        27               16              19            1              1       1016 1,359           279      21%
+           J          86          0              9            1              0        18                3              22          213             44         277   673           96      14%
+        Traffic       73        300            204           65             11       245               26              27           12            117       1229 2,309           653      28%
+    Subtotal        474      1,131            439          730             34       455              160             237          312            207       6,788 10,967        2,808      26%
+ Jan.      A          36         16            18            7                4        8               10              15              21            1       910     1,046       81        8%
+ 2016      B          45          7            27           13            -            6               11              18          -                 9       474       610       92       15%
+           C          11         72            66           16                55      12               24              46               2        -           549       853      220       26%
+           D          39         44            38            7                43      17               29              27              22            12      313       591      171       29%
+           E          79         68            50           37                79      13                7              18              16            12      517       896      313       35%
+           F          11        104            52           89                 5      19                5               6          -             -           252       543      261       48%
+           G          15        172            46          195                 6       8                5              10               3            6       197       663      434       65%
+           H          14        133            11           49            -            7               18              24              12            3       231       502      207       41%
+            I         25        166            42          284              1         17                5               4               1        -           449       994      518       52%
+           J          43          7            16            1            -            6                8              19              66            35      150       351       67       19%
+        Traffic       57        162           136          181            430         94               28              18              14            15      935     2,070      966       47%
+    Subtotal        375         951           502          879            623       207              150             205          157             93       4,977     9,119    3,330       37%
+   Increase /
+  Decrease (-)       (99)      (180)            63         149            589       (248)            (10)             (32)       (155)          (114)     (1,811)   (1,848)     522
+  % Change -
+   Citywide        -21%        -16%           14%          20%         1732%        -55%              -6%            -14%         -50%          -55%        -27%      -17%      19%
+                     If deducted violations that issued on specialized enforcement operations (total 294) from others, it will jump to 54%
+
+Jan 16   Traffic      57        162            136          181           430          94              28               18             14            15       641     1776       966      54%
+
+
+
+                                                                                                                                                                        Prepared by Traffic Company
+                                                                                                                                                          Source: SFPD Traffic Enforcement Database
+

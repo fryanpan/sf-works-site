@@ -20,7 +20,6 @@
     ... convenience-map.py --check    # the checks on out/convenience-map/map.json
     ... convenience-map.py --html --site   # the draft page's files, site/data/convenience-map/
     # Muni's measured excess wait and crowding, which every build adds (muni-adjust.json):
-    ... tools/travel/muni-actual-waits.py --keys                     # the school and commute pairs to route
     python tools/travel/convenience-map.py --muni-legs --osm sf.osm.pbf --gtfs muni.zip  # VM
     ... tools/travel/muni-actual-waits.py --gtfs muni.zip            # muni-adjust.json
     ... convenience-map.py --muni-waits schedule                     # map-schedule.json only, for comparison
@@ -701,9 +700,9 @@ SCENARIOS_OUT = ROOT / "out" / "convenience-map-scenarios"
 SCENARIO_KEYS = {"name", "separated", "slow_on", "slow_off", "slow_cut_mph", "note"}
 BASE_OUT = None   # the period's own run, which a scenario changes
 # the files a scenario reads from its period's run unchanged (none reads a walk or bike comfort share; the fastest walk
-# on any street, which transit-only.json and muni-legs-keys.json read, is checked unchanged by scenario_check_walk())
+# on any street, which transit-only.json reads, is checked unchanged by scenario_check_walk())
 SCENARIO_SHARED = sorted(set(PERIOD_SHARED) - {"assigned.json"} | {
-    "transit-only.json", "muni-legs.json", "muni-legs-keys.json", "muni-adjust.json"})
+    "transit-only.json", "muni-legs.json", "muni-adjust.json"})
 
 
 def scenario_setup(path):
@@ -777,7 +776,7 @@ def scenario_base(name):
 
 def scenario_check_walk(R, HM):
     """A fast scenario run reads transit-only.json and the Muni legs from the period's own run, whose pairs were picked
-    against the fastest walk on any street (transit_only(), muni-actual-waits.py --keys); exit unless the scenario's
+    against the fastest walk on any street (transit_only()); exit unless the scenario's
     routes.json and high.json have that walk exactly as the period's run has it."""
     if SCENARIO is None or SCENARIO_FULL:
         return
@@ -3061,10 +3060,9 @@ def muni_legs(a):
     Muni-or-walk matrix to that school, as transit_only() picks it; per commute pair, home corner to work corner. Then
     _itins() over --legs-window minutes of departures from DEPART_HHMM (default WINDOW_MIN, transit_only()'s own), each leg
     with R5's clock time, ride and wait minutes. Every pair is routed (about 154,000); a pair with no
-    transit-only.json minute (no trip within LIMIT_MIN) is routed again up to OVER_LIMIT_MIN into high_over and
-    work_over, which only crowded-commutes.py reads. A scenario build (convenience-map-scenario.py) passes --legs-keys
-    to route only the pairs listed (muni-actual-waits.py --keys, the ones Muni could decide at the page's cut), and
-    then none over the hour. The school matrix comes from transit_only()'s cache when its inputs match
+    transit-only.json minute (no ride within LIMIT_MIN, or the walk faster) is routed for a ride up to OVER_LIMIT_MIN
+    into high_over and work_over, which only crowded-commutes.py reads. --legs-keys routes only the pairs a file lists
+    (muni-area-dashboard.py --plan). The school matrix comes from transit_only()'s cache when its inputs match
     (school_matrix())."""
     import concurrent.futures
     import multiprocessing
@@ -3092,7 +3090,7 @@ def muni_legs(a):
                                                   initializer=_init_legs,
                                                   initargs=(a.osm, feeds(a), dcoords, depart, coords, window, a.legs_walk_max,
                                                             a.crowd_mult, a.walk_cap))
-    jobs, over = [], []   # over: the pairs with no transit-only.json minute, R5 finding no trip within LIMIT_MIN
+    jobs, over = [], []   # over: the pairs with no transit-only.json minute (no ride within LIMIT_MIN, or the walk faster)
     first_pt = {}
     for p, b in enumerate(ob):
         first_pt.setdefault(b, p)
@@ -3118,8 +3116,8 @@ def muni_legs(a):
                 if TO["high"][b][j] is not None and bpt[b, j] >= 0:
                     o = coords[bpt[b, j]]
                     jobs.append(("h|%d|%d" % (b, j), o[0], o[1], sch[j][1], sch[j][2]))
-                elif TO["high"][b][j] is None and b in first_pt:   # no point reaches it in the hour: the block's first
-                    o = coords[first_pt[b]]
+                elif TO["high"][b][j] is None and b in first_pt:   # the matrix's fastest point, else the block's first
+                    o = coords[bpt[b, j] if bpt[b, j] >= 0 else first_pt[b]]
                     over.append(("h|%d|%d" % (b, j), o[0], o[1], sch[j][1], sch[j][2]))
     if not a.legs_only or "work" in a.legs_only:
         C = read(COMMUTES)
@@ -3132,9 +3130,9 @@ def muni_legs(a):
             if hn[o] != wn[w]:
                 (jobs if TO["work"][t_i] is not None else over).append(
                     ("w|%d" % t_i, pts[hn[o]][0], pts[hn[o]][1], pts[wn[w]][0], pts[wn[w]][1]))
-    if a.legs_keys:   # only these pairs (muni-actual-waits.py --keys, the scenario builds' cut), and none over the hour
+    if a.legs_keys:   # only these pairs (muni-area-dashboard.py --plan: its sample of pairs not yet routed)
         want = set(read(a.legs_keys)["keys"])
-        jobs, over = [j for j in jobs if j[0] in want], []
+        jobs, over = [j for j in jobs if j[0] in want], [j for j in over if j[0] in want]
     if a.sample:
         jobs = jobs[::max(1, len(jobs) // a.sample)][:a.sample]
         over = over[::max(1, len(over) // a.sample)][:a.sample]
@@ -3145,11 +3143,12 @@ def muni_legs(a):
     pool.shutdown()
     # Bryan, 2026-12-14, on the crowded-commutes figures: "Don't use a cutoff like that -- instead just consider
     # distribution of people going by transit, and route all of them on transit without cutoff". So every pair is
-    # routed, and those R5 finds no trip for within LIMIT_MIN are routed again up to OVER_LIMIT_MIN, kept apart in
-    # high_over and work_over: the map's own minutes stay capped at LIMIT_MIN, and only crowded-commutes.py reads them.
+    # routed. Those with no transit-only.json minute (no ride within LIMIT_MIN, or the walk faster, so the matrix keeps
+    # no ride) are routed for a ride up to OVER_LIMIT_MIN, kept apart in high_over and work_over: the map's own minutes
+    # stay as they are, and only crowded-commutes.py reads them.
     got_over = {}
     if over:
-        print("  %d pairs over %d minutes, routed up to %d" % (len(over), LIMIT_MIN, OVER_LIMIT_MIN), flush=True)
+        print("  %d pairs with no ride in the matrix, routed up to %d minutes" % (len(over), OVER_LIMIT_MIN), flush=True)
         pool = concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
                                                       initializer=_init_legs,
                                                       initargs=(a.osm, feeds(a), dcoords, depart, coords, window,
@@ -3177,7 +3176,7 @@ def muni_legs(a):
     out["params"] = {"engine": "r5py %s (Conveyal R5)" % r5py.__version__, "departure": depart.isoformat(),
                      "window_minutes": window, "walk_fpm": WALK_FPM, "max_minutes": LIMIT_MIN,
                      "gtfs_sha256": a.gtfs_sha, "osm_timestamp": a.osm_timestamp, "sample": a.sample or None,
-                     "walk_max_minutes": a.legs_walk_max, "keys": sorted(keys), "cut": bool(a.legs_keys),
+                     "walk_max_minutes": a.legs_walk_max, "keys": sorted(keys),
                      "over_max_minutes": OVER_LIMIT_MIN, "over_keys": sorted(j[0] for j in over),
                      "jobs": len(jobs), "muni_adjust": muni_adjust_params(a), **rail_params(a),
                      **({"walk_cap": a.walk_cap} if a.walk_cap else {})}
@@ -3193,9 +3192,7 @@ def muni_legs(a):
 # street, both on our network, so R5's own minutes stay the base. A Muni trip at a tier is its R5 minutes plus its legs'
 # extra minutes (none where a leg has no route at that tier), and enters the share like walk_c and bike_c at the same
 # tier (build()). The legs are R5's itinerary: transit-only.json's for the nearest places, muni-legs.json's for high
-# schools and commutes, which routes only the pairs whose Muni minutes are within the page's cut of the car
-# (muni-actual-waits.py --keys); every other pair's Muni trip can't be competitive at any tier, since a tier only adds
-# minutes. Not scored: assigned schools and commutes outside SF (no legs on file).
+# schools and commutes, which routes every pair. Not scored: assigned schools and commutes outside SF (no legs on file).
 MUNI_WALK = OUT / "muni-walk.json"
 LEG_LIMIT_MIN = 45   # longest walk leg searched; R5's legs run well under it
 

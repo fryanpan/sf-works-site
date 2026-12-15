@@ -41,7 +41,7 @@ ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / 
 C = "tools/travel/convenience-map.py"
 W = "tools/travel/muni-actual-waits.py"
 FAST = ["routes", "high", "nth", "assigned", "muniwalk"]   # side by side, then build
-FULL = ["routes", "high", "nth", "assigned", "transit", "keys", "legs", "muniwalk", "adjust"]   # in order, then build
+FULL = ["routes", "high", "nth", "assigned", "transit", "legs", "muniwalk", "adjust"]   # in order, then build
 R5_CACHES = ["transit-only-matrix.pkl", "transit-only-itins.jsonl", "muni-legs-itins.jsonl", "assigned-matrix.pkl"]
 JVM_GB = 3
 
@@ -60,7 +60,6 @@ def step_cmd(step, p, a, workers):
     per = [] if p == "am" else ["--period", p]
     sc = ["--scenario", a.scenario] + (["--scenario-full"] if a.full else [])
     r5 = ["--osm", a.osm, "--gtfs", a.gtfs, "--gtfs-sha", a.gtfs_sha or "", "--osm-timestamp", a.osm_timestamp or ""]
-    out = os.path.relpath(scen_dir(a.name, p), ROOT)
     return {
         "routes": py + [C] + per + sc + ["--routes", "--workers", str(workers)],
         "high": py + [C] + per + sc + ["--high", "--workers", str(workers)],
@@ -70,8 +69,7 @@ def step_cmd(step, p, a, workers):
                                       "--max-memory", "%dG" % JVM_GB]) if p == "am" else None,
         "transit": pr + [C] + per + sc + ["--transit-only"] + r5 + ["--gtfs-fetched", a.gtfs_fetched or "",
                                                                   "--workers", str(a.r5_workers), "--max-memory", "%dG" % JVM_GB],
-        "keys": py + [W] + per + ["--scenario", a.scenario, "--keys"],
-        "legs": pr + [C] + per + sc + ["--muni-legs", "--legs-keys", out + "/muni-legs-keys.json"] + r5 +
+        "legs": pr + [C] + per + sc + ["--muni-legs"] + r5 +
                 ["--workers", str(a.r5_workers), "--max-memory", "%dG" % JVM_GB],
         "muniwalk": py + [C] + per + sc + ["--muni-walk", "--workers", str(workers)],
         "adjust": py + [W] + per + ["--scenario", a.scenario, "--gtfs", a.gtfs],

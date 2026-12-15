@@ -138,8 +138,8 @@ def rail_headways(zip_path, day, hours):
 def rail_check(feeds, day, hours):
     """[problems] where RAIL_TIMED no longer matches the feeds: feeds {route id prefix: GTFS zip path}. A prefix
     marked untimed fails if any SF station-direction-hour's mean headway is over 12 minutes; one marked timed fails if
-    any is 12 or under; and any random-arrival wait over RAIL_SWT_MAX fails, since muni-actual-waits.py keys() bounds
-    what timing can save by it."""
+    any is 12 or under; and any random-arrival wait over RAIL_SWT_MAX fails, the most a timed trip on them is taken to save
+    (plus 2 minutes)."""
     bad = []
     for pre, path in sorted(feeds.items()):
         want = RAIL_TIMED.get(pre)

@@ -22,8 +22,7 @@ median(schedule + excess wait) - median(schedule), then median(schedule + excess
 excess wait) for each crowding setting. A median can only rise when every option's minutes do, so the crowding terms
 are never negative.
   * nearest places: transit-only.json's "near" itineraries (convenience-map.py --transit-only);
-  * high schools and commutes: muni-legs.json (convenience-map.py --muni-legs), every pair (a scenario build's, the pairs
-    --keys lists). A pair with no
+  * high schools and commutes: muni-legs.json (convenience-map.py --muni-legs), every pair. A pair with no
     itinerary there is left on the schedule and counted.
   Regional commutes (regional-work.json, other operators) and assigned schools are not adjusted.
 
@@ -89,12 +88,6 @@ OUT = ROOT / "out" / "convenience-map"
 TO_FILE = OUT / "transit-only.json"
 LEGS_FILE = OUT / "muni-legs.json"
 ADJ_FILE = OUT / "muni-adjust.json"
-KEYS_FILE = OUT / "muni-legs-keys.json"
-# --keys: route a high school or commute pair only where Muni could decide the verdict at the page's default cut or below:
-# 2x for schools (convenience-map-core.js C.SCUT, cut2), 1.5x for work, whose driving selector also goes to 1.1x and 2.4x.
-# At 2.4x a commute between 1.5x and 2.4x on Muni keeps its scheduled minutes: routing those 37,000 pairs takes over an
-# hour per period and moves work's 2.4x share by about 0.5 points (2026-12-10, at the routed pairs' middle adjustment).
-KEY_CUT = {"high": 2.0, "work": 1.5}
 EWT_FILE = ROOT / "data/muni-ewt/summary/heat_line_hour.csv"
 PERIODS = ROOT / "data/muni-ewt/summary/periods.txt"
 CROWD_FILE = ROOT / "data/muni-ewt/optimizer/crowding_levels_hour.csv"
@@ -300,8 +293,6 @@ def adjust(a):
         if t <= LIMIT_MIN < round(t + adj[0] + adj[1] + (adj[3] if len(adj) > 3 else 0.0), 1):
             cov["past_limit_" + grp] += 1
 
-    bound = timed_save_bound()
-
     def pair_take(t, legs):
         """take(), with a school or commute pair's timing clipped to its matrix minute t (the 2026-12-14 Fable
         review): the pair's minutes are R5's matrix median, which can be a faster trip or the walk, so timing can
@@ -316,8 +307,6 @@ def adjust(a):
     out = {"near": {}, "high": None, "work": None}
     for k, rows in sorted(TO["near"].items()):
         out["near"][k] = [None if x is None else take(x) for x in rows]
-        # the near trips are routed in full, so they show whether keys()' bound on what timing saves held
-        cov["timed_over_bound"] += sum(1 for ad in out["near"][k] if ad is not None and len(ad) > 3 and -ad[3] > bound)
         cov["timed_near"] += sum(1 for ad in out["near"][k] if ad is not None and len(ad) > 3 and ad[3] < 0)
         for x, ad in zip(rows, out["near"][k]):
             past(None if x is None else x["min"], ad, "near")
@@ -353,10 +342,6 @@ def adjust(a):
         cov["high_routed"] = sum(k[0] == "h" for k in routed)
         cov["work_routed"] = sum(k[0] == "w" for k in routed)
     out["coverage"] = {"near_only": cov_near, "all": dict(sorted(cov.items()))}
-    if cov["timed_over_bound"] and L is not None and L["params"].get("cut", True):   # only a cut build (--legs-keys) left pairs out
-        print("note: %d of %d timed nearest-place trips save more than keys()' bound of %.1f minutes, so some school and "
-              "commute pairs past the cut may be left on the schedule" % (cov["timed_over_bound"], cov["timed_near"], bound),
-              file=sys.stderr)
     rail = rail_feeds(TO["params"].get("rail"))
     if rail:   # RAIL_TIMED and RAIL_SWT_MAX still hold on the feeds this build routed on (lib/timed_wait.py)
         hr = traffic_periods.TRIP_HOURS[PERIOD]
@@ -424,56 +409,6 @@ def checks(d):
     return bad
 
 
-def keys():
-    """The high school and commute pairs whose verdict at the page's default cut (KEY_CUT) or below can turn on the
-    Muni minutes: Muni within KEY_CUT of the car. The comfortable walk doesn't rule a pair out, since at a stricter
-    comfort tier the walk can be slower than Muni (convenience-map.py TIERS). An adjustment adds minutes, bar a negative
-    excess wait, which is rare and under half a minute, and timed arrival (TIMED ARRIVAL), which takes off at most the
-    period's longest timed random wait less 2 minutes (timed_save_bound()); so a pair counts as within the cut when its
-    schedule less that bound is, and any other pair keeps its verdict at those cuts (scoring the walk legs' comfort,
-    convenience-map.py --muni-walk, only adds minutes); their minutes stay on the schedule. convenience-map.py --muni-legs routes the same pairs for the walk legs. The car is the build's: drive plus each end's parking, the home end taken at its block group's longest."""
-    TO, HM, HS, R = read(TO_FILE), read(OUT / "high.json"), read(OUT / "high-schools.json"), read(OUT / "routes.json")
-    C = read(ROOT / "site/data/street-roles/commutes.json")
-    H, tor = HM["minutes"], HM["t_orig"]
-    save = timed_save_bound()
-
-    def rmin(t):
-        if t is None:
-            return None
-        t = t + 0.5 if float(t).is_integer() else t
-        return t if t <= 60 else None
-    out = []
-    for b in range(len(TO["geoid"])):
-        for j, _n in HS["zips"].get(HS["block_zip"][b] or "", []):
-            t, c = rmin(TO["high"][b][j]), H["car_moving"][b][j]
-            if t is None or c is None:
-                continue
-            if t - save <= KEY_CUT["high"] * (c + tor[b]):
-                out.append("h|%d|%d" % (b, j))
-    far = {}
-    for bi, g in enumerate(TO["geoid"]):
-        far[g[:12]] = max(far.get(g[:12], 0.0), tor[bi])
-    for i, (o, _w, _n) in enumerate(R["work"]["pairs"]):
-        t, c = rmin(TO["work"][i]), R["work"]["car_moving"][i]
-        if t is None or not c:
-            continue
-        if t - save <= KEY_CUT["work"] * (c + R["work"]["t_dest"][i] + far[C["bg"][o]]):
-            out.append("w|%d" % i)
-    return {"cut": KEY_CUT, "timed_save_bound": save, "keys": out}
-
-
-def timed_save_bound(period=None):
-    """The most minutes timed arrival can take off a trip in the period's hour: R5's random-arrival median wait at the
-    first stop is about the line-hour's scheduled wait swt, and a timed rider waits TIMED_WAIT_MIN instead. The longest
-    swt of a timed Muni line-hour within NEAREST_HOURS of the period's hour, or Caltrain's (RAIL_SWT_MAX,
-    lib/timed_wait.py rail_check()), whichever is longer, less the 2 minutes."""
-    hr = traffic_periods.TRIP_HOURS[period or PERIOD]
-    T = timed_wait.line_hour_table(EWT_FILE)
-    longest = max([v[0] for (_r, h), v in T.items() if v[1] and abs(h - hr) <= NEAREST_HOURS] +
-                  [timed_wait.RAIL_SWT_MAX])
-    return round(longest - timed_wait.TIMED_WAIT_MIN, 2)
-
-
 SCHOOL = {"elementary", "middle", "high"}
 
 
@@ -514,26 +449,25 @@ def compare(files):
 
 def set_period(p):
     """Point every file at the period's folder (convenience-map.py period_setup()'s)."""
-    global PERIOD, OUT, TO_FILE, LEGS_FILE, ADJ_FILE, KEYS_FILE
+    global PERIOD, OUT, TO_FILE, LEGS_FILE, ADJ_FILE
     PERIOD = p
     if p == traffic_periods.DEFAULT:
         return
     OUT = ROOT / "out" / "convenience-map-periods" / p
-    TO_FILE, LEGS_FILE, ADJ_FILE, KEYS_FILE = (OUT / f.name for f in (TO_FILE, LEGS_FILE, ADJ_FILE, KEYS_FILE))
+    TO_FILE, LEGS_FILE, ADJ_FILE = (OUT / f.name for f in (TO_FILE, LEGS_FILE, ADJ_FILE))
 
 
 def set_scenario(path):
     """Point every file at a street scenario's folder (convenience-map.py scenario_setup()'s), for its full rerun."""
-    global OUT, TO_FILE, LEGS_FILE, ADJ_FILE, KEYS_FILE
+    global OUT, TO_FILE, LEGS_FILE, ADJ_FILE
     OUT = ROOT / "out" / "convenience-map-scenarios" / read(pathlib.Path(path))["name"] / PERIOD
-    TO_FILE, LEGS_FILE, ADJ_FILE, KEYS_FILE = (OUT / f.name for f in (TO_FILE, LEGS_FILE, ADJ_FILE, KEYS_FILE))
+    TO_FILE, LEGS_FILE, ADJ_FILE = (OUT / f.name for f in (TO_FILE, LEGS_FILE, ADJ_FILE))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--gtfs", help="SFMTA's GTFS zip transit-only.json was routed on")
     ap.add_argument("--check", action="store_true")
-    ap.add_argument("--keys", action="store_true", help="write muni-legs-keys.json, the pairs --muni-legs routes")
     ap.add_argument("--compare", nargs="+", metavar="MAP", help="print the page's headline per trip type for each map file")
     ap.add_argument("--period", choices=sorted(traffic_periods.TRIP_HOURS), default=traffic_periods.DEFAULT,
                     help="the time of day: its files in out/convenience-map-periods/<period>/ (AM peak: out/convenience-map/)")
@@ -546,11 +480,6 @@ def main():
     if a.compare:
         return compare(a.compare)
     from lib.stable import write_json
-    if a.keys:
-        k = keys()
-        print("%d high school and %d commute pairs" % (sum(x[0] == "h" for x in k["keys"]),
-                                                      sum(x[0] == "w" for x in k["keys"])), file=sys.stderr)
-        return write_json(str(KEYS_FILE), k, separators=(",", ":"))
     if a.check:
         d = read(ADJ_FILE)
     else:

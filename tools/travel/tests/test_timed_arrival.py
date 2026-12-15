@@ -135,8 +135,6 @@ class Map(unittest.TestCase):
         T = timed_wait.line_hour_table(MAW.EWT_FILE)
         self.assertTrue(all(v[0] > 6 for v in T.values() if v[1]), "a timed line-hour waits over 6 minutes at random")
 
-    def test_keys_reach_as_far_as_timing_can_save(self):
-        self.assertGreaterEqual(MAW.timed_save_bound("am"), timed_wait.RAIL_SWT_MAX - 2.0)
 
 
 if __name__ == "__main__":

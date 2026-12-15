@@ -119,6 +119,22 @@ class Map(unittest.TestCase):
         m = {"sched": 30.0, "timed": 19.0, "ewt": 20.0, "crowd": 21.0, "ukdft": 20.5, "cov": {}}
         self.assertEqual(self.CM.itin_meta(m, {"adjust": 1})["adj"], [1.0, 1.0, 0.5, -11.0])
 
+    def test_a_pair_is_never_timed_below_its_itinerary(self):
+        # the matrix's trip is a 20-minute walk (20.5 at its midpoint); the riding itinerary takes 35 on the schedule,
+        # 22 timed, so the walk stays quicker and timing takes nothing off
+        self.assertEqual(MAW.clip_pair_timing(20.0, 35.0, -13.0), 0.0)
+        # timed at 17, the itinerary beats the walk: the pair comes down to 17
+        self.assertEqual(MAW.clip_pair_timing(20.0, 30.0, -13.0), -3.5)
+        # the matrix's minute is the itinerary's: the whole saving stands
+        self.assertEqual(MAW.clip_pair_timing(29.5, 29.5, -13.0), -13.0)
+        # between: down to the timed itinerary only
+        self.assertEqual(MAW.clip_pair_timing(25.5, 30.0, -10.0), -5.5)
+        self.assertEqual(MAW.clip_pair_timing(25.5, 30.0, 1.0), 1.0)
+
+    def test_frequent_lines_with_uneven_gaps_and_mid_hour_starts_are_not_timed(self):
+        T = timed_wait.line_hour_table(MAW.EWT_FILE)
+        self.assertTrue(all(v[0] > 6 for v in T.values() if v[1]), "a timed line-hour waits over 6 minutes at random")
+
     def test_keys_reach_as_far_as_timing_can_save(self):
         self.assertGreaterEqual(MAW.timed_save_bound("am"), timed_wait.RAIL_SWT_MAX - 2.0)
 

@@ -15,7 +15,9 @@ is taken to arrive at random, and the scheduled wait stays TfL's sum(h^2) / (2 s
 WHICH LINE-HOURS ARE TIMED. A headway over 12 minutes is under 5 scheduled departures an hour, TfL's high-frequency
 cutoff, which data/muni-ewt/summary/heat_line_hour.csv already carries per Muni line and hour as lowfreq_share: the
 share of the last 12 months' weekday cells whose mean scheduled departures per stop-direction hour were under 5
-(tools/muni/muni-ewt/ewt_aggregate.py lowfreq). A line-hour is timed when most of them were (LOW_FREQ_SHARE).
+(tools/muni/muni-ewt/ewt_aggregate.py lowfreq). A line-hour is timed when most of them were (LOW_FREQ_SHARE) and its
+random-arrival wait swt is also over half of 12 minutes: the flag alone marks lines that start or end mid-hour
+(the 8AX and 8BX at 10 am, swt under 4), and swt alone marks frequent lines with uneven gaps, so each guards the other.
 BART and Caltrain (the convenience map's --rail feeds) have no row there; their stations in SF were read from the
 feeds on 2026-12-14 for the 8 am, noon, 5 pm and 8 pm hours the map routes: BART's scheduled wait at every SF station
 and direction is 2.0 to 4.7 minutes (trains every 4 to 9 minutes on the shared tracks), so BART is never timed;
@@ -67,14 +69,16 @@ def wait_for_headways(headways):
 
 def line_hour_table(path):
     """{(GTFS route, hour): (random-arrival scheduled wait swt, timed)} from heat_line_hour.csv's weekday last-12-month
-    rows, timed when lowfreq_share is over LOW_FREQ_SHARE."""
+    rows, timed when lowfreq_share is over LOW_FREQ_SHARE and swt over 6 minutes."""
     out = {}
     with open(path, encoding="utf-8") as f:
         for r in csv.DictReader(f):
             if r["per"] != "last12" or r["swt"] in ("", None):
                 continue
             lf = r.get("lowfreq_share")
-            out[(r["route"], int(r["hr"]))] = (float(r["swt"]), lf not in ("", None) and float(lf) > LOW_FREQ_SHARE)
+            swt = float(r["swt"])
+            low = lf not in ("", None) and float(lf) > LOW_FREQ_SHARE
+            out[(r["route"], int(r["hr"]))] = (swt, low and swt > TIMED_HEADWAY_MIN / 2)
     return out
 
 

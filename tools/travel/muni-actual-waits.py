@@ -299,9 +299,25 @@ def adjust(a):
         if t <= LIMIT_MIN < round(t + adj[0] + adj[1] + (adj[3] if len(adj) > 3 else 0.0), 1):
             cov["past_limit_" + grp] += 1
 
+    bound = timed_save_bound()
+
+    def pair_take(t, legs):
+        """take(), with a school or commute pair's timing clipped to its matrix minute t (the 2026-12-14 Fable
+        review): the pair's minutes are R5's matrix median, which can be a faster trip or the walk, so timing can
+        bring them down only to the picked itinerary's own timed median (its schedule median plus the timing)."""
+        ad = list(take(legs))
+        if len(ad) > 3:
+            clip = clip_pair_timing(t, legs.get("min"), ad[3])
+            cov["timed_clipped"] += clip != ad[3]
+            ad[3] = clip
+        return ad
+
     out = {"near": {}, "high": None, "work": None}
     for k, rows in sorted(TO["near"].items()):
         out["near"][k] = [None if x is None else take(x) for x in rows]
+        # the near trips are routed in full, so they show whether keys()' bound on what timing saves held
+        cov["timed_over_bound"] += sum(1 for ad in out["near"][k] if ad is not None and len(ad) > 3 and -ad[3] > bound)
+        cov["timed_near"] += sum(1 for ad in out["near"][k] if ad is not None and len(ad) > 3 and ad[3] < 0)
         for x, ad in zip(rows, out["near"][k]):
             past(None if x is None else x["min"], ad, "near")
     cov_near = dict(cov)
@@ -320,7 +336,7 @@ def adjust(a):
                 if legs is None:
                     miss_h += ("h|%d|%d" % (b, j)) in routed
                     continue
-                out["high"][b][j] = take(legs)
+                out["high"][b][j] = pair_take(v, legs)
                 past(v, out["high"][b][j], "high")
         out["work"] = [None] * len(TO["work"])
         for i, v in enumerate(TO["work"]):
@@ -330,12 +346,22 @@ def adjust(a):
             if legs is None:
                 miss_w += ("w|%d" % i) in routed
                 continue
-            out["work"][i] = take(legs)
+            out["work"][i] = pair_take(v, legs)
             past(v, out["work"][i], "work")
         cov["high_no_itinerary"], cov["work_no_itinerary"] = miss_h, miss_w
         cov["high_routed"] = sum(k[0] == "h" for k in routed)
         cov["work_routed"] = sum(k[0] == "w" for k in routed)
     out["coverage"] = {"near_only": cov_near, "all": dict(sorted(cov.items()))}
+    if cov["timed_over_bound"]:
+        print("note: %d of %d timed nearest-place trips save more than keys()' bound of %.1f minutes, so some school and "
+              "commute pairs past the cut may be left on the schedule" % (cov["timed_over_bound"], cov["timed_near"], bound),
+              file=sys.stderr)
+    rail = rail_feeds(TO["params"].get("rail"))
+    if rail:   # RAIL_TIMED and RAIL_SWT_MAX still hold on the feeds this build routed on (lib/timed_wait.py)
+        hr = traffic_periods.TRIP_HOURS[PERIOD]
+        bad = timed_wait.rail_check(rail, day, range(hr - NEAREST_HOURS, hr + NEAREST_HOURS + 1))
+        if bad:
+            sys.exit("CHECK FAILED: " + "; ".join(bad))
     out["params"] = dict(TO["params"]["muni_adjust"]["params"], **{
         "gtfs_sha256": gsha, "service_day": day.isoformat(), "gtfs_service_ids": service_ids(a.gtfs, day),
         "ewt": "%s, weekday, %s" % (EWT_FILE.relative_to(ROOT), open(PERIODS).read().split("\n")[1].strip()),
@@ -345,6 +371,28 @@ def adjust(a):
                            TO["params"]["muni_adjust"]["params"]["crowd_mult"],
         "crowding_alt": "MTC Travel Model One transitcrowding.py crowdingfactor_ukdft",
         "key": ak, "period": PERIOD, "legs": None if L is None else L["params"]})
+    return out
+
+
+def clip_pair_timing(t, sched, timing):
+    """A school or commute pair's timing term for its matrix minute t (whole minutes at their midpoint, as tpair()):
+    the pair's timed minutes are the quicker of t and the itinerary's timed median (its schedule median sched plus
+    timing), so timing never takes the pair below the timed itinerary. A rise (timing over 0) is kept as it is."""
+    if timing >= 0 or sched is None or t is None:
+        return timing
+    t = t + 0.5 if float(t).is_integer() else t
+    return round(min(t, sched + timing) - t, 2)
+
+
+def rail_feeds(rp):
+    """{route id prefix: GTFS zip} for the BART and Caltrain feeds a build routed on (rail params' feeds, the zips in
+    tools/travel/rail-gtfs.py's cache), or {} when none are on this machine."""
+    names = {"bart": "BART:", "caltrain": "CT:"}
+    out = {}
+    for n in sorted(((rp or {}).get("feeds") or {})):
+        z = ROOT / ".cache" / "rail-gtfs" / ("%s.zip" % n)
+        if n in names and z.exists():
+            out[names[n]] = str(z)
     return out
 
 

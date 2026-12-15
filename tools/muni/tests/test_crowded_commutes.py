@@ -286,7 +286,8 @@ class Refresh(unittest.TestCase):
                 mock.patch.object(cc, "build", lambda *a: calls.append(a) or {"new": 1}), \
                 mock.patch.object(cc, "flows", lambda *a, **k: {"new": 2}), \
                 mock.patch.object(cc, "schools_file", lambda *a: {"new": 3}), \
-                mock.patch.multiple(cc, checks=lambda _: [], flow_checks=lambda *_: [], school_checks=lambda _: []), \
+                mock.patch.multiple(cc, checks=lambda _: [], flow_checks=lambda *_: [], school_checks=lambda _: [],
+                                    routing_check=lambda _: []), \
                 mock.patch("sys.argv", ["cc", "--update"]), contextlib.redirect_stdout(io.StringIO()):
             cc.main()
         self.assertIn(cc.PEAK, opened)   # so the orchestrator reruns it when muni-peak moves, routing or not
@@ -453,6 +454,83 @@ class Flows(unittest.TestCase):
         a = F["areas"]["district"]["11"]["commute"]
         a["f"][0][1] = a["n"] + 50
         self.assertTrue(cc.flow_checks(F, json.loads(cc.OUT.read_text())))
+
+
+class RailLegs(unittest.TestCase):
+    """The convenience map routes on BART's and Caltrain's timetables beside Muni's (convenience-map.py --rail both). A
+    commute whose trip is BART rides BART here: it is never put on a Muni line, BART adds no bus minutes, no crowding and
+    no imputed Muni wait, and a feeder bus inside the same trip still counts (review of 2026-12-14: D11 riders who take
+    BART were modelled on the 14R)."""
+
+    def setUp(self):
+        a, b = cc.xy(-122.45, 37.76), cc.xy(-122.434, 37.76)
+        self.S = {"14R": [((a[0] + b[0]) / 2, a[1], 1.0, 0.0, {"bell_am": 0.6, "am_trip": 0.6, "pm": 0.6}, b[0] - a[0])]}
+        self.bus = line(-122.45, -122.434)
+        self.E = {("14R", 8): (1.0, 5.0), ("14R", 17): (1.0, 5.0)}
+        self.it = {"legs": [["WALK", "", line(-122.46, -122.45), "08:00", 3.0, 0.0],
+                            ["BUS", "14R", self.bus, "08:04", 8.0, 2.0],
+                            ["SUBWAY", "BART:Yellow-N", line(-122.434, -122.40), "08:14", 12.0, 3.0],
+                            ["RAIL", "CT:Local Weekday", line(-122.40, -122.39), "08:30", 5.0, 4.0]]}
+
+    def mlm(self, r, co, p):
+        return cc.leg_match(self.S, r, co, p, p in cc.BACK)
+
+    def test_rail_legs_named_by_operator_never_a_muni_line(self):
+        rides = cc.rides_of(self.it)
+        self.assertEqual([lg[1] for lg in rides], ["14R", "BART", "Caltrain"])
+        self.assertEqual(cc.rides_of({"legs": [["SUBWAY", "BART:Red-S", self.bus, "08:00", 9.0, 1.0]]})[0][1], "BART")
+        self.assertEqual(cc.rides_of(None), [])
+
+    def test_rail_adds_ride_minutes_not_bus_minutes_or_waits(self):
+        m = cc.minutes(cc.rides_of(self.it), self.mlm, self.E, cc.TRIP, 17)
+        self.assertEqual(m[1], 16.0)                  # bus minutes: the 14R feeder, out and back; BART and Caltrain none
+        self.assertEqual(m[3], 50.0)                  # ride minutes: all three, out and back
+        self.assertEqual((m[4], m[5]), (2, 2))        # boardings with a wait: the 14R's two only
+        self.assertEqual(m[7], 1.0)                   # the trip boards Muni, so it counts in the wait average
+        self.assertAlmostEqual(m[2], 2.0)
+        self.assertAlmostEqual(m[6], 10.0)
+
+    def test_bart_only_trip_has_no_muni_minutes(self):
+        it = {"legs": [["WALK", "", self.bus, "08:00", 6.0, 0.0], ["SUBWAY", "BART:Yellow-N", self.bus, "08:07", 12.0, 3.0]]}
+        m = cc.minutes(cc.rides_of(it), self.mlm, self.E, cc.TRIP, 17)
+        self.assertEqual(m[:2] + m[4:], [0.0] * 6)    # no bus minutes, no Muni boardings, out of the wait average
+        self.assertEqual(m[3], 24.0)
+
+
+class RoutingBuild(unittest.TestCase):
+    """One routing build for every routing-based report (Bryan, 2026-12-14): the file names the convenience map build
+    its legs came from, and a file built on any other build fails."""
+
+    def setUp(self):
+        self.cur = json.loads(cc.CONVENIENCE.read_text())["params"]["muni_waits"]["adjust"]["legs"]
+
+    def test_same_build_passes_and_id_is_stable(self):
+        b = cc.routing_build(copy.deepcopy(self.cur))
+        self.assertEqual(b["id"], cc.current_routing()["id"])
+        self.assertEqual(cc.routing_check(b), [])
+        self.assertEqual(b["rail"], "both")
+
+    def test_muni_only_legs_fail(self):
+        lp = copy.deepcopy(self.cur)
+        lp.pop("rail")
+        bad = cc.routing_check(cc.routing_build(lp))
+        self.assertTrue(bad and "rail" in bad[0], bad)
+
+    def test_other_pairs_or_gtfs_fail(self):
+        lp = copy.deepcopy(self.cur)
+        lp["keys"] = lp["keys"][:-1]
+        self.assertTrue(cc.routing_check(cc.routing_build(lp)))
+        lp = copy.deepcopy(self.cur)
+        lp["gtfs_sha256"] = "0" * 16
+        self.assertIn("gtfs_sha256", cc.routing_check(cc.routing_build(lp))[0])
+
+    def test_unnamed_build_fails(self):
+        self.assertTrue(cc.routing_check(None))
+
+    def test_file_on_disk_is_the_shipped_build(self):
+        d = json.loads(cc.OUT.read_text())
+        self.assertEqual(cc.routing_check(d.get("routing")), [])
+        self.assertEqual(json.loads(cc.FLOWS.read_text()).get("routing"), d["routing"]["id"])
 
 
 if __name__ == "__main__":

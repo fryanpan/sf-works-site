@@ -32,11 +32,14 @@ import { dataPath } from "./muni-story-data.mjs";
 
 export { crowdedCommutes };
 const MUNI_MAP = nodePath.join(import.meta.dirname, "..", "data", "muni-map.json");
+/** BART's and Caltrain's rides (tools/muni/crowded-commutes.py names them by operator): a calm grey badge, since they
+ * send no occupancy readings and draw grey; GTFS route_type 1 (metro) and 2 (rail). */
+const REGIONAL_BADGES = { BART: ["#5F6B7A", "#FFFFFF", 1], Caltrain: ["#5F6B7A", "#FFFFFF", 2] };
 /** Each line's badge, from SFMTA's GTFS (site/data/muni-map.json): [route_color, route_text_color, route_type]; a line
  * the file lacks (the 1X and 30X expresses) takes the bus blue. */
 export function routeBadges(routes) {
   const L = JSON.parse(fs.readFileSync(MUNI_MAP, "utf8")).lines;
-  return Object.fromEntries(routes.map((r) => [r, L[r] ? [L[r].color || "#005B95", L[r].text || "#FFFFFF", L[r].type ?? 3] : ["#005B95", "#FFFFFF", 3]]));
+  return Object.fromEntries(routes.map((r) => [r, L[r] ? [L[r].color || "#005B95", L[r].text || "#FFFFFF", L[r].type ?? 3] : REGIONAL_BADGES[r] || ["#005B95", "#FFFFFF", 3]]));
 }
 const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
 /** Where each area's flow file is published. */

@@ -49,7 +49,11 @@ const d11 = load("district-11");
 check(d11.commute.n > 1000 && d11.commute.f.length > 100 && new Set(d11.commute.f.map((s) => s[3])).size > 20, `District 11's flow: ${d11.commute.n} routed riders on ${d11.commute.f.length} stretches, widths varying`);
 check(d11.commute.f.every((s) => d11.badges[s[0]] && /^#[0-9A-Fa-f]{6}$/.test(d11.badges[s[0]][0])), "every stretch's line has an SFMTA badge colour");
 check(d11.badges["14R"] && d11.badges["14R"][0].toUpperCase() === "#BF2B45", `the 14R's badge is SFMTA's Rapid red (${d11.badges["14R"]})`);
-check(d11.commute.lines[0][0] === "14R", `the 14R carries the most District 11 riders (${d11.commute.lines[0]})`);
+// trips route on BART and Caltrain too, named by operator: District 11's riders mostly take BART, and the 14R is its top Muni line
+const muniLines = d11.commute.lines.filter(([r]) => r !== "BART" && r !== "Caltrain");
+check(muniLines[0][0] === "14R", `the 14R carries the most of District 11's Muni riders (${muniLines[0]})`);
+check(d11.commute.lines.some(([r]) => r === "BART") && !d11.commute.lines.some(([r]) => /^(BART|CT):/.test(r)), `BART rides are named BART, never a route id (${d11.commute.lines.map((l) => l[0])})`);
+check(d11.badges.BART && d11.badges.BART[0] === "#5F6B7A", `BART's badge is the calm grey (${d11.badges.BART})`);
 check(d11.commute.br.length >= 2 && d11.commute.br.every((b) => b[2] > 0 && b[3] > 0 && b[3] <= 100), `District 11's flow labels its branches (${d11.commute.br.map((b) => `${b[2]} · ${b[3]}%`).join(", ")})`);
 check(d11.commute.f.some((s) => s[2] == null) && d11.commute.f.some((s) => s[2] != null), "rail stretches carry no crowding figure, bus stretches do");
 const pts = {};

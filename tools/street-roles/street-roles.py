@@ -1330,7 +1330,7 @@ def comfort(args):
         "kinds": kinds,
         "residents": int(pop.sum()),
         "params": {"short_min": RT.SHORT_MIN, "walk_fpm": RT.WALK_FPM, "ride_mph": RT.RIDE_MPH,
-                   "detour_pct": RT.DETOUR_PCT, "detour_ft": RT.DETOUR_FT},
+                   "detour_pct": RT.DETOUR_PCT},
         "factor_basis": {"local": ltn, "through": BOUNDARY, "slow_street": slow_f, "slow_street_mph_cut": cut_mph},
         **out,
     }

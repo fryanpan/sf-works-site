@@ -27,11 +27,16 @@ const num = (s) => Number(s.replace(/,/g, ""));
 const UNIT = { M: 1e6, B: 1e9, million: 1e6, billion: 1e9 };
 
 const failures = [];
-function check(what, printed, actual, unit = 1) {
-  // The script's figure, rounded the way the page printed it.
+const UNIT_NAME = { 1: "", 1e6: " million", 1e9: " billion" };
+const sigFigs = (s) => s.replace(/[,.]/g, "").replace(/^0+/, "").length;
+function check(what, printed, actual, unit = 1, minSig = 1) {
+  // The script's figure, rounded the way the page printed it. The headline health figure must carry at least two
+  // significant figures, so a page that rounds $548M to "$1B" or "0.5" can't pass by printing less.
   const d = decimals(printed);
   const expected = Math.round((actual / unit) * 10 ** d) / 10 ** d;
-  if (num(printed) !== expected) failures.push(`${what}: page prints ${printed}, script gives ${expected.toFixed(d)}`);
+  const u = UNIT_NAME[unit];
+  if (num(printed) !== expected) failures.push(`${what}: page prints ${printed}${u}, script gives ${expected.toFixed(d)}${u}`);
+  else if (sigFigs(printed) < minSig) failures.push(`${what}: page prints ${printed}${u}, fewer than ${minSig} significant figures`);
 }
 function find(page, text, re, what) {
   const m = text.match(re);
@@ -42,8 +47,8 @@ function checkBar(page, text, label) {
   const esc = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const m = find(page, text, new RegExp(`"k": "${esc}", "v": ([\\d.]+), "lab": "\\$([\\d.]+)([MB])"`), `the "${label}" bar`);
   if (!m) return;
-  check(`${page} chart "${label}" v`, m[1], r.health, 1e9);
-  check(`${page} chart "${label}" lab`, m[2], r.health, UNIT[m[3]]);
+  check(`${page} chart "${label}" v`, m[1], r.health, 1e9, 2);
+  check(`${page} chart "${label}" lab`, m[2], r.health, UNIT[m[3]], 2);
 }
 
 // ---- costs.mdx ----
@@ -57,7 +62,7 @@ function checkBar(page, text, label) {
     check(`${p} range high`, m[3], range.dollars.p95, UNIT[m[4]]);
   }
   const s = find(p, t, /premature deaths by \$([\d.]+) (million|billion) a year/, "the premature deaths sentence");
-  if (s) check(`${p} premature deaths sentence`, s[1], r.health, UNIT[s[2]]);
+  if (s) check(`${p} premature deaths sentence`, s[1], r.health, UNIT[s[2]], 2);
 }
 
 // ---- economic-costs.mdx ----
@@ -66,7 +71,7 @@ function checkBar(page, text, label) {
   checkBar(p, t, "Health, if 40% of trips were by car");
   const row = find(p, t, /\| Health, if 40% of trips were by car\s*\| \$([\d.]+)([MB])\s*\| About (\d+) fewer deaths a year \((\d+) to (\d+)\)/, "the table's Health row");
   if (row) {
-    check(`${p} table Health`, row[1], r.health, UNIT[row[2]]);
+    check(`${p} table Health`, row[1], r.health, UNIT[row[2]], 2);
     check(`${p} table deaths`, row[3], r.deaths_avoided);
     check(`${p} table deaths low`, row[4], range.deaths.p5);
     check(`${p} table deaths high`, row[5], range.deaths.p95);
@@ -80,7 +85,7 @@ function checkBar(page, text, label) {
     }
   }
   const s = find(p, t, /That's about \$([\d.]+) (million|billion) a year/, "the \"That's about\" sentence");
-  if (s) check(`${p} "That's about" sentence`, s[1], r.health, UNIT[s[2]]);
+  if (s) check(`${p} "That's about" sentence`, s[1], r.health, UNIT[s[2]], 2);
 }
 
 assert.deepEqual(failures, [], `health figures disagree with economic_costs.py:\n  ${failures.join("\n  ")}`);

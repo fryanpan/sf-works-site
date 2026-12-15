@@ -26,7 +26,8 @@ confidence intervals), how far people bike (2 to 5 miles), minutes walked on a t
 triangular spread between its low and high peaking at its central value, except the walking ages, which count to 74 in
 3 draws in 4. The range is the 5th to 95th percentile of the draws. The inputs are drawn independently of one another,
 so the range is narrower than one where they move together: every input at the end that gives fewer deaths gives 11,
-every input at the other end 149.
+every input at the other end 149. The draws' median, 70, sits below the central 75 because the quarter of draws
+that stop counting walkers at 64 give about 56.
 """
 import argparse
 import json
@@ -120,7 +121,7 @@ def health_range(i, spans=None):
             if "chance" in v:
                 d[k] = v["high"] if rng.random() < v["chance"] else v["low"]
             else:
-                d[k] = rng.triangular(v["low"], v["high"], v["value"])
+                d[k] = rng.triangular(v["low"], v["high"], i[k])
         out.append(sum(health(d)["deaths"].values()))
     out.sort()
     deaths = {"p%d" % p: out[int(p / 100 * DRAWS)] for p in (5, 50, 95)}

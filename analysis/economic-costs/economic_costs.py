@@ -39,7 +39,8 @@ crash deaths. Each of 20,000 draws, from
 a fixed seed, takes every input from a triangular spread between its low and high peaking at its central value, except
 the walking ages, which count to 74 in 3 draws in 4 (our assumption, not HEAT's). The range is the 5th to 95th
 percentile of the draws. The inputs are drawn independently of one another, so the range is narrower than one where
-they move together (health_corners gives that). Several inputs peak at the end of their range that gives more deaths
+they move together (health_corners gives that; at its low corner the new crash deaths outweigh the deaths avoided, and
+the net goes just below zero). Several inputs peak at the end of their range that gives more deaths
 avoided, so the draws' median sits below the central value: print both.
 """
 import argparse
@@ -128,14 +129,16 @@ def health(i):
 
 
 def new_crash_deaths(i, trips, minutes):
-    """{mode: crash deaths a year among the new trips}, at SF's deaths a trip today. Walking risk goes by the minute, so
-    the walk to and from a new transit trip carries its share: a walk trip today is taken to last as long as a new one."""
+    """{mode: crash deaths a year among the new trips}, at SF's deaths a trip today. Walking risk goes by the minute:
+    today's pedestrian deaths are spread over today's walk trips and the walks to and from today's transit trips, and
+    the walk to and from a new transit trip carries its share. A walk trip today is taken to last as long as a new one."""
     trips_a_year = i["trips_a_weekday"] * i["weekdays_a_year"] * i["crash_years"]
-    walk_trip = i["walkers_killed"] / (i["walk_share_now"] * trips_a_year)
+    transit_walk = minutes["transit"] / minutes["walk"]   # a transit trip's walking, in walk trips
+    walk_trip = i["walkers_killed"] / ((i["walk_share_now"] + i["transit_share_now"] * transit_walk) * trips_a_year)
     bike_trip = i["riders_killed"] / (i["ride_share_now"] * trips_a_year)
     days = i["weekdays_a_year"]
     return {"walk": trips["walk"] * days * walk_trip,
-            "transit": trips["transit"] * days * walk_trip * minutes["transit"] / minutes["walk"],
+            "transit": trips["transit"] * days * walk_trip * transit_walk,
             "bike": trips["bike"] * days * bike_trip}
 
 
@@ -205,7 +208,7 @@ def main():
     h = r["health_detail"]
     for k in ("walk", "bike", "transit"):
         print("  %-8s %9s new trips a weekday, %.0f active minutes each, %.0f fewer deaths, %.1f new crash deaths"
-              % (k, format(round(h["trips"][k]), ","), h["minutes"][k], h["deaths"][k], h["new_crash_deaths"].get(k, 0)))
+              % (k, format(round(h["trips"][k]), ","), h["minutes"][k], h["deaths"][k], h["new_crash_deaths"][k]))
 
 
 if __name__ == "__main__":

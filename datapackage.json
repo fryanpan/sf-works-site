@@ -1010,6 +1010,49 @@
    "script": "tools/street-safety/through-traffic.py"
   },
   {
+   "name": "through-traffic-inputs",
+   "title": "Where the through-traffic inputs come from, with each file's checksum",
+   "kind": "data",
+   "path": "data/extract/through-traffic/inputs-manifest.json",
+   "sources": [
+    {
+     "title": "Travel Model 1.6 2023 run, MTC's public Box folder",
+     "path": "https://mtcdrive.app.box.com/v/PBA50plus-travelModelData"
+    },
+    {
+     "title": "LEHD LODES 8, Census Bureau",
+     "path": "https://lehd.ces.census.gov/data/lodes/LODES8/"
+    },
+    {
+     "title": "SF-CHAMP modeled traffic, from the County Transportation Authority",
+     "path": "https://api.sfcta.org"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.7"
+   ],
+   "script": "tools/street-safety/through-traffic-fetch-mtc.py",
+   "description": "Written by the three fetch scripts, tools/street-safety/through-traffic-fetch-mtc.py, through-traffic-fetch-lodes.py and through-traffic-fetch-champ.py."
+  },
+  {
+   "name": "lodes-sf-blocks",
+   "title": "Homes and jobs in each San Francisco block, LODES 2024",
+   "kind": "data",
+   "path": "data/extract/through-traffic/lodes-sf-blocks-2024.csv",
+   "sources": [
+    {
+     "title": "LEHD LODES 8, Census Bureau",
+     "path": "https://lehd.ces.census.gov/data/lodes/LODES8/"
+    }
+   ],
+   "terms": "Public domain.",
+   "sections": [
+    "1.7"
+   ],
+   "script": "tools/street-safety/through-traffic-fetch-lodes.py"
+  },
+  {
    "name": "telraam-counts",
    "title": "Traffic counts from Telraam",
    "kind": "data",
@@ -1661,6 +1704,32 @@
    ],
    "script": null,
    "scriptNote": "No script here makes it."
+  },
+  {
+   "name": "library-parking",
+   "title": "Which libraries have a parking lot of their own",
+   "kind": "data",
+   "path": "data/convenience-map/library-parking.csv",
+   "sources": [
+    {
+     "title": "San Francisco Public Library location pages",
+     "path": "https://sfpl.org/locations/"
+    },
+    {
+     "title": "OpenStreetMap parking lots",
+     "path": "https://www.openstreetmap.org/copyright"
+    },
+    {
+     "title": "SFMTA Managed Off-street Parking, DataSF",
+     "path": "https://data.sfgov.org/d/vqzx-t7c4"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.6"
+   ],
+   "script": null,
+   "scriptNote": "Read by hand on 2026-12-02 from the page each row links. tools/travel/convenience-map.py reads it, and tools/travel/tests/test_library_parking.py checks it against the library destinations and MTC's zones."
   },
   {
    "name": "zero-car-tract",
@@ -3406,6 +3475,51 @@
     "1.8"
    ],
    "script": "tools/street-safety/hin-versions.py"
+  },
+  {
+   "name": "whitepaper-surveys-focus",
+   "title": "Counts in the surveys chart: people in collisions, hurt, severely injured and killed",
+   "kind": "data",
+   "path": "out/whitepaper-figures/surveys-focus.json",
+   "sources": [
+    {
+     "title": "Traffic Crashes Resulting in Injury: Victims Involved, DataSF",
+     "path": "https://data.sfgov.org/d/nwes-mmgh"
+    },
+    {
+     "title": "Budget and Legislative Analyst, Traffic Crash Costs, 2025",
+     "path": "https://sfbos.archive.sf.gov/sites/default/files/BLA.Traffic_Crash_Costs.042325.pdf"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.1"
+   ],
+   "script": "analysis/whitepaper-figures/surveys_focus.py"
+  },
+  {
+   "name": "whitepaper-corners-by-grade",
+   "title": "Corners by walking grade, morning rush",
+   "kind": "data",
+   "path": "out/whitepaper-figures/corners-by-grade.json",
+   "sourceNote": "Worked out from this repo's own data: the script names the files it reads.",
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "analysis/whitepaper-figures/corners_by_grade.py"
+  },
+  {
+   "name": "whitepaper-convenience-curve",
+   "title": "Share for whom a trip is competitive, by scenario",
+   "kind": "data",
+   "path": "out/whitepaper-figures/convenience-curve.json",
+   "sourceNote": "Worked out from this repo's own data: the script names the files it reads.",
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.6"
+   ],
+   "script": "analysis/whitepaper-figures/convenience_curve.py"
   }
  ]
 }

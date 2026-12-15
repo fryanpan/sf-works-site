@@ -27,7 +27,8 @@
 | Draws the charts | [survey-tree.mjs](../site/src/survey-tree.mjs), [survey-blocks.mjs](../site/src/survey-blocks.mjs) |
 | Feeling unsafe at night | [city-survey-night.py](../tools/travel/city-survey-night.py) |
 | Data | [city-survey-night.json](../site/data/city-survey-night.json). Other results are **typed** from each survey's report, in [survey-blocks.mjs](../site/src/survey-blocks.mjs) and [survey-results.json](../site/data/community-plans/survey-results.json) |
-| Tests | [survey-tree-test.mjs](../site/tests/survey-tree-test.mjs), [test_city_survey_night.py](../tools/travel/tests/test_city_survey_night.py), and [survey-width-browser-test.mjs](../site/tests/survey-width-browser-test.mjs) for layout |
+| What people want against what the city works on | [surveys_focus.py](../analysis/whitepaper-figures/surveys_focus.py) counts people in collisions, hurt, severely injured and killed, into [surveys-focus.json](../out/whitepaper-figures/surveys-focus.json) |
+| Tests | [survey-tree-test.mjs](../site/tests/survey-tree-test.mjs), [test_city_survey_night.py](../tools/travel/tests/test_city_survey_night.py), [whitepaper-figures-test.mjs](../site/tests/whitepaper-figures-test.mjs), and [survey-width-browser-test.mjs](../site/tests/survey-width-browser-test.mjs) for layout |
 
 ## Costs
 
@@ -53,7 +54,8 @@ How many people would feel comfortable biking each block, and a walking grade fr
 | How Residents Travel | [residents-travel.py](../tools/travel/residents-travel.py), [neighborhood-travel.py](../tools/travel/neighborhood-travel.py) |
 | Drawing of the four levels of traffic stress | [traffic-stress-levels.svg](../site/content/transportation/safer-streets-whitepaper/images/traffic-stress-levels.svg), drawn by hand |
 | Data the pages load | [comfort-map/](../site/data/comfort-map), [residents-travel.json](../site/data/residents-travel.json), [neighborhood-travel.json](../site/data/neighborhood-travel.json) |
-| Tests | [test_walk_comfort.py](../lib/tests/test_walk_comfort.py), [test_signal_comfort.py](../lib/tests/test_signal_comfort.py), [test_comfort.py](../lib/tests/test_comfort.py), [test_comfort_bike_cap.py](../tools/travel/tests/test_comfort_bike_cap.py), [comfort-map-data-test.mjs](../site/tests/comfort-map-data-test.mjs), [residents-walk-count-test.mjs](../site/tests/residents-walk-count-test.mjs) |
+| Corners by walking grade | [corners_by_grade.py](../analysis/whitepaper-figures/corners_by_grade.py), from the comfort map's data, into [corners-by-grade.json](../out/whitepaper-figures/corners-by-grade.json) |
+| Tests | [whitepaper-figures-test.mjs](../site/tests/whitepaper-figures-test.mjs), [test_walk_comfort.py](../lib/tests/test_walk_comfort.py), [test_signal_comfort.py](../lib/tests/test_signal_comfort.py), [test_comfort.py](../lib/tests/test_comfort.py), [test_comfort_bike_cap.py](../tools/travel/tests/test_comfort_bike_cap.py), [comfort-map-data-test.mjs](../site/tests/comfort-map-data-test.mjs), [residents-walk-count-test.mjs](../site/tests/residents-walk-count-test.mjs) |
 
 ## Transit
 
@@ -78,7 +80,9 @@ For each kind of trip, how many people could go without a car on a route that fe
 | Car speeds | [champ_speeds.py](../lib/champ_speeds.py) |
 | Runs all the steps | [convenience-map-rerun.py](../tools/travel/convenience-map-rerun.py) |
 | Data the pages load | [convenience-map/](../site/data/convenience-map). Each block's routes are in a [release file](https://github.com/fryanpan/sf-works-site/releases), which the build downloads |
-| Tests | [test_convenience_map.py](../tools/travel/tests/test_convenience_map.py), [test_long_routes_count.py](../tools/travel/tests/test_long_routes_count.py), [convenience-map-test.mjs](../site/tests/convenience-map-test.mjs), [convenience-story-figures-test.mjs](../site/tests/convenience-story-figures-test.mjs) |
+| Libraries with their own lot | [library-parking.csv](../data/convenience-map/library-parking.csv) |
+| Share for whom a trip is competitive, by scenario | [convenience_curve.py](../analysis/whitepaper-figures/convenience_curve.py), from the map's own curve, into [convenience-curve.json](../out/whitepaper-figures/convenience-curve.json) |
+| Tests | [test_convenience_map.py](../tools/travel/tests/test_convenience_map.py), [test_long_routes_count.py](../tools/travel/tests/test_long_routes_count.py), [test_library_parking.py](../tools/travel/tests/test_library_parking.py), [whitepaper-figures-test.mjs](../site/tests/whitepaper-figures-test.mjs), [convenience-map-test.mjs](../site/tests/convenience-map-test.mjs), [convenience-story-figures-test.mjs](../site/tests/convenience-story-figures-test.mjs) |
 
 ## Through traffic
 
@@ -87,8 +91,9 @@ For each kind of trip, how many people could go without a car on a route that fe
 | Rush-hour cars on each block | [hin-cut-through.py](../tools/street-safety/hin-cut-through.py) |
 | Builds the map | [side-street-traffic.py](../tools/street-safety/side-street-traffic.py) |
 | Share of cars just passing through | [through-traffic.py](../tools/street-safety/through-traffic.py) |
+| Its raw inputs | [through-traffic-fetch-mtc.py](../tools/street-safety/through-traffic-fetch-mtc.py), [through-traffic-fetch-lodes.py](../tools/street-safety/through-traffic-fetch-lodes.py) and [through-traffic-fetch-champ.py](../tools/street-safety/through-traffic-fetch-champ.py) download them and check each against [inputs-manifest.json](../data/extract/through-traffic/inputs-manifest.json) |
 | Data the page loads | [side-street-traffic/](../site/data/side-street-traffic) |
-| Tests | [side-street-traffic-test.mjs](../site/tests/side-street-traffic-test.mjs), [traffic-story-test.mjs](../site/tests/traffic-story-test.mjs) |
+| Tests | [side-street-traffic-test.mjs](../site/tests/side-street-traffic-test.mjs), [traffic-story-test.mjs](../site/tests/traffic-story-test.mjs), [test_through_traffic_inputs.py](../tools/street-safety/tests/test_through_traffic_inputs.py) |
 
 ## Injuries
 

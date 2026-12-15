@@ -85,7 +85,6 @@ import json
 import math
 import os
 import re
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -94,20 +93,12 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ROOT = Path(paths.ROOT)
-SCR = ROOT / "scratch"
-if not (SCR / "runs/trip-flows").exists():
-    # A worktree reads the main checkout's scratch; on the VM (no repo) route takes every path as an argument.
-    _git = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT, capture_output=True, text=True)
-    if _git.returncode == 0:
-        SCR = Path(_git.stdout.strip()).parent / "scratch"
-RUNS = SCR / "runs/through-traffic"
-PROTO = SCR / "runs/network-flows-2026-11-19"   # the prototype's cached SF-CHAMP tables, same queries
-LODES = SCR / "runs/trip-flows/raw"
-MTC = RUNS / "mtc-2023"   # MTC Travel Model 1.6, 2023 run 2023_TM161_IPA_35 (Box, PBA50plus-travelModelData)
+# The raw inputs' folders, sources and manifest (lib/through_traffic_inputs.py); each source has a fetch script,
+# tools/street-safety/through-traffic-fetch-{mtc,lodes,champ}.py.
+from lib.through_traffic_inputs import SCR, RUNS, PROTO, LODES, MTC, API, MANIFEST  # noqa: E402,F401
 NHOODS = ROOT / "data/extract/neighborhoods/analysis-neighborhoods.geojson"
 BLOCKS_IN = ROOT / "data/extract/residential-traffic/blocks.json"
 OUT = ROOT / "data/extract/through-traffic"
-API = "https://api.sfcta.org/api/"
 
 BAY = {"06001": "East Bay", "06013": "East Bay", "06041": "North Bay", "06055": "North Bay", "06075": "San Francisco",
        "06081": "Peninsula and South Bay", "06085": "Peninsula and South Bay", "06095": "North Bay", "06097": "North Bay"}
@@ -270,7 +261,11 @@ def prep(a):
     import geopandas as gpd
     import pandas as pd
     from shapely.geometry import shape, Point, LineString
+    from lib import through_traffic_inputs as TI
 
+    # Every raw input is the one the tracked manifest pins (fetch scripts: lib/through_traffic_inputs.py).
+    bad = TI.check_local()
+    check(not bad, "every raw input matches %s%s" % (MANIFEST.relative_to(ROOT), "".join("\n  " + b for b in bad)))
     links = fetch("hwynet_links", "a,b,ft,streetname,geometry", "a,b", "links.json")
     perf = fetch("hwynet_weekday", "a,b,time_period,time_1,v_1", "a,b,time_period", "weekday.json")
     tazr = fetch("taz_boundaries", "taz,county,nhood,geometry", "taz", "taz.json")

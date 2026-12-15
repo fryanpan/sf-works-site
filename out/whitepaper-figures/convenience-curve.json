@@ -1,0 +1,333 @@
+{
+ "about": "The convenience map's ratio curve for each driving choice (tools/travel/convenience-map.py p_curve(), tools/travel/convenience-mode-choice.json). Written by analysis/whitepaper-figures/convenience_curve.py.",
+ "centres": {
+  "Easy Car Access": 1.1,
+  "Expensive Paid Parking": 2.4,
+  "Typical Scenario": 1.5
+ },
+ "chart": {
+  "a": [
+   {
+    "k": "Easy Car Access",
+    "p": 92.9,
+    "r": 0.25
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 85.3,
+    "r": 0.4
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 79.7,
+    "r": 0.5
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 74.1,
+    "r": 0.6
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 68.7,
+    "r": 0.7
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 63.5,
+    "r": 0.8
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 58.6,
+    "r": 0.9
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 54.1,
+    "r": 1
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 50.0,
+    "r": 1.1
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 46.2,
+    "r": 1.2
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 41.2,
+    "r": 1.35
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 36.9,
+    "r": 1.5
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 30.9,
+    "r": 1.75
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 26.2,
+    "r": 2
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 22.4,
+    "r": 2.25
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 19.4,
+    "r": 2.5
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 16.9,
+    "r": 2.75
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 14.9,
+    "r": 3
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 11.8,
+    "r": 3.5
+   },
+   {
+    "k": "Easy Car Access",
+    "p": 9.6,
+    "r": 4
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 95.7,
+    "r": 0.25
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 90.8,
+    "r": 0.4
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 87.1,
+    "r": 0.5
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 83.1,
+    "r": 0.6
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 79.0,
+    "r": 0.7
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 74.9,
+    "r": 0.8
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 70.8,
+    "r": 0.9
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 66.9,
+    "r": 1
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 63.1,
+    "r": 1.1
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 59.6,
+    "r": 1.2
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 54.6,
+    "r": 1.35
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 50.0,
+    "r": 1.5
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 43.4,
+    "r": 1.75
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 37.8,
+    "r": 2
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 33.1,
+    "r": 2.25
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 29.2,
+    "r": 2.5
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 25.9,
+    "r": 2.75
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 23.1,
+    "r": 3
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 18.7,
+    "r": 3.5
+   },
+   {
+    "k": "Typical Scenario",
+    "p": 15.4,
+    "r": 4
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 98.1,
+    "r": 0.25
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 95.7,
+    "r": 0.4
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 93.8,
+    "r": 0.5
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 91.7,
+    "r": 0.6
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 89.5,
+    "r": 0.7
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 87.1,
+    "r": 0.8
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 84.6,
+    "r": 0.9
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 82.0,
+    "r": 1
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 79.5,
+    "r": 1.1
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 76.9,
+    "r": 1.2
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 73.1,
+    "r": 1.35
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 69.3,
+    "r": 1.5
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 63.4,
+    "r": 1.75
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 57.8,
+    "r": 2
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 52.8,
+    "r": 2.25
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 48.2,
+    "r": 2.5
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 44.1,
+    "r": 2.75
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 40.4,
+    "r": 3
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 34.2,
+    "r": 3.5
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "p": 29.2,
+    "r": 4
+   }
+  ],
+  "l": [
+   {
+    "k": "Easy Car Access",
+    "lab": "Easy Car Access",
+    "p": 9.6,
+    "r": 4
+   },
+   {
+    "k": "Typical Scenario",
+    "lab": "Typical Scenario",
+    "p": 15.4,
+    "r": 4
+   },
+   {
+    "k": "Expensive Paid Parking",
+    "lab": "Expensive Paid Parking",
+    "p": 29.2,
+    "r": 4
+   }
+  ]
+ },
+ "slope": 1.735
+}

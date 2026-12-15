@@ -1,0 +1,50 @@
+{
+ "about": "Corners by walking grade, AM peak, from site/data/comfort-map (tools/travel/comfort-map.py). Written by analysis/whitepaper-figures/corners_by_grade.py.",
+ "by_grade": {
+  "A": 4619,
+  "B": 1484,
+  "C": 538,
+  "D": 177,
+  "E": 114,
+  "F": 457
+ },
+ "chart": {
+  "a": [
+   {
+    "k": "A",
+    "lab": "4,619",
+    "v": 4619
+   },
+   {
+    "k": "B",
+    "lab": "1,484",
+    "v": 1484
+   },
+   {
+    "k": "C",
+    "lab": "538",
+    "v": 538
+   },
+   {
+    "k": "D",
+    "lab": "177",
+    "v": 177
+   },
+   {
+    "k": "E",
+    "lab": "114",
+    "v": 114
+   },
+   {
+    "k": "F",
+    "lab": "457",
+    "v": 457
+   }
+  ]
+ },
+ "commit": "179cac6f",
+ "corners": 7581,
+ "data_read": "2026-11-27",
+ "graded": 7389,
+ "period": "am"
+}

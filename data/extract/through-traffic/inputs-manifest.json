@@ -1,0 +1,90 @@
+{
+ "note": "Inputs too big to track, pinned by URL, read date, size and SHA-256. Written by lib/input_manifest.py.",
+ "sources": {
+  "lodes8-ca-2024": {
+   "about": "LEHD LODES 8, California: 2024 main OD file for primary jobs and the block crosswalk",
+   "files": [
+    {
+     "bytes": 87959087,
+     "fetched_on": "2026-12-14",
+     "path": "ca_od_main_JT01_2024.csv.gz",
+     "sha256": "034fbbf280d57770f8b284792676d14d779a326e647c6f037e12cfd4f67908bc",
+     "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/ca_od_main_JT01_2024.csv.gz"
+    },
+    {
+     "bytes": 9295375,
+     "fetched_on": "2026-12-14",
+     "path": "ca_xwalk.csv.gz",
+     "sha256": "5c1feb223ac39baf870844847063aba0be3db22f3b222856fcac989aac654412",
+     "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ca/ca_xwalk.csv.gz"
+    }
+   ]
+  },
+  "mtc-tm16-2023": {
+   "about": "MTC Travel Model 1.6, run 2023_TM161_IPA_35: trip tables, land use and zones",
+   "files": [
+    {
+     "bytes": 2447,
+     "fetched_on": "2026-12-14",
+     "path": "Readme.txt",
+     "sha256": "b866c75b3629ad8df0a9ba1c783cb5cbce6d9d448ac46653b031a6e92012dea9",
+     "url": "https://mtcdrive.app.box.com/index.php?rm=box_download_shared_file&vanity_name=PBA50plus-travelModelData&file_id=f_1929422398842"
+    },
+    {
+     "bytes": 331634347,
+     "fetched_on": "2026-12-14",
+     "path": "indivTripData.zip",
+     "sha256": "4407924a82c1d7e16ee4eecb1096c84da0cb4aeaf2a83ffb689b0e734f884fbe",
+     "url": "https://mtcdrive.app.box.com/index.php?rm=box_download_shared_file&vanity_name=PBA50plus-travelModelData&file_id=f_1929449639475"
+    },
+    {
+     "bytes": 7510762,
+     "fetched_on": "2026-12-14",
+     "path": "jointTripData.zip",
+     "sha256": "1a2b3037387f76a66cd8ff27e48f1d32eea2715916e3eef4b3c52ba928d6f2a0",
+     "url": "https://mtcdrive.app.box.com/index.php?rm=box_download_shared_file&vanity_name=PBA50plus-travelModelData&file_id=f_1929449317590"
+    },
+    {
+     "bytes": 4946873,
+     "fetched_on": "2026-12-14",
+     "path": "taz1454.geojson",
+     "sha256": "282bbc577c50a0a3fe855d9e59e70523ce74a32928b70c64bc15097a0edc053a",
+     "url": "https://services3.arcgis.com/i2dkYWmb4wHvYPda/ArcGIS/rest/services/transportation_analysis_zones_1454/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&f=geojson"
+    },
+    {
+     "bytes": 239616,
+     "fetched_on": "2026-12-14",
+     "path": "tazData.csv",
+     "sha256": "66349c0585e48fda32500b0e9e4adbdb6e0b313e6729bfdbe9a71a0ae6306e06",
+     "url": "https://mtcdrive.app.box.com/index.php?rm=box_download_shared_file&vanity_name=PBA50plus-travelModelData&file_id=f_1929439590229"
+    }
+   ]
+  },
+  "sfcta-champ": {
+   "about": "SFCTA SF-CHAMP highway network on api.sfcta.org (an undated run of mid-2019 or earlier)",
+   "files": [
+    {
+     "fetched_on": "2026-12-14",
+     "path": "links.json",
+     "rows": 62689,
+     "sha256_rows": "6f285509304eaa189cf9eb7036f4781fb3e41d383fdc1b28ae14d8f146487550",
+     "url": "https://api.sfcta.org/api/hwynet_links?select=a,b,ft,streetname,geometry&order=a,b&limit=50000&offset=0"
+    },
+    {
+     "fetched_on": "2026-12-14",
+     "path": "taz.json",
+     "rows": 2245,
+     "sha256_rows": "bb6636fe60b422bc36fd08ef0a9be72f91c36dfcaa5623076681c93ebc57fe4a",
+     "url": "https://api.sfcta.org/api/taz_boundaries?select=taz,county,nhood,geometry&order=taz&limit=50000&offset=0"
+    },
+    {
+     "fetched_on": "2026-12-14",
+     "path": "weekday.json",
+     "rows": 377274,
+     "sha256_rows": "81e4886c6214d9e1ce84442a17baad155ae46ea5958f67bd1234b02839626342",
+     "url": "https://api.sfcta.org/api/hwynet_weekday?select=a,b,time_period,time_1,v_1&order=a,b,time_period&limit=50000&offset=0"
+    }
+   ]
+  }
+ }
+}

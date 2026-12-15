@@ -872,16 +872,35 @@ def taz_of(lonlats):
     return out
 
 
+# One row per SFPL branch in destinations.json: whether it has a lot of its own ("confirmed", "unconfirmed" or "n"), with
+# the page each row was read from, all on 2026-12-02: the branch's sfpl.org/locations page (only Main's mentions
+# parking), OpenStreetMap amenity=parking within 390 ft of the branch, and DataSF's SFMTA off-street lots
+# (vqzx-t7c4) within 820 ft. No public page lists a library's own lot; Eureka Valley's "confirmed" is Bryan's (about 10
+# spaces), matching an OSM lot tagged access=customers 80 ft away. The columns taz, mtc_area_type and mtc_terminal_min
+# are LAND_USE's for the branch's zone (tools/travel/tests/test_library_parking.py checks them).
 LIBRARY_PARKING = ROOT / "data/convenience-map/library-parking.csv"
+LIBRARY_LOTS = {"confirmed", "unconfirmed", "n"}
 
 
 def library_lot_offsets(names, offs):
     """A library with its own confirmed lot (library-parking.csv, lot "confirmed") parks in SF's lowest zone TERMINAL
-    rather than its zone's: Eureka Valley's lot of about 10 spaces (Bryan, 2026-12-02) takes 0.97 min, not 4.32."""
+    rather than its zone's: Eureka Valley's lot of about 10 spaces (Bryan, 2026-12-02) takes 0.97 min, not 4.32.
+    A missing file, a lot value outside LIBRARY_LOTS, or a branch that isn't one of names (or the reverse) stops the
+    run: the join is by name, so a missing file or a renamed branch would otherwise drop the lot without a word."""
     import csv
     if not LIBRARY_PARKING.exists():
-        return offs
-    own = {r["branch"] for r in csv.DictReader(open(LIBRARY_PARKING)) if r["lot"] == "confirmed"}
+        sys.exit("CHECK FAILED: %s is missing, so no library's own lot would count (Eureka Valley's would park at its "
+                 "zone's %s min); it is tracked in the repo, so restore it from git" % (
+                     LIBRARY_PARKING, "4.32"))
+    rows = list(csv.DictReader(open(LIBRARY_PARKING)))
+    bad = sorted({r["lot"] for r in rows} - LIBRARY_LOTS)
+    if bad:
+        sys.exit("CHECK FAILED: %s has lot values %s, expected one of %s" % (LIBRARY_PARKING, bad, sorted(LIBRARY_LOTS)))
+    branches, here = {r["branch"] for r in rows}, set(names)
+    if branches != here:
+        sys.exit("CHECK FAILED: %s and the library destinations name different branches (only in the file: %s; only "
+                 "in the destinations: %s)" % (LIBRARY_PARKING, sorted(branches - here), sorted(here - branches)))
+    own = {r["branch"] for r in rows if r["lot"] == "confirmed"}
     low = min(terminal()["t"].values())
     return [low if n in own else o for n, o in zip(names, offs)]
 

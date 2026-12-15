@@ -205,4 +205,12 @@ Your numbers will cover different weeks than ours, so expect a similar pattern, 
 
 ## Through traffic
 
-We don't have full steps for this one yet. The [results](../data/extract/through-traffic) are in the repo, and the [script](../tools/street-safety/through-traffic.py) explains the method.
+The [results](../data/extract/through-traffic) are in the repo, and the [script](../tools/street-safety/through-traffic.py) explains the method. Its three raw inputs are public downloads, about 490 MB in all. Each has a fetch script that downloads it into `scratch/` and checks it against [inputs-manifest.json](../data/extract/through-traffic/inputs-manifest.json):
+
+```sh
+python3 tools/street-safety/through-traffic-fetch-mtc.py     # MTC Travel Model 1.6, 2023 run: trips, land use, zones
+python3 tools/street-safety/through-traffic-fetch-lodes.py   # LEHD LODES 8, California, 2024
+python3 tools/street-safety/through-traffic-fetch-champ.py   # SF-CHAMP's network from api.sfcta.org
+```
+
+A file whose checksum has changed stops the script and keeps the old copy. The routing itself runs on a cloud computer; the script's docstring gives its stages.

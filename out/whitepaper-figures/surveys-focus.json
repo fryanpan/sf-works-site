@@ -1,0 +1,60 @@
+{
+ "about": "Counts behind Part 1's surveys chart (part-1/surveys.mdx). Written by analysis/whitepaper-figures/surveys_focus.py; its docstring has the method.",
+ "bla": {
+  "end": "2023-01-01",
+  "pdo_vehicles": 113428,
+  "read": "2026-12-14",
+  "start": "2018-01-01",
+  "url": "https://sfbos.archive.sf.gov/sites/default/files/BLA.Traffic_Crash_Costs.042325.pdf",
+  "where": "Exhibit 7, p. 12"
+ },
+ "figures": {
+  "cars_damaged_per_day": 62.12,
+  "collisions_per_day": 72.3,
+  "days": 1096,
+  "hurt_per_day": 10.18,
+  "killed_per_month": 3.0,
+  "severe_per_week": 5.21
+ },
+ "footnote": {
+  "cars_damaged_per_day": 62,
+  "hurt_per_day": 10
+ },
+ "labels": {
+  "All collisions": "About 70 people a day",
+  "Injured": "About 10 people a day",
+  "Killed": "About 3 people a month",
+  "Severely injured": "About 5 people a week"
+ },
+ "period": [
+  "2022-01-01",
+  "2025-01-01"
+ ],
+ "reads": [
+  {
+   "degree": "Complaint of Pain",
+   "fetched_on": "2026-12-14",
+   "rows": 7465,
+   "where": "victim_degree_of_injury = 'Complaint of Pain' AND collision_datetime >= '2022-01-01T00:00:00' AND collision_datetime < '2025-01-01T00:00:00'"
+  },
+  {
+   "degree": "Other Visible Injury",
+   "fetched_on": "2026-12-14",
+   "rows": 2771,
+   "where": "victim_degree_of_injury = 'Other Visible Injury' AND collision_datetime >= '2022-01-01T00:00:00' AND collision_datetime < '2025-01-01T00:00:00'"
+  },
+  {
+   "degree": "Severe Injury",
+   "fetched_on": "2026-12-14",
+   "rows": 815,
+   "where": "victim_degree_of_injury = 'Severe Injury' AND collision_datetime >= '2022-01-01T00:00:00' AND collision_datetime < '2025-01-01T00:00:00'"
+  },
+  {
+   "degree": "Fatal Injury",
+   "fetched_on": "2026-12-14",
+   "rows": 108,
+   "where": "victim_degree_of_injury = 'Fatal Injury' AND collision_datetime >= '2022-01-01T00:00:00' AND collision_datetime < '2025-01-01T00:00:00'"
+  }
+ ],
+ "source": "https://data.sfgov.org/d/nwes-mmgh"
+}

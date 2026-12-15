@@ -186,9 +186,23 @@ const finish = (html, pagePath, listed) => inlineStory(inlineFrames(withBase(fil
 // dist/ that `file` names, rendered exactly as the build renders it, or null.
 // Only the module that owns it renders. A module's own page is found from its
 // `file` export without rendering anything; a family page (`pages()`) costs
-// that one family's render, kept until the next edit reloads this module.
-// The sitemap renders everything, since it lists everything.
-const families = new Map();
+// that one family's render. The sitemap renders everything, since it lists everything.
+//
+// Memory: the families hold big pages (each Street Safety view and embed inlines the map's data), and keeping every
+// family's HTML took the dev server to its 3 GB heap cap within the hour, and the laptop's disk down to 20 GB free
+// in swap (2026-12-14). So a markdown page, which no family renders, is found before any family is built; a family
+// keeps only the list of its file names once rendered; and only the family that served the last hit keeps its HTML.
+// tests/dev-render-memory-test.mjs checks it.
+const familyFiles = new Map();
+let lastFamily = null;
+export const devRenderStats = { familiesRendered: 0, familiesHeld: () => (lastFamily ? 1 : 0) };
+function familyPages(name, mod) {
+  if (lastFamily?.name === name) return lastFamily.pages;
+  devRenderStats.familiesRendered++;
+  const pages = mod.pages();
+  familyFiles.set(name, new Set(pages.map((x) => x.file)));
+  return pages;
+}
 export async function renderFile(file) {
   if (file === "sitemap.xml" || file === "robots.txt") {
     return (await siteFiles()).find((f) => f.file === file) ?? null;
@@ -216,10 +230,20 @@ export async function renderFile(file) {
     const p = typeof mod.pageFor === "function" ? mod.pageFor(file) : null;
     if (p) return { file, body: Buffer.isBuffer(p.html) ? p.html : finish(p.html, p.path, listed) };
   }
+  // A markdown page or its revision history, rendered alone (the build renders the same page the same way).
+  const own = mdPages().find((p) => p.file === file || (p.versions?.length && `${p.file.replace(/index\.html$/, "")}v/index.html` === file));
+  if (own) {
+    const hit = mdPageFiles([own], {}).find((x) => x.file === file);
+    if (hit) return { file, body: Buffer.isBuffer(hit.html) ? hit.html : finish(hit.html, hit.path, listed) };
+  }
   for (const [name, mod] of mods) {
-    if (!families.has(name)) families.set(name, mod.pages());
-    const p = families.get(name).find((x) => x.file === file);
-    if (p) return { file, body: Buffer.isBuffer(p.html) ? p.html : finish(p.html, p.path, listed) };
+    if (familyFiles.has(name) && !familyFiles.get(name).has(file)) continue;
+    const pages = familyPages(name, mod);
+    const p = pages.find((x) => x.file === file);
+    if (p) {
+      lastFamily = { name, pages };
+      return { file, body: Buffer.isBuffer(p.html) ? p.html : finish(p.html, p.path, listed) };
+    }
   }
   const md = mdPageFiles().find((x) => x.file === file);
   if (md) return { file, body: Buffer.isBuffer(md.html) ? md.html : finish(md.html, md.path, listed) };

@@ -97,8 +97,9 @@ For each kind of trip, how many people could go without a car on a route that fe
 | Reads the crash records | [street-safety-crashes.py](../tools/street-safety/street-safety-crashes.py) |
 | Builds the map | [street-safety-map.py](../tools/street-safety/street-safety-map.py), with [hin-people-map.py](../tools/street-safety/hin-people-map.py) |
 | Builds each crash's card | [street-safety-cards.py](../tools/street-safety/street-safety-cards.py) |
+| Programs table: the share of people killed or severely hurt that speed cameras, red light cameras, no right turn on red and daylighting reach | [program-coverage.py](../tools/street-safety/program-coverage.py), with [speed-camera-distance-bands.py](../tools/street-safety/speed-camera-distance-bands.py) for the street graph. It writes [program-coverage.json](../out/program-coverage/program-coverage.json); the DataSF reads it used are in [inputs-manifest.json](../data/extract/program-coverage/inputs-manifest.json) |
 | Data the page loads | [street-safety/](../site/data/street-safety) |
-| Tests | [safety-map-test.mjs](../site/tests/safety-map-test.mjs), [injury-view-test.mjs](../site/tests/injury-view-test.mjs) |
+| Tests | [safety-map-test.mjs](../site/tests/safety-map-test.mjs), [injury-view-test.mjs](../site/tests/injury-view-test.mjs), [test_program_coverage.py](../tools/street-safety/tests/test_program_coverage.py) |
 
 The counts in the page's words are **typed**. The map's counts update daily.
 

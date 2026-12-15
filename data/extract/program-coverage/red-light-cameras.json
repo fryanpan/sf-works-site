@@ -1,0 +1,113 @@
+{
+ "source": "https://www.sfmta.com/RedLight, read 2026-12-14 (by a research subagent): \"25 approaches at 18 intersections\"; six activated 2026-11-15",
+ "sites": [
+  {
+   "a": "19TH AVE",
+   "b": "SLOAT BLVD",
+   "approaches": 2,
+   "as_listed": "NB, SB"
+  },
+  {
+   "a": "4TH ST",
+   "b": "HARRISON ST",
+   "approaches": 2,
+   "as_listed": "SB, WB"
+  },
+  {
+   "a": "6TH ST",
+   "b": "BRYANT ST",
+   "approaches": 2,
+   "as_listed": "EB, SB"
+  },
+  {
+   "a": "6TH ST",
+   "b": "FOLSOM ST",
+   "approaches": 1,
+   "as_listed": "SB"
+  },
+  {
+   "a": "8TH ST",
+   "b": "FOLSOM ST",
+   "approaches": 1,
+   "as_listed": "SB"
+  },
+  {
+   "a": "DIVISADERO ST",
+   "b": "BUSH ST",
+   "approaches": 1,
+   "as_listed": "NB"
+  },
+  {
+   "a": "DIVISADERO ST",
+   "b": "OAK ST",
+   "approaches": 1,
+   "as_listed": "SB, new"
+  },
+  {
+   "a": "FELL ST",
+   "b": "MASONIC AVE",
+   "approaches": 2,
+   "as_listed": "WB; NB new"
+  },
+  {
+   "a": "GEARY BLVD",
+   "b": "GOUGH ST",
+   "approaches": 1,
+   "as_listed": "EB, new"
+  },
+  {
+   "a": "GOLDEN GATE AVE",
+   "b": "FRANKLIN ST",
+   "approaches": 1,
+   "as_listed": "EB, new"
+  },
+  {
+   "a": "GOUGH ST",
+   "b": "OAK ST",
+   "approaches": 1,
+   "as_listed": "SB, new"
+  },
+  {
+   "a": "HARRISON ST",
+   "b": "6TH ST",
+   "approaches": 1,
+   "as_listed": "WB, new"
+  },
+  {
+   "a": "HAYES ST",
+   "b": "POLK ST",
+   "approaches": 2,
+   "as_listed": "SB, WB"
+  },
+  {
+   "a": "MARKET ST",
+   "b": "OCTAVIA ST",
+   "approaches": 1,
+   "as_listed": "EB, a no right turn camera"
+  },
+  {
+   "a": "OAK ST",
+   "b": "OCTAVIA ST",
+   "approaches": 3,
+   "as_listed": "EB, NB, EB right-turn lanes"
+  },
+  {
+   "a": "PARK PRESIDIO BLVD",
+   "b": "LAKE ST",
+   "approaches": 1,
+   "as_listed": "SB"
+  },
+  {
+   "a": "SOUTH VAN NESS AVE",
+   "b": "14TH ST",
+   "approaches": 1,
+   "as_listed": "NB"
+  },
+  {
+   "a": "VAN NESS AVE",
+   "b": "BROADWAY",
+   "approaches": 1,
+   "as_listed": "SB left-turn lanes"
+  }
+ ]
+}

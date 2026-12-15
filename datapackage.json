@@ -196,6 +196,92 @@
    "script": "tools/street-safety/street-safety-map.py"
   },
   {
+   "name": "data-program-coverage",
+   "title": "Injury reach of speed cameras, red light cameras, no right turn on red and daylighting",
+   "kind": "data",
+   "path": "out/program-coverage/program-coverage.json",
+   "description": "The figures in the Injuries page's programs table: for each program, the people killed or severely hurt a year where it reaches, by the cause it targets and by all causes, 2021 to 2025.",
+   "sources": [
+    {
+     "title": "People hurt in traffic crashes",
+     "path": "https://data.sfgov.org/d/nwes-mmgh"
+    },
+    {
+     "title": "Traffic crashes resulting in injury",
+     "path": "https://data.sfgov.org/d/ubvf-ztfx"
+    },
+    {
+     "title": "People and vehicles in traffic crashes",
+     "path": "https://data.sfgov.org/d/8gtc-pjc6"
+    },
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    },
+    {
+     "title": "Speed camera citations",
+     "path": "https://data.sfgov.org/d/d5uh-bk84"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.8"
+   ],
+   "script": "tools/street-safety/program-coverage.py"
+  },
+  {
+   "name": "data-program-coverage-reads",
+   "title": "The DataSF reads behind the programs table",
+   "kind": "data",
+   "path": "data/extract/program-coverage/inputs-manifest.json",
+   "description": "Each DataSF read the programs table used: dataset, query, date read, row count and a checksum of the rows, so a rerun can tell whether it read the same rows.",
+   "sources": [
+    {
+     "title": "People hurt in traffic crashes",
+     "path": "https://data.sfgov.org/d/nwes-mmgh"
+    },
+    {
+     "title": "Traffic crashes resulting in injury",
+     "path": "https://data.sfgov.org/d/ubvf-ztfx"
+    },
+    {
+     "title": "People and vehicles in traffic crashes",
+     "path": "https://data.sfgov.org/d/8gtc-pjc6"
+    },
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    },
+    {
+     "title": "Speed camera citations",
+     "path": "https://data.sfgov.org/d/d5uh-bk84"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.8"
+   ],
+   "script": "tools/street-safety/program-coverage.py"
+  },
+  {
+   "name": "data-red-light-cameras",
+   "title": "SFMTA's red light camera locations",
+   "kind": "data",
+   "path": "data/extract/program-coverage/red-light-cameras.json",
+   "description": "The 25 camera approaches at 18 intersections SFMTA lists, typed from its page, read 2026-12-14.",
+   "sources": [
+    {
+     "title": "Red light cameras, from SFMTA",
+     "path": "https://www.sfmta.com/RedLight"
+    }
+   ],
+   "terms": "SFMTA's page; facts typed from it.",
+   "sections": [
+    "1.8"
+   ],
+   "scriptNote": "Typed from SFMTA's page."
+  },
+  {
    "name": "page-street-safety-cards",
    "title": "Injury map: a card for each crash",
    "kind": "page",

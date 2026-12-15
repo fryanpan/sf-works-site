@@ -170,11 +170,18 @@ class Checks(unittest.TestCase):
         self.assertTrue(self.bad(lambda d: d["hoods"][0].__setitem__("routed", 1.4)))
 
     def test_cover_counts_every_ride_minute(self):
-        """Cover is the share of ALL ride minutes with a reading, so it can't pass the non-rail share (finding 5)."""
+        """Cover is the share of ALL ride minutes with a reading, so it can't pass the non-rail share (finding 5); a
+        district's also takes in its BART and Caltrain minutes, at no standing (Bryan, 2026-12-14: "Show D11 figure
+        anyway")."""
         for x in self.d["hoods"] + self.d["districts"] + [self.d["city"]]:
             if x["riders"] and x["cover"] is not None:
-                self.assertLessEqual(x["cover"], 1 - x["rail"] + 0.02, x.get("name"))
+                reg = x["regional"] if "id" in x else 0.0
+                self.assertLessEqual(x["cover"], 1 - x["rail"] + reg + 0.02, x.get("name") or x.get("id"))
         self.assertTrue(self.bad(lambda d: d["city"].update(cover=0.9, rail=0.5)))
+        self.assertTrue(self.bad(lambda d: d["hoods"][0].update(cover=0.9, rail=0.5, regional=0.5)))
+        d11 = next(x for x in self.d["districts"] if x["id"] == "11")
+        self.assertGreater(d11["regional"], 0.4)
+        self.assertGreaterEqual(d11["cover"], 0.5)   # District 11 rides BART and still shows
 
     def test_trip_window_matches_departure(self):
         """A commute's way there reads the window its 8 AM departure rides in, the school trips' morning bell window,

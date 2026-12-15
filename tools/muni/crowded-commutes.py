@@ -502,6 +502,7 @@ def build(legs_path, routes_path, hs_path=None):
     tract_w = collections.Counter()
     # AM ride minutes of every mode, those on a bus stretch with a figure in the trip's morning window, and those on rail
     tract_ride, tract_fig, tract_rail = collections.Counter(), collections.Counter(), collections.Counter()
+    tract_reg = collections.Counter()   # AM ride minutes on BART or Caltrain
     QP = sorted(set(PEAKS) | set(TRIP))
     tract_c = {p: collections.Counter() for p in QP}
     tract_m = collections.defaultdict(lambda: [0.0] * NM)
@@ -554,6 +555,7 @@ def build(legs_path, routes_path, hs_path=None):
                     tract_ride[t] += n * mins
                     tract_fig[t] += n * mins * (s is not None)
                     tract_rail[t] += n * mins * unread(mode, route)
+                    tract_reg[t] += n * mins * (route in REGIONAL_LINES)
             tract_c[p][t] += n * (1.0 - q)
     # tract shares; a tract with no routed commute takes its neighborhood's
     hood_w, hood_c = collections.Counter(), {p: collections.Counter() for p in QP}
@@ -586,8 +588,12 @@ def build(legs_path, routes_path, hs_path=None):
     def rail(t):
         return tract_rail[t] / tract_ride[t] if tract_ride[t] else 0.0
 
-    # [commuters, riders, am, pm, am_trip, riders x cover, riders x rail, routed riders] + NM
-    W = 8 + NM
+    def reg(t):
+        """The share of a tract's AM ride minutes on BART or Caltrain."""
+        return tract_reg[t] / tract_ride[t] if tract_ride[t] else 0.0
+
+    # [commuters, riders, am, pm, am_trip, riders x cover, riders x rail, routed riders] + NM + [riders x regional]
+    W = 8 + NM + 1
     acc = {"hood": collections.defaultdict(lambda: [0.0] * W),
            "district": collections.defaultdict(lambda: [0.0] * W), "city": [0.0] * W}
     for g, n in bg_n.items():
@@ -595,7 +601,7 @@ def build(legs_path, routes_path, hs_path=None):
         ts = transit.get(t)
         riders = n * (ts or 0.0)
         row = ([n, riders, riders * share(t, "am"), riders * share(t, "pm"), riders * share(t, "am_trip"),
-                riders * cover(t), riders * rail(t), bg_routed[g]] + [riders * v for v in per(t)])
+                riders * cover(t), riders * rail(t), bg_routed[g]] + [riders * v for v in per(t)] + [riders * reg(t)])
         h, d = bg_area.get(g, ("?", None))
         if d is None:
             cov["bg_no_area"] += n
@@ -631,7 +637,8 @@ def build(legs_path, routes_path, hs_path=None):
         o["cover"] = round(a[5] / a[1], 2) if a[1] else None
         o["rail"] = round(a[6] / a[1], 2) if a[1] else None
         o["routed"] = round(a[7] / a[1], 3) if a[1] else None
-        o["min"], o["ecover"] = mins(a[8:], a[1])
+        o["regional"] = round(a[8 + NM] / a[1], 2) if a[1] else None
+        o["min"], o["ecover"] = mins(a[8:8 + NM], a[1])
         o["muni"] = round(a[8 + 7] / a[1], 3) if a[1] else None   # the share of riders whose trip boards Muni
         if sa is not None:   # SFUSD high schoolers' trips to school, at the bell
             o["students"] = round(sa[0])
@@ -664,6 +671,12 @@ def build(legs_path, routes_path, hs_path=None):
 
     def drec(d):
         o = dict(rec(acc["district"][d], sget("district", d)), id=str(d))
+        # A district's crowding cover counts its BART and Caltrain minutes as read, at no standing, since a district
+        # rides them as part of its commute and its standing figure already counts them at zero (Bryan, 2026-12-14, on
+        # District 11, whose riders spend over half their ride minutes on BART: "Show D11 figure anyway").
+        # Neighborhoods keep the strict cover.
+        if o["cover"] is not None and o["regional"] is not None:
+            o["cover"] = round(min(1.0, o["cover"] + o["regional"]), 2)
         o["dest"] = sorted(([h, round(v)] for h, v in dest[d].items() if round(v) > 0), key=lambda x: (-x[1], x[0]))
         tot = sum(lines[d].values())
         o["lines"] = [[r, round(v / tot, 3)] for r, v in sorted(lines[d].items(), key=lambda x: (-x[1], x[0]))[:KEY_LINES]] if tot else []
@@ -679,8 +692,10 @@ def build(legs_path, routes_path, hs_path=None):
                  "[riders whose commute has a leg at standing room or fuller, their share of riders]: am and pm on "
                  "SFMTA's peaks, am_trip on the morning window the routed 8 AM departure rides in (windows); routed: "
                  "the share of riders with a routed transit trip (the rest take their tract's average); cover: the share "
-                 "of their AM ride minutes, every mode, on a bus or Muni Metro stretch with a crowding figure; rail: the "
-                 "share on rail with no readings (the F, cable cars, BART, Caltrain); muni: the share whose trip boards Muni; "
+                 "of their AM ride minutes, every mode, on a bus or Muni Metro stretch with a crowding figure, and for a "
+                 "district also on BART or Caltrain, counted at no standing; rail: the "
+                 "share on rail with no readings (the F, cable cars, BART, Caltrain); regional: the share on BART or "
+                 "Caltrain; muni: the share whose trip boards Muni; "
                  "min: per rider a day, there and back (the three waits per rider who boards Muni), "
                  "[crowded bus and Metro minutes, bus and Metro minutes, excess "
                  "wait minutes, transit ride minutes, scheduled wait minutes, average wait minutes (scheduled plus "
@@ -1362,7 +1377,8 @@ def checks(d):
                 continue
             if not 0 <= r <= 1:
                 bad.append("%s %s %s" % (nm, rk, r))
-            if x.get(ck) is not None and x.get(lk) is not None and x[ck] > 1 - x[lk] + 0.02:
+            reg = (x.get("regional") or 0.0) if who == "riders" and "id" in x else 0.0   # a district's cover takes in BART and Caltrain
+            if x.get(ck) is not None and x.get(lk) is not None and x[ck] > 1 - x[lk] + reg + 0.02:
                 bad.append("%s: %s %s over the non-rail share %s" % (nm, ck, x[ck], round(1 - x[lk], 2)))
     for k in ("routed",) + (("srouted",) if "school" in d else ()):
         if (d["city"].get(k) or 0) < ROUTED_FLOOR:

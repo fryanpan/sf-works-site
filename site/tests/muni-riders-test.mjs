@@ -17,7 +17,7 @@
 //
 //   node tests/muni-riders-test.mjs
 import { riders } from "../src/muni-community.mjs";
-import { panelData, flowFiles, crowdedCommutes, riderFlows, RIDERS_JS, NO_READINGS_LABEL } from "../src/muni-riders.mjs";
+import { greyReason, tripRow, panelData, flowFiles, crowdedCommutes, riderFlows, RIDERS_JS, NO_READINGS_LABEL } from "../src/muni-riders.mjs";
 import { figures } from "../src/muni-crowded-trips.mjs";
 import { parseHTML } from "linkedom";
 import { areaShapes } from "../src/muni-community.mjs";
@@ -113,5 +113,13 @@ const badges = [...svg0.querySelectorAll(".rf-svg .rf-badge text")].map((t) => t
 check(badges.length >= 2 && badges[0] === d11.commute.lines[0][0] && svg0.querySelector(".rf-svg .rf-area"), `the top lines are labelled in the map and the area outlined (${badges.join(", ")})`);
 w2.sfRiders.svgClear(svg0);
 check(!svg0.querySelector(".rf-svg"), "clearing removes the flow from the map");
-if (failed) { console.error(`\n${failed} failed`); process.exit(1); }
-console.log("\nall passed");
+// Bryan, 2026-12-14, on District 11, whose riders spend over half their ride minutes on BART: "Show D11 figure
+// anyway". A district's BART and Caltrain minutes count as read at no standing, so no district is grey for cover.
+import("../src/muni-crowded-commutes.mjs").then(({ FEW, MIN_COVER, ROUTED_FLOOR }) => {
+  for (const dd of crowdedCommutes().districts) {
+    const why = ["share", "crowd"].map((m) => greyReason(tripRow(dd, "commute"), m, FEW, MIN_COVER, ROUTED_FLOOR));
+    check(why.every((w) => w !== "cover"), `District ${dd.id} shows its crowding figures (cover ${dd.cover}, BART and Caltrain ${dd.regional})`);
+  }
+  if (failed) { console.error(`\n${failed} failed`); process.exit(1); }
+  console.log("\nall passed");
+});

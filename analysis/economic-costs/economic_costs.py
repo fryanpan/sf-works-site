@@ -19,19 +19,37 @@ trips inside SF, every distance at the same rate. Following the short trips rule
 step is ours: the rest take transit, and walk to and from it. WHO's HEAT turns the new minutes into a lower risk of
 dying. HEAT counts walking at ages 20 to 74 and cycling at 20 to 64. State death counts don't split out 20 to 24, so
 ages here start at 25. New crash deaths, cleaner air and lost walking by transit riders aren't counted.
+
+THE HEALTH RANGE. Six inputs carry a low and a high in inputs.json: HEAT's walking and cycling risks (its 95%
+confidence intervals), how far people bike (2 to 5 miles), minutes walked on a transit trip (2.5 to 9.5), e-bike effort
+(0.76 to 1) and whether walkers aged 65 to 74 count. Each of 20,000 draws, from a fixed seed, takes every input from a
+triangular spread between its low and high peaking at its central value, except the walking ages, which count to 74 in
+3 draws in 4. The range is the 5th to 95th percentile of the draws. The inputs are drawn independently of one another,
+so the range is narrower than one where they move together: every input at the end that gives fewer deaths gives 11,
+every input at the other end 149. The draws' median, 70, sits below the central 75 because the quarter of draws
+that stop counting walkers at 64 give about 56.
 """
 import argparse
 import json
 import pathlib
+import random
 
 HERE = pathlib.Path(__file__).resolve().parent
 KM_PER_MILE = 1.609344
 LONGEST = 8.0   # miles: no car trip inside SF is longer
+# The inputs with a range, in the order each draw takes them. Changing the order changes the draws.
+UNCERTAIN = ("walk_risk", "bike_risk", "bike_up_to_miles", "transit_walk_minutes", "ebike_effort", "walk_ages_to_74")
+DRAWS, SEED = 20_000, 1
 
 
 def load(path=HERE / "inputs.json"):
     """{name: value}"""
     return {k: v["value"] for k, v in json.loads(path.read_text(encoding="utf-8"))["inputs"].items()}
+
+
+def ranges(path=HERE / "inputs.json"):
+    """{name: the input's entry} for the inputs with a low and a high"""
+    return {k: v for k, v in json.loads(path.read_text(encoding="utf-8"))["inputs"].items() if "low" in v}
 
 
 def crash_costs(i):
@@ -78,8 +96,8 @@ def health(i):
                "bike": bike[1] * KM_PER_MILE / i["bike_km_per_hour"] * 60,
                "transit": i["transit_walk_minutes"]}
     weeks = i["weekdays_a_year"] / 52   # weekdays' worth of travel a week
-    adults, older = i["people_25_64"], i["people_25_64"] + i["people_65_74"]
-    died, died_older = i["deaths_25_64"], i["deaths_25_64"] + i["deaths_65_74"]
+    adults, died = i["people_25_64"], i["deaths_25_64"]
+    older, died_older = (adults + i["people_65_74"], died + i["deaths_65_74"]) if i["walk_ages_to_74"] else (adults, died)
 
     def walking(mode):
         counted = trips[mode] * minutes[mode] * weeks * older / i["people"]
@@ -91,13 +109,41 @@ def health(i):
     return {"trips": trips, "minutes": minutes, "deaths": deaths}
 
 
+def health_range(i, spans=None):
+    """Deaths avoided and their dollars at the 5th, 50th and 95th percentile of DRAWS draws of the UNCERTAIN inputs."""
+    spans = spans or ranges()
+    rng = random.Random(SEED)
+    out = []
+    for _ in range(DRAWS):
+        d = dict(i)
+        for k in UNCERTAIN:
+            v = spans[k]
+            if "chance" in v:
+                d[k] = v["high"] if rng.random() < v["chance"] else v["low"]
+            else:
+                d[k] = rng.triangular(v["low"], v["high"], i[k])
+        out.append(sum(health(d)["deaths"].values()))
+    out.sort()
+    deaths = {"p%d" % p: out[int(p / 100 * DRAWS)] for p in (5, 50, 95)}
+    return {"draws": DRAWS, "seed": SEED, "deaths": deaths, "dollars": {k: x * i["death_value"] for k, x in deaths.items()}}
+
+
+def health_corners(i, spans=None):
+    """(deaths avoided with every UNCERTAIN input at the end that gives fewer, at the end that gives more)"""
+    spans = spans or ranges()
+    deaths = lambda d: sum(health(d)["deaths"].values())  # noqa: E731
+    ends = {k: sorted((spans[k]["low"], spans[k]["high"]), key=lambda x: deaths(dict(i, **{k: x}))) for k in UNCERTAIN}
+    return deaths(dict(i, **{k: e[0] for k, e in ends.items()})), deaths(dict(i, **{k: e[1] for k, e in ends.items()}))
+
+
 def results(i):
     ksi, other = crash_costs(i)
     driving, h = driving_costs(i), health(i)
     deaths = sum(h["deaths"].values())
     return {"ksi_collisions": ksi, "other_collisions": other, "driving": sum(driving.values()), "driving_by_cause": driving,
             "total": ksi + other + sum(driving.values()),
-            "deaths_avoided": deaths, "health": deaths * i["death_value"], "health_detail": h}
+            "deaths_avoided": deaths, "health": deaths * i["death_value"], "health_detail": h,
+            "health_range": health_range(i)}
 
 
 def main():
@@ -108,6 +154,8 @@ def main():
     if a.sources:
         for k, v in json.loads((HERE / "inputs.json").read_text(encoding="utf-8"))["inputs"].items():
             print("%s = %s: %s\n    %s, read %s\n    %s" % (k, v["value"], v["what"], v["source"], v["read"], v["url"]))
+            if "low" in v:
+                print("    range %s to %s: %s" % (v["low"], v["high"], v["range_source"]))
         return
     r = results(load())
     if a.json:
@@ -120,6 +168,10 @@ def main():
     print("  Congestion, climate, air and noise ", m(r["driving"]), {k: m(v) for k, v in r["driving_by_cause"].items()})
     print("  Total                 ", m(r["total"]))
     print("If 40%% of trips were by car: %.0f fewer deaths, %s" % (r["deaths_avoided"], m(r["health"])))
+    g = r["health_range"]
+    print("  Range, 5th to 95th percentile of %s draws: %.0f to %.0f fewer deaths (median %.0f), %s to %s"
+          % (format(g["draws"], ","), g["deaths"]["p5"], g["deaths"]["p95"], g["deaths"]["p50"],
+             m(g["dollars"]["p5"]), m(g["dollars"]["p95"])))
     for k in ("walk", "bike", "transit"):
         h = r["health_detail"]
         print("  %-8s %9s new trips a weekday, %.0f active minutes each, %.0f fewer deaths"

@@ -54,5 +54,45 @@ class Inputs(unittest.TestCase):
             self.assertTrue(re.fullmatch(r"\d{4}-\d{2}-\d{2}", v["read"]), k)
 
 
+class HealthRange(unittest.TestCase):
+    """The page's range: about 75 fewer deaths a year (45 to 95), $0.6 to $1.3 billion."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.i = E.load()
+        cls.r = E.health_range(cls.i)
+
+    def test_deaths(self):
+        self.assertIn(round(self.r["deaths"]["p5"]), (44, 45, 46))
+        self.assertIn(round(self.r["deaths"]["p95"]), (94, 95, 96))
+        self.assertLess(self.r["deaths"]["p5"], self.r["deaths"]["p50"])
+        self.assertLess(self.r["deaths"]["p50"], self.r["deaths"]["p95"])
+
+    def test_dollars(self):
+        self.assertEqual(round(self.r["dollars"]["p5"] / 1e9, 1), 0.6)
+        self.assertEqual(round(self.r["dollars"]["p95"] / 1e9, 1), 1.3)
+
+    def test_same_draws_every_run(self):
+        self.assertEqual(E.health_range(self.i), self.r)
+
+    def test_central_case_unchanged(self):
+        r = E.results(self.i)
+        self.assertEqual(round(r["deaths_avoided"]), 75)
+        self.assertEqual(round(r["health"] / 1e9, 1), 1.0)
+
+    def test_every_input_at_one_end(self):
+        low, high = E.health_corners(self.i)
+        self.assertEqual(round(low), 11)
+        self.assertEqual(round(high), 149)
+
+    def test_each_range_holds_its_central_value(self):
+        for k, v in json.loads((HERE / "inputs.json").read_text(encoding="utf-8"))["inputs"].items():
+            if "low" in v or "high" in v:
+                self.assertIn(k, E.UNCERTAIN, k)
+                self.assertTrue(v["low"] <= v["value"] <= v["high"], k)
+                self.assertTrue(v["range_source"], k)
+        self.assertEqual(len(E.UNCERTAIN), len(E.ranges()))
+
+
 if __name__ == "__main__":
     unittest.main()

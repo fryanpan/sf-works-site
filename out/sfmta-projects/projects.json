@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-12",
+ "generated": "2026-12-15",
  "source": "https://services.sfmta.com/arcgis/rest/services/Multimodal/projects/FeatureServer",
  "mirrorAsOf": {
   "6ibt-jpn7.data_as_of": "2025-08-29",
@@ -5253,9 +5253,9 @@
    "bike": false,
    "leadAgency": null,
    "partners": "San Francisco Public Works, Vision Zero SF",
-   "supervisors": "Mandelman",
-   "districts": "08",
-   "neighborhoods": "Diamond Heights,Glen Park",
+   "supervisors": "Fielder",
+   "districts": "09",
+   "neighborhoods": "Bernal Heights",
    "page": "https://www.sfmta.com/node/42442",
    "teaser": null,
    "lastEdited": "2025-12-19",
@@ -5385,7 +5385,7 @@
    "neighborhoods": "Western Addition",
    "page": "https://www.sfmta.com/node/29729",
    "teaser": null,
-   "lastEdited": "2026-11-23",
+   "lastEdited": "2026-12-14",
    "created": "2018-05-05",
    "geometryParts": 16,
    "inDataSfMirror": true,

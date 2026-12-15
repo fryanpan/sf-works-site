@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-14",
+ "generated": "2026-12-15",
  "windowDays": 90,
  "sources": [
   {
@@ -7,8 +7,8 @@
    "name": "SFMTA meetings and events",
    "listing": "https://www.sfmta.com/meetings-events",
    "status": "read",
-   "meetings": 6,
-   "withAgenda": 1
+   "meetings": 5,
+   "withAgenda": 0
   },
   {
    "id": "bos",
@@ -53,116 +53,6 @@
  "meetings": [
   {
    "source": "sfmta",
-   "kind": "board",
-   "body": "SFMTA Board of Directors",
-   "date": "2026-12-15",
-   "time": "1:00pm",
-   "title": "Board of Directors Meeting, December 15, 2026",
-   "url": "https://www.sfmta.com/calendar/board-directors-meeting-december-15-2026",
-   "agenda": "https://www.sfmta.com/media/50619/download?inline",
-   "items": [
-    {
-     "no": "7",
-     "title": "CAC Recommendation Memo",
-     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-7-cac-recommendation-memo"
-    },
-    {
-     "no": "10.1",
-     "title": "Traffic Modifications",
-     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-101-traffic-modifications"
-    },
-    {
-     "no": "10.2",
-     "title": "Roadway Shared Spaces",
-     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-102-roadway-shared-spaces"
-    },
-    {
-     "no": "10.3",
-     "title": "Development Agreement - Freedom West 2.0",
-     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-103-development-agreement-freedom-west-20"
-    },
-    {
-     "no": "10.4",
-     "title": "Contract Modification - Transbay Traction Power Improvement",
-     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-104-contract-modification-transbay-traction-power-improvement"
-    },
-    {
-     "no": "10.5",
-     "title": "SFMTA Bond Oversight Committee",
-     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-105-sfmta-bond-oversight-committee"
-    },
-    {
-     "no": "11",
-     "title": "Updated Residential Traffic Calming Program",
-     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-11-updated-residential-traffic-calming-program"
-    },
-    {
-     "no": "12",
-     "title": "Embarcadero Connectivity Plan",
-     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-12-embarcadero-connectivity-plan"
-    },
-    {
-     "no": "13",
-     "title": "Streets Quarterly Update (materials forthcoming)",
-     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-13-streets-quarterly-update-materials-forthcoming"
-    },
-    {
-     "no": "14",
-     "title": "FY 25-26 Year End and FY 26-27 Q1 Financial Review",
-     "url": "https://www.sfmta.com/reports/12-15-26-mtab-item-14-fy-25-26-year-end-and-fy-26-27-q1-financial-review"
-    },
-    {
-     "no": "1",
-     "title": "Call to Order",
-     "url": "https://www.sfmta.com/media/50619/download?inline"
-    },
-    {
-     "no": "2",
-     "title": "Roll Call",
-     "url": "https://www.sfmta.com/media/50619/download?inline"
-    },
-    {
-     "no": "3",
-     "title": "Announcement of prohibition of sound producing devices during the meeting",
-     "url": "https://www.sfmta.com/media/50619/download?inline"
-    },
-    {
-     "no": "4",
-     "title": "Approval of Minutes",
-     "url": "https://www.sfmta.com/media/50619/download?inline"
-    },
-    {
-     "no": "5",
-     "title": "Communications",
-     "url": "https://www.sfmta.com/media/50619/download?inline"
-    },
-    {
-     "no": "6",
-     "title": "Director’s Report (For discussion only)",
-     "url": "https://www.sfmta.com/media/50619/download?inline"
-    },
-    {
-     "no": "8",
-     "title": "New or Unfinished Business by Board Members",
-     "url": "https://www.sfmta.com/media/50619/download?inline"
-    },
-    {
-     "no": "9",
-     "title": "Public Comment",
-     "url": "https://www.sfmta.com/media/50619/download?inline"
-    },
-    {
-     "no": "10",
-     "title": "All matters listed hereunder constitute a Consent Calendar, are considered to be simple or routine by the San Francisco Municipal Transportation Agency Board of Directors and will be acted upon by a single vote. There will be no separate discussion of these items unless",
-     "url": "https://www.sfmta.com/media/50619/download?inline"
-    }
-   ],
-   "projectPages": [],
-   "id": "sfmta:2026-12-15:board-directors-meeting-december-15-2026",
-   "agendaPosted": true
-  },
-  {
-   "source": "sfmta",
    "kind": "sfmta-event",
    "body": "SFMTA ISCOTT",
    "date": "2026-12-17",
@@ -199,7 +89,9 @@
    "url": "https://www.sfmta.com/calendar/geary-community-advisory-committee-meeting-january-13-2027",
    "agenda": null,
    "items": [],
-   "projectPages": [],
+   "projectPages": [
+    "https://www.sfmta.com/projects/geary-boulevard-improvement-project"
+   ],
    "id": "sfmta:2027-01-13:geary-community-advisory-committee-meeting-january-13-2027",
    "agendaPosted": false
   },

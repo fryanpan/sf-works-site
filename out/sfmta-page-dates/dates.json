@@ -7973,11 +7973,11 @@
    "url": "https://www.sfmta.com/projects/no-turn-red-downtown-expansion-project"
   },
   "29729": {
-   "asked": "2026-12-03",
+   "asked": "2026-12-15",
    "candidates": 6,
    "conflicts": [],
-   "constructionStage": "“Winter 2027” (Street Safety Construction (Pending))",
-   "costUsd": 0.019036,
+   "constructionStage": "“Spring 2027” (Street Safety Construction (Pending))",
+   "costUsd": 0.017796,
    "fields": {
     "construction_end": {
      "answer": "c6",
@@ -7987,36 +7987,36 @@
      "iso": "2028-11-30",
      "label": "timeline stage: Traffic Signal Construction (Pending)",
      "last": "2028-11-30",
-     "line": "Spring 2027 - Fall 2028",
+     "line": "Summer 2027 - Fall 2028",
      "span": "Fall 2028",
-     "stage": "Spring 2027 - Fall 2028",
+     "stage": "Summer 2027 - Fall 2028",
      "value": "2028-10"
     },
     "construction_start": {
      "answer": "c4",
-     "confidence": 0.8,
-     "first": "2027-01-01",
+     "confidence": 0.88,
+     "first": "2027-04-01",
      "inCards": false,
-     "iso": "2027-01-01",
+     "iso": "2027-04-01",
      "label": "timeline stage: Street Safety Construction (Pending)",
-     "last": "2027-02-28",
-     "line": "Winter 2027",
-     "span": "Winter 2027",
-     "stage": "Winter 2027",
-     "value": "2027-01"
+     "last": "2027-05-31",
+     "line": "Spring 2027",
+     "span": "Spring 2027",
+     "stage": "Spring 2027",
+     "value": "2027-04"
     },
     "consultation": {
      "answer": "none",
      "confidence": 0.9
     }
    },
-   "hash": "f6d52c352111d0a016c4cc0b81f7e7f03b297a4c080853836a55f1f571ca6a86",
+   "hash": "ae748ece3b2a1df73532393839b02d54cd4effd498c70094ceabf08ab39d6291",
    "inputTokens": 3194,
    "latestDate": "2028-11-30",
    "latestStageDate": "2028-11-30",
    "model": "claude-opus-5-5",
    "node": "29729",
-   "outputTokens": 313,
+   "outputTokens": 251,
    "predictedCompletion": null,
    "projectStatus": [
     "Detailed Design",
@@ -20477,13 +20477,13 @@
    "consultation": 210
   },
   "confirmed": 4,
-  "costUsd": 8.122208,
+  "costUsd": 8.120968,
   "flagged": 113,
   "inputTokens": 1309832,
   "noDatesOnPage": 19,
   "notAsked": 0,
   "otherModel": 0,
-  "outputTokens": 144144,
+  "outputTokens": 144082,
   "pages": 417,
   "withAnyDate": 319
  }

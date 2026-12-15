@@ -2795,6 +2795,19 @@ def route_itins(pool, jobs, log, key, t0, step=25):
     return {j[0]: got[lk(j)] for j in jobs}
 
 
+def shard_jobs(jobs, spec):
+    """The jobs [(key, origin lon, lat, destination lon, lat)] in shards I of N, spec "I/N" or "I,J,.../N": a job's
+    shard is its two points' CRC32 mod N, so every key sharing a pair (same_pairs()) lands in one shard, and N machines
+    each routing their own shards cover every job once. Their itinerary logs share itin_key(), so their lines append to
+    one period's log and a run without --shard finds every pair already routed."""
+    import zlib
+    want, n = spec.split("/")
+    n, want = int(n), {int(x) for x in want.split(",")}
+    if not want or min(want) < 0 or max(want) >= n:
+        sys.exit("--shard %s: each shard must be 0 to %d" % (spec, n - 1))
+    return [j for j in jobs if zlib.crc32(("%.7f,%.7f,%.7f,%.7f" % tuple(j[1:])).encode()) % n in want]
+
+
 def same_pairs(jobs):
     """Jobs [(key, origin lon, lat, destination lon, lat)] with each origin-destination pair once, and per kept key the
     keys that share its pair (two place kinds at one spot, two commuters between the same corners): an itinerary
@@ -3133,6 +3146,8 @@ def muni_legs(a):
     if a.legs_keys:   # only these pairs (muni-area-dashboard.py --plan: its sample of pairs not yet routed)
         want = set(read(a.legs_keys)["keys"])
         jobs, over = [j for j in jobs if j[0] in want], [j for j in over if j[0] in want]
+    if a.shard:   # only this machine's share of the pairs (shard_jobs()); their logs merge into one period's log
+        jobs, over = shard_jobs(jobs, a.shard), shard_jobs(over, a.shard)
     if a.sample:
         jobs = jobs[::max(1, len(jobs) // a.sample)][:a.sample]
         over = over[::max(1, len(over) // a.sample)][:a.sample]
@@ -5282,6 +5297,8 @@ def main():
                     help="--muni-legs: longest walk to, from or between stops, minutes (default R5's, up to LIMIT_MIN)")
     ap.add_argument("--legs-keys", help="--muni-legs: a JSON file whose \"keys\" list the pairs to route")
     ap.add_argument("--legs-only", help="--muni-legs: high, work or both, comma-separated (default both)")
+    ap.add_argument("--shard", help="--muni-legs: route only shards I of N (\"I/N\" or \"I,J/N\", by each pair's "
+                    "points), to split one period's pairs across machines; merge the itinerary logs, then run without it")
     ap.add_argument("--sample", type=int, help="--muni-legs: N evenly spaced pairs only, for a timing test")
     ap.add_argument("--muni-waits", choices=["schedule", "ewt", "ewt-crowd", "ewt-ukdft"], default="ewt-crowd",
                     help="Muni minutes plus each line's measured excess wait and crowding penalty at --crowd-mult "

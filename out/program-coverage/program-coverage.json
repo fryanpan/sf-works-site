@@ -1,0 +1,1218 @@
+{
+ "all": {
+  "hurt": 3656.0,
+  "ksi": 299.0
+ },
+ "camerasFetched": "2026-12-07",
+ "city": {
+  "blocks": 14377,
+  "intersections": 7098,
+  "signalApproaches": 5925,
+  "signalIntersections": 1297,
+  "signalIntersectionsFromCrashes": 41,
+  "signals": 1302,
+  "signalsOnStreetNodes": 1249,
+  "signalsRecoveredByLocation": 7,
+  "streetMiles": 1056.5
+ },
+ "daylighting": {
+  "atRealIntersections": {
+   "hurt": 328.8,
+   "ksi": 36.0,
+   "shareHurt": 0.0899,
+   "shareKsi": 0.1204
+  },
+  "pedestriansAt20ft": {
+   "hurt": 497.0,
+   "ksi": 76.0,
+   "shareHurt": 0.1359,
+   "shareKsi": 0.2542
+  },
+  "ruleG": {
+   "hurt": 338.2,
+   "ksi": 37.8,
+   "shareHurt": 0.0925,
+   "shareKsi": 0.1264
+  },
+  "ruleGAllRedCodes": {
+   "hurt": 338.2,
+   "ksi": 37.8,
+   "shareHurt": 0.0925,
+   "shareKsi": 0.1264
+  }
+ },
+ "denominators": {
+  "injuries_per_yr": 3656.0,
+  "ksi_per_yr": 299.0,
+  "years": "2021-2025"
+ },
+ "intersections": {
+  "all": {
+   "hurt": 2441.4,
+   "ksi": 190.0,
+   "shareHurt": 0.6678,
+   "shareKsi": 0.6355
+  },
+  "unsignalized": {
+   "hurt": 762.2,
+   "ksi": 51.8,
+   "shareHurt": 0.2085,
+   "shareKsi": 0.1732
+  },
+  "unsignalizedWalk": {
+   "hurt": 159.6,
+   "ksi": 21.2,
+   "shareHurt": 0.0437,
+   "shareKsi": 0.0709
+  },
+  "walk": {
+   "hurt": 487.2,
+   "ksi": 74.2,
+   "shareHurt": 0.1333,
+   "shareKsi": 0.2482
+  },
+  "walkBike": {
+   "hurt": 765.8,
+   "ksi": 104.6,
+   "shareHurt": 0.2095,
+   "shareKsi": 0.3498
+  },
+  "xwalk": {
+   "hurt": 256.2,
+   "ksi": 25.6,
+   "shareHurt": 0.0701,
+   "shareKsi": 0.0856
+  }
+ },
+ "ix20City": {
+  "hurt": 2512.8,
+  "ksi": 195.8,
+  "shareHurt": 0.6873,
+  "shareKsi": 0.6548
+ },
+ "ix20Walk": {
+  "hurt": 497.0,
+  "ksi": 76.0,
+  "shareHurt": 0.1359,
+  "shareKsi": 0.2542
+ },
+ "ntor": {
+  "walk": {
+   "hurt": 54.2,
+   "ksi": 5.2,
+   "shareHurt": 0.0148,
+   "shareKsi": 0.0174
+  },
+  "walkBike": {
+   "hurt": 93.2,
+   "ksi": 8.0,
+   "shareHurt": 0.0255,
+   "shareKsi": 0.0268
+  },
+  "walkBikeOutsideTenderloin": {
+   "hurt": 83.2,
+   "ksi": 7.0
+  },
+  "walkBikeTenderloin": {
+   "hurt": 10.0,
+   "ksi": 1.0
+  },
+  "walkOutsideTenderloin": {
+   "hurt": 46.7,
+   "ksi": 4.7
+  },
+  "walkTenderloin": {
+   "hurt": 7.5,
+   "ksi": 0.5
+  }
+ },
+ "partiesOafFetched": "2026-12-14",
+ "redLight": {
+  "all": {
+   "hurt": 65.6,
+   "ksi": 4.2,
+   "shareHurt": 0.0179,
+   "shareKsi": 0.014
+  },
+  "approachShare": 0.0042,
+  "approaches": 25,
+  "everySignal": {
+   "all": {
+    "hurt": 1704.0,
+    "ksi": 139.6,
+    "shareHurt": 0.4661,
+    "shareKsi": 0.4669
+   },
+   "redCause": {
+    "hurt": 365.2,
+    "ksi": 24.0,
+    "shareHurt": 0.0999,
+    "shareKsi": 0.0803
+   }
+  },
+  "faultCasesFound": 0.879,
+  "intersections": 18,
+  "intersectionsSignalized": 18,
+  "redCause": {
+   "hurt": 18.2,
+   "ksi": 1.2,
+   "shareHurt": 0.005,
+   "shareKsi": 0.004
+  },
+  "redCauseCity": {
+   "hurt": 438.0,
+   "ksi": 36.8,
+   "shareHurt": 0.1198,
+   "shareKsi": 0.1231
+  },
+  "redCauseCityCitable": {
+   "hurt": 383.2,
+   "ksi": 24.8,
+   "shareHurt": 0.1048,
+   "shareKsi": 0.0829
+  },
+  "redCauseNoFaultParty": {
+   "hurt": 2.2,
+   "ksi": 0.0,
+   "shareHurt": 0.0006,
+   "shareKsi": 0.0
+  },
+  "redCauseOnApproach": {
+   "hurt": 9.0,
+   "ksi": 0.8,
+   "shareHurt": 0.0025,
+   "shareKsi": 0.0027
+  }
+ },
+ "rows": [
+  {
+   "cause_injuries_pct": 1.6,
+   "cause_injuries_per_yr": 57.4,
+   "cause_ksi_pct": 1.2,
+   "cause_ksi_per_yr": 3.6,
+   "injuries_n_per_yr": 57.4,
+   "injuries_pct_max": 1.6,
+   "ksi_n_per_yr": 3.6,
+   "ksi_pct_max": 1.2,
+   "max_effect": {
+    "hurt": 0.24,
+    "ksi": 0.29
+   },
+   "program": "Speed cameras, 33 locations",
+   "reach": "281 blocks within 2 blocks along the camera street, 1.9% of 14377 blocks",
+   "reach_injuries_pct": 9.0,
+   "reach_injuries_per_yr": 330.6,
+   "reach_ksi_pct": 8.8,
+   "reach_ksi_per_yr": 26.2,
+   "reasoning": "Reaches people hurt within two blocks along the 33 camera streets. Our recheck measured 0.88 (0.76 to 0.99) for all people hurt there, so the max is 24% of them (KSI: Tilahun 2023's high end, 29%), capped at the people coded unsafe speed in crashes a driver (or no one recorded) was blamed for.",
+   "uncapped_injuries_n_per_yr": 79.3,
+   "uncapped_ksi_n_per_yr": 7.6
+  },
+  {
+   "cause_injuries_pct": 0.5,
+   "cause_injuries_per_yr": 18.2,
+   "cause_ksi_pct": 0.4,
+   "cause_ksi_per_yr": 1.2,
+   "injuries_n_per_yr": 18.2,
+   "injuries_pct_max": 0.5,
+   "ksi_n_per_yr": 1.2,
+   "ksi_pct_max": 0.4,
+   "max_effect": {
+    "hurt": 0.32,
+    "ksi": 0.32
+   },
+   "program": "Red light cameras, 25 approaches at 18 intersections",
+   "reach": "25 approaches, 0.42% of 5925 signal approaches",
+   "reach_injuries_pct": 1.8,
+   "reach_injuries_per_yr": 65.6,
+   "reach_ksi_pct": 1.4,
+   "reach_ksi_per_yr": 4.2,
+   "reasoning": "Reaches the 18 camera intersections. The Campbell review's high end, 32% of all injury crashes at the site, is capped at the people coded red light running there with a driver (or no one recorded) at fault.",
+   "uncapped_injuries_n_per_yr": 21.0,
+   "uncapped_ksi_n_per_yr": 1.3
+  },
+  {
+   "cause_injuries_pct": 10.0,
+   "cause_injuries_per_yr": 365.2,
+   "cause_ksi_pct": 8.0,
+   "cause_ksi_per_yr": 24.0,
+   "injuries_n_per_yr": 365.2,
+   "injuries_pct_max": 10.0,
+   "ksi_n_per_yr": 24.0,
+   "ksi_pct_max": 8.0,
+   "max_effect": {
+    "hurt": 0.32,
+    "ksi": 0.32
+   },
+   "program": "Red light cameras at every signal",
+   "reach": "1297 signalized intersections",
+   "reach_injuries_pct": 46.6,
+   "reach_injuries_per_yr": 1704.0,
+   "reach_ksi_pct": 46.7,
+   "reach_ksi_per_yr": 139.6,
+   "reasoning": "The same effect and cap at every signal, a ceiling for a citywide program nobody has proposed.",
+   "uncapped_injuries_n_per_yr": 545.3,
+   "uncapped_ksi_n_per_yr": 44.7
+  },
+  {
+   "cause_injuries_pct": null,
+   "cause_injuries_per_yr": null,
+   "cause_ksi_pct": null,
+   "cause_ksi_per_yr": null,
+   "injuries_n_per_yr": 36.9,
+   "injuries_pct_max": 1.0,
+   "ksi_n_per_yr": 3.7,
+   "ksi_pct_max": 1.2,
+   "max_effect": {
+    "hurt": 0.79,
+    "ksi": 0.79
+   },
+   "program": "No right turn on red at every signal",
+   "reach": "1297 signalized intersections, 18.3% of 7098 intersections",
+   "reach_injuries_pct": 1.3,
+   "reach_injuries_per_yr": 46.7,
+   "reach_ksi_pct": 1.6,
+   "reach_ksi_per_yr": 4.7,
+   "reasoning": "Reaches people walking hurt at a signal where a driver was turning right, outside the Tenderloin's existing ban. Utah DOT 2023's upper bound, 79% fewer right-turn pedestrian crashes, is the max.",
+   "uncapped_injuries_n_per_yr": 36.9,
+   "uncapped_ksi_n_per_yr": 3.7
+  },
+  {
+   "cause_injuries_pct": null,
+   "cause_injuries_per_yr": null,
+   "cause_ksi_pct": null,
+   "cause_ksi_per_yr": null,
+   "injuries_n_per_yr": 159.0,
+   "injuries_pct_max": 4.4,
+   "ksi_n_per_yr": 24.3,
+   "ksi_pct_max": 8.1,
+   "max_effect": {
+    "hurt": 0.32,
+    "ksi": 0.32
+   },
+   "program": "Daylighting at every intersection",
+   "reach": "7098 intersections, 100%",
+   "reach_injuries_pct": 13.6,
+   "reach_injuries_per_yr": 497.0,
+   "reach_ksi_pct": 25.4,
+   "reach_ksi_per_yr": 76.0,
+   "reasoning": "Reaches every pedestrian hurt at an intersection (coded within 20 ft). NYC DOT 2025 found hardened daylighting about 32% fewer pedestrian injuries, with no interval published; SF's is paint, not hardened.",
+   "uncapped_injuries_n_per_yr": 159.0,
+   "uncapped_ksi_n_per_yr": 24.3
+  }
+ ],
+ "signals": {
+  "all": {
+   "hurt": 1704.0,
+   "ksi": 139.6,
+   "shareHurt": 0.4661,
+   "shareKsi": 0.4669
+  },
+  "share": 0.1827,
+  "walkBike": {
+   "hurt": 523.0,
+   "ksi": 76.4,
+   "shareHurt": 0.1431,
+   "shareKsi": 0.2555
+  }
+ },
+ "speed": {
+  "both1": {
+   "all": {
+    "hurt": 321.4,
+    "ksi": 25.6,
+    "shareHurt": 0.0879,
+    "shareKsi": 0.0856
+   },
+   "blockShare": 0.0208,
+   "blocks": 299,
+   "byCause": {
+    "dui": {
+     "hurt": 11.6,
+     "ksi": 0.6,
+     "shareHurt": 0.0032,
+     "shareKsi": 0.002
+    },
+    "follow": {
+     "hurt": 15.6,
+     "ksi": 0.0,
+     "shareHurt": 0.0043,
+     "shareKsi": 0.0
+    },
+    "left": {
+     "hurt": 21.0,
+     "ksi": 0.6,
+     "shareHurt": 0.0057,
+     "shareKsi": 0.002
+    },
+    "other": {
+     "hurt": 70.0,
+     "ksi": 5.8,
+     "shareHurt": 0.0191,
+     "shareKsi": 0.0194
+    },
+    "ped": {
+     "hurt": 16.6,
+     "ksi": 3.8,
+     "shareHurt": 0.0045,
+     "shareKsi": 0.0127
+    },
+    "red": {
+     "hurt": 50.6,
+     "ksi": 3.8,
+     "shareHurt": 0.0138,
+     "shareKsi": 0.0127
+    },
+    "speed": {
+     "hurt": 59.2,
+     "ksi": 4.4,
+     "shareHurt": 0.0162,
+     "shareKsi": 0.0147
+    },
+    "stop": {
+     "hurt": 4.4,
+     "ksi": 0.2,
+     "shareHurt": 0.0012,
+     "shareKsi": 0.0007
+    },
+    "turn": {
+     "hurt": 33.4,
+     "ksi": 1.4,
+     "shareHurt": 0.0091,
+     "shareKsi": 0.0047
+    },
+    "unknown": {
+     "hurt": 17.8,
+     "ksi": 2.6,
+     "shareHurt": 0.0049,
+     "shareKsi": 0.0087
+    },
+    "xwalk": {
+     "hurt": 21.2,
+     "ksi": 2.4,
+     "shareHurt": 0.0058,
+     "shareKsi": 0.008
+    }
+   },
+   "miles": 25.5,
+   "speedAtFault": {
+    "Bicyclist": {
+     "hurt": 2.4,
+     "ksi": 0.4,
+     "shareHurt": 0.0007,
+     "shareKsi": 0.0013
+    },
+    "Driver": {
+     "hurt": 50.2,
+     "ksi": 3.0,
+     "shareHurt": 0.0137,
+     "shareKsi": 0.01
+    },
+    "Other": {
+     "hurt": 2.8,
+     "ksi": 0.8,
+     "shareHurt": 0.0008,
+     "shareKsi": 0.0027
+    },
+    "Pedestrian": {
+     "hurt": 0.2,
+     "ksi": 0.0,
+     "shareHurt": 0.0001,
+     "shareKsi": 0.0
+    },
+    "none recorded": {
+     "hurt": 3.6,
+     "ksi": 0.2,
+     "shareHurt": 0.001,
+     "shareKsi": 0.0007
+    }
+   },
+   "speedCause": {
+    "hurt": 59.2,
+    "ksi": 4.4,
+    "shareHurt": 0.0162,
+    "shareKsi": 0.0147
+   },
+   "speedCauseCitable": {
+    "hurt": 53.8,
+    "ksi": 3.2,
+    "shareHurt": 0.0147,
+    "shareKsi": 0.0107
+   }
+  },
+  "both2": {
+   "all": {
+    "hurt": 477.6,
+    "ksi": 38.2,
+    "shareHurt": 0.1306,
+    "shareKsi": 0.1278
+   },
+   "blockShare": 0.0359,
+   "blocks": 516,
+   "byCause": {
+    "dui": {
+     "hurt": 16.2,
+     "ksi": 0.8,
+     "shareHurt": 0.0044,
+     "shareKsi": 0.0027
+    },
+    "follow": {
+     "hurt": 21.2,
+     "ksi": 0.2,
+     "shareHurt": 0.0058,
+     "shareKsi": 0.0007
+    },
+    "left": {
+     "hurt": 31.0,
+     "ksi": 1.8,
+     "shareHurt": 0.0085,
+     "shareKsi": 0.006
+    },
+    "other": {
+     "hurt": 102.8,
+     "ksi": 8.0,
+     "shareHurt": 0.0281,
+     "shareKsi": 0.0268
+    },
+    "ped": {
+     "hurt": 24.0,
+     "ksi": 6.0,
+     "shareHurt": 0.0066,
+     "shareKsi": 0.0201
+    },
+    "red": {
+     "hurt": 76.8,
+     "ksi": 5.6,
+     "shareHurt": 0.021,
+     "shareKsi": 0.0187
+    },
+    "speed": {
+     "hurt": 87.8,
+     "ksi": 6.4,
+     "shareHurt": 0.024,
+     "shareKsi": 0.0214
+    },
+    "stop": {
+     "hurt": 7.6,
+     "ksi": 0.4,
+     "shareHurt": 0.0021,
+     "shareKsi": 0.0013
+    },
+    "turn": {
+     "hurt": 51.0,
+     "ksi": 2.2,
+     "shareHurt": 0.0139,
+     "shareKsi": 0.0074
+    },
+    "unknown": {
+     "hurt": 26.0,
+     "ksi": 3.0,
+     "shareHurt": 0.0071,
+     "shareKsi": 0.01
+    },
+    "xwalk": {
+     "hurt": 33.2,
+     "ksi": 3.8,
+     "shareHurt": 0.0091,
+     "shareKsi": 0.0127
+    }
+   },
+   "miles": 41.2,
+   "speedAtFault": {
+    "Bicyclist": {
+     "hurt": 5.0,
+     "ksi": 0.8,
+     "shareHurt": 0.0014,
+     "shareKsi": 0.0027
+    },
+    "Driver": {
+     "hurt": 72.6,
+     "ksi": 4.4,
+     "shareHurt": 0.0199,
+     "shareKsi": 0.0147
+    },
+    "Other": {
+     "hurt": 5.0,
+     "ksi": 0.8,
+     "shareHurt": 0.0014,
+     "shareKsi": 0.0027
+    },
+    "Pedestrian": {
+     "hurt": 0.4,
+     "ksi": 0.0,
+     "shareHurt": 0.0001,
+     "shareKsi": 0.0
+    },
+    "none recorded": {
+     "hurt": 4.8,
+     "ksi": 0.4,
+     "shareHurt": 0.0013,
+     "shareKsi": 0.0013
+    }
+   },
+   "speedCause": {
+    "hurt": 87.8,
+    "ksi": 6.4,
+    "shareHurt": 0.024,
+    "shareKsi": 0.0214
+   },
+   "speedCauseCitable": {
+    "hurt": 77.4,
+    "ksi": 4.8,
+    "shareHurt": 0.0212,
+    "shareKsi": 0.0161
+   }
+  },
+  "street1": {
+   "all": {
+    "hurt": 245.2,
+    "ksi": 19.4,
+    "shareHurt": 0.0671,
+    "shareKsi": 0.0649
+   },
+   "blockShare": 0.0122,
+   "blocks": 175,
+   "byCause": {
+    "dui": {
+     "hurt": 10.6,
+     "ksi": 0.6,
+     "shareHurt": 0.0029,
+     "shareKsi": 0.002
+    },
+    "follow": {
+     "hurt": 13.6,
+     "ksi": 0.0,
+     "shareHurt": 0.0037,
+     "shareKsi": 0.0
+    },
+    "left": {
+     "hurt": 13.0,
+     "ksi": 0.4,
+     "shareHurt": 0.0036,
+     "shareKsi": 0.0013
+    },
+    "other": {
+     "hurt": 48.8,
+     "ksi": 4.8,
+     "shareHurt": 0.0133,
+     "shareKsi": 0.0161
+    },
+    "ped": {
+     "hurt": 11.8,
+     "ksi": 2.8,
+     "shareHurt": 0.0032,
+     "shareKsi": 0.0094
+    },
+    "red": {
+     "hurt": 42.6,
+     "ksi": 3.2,
+     "shareHurt": 0.0117,
+     "shareKsi": 0.0107
+    },
+    "speed": {
+     "hurt": 45.8,
+     "ksi": 3.4,
+     "shareHurt": 0.0125,
+     "shareKsi": 0.0114
+    },
+    "stop": {
+     "hurt": 2.6,
+     "ksi": 0.0,
+     "shareHurt": 0.0007,
+     "shareKsi": 0.0
+    },
+    "turn": {
+     "hurt": 25.8,
+     "ksi": 1.0,
+     "shareHurt": 0.0071,
+     "shareKsi": 0.0033
+    },
+    "unknown": {
+     "hurt": 15.4,
+     "ksi": 1.8,
+     "shareHurt": 0.0042,
+     "shareKsi": 0.006
+    },
+    "xwalk": {
+     "hurt": 15.2,
+     "ksi": 1.4,
+     "shareHurt": 0.0042,
+     "shareKsi": 0.0047
+    }
+   },
+   "miles": 16.1,
+   "speedAtFault": {
+    "Bicyclist": {
+     "hurt": 1.2,
+     "ksi": 0.2,
+     "shareHurt": 0.0003,
+     "shareKsi": 0.0007
+    },
+    "Driver": {
+     "hurt": 39.6,
+     "ksi": 2.4,
+     "shareHurt": 0.0108,
+     "shareKsi": 0.008
+    },
+    "Other": {
+     "hurt": 2.0,
+     "ksi": 0.6,
+     "shareHurt": 0.0005,
+     "shareKsi": 0.002
+    },
+    "Pedestrian": {
+     "hurt": 0.2,
+     "ksi": 0.0,
+     "shareHurt": 0.0001,
+     "shareKsi": 0.0
+    },
+    "none recorded": {
+     "hurt": 2.8,
+     "ksi": 0.2,
+     "shareHurt": 0.0008,
+     "shareKsi": 0.0007
+    }
+   },
+   "speedCause": {
+    "hurt": 45.8,
+    "ksi": 3.4,
+    "shareHurt": 0.0125,
+    "shareKsi": 0.0114
+   },
+   "speedCauseCitable": {
+    "hurt": 42.4,
+    "ksi": 2.6,
+    "shareHurt": 0.0116,
+    "shareKsi": 0.0087
+   }
+  },
+  "street2": {
+   "all": {
+    "hurt": 330.6,
+    "ksi": 26.2,
+    "shareHurt": 0.0904,
+    "shareKsi": 0.0876
+   },
+   "blockShare": 0.0195,
+   "blocks": 281,
+   "byCause": {
+    "dui": {
+     "hurt": 13.0,
+     "ksi": 0.8,
+     "shareHurt": 0.0036,
+     "shareKsi": 0.0027
+    },
+    "follow": {
+     "hurt": 18.2,
+     "ksi": 0.0,
+     "shareHurt": 0.005,
+     "shareKsi": 0.0
+    },
+    "left": {
+     "hurt": 19.2,
+     "ksi": 1.2,
+     "shareHurt": 0.0053,
+     "shareKsi": 0.004
+    },
+    "other": {
+     "hurt": 66.4,
+     "ksi": 6.0,
+     "shareHurt": 0.0182,
+     "shareKsi": 0.0201
+    },
+    "ped": {
+     "hurt": 16.0,
+     "ksi": 3.6,
+     "shareHurt": 0.0044,
+     "shareKsi": 0.012
+    },
+    "red": {
+     "hurt": 54.8,
+     "ksi": 4.4,
+     "shareHurt": 0.015,
+     "shareKsi": 0.0147
+    },
+    "speed": {
+     "hurt": 63.2,
+     "ksi": 4.4,
+     "shareHurt": 0.0173,
+     "shareKsi": 0.0147
+    },
+    "stop": {
+     "hurt": 2.8,
+     "ksi": 0.0,
+     "shareHurt": 0.0008,
+     "shareKsi": 0.0
+    },
+    "turn": {
+     "hurt": 37.4,
+     "ksi": 1.6,
+     "shareHurt": 0.0102,
+     "shareKsi": 0.0054
+    },
+    "unknown": {
+     "hurt": 20.0,
+     "ksi": 2.0,
+     "shareHurt": 0.0055,
+     "shareKsi": 0.0067
+    },
+    "xwalk": {
+     "hurt": 19.6,
+     "ksi": 2.2,
+     "shareHurt": 0.0054,
+     "shareKsi": 0.0074
+    }
+   },
+   "miles": 24.2,
+   "speedAtFault": {
+    "Bicyclist": {
+     "hurt": 2.4,
+     "ksi": 0.2,
+     "shareHurt": 0.0007,
+     "shareKsi": 0.0007
+    },
+    "Driver": {
+     "hurt": 53.4,
+     "ksi": 3.2,
+     "shareHurt": 0.0146,
+     "shareKsi": 0.0107
+    },
+    "Other": {
+     "hurt": 3.0,
+     "ksi": 0.6,
+     "shareHurt": 0.0008,
+     "shareKsi": 0.002
+    },
+    "Pedestrian": {
+     "hurt": 0.4,
+     "ksi": 0.0,
+     "shareHurt": 0.0001,
+     "shareKsi": 0.0
+    },
+    "none recorded": {
+     "hurt": 4.0,
+     "ksi": 0.4,
+     "shareHurt": 0.0011,
+     "shareKsi": 0.0013
+    }
+   },
+   "speedCause": {
+    "hurt": 63.2,
+    "ksi": 4.4,
+    "shareHurt": 0.0173,
+    "shareKsi": 0.0147
+   },
+   "speedCauseCitable": {
+    "hurt": 57.4,
+    "ksi": 3.6,
+    "shareHurt": 0.0157,
+    "shareKsi": 0.012
+   }
+  }
+ },
+ "speedBlocks": {
+  "block": {
+   "allCauses": {
+    "hurt": 336.6,
+    "ksi": 26.0,
+    "shareHurt": 0.0921,
+    "shareKsi": 0.087
+   },
+   "blockShare": 0.0165,
+   "blocks": 213,
+   "cityBlocks": 12909,
+   "codedCause": {
+    "hurt": 58.4,
+    "ksi": 3.6,
+    "shareHurt": 0.016,
+    "shareKsi": 0.012
+   },
+   "codedCauseOnCameraStreet": {
+    "hurt": 42.8,
+    "ksi": 2.4,
+    "shareHurt": 0.0117,
+    "shareKsi": 0.008
+   },
+   "sensitivity": {
+    "21703": {
+     "hurt": 17.0,
+     "ksi": 0.0,
+     "shareHurt": 0.0046,
+     "shareKsi": 0.0
+    },
+    "21950(c)": {
+     "hurt": 0.4,
+     "ksi": 0.2,
+     "shareHurt": 0.0001,
+     "shareKsi": 0.0007
+    },
+    "23103/23104": {
+     "hurt": 0.8,
+     "ksi": 0.2,
+     "shareHurt": 0.0002,
+     "shareKsi": 0.0007
+    },
+    "2800.1-2800.4": {
+     "hurt": 0.4,
+     "ksi": 0.0,
+     "shareHurt": 0.0001,
+     "shareKsi": 0.0
+    }
+   },
+   "speedRelated": {
+    "hurt": 78.2,
+    "ksi": 5.0,
+    "shareHurt": 0.0214,
+    "shareKsi": 0.0167
+   },
+   "speedRelatedAnyParty": {
+    "hurt": 85.6,
+    "ksi": 6.0,
+    "shareHurt": 0.0234,
+    "shareKsi": 0.0201
+   },
+   "speedRelatedOnCameraStreet": {
+    "hurt": 56.2,
+    "ksi": 3.8,
+    "shareHurt": 0.0154,
+    "shareKsi": 0.0127
+   }
+  },
+  "blockThrough": {
+   "allCauses": {
+    "hurt": 683.4,
+    "ksi": 53.0,
+    "shareHurt": 0.1869,
+    "shareKsi": 0.1773
+   },
+   "blockShare": 0.0151,
+   "blocks": 142,
+   "cityBlocks": 9393,
+   "codedCause": {
+    "hurt": 131.4,
+    "ksi": 8.6,
+    "shareHurt": 0.0359,
+    "shareKsi": 0.0288
+   },
+   "codedCauseOnCameraStreet": {
+    "hurt": 91.8,
+    "ksi": 5.0,
+    "shareHurt": 0.0251,
+    "shareKsi": 0.0167
+   },
+   "sensitivity": {
+    "21703": {
+     "hurt": 38.0,
+     "ksi": 0.8,
+     "shareHurt": 0.0104,
+     "shareKsi": 0.0027
+    },
+    "21950(c)": {
+     "hurt": 1.0,
+     "ksi": 0.4,
+     "shareHurt": 0.0003,
+     "shareKsi": 0.0013
+    },
+    "23103/23104": {
+     "hurt": 1.2,
+     "ksi": 0.2,
+     "shareHurt": 0.0003,
+     "shareKsi": 0.0007
+    },
+    "2800.1-2800.4": {
+     "hurt": 0.4,
+     "ksi": 0.0,
+     "shareHurt": 0.0001,
+     "shareKsi": 0.0
+    }
+   },
+   "speedRelated": {
+    "hurt": 170.2,
+    "ksi": 12.6,
+    "shareHurt": 0.0466,
+    "shareKsi": 0.0421
+   },
+   "speedRelatedAnyParty": {
+    "hurt": 182.4,
+    "ksi": 14.4,
+    "shareHurt": 0.0499,
+    "shareKsi": 0.0482
+   },
+   "speedRelatedOnCameraStreet": {
+    "hurt": 120.4,
+    "ksi": 8.4,
+    "shareHurt": 0.0329,
+    "shareKsi": 0.0281
+   }
+  }
+ },
+ "speedCauseCity": {
+  "hurt": 691.6,
+  "ksi": 61.2,
+  "shareHurt": 0.1892,
+  "shareKsi": 0.2047
+ },
+ "speedRelatedCity": {
+  "codedCause": {
+   "hurt": 595.4,
+   "ksi": 44.8,
+   "shareHurt": 0.1629,
+   "shareKsi": 0.1498
+  },
+  "oafDriverOnly": {
+   "hurt": 193.6,
+   "ksi": 23.8,
+   "shareHurt": 0.053,
+   "shareKsi": 0.0796
+  },
+  "pcfCodes": {
+   "22350": {
+    "hurt": 593.0,
+    "ksi": 44.8,
+    "shareHurt": 0.1622,
+    "shareKsi": 0.1498
+   },
+   "22350(a)": {
+    "hurt": 0.2,
+    "ksi": 0.0,
+    "shareHurt": 0.0001,
+    "shareKsi": 0.0
+   },
+   "22350cvc": {
+    "hurt": 1.0,
+    "ksi": 0.0,
+    "shareHurt": 0.0003,
+    "shareKsi": 0.0
+   },
+   "22352(a)(1)": {
+    "hurt": 1.2,
+    "ksi": 0.0,
+    "shareHurt": 0.0003,
+    "shareKsi": 0.0
+   },
+   "22411": {
+    "hurt": 0.0,
+    "ksi": 0.0,
+    "shareHurt": 0.0,
+    "shareKsi": 0.0
+   },
+   "23109(a)": {
+    "hurt": 0.8,
+    "ksi": 0.2,
+    "shareHurt": 0.0002,
+    "shareKsi": 0.0007
+   },
+   "23109(c)": {
+    "hurt": 1.8,
+    "ksi": 0.2,
+    "shareHurt": 0.0005,
+    "shareKsi": 0.0007
+   }
+  },
+  "pcfOnly": {
+   "hurt": 598.0,
+   "ksi": 45.2,
+   "shareHurt": 0.1636,
+   "shareKsi": 0.1512
+  },
+  "sections": "22348-22366, 22401-22413, 23109",
+  "speedRelated": {
+   "hurt": 791.6,
+   "ksi": 69.0,
+   "shareHurt": 0.2165,
+   "shareKsi": 0.2308
+  },
+  "speedRelatedAnyParty": {
+   "hurt": 899.0,
+   "ksi": 87.8,
+   "shareHurt": 0.2459,
+   "shareKsi": 0.2936
+  }
+ },
+ "speedRelatedSensitivity": {
+  "21703": {
+   "addsCity": {
+    "hurt": 168.4,
+    "ksi": 2.8,
+    "shareHurt": 0.0461,
+    "shareKsi": 0.0094
+   },
+   "why": "following too closely; a spacing rule, not a speed law"
+  },
+  "21950(c)": {
+   "addsCity": {
+    "hurt": 6.0,
+    "ksi": 2.0,
+    "shareHurt": 0.0016,
+    "shareKsi": 0.0067
+   },
+   "why": "driver's duty to use due care and reduce speed for a pedestrian in a crosswalk; the city groups it with 21950(a), failure to yield (vz_pcf_group '21950(a,c)'), and NHTSA's definition names only racing, too fast for conditions and over the limit"
+  },
+  "23103/23104": {
+   "addsCity": {
+    "hurt": 6.0,
+    "ksi": 0.6,
+    "shareHurt": 0.0016,
+    "shareKsi": 0.002
+   },
+   "why": "reckless driving; a separate offense from speeding in the Vehicle Code (Division 11, Chapter 12) and in NHTSA's definition"
+  },
+  "2800.1-2800.4": {
+   "addsCity": {
+    "hurt": 4.8,
+    "ksi": 0.8,
+    "shareHurt": 0.0013,
+    "shareKsi": 0.0027
+   },
+   "why": "fleeing a peace officer; an evasion offense, not a speed law"
+  }
+ },
+ "streetsFetched": "2026-11-10",
+ "table": {
+  "daylighting": {
+   "ksiPct": 12.6,
+   "ksiPerYr": 37.8
+  },
+  "denominators": {
+   "hurtPerYr": 3656.0,
+   "ksiPeople": 1495,
+   "ksiPerYr": 299.0,
+   "years": "2021-2025"
+  },
+  "noRightTurnOnRed": {
+   "ksiPct": 1.6,
+   "ksiPerYr": 4.7
+  },
+  "redLightCameras": {
+   "allCauses": {
+    "hurtPct": 1.8,
+    "hurtPeople": 328,
+    "hurtPerYr": 65.6,
+    "ksiPct": 1.4,
+    "ksiPeople": 21,
+    "ksiPerYr": 4.2
+   },
+   "codedCause": {
+    "hurtPct": 0.5,
+    "hurtPeople": 91,
+    "hurtPerYr": 18.2,
+    "ksiPct": 0.4,
+    "ksiPeople": 6,
+    "ksiPerYr": 1.2
+   }
+  },
+  "speedCameras": {
+   "block": {
+    "allCauses": {
+     "hurtPct": 9.2,
+     "hurtPeople": 1683,
+     "hurtPerYr": 336.6,
+     "ksiPct": 8.7,
+     "ksiPeople": 130,
+     "ksiPerYr": 26.0
+    },
+    "blocks": 213,
+    "codedCause": {
+     "hurtPct": 1.6,
+     "hurtPeople": 292,
+     "hurtPerYr": 58.4,
+     "ksiPct": 1.2,
+     "ksiPeople": 18,
+     "ksiPerYr": 3.6
+    },
+    "codedCauseOnCameraStreet": {
+     "hurtPct": 1.2,
+     "hurtPeople": 214,
+     "hurtPerYr": 42.8,
+     "ksiPct": 0.8,
+     "ksiPeople": 12,
+     "ksiPerYr": 2.4
+    },
+    "speedRelated": {
+     "hurtPct": 2.1,
+     "hurtPeople": 391,
+     "hurtPerYr": 78.2,
+     "ksiPct": 1.7,
+     "ksiPeople": 25,
+     "ksiPerYr": 5.0
+    },
+    "speedRelatedAnyParty": {
+     "hurtPct": 2.3,
+     "hurtPeople": 428,
+     "hurtPerYr": 85.6,
+     "ksiPct": 2.0,
+     "ksiPeople": 30,
+     "ksiPerYr": 6.0
+    },
+    "speedRelatedOnCameraStreet": {
+     "hurtPct": 1.5,
+     "hurtPeople": 281,
+     "hurtPerYr": 56.2,
+     "ksiPct": 1.3,
+     "ksiPeople": 19,
+     "ksiPerYr": 3.8
+    }
+   },
+   "blockThrough": {
+    "allCauses": {
+     "hurtPct": 18.7,
+     "hurtPeople": 3417,
+     "hurtPerYr": 683.4,
+     "ksiPct": 17.7,
+     "ksiPeople": 265,
+     "ksiPerYr": 53.0
+    },
+    "blocks": 142,
+    "codedCause": {
+     "hurtPct": 3.6,
+     "hurtPeople": 657,
+     "hurtPerYr": 131.4,
+     "ksiPct": 2.9,
+     "ksiPeople": 43,
+     "ksiPerYr": 8.6
+    },
+    "codedCauseOnCameraStreet": {
+     "hurtPct": 2.5,
+     "hurtPeople": 459,
+     "hurtPerYr": 91.8,
+     "ksiPct": 1.7,
+     "ksiPeople": 25,
+     "ksiPerYr": 5.0
+    },
+    "speedRelated": {
+     "hurtPct": 4.7,
+     "hurtPeople": 851,
+     "hurtPerYr": 170.2,
+     "ksiPct": 4.2,
+     "ksiPeople": 63,
+     "ksiPerYr": 12.6
+    },
+    "speedRelatedAnyParty": {
+     "hurtPct": 5.0,
+     "hurtPeople": 912,
+     "hurtPerYr": 182.4,
+     "ksiPct": 4.8,
+     "ksiPeople": 72,
+     "ksiPerYr": 14.4
+    },
+    "speedRelatedOnCameraStreet": {
+     "hurtPct": 3.3,
+     "hurtPeople": 602,
+     "hurtPerYr": 120.4,
+     "ksiPct": 2.8,
+     "ksiPeople": 42,
+     "ksiPerYr": 8.4
+    }
+   }
+  }
+ },
+ "unsnapped": 62,
+ "victimsFetched": "2026-10-20",
+ "xwalkCity": {
+  "hurt": 271.6,
+  "ksi": 28.8,
+  "shareHurt": 0.0743,
+  "shareKsi": 0.0963
+ },
+ "years": "2021-2025"
+}

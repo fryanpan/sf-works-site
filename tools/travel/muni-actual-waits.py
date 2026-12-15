@@ -22,7 +22,8 @@ median(schedule + excess wait) - median(schedule), then median(schedule + excess
 excess wait) for each crowding setting. A median can only rise when every option's minutes do, so the crowding terms
 are never negative.
   * nearest places: transit-only.json's "near" itineraries (convenience-map.py --transit-only);
-  * high schools and commutes: muni-legs.json (convenience-map.py --muni-legs), the pairs --keys lists. A pair with no
+  * high schools and commutes: muni-legs.json (convenience-map.py --muni-legs), every pair (a scenario build's, the pairs
+    --keys lists). A pair with no
     itinerary there is left on the schedule and counted.
   Regional commutes (regional-work.json, other operators) and assigned schools are not adjusted.
 
@@ -352,7 +353,7 @@ def adjust(a):
         cov["high_routed"] = sum(k[0] == "h" for k in routed)
         cov["work_routed"] = sum(k[0] == "w" for k in routed)
     out["coverage"] = {"near_only": cov_near, "all": dict(sorted(cov.items()))}
-    if cov["timed_over_bound"]:
+    if cov["timed_over_bound"] and L is not None and L["params"].get("cut", True):   # only a cut build (--legs-keys) left pairs out
         print("note: %d of %d timed nearest-place trips save more than keys()' bound of %.1f minutes, so some school and "
               "commute pairs past the cut may be left on the schedule" % (cov["timed_over_bound"], cov["timed_near"], bound),
               file=sys.stderr)

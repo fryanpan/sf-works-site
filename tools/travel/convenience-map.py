@@ -21,7 +21,7 @@
     ... convenience-map.py --html --site   # the draft page's files, site/data/convenience-map/
     # Muni's measured excess wait and crowding, which every build adds (muni-adjust.json):
     ... tools/travel/muni-actual-waits.py --keys                     # the school and commute pairs to route
-    python tools/travel/convenience-map.py --muni-legs --legs-keys muni-legs-keys.json --osm sf.osm.pbf --gtfs muni.zip  # VM
+    python tools/travel/convenience-map.py --muni-legs --osm sf.osm.pbf --gtfs muni.zip  # VM
     ... tools/travel/muni-actual-waits.py --gtfs muni.zip            # muni-adjust.json
     ... convenience-map.py --muni-waits schedule                     # map-schedule.json only, for comparison
     # each other time of day (md, pm, ev): the same steps with --period, from --routes on, on a VM, each into
@@ -191,6 +191,7 @@ RIDE_MPH = 10             # residents-travel.py's RIDE_MPH, the Daily Trips map'
 RIDE_FPM = RIDE_MPH * 5280 / 60
 COMFORT_PCT = 70          # a block or move counts as comfortable when at least 70% of people are comfortable on it (Bryan, 2026-12-03: "a bit more lenient and accepts streets with hit posts as \"separated\"")
 LIMIT_MIN = 60            # longest trip timed, as the Daily Trips map's Muni matrix
+OVER_LIMIT_MIN = 180      # --muni-legs: the pairs with no trip within LIMIT_MIN are routed again up to this (muni_legs())
 CAR_FIXED_MIN = 3.0       # school-sim.py's CAR_FIXED_MIN inside full-map.py's car minutes, taken out here
 # The car's moving minutes (Bryan, 2026-12-05: "Borrow speeds please. I don't want to necessarily be dependent on
 # Google for routing yet"): each street, each way, at SF-CHAMP's congested speed for the map's period (SFCTA's model,
@@ -2433,7 +2434,7 @@ def _itins(job):
             W["net"], origins=o, destinations=dd, departure=W["depart"],
             departure_time_window=dt.timedelta(minutes=W.get("legs_window", WINDOW_MIN)),
             transport_modes=[r5py.TransportMode.TRANSIT, r5py.TransportMode.WALK], speed_walking=R5_WALK_KMH,
-            max_time=dt.timedelta(minutes=LIMIT_MIN), snap_to_network=True, force_all_to_all=False,
+            max_time=dt.timedelta(minutes=W.get("limit") or LIMIT_MIN), snap_to_network=True, force_all_to_all=False,
             **({"max_time_walking": dt.timedelta(minutes=walk_max)} if walk_max else {}), **adj)
     except Exception as e:  # noqa: BLE001  (a chunk with no routable origin)
         print("  itinerary chunk failed: %s" % str(e)[:200], flush=True)
@@ -2806,7 +2807,7 @@ def same_pairs(jobs):
     return [(k0,) + od for od, k0 in first.items()], alias
 
 
-def itin_key(a, depart, window=None, walk_max=None, adjust_key=None):
+def itin_key(a, depart, window=None, walk_max=None, adjust_key=None, limit=None):
     """What an itinerary depends on besides its two points: the OSM and GTFS files' bytes, the departure, the window
     and the walk limits, the measured waits and crowding it was picked by (muni_adjust_key()), and how R5's options are
     built (lib/r5_fast.py PICK_VERSION, when the fast path routes them)."""
@@ -2814,7 +2815,7 @@ def itin_key(a, depart, window=None, walk_max=None, adjust_key=None):
     h = hashlib.sha256()
     for f in (a.osm, *feeds(a)):   # Muni-only hashes as before, so its caches stand
         h.update(pathlib.Path(f).read_bytes())
-    h.update(json.dumps([depart.isoformat(), window or WINDOW_MIN, walk_max, LIMIT_MIN, R5_WALK_KMH, adjust_key]).encode())
+    h.update(json.dumps([depart.isoformat(), window or WINDOW_MIN, walk_max, limit or LIMIT_MIN, R5_WALK_KMH, adjust_key]).encode())
     from lib import r5_fast
     if r5_fast.STAY_ON and not os.environ.get("R5_ORIG"):
         h.update(r5_fast.pick_version().encode())
@@ -3028,9 +3029,9 @@ def riding_minutes(matrix_min, walk_min, itin_min):
 MUNI_LEGS = OUT / "muni-legs.json"
 
 
-def _init_legs(osm, gtfs, dcoords, depart, coords, window, walk_max, crowd_mult=None, walk_cap=None):
+def _init_legs(osm, gtfs, dcoords, depart, coords, window, walk_max, crowd_mult=None, walk_cap=None, limit=None):
     _init(osm, gtfs, dcoords, depart, coords, crowd_mult, walk_cap)
-    W.update(legs_window=window, leg_times=True, legs_walk_max=walk_max)
+    W.update(legs_window=window, leg_times=True, legs_walk_max=walk_max, limit=limit or LIMIT_MIN)
 
 
 def school_matrix(a, depart, coords, sch):
@@ -3059,9 +3060,11 @@ def muni_legs(a):
     nearest-place trips already carry their legs. Per (block, school) pair, the block's fastest frontage point by R5's
     Muni-or-walk matrix to that school, as transit_only() picks it; per commute pair, home corner to work corner. Then
     _itins() over --legs-window minutes of departures from DEPART_HHMM (default WINDOW_MIN, transit_only()'s own), each leg
-    with R5's clock time, ride and wait minutes. Only pairs with a transit-only.json minute are routed, and with
-    --legs-keys only those listed (muni-actual-waits.py --keys: about 45,000 of 154,000 pairs, since each itinerary
-    is a McRaptor search over the hour). The school matrix comes from transit_only()'s cache when its inputs match
+    with R5's clock time, ride and wait minutes. Every pair is routed (about 154,000); a pair with no
+    transit-only.json minute (no trip within LIMIT_MIN) is routed again up to OVER_LIMIT_MIN into high_over and
+    work_over, which only crowded-commutes.py reads. A scenario build (convenience-map-scenario.py) passes --legs-keys
+    to route only the pairs listed (muni-actual-waits.py --keys, the ones Muni could decide at the page's cut), and
+    then none over the hour. The school matrix comes from transit_only()'s cache when its inputs match
     (school_matrix())."""
     import concurrent.futures
     import multiprocessing
@@ -3089,7 +3092,10 @@ def muni_legs(a):
                                                   initializer=_init_legs,
                                                   initargs=(a.osm, feeds(a), dcoords, depart, coords, window, a.legs_walk_max,
                                                             a.crowd_mult, a.walk_cap))
-    jobs = []
+    jobs, over = [], []   # over: the pairs with no transit-only.json minute, R5 finding no trip within LIMIT_MIN
+    first_pt = {}
+    for p, b in enumerate(ob):
+        first_pt.setdefault(b, p)
     if not a.legs_only or "high" in a.legs_only:
         best = school_matrix(a, depart, coords, sch)
         if best is None:
@@ -3112,6 +3118,9 @@ def muni_legs(a):
                 if TO["high"][b][j] is not None and bpt[b, j] >= 0:
                     o = coords[bpt[b, j]]
                     jobs.append(("h|%d|%d" % (b, j), o[0], o[1], sch[j][1], sch[j][2]))
+                elif TO["high"][b][j] is None and b in first_pt:   # no point reaches it in the hour: the block's first
+                    o = coords[first_pt[b]]
+                    over.append(("h|%d|%d" % (b, j), o[0], o[1], sch[j][1], sch[j][2]))
     if not a.legs_only or "work" in a.legs_only:
         C = read(COMMUTES)
         hn, wn, pairs = C["home"], C["work"], C["pairs"]
@@ -3120,18 +3129,35 @@ def muni_legs(a):
         if len(trips) != len(TO["work"]):
             sys.exit("CHECK FAILED: %d commute pairs against transit-only.json's %d" % (len(trips), len(TO["work"])))
         for t_i, (o, w) in enumerate(trips):
-            if hn[o] != wn[w] and TO["work"][t_i] is not None:
-                jobs.append(("w|%d" % t_i, pts[hn[o]][0], pts[hn[o]][1], pts[wn[w]][0], pts[wn[w]][1]))
-    if a.legs_keys:   # only these pairs (muni-actual-waits.py --keys: the ones Muni could decide)
+            if hn[o] != wn[w]:
+                (jobs if TO["work"][t_i] is not None else over).append(
+                    ("w|%d" % t_i, pts[hn[o]][0], pts[hn[o]][1], pts[wn[w]][0], pts[wn[w]][1]))
+    if a.legs_keys:   # only these pairs (muni-actual-waits.py --keys, the scenario builds' cut), and none over the hour
         want = set(read(a.legs_keys)["keys"])
-        jobs = [j for j in jobs if j[0] in want]
+        jobs, over = [j for j in jobs if j[0] in want], []
     if a.sample:
         jobs = jobs[::max(1, len(jobs) // a.sample)][:a.sample]
+        over = over[::max(1, len(over) // a.sample)][:a.sample]
     print("  %d itineraries, %d-minute window (%.0fs)" % (len(jobs), window, time.time() - t0), flush=True)
     # found so far, so a rerun picks up where a failed one stopped
     got = route_itins(pool, jobs, OUT / "muni-legs-itins.jsonl",
                       itin_key(a, depart, window, a.walk_cap or a.legs_walk_max, adjust_key=muni_adjust_key(a)), t0)
     pool.shutdown()
+    # Bryan, 2026-12-14, on the crowded-commutes figures: "Don't use a cutoff like that -- instead just consider
+    # distribution of people going by transit, and route all of them on transit without cutoff". So every pair is
+    # routed, and those R5 finds no trip for within LIMIT_MIN are routed again up to OVER_LIMIT_MIN, kept apart in
+    # high_over and work_over: the map's own minutes stay capped at LIMIT_MIN, and only crowded-commutes.py reads them.
+    got_over = {}
+    if over:
+        print("  %d pairs over %d minutes, routed up to %d" % (len(over), LIMIT_MIN, OVER_LIMIT_MIN), flush=True)
+        pool = concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
+                                                      initializer=_init_legs,
+                                                      initargs=(a.osm, feeds(a), dcoords, depart, coords, window,
+                                                                a.legs_walk_max, a.crowd_mult, a.walk_cap, OVER_LIMIT_MIN))
+        got_over = route_itins(pool, over, OUT / "muni-legs-over-itins.jsonl",
+                               itin_key(a, depart, window, a.walk_cap or a.legs_walk_max, adjust_key=muni_adjust_key(a),
+                                        limit=OVER_LIMIT_MIN), t0)
+        pool.shutdown()
     import r5py
     keys = {j[0] for j in jobs}
     out = {"high": {}, "work": {}}
@@ -3141,10 +3167,18 @@ def muni_legs(a):
             out["high" if parts[0] == "h" else "work"]["|".join(parts[1:])] = v
     print("  %d of %d itineraries found (%.0fs)" % (sum(len(x) for x in out.values()), len(jobs), time.time() - t0),
           flush=True)
+    out["high_over"], out["work_over"] = {}, {}
+    for k, v in got_over.items():
+        if v is not None:
+            parts = k.split("|")
+            out["high_over" if parts[0] == "h" else "work_over"]["|".join(parts[1:])] = v
+    if over:
+        print("  %d of %d over the hour found" % (len(out["high_over"]) + len(out["work_over"]), len(over)), flush=True)
     out["params"] = {"engine": "r5py %s (Conveyal R5)" % r5py.__version__, "departure": depart.isoformat(),
                      "window_minutes": window, "walk_fpm": WALK_FPM, "max_minutes": LIMIT_MIN,
                      "gtfs_sha256": a.gtfs_sha, "osm_timestamp": a.osm_timestamp, "sample": a.sample or None,
-                     "walk_max_minutes": a.legs_walk_max, "keys": sorted(keys),
+                     "walk_max_minutes": a.legs_walk_max, "keys": sorted(keys), "cut": bool(a.legs_keys),
+                     "over_max_minutes": OVER_LIMIT_MIN, "over_keys": sorted(j[0] for j in over),
                      "jobs": len(jobs), "muni_adjust": muni_adjust_params(a), **rail_params(a),
                      **({"walk_cap": a.walk_cap} if a.walk_cap else {})}
     return out

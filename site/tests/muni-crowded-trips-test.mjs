@@ -43,8 +43,10 @@ check(ct.MEASURES.map((m) => m.id).join() === "share,crowd,wait", "the measures 
 check(/class="seg cct-measure"[^]*?data-v="wait" aria-pressed="false">Average wait<span class="lg"> time per day/.test(html) && !/data-v="ewt"/.test(html), "the measure switch offers Average wait in place of Excess wait");
 check(ct.measureId("ewt") === "wait" && ct.measureId("crowd") === "crowd" && ct.CROWDED_TRIPS_SCRIPT.includes("S.measure = MID(S.measure)"), "a story step's old measure \"ewt\" shows the average wait");
 check(!ct.MEASURES.some((m) => /crowd(ed|ing)/i.test(m.label)), "no measure label says crowded or crowding");
-check(/F, cable car and BART minutes don't count toward standing room/.test(html) && !/Train, F and cable car minutes/.test(html) && /bus or Muni Metro train counts as standing room/.test(html),
-  "the caption says Metro trains count and only the F, cable cars and BART don't (Bryan, 2026-12-09)");
+check(/F, cable car, BART and Caltrain minutes don't count toward standing room/.test(html) && !/Train, F and cable car minutes/.test(html) && /bus or Muni Metro train counts as standing room/.test(html),
+  "the caption says Metro trains count and only the F, cable cars, BART and Caltrain don't (Bryan, 2026-12-09)");
+// trips route on BART and Caltrain too (the convenience map's routing build), and say so
+check(/We route each trip on Muni, BART and Caltrain/.test(html) && /BART and Caltrain boardings aren't in it/.test(html), "the caption says trips route on Muni, BART and Caltrain and the average wait is Muni's boardings");
 check(/cable cars have none/.test(html), "the caption says cable cars carry no excess wait figure");
 check(/7:55 to 9:30 AM on school days on the way there/.test(html), "the caption names the morning window both groups read");
 
@@ -80,7 +82,7 @@ check(railHeavy.every((h) => G(T2.get(h.name)[2], "share") && G(T2.get(h.name)[2
 // Muni train lines?"), so a neighborhood riding mostly Metro isn't grey for want of readings: the Sunset and Twin Peaks
 // carry a share, and the city's ride minutes with a reading are nearly all of them
 const metroHoods = ["Sunset/Parkside", "Inner Sunset", "West of Twin Peaks"].map((n) => D.hoods.find((h) => h.name === n));
-check(metroHoods.every((h) => h && G(T2.get(h.name)[2], "share") === null) && D.city.cover >= 0.9, `neighborhoods riding Muni Metro carry a standing-room share, and ${D.city.cover} of the city's ride minutes have a reading`);
+check(metroHoods.every((h) => h && G(T2.get(h.name)[2], "share") === null) && D.city.cover >= 0.9 * (1 - D.city.rail), `neighborhoods riding Muni Metro carry a standing-room share, and ${D.city.cover} of the city's ride minutes have a reading (${D.city.rail} on BART, Caltrain, the F and cable cars, which send none)`);
 const unrouted = D.hoods.filter((h) => h.riders >= 100 && h.routed < T.routed);
 check(unrouted.length > 0 && unrouted.every((h) => ["share", "crowd", "wait"].every((m) => G(T2.get(h.name)[2], m) === "routed")), `neighborhoods under the routed floor are grey everywhere (${unrouted.map((h) => h.name).join(", ")})`);
 const ccm = await import("../src/muni-crowded-commutes.mjs");
@@ -187,19 +189,24 @@ check(ix >= 0 && T.lines.seg.filter((s) => s[0] === ix).length > 20, "the page c
     if (!c.w || !c.w.length) b.push("w");
     else {
       const am = c.w.reduce((t, x) => t + x[5], 0), pm = c.w.reduce((t, x) => t + x[6], 0);
-      if (am < 0.9 * c.n || pm < 0.9 * c.n) b.push(`boardings ${am} out, ${pm} home of ${c.n}`);
+      // the wait spots count Muni boardings, so every rider whose trip boards Muni (nm); a BART-only trip has none
+      const nm = c.nm ?? c.n;
+      if (am < 0.9 * nm || pm < 0.9 * nm) b.push(`boardings ${am} out, ${pm} home of ${nm} Muni riders`);
     }
     check(!b.length, `District ${id}'s commute flow carries both commutes (${b.join(", ") || "ok"})`);
   }
   const c = RF.areas.district["11"].commute;
-  const m14 = c.f.map(([i, n], k) => [RF.lines[RF.st[i][0]], n, c.min && c.min[k]]).filter((x) => x[0] === "14R" && x[1] >= 1000);
-  check(m14.length > 3 && m14.every((x) => x[2] > 5 && x[2] < 27), `the 14R's District 11 riders stand ${m14[0] && m14[0][2]} minutes each way, in colour`);
-  const five = (c.w || []).find((x) => /Mission St & 5th St/.test(x[2])), geneva = (c.w || []).find((x) => /Mission St & Geneva/.test(x[2]));
-  check(five && five[6] > 10 * five[5] && geneva && geneva[5] > 4 * geneva[6], "District 11 gets on downtown in the evening and at home in the morning");
+  const all14 = c.f.map(([i, n], k) => [RF.lines[RF.st[i][0]], n, c.min && c.min[k]]).filter((x) => x[0] === "14R");
+  const m14 = all14.filter((x) => x[1] >= 0.5 * Math.max(...all14.map((y) => y[1])));   // its busy stretches
+  check(m14.length > 3 && m14.every((x) => x[2] > 2 && x[2] < 27), `the 14R's District 11 riders stand ${m14[0] && m14[0][2]} minutes each way, in colour`);
+  // trips route on BART too, so District 11's riders mostly ride BART downtown and board Muni at home in the morning
+  // and at Balboa Park station on the way home
+  const five = (c.w || []).find((x) => /Balboa Park BART/.test(x[2])), geneva = (c.w || []).find((x) => /Geneva Ave & Mission St/.test(x[2]));
+  check(five && five[6] > 10 * five[5] && geneva && geneva[5] > 2 * geneva[6], `District 11 gets on at home in the morning and at Balboa Park station in the evening (${five}; ${geneva})`);
   // a stop's wait mixes its own morning and evening waits, so it lies between them
   const P = JSON.parse(fs.readFileSync(path.join(SITE, "data", "muni-peak.json"), "utf8"));
-  const at = P.seg.filter((x) => P.lines[x[0]].startsWith("14R ") && P.names[x[2]] === "Mission St & 5th St").map((x) => x[13]).filter((v) => v != null);
-  check(five && at.length && five[4] >= Math.min(...at) - 0.5 && five[4] <= Math.max(...at) + 4, `the evening stop at 5th St reads the PM wait (${five && five[4]}, 14R ${at})`);
+  const at = P.seg.filter((x) => five && P.names[x[2]] === five[2]).map((x) => x[13]).filter((v) => v != null);
+  check(five && at.length && five[4] >= Math.min(...at) - 0.5 && five[4] <= Math.max(...at) + 4, `the evening stop at Balboa Park reads the PM wait (${five && five[4]}, its lines ${at})`);
   // the page: the story's crowd and wait steps use them, and say commutes, not morning
   const J = ct.CROWDED_TRIPS_SCRIPT, w = {};
   new Function("window", "document", RIDERS_JS.split("<script>").find((x) => x.includes("window.sfRiders")).replace(/<\/script>[^]*$/, ""))(w, {});
@@ -282,6 +289,14 @@ const words = [
 ];
 for (const [i, w] of words) check(steps[i].md.includes(w), `step ${i + 1} prints "${w}" from the data`);
 check(F.d11_dest1 === "Financial District/South Beach" && F.d11_dest2 === "Tenderloin" && F.d11_dest3 === "South of Market", "District 11's top three work neighborhoods are the ones step 1 names, in order");
+// Bryan, 2026-12-14: "roughly 2/3 use 14R; that doesn't quite compute. If there's 5,000 people and 1,560 riders pass
+// through": the 14R sentence counts against the same 5,500 transit commuters the step before names, not the routed riders.
+{
+  const page = fs.readFileSync(path.join(SITE, "content/transportation/safer-streets-whitepaper/part-1/transit.mdx"), "utf8");
+  const s14 = page.split(/\n\s*\n/).find((p) => p.includes("14R Mission Rapid"));
+  const want = `About ${hundreds(F.d11_commute_line_14R_n)} of District 11's ${hundreds(F.d11_n)} transit commuters ride the 14R`;
+  check(s14 && s14.includes(want) && !/two in three/i.test(s14), `the page's 14R sentence reads "${want}", on the 5,500 base`);
+}
 check(F.d11_commute_line_14R_n / F.d11_commute_routed > 0.5, `more than half of District 11's routed riders ride the 14R, as step 3 says (${F.d11_commute_line_14R_n} of ${F.d11_commute_routed})`);
 check(F.wait_top[0][0] === "Twin Peaks" && F.wait_top[1][0] === "West of Twin Peaks", `Twin Peaks and West of Twin Peaks wait longest (${F.wait_top.slice(0, 2).map((x) => x.join(" "))})`);
 const low = F.wait_top.slice(-3).map((x) => x[0]).sort();

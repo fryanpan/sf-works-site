@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-12",
+ "generated": "2026-12-15",
  "tolerancesM": {
   "point": 25.0,
   "line": 15.0,
@@ -1106,6 +1106,109 @@
     "point"
    ]
   },
+  "438": {
+   "name": "M Ocean View Improvements (Rossmoor Drive and Junipero Serra)",
+   "cnns": [
+    "11171000",
+    "927101",
+    "927102",
+    "927201"
+   ],
+   "streets": [
+    "19thave",
+    "rossmoordr"
+   ],
+   "methods": [
+    "point"
+   ]
+  },
+  "17284": {
+   "name": "Buena Vista West Neighborhood Parking Plan",
+   "cnns": [
+    "3371000",
+    "3860000",
+    "6615000",
+    "6616000"
+   ],
+   "streets": [
+    "buenavistaave",
+    "centralave",
+    "haightst"
+   ],
+   "methods": [
+    "point"
+   ]
+  },
+  "42442": {
+   "name": "WalkFirst Rectangular Rapid Flashing Beacons Project",
+   "cnns": [
+    "11155000",
+    "11284000",
+    "11379000",
+    "11380000",
+    "12743000",
+    "12744000",
+    "12751000",
+    "12752000",
+    "13646000",
+    "13647000",
+    "13722000",
+    "13723000",
+    "2181201",
+    "2181202",
+    "2935000",
+    "3239201",
+    "3784000",
+    "3785000",
+    "4108000",
+    "4127000",
+    "4426000",
+    "4427000",
+    "4774101",
+    "4774201",
+    "4775101",
+    "4775201",
+    "4780101",
+    "4780201",
+    "4781101",
+    "4781201",
+    "5013000",
+    "5899000",
+    "5900000",
+    "6339000",
+    "6340000",
+    "6881000",
+    "6882000",
+    "9414000",
+    "9415000",
+    "9981000"
+   ],
+   "streets": [
+    "alemanyblvd",
+    "berkeleyway",
+    "brotherhoodway",
+    "castrost",
+    "clayst",
+    "claytonst",
+    "cortlandave",
+    "diamondheightsblvd",
+    "duncanst",
+    "fultonst",
+    "goughst",
+    "henryst",
+    "moultriest",
+    "orizabaave",
+    "roselynter",
+    "sagamorest",
+    "sanbrunoave",
+    "turkblvd",
+    "willardst",
+    "woolseyst"
+   ],
+   "methods": [
+    "point"
+   ]
+  },
   "653": {
    "name": "7th Street and 8th Street Safety Projects",
    "cnns": [
@@ -1243,167 +1346,6 @@
     "point"
    ]
   },
-  "42442": {
-   "name": "WalkFirst Rectangular Rapid Flashing Beacons Project",
-   "cnns": [
-    "11155000",
-    "11284000",
-    "11379000",
-    "11380000",
-    "12743000",
-    "12744000",
-    "12751000",
-    "12752000",
-    "13646000",
-    "13647000",
-    "13722000",
-    "13723000",
-    "2181201",
-    "2181202",
-    "2935000",
-    "3239201",
-    "3784000",
-    "3785000",
-    "4108000",
-    "4127000",
-    "4426000",
-    "4427000",
-    "4774101",
-    "4774201",
-    "4775101",
-    "4775201",
-    "4780101",
-    "4780201",
-    "4781101",
-    "4781201",
-    "5013000",
-    "5899000",
-    "5900000",
-    "6339000",
-    "6340000",
-    "6881000",
-    "6882000",
-    "9414000",
-    "9415000",
-    "9981000"
-   ],
-   "streets": [
-    "alemanyblvd",
-    "berkeleyway",
-    "brotherhoodway",
-    "castrost",
-    "clayst",
-    "claytonst",
-    "cortlandave",
-    "diamondheightsblvd",
-    "duncanst",
-    "fultonst",
-    "goughst",
-    "henryst",
-    "moultriest",
-    "orizabaave",
-    "roselynter",
-    "sagamorest",
-    "sanbrunoave",
-    "turkblvd",
-    "willardst",
-    "woolseyst"
-   ],
-   "methods": [
-    "point"
-   ]
-  },
-  "1097": {
-   "name": "Geneva-San Jose Intersection Study",
-   "cnns": [
-    "11457000",
-    "11458101",
-    "11458201",
-    "6131101",
-    "6131201",
-    "6132101",
-    "6132201"
-   ],
-   "streets": [
-    "genevaave",
-    "sanjoseave"
-   ],
-   "methods": [
-    "point"
-   ]
-  },
-  "16609": {
-   "name": "Frida Kahlo / Ocean / Geneva (F.O.G) Study",
-   "cnns": [
-    "10390000",
-    "11454000",
-    "11455000",
-    "12378000",
-    "13349000",
-    "19294000",
-    "19295000",
-    "19323000",
-    "19333000",
-    "6127101",
-    "6127201",
-    "6128101",
-    "6128201",
-    "6129101",
-    "6129201",
-    "6130101",
-    "6130201",
-    "7060000",
-    "8500000",
-    "9813101",
-    "9813201",
-    "9814101",
-    "9814201",
-    "9815101",
-    "9815201",
-    "9815202",
-    "9816101",
-    "9816201",
-    "9817101",
-    "9817201",
-    "9818101",
-    "9818201"
-   ],
-   "streets": [
-    "fridakahloway",
-    "genevaave",
-    "howthst",
-    "i280nonramp",
-    "i280sofframp",
-    "i280sonramp",
-    "louisburgst",
-    "oceanave",
-    "sanjoseave",
-    "tarast"
-   ],
-   "methods": [
-    "line",
-    "point"
-   ]
-  },
-  "8053": {
-   "name": "Muni Metro Escalator Rehabilitation Project",
-   "cnns": [
-    "10675000",
-    "10675001",
-    "5057000",
-    "8747201",
-    "8747203"
-   ],
-   "streets": [
-    "eddyst",
-    "market",
-    "marketst",
-    "powellst"
-   ],
-   "methods": [
-    "point"
-   ]
-  },
   "41688": {
    "name": "Lincoln and Sloat Quick-Build Connections Project",
    "cnns": [
@@ -1466,39 +1408,6 @@
    ],
    "methods": [
     "line",
-    "point"
-   ]
-  },
-  "17284": {
-   "name": "Buena Vista West Neighborhood Parking Plan",
-   "cnns": [
-    "3371000",
-    "3860000",
-    "6615000",
-    "6616000"
-   ],
-   "streets": [
-    "buenavistaave",
-    "centralave",
-    "haightst"
-   ],
-   "methods": [
-    "point"
-   ]
-  },
-  "438": {
-   "name": "M Ocean View Improvements (Rossmoor Drive and Junipero Serra)",
-   "cnns": [
-    "11171000",
-    "927101",
-    "927102",
-    "927201"
-   ],
-   "streets": [
-    "19thave",
-    "rossmoordr"
-   ],
-   "methods": [
     "point"
    ]
   },
@@ -5254,6 +5163,97 @@
    "methods": [
     "point",
     "polygon"
+   ]
+  },
+  "1097": {
+   "name": "Geneva-San Jose Intersection Study",
+   "cnns": [
+    "11457000",
+    "11458101",
+    "11458201",
+    "6131101",
+    "6131201",
+    "6132101",
+    "6132201"
+   ],
+   "streets": [
+    "genevaave",
+    "sanjoseave"
+   ],
+   "methods": [
+    "point"
+   ]
+  },
+  "16609": {
+   "name": "Frida Kahlo / Ocean / Geneva (F.O.G) Study",
+   "cnns": [
+    "10390000",
+    "11454000",
+    "11455000",
+    "12378000",
+    "13349000",
+    "19294000",
+    "19295000",
+    "19323000",
+    "19333000",
+    "6127101",
+    "6127201",
+    "6128101",
+    "6128201",
+    "6129101",
+    "6129201",
+    "6130101",
+    "6130201",
+    "7060000",
+    "8500000",
+    "9813101",
+    "9813201",
+    "9814101",
+    "9814201",
+    "9815101",
+    "9815201",
+    "9815202",
+    "9816101",
+    "9816201",
+    "9817101",
+    "9817201",
+    "9818101",
+    "9818201"
+   ],
+   "streets": [
+    "fridakahloway",
+    "genevaave",
+    "howthst",
+    "i280nonramp",
+    "i280sofframp",
+    "i280sonramp",
+    "louisburgst",
+    "oceanave",
+    "sanjoseave",
+    "tarast"
+   ],
+   "methods": [
+    "line",
+    "point"
+   ]
+  },
+  "8053": {
+   "name": "Muni Metro Escalator Rehabilitation Project",
+   "cnns": [
+    "10675000",
+    "10675001",
+    "5057000",
+    "8747201",
+    "8747203"
+   ],
+   "streets": [
+    "eddyst",
+    "market",
+    "marketst",
+    "powellst"
+   ],
+   "methods": [
+    "point"
    ]
   },
   "43636": {

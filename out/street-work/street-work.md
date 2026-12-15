@@ -535,4 +535,4 @@ browsable version is `out/street-work/index.html`; the map is `out/street-work/m
   good cause, with no public step.
 - **Dates move.** Public Works states project planning runs on annual funding projections that
   "are very dynamic and can change at any time."
-- **How old each source is.** `btxj-k9uh` (projects): rows last updated 2026-12-12, 1 days ago; `ygmz-vaxd` (bikeways): rows last updated 2026-12-07, 6 days ago; `5wbp-dwzt` (moratorium): rows last updated 2026-12-11, 2 days ago.
+- **How old each source is.** `btxj-k9uh` (projects): rows last updated 2026-12-14, -1 days ago; `ygmz-vaxd` (bikeways): rows last updated 2026-12-07, 6 days ago; `5wbp-dwzt` (moratorium): rows last updated 2026-12-11, 2 days ago.

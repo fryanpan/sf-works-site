@@ -104,15 +104,26 @@ PUBLISHED = [
     # VM's kept routing is missing.
     ("site/data/muni-crowded-commutes.json", 1, lambda d: d.get("read"),
      lambda d: dt.date.fromisoformat(d["crowd"]["last"]), 7, "muni-crowded-commutes"),
+    # The Comfort Map (tools/travel/comfort-map.py --site, the comfort-map step, daily): its "Data updated" date is the
+    # newest day one of its sources was read with a change (data_updated()). Telraam's counts move weekly and the injury
+    # queries when DataSF posts, so the date is held to a week; the Telraam counts' last day may lag three weeks.
+    ("site/data/comfort-map/meta.json", 7, lambda d: d.get("data_updated"),
+     lambda d: dt.date.fromisoformat(d["tod"]["telraam_last"][:10]), 21, "comfort-map"),
+    # The Convenience Map (tools/travel/convenience-map.py --html --site): its "Data updated" date is the day Muni's
+    # schedule was read for the routing build it shows (updated.transit_read). Held to a week, the most the update
+    # interval rule allows; its newest period is the same day.
+    ("site/data/convenience-map/data.json", 7, lambda d: d["updated"]["transit_read"],
+     lambda d: dt.date.fromisoformat(d["updated"]["transit_read"]), 14),
 ]
 
 
-def published_stale(now):
-    """(file, what, interval or bound in days, age in days) for each published file past its interval or lag bound."""
+def published_stale(now, root=None, rows=None):
+    """(file, what, interval or bound in days, age in days) for each published file past its interval or lag bound;
+    root and rows (PUBLISHED's) for a test."""
     import json
     out = []
-    root = paths.ROOT
-    for rel, days, read_of, newest_of, lag, *step in PUBLISHED:
+    root = root or paths.ROOT
+    for rel, days, read_of, newest_of, lag, *step in (PUBLISHED if rows is None else rows):
         if step and TU.interval_days(step[0]) is None:
             days = None
         try:

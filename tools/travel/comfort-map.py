@@ -89,6 +89,7 @@ import glob
 import json
 import math
 import os
+import re
 import subprocess
 
 ROOT = pathlib.Path(paths.ROOT)
@@ -815,7 +816,7 @@ def build(use_mapillary=True, factors_only=False):
         "counters_not_used": [{"id": c["id"], "why": c["why"]} for c in tp["counters"] if not c["use"]],
         "citywide": city, "shaped_blocks": collections.Counter(tp["counters"][k]["id"] for k in tp["shaped_by"] if k >= 0),
     }
-    meta["data_updated"] = max(meta["data_read"], tel_end)
+    meta["data_updated"] = data_updated(meta, tel_end, read(LIGHT))
     return {"blocks": blocks, "corners": corners_out, "context": context, "meta": meta, "tiles": dict(tiles),
             "strings": {"s": STR, "kinds": KINDS}, "periods": periods,
             "_tod": {"tp": tp, "vph0": [None if cnet0.walk_role[i] else cnet0.mot(i) for i in range(nb)]}}
@@ -832,18 +833,35 @@ def graded_volume(c):
     return sig["lanes"], sig["vph"], "class" if sig.get("vol_src") == "class" else "figure"
 
 
+# The code the scores come from: commit() names the newest commit that changed one of these.
+SCORE_CODE = ("lib/comfort.py", "lib/calm.py", "lib/walk_comfort.py", "lib/signal_comfort.py", "lib/corner_waits.py",
+              "tools/travel/residents-travel.py")
+
+
+def data_updated(meta, tel_end, light):
+    """The page's "Data updated" date: the newest day one of the map's sources was read, of the Street Roles calm
+    figures (meta data_read), the Telraam counts' last day, the High Injury Network and Bike Comfort Index reads, and
+    the DataSF injury queries behind the injury layer (light-injuries.json "queried" dates). The daily refresh rebuilds
+    the map when any of them moves, so the date moves with it, and pipeline/refresh-freshness.py checks it."""
+    dates = [meta.get("data_read"), tel_end, meta.get("hin_read"), meta.get("bci_read")]
+    dates += re.findall(r"queried (\d{4}-\d{2}-\d{2})", " ".join(str(v) for v in (light.get("sources") or {}).values()))
+    return max(str(d)[:10] for d in dates if d)
+
+
 def commit():
-    """The branch and commit of lib/comfort.py the scores came from, so the page says which version it shows. A build
-    from copied code (the VM's checkout holds Git LFS pointers, so the changed files are copied in and checked by hash)
-    names the commit they came from in COMFORT_SOURCE_COMMIT ("<branch> <short sha>"), which is stamped as it is."""
+    """The branch and commit of lib/comfort.py the scores came from, so the page says which version it shows: the
+    newest commit that changed the scoring code (SCORE_CODE), not the checkout's HEAD, so a daily rebuild on a newer
+    main with the same scoring code writes the same meta.json. A build from copied code (the VM's checkout holds Git
+    LFS pointers, so the changed files are copied in and checked by hash) names the commit they came from in
+    COMFORT_SOURCE_COMMIT ("<branch> <short sha>"), which is stamped as it is."""
     if os.environ.get("COMFORT_SOURCE_COMMIT"):
         return os.environ["COMFORT_SOURCE_COMMIT"]
 
     def git(*a):
         return subprocess.run(["git", "-C", str(ROOT)] + list(a), capture_output=True, text=True).stdout.strip()
-    dirty = git("status", "--porcelain", "--", "lib/comfort.py", "lib/calm.py", "lib/walk_comfort.py", "lib/signal_comfort.py",
-                "lib/corner_waits.py", "tools/travel/residents-travel.py")
-    return "%s %s%s" % (git("rev-parse", "--abbrev-ref", "HEAD"), git("rev-parse", "--short", "HEAD"), " (uncommitted changes)" if dirty else "")
+    dirty = git("status", "--porcelain", "--", *SCORE_CODE)
+    sha = git("log", "-1", "--format=%h", "--", *SCORE_CODE) or git("rev-parse", "--short", "HEAD")
+    return "%s %s%s" % (git("rev-parse", "--abbrev-ref", "HEAD"), sha, " (uncommitted changes)" if dirty else "")
 
 
 def per_min(vph):

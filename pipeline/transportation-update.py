@@ -575,6 +575,13 @@ STEPS = [
      ["analysis/crash-profiles/fixes/deployment.json"], [], 0),
     ("fix-explorer", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-explorer.py")],
      ["out/crash-augment/profiles/fix-explorer.html", "data/fix-slugs.json"], [], 0),
+    # The Walking and Biking Comfort Map's page data (tools/travel/comfort-map.py --site, to site/data/comfort-map/):
+    # fetches nothing and reads other steps' outputs, the Street Safety map's injuries, the light injuries, Telraam's
+    # counts, the crossing markings, the walking inputs and the calm inputs among them, so it rebuilds when any of
+    # them moves. Its own checks exit 1 and keep the last files; its "Data updated" date is the newest day one of
+    # those sources was read (comfort-map.py data_updated()), which pipeline/refresh-freshness.py checks. In LEAF and
+    # AFTER. Interval: daily (the default), with the scheduled run.
+    ("comfort-map", "build", venv("comfort-map.py", "--site"), ["site/data/comfort-map/**"], [], 0),
     # The site's own collectors are node and fast; they run every time and
     # write only when their output changes.
     ("collect-transportation", "node", node("collect-transportation.mjs"), ["site/data/transportation.json"], [], 0),
@@ -654,12 +661,14 @@ AFTER = {
                      "muni-511", "muni-map", "supervisor-districts"),
     "residents-travel": ("daily-trips-site", "muni-map", "sfpd-crime", "walk-inputs", "calm-inputs"),
     "residential-traffic-map": ("hin-cut-through",),
+    "comfort-map": ("street-safety-crashes", "street-safety-light", "street-safety-map", "telraam", "crossing-markings",
+                    "walk-inputs", "calm-inputs", "supervisor-districts", "census-seniors"),
 }
 
 # Builds no later step reads. One that fails, or fails its quality checks, has its last good files put back and is named
 # under REFRESH FAILED, and the rest of the run goes on and ships, as Bryan ruled for a source past its interval
 # ("Ship the others", 2026-12-09). The freshness check alerts once it has had no good run for two of its intervals.
-LEAF = {"city-survey-night", "muni-crowded-commutes"}
+LEAF = {"city-survey-night", "muni-crowded-commutes", "comfort-map"}
 
 _named = (LEAF | set(MANUAL) | set(INTERVAL_DAYS) | set(AFTER) | {u for v in AFTER.values() for u in v}) - {s[0] for s in STEPS}
 assert not _named, "LEAF, MANUAL, INTERVAL_DAYS or AFTER names a step not in STEPS: %s" % ", ".join(sorted(_named))

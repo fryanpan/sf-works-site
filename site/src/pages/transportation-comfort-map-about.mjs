@@ -48,7 +48,7 @@ export function render() {
 <p class="lede">How the <a href="/transportation/comfort-map/">Walking and Biking Comfort Map</a> grades each corner for walking, scores each block for biking at each time of day, and what its layers show. Why we score comfort, and which parts rest on research and San Francisco data and which don't yet, is on <a href="/transportation/safer-streets-whitepaper/part-1/comfort-score">The Comfort Score</a>.</p>
 ${method()}
 <h2>Updates</h2>
-<p>This draft is a snapshot: its data was last updated ${dataUpdated}. We rebuild it by hand; it isn't on a regular refresh yet. The biking scores come from <a href="https://github.com/fryanpan/sf-works-site/blob/main/lib/comfort.py">lib/comfort.py</a> and the walking grades from <a href="https://github.com/fryanpan/sf-works-site/blob/main/lib/walk_comfort.py">lib/walk_comfort.py</a>.</p>
+<p>Its data was last updated ${dataUpdated}. We rebuild it every day from its sources, so it changes when they do. The biking scores come from <a href="https://github.com/fryanpan/sf-works-site/blob/main/lib/comfort.py">lib/comfort.py</a> and the walking grades from <a href="https://github.com/fryanpan/sf-works-site/blob/main/lib/walk_comfort.py">lib/walk_comfort.py</a>.</p>
 </div>`;
   return page({
     title: TITLE,

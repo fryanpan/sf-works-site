@@ -27,6 +27,7 @@ from lib import paths  # noqa: E402
 import calendar
 import collections
 import csv
+import datetime as dt
 import glob
 import json
 import math
@@ -2764,6 +2765,40 @@ def muni_crowded_commutes_checks(root):
     ]
 
 
+def comfort_map_checks(root):
+    """tools/travel/comfort-map.py --site: the Comfort Map's page data, which runs its own checks (checks(),
+    walk_grade_checks(), injury_checks()) before it writes. Here: at least 14,000 blocks and 1,000 corners graded for
+    walking, neither down by over a tenth, and a "Data updated" date that is a real day, not after today and not before
+    the newest Telraam day the map's traffic shapes use."""
+    rel = "site/data/comfort-map/meta.json"
+
+    def meta(r):
+        d = read_json(r, rel)
+        return None if d is None else [d]
+
+    def counts(k):
+        return lambda r: None if read_json(r, rel) is None else [{"i": i} for i in range(read_json(r, rel)["counts"].get(k) or 0)]
+
+    def dates_ok(m):
+        try:
+            upd = dt.date.fromisoformat(m["data_updated"])
+        except (KeyError, TypeError, ValueError):
+            return "data_updated %r is not a date" % m.get("data_updated")
+        if upd > dt.date.today():
+            return "data_updated %s is after today" % upd
+        tel = (m.get("tod") or {}).get("telraam_last")
+        if tel and str(tel)[:10] > m["data_updated"]:
+            return "data_updated %s is before the Telraam counts' last day %s" % (upd, tel)
+        return None
+
+    return [
+        Table("comfort-map/blocks", counts("blocks"), floor=14000, max_drop=0.1),
+        Table("comfort-map/corners-walk-scored", counts("corners_walk_scored"), floor=1000, max_drop=0.1),
+        Each("comfort-map/data-updated", meta, dates_ok,
+             "data_updated a date, not after today, not before the Telraam counts' last day"),
+    ]
+
+
 SPECS = {
     "socrata": Spec(["data/socrata-cache/%s-*.json" % f for f in SOCRATA], socrata_checks(SOCRATA),
                     "DataSF rowsUpdatedAt, to the second",
@@ -2940,6 +2975,9 @@ SPECS = {
     "muni-peak": Spec(["site/data/muni-peak.json"], muni_peak_checks,
                       "none: a build step, run when its inputs change", "nothing fetched",
                       "tools/muni/muni-ewt/muni_peak_data.py"),
+    "comfort-map": Spec(["site/data/comfort-map/**"], comfort_map_checks,
+                        "none: a build step, run when its inputs change", "nothing fetched",
+                        "pipeline/venv-step.py tools/travel/comfort-map.py --site"),
     "muni-crowded-commutes": Spec(["site/data/muni-crowded-commutes.json", "site/data/muni-rider-flows.json",
                                    "site/data/muni-school-flows.json"], muni_crowded_commutes_checks,
                                   "none: a build step, run when its inputs change", "nothing fetched",

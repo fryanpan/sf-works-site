@@ -34,6 +34,8 @@ jobs:
         run: python3 pipeline/legistar-outage-test.py
       - name: Upgrade a Bus Line's month may lag as long as SFMTA's delivered share, and no longer
         run: python3 pipeline/muni-optimizer-lag-test.py
+      - name: The comfort, convenience and crowded-commutes maps are held to an update interval
+        run: python3 pipeline/scheduled-maps-test.py
 
   # The site's checks are split over the jobs below, which run at once; `build`, at the end, passes only when every one
   # of them passed, and it is the check main requires (ADR 0002). Each job that needs the data fetches the LFS files,
@@ -75,9 +77,11 @@ jobs:
                    lib/tests/test_car_free_lanes.py lib/tests/test_champ_speeds.py lib/tests/test_period_factors.py lib/tests/test_period_labels.py lib/tests/test_area_kpis.py analysis/crash-profiles/tests/test_signal_corners.py \
                    analysis/crash-profiles/tests/test_market_street_result.py tools/travel/tests/test_convenience_map.py tools/travel/tests/test_bike_route_most_comfortable.py tools/travel/tests/test_bike_route_counted.py tools/travel/tests/test_convenience_corpus.py tools/travel/tests/test_comfort_map_injuries.py tools/travel/tests/test_comfort_bike_cap.py tools/travel/tests/test_comfort_no_detour_cap.py \
                    tools/travel/tests/test_muni_stay_on.py tools/travel/tests/test_long_routes_count.py tools/travel/tests/test_rail_gtfs.py tools/travel/tests/test_rail_waits.py tools/travel/tests/test_rail_feeds_flag.py tools/muni/tests/test_crowded_commutes.py tools/muni/tests/test_crowding_levels.py tools/muni/tests/test_ontime_month.py \
-                   tools/street-safety/tests/test_conservative_scale.py tools/street-safety/tests/test_crash_card_fields.py tools/street-safety/tests/test_program_coverage.py tools/travel/tests/test_city_survey_night.py tools/school-trips/tests/test_no_busy_crossing.py tools/travel/tests/test_convenience_no_walk_comfort.py; do
+                   tools/street-safety/tests/test_conservative_scale.py tools/street-safety/tests/test_crash_card_fields.py tools/street-safety/tests/test_program_coverage.py tools/travel/tests/test_city_survey_night.py tools/school-trips/tests/test_no_busy_crossing.py tools/travel/tests/test_convenience_no_walk_comfort.py tools/travel/tests/test_comfort_map_refresh.py; do
             echo "== $t"; python3 "$t"
           done
+      - name: No published page's data date goes back against the branch this merges into
+        run: python3 pipeline/check-dates-forward.py --base "origin/${{ github.base_ref || 'main' }}"
       - name: Every fix slug the explorer has published is still in data/fix-slugs.json
         run: python3 lib/fix_slugs.py --check --base "origin/${{ github.base_ref || 'main' }}"
 

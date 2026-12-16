@@ -242,7 +242,7 @@ jobs:
         if: matrix.group == 'map-panels'
         run: node tests/story-touch-scroll-browser-test.mjs
         working-directory: site
-      - name: On a phone a story's text boxes scroll with the finger (none pinned, no snapping) and fade from a quarter to three quarters of the way up the screen
+      - name: On a phone a story's text boxes scroll with the finger (none pinned, no snapping) and fade from a quarter to halfway up the screen
         if: matrix.group == 'map-panels'
         run: node tests/story-phone-scroll-browser-test.mjs
         working-directory: site

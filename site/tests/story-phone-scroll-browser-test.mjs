@@ -10,7 +10,7 @@
 //   - a one-finger drag moves the page by about the drag's own distance, in small steps with no jump, and the box on
 //     screen moves up by just what the page moved, so it follows the finger;
 //   - a box is whole until its foot is a quarter of the way up the screen, then fades in proportion, and is gone
-//     (hidden) once its foot is three quarters of the way up.
+//     (hidden) once its foot is halfway up.
 //
 // Run: node tests/story-phone-scroll-browser-test.mjs. Needs Playwright's Chromium; no network.
 import http from "node:http";
@@ -72,12 +72,12 @@ try {
   const jump = ys.slice(1).reduce((m, y, i) => Math.max(m, Math.abs(y - ys[i])), 0);
   check(ys.length >= 4 && jump <= 120, `the page moved in ${ys.length} small steps, the largest ${jump} px, no jump`);
 
-  // The fade: whole with its foot at 90% and 76% of the screen down, then in proportion, gone at 24% and above
-  for (const f of [0.9, 0.76, 0.6, 0.5, 0.35, 0.24, 0.1]) {
+  // The fade: whole with its foot at 90% and 76% of the screen down, then in proportion, gone at 49% and above
+  for (const f of [0.9, 0.76, 0.7, 0.625, 0.55, 0.49, 0.2]) {
     await page.evaluate((y) => window.scrollTo(0, y), toFoot(f));
     await page.waitForTimeout(150);
     const r = await page.evaluate(() => { const p = document.querySelector(".fl-panel"), c = getComputedStyle(p); return { foot: p.getBoundingClientRect().bottom, op: +c.opacity, vis: c.visibility }; });
-    const at = r.foot / H, want = Math.max(0, Math.min(1, (at - 0.25) / 0.5));
+    const at = r.foot / H, want = Math.max(0, Math.min(1, (at - 0.5) / 0.25));
     check(Math.abs(at - f) < 0.01, `foot asked at ${f * 100}% of the screen is at ${(at * 100).toFixed(1)}% (the box scrolls, not pinned)`);
     check(Math.abs(r.op - want) < 0.03 && (want > 0 ? r.vis === "visible" : r.vis === "hidden"), `foot at ${(at * 100).toFixed(0)}%: opacity ${r.op.toFixed(2)}, ${r.vis} (want ${want.toFixed(2)})`);
   }

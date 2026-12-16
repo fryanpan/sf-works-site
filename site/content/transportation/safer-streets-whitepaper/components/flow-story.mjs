@@ -451,10 +451,10 @@ export function flowStory(o) {
     // "[1] on a text box is a timing point when the whole text box is visible on the bottom of screen, not when it starts").
     for (var i = 1; i < panels.length; i++) if (natBox(i).bottom <= T + H + 1) at = i;
     // On a phone a panel is whole until its foot is a quarter of the way up the screen, then fades as it rises, gone
-    // once its foot is three quarters of the way up (Bryan, 2026-12-15: "have them start fading once the bottom edge
-    // gets 1/4 way up the phone screen").
+    // once its foot is halfway up (Bryan, 2026-12-15: "have them start fading once the bottom edge gets 1/4 way up the
+    // phone screen"), so the one before is gone by the time the next part's panel is wholly on screen.
     if (nar) panels.forEach(function (el) {
-      var o = still() ? 1 : Math.max(0, Math.min(1, ((el.getBoundingClientRect().bottom - T) / H - 0.25) / 0.5));
+      var o = Math.max(0, Math.min(1, ((el.getBoundingClientRect().bottom - T) / H - 0.5) / 0.25));
       el.style.opacity = o >= 1 ? "" : o.toFixed(3);
       el.style.visibility = o > 0 ? "" : "hidden";
     });

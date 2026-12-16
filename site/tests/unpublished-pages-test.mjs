@@ -7,7 +7,8 @@
 //   npm run build && node tests/unpublished-pages-test.mjs [dist]
 //
 // Bryan, 2026-12-07, on the safer streets white paper's Part 2: "Unpublish part 2. It's not ready to go." And the
-// same day: "Please unpublish any part 2 tools also from sf-works."
+// same day: "Please unpublish any part 2 tools also from sf-works." And 2026-12-16, on the speed camera post: "Unpublish
+// it. And remove any links from the whitepaper for now."
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -22,6 +23,7 @@ const UNPUBLISHED = [
   // Part 2's tools: Stacking Fixes for SF Crashes (with its tools-by-source table) and the through streets map.
   { address: "/transportation/fix-explorer", source: "src/pages/transportation-fix-explorer.mjs" },
   { address: "/transportation/through-streets", source: "src/pages/transportation-through-streets.mjs" },
+  { address: "/transportation/speed-cameras", source: "content/transportation/speed-cameras/page.mdx" },
 ];
 const { HIDDEN_PAGES } = await import(path.join(SITE, "src", "features.mjs"));
 

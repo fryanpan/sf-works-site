@@ -33,9 +33,6 @@ export const CARDS = [
   { img: "convenience", href: `${W}/part-1/convenience/`, title: "Can People Travel Fast Enough on Safe Routes?",
     line: "Where we can get around without driving, trip by trip.", date: "2026-12-09", updated: true,
     alt: "Eight small maps of San Francisco showing the share of people with a competitive option to driving for each kind of trip" },
-  { img: "cameras", href: `${T}/speed-cameras/`, title: "Speed Cameras Work in SF. Let's Make Them Even More Effective and Equitable",
-    line: "Move cameras at random among hundreds of signed sites.", date: "2026-12-07",
-    alt: "Map of fixed and proposed mobile speed cameras across San Francisco" },
 ];
 
 // The header's menus. Dashboards are the tools, each with a Code link to its folder in the repo (src/tool-code.mjs); a topic opens its main article.

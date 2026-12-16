@@ -173,7 +173,10 @@ PLANNED_UNCOUNTED = [
     # Read 2026-09-29 from every SFMTA project in site/data/coordination.json
     # with bike scope and an end date of 2026 or later, or none.
     # "Improve connections for people riding bikes" at the intersection.
-    ("43636", "2026 Implementation Pending", 2026, "no bikeway type named"),
+    # Re-read 2026-12-16: the timeline row now reads "Late 2026/Early 2027
+    # Implementation Pending", and a December 2026 update says the project "is
+    # now slated to begin implementation in the New Year", so 2027.
+    ("43636", "Late 2026/Early 2027 Implementation Pending", 2027, "no bikeway type named"),
     # "Enhance safety and comfort for people using the existing bike lanes".
     ("45074", "Project Implementation Late 2026 - 2027 Pending", 2027, "work on existing bike lanes; no new bikeway named"),
     # The city's coordination feed gives a two-way bikeway to Shrader Street

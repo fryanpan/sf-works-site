@@ -351,6 +351,9 @@ try {
     await page.goto(base + "?" + LINK, { waitUntil: "load" });
     const ready = await page.waitForFunction(() => window.convenienceMap && window.__ready, null, { timeout: 90000 }).then(() => true, () => false);
     check(ready, "full map: loads from a link with a view in it");
+    // a link that names modes waits for the mode sets' file before it sets its view (setViewState, needModes), which may
+    // come after the map has loaded on a slow machine
+    await page.waitForFunction((want) => window.convenienceMap.queryFromState(window.convenienceMap.getViewState()).toString() === want, LINK.replace(/,/g, "%2C"), { timeout: 20000 }).catch(() => {});
     const back = await page.evaluate(() => window.convenienceMap.queryFromState(window.convenienceMap.getViewState()).toString());
     check(back === LINK.replace(/,/g, "%2C"), `full map: the link's view reads back as the same link (${back})`);
     const OTHER = "district=3&overview=count";

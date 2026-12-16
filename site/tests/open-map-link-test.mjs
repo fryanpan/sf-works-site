@@ -62,7 +62,7 @@ for (const p of mdPages()) {
   assert.ok(blocks.length, `${p.path}: its stories render`);
   const js = html.indexOf("window.sfOpenMap = function"), glue = html.search(/flowStory\(\{|SafetyMap\.create\(/);
   for (const [block, map] of blocks) {
-    const button = [...block.matchAll(/<a class="open-map"[^>]*>/g)];
+    const button = [...block.matchAll(/<a class="open-map(?: om-icon)?"[^>]*>/g)];
     const steps = [...block.matchAll(/<div class="sm-step" data-step="(\d+)" data-state="([^"]*)"[^>]*?(?: data-map-hrefs="([^"]*)")?>/g)];
     assert.ok(steps.length, `${p.path} ${map}: steps`);
     if (NO_TOOL.includes(map)) {
@@ -71,7 +71,7 @@ for (const p of mdPages()) {
     }
     assert.ok(TOOLS[map], `${p.path}: <MapStory map="${map}"> has a tool here, or belongs in NO_TOOL`);
     assert.equal(button.length, 1, `${p.path} ${map}: one Open Interactive Map button`);
-    assert.match(block, /<div class="sm-story-graphic sm-stage">[\s\S]*<a class="open-map"[^>]*>[\s\S]*?<\/a><\/div>/, `${p.path} ${map}: the button is in the pinned map's graphic`);
+    assert.match(block, /<div class="sm-story-graphic sm-stage">[\s\S]*<a class="open-map(?: om-icon)?"[^>]*>[\s\S]*?<\/a><\/div>/, `${p.path} ${map}: the button is in the pinned map's graphic`);
     assert.match(button[0][0], /target="_blank" rel="noopener"/, `${p.path} ${map}: and opens a new tab`);
     const rows = [];
     for (const s of steps) {
@@ -79,8 +79,8 @@ for (const p of mdPages()) {
       const r = JSON.parse(un(s[3]));
       assert.ok(r.length >= 1, `${p.path} ${map} step ${s[1]}: one address a stop`);
       assert.equal(r[0][0], un(s[2]), `${p.path} ${map} step ${s[1]}: its first stop is the step's own state, the JSON its map is sent`);
-      for (const [st, href] of r) {
-        rows.push({ step: +s[1], state: JSON.parse(st), href });
+      for (const [st, href, compact] of r) {
+        rows.push({ step: +s[1], state: JSON.parse(st), href, compact });
         if (href == null) continue;
         assert.ok(href.startsWith(TOOLS[map]), `${p.path} ${map} step ${s[1]}: ${href} opens ${TOOLS[map]}`);
       }
@@ -168,6 +168,19 @@ Here it is.
   assert.ok(storyAssets(["comfort"]).head.includes("a.open-map"), "a story's head carries the button's styles");
 }
 
+
+// ---- a comfort step on a corner shows the button as its icon alone on a phone ----
+// The corner's panel runs across the top third of a phone's screen with its grade at the top left, so the button there
+// takes 44 px, not its whole label, and the panel's first row starts right of it (src/pages/transportation-comfort-map.mjs).
+{
+  const comfort = stories.filter((s) => s.map === "comfort").flatMap((s) => s.rows);
+  assert.ok(comfort.some((r) => r.state.corner != null), "a comfort story has a corner step");
+  for (const r of comfort) assert.equal(r.compact, r.state.corner != null ? 1 : 0, `comfort step ${r.step}: compact on a corner step only`);
+  for (const r of stories.filter((s) => s.map !== "comfort").flatMap((s) => s.rows)) assert.equal(r.compact, 0, "other maps keep the full label");
+  assert.match(OPEN_MAP_CSS, /@media \(max-width: 760px\)[\s\S]*a\.open-map\.om-icon \{ width: 44px;/, "om-icon is a 44 px square on a phone");
+  assert.match(OPEN_MAP_CSS, /a\.open-map\.om-icon > span \{ position: absolute; width: 1px;/, "with its label kept for screen readers");
+  assert.match(OPEN_MAP_JS, /classList\.toggle\("om-icon", !!t\[k\]\[2\]\)/, "the script sets it from the stop the map shows");
+}
 
 // ---- inside the board's sandboxed frame, the button opens the tool in the whole tab ----
 // (Bryan, 2026-12-16: on the board's staging copy a new tab opened "a URL that's not found".)

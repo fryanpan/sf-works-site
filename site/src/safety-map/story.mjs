@@ -219,7 +219,7 @@ export function mapStories(text, owner) {
     const steps = parseSteps(inner, owner).map((s, k) => {
       if (!m.flow && Object.keys(s.states || {}).some((key) => key.includes("."))) throw new Error(`${owner}: a <MapStep> states={...} has a timed part ("1.1"), which only a story whose words scroll over its map runs`);
       if (m.check) stopsOf(s).forEach((b) => m.check(b.state, owner));
-      const rows = m.toolHref ? stepHrefs(stopsOf(s), s.openMap === false ? null : (st) => (st.slide ? null : m.toolHref(st, owner))) : null;
+      const rows = m.toolHref ? stepHrefs(stopsOf(s), s.openMap === false ? null : (st) => (st.slide ? null : m.toolHref(st, owner)), m.compactOpenMap) : null;
       if (rows) links.push(...rows);
       const hrefs = rows ? ` data-map-hrefs="${esc(JSON.stringify(rows))}"` : "";
       return `<div class="sm-step" data-step="${k}" data-state="${esc(JSON.stringify(s.state))}"${s.states ? ` data-states="${esc(JSON.stringify(s.states))}"` : ""}${s.then ? ` data-then="${s.then}"` : ""}${hrefs}><div class="sm-step-card">${newTab(markBeats(marked.parse(fillFigures(s.md, figures, owner))))}</div></div>`;
@@ -232,7 +232,7 @@ export function mapStories(text, owner) {
     staged.add(name);
     // The Open Interactive Map button (src/open-map-link.mjs), on the first stop that has an address.
     const first = links.find((r) => r[1]);
-    const button = m.toolHref ? openMapLink(first ? first[1] : null) : "";
+    const button = m.toolHref ? openMapLink(first ? first[1] : null, first && first[2]) : "";
     return `<div class="sm-story" data-story="${name}"${m.attrs}><div class="sm-story-graphic sm-stage">${stage}${button}</div>` +
       `<div class="sm-story-steps">${steps.join("")}</div><button type="button" class="sm-replay" hidden>Replay the analysis</button></div>${code}`.replace(/\n+/g, " ");
   });

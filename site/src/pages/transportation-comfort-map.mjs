@@ -88,10 +88,10 @@ html.story.flow.spanel .panel .pts { margin: 0; }
   html.story.flow .skey { top: 60px; right: 12px; }
   /* Across the top third: the name and grade on a row, then the picture beside the reasons. */
   html.story.flow.spanel .panel { padding: 8px 12px 10px; }
-  /* the name and grade start below the story's Open Interactive Map button, top left (src/open-map-link.mjs) */
-  html.story.flow.spanel .panel { padding-top: 58px; }
   html.story.flow.spanel .panel .dv { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 10px; }
   html.story.flow.spanel .panel .dv-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding-right: 82px; min-height: 44px; margin: 0 0 4px; }
+  /* the grade and name start right of the story's Open Interactive Map button, an icon on a corner step (src/open-map-link.mjs) */
+  html.story.flow.spanel .panel .dv-head { padding-left: 50px; }
   html.story.flow.spanel .panel .big { margin: 0; order: -1; }
   html.story.flow.spanel .panel .big div { display: flex; align-items: center; border-top: 0; border-left: 4px solid; padding: 0 0 0 6px; }
   html.story.flow.spanel .panel .big span { display: none; }

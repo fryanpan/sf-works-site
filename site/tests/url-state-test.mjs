@@ -390,6 +390,8 @@ function reads(html) {
   const names = new Set(["cw-embed"]);
   for (const m of html.matchAll(/\.(?:get|has|getAll|set|delete)\(\s*["']([A-Za-z][A-Za-z0-9_-]*)["']/g)) names.add(m[1]);
   for (const m of html.matchAll(/["'][?&#]?([A-Za-z][A-Za-z0-9_-]*)=["']/g)) names.add(m[1]);
+  // a table of the names a fragment writes and reads by key (the Street Safety map's HASH_KEY: severity, where, ...)
+  for (const m of html.matchAll(/HASH_KEY = \{([^}]*)\}/g)) for (const n of m[1].matchAll(/:\s*"([A-Za-z][A-Za-z0-9_-]*)"/g)) names.add(n[1]);
   // a list of the keys a writer clears: ["kind", "mode", ...].forEach(... u.delete(k))
   for (const m of html.matchAll(/\[((?:\s*"[A-Za-z][A-Za-z0-9_-]*",?)+)\s*\]\.forEach\(function \(k\) \{ [a-z]\.delete\(k\)/g)) for (const n of m[1].matchAll(/"([^"]+)"/g)) names.add(n[1]);
   return names;

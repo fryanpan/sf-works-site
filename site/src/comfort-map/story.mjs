@@ -216,6 +216,8 @@ export const MAP = {
   figures: comfortFigures,
   read: comfortRead,
   toolHref: comfortHref,
+  // a step on a corner opens its panel across the top of a phone's screen, so the button there is its icon alone
+  compactOpenMap: (st) => st.corner != null,
   head: CSS,
   scripts: () => GLUE,
 };

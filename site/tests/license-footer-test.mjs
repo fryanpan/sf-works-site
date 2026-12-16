@@ -97,7 +97,7 @@ for (const f of pagesUnder(DIST)) {
   const own = `/${rel.replace(/\/?index\.html$/, "")}`, seen = new Set([toolAt(own)]);
   for (const a of d.querySelectorAll("article.post a[href]")) {
     const t = toolAt(a.getAttribute("href"));
-    if (!t || seen.has(t) || !a.textContent.trim() || a.closest(".fn-list, nav, footer, sup, figure, .tool-gallery, .tool-code, .cite, .sfw")) continue;
+    if (!t || seen.has(t) || !a.textContent.trim() || a.closest(".fn-list, nav, footer, sup, figure, .tool-gallery, .tool-code, .cite, .sfw, .open-map")) continue;
     seen.add(t);
     texts++;
     articles.add(rel);

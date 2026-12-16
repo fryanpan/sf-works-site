@@ -16,7 +16,9 @@
 //   OPEN_MAP_CSS              the button's styles, in the story's head (storyAssets())
 //   OPEN_MAP_JS               window.sfOpenMap(box, state | null), once a page
 //   openMapLink(href)         the button, inside a story's graphic
-//   stepHrefs(stops, href)    a step's [[state JSON, address], ...] for data-map-hrefs
+//   stepHrefs(stops, href, compact)  a step's [[state JSON, address, compact], ...] for data-map-hrefs; compact(state)
+//                             is true for a stop whose frame needs the top left on a phone (the comfort map's corner
+//                             panel, which keeps to the top third), where the button shows its icon alone
 
 import { esc } from "./html.mjs";
 
@@ -42,19 +44,21 @@ export const OPEN_MAP_CSS = `<style>
 .sm-story-graphic > a.open-map .om-mark { width: 1em; height: 1em; flex: none; display: block; }
 .sm-story-graphic > a.open-map[hidden] { display: none; }
 .fs-collapsed .sm-story-graphic > a.open-map, .fl-on.fs-collapsed > .fl-graphic > a.open-map { display: none; }
-@media (max-width: 760px) { .sm-story-graphic > a.open-map { top: 8px; left: 8px; min-height: 44px; padding: 0 12px; font-size: 14px; } }
+@media (max-width: 760px) { .sm-story-graphic > a.open-map { top: 8px; left: 8px; min-height: 44px; padding: 0 12px; font-size: 14px; }
+  .sm-story-graphic > a.open-map.om-icon { width: 44px; padding: 0; justify-content: center; }
+  .sm-story-graphic > a.open-map.om-icon > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 </style>
 <noscript><style>.sm-story-graphic > a.open-map { display: none; }</style></noscript>`;
 
 /** The button, pointing at the story's first stop. */
-export function openMapLink(href) {
+export function openMapLink(href, compact) {
   const hidden = href ? "" : " hidden";
-  return `<a class="open-map" href="${esc(href || "")}" target="_blank" rel="noopener" data-base="${esc(BASE)}"${hidden}>${EXTERNAL_MARK}<span>${LABEL}</span></a>`;
+  return `<a class="open-map${compact ? " om-icon" : ""}" href="${esc(href || "")}" target="_blank" rel="noopener" data-base="${esc(BASE)}"${hidden}>${EXTERNAL_MARK}<span>${LABEL}</span></a>`;
 }
 
-/** A step's stops, and their timed parts ("1.1"), as [[state JSON, address or null], ...]: what data-map-hrefs carries. */
-export const stepHrefs = (stops, href) => stops.flatMap((s) => [s.state, ...(s.subs || []).map((u) => u.state)])
-  .map((st) => [JSON.stringify(st), href ? href(st) : null]);
+/** A step's stops, and their timed parts ("1.1"), as [[state JSON, address or null, compact], ...]: what data-map-hrefs carries. */
+export const stepHrefs = (stops, href, compact) => stops.flatMap((s) => [s.state, ...(s.subs || []).map((u) => u.state)])
+  .map((st) => [JSON.stringify(st), href ? href(st) : null, compact && compact(st) ? 1 : 0]);
 
 // window.sfOpenMap(box, state): point the story's button at the address of the stop showing `state` (the JSON the
 // flow story sends the map, which is the stop's own JSON), or hide it for a step that opts out. A state it doesn't
@@ -68,7 +72,7 @@ export const OPEN_MAP_JS = `<script>
     if (t) return t;
     t = {};
     box.querySelectorAll(".sm-step[data-map-hrefs]").forEach(function (s) {
-      JSON.parse(s.getAttribute("data-map-hrefs")).forEach(function (r) { if (!(r[0] in t)) t[r[0]] = r[1]; });
+      JSON.parse(s.getAttribute("data-map-hrefs")).forEach(function (r) { if (!(r[0] in t)) t[r[0]] = r; });
     });
     tables.set(box, t);
     return t;
@@ -78,8 +82,9 @@ export const OPEN_MAP_JS = `<script>
     if (!a || state == null) return;
     var t = table(box), k = typeof state === "string" ? state : JSON.stringify(state);
     if (!(k in t)) return;
-    if (t[k] == null) { a.hidden = true; return; }
-    a.href = (a.getAttribute("data-base") || "") + t[k];
+    if (t[k][1] == null) { a.hidden = true; return; }
+    a.href = (a.getAttribute("data-base") || "") + t[k][1];
+    a.classList.toggle("om-icon", !!t[k][2]);
     a.hidden = false;
   };
   // the tables are read before a flow story takes the steps out of the page

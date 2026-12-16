@@ -2226,6 +2226,15 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     cityPaint();
     return set.then(storyIdle);
   }
+  // The full map's address for the view on screen, for the story's Open Interactive Map button (site/src/open-map-link.mjs):
+  // this map's own keys for its state, as its address bar writes them, and the camera as it is now, so the full map
+  // opens on exactly this map.
+  function storyView() {
+    var st = getViewState();
+    if (map) { var c = map.getCenter(); st.camera = { center: [+c.lng.toFixed(5), +c.lat.toFixed(5)], zoom: +map.getZoom().toFixed(2) }; }
+    var s = queryFromState(st, new URLSearchParams(), writeStyleUrl).toString().replace(/%2C/g, ",");
+    return s ? "?" + s : "";
+  }
   if (STORY) {
     document.documentElement.classList.add("story");
     var storyN = 0;
@@ -2235,7 +2244,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       var n = ++storyN;
       storyReady.then(function () { return storySet(m.state, { padding: m.pad, duration: m.duration }); }).then(function () {
         document.documentElement.classList.add("drawn");
-        if (n === storyN) window.parent.postMessage({ type: "sfworks:comfort-idle", n: n }, "*");
+        if (n === storyN) window.parent.postMessage({ type: "sfworks:comfort-idle", n: n, view: storyView() }, "*");
       });
     });
   }

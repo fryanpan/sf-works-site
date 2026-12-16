@@ -16,7 +16,7 @@
 
 import { FONTS, CSS } from "../layout.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
-import { HEAD, frameScripts, DATA_URL, FRAME_PATH, MESSAGES } from "../traffic-map/story.mjs";
+import { HEAD, frameScripts, DATA_URL, FRAME_PATH, MESSAGES, trafficQuery } from "../traffic-map/story.mjs";
 
 export const path = FRAME_PATH.replace(/\/$/, "");
 export const file = `${FRAME_PATH.slice(1)}index.html`;
@@ -78,6 +78,10 @@ ${frameScripts()}
   }
   var ctl = TrafficMap.create(root.querySelector(".tm-map"), { dataUrl: ${JSON.stringify(DATA_URL)}, initial: {}, key: keyEl, pad: pad, words: function () { return words; } });
   var post = function (m) { if (window.parent !== window) window.parent.postMessage(m, "*"); };
+  // The full map's address for the step on screen, with the camera the map has drawn, for the story's Open Interactive
+  // Map button (src/open-map-link.mjs, trafficQuery in src/traffic-map/story.mjs)
+  ${trafficQuery}
+  function view(st, map) { var c = map.getCenter(); return trafficQuery(st, { center: [c.lng, c.lat], zoom: map.getZoom() }); }
   function show(m) {
     var n = ++seq;
     words = m.pad || words;
@@ -90,7 +94,7 @@ ${frameScripts()}
     if (!map) return;
     requestAnimationFrame(function () {
       root.classList.add("tm-on");
-      map.once("idle", function () { if (n === seq) post({ type: ${JSON.stringify(MESSAGES.idle)}, n: n }); });
+      map.once("idle", function () { if (n === seq) post({ type: ${JSON.stringify(MESSAGES.idle)}, n: n, view: view(m.state || {}, map) }); });
       map.triggerRepaint();
     });
   }

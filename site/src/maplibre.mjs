@@ -460,6 +460,7 @@ export const BROWSER = `
       map.sfHome = home;
     }
     map.on("error", function (e) { if (window.console) console.warn("map:", e && e.error && e.error.message); });
+    el.sfMapGL = map;   // for the tests that read a page's camera (tests/open-map-same-view-browser-test.mjs)
     return map;
   }
   // The first label layer of the basemap, so data draws under the street

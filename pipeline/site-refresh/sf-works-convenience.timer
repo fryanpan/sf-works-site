@@ -1,0 +1,14 @@
+# Daily at 03:00 UTC (7 or 8 PM in San Francisco), after the daily refresh has shipped. The service starts the Convenience
+# Map's rerun only when its data is at least 28 days old, nothing waits to ship and no other convenience map run is
+# going (pipeline/site-refresh/convenience-monthly.py due()), so it reruns about monthly and a failed or held-back
+# rerun is tried again the next night. Persistent=true runs a missed night as soon as the VM is back up.
+[Unit]
+Description=SF Works Convenience Map monthly rerun
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 UTC
+Persistent=true
+RandomizedDelaySec=600
+
+[Install]
+WantedBy=timers.target

@@ -7,6 +7,10 @@ The rule (pipeline/README.md, update intervals): a page whose data updates names
 the scheduled run on the VM runs that step, and pipeline/refresh-freshness.py fails when the page's "Data updated" date
 is older than the interval allows. The Comfort Map was rebuilt by hand and its page said so; the Convenience Map's date
 was checked by nothing. These cases fail without the comfort-map step and the two PUBLISHED rows.
+
+The Convenience Map reruns monthly (Bryan, 2026-12-10: "That one probably needs to refresh only once a month or when we
+change methods"), so its page is held to 30 days plus 5 of slack, not a week: on 2026-12-16 its data read 2026-11-15
+(31 days) failed the weekly check, and passes this one. The Monthly cases fail against the weekly row.
 """
 import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
@@ -14,11 +18,13 @@ from lib import paths  # noqa: E402
 import datetime as dt
 import json
 import os
+import pathlib
 import tempfile
 import unittest
 
 TU = paths.load("transportation-update.py")
 F = paths.load("refresh-freshness.py")
+CONV = paths.load("convenience-monthly.py")
 WEEK = 7
 
 
@@ -51,7 +57,6 @@ def published(rel):
 class Freshness(unittest.TestCase):
     PAGES = {
         "site/data/comfort-map/meta.json": "comfort-map",
-        "site/data/convenience-map/data.json": None,
         "site/data/muni-crowded-commutes.json": "muni-crowded-commutes",
     }
 
@@ -85,13 +90,102 @@ class Freshness(unittest.TestCase):
 
     def test_old_maps_fail(self):
         now = dt.datetime(2026, 12, 16, 15)
-        bad = self.stale_of(self.fixture("2026-11-27", "2026-11-17", "2026-11-15"), now)
+        bad = self.stale_of(self.fixture("2026-11-27", "2026-11-17", "2026-11-10"), now)
         self.assertEqual(sorted({b[0] for b in bad}), ["site/data/comfort-map/meta.json", "site/data/convenience-map/data.json"])
 
     def test_a_missing_file_fails(self):
         bad = F.published_stale(dt.datetime(2026, 12, 16), root=tempfile.mkdtemp(), rows=[published("site/data/comfort-map/meta.json")])
         self.assertEqual(len(bad), 1)
         self.assertIn("unreadable", bad[0][1])
+
+
+class Monthly(unittest.TestCase):
+    """The Convenience Map: rerun monthly by pipeline/site-refresh/convenience-monthly.py, shipped by its step."""
+    REL = "site/data/convenience-map/data.json"
+
+    def test_the_step_is_registered_monthly(self):
+        names = [s[0] for s in TU.STEPS]
+        self.assertIn("convenience-map", names)
+        step = TU.STEPS[names.index("convenience-map")]
+        self.assertEqual(step[1], "source")
+        self.assertIn("--collect", step[2])
+        self.assertEqual(TU.interval_days("convenience-map"), 30)
+        self.assertEqual(CONV.INTERVAL_DAYS, 30)
+        self.assertIn("convenience-map", TU.QUALITY.SPECS, "the step has quality checks")
+        self.assertLess(names.index("convenience-map"), names.index("muni-crowded-commutes"),
+                        "crowded commutes rebuilds on the routing the step installs")
+        for g in CONV.OUTPUTS:
+            self.assertIn(g, step[3], "the step declares %s, so the refresh ships it" % g)
+
+    def test_the_page_is_held_to_a_month_and_five_days(self):
+        row = published(self.REL)
+        self.assertEqual(row[1], 30)
+        self.assertEqual(row[4], 35, "the lag bound, interval plus slack, is the one that fires")
+        self.assertEqual(row[5], "convenience-map")
+
+    def stale(self, read, now):
+        root = tempfile.mkdtemp()
+        path = os.path.join(root, self.REL)
+        os.makedirs(os.path.dirname(path))
+        json.dump({"updated": {"transit_read": read, "service": "2027-01-13"}}, open(path, "w"))
+        return F.published_stale(now, root=root, rows=[published(self.REL)])
+
+    def test_a_month_old_passes_and_past_the_slack_fails(self):
+        now = dt.datetime(2026, 12, 16, 15)
+        self.assertEqual(self.stale("2026-11-15", now), [], "31 days old, the 2026-12-16 QA case")
+        self.assertEqual(self.stale("2026-11-11", now), [], "35 days old: the last day of the slack")
+        bad = self.stale("2026-11-10", now)
+        self.assertEqual([(b[0], b[2], b[3]) for b in bad], [(self.REL, 35, 36)])
+
+    def test_the_rerun_starts_at_four_weeks(self):
+        today = dt.date(2026, 12, 16)
+        self.assertFalse(CONV.due(today, dt.date(2026, 11, 19))[0], "27 days")
+        self.assertTrue(CONV.due(today, dt.date(2026, 11, 18))[0], "28 days")
+        self.assertTrue(CONV.due(today, None)[0], "no date to read, or --force")
+        self.assertFalse(CONV.due(today, dt.date(2026, 11, 1), waiting=True)[0], "a build still waits to ship")
+        self.assertFalse(CONV.due(today, dt.date(2026, 11, 1), busy=True)[0], "another run is going")
+        self.assertLess(CONV.DUE_AFTER_DAYS, CONV.INTERVAL_DAYS + CONV.SLACK_DAYS)
+
+    def test_collect_installs_a_ready_build_once(self):
+        from lib import pipeline_state
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        ready, root, rd = tmp / "ready", tmp / "root", tmp / "routing"
+        data = json.dumps({"updated": {"transit_read": "2026-12-20"}}).encode()
+        (ready / "files" / os.path.dirname(self.REL)).mkdir(parents=True)
+        (ready / "files" / self.REL).write_bytes(data)
+        (ready / "routing").mkdir()
+        (ready / "routing" / "muni-legs.json").write_text("{}")
+        import hashlib
+        json.dump({"finished": "2026-12-20T09:00Z", "transit_read": "2026-12-20",
+                   "files": {self.REL: hashlib.sha256(data).hexdigest()}}, open(ready / "manifest.json", "w"))
+        saved = CONV.READY, pipeline_state.PATH
+        CONV.READY, pipeline_state.PATH = ready, str(tmp / "sources.json")
+        try:
+            self.assertEqual(CONV.collect(root=root, routing_dir=rd), [self.REL])
+            self.assertEqual((root / self.REL).read_bytes(), data)
+            self.assertTrue((rd / "muni-legs.json").is_file())
+            self.assertEqual(CONV.collect(root=root, routing_dir=rd), [], "a second run changes nothing")
+            self.assertTrue(CONV.shipped(CONV.manifest(), root))
+            (ready / "files" / self.REL).write_bytes(b"{}")
+            with self.assertRaises(SystemExit):
+                CONV.collect(root=root, routing_dir=rd)
+            CONV.READY = tmp / "none"
+            self.assertEqual(CONV.collect(root=root, routing_dir=rd), [], "nothing waiting")
+        finally:
+            CONV.READY, pipeline_state.PATH = saved
+
+    def test_the_quality_check_fails_on_another_runs_routes(self):
+        root = tempfile.mkdtemp()
+        d = {"updated": {"transit_read": "2026-12-01"}, "geoid": ["06075%010d" % i for i in range(5100)],
+             "rows": [[]] * 5100, "kinds": [], "modes": [], "tshare": {}}
+        from lib.convenience_run import run_stamp
+        os.makedirs(os.path.join(root, "site/data/convenience-map"))
+        json.dump(d, open(os.path.join(root, self.REL), "w"))
+        ptr = os.path.join(root, "site/data/convenience-map/routes.json")
+        json.dump({"run": run_stamp(d)}, open(ptr, "w"))
+        self.assertTrue(all(r.ok for r in TU.QUALITY.check("convenience-map", root=root)))
+        json.dump({"run": "0000000000000000"}, open(ptr, "w"))
+        self.assertFalse(all(r.ok for r in TU.QUALITY.check("convenience-map", root=root)))
 
 
 D = paths.load("check-dates-forward.py")

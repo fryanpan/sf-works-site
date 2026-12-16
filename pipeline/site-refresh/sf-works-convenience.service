@@ -1,0 +1,15 @@
+# The Convenience Map's monthly rerun on the cloud VM (pipeline/site-refresh/convenience-monthly.py --run): hours of
+# R5 routing in its own clone, leaving a checked build that the next daily refresh (sf-works-refresh.service) ships.
+# Installed by vm-setup.sh, which writes the refresh clone's path into WorkingDirectory and ExecStart.
+[Unit]
+Description=SF Works Convenience Map monthly rerun
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/sf-works-site
+EnvironmentFile=-%h/.config/sf-works/env
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin PYTHONHASHSEED=0
+ExecStart=%h/.venvs/sf-works-geo/bin/python %h/sf-works-site/pipeline/site-refresh/convenience-monthly.py --run
+Nice=10
+TimeoutStartSec=30h

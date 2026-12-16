@@ -35,6 +35,7 @@ sys.path.insert(0, HERE)
 from lib import pipeline_state  # noqa: E402
 
 TU = paths.load("transportation-update.py")
+CONV = paths.load("convenience-monthly.py")
 
 
 def good_time(entry):
@@ -109,11 +110,15 @@ PUBLISHED = [
     # queries when DataSF posts, so the date is held to a week; the Telraam counts' last day may lag three weeks.
     ("site/data/comfort-map/meta.json", 7, lambda d: d.get("data_updated"),
      lambda d: dt.date.fromisoformat(d["tod"]["telraam_last"][:10]), 21, "comfort-map"),
-    # The Convenience Map (tools/travel/convenience-map.py --html --site): its "Data updated" date is the day Muni's
-    # schedule was read for the routing build it shows (updated.transit_read). Held to a week, the most the update
-    # interval rule allows; its newest period is the same day.
-    ("site/data/convenience-map/data.json", 7, lambda d: d["updated"]["transit_read"],
-     lambda d: dt.date.fromisoformat(d["updated"]["transit_read"]), 14),
+    # The Convenience Map (tools/travel/convenience-map.py --html --site, rerun by pipeline/site-refresh/
+    # convenience-monthly.py): its "Data updated" date is the day Muni's schedule was read for the routing build it
+    # shows (updated.transit_read). Bryan, 2026-12-10: "That one probably needs to refresh only once a month or when
+    # we change methods." So its interval is the convenience-map step's, 30 days, and it fails once that date is more
+    # than CONV.INTERVAL_DAYS + CONV.SLACK_DAYS (35) days old: the lag bound, since its newest period is the same day.
+    # The monthly rerun starts at CONV.DUE_AFTER_DAYS (28), which leaves a week for a failed rerun to be retried.
+    ("site/data/convenience-map/data.json", CONV.INTERVAL_DAYS, lambda d: d["updated"]["transit_read"],
+     lambda d: dt.date.fromisoformat(d["updated"]["transit_read"]), CONV.INTERVAL_DAYS + CONV.SLACK_DAYS,
+     "convenience-map"),
 ]
 
 

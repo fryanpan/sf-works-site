@@ -42,7 +42,14 @@ mkdir -p ~/.config/systemd/user
 # The unit names the clone it runs in: this one.
 sed "s#%h/sf-works-site#$R#g" "$R/pipeline/site-refresh/sf-works-refresh.service" > ~/.config/systemd/user/sf-works-refresh.service
 cp "$R/pipeline/site-refresh/sf-works-refresh.timer" ~/.config/systemd/user/
+# The Convenience Map's monthly rerun (convenience-monthly.py --run): R5 in its own virtualenv (docs/rerun.md), Java 21
+# and osmium, and its timer.
+for pkg in openjdk-21-jre-headless osmium-tool; do dpkg -s $pkg >/dev/null 2>&1 || sudo apt-get install -y -q $pkg; done
+[ -x ~/.venvs/r5/bin/python ] || python3.12 -m venv ~/.venvs/r5
+~/.venvs/r5/bin/python -c 'import r5py' 2>/dev/null || ~/.venvs/r5/bin/pip install -q numpy scipy geopandas shapely pyproj pandas r5py==1.1.7
+sed "s#%h/sf-works-site#$R#g" "$R/pipeline/site-refresh/sf-works-convenience.service" > ~/.config/systemd/user/sf-works-convenience.service
+cp "$R/pipeline/site-refresh/sf-works-convenience.timer" ~/.config/systemd/user/
 sudo loginctl enable-linger "$USER"
 systemctl --user daemon-reload
-systemctl --user enable --now sf-works-refresh.timer
-systemctl --user list-timers sf-works-refresh.timer --no-pager
+systemctl --user enable --now sf-works-refresh.timer sf-works-convenience.timer
+systemctl --user list-timers sf-works-refresh.timer sf-works-convenience.timer --no-pager

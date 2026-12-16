@@ -2799,6 +2799,44 @@ def comfort_map_checks(root):
     ]
 
 
+def convenience_map_checks(root):
+    """pipeline/site-refresh/convenience-monthly.py --collect: the Convenience Map's page data from the monthly rerun,
+    which ran convenience-map.py --check before it was handed over. Here: at least 5,000 blocks, down by no more than
+    a fiftieth, a row per block, a "Data updated" date (updated.transit_read) that is a real day not after today, and
+    the route files' pointer (routes.json) of the same run as the page data (lib/convenience_run.py), so a tap never
+    draws another build's routes."""
+    rel, rr = "site/data/convenience-map/data.json", "site/data/convenience-map/routes.json"
+
+    def page(r):
+        d = read_json(r, rel)
+        return None if d is None else [d]
+
+    def blocks(r):
+        d = read_json(r, rel)
+        return None if d is None else [{"geoid": g} for g in d["geoid"]]
+
+    def page_ok(d):
+        from lib.convenience_run import run_stamp
+        try:
+            read = dt.date.fromisoformat(d["updated"]["transit_read"])
+        except (KeyError, TypeError, ValueError):
+            return "updated.transit_read %r is not a date" % (d.get("updated") or {}).get("transit_read")
+        if read > dt.date.today():
+            return "updated.transit_read %s is after today" % read
+        if len(d["rows"]) != len(d["geoid"]):
+            return "%d rows for %d blocks" % (len(d["rows"]), len(d["geoid"]))
+        ptr = read_json(root, rr)
+        if ptr is not None and ptr.get("run") != run_stamp(d):
+            return "routes.json is of run %s, the page data of run %s" % (ptr.get("run"), run_stamp(d))
+        return None
+
+    return [
+        Table("convenience-map/blocks", blocks, floor=5000, max_drop=0.02, key="geoid"),
+        Each("convenience-map/page", page, page_ok,
+             "transit_read a date not after today, a row per block, routes.json of the same run"),
+    ]
+
+
 SPECS = {
     "socrata": Spec(["data/socrata-cache/%s-*.json" % f for f in SOCRATA], socrata_checks(SOCRATA),
                     "DataSF rowsUpdatedAt, to the second",
@@ -3028,6 +3066,10 @@ SPECS = {
                       "the zip's SHA-256 when they move",
                       "the whole zip (about 10 MB) when either marker moved, kept only if its bytes differ and it passes; the school file every run, from disk",
                       "tools/muni/muni-gtfs.py --update"),
+    "convenience-map": Spec(["out/convenience-map/*", "site/data/convenience-map/*"], convenience_map_checks,
+                            "the monthly rerun's manifest (convenience-monthly.py --run) against the tracked files",
+                            "nothing fetched: copies a finished rerun from the VM's own state folder when one waits",
+                            "pipeline/site-refresh/convenience-monthly.py --collect"),
     "rail-gtfs": Spec([".cache/rail-gtfs/*"], rail_gtfs_checks,
                       "the final address, Last-Modified and ETag from one HEAD request per feed (redirects followed), "
                       "against the held copy's; the zip's SHA-256 when they move",
@@ -3173,6 +3215,7 @@ SOURCE_NAMES = {
     "supervisor-districts": "Current Supervisor Districts, DataSF cqbw-m5m3",
     "sf-address-points": "Addresses with Units - Enterprise Addressing System, DataSF 3mea-di5p",
     "muni-gtfs": "SFMTA GTFS Transit Data (muni_gtfs-current.zip), scheduled Muni service",
+    "convenience-map": "The Convenience Map's monthly rerun on the VM (R5 on Muni, BART and Caltrain GTFS and Geofabrik's OpenStreetMap extract)",
     "rail-gtfs": "BART GTFS (bart.gov/schedules/developers/gtfs) and Caltrain GTFS (caltrain.com/developer-resources), scheduled service",
     "muni-511": "511 SF Bay historic stop observations, Muni, monthly (processed on the VM)",
     "muni-service-delivered": "Controller's scorecard measures, DataSF kc49-udxn, measure 441 (SFMTA service hours delivered)",

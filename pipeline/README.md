@@ -20,4 +20,4 @@ A fetch that a page, report or other build reads on a schedule is an updater, an
 5. **Registered.** The step is in `STEPS` in `transportation-update.py`, and each check is recorded in `data/pipeline-state/sources.json`.
 6. **Proven.** Run twice with no change in `git status`; remove the newest item and see only it fetched again; see a quality check fail on bad input.
 
-Each step also names its update interval, at most weekly, and the freshness check fails when its newest data is older than that. Each page whose data updates says near its top when the data was last read.
+Each step also names its update interval, at most weekly, and the freshness check fails when its newest data is older than that. The Convenience Map is the one exception: it reruns monthly (Bryan, 2026-12-10: "That one probably needs to refresh only once a month or when we change methods"), as hours of routing on the VM under its own timer (`site-refresh/convenience-monthly.py`), and its page fails the freshness check once its data is more than 35 days old. Each page whose data updates says near its top when the data was last read.

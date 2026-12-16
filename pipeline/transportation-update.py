@@ -212,6 +212,14 @@ STEPS = [
     # BART's and Caltrain's timetables, cleaned for R5, for the convenience map's in-city transit routing
     # (--carry-forward: a timetable that ends before the map's service date runs its last week on to it)
     ("rail-gtfs", "source", py("rail-gtfs.py", "--update", "--carry-forward"), [".cache/rail-gtfs/*"], [], 0),
+    # The Convenience Map, rerun monthly (Bryan, 2026-12-10: "That one probably needs to refresh only once a month or
+    # when we change methods"). The rerun takes hours of R5 routing, so it runs apart on the VM under its own timer
+    # (pipeline/site-refresh/convenience-monthly.py --run, sf-works-convenience.timer) and leaves a finished, checked
+    # build; this step asks whether one is waiting and installs it, with its routing for muni-crowded-commutes, so the
+    # scheduled run ships it. Its "Data updated" date is held to INTERVAL_DAYS["convenience-map"] plus that script's
+    # SLACK_DAYS (pipeline/refresh-freshness.py).
+    ("convenience-map", "source", py("convenience-monthly.py", "--collect"),
+     ["out/convenience-map/*", "out/convenience-map-periods/*/*", "site/data/convenience-map/*"], [], 0),
     # The Muni 511 archive, run on the VM itself (tools/muni/muni-ewt/vm_local.sh):
     # fetch any month 511 has newly posted, rebuild only the months that moved,
     # and copy the summaries into data/muni-ewt/. Off the VM it says so and
@@ -600,6 +608,8 @@ INTERVAL_DAYS = {
     "telraam": 7,
     # Overpass is re-read whole each run; OSM crossing tags move slowly (Bryan, 2026-11-09: "weekly is a good first stab").
     "crossing-markings": 7,
+    # Bryan, 2026-12-10: "That one probably needs to refresh only once a month or when we change methods."
+    "convenience-map": 30,
 }
 # Steps the scheduled run leaves out, and why. School Trips is a model, not a feed: its runs are decided by hand and
 # run on the simulation VM (memory note one-heavy-job-at-a-time), and a daily OSM edit would otherwise move its

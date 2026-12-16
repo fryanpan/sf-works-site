@@ -439,6 +439,7 @@ export function flowStory(o) {
   }
   function send(duration) {
     drawSlide();
+    if (o.onState && active >= 0) o.onState(stateAt(active));   // the page's Open Interactive Map button follows the map
     if (!ready || collapsed || active < 0) return;
     busy = true; clearTimeout(busyT);
     busyT = setTimeout(function () { busy = false; arm(); }, 6000);   // a map that never says it's done doesn't hold the story

@@ -126,6 +126,31 @@ const CSS = FLOW_STORY_CSS + `<style>
 .sm-story[data-frame] .sm-step, .sm-story[data-frame] .sm-step:first-child { min-height: 0; padding-top: 6px; padding-bottom: 6px; }
 </style></noscript>`;
 
+/**
+ * The full map's address for a story step's state (the Open Interactive Map button, src/open-map-link.mjs), in the
+ * keys and order the map writes its own (queryFromState() in tools/travel/convenience-map.html): the camera as
+ * lat/lng/z, district, car, modes, overview, kind, mode, block, dest, route. The story's own keys stay out: its
+ * highlight of the blocks under or over a share (under, over), its pointer (clicks, controls) and its panel (tour); a
+ * block: "auto" (the district's most populous block, picked in the page) and a camera framed by bounds have no key in
+ * the map's address.
+ */
+export function convenienceHref(st) {
+  const q = [], cam = st.camera;
+  if (cam && cam.center) q.push(["lat", (+cam.center[1]).toFixed(5)], ["lng", (+cam.center[0]).toFixed(5)], ["z", (+cam.zoom).toFixed(2)]);
+  if (st.district) q.push(["district", st.district]);
+  if (st.car) q.push(["car", st.car]);
+  if (st.modes) q.push(["modes", st.modes]);
+  if (st.overview && st.overview !== "multiples") q.push(["overview", st.overview]);
+  if (st.kind && st.kind !== "all") q.push(["kind", st.kind]);
+  if (st.mode && st.mode !== "best") q.push(["mode", st.mode]);
+  const block = st.block != null && st.block !== "auto" ? st.block : null;
+  if (block != null) q.push(["block", block]);
+  if (block != null && st.dest != null) q.push(["dest", st.dest]);
+  if (block != null && st.route) q.push(["route", st.route]);
+  const qs = q.map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%2C/g, ",")}`).join("&");
+  return TOOL_PATH + (qs ? "?" + qs : "");
+}
+
 /** The registry entry src/safety-map/story.mjs reads. */
 export const MAP = {
   attrs: ` data-frame="${BASE}${TOOL_PATH}?story=1&flow"`,
@@ -133,6 +158,7 @@ export const MAP = {
   eachBlock: true, flow: true,
   figures,
   read,
+  toolHref: convenienceHref,
   head: CSS,
   scripts: () => GLUE,
 };
@@ -200,6 +226,8 @@ html.cm-story .cm-ptr.hit::after { animation: cm-hit 450ms ease-out; }
   html.cm-story .key li { margin: 0; }
   html.cm-story .stage-head { padding-left: 10px; padding-right: 10px; }
   html.cm-story.cm-flow .stage-head { padding-right: 146px; }
+  /* the title starts below the story's Open Interactive Map button, top left (src/open-map-link.mjs) */
+  html.cm-story.cm-flow .stage-head { padding-top: 56px; }
   html.cm-story .app #multi, html.cm-story .app.multi #multi { position: absolute; inset: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding-left: 6px; padding-right: 6px; }
   /* each small map's name whole on its own line, its share below; the three rows share the room above the text card */
   html.cm-story #multi .sm h3 { display: block; font-size: 10px !important; line-height: 1.15; }
@@ -220,6 +248,9 @@ html.cm-story .cm-ptr.hit::after { animation: cm-hit 450ms ease-out; }
   html.cm-story .stage-head .sub { white-space: normal; height: auto; line-height: 1.35; }
   html.cm-story .keys { top: calc(var(--cm-head-h, 60px) + 28px); left: 16px; right: auto; width: 320px; box-shadow: none; }
   html.cm-story .stage-body, html.cm-story .app.multi .stage-body { position: absolute; inset: 0 0 0 var(--cm-side, 340px); }
+  /* the title and key start below the story's Open Interactive Map button, top left (src/open-map-link.mjs) */
+  html.cm-story.cm-flow .stage-head { top: 66px; }
+  html.cm-story.cm-flow .keys { top: calc(var(--cm-head-h, 60px) + 80px); }
   html.cm-story .app #multi, html.cm-story .app.multi #multi { padding: 8px 12px; }
 }
 @media (prefers-reduced-motion: reduce) { html.cm-story .app #multi, html.cm-story .app.multi #multi { transition: none; } }

@@ -165,12 +165,57 @@ const CSS = FLOW_STORY_CSS + `<style>
 <noscript><style>.sm-step-card > * { opacity: 1; }</style></noscript>`;
 
 /** The registry entry src/safety-map/story.mjs reads. */
+// The corner the full map picks for a point: the nearest of every corner (corners.json pts), as its setViewState()
+// picks a story step's [lng, lat], so the link opens that corner's panel by its index (?corner=).
+let cornerPts = null;
+function nearestCorner([x0, y0]) {
+  if (!cornerPts) {
+    const c = json("corners.json");
+    cornerPts = [];
+    for (let i = 0, x = 0, y = 0; i < c.pts.length; i += 2) { x += c.pts[i]; y += c.pts[i + 1]; cornerPts.push([x / STEP, y / STEP]); }
+  }
+  let best = 0, bd = Infinity;
+  cornerPts.forEach((p, k) => { const d = Math.hypot((p[0] - x0) * 0.79, p[1] - y0); if (d < bd) { bd = d; best = k; } });
+  return best;
+}
+
+/**
+ * The full map's address for a story step's state (the Open Interactive Map button, src/open-map-link.mjs), in the
+ * keys and order the map writes its own (queryFromState() in tools/travel/comfort-map.html): mode, t, d, min, wmin,
+ * bcimin, ctx, top, streets, corner, and the camera as z/lat/lng, or as bounds=w,s,e,n for a step framed by its
+ * bounds (read by the page, src/pages/transportation-comfort-map.mjs). A corner named by a point becomes the index of
+ * the corner the map would pick for it, so the link opens its panel as a click does. The story's own marks (callouts,
+ * factors) and its layout keys (panel, box, lay) have no place in the full map.
+ */
+export function comfortHref(st) {
+  const q = [];
+  const ctx = (st.ctx || []).filter((id) => id !== "vph" && id !== "bci");
+  const top = st.top || ((st.ctx || []).includes("vph") ? "traffic" : (st.ctx || []).includes("bci") ? "bci" : null);
+  if (st.mode === "walk") q.push(["mode", "walk"]);
+  if (st.t && st.t !== json("meta.json").period_default) q.push(["t", st.t]);
+  if (st.d) q.push(["d", typeof st.d === "number" ? st.d : String(st.d).replace(/ /g, "_")]);
+  if (st.min) q.push(["min", st.min]);
+  if (st.wmin && st.wmin !== "A") q.push(["wmin", st.wmin]);
+  if (st.bcimin) q.push(["bcimin", st.bcimin]);
+  if (ctx.length) q.push(["ctx", ctx.join(",")]);
+  if (top && top !== "comfort") q.push(["top", top]);
+  if (st.streets && st.streets.length) q.push(["streets", st.streets.join(",")]);
+  if (Array.isArray(st.corner)) q.push(["corner", nearestCorner(st.corner)]);
+  else if (st.corner != null) q.push(["corner", st.corner]);
+  const cam = st.camera;
+  if (cam && cam.center) q.push(["z", (+(cam.zoom || 16)).toFixed(2)], ["lat", (+cam.center[1]).toFixed(5)], ["lng", (+cam.center[0]).toFixed(5)]);
+  else if (cam && cam.bounds) q.push(["bounds", cam.bounds.flat().map((v) => (+v).toFixed(5)).join(",")]);
+  const qs = q.map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%2C/g, ",")}`).join("&");
+  return TOOL_PATH + (qs ? "?" + qs : "");
+}
+
 export const MAP = {
   attrs: ` data-comfort="${BASE}${TOOL_PATH}?story&flow"`,
   stage: `<div class="cf-story-stage"></div>`,
   eachBlock: true, flow: true,
   figures: comfortFigures,
   read: comfortRead,
+  toolHref: comfortHref,
   head: CSS,
   scripts: () => GLUE,
 };

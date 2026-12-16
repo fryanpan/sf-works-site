@@ -203,9 +203,38 @@ export const frameScripts = () => `${inlineData()}\n${INJURY_LAYER_JS}\n${SEQ_KE
 // map="traffic"> (content/transportation/safer-streets-whitepaper/components/map-story.mjs) frames the same page.
 export const FRAME_PATH = "/embed/side-street-traffic/story/";
 export const MESSAGES = { state: "sfworks:tm-state", ready: "sfworks:tm-ready", idle: "sfworks:tm-idle" };
+
+// A sources step's blocks as the full map's Traffic Counts boxes (its ?show=, GKEY in side-street-traffic.py's page):
+// the three count sources, then SF-CHAMP, then our two estimates.
+const SHOW = { counts: "sfmta,slow,telraam", champ: "sfmta,slow,telraam,champ", ours: "sfmta,slow,telraam,champ,along,model" };
+/**
+ * The full map's address for a story step's state (the Open Interactive Map button, src/open-map-link.mjs), in the
+ * keys the full map reads from its address (side-street-traffic.py's page, writeUrl()): min (the lowest class shown:
+ * a step's "over15" focus is its 1.5 a minute boundary), type (street types), show (Traffic Counts sources), district
+ * or hood (the Region), req (the full map shows every request status unless told otherwise, a story none unless
+ * `requests`), inj, and v (lng,lat,zoom). A step's state already holds what its clicks lead to. What the full map has
+ * no control for stays out: the busy focus at 2 or 4 a minute (not a class boundary), and the story's marks (mark,
+ * street, labels).
+ */
+export function trafficHref(st) {
+  const q = [];
+  if (st.focus === "over15") q.push(["min", "1.5"]);
+  if (Array.isArray(st.types) && st.types.length < 4) q.push(["type", st.types.join(",") || "none"]);
+  if (SHOW[st.sources]) q.push(["show", SHOW[st.sources]]);
+  const d = /^District (\d+)$/.exec(st.area || "");
+  if (d) q.push(["district", d[1]]);
+  else if (st.area) q.push(["hood", String(st.area).replace(/ /g, "_")]);
+  if (!st.requests) q.push(["req", "none"]);
+  if (st.injuries) q.push(["inj", "1"]);
+  if (st.camera && st.camera.center) q.push(["v", `${(+st.camera.center[0]).toFixed(4)},${(+st.camera.center[1]).toFixed(4)},${(+st.camera.zoom).toFixed(2)}`]);
+  const qs = q.map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%2C/g, ",")}`).join("&");
+  return DASHBOARD + (qs ? "?" + qs : "");
+}
+
 export const MAP = {
   attrs: ` data-tm-frame="${BASE}${FRAME_PATH}?story=1&flow"`, stage: `<div class="tm-story-framed"></div>`, eachBlock: true, flow: true,
   figures: () => figures(), read: () => read(),
+  toolHref: trafficHref,
   head: `${FLOW_STORY_CSS}<style>
 .tm-story-framed { position: absolute; inset: 0; }
 .tm-story-framed iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }

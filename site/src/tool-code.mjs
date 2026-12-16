@@ -83,10 +83,10 @@ export const codeLine = (href) => {
   return a && `<p class="tool-code">${a}</p>`;
 };
 
-// What withCodeLinks reads past: navigation, footnote marks, pictures and code. A gallery's cells, a story's Code line
-// and a figure's own credits carry their links already.
+// What withCodeLinks reads past: navigation, footnote marks, pictures and code. A gallery's cells, a story's Code line,
+// a story map's Open Interactive Map button (src/open-map-link.mjs) and a figure's own credits carry their links already.
 const SKIP_TAG = new Set(["nav", "footer", "sup", "pre", "code", "svg", "script", "style", "figure"]);
-const SKIP_CLASS = /\bclass="[^"]*\b(?:tool-gallery|tool-code|cite|sfw)\b/;
+const SKIP_CLASS = /\bclass="[^"]*\b(?:tool-gallery|tool-code|cite|sfw|open-map)\b/;
 const VOID = new Set(["area", "br", "col", "hr", "img", "input", "link", "meta", "source", "wbr"]);
 
 /**

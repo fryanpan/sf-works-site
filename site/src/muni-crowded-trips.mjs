@@ -1144,6 +1144,9 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
     // out to all high schools": "This map is still way too small", and "it's okay to be behind the text boxes").
     var alone = !!S.pane && !!opts.words;
     box.classList.toggle("cct-pair-alone", alone);
+    // on a phone a map shown alone has its title under the key, clear of the flow story's two buttons over the frame's top
+    // (Skip to End and Open Interactive Map, src/open-map-link.mjs)
+    [].forEach.call(box.querySelectorAll(".cct-pane p"), function (t) { t.style.top = alone && kb > 0 && window.innerWidth <= 760 && root.classList.contains("cc-flow") ? Math.round(kb + 6) + "px" : ""; });
     box.style.padding = alone ? "0" : (p.top + 4) + "px " + (p.right + 4) + "px " + (p.bottom + 4) + "px " + (p.left + 4) + "px";
     if (!alone && kb > p.top - 4) box.style.paddingTop = kb + 8 + "px";
     // the room left for the two maps: side by side if it's wider than tall, else stacked
@@ -1238,6 +1241,8 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
     }
     // the flow story's Skip to End button, over the frame's top right
     if (STORY && document.documentElement.classList.contains("cc-flow")) rects.push([W - 150, 0, W, 60, 60]);
+    // and its Open Interactive Map button, over the frame's top left (src/open-map-link.mjs)
+    if (STORY && document.documentElement.classList.contains("cc-flow")) rects.push([0, 0, 230, 60, 60]);
     // the step's area: its outline's box, and its name under its middle (the cc-dname layer: 15 px, 1.3 em down)
     var d = home();
     if (d && d.outline && d.outline.length) {
@@ -1774,6 +1779,17 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
   S.group = GS[q.get("group")] ? q.get("group") : DEF.group;
   S.measure = MS[MID(q.get("measure"))] ? MID(q.get("measure")) : DEF.measure;
   if (PD.areas[q.get("pick")]) S.flow = q.get("pick");   // the neighborhood a link picks
+  // A story step's view, from its Open Interactive Map button (src/open-map-link.mjs, crowdingHref): the layer and
+  // what it is about, checked as setState checks a step's
+  var view = {};
+  ["layer", "metric", "district", "hood", "tract", "school", "by", "zoom", "pane"].forEach(function (k) { if (q.get(k)) view[k] = q.get(k); });
+  if (q.get("schools")) view.schools = q.get("schools").split("|");
+  if (Object.keys(view).length) {
+    S = Object.assign({}, DEF, { group: S.group, measure: S.measure, flow: S.flow }, view);
+    if (S.hood != null && !D.hoodAreas[S.hood]) S.hood = null;
+    if (S.by === "tract" && !(S.group === "commute" && D.tractMap[S.measure])) S.by = "hood";
+    if (S.tract != null) S.tract = D.tractAreas[String(S.tract)] ? String(S.tract) : null;
+  }
   apply({});
   function push() {
     if (STORY) return;
@@ -1863,10 +1879,29 @@ height(); addEventListener("load", height); new ResizeObserver(height).observe(d
 const GLUE = flowStoryGlue({ story: "crowding", stage: ".cc-story-stage", src: "data-frame", title: "Map of who rides standing-room buses, set by the step being read",
   state: "sfworks:cc-state", ready: "sfworks:cc-ready", idle: "sfworks:cc-idle" });
 
+/**
+ * The explorable map's address for a story step's state (the Open Interactive Map button, src/open-map-link.mjs):
+ * its own keys, group, measure and pick (a neighborhood's flow), then the layer and what it is about (layer, metric,
+ * district, hood, tract, school, schools, by, zoom, pane), which the explorable map reads as a story step's (the
+ * script above, "A story step's view"). Each is left out at its default (DEFAULT_STATE). The story's marks stay out:
+ * hilite, callout, callouts, calloutLine, calloutText, compare, and its words box and slide.
+ */
+export function crowdingHref(st) {
+  const s = { ...DEFAULT_STATE, ...st, measure: measureId(st.measure || DEFAULT_STATE.measure) }, q = [];
+  if (s.group !== DEFAULT_STATE.group) q.push(["group", s.group]);
+  if (s.measure !== DEFAULT_STATE.measure) q.push(["measure", s.measure]);
+  if (s.flow != null) q.push(["pick", s.flow]);
+  for (const k of ["layer", "metric", "district", "hood", "tract", "school", "by", "zoom", "pane"]) if (s[k] != null && s[k] !== DEFAULT_STATE[k]) q.push([k, s[k]]);
+  if (Array.isArray(s.schools) && s.schools.length) q.push(["schools", s.schools.join("|")]);
+  const qs = q.map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%7C/g, "|")}`).join("&");
+  return TOOL_PATH + (qs ? "?" + qs : "");
+}
+
 export const MAP = {
   attrs: ` data-frame="${BASE}${TOOL_PATH}?story=1&flow"`,
   stage: `<div class="cc-story-stage"></div>`,
   eachBlock: true, flow: true,
+  toolHref: crowdingHref,
   figures: () => figures(),
   read,
   head: FLOW_STORY_CSS + `<style>

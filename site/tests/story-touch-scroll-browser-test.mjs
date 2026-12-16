@@ -64,12 +64,30 @@ try {
     const g = await frame.evaluate(gestures);
     check(g && g.touchAction !== "none" && g.canvas !== "none", `${m.name} story: the map's canvas leaves touches to the page (touch-action ${g && g.touchAction}, canvas ${g && g.canvas})`);
     check(g && !g.dragPan && !g.touchZoom, `${m.name} story: one-finger drag and pinch are off (dragPan ${g && g.dragPan}, touchZoomRotate ${g && g.touchZoom})`);
+    // Drag once the map has drawn and its page has settled: a drag while the frame is still busy loading can be
+    // dropped by the browser before it reaches either page. A few tries, so a busy CI machine doesn't fail it.
+    await frame.waitForFunction(() => { const m = document.querySelector(".maplibregl-map").sfGL; return m.sfLoaded && m.loaded(); }, null, { timeout: 60000 })
+      .catch(() => console.log(`note ${m.name} story: the map had not finished loading after 60 s; dragging anyway`));
+    await page.waitForTimeout(1500);
     const cdp = await ctx.newCDPSession(page);
-    const before = await page.evaluate(() => window.scrollY);
-    await cdp.send("Input.synthesizeScrollGesture", { x: 410, y: 700, yDistance: -400, gestureSourceType: "touch", speed: 800 });
-    await page.waitForTimeout(600);
-    const after = await page.evaluate(() => window.scrollY);
+    let before = 0, after = 0;
+    for (let k = 0; k < 3 && after - before <= 100; k++) {
+      await page.evaluate(() => window.scrollTo(0, 700));
+      await page.waitForTimeout(300);
+      before = await page.evaluate(() => window.scrollY);
+      await cdp.send("Input.synthesizeScrollGesture", { x: 410, y: 700, yDistance: -400, gestureSourceType: "touch", speed: 400, repeatCount: 1 });
+      await page.waitForTimeout(800);
+      after = await page.evaluate(() => window.scrollY);
+    }
     check(after - before > 100, `${m.name} story: an upward drag over the map scrolls the page (scrollY ${before} to ${after})`);
+    if (after - before <= 100) {   // what the drag landed on, and whether a drag scrolls this page at all with the map hidden
+      console.log("  under the finger:", await frame.evaluate(() => { const e = document.elementFromPoint(410, 100); return e && e.tagName + "." + e.className + " " + getComputedStyle(e).touchAction; }));
+      await page.evaluate(() => { document.getElementById("f").style.visibility = "hidden"; window.scrollTo(0, 700); });
+      await page.waitForTimeout(300);
+      await cdp.send("Input.synthesizeScrollGesture", { x: 410, y: 700, yDistance: -400, gestureSourceType: "touch", speed: 400 });
+      await page.waitForTimeout(800);
+      console.log("  with the map hidden the same drag moves scrollY 700 to", await page.evaluate(() => window.scrollY));
+    }
 
     // the tool itself keeps its gestures
     await page.goto(BASE + m.tool);

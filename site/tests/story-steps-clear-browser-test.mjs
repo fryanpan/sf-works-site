@@ -3,8 +3,8 @@
 // Bryan's tool UX Fail Check 4: nothing covers the content on a phone. A walk of sections 1.4 (comfort), 1.5
 // (transit) and 1.6 (convenience) at 390 wide found each story's words box sitting on its subject: the Broadway &
 // Stockton score table and its callouts, the SFMTA slide it quotes, Figure 8, the convenience story's small maps; and
-// Skip to End over the comfort key. On a phone each words box now comes up from the foot of the screen and stops there,
-// and the map keeps that room clear (flow-story.mjs).
+// Skip to End over the comfort key. On a phone a step's words box comes in at the foot of the screen, where its map
+// state comes in, and the map keeps that room clear (flow-story.mjs).
 //
 // Bryan, 2026-12-12: "Stop using callouts using numbers. Lay out a label somewhere on the page that doesn't cover
 // important content, near the thing you're labeling and draw a line to it", "If you did any other numbered badges
@@ -130,6 +130,9 @@ async function goTo(page, si, i, first) {
   await page.evaluate(([si, i]) => document.querySelectorAll(".sm-story")[si].sfStep(i), [si, i]);
   await page.waitForFunction(([si, was]) => { const b = document.querySelectorAll(".sm-story")[si]; return b.sfShown != null && b.sfShown !== was; }, [si, was], { timeout: first ? 40000 : 8000 }).catch(() => {});
   await page.waitForTimeout(1200);
+  // The page above a story may still settle as it loads (a figure finding its height), which moves the story under a
+  // reader who has stopped: stop at the step again once it has, as a reader would scroll back to it.
+  if (first) { await page.evaluate(([si, i]) => document.querySelectorAll(".sm-story")[si].sfStep(i), [si, i]); await page.waitForTimeout(600); }
 }
 
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });

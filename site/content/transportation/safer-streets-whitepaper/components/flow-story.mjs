@@ -98,7 +98,7 @@ export function flowStory(o) {
   var box = o.box, graphic = o.graphic, sc = o.scroller || null, gone = false;
   var busy = false, busyT = null, panels = [], states = [], subAt = [], frame = null, ready = false, active = -1, subs = [], shown = [], late = [], lateAt = 0, wait = null, photos = {}, collapsed = false, size = null, off = [];
   var still = function () { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
-  var REST = 12, band = 0;   // on a phone, the gap under a stopped panel, and the tallest panel's height
+  var REST = 12, band = 0;   // on a phone, the gap kept under a panel at the screen's foot, and the tallest panel's height
   var narrow = function () { return (size ? size[0] : box.clientWidth) <= 760; };
   var top0 = function () { return sc ? sc.getBoundingClientRect().top + sc.clientTop : 0; };   // the top of what's on screen
   var high = function () { return sc ? sc.clientHeight : window.innerHeight; };
@@ -194,18 +194,17 @@ export function flowStory(o) {
       box.style.marginLeft = Math.round(r.left + (sc ? sc.clientLeft : 0) - box.getBoundingClientRect().left) + "px";
     }
     if (!collapsed) box.classList.toggle("fl-narrow", narrow());
-    // On a phone each panel comes up from the foot of the screen and stops there, its foot REST above the screen's, and
-    // the next comes up over it, so no panel crosses what the map shows above them (Bryan's tool UX rule: nothing covers
-    // the content on a phone). The map keeps the room the tallest panel takes clear (pad).
+      // On a phone each panel scrolls with the page, under the reader's finger, the whole way up the screen (Bryan,
+    // 2026-12-15, on an iPhone: "Instead of having text boxes snap, can you please have them scroll — the lack of
+    // feedback when I scroll is disturbing"); read() fades it out over the screen's top half. The map keeps the room the
+    // tallest panel takes at the foot clear (pad), where a panel is when its step's map comes in.
     band = 0;
     panels.forEach(function (el) {
-      if (collapsed || !narrow()) { el.style.top = ""; return; }
-      var h = el.offsetHeight || 0;
-      band = Math.max(band, h);
-      el.style.top = "calc(var(--fl-top, 0px) + " + Math.round(high() - REST - h) + "px)";
+      el.style.top = "";
+      if (!collapsed && narrow()) band = Math.max(band, el.offsetHeight || 0);
     });
   }
-  // A panel's box as it would be if it scrolled with the page: on a phone its mark's top and its own height.
+  // A panel's box as it scrolls with the page: its mark's top (the mark sits just above it) and its own height.
   function natBox(i) {
     var r = panels[i].getBoundingClientRect();
     if (!narrow() || !ats[i].getBoundingClientRect) return r;
@@ -451,12 +450,12 @@ export function flowStory(o) {
     // A panel's map comes in once the whole panel is on screen, its foot in, not as its top comes in (Bryan, 2026-12-12:
     // "[1] on a text box is a timing point when the whole text box is visible on the bottom of screen, not when it starts").
     for (var i = 1; i < panels.length; i++) if (natBox(i).bottom <= T + H + 1) at = i;
-    if (nar) panels.forEach(function (el, k) {
-      // a stopped panel goes as the next comes up over it, gone once that one is whole; the last fades as it leaves
-      var nb = k + 1 < panels.length ? natBox(k + 1) : null, r = el.getBoundingClientRect(), rest = T + H - REST - r.height;
-      var o = Math.min(nb ? (nb.top - (T + H - nb.height)) / Math.max(1, nb.height) : 1, 1 - (rest - r.top) / 80);
-      o = Math.max(0, Math.min(1, o));
-      el.style.opacity = o.toFixed(3);
+    // On a phone a panel is whole until its foot is a quarter of the way up the screen, then fades as it rises, gone
+    // once its foot is halfway up (Bryan, 2026-12-15: "have them start fading once the bottom edge gets 1/4 way up the
+    // phone screen"), so the one before is gone by the time the next part's panel is wholly on screen.
+    if (nar) panels.forEach(function (el) {
+      var o = Math.max(0, Math.min(1, ((el.getBoundingClientRect().bottom - T) / H - 0.5) / 0.25));
+      el.style.opacity = o >= 1 ? "" : o.toFixed(3);
       el.style.visibility = o > 0 ? "" : "hidden";
     });
     else panels.forEach(function (el) { el.style.visibility = ""; if (/\bfl-(more|near)\b/.test(el.className)) el.style.opacity = still() ? "" : fadeOf(el.getBoundingClientRect().bottom - T, H).toFixed(3); else el.style.opacity = ""; });
@@ -544,15 +543,15 @@ export function flowStory(o) {
   on(bar.querySelector(".fl-exit"), "click", function (e) { e.preventDefault(); e.stopPropagation(); collapse(); });
   if (o.replay) on(o.replay, "click", expand);
   on(graphic, "click", expand);
-  // To a panel: in the middle of the screen, or on a phone stopped at the foot with its timed changes in, before the next comes up
+  // To a panel: in the middle of the screen, or on a phone near the foot with its timed changes in, before the next comes up
   function step(i) {
     var r = natBox(i), H = high();
     if (!narrow()) { move(r.top - top0() - (H - r.height) / 2); read(); return; }
     // as far up as its last change's point (stepProgress), short of the next panel
     var last = subs[i].length ? subs[i][subs[i].length - 1].at : 0, f = Math.max(0, (last - subAt[i]) / (1 - subAt[i])) + 0.02;
-    // the last panel fades as it rises past its rest (read()), so it stops within a quarter of that fade, its words in view
+    // short of the fade (read()), its words in view
     var room = i + 1 < panels.length ? natBox(i + 1).top - r.bottom - H * 0.02 : REST + 20, want = Math.min(room, f * Math.max(1, H - r.height));
-    move(r.bottom - top0() - H + Math.max(REST + 2, want)); read();
+    move(r.bottom - top0() - H + Math.max(REST, want)); read();
   }
 
   // Every photo the story's steps show, named by the page, loads in the background (Bryan, 2026-12-14: "Please make sure
@@ -599,8 +598,8 @@ export const FLOW_CSS = `
 .fl-panel > * { margin: 0 !important; color: #fff !important; font: inherit !important; }
 .fl-panel > * + * { margin-top: .6em !important; }
 .fl-panel a, .fl-panel a:visited { color: #fff !important; text-decoration: underline !important; }
-.fl-on.fl-narrow > .fl-list > .fl-panel { width: auto; max-width: none; margin-left: 12px; margin-right: 12px; padding: 14px 16px; position: sticky; }
-/* On a phone the last panel stops at the foot too, for half a screen, and the story ends half a screen after it. */
+.fl-on.fl-narrow > .fl-list > .fl-panel { width: auto; max-width: none; margin-left: 12px; margin-right: 12px; padding: 14px 16px; }
+/* On a phone the story ends a screen after its last panel, so that panel rises and fades as the others do. */
 .fl-on.fl-narrow > .fl-list { padding-bottom: calc(var(--fl-h, 100svh) / 2); }
 .fl-on.fl-narrow > .fl-list > .fl-panel:last-child { margin-bottom: calc(var(--fl-h, 100svh) / 2) !important; }
 .fl-at { height: 0; }

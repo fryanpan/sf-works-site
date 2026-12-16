@@ -435,6 +435,13 @@ export const BROWSER = `
     if (GOOGLE) googleBase(map, att.firstChild); else positronBase(map, att.firstChild);
     if (map.touchZoomRotate) map.touchZoomRotate.disableRotation();
     if (map.keyboard) map.keyboard.disableRotation();
+    // A map story's frame (?story) takes no gestures at all: the story moves the map, and the reader's finger scrolls
+    // the page. Its frame has pointer-events: none, but iPad and iPhone Safari still honour the touch-action: none
+    // MapLibre sets on an interactive map's canvas inside the frame, so a one-finger drag over the map went nowhere
+    // (Bryan, 2026-12-15, on Part 1.3's story on an iPad: "I tried to scroll with my finger dragging and it went
+    // nowhere"). With every handler off, MapLibre leaves the canvas at touch-action: auto.
+    if (STORY) ["dragPan", "touchZoomRotate", "touchPitch", "scrollZoom", "doubleClickZoom", "boxZoom", "dragRotate", "keyboard"]
+      .forEach(function (h) { if (map[h] && map[h].disable) map[h].disable(); });
     if (opts.interactive !== false) {
       // the location button heads the stack, above + and −, as the bike map's sits above its zoom buttons
       if (locates(opts)) locate(map, el, opts.controls || "top-right");

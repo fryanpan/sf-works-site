@@ -36,12 +36,16 @@
 // an empty frame; as the reader scrolls, the stage moves into the block on screen and shows its step. Five maps on
 // the HIN story held 242 MB in headless Chrome against 61 MB for one (the Street Safety map review, 2026-11-19).
 
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
 import { marked } from "marked";
 import { esc } from "../html.mjs";
 import { codeLine, STORY_TOOLS } from "../tool-code.mjs";
 import { BOXES, markBeats, splitThen, beatStops } from "./frame-story.mjs";
 import { flowStoryGlue, FLOW_STORY_CSS } from "./flow-story.mjs";
 import { WHOLE_BOX_JS } from "../story-whole-box.mjs";
+import { openMapLink, stepHrefs, OPEN_MAP_CSS, OPEN_MAP_JS } from "../open-map-link.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, SCROLLAMA, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, dataMeta } from "./index.mjs";
 import { STORY as MUNI } from "../muni-story.mjs";
@@ -60,9 +64,20 @@ const SAFETY_STAGE = `<div class="sm-story-stage"><div class="sm-story-map"></di
   `<div class="sm-ov sm-chart" data-chart hidden><div class="sm-chart-slot"></div></div><div class="sm-ov sm-cardslot sm-story-card"></div></div>`;
 // The Street Safety map in a frame, as the board draws it, for a story whose cards have beats: the inline stage's
 // scrolling cards have no beats.
+// The full Street Safety map's address for a story step's state (the Open Interactive Map button,
+// src/open-map-link.mjs): /transportation/street-safety/ with the state as the map writes it in its address
+// (state.js toHash, which the page reads on load). The story frame's own keys stay out: its controls, pointer (click,
+// hover), marks (mark, callout), speed and red light cameras, and its words box.
+const SAFETY_STATE = (() => { const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(import.meta.dirname, "state.js"), "utf8"), ctx); return ctx.SafetyMapState; })();
+const STORY_ONLY = ["box", "controls", "click", "hover", "mark", "callout", "cameras"];
+export function safetyHref(st) {
+  const s = Object.assign({}, st);
+  STORY_ONLY.forEach((k) => delete s[k]);
+  return "/transportation/street-safety/" + SAFETY_STATE.toHash(s);
+}
 const SAFETY_FRAME = {
   attrs: ` data-sm-frame="${BASE}/embed/street-safety/story/?story=1&flow"`, stage: `<div class="sm-story-framed"></div>`, eachBlock: true, flow: true,
-  figures: () => dataMeta().figures, read: () => dataMeta().read,
+  figures: () => dataMeta().figures, read: () => dataMeta().read, toolHref: safetyHref,
   head: `${FLOW_STORY_CSS}<style>
 .sm-story-framed { position: absolute; inset: 0; }
 .sm-story-framed iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
@@ -73,7 +88,7 @@ const SAFETY_FRAME = {
 const MAPS = {
   "street-safety-frame": SAFETY_FRAME,
   "street-safety": {
-    figures: () => dataMeta().figures, read: () => dataMeta().read, stage: SAFETY_STAGE,
+    figures: () => dataMeta().figures, read: () => dataMeta().read, stage: SAFETY_STAGE, toolHref: safetyHref,
     attrs: ` data-data="${DATA_URL}" data-crashes="${CRASHES_URL}"`,
     head: `${KIT_HEAD}\n${MAP_CSS}`, scripts: () => `${inlineData()}\n${SCRIPT}\n${CHART_SCRIPT}\n${STORY_SCRIPT}`,
   },
@@ -146,6 +161,9 @@ export function parseSteps(inner, owner) {
     // separate in the textbox instead of jumbling them together. Formatting is important for clarity").
     const step = { state, md: ownLines(words.text) };
     if (states) step.states = states;
+    // openMap={false}: this step leaves out the Open Interactive Map button (src/open-map-link.mjs), which every map step
+    // has (a stop that covers the map with a slide has none either).
+    if (/\sopenMap=\{\s*false\s*\}/.test(inner.slice(at, open) + " " + inner.slice(tagEnd, bodyStart))) step.openMap = false;
     if (words.then !== "fly") step.then = words.then;
     steps.push(step);
     i = close + "</MapStep>".length;
@@ -197,10 +215,14 @@ export function mapStories(text, owner) {
     if (!m) throw new Error(`${owner}: <MapStory map="${name}"> names no map (known: ${Object.keys(MAPS).join(", ")})`);
     n++;
     const figures = m.figures();
+    const links = [];
     const steps = parseSteps(inner, owner).map((s, k) => {
       if (!m.flow && Object.keys(s.states || {}).some((key) => key.includes("."))) throw new Error(`${owner}: a <MapStep> states={...} has a timed part ("1.1"), which only a story whose words scroll over its map runs`);
       if (m.check) stopsOf(s).forEach((b) => m.check(b.state, owner));
-      return `<div class="sm-step" data-step="${k}" data-state="${esc(JSON.stringify(s.state))}"${s.states ? ` data-states="${esc(JSON.stringify(s.states))}"` : ""}${s.then ? ` data-then="${s.then}"` : ""}><div class="sm-step-card">${newTab(markBeats(marked.parse(fillFigures(s.md, figures, owner))))}</div></div>`;
+      const rows = m.toolHref ? stepHrefs(stopsOf(s), s.openMap === false ? null : (st) => (st.slide ? null : m.toolHref(st, owner)), m.compactOpenMap) : null;
+      if (rows) links.push(...rows);
+      const hrefs = rows ? ` data-map-hrefs="${esc(JSON.stringify(rows))}"` : "";
+      return `<div class="sm-step" data-step="${k}" data-state="${esc(JSON.stringify(s.state))}"${s.states ? ` data-states="${esc(JSON.stringify(s.states))}"` : ""}${s.then ? ` data-then="${s.then}"` : ""}${hrefs}><div class="sm-step-card">${newTab(markBeats(marked.parse(fillFigures(s.md, figures, owner))))}</div></div>`;
     });
     // The first block of each map carries the stage; later blocks an empty frame. A map that frames its own page
     // (eachBlock) gives every block its own stage, since moving a frame reloads it.
@@ -208,7 +230,10 @@ export function mapStories(text, owner) {
     // The map's code, once a page, under its first block.
     const code = staged.has(name) ? "" : codeLine(STORY_TOOLS[name]);
     staged.add(name);
-    return `<div class="sm-story" data-story="${name}"${m.attrs}><div class="sm-story-graphic sm-stage">${stage}</div>` +
+    // The Open Interactive Map button (src/open-map-link.mjs), on the first stop that has an address.
+    const first = links.find((r) => r[1]);
+    const button = m.toolHref ? openMapLink(first ? first[1] : null, first && first[2]) : "";
+    return `<div class="sm-story" data-story="${name}"${m.attrs}><div class="sm-story-graphic sm-stage">${stage}${button}</div>` +
       `<div class="sm-story-steps">${steps.join("")}</div><button type="button" class="sm-replay" hidden>Replay the analysis</button></div>${code}`.replace(/\n+/g, " ");
   });
   // The page's own prose may print the same figures outside the blocks (a finding above the first one), when every
@@ -316,6 +341,7 @@ const STORY_SCRIPT = `${WHOLE_BOX_JS}<script>
       dock(i);
       steps.forEach(function (s, k) { s.classList.toggle("is-active", k === i); });
       ctl.setState(stateOf(steps[i]), { duration: 1400, replace: true });
+      if (window.sfOpenMap) window.sfOpenMap(boxes[boxOf[i]], steps[i].getAttribute("data-state"));
       // In a card the chart is short and scrolls, so it opens on the bar the step picked.
       if (chartBox.parentNode !== stage) setTimeout(function () {
         var on = chartBox.querySelector(".sm-hit.on");
@@ -343,15 +369,16 @@ const STORY_SCRIPT = `${WHOLE_BOX_JS}<script>
 </script>`;
 
 /** What a page with a Street Safety story carries once: the map library, the kit, Scrollama, the component, and the story's glue. */
-export const STORY_HEAD = `${MAPS["street-safety"].head}\n${STORY_CSS}`;
-export const STORY_SCRIPTS = `${MAP_HEAD}\n${SCROLLAMA}\n${MAPS["street-safety"].scripts()}`;
+export const STORY_HEAD = `${MAPS["street-safety"].head}\n${STORY_CSS}\n${OPEN_MAP_CSS}`;
+export const STORY_SCRIPTS = `${MAP_HEAD}\n${SCROLLAMA}\n${OPEN_MAP_JS}\n${MAPS["street-safety"].scripts()}`;
 
 /** What a page with stories of the named maps carries once, and the dates their data was read. */
 export function storyAssets(names) {
   const ms = names.map((n) => MAPS[n]);
   return {
-    head: `${ms.map((m) => m.head).join("\n")}\n${STORY_CSS}`,
-    scripts: `${MAP_HEAD}\n${SCROLLAMA}\n${ms.map((m) => m.scripts()).join("\n")}`,
+    head: `${ms.map((m) => m.head).join("\n")}\n${STORY_CSS}\n${OPEN_MAP_CSS}`,
+    // the Open Interactive Map button's script reads each step's addresses before a flow story takes the steps out
+    scripts: `${MAP_HEAD}\n${SCROLLAMA}\n${OPEN_MAP_JS}\n${ms.map((m) => m.scripts()).join("\n")}`,
     dates: ms.map((m) => m.read()),
   };
 }

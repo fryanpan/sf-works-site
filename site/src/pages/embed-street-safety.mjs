@@ -202,6 +202,8 @@ html.sst-narrow .sst .sm-chart { left: auto; right: 6px; top: 6px; bottom: auto;
 html.sst-flow:not(.sst-narrow) .sst .sm-legend, html.sst-flow:not(.sst-narrow) .sst .sm-cardslot { top: 66px; }
 html.sst-flow:not(.sst-narrow) .sst .sm-cardslot { max-height: calc(100% - 92px); }
 html.sst-flow.sst-narrow .sst .sm-chart, html.sst-flow.sst-narrow .sst .sm-cardslot { top: 58px; }
+/* and the key starts below the story's Open Interactive Map button, top left (src/open-map-link.mjs) */
+html.sst-flow.sst-narrow .sst .sm-legend { top: 58px; }
 </style>`;
 
 function storyFrame() {

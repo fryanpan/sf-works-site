@@ -28,6 +28,8 @@ export const flowStoryGlue = (o) => `<script>
         else f.src = box.getAttribute("${o.src}");
         return f;
       },
+      // Each state the map is sent, to the Open Interactive Map button (src/open-map-link.mjs).
+      onState: function (st) { if (window.sfOpenMap) window.sfOpenMap(box, st); },
       // The written-in map's data, which this page can read for it.
       onMessage: function (e) {
         if (!boxed || e.data.type !== "sfworks:fetch" || !e.ports[0]) return;

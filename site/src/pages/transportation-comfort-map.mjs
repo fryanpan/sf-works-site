@@ -49,6 +49,12 @@ export function render() {
     edits: [
       [`<script src="${CDN}/maplibre-gl.js"`, `${EARLY}<script src="${CDN}/maplibre-gl.js"`],
       ["function get(u) { return fetch(u)", "function get(u) { var e = window.sfEarly && sfEarly[u]; if (e) { delete sfEarly[u]; return e; } return fetch(u)"],
+      // ?bounds=w,s,e,n: a view framed by its bounds, as a story step frames one, so a story's Open Interactive Map
+      // button (src/open-map-link.mjs, src/comfort-map/story.mjs comfortHref) opens the view on screen. Once the map
+      // has fitted them, its own z/lat/lng take their place in the address.
+      ['zoom: +q.get("z") };\n', `zoom: +q.get("z") };
+    else { var bb = (q.get("bounds") || "").split(",").map(Number); if (bb.length === 4 && bb.every(isFinite)) st.camera = { bounds: [[bb[0], bb[1]], [bb[2], bb[3]]] }; }\n`],
+      ['"z", "lat", "lng"], urlT = null;', '"z", "lat", "lng", "bounds"], urlT = null;'],
       // A story whose panels scroll (src/safety-map/flow-story.mjs, ?story&flow) has its Exit button at the top right: the
       // key and a corner's details leave it room.
       ["</head>", `<style>
@@ -84,6 +90,8 @@ html.story.flow.spanel .panel .pts { margin: 0; }
   html.story.flow.spanel .panel { padding: 8px 12px 10px; }
   html.story.flow.spanel .panel .dv { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 10px; }
   html.story.flow.spanel .panel .dv-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding-right: 82px; min-height: 44px; margin: 0 0 4px; }
+  /* the grade and name start right of the story's Open Interactive Map button, an icon on a corner step (src/open-map-link.mjs) */
+  html.story.flow.spanel .panel .dv-head { padding-left: 50px; }
   html.story.flow.spanel .panel .big { margin: 0; order: -1; }
   html.story.flow.spanel .panel .big div { display: flex; align-items: center; border-top: 0; border-left: 4px solid; padding: 0 0 0 6px; }
   html.story.flow.spanel .panel .big span { display: none; }

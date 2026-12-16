@@ -18,9 +18,9 @@ import worker from "../src/worker.mjs";
 const html = home.render();
 const { document: d } = parseHTML(html);
 
-// Five cards, newest first, each with its graphic, title, one line and date.
+// Four cards, newest first, each with its graphic, title, one line and date.
 const cards = [...d.querySelectorAll(".gallery .card")];
-assert.equal(cards.length, 5, "five articles");
+assert.equal(cards.length, 4, "four articles");
 const images = new Map(home.pages().map((p) => [p.path, p.html]));
 for (const c of cards) {
   const title = c.querySelector("h2")?.textContent.trim(), img = c.querySelector("img");

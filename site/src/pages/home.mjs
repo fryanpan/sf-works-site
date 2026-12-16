@@ -1,4 +1,4 @@
-// The front page: five recent articles, each with a graphic, and two menus in the header, Dashboards and Topics.
+// The front page: four recent articles, each with a graphic, and two menus in the header, Dashboards and Topics.
 //
 // Bryan, 2026-12-09: "I want to include a key photo or especially engaging chart as the graphic for each article. And
 // have the front page be more of a gallery of ~5 recent articles and have clean navigation access to dashboards and

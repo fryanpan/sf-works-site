@@ -238,6 +238,10 @@ jobs:
         if: matrix.group == 'map-panels'
         run: node tests/comfort-story-phone-panel-browser-test.mjs
         working-directory: site
+      - name: A one-finger drag over a map story scrolls the page (comfort and convenience story frames take no touch gestures; the tools keep theirs)
+        if: matrix.group == 'map-panels'
+        run: node tests/story-touch-scroll-browser-test.mjs
+        working-directory: site
       - name: The comfort map's photo dots leave with their corner
         if: matrix.group == 'map-panels'
         run: node tests/comfort-photo-dots-browser-test.mjs

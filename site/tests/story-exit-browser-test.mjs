@@ -62,8 +62,9 @@ const check = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if
 
 // The two stories' class names: the site's frame story and the board's component.
 const KINDS = {
-  // "after": what holds the takeaways after the story, a quote box, or the Key Learnings heading in the comfort section
-  site: { url: "/site", box: ".sm-story", collapsed: "fs-collapsed", exit: ".fl-exit", replay: ".sm-replay", graphic: ".sm-story-graphic", first: ".fl-panel", after: "blockquote", ready: () => !!document.querySelector(".sm-story.fl-on .fl-exit") },
+  // "after": what holds the takeaways after the story, a quote box, or the Key Learnings heading in the comfort section,
+  // or (noBox) the paragraph the section goes on with
+  site: { url: "/site", box: ".sm-story", collapsed: "fs-collapsed", exit: ".fl-exit", replay: ".sm-replay", graphic: ".sm-story-graphic", first: ".fl-panel", after: "p", noBox: true, ready: () => !!document.querySelector(".sm-story.fl-on .fl-exit") },
   flow: { url: "/flow", box: ".sm-story", collapsed: "fs-collapsed", exit: ".fl-exit", replay: ".sm-replay", graphic: ".sm-story-graphic", first: ".fl-panel", after: "h2", ready: () => !!document.querySelector(".sm-story.fl-on .fl-exit") },
   board: { url: "/board", box: ".ms-flow", collapsed: "fs-collapsed", exit: ".fl-exit", replay: ".fl-replay", graphic: ".fl-graphic", first: ".fl-panel", after: "blockquote", words: FIRST, ready: () => window.__mounted === 1 && !!document.querySelector(".ms-flow.fl-on .fl-exit") },
 };
@@ -86,7 +87,7 @@ try {
       const state = () => page.evaluate((k) => {
         const box = document.querySelector(k.box), g = box.querySelector(k.graphic), gr = g.getBoundingClientRect(), rb = box.querySelector(k.replay);
         // the takeaways: the quote box after the story, or the Key Learnings heading the comfort section has in its place
-        const q = [...document.querySelectorAll(k.after)].find((b) => b.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_PRECEDING), qr = q.getBoundingClientRect(), qs = getComputedStyle(q);
+        const q = [...document.querySelectorAll(k.after)].find((b) => b.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_PRECEDING && !box.contains(b)), qr = q.getBoundingClientRect(), qs = getComputedStyle(q);
         return {
           collapsed: box.classList.contains(k.collapsed),
           thumb: gr.width > 0 && gr.width <= 280 && gr.height <= 160 && gr.height >= 60, thumbTop: Math.round(gr.top), big: gr.height > innerHeight * 0.8,
@@ -104,7 +105,8 @@ try {
       await open();
       let s = await state();
       check(!s.collapsed && s.big && !s.opens, `${tag}: the story opens as a story`);
-      check(s.quote && !s.inside && s.items >= 3 && s.boxed, `${tag}: the takeaways are a distinct box after the story, showing while it is open (${JSON.stringify(s)})`);
+      // (Part 1's transit section now goes on in prose after its first story, with no takeaways box: noBox)
+      if (!k.noBox) check(s.quote && !s.inside && s.items >= 3 && s.boxed, `${tag}: the takeaways are a distinct box after the story, showing while it is open (${JSON.stringify(s)})`);
       await scrollTo((await boxTopY()) + 10);
       await page.waitForTimeout(400);
       // Big targets and a filled Exit (Bryan, 2026-12-09: "a bigger, standard primary button", "bigger targets for mobile").

@@ -65,7 +65,7 @@ RULES
   batches as blank-CNN rows under other direction labels, so repeats are dropped and a block-day left with more than
   one pair keeps the pair on the block's own axis (one_pair()).
   Counted. The block's latest count year outside March 2020 to December 2021 (the pandemic years, used only when a
-  block has nothing else). Within it, the day figures are averaged, unless they read DISAGREE-fold apart: then the
+  block has nothing else, or when it is the count after the block's traffic calming went in: AFTER_COUNT). Within it, the day figures are averaged, unless they read DISAGREE-fold apart: then the
   block has no count and its row carries the counts_disagree caveat (caveats()). A two-way block counted in one direction only takes
   the opposite direction from the next block of the same street counted the same day, where one exists ("paired"),
   and is doubled otherwise. A 2023 Slow Streets figure replaces an older count.
@@ -195,6 +195,12 @@ MATCH_FT, ANGLE, PAR_FT, NEAR_FT, CELL = 60, 20, 660, 60, 500
 OPPOSED = 30     # degrees off antiparallel that two one-way halves of a divided road may run
 ONE_LANE_SHARE = 2 / 3   # of a collector street's length with one lane a direction, to be small (small_collectors())
 DISAGREE = 3     # count-days on one block this many times apart are not averaged (measured())
+# Blocks counted before and after resident traffic calming went in (DataSF abhw-ffzx Complete install_yr) whose after
+# count falls in the pandemic years, so the pandemic rule would keep the before count: cnn -> the after count's year.
+# Bryan, 2026-12-12: "if there were before/after counts done for a project, that we're using the after counts". These
+# are the only two such blocks (scratch/runs/side-street-traffic/count-recency.py, 2026-12-12): 22nd St, Dolores to
+# Chattanooga (calmed 2018, counted 2017 and 2021) and Dorland St, Guerrero to Dolores (calmed 2017, counted 2015 and 2021).
+AFTER_COUNT = {"1199000": 2021, "4934000": 2021}
 # SFMTA's CSV counts from November 2019 to February 2020 (rebuilt dates), all Quality Counts with no peak columns, read
 # low on some blocks and not others, with no unit slip that would move them alike: of the 17 batch blocks with another
 # SFMTA count outside the window, 12 read 0.13 to 0.23 of it and 5 read 0.82 to 1.52, on dates that mix both. Indiana
@@ -833,6 +839,8 @@ def measured(days, failed, blocks, nodes, Kof, units):
             SET_ASIDE[cnn] = why
         valid = [k for k in dd if k not in failed[cnn] and k not in drop]
         pool = [k for k in valid if not pandemic(k)] or valid
+        if str(cnn) in AFTER_COUNT:   # the count after the block's traffic calming went in, pandemic year or not
+            pool = [k for k in valid if k[0] == AFTER_COUNT[str(cnn)]] or pool
         if not pool:
             continue
         year = max(k[0] for k in pool)

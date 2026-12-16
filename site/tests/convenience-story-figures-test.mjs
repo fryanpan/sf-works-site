@@ -35,23 +35,8 @@ const test = (name, fn) => {
   catch (e) { failed++; console.log(`not ok ${name}\n  ${String(e.message).split("\n").join("\n  ")}`); }
 };
 
-// The figures the story quotes as of Bryan's 2026-12-10 rewrite of the Part 1.6 doc: the District 10
-// commute step, and the Personal Circumstances card's three (all modes, Muni and walking only, car owners).
-test("District 10 commuters without a good way match the map", () => {
-  const [step] = grab(/In District 10, about (\d+)% of commuters don't have/, "District 10's share in its step");
-  assert.equal(step, 100 - pct("work", 10));
-});
-
-test("the Personal Circumstances card's three shares match the map", () => {
-  const [all] = grab(/about (\d+)% of people have a viable alternative/, "the all-modes commute share");
-  const [walk] = grab(/Muni and walking only give roughly (\d+)% of people/, "the Muni-and-walking share");
-  const [car] = grab(/For car owners, only (\d+)% have/, "the car owners' share");
-  assert.equal(all, pct("work"), "every mode");
-  C.setModes(C.parseModes("muni,walk")); const w = C.pct("work"); C.setModes(C.parseModes(null));
-  assert.equal(walk, w, "Muni and walking only (the card's states 2: modes muni,walk)");
-  C.setCar("1"); const c = C.pct("work"); C.setCar(null);
-  assert.equal(car, c, "car owners (the card's states 3: car 1)");
-});
+// The commute and Personal Circumstances steps that quoted map figures were cut (Bryan, 2026-12-14: "end it after
+// District 10"); convenience-story-highlight-test.mjs checks the story ends there.
 
 // Bryan, 2026-12-13, on whether to keep the Equity Priority Communities card in the 1.6 story: "Cut it". No step of
 // the story may frame the map to the equity priority regions or name them.
@@ -85,13 +70,23 @@ test("the driving picker is headed What Is Competitive? and names its choices wi
   assert.match(el.innerHTML, /<label class="pick" for="car">What Is Competitive\?<\/label>/);
   assert.ok(!/Parking and Car Access/.test(el.innerHTML), "the old heading is gone");
   const opts = [...el.innerHTML.matchAll(/<option value="[^"]*">([^<]*)<\/option>/g)].map((m) => m[1]);
-  assert.deepEqual(opts, ["Expensive Paid Parking", "Typical", "Easy Car Access"]);
+  assert.deepEqual(opts, ["Expensive Paid Parking", "Typical Scenario", "Easy Car Access"]);
   for (const f of ["site/data/convenience-map/page.html", "site/data/embeds/convenience-highlights.html", "site/data/embeds/convenience-overview.html"]) {
     const html = fs.readFileSync(path.join(ROOT, f), "utf8");
     assert.ok(html.includes('for="car">What Is Competitive?</label>') && !/Parking and Car Access/.test(html), `${f}: the picker's heading`);
     const cars = (html.match(/var CARS = \[.*\];/) || [""])[0];   // the choices as the page ships them (comments may quote old wording)
-    assert.ok(cars.includes('["", null, "Typical"]') && !/\d(\.\d+)?\s*(x|×|times)|as long as driving/i.test(cars), `${f}: the choices name no ratio (${cars})`);
+    assert.ok(cars.includes('["", null, "Typical Scenario"]') && !/\d(\.\d+)?\s*(x|×|times)|as long as driving/i.test(cars), `${f}: the choices name no ratio (${cars})`);
   }
+});
+
+// Bryan, 2026-12-14, on the method diagram: "Simplify this diagram so Driving time and walk, bike or transit time goes
+// directly to 'Who has a competitive alternative?'"
+test("the method diagram sends both trip times straight to who has a competitive alternative", () => {
+  const raw = fs.readFileSync(DOC, "utf8"), mm = /```mermaid\n([\s\S]*?)```/.exec(raw);
+  assert.ok(mm, "the method diagram");
+  const g = mm[1];
+  assert.ok(/K --> M\[Who has a competitive alternative\?\]/.test(g) && /F --> M\s*$/m.test(g), "driving time and the fastest other trip both lead to M");
+  assert.ok(!/Within 1\.5x|free to choose/i.test(g), "no cutoff diamond or old wording between them");
 });
 
 console.log(`${n} passed, ${failed} failed`);

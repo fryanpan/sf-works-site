@@ -52,6 +52,12 @@ TRIPS  residents-travel.py's: every populated 2020 census block (data/extract/ce
   block group, each at the network corner site/data/street-roles/commutes.json gives it (only commuters who leave
   their home block group). A block's work figure is its home block group's, the commuter-weighted median over its
   work block groups.
+  WHY BLOCK GROUPS FOR COMMUTES (the other trips start from every block): two reasons, neither recorded when this
+  was built, so both are [inference — mine], written down at Bryan's ask on 2026-12-15. (1) Size: block to block
+  is millions of home-work pairs, each needing its own transit route; block groups make about 154,000, a few hours
+  on the VM. (2) Noise: the Census adds noise to LODES on purpose, for privacy, and it is largest for one block,
+  where most pairs hold 0 to 2 commuters; summing to block groups evens it out. Routing block to block is
+  possible at a much longer VM run; it is not expected to move tract figures much [inference — mine].
 
 WALK and BIKE (--routes)  On residents-travel.py's turn-aware Street Roles graph (Net), with its snapping, its
   one-way rule for bikes and its comfort shares per block (lib/comfort.py; corners set no share, only waits):
@@ -106,8 +112,9 @@ TIME OF DAY (--period)  The same answer: "update convenience map to use differen
   score on that period's traffic, TRIP_PERIOD) and the car (SF-CHAMP's congested speeds for the period,
   champ_speeds.MAP_PERIOD, car_graph()); only the AM peak's drive times are checked against Google (QA test A8). High
   school trips keep the AM peak's trip in every period (high_inputs()), and regional commutes and assigned schools keep
-  the AM peak's Muni. The page
-  opens on the AM peak, inline, and loads another period's data-<period>.js on the reader's pick (write_html()).
+  the AM peak's Muni. The page shows the AM peak only (Bryan, 2026-12-14: "If it doesn't really make that much of a
+  difference, let's just remove that option"): the other periods move every citywide share by about a point at most,
+  except Golden Gate Park (up to 3 points) and evening Caltrain, which the About says (PERIOD_NOTE).
 HIGH SCHOOL (--high-schools, --high)  Bryan, 2026-12-02: "high school is like work, people go all over". A block's
   trips are its 2020 ZCTA's SFUSD 9-12 students by school (high_schools()), scored as work is (spread()).
 OTHER PLACES (--extra-places, --high, --nth)  EXTRA: major grocery, parks over 15 and over 50 acres, Golden Gate Park,
@@ -654,6 +661,10 @@ def older_setup():
 PERIODS = list(traffic_periods.TRIP_HOURS)
 PERIOD_LABEL = {q: traffic_periods.trip_label(q) for q in PERIODS}   # "Weekday AM peak (8 to 9 am)"
 PERIODS_OUT = ROOT / "out" / "convenience-map-periods"
+# The About's line on the period the page shows (2026-12-14: the four periods' citywide shares
+# side by side, every trip type but Golden Gate Park within a point of the AM peak; Golden Gate Park 60 to 63%,
+# evening Caltrain District 1 +6)
+PERIOD_NOTE = "<p>%s</p>" % 'The map uses the weekday morning peak (8 to 9 am). We also ran midday, the PM peak and the evening: they change the citywide shares by about a point at most, except Golden Gate Park (up to 3 points) and Caltrain in the evening.'
 # the files a period reads from the AM peak's run unchanged: places, schools, the older Muni-or-walk matrix (block
 # order only), regional commutes (other operators, not rerouted) and the assigned schools (a side figure)
 PERIOD_SHARED = ["transit.json", "regional-work.json", "high-schools.json", "assigned-schools.json",
@@ -4354,7 +4365,7 @@ def write_html(d):
         pg["about"] = about(dd) + (
             '<p>Where: a district view counts the residents of the blocks whose centre falls in that supervisor '
             'district (<a href="%s">%s</a>, rows updated %s, read %s). Work counts commuters by their home block '
-            'group.</p>' % (sd["dataset"], sd["source"], sd["rowsUpdatedAt"], sd["read"]))
+            'group.</p>' % (sd["dataset"], sd["source"], sd["rowsUpdatedAt"], sd["read"])) + PERIOD_NOTE
         if SITE:   # no routes on the site (the docstring says why)
             drawn = pg["about"].index("The map draws the route")
             pg["about"] = (pg["about"][:drawn] + "This draft doesn't draw the route, or the circle for each work or high "
@@ -4368,28 +4379,11 @@ def write_html(d):
     page["outlines"] = outlines(d["geoid"], daily)
     # supervisor districts for the Where picker: each block goes to the district holding its outline's centre (page side)
     page["districts"] = [{"d": x["district"], "c": x["coords"]} for x in sorted(sd["districts"], key=lambda x: x["district"])]
-    # the other times of day (--period): each one's keys that differ from this build's, in data-<period>.js beside the
-    # page, which sets window.__cmPeriod[<period>] when the page adds it by script tag on the reader's pick (a board
-    # embed's frame can't fetch(), but a script tag loads)
+    # the page shows the AM peak only (the docstring's TIME OF DAY): no other period's data goes beside it
     where = SITE_OUT if SITE else EMBED
     where.mkdir(parents=True, exist_ok=True)
-    page["periods"] = [[TRIP_PERIOD, PERIOD_LABEL[TRIP_PERIOD]]]
-    for q in PERIODS:
-        f = PERIODS_OUT / q / "map.json"
-        if q == TRIP_PERIOD or not f.exists():
-            continue
-        dq = read(f)
-        if dq["geoid"] != d["geoid"] or dq["kinds"] != d["kinds"] or dq["modes"] != d["modes"]:
-            sys.exit("CHECK FAILED: %s lists other blocks, trip types or modes than map.json" % f)
-        bad = checks(dq)
-        if bad:
-            sys.exit("CHECK FAILED: %s: %s" % (f, bad[0]))
-        pq = page_of(dq)
-        over = {k: v for k, v in pq.items() if page.get(k) != v}
-        (where / ("data-%s.js" % q)).write_text(
-            "window.__cmPeriod=window.__cmPeriod||{};window.__cmPeriod[%s]=%s;\n" % (
-                json.dumps(q), json.dumps(over, separators=(",", ":"), sort_keys=True).replace("<", "\\u003c")))
-        page["periods"].append([q, PERIOD_LABEL[q]])
+    for f in where.glob("data-*.js"):
+        f.unlink()
     EMBED.mkdir(parents=True, exist_ok=True)
     if SITE:   # markers beside the page
         page["routes"] = False

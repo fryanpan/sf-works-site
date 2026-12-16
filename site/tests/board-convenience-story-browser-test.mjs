@@ -88,7 +88,11 @@ const check = (ok, msg) => {
   if (!ok) failures.push(msg);
 };
 // Panel i in the middle of the screen, as a reader reads it.
-const toPanel = (page, i) => page.evaluate((i) => document.querySelector(".ms-flow").sfStep(i), i);
+// On a phone a part taller than a third of the screen is split at its paragraphs into boxes that follow one another
+// (flow-story.mjs phoneSplit; Bryan, 2026-12-14), so a part's boxes are found by their words: DOMI[i] is part i's first.
+let DOMI = null;
+const toPanel = (page, i) => page.evaluate((i) => document.querySelector(".ms-flow").sfStep(i), DOMI ? DOMI[i] : i);
+const bare = (t) => t.replace(/\s+/g, "");
 const frameOf = (page) => page.frames().find((f) => f.url().includes(DOOR + "/"));
 
 // What the framed map shows: the grid (every tile coloured, its frame's district) or the one map (its blocks drawn),
@@ -110,11 +114,12 @@ const FRAME_VIEW = async () => {
   }
   const panel = document.getElementById("panel"), ps = getComputedStyle(panel);
   const mr = document.getElementById("multi").getBoundingClientRect();
-  const lowest = Math.max(...[...document.querySelectorAll("#multi .sm[data-k]")].map((t) => t.getBoundingClientRect().bottom));
+  const tb = [...document.querySelectorAll("#multi .sm[data-k]")].map((t) => t.getBoundingClientRect());
+  const lowest = Math.max(...tb.map((b) => b.bottom)), highest = Math.min(...tb.map((b) => b.top));
   return { grid, tiles, blocks, view: window.convenienceMap.getViewState(), panel: ps.display !== "none" && +ps.opacity > 0.5 ? panel.innerHTML : "",
     under: window.CMStory ? window.CMStory.under() : null, faded: window.CMStory ? window.CMStory.faded() : null,
     ctl: (() => { const a = document.querySelector("#modes-w").getBoundingClientRect(), b = document.querySelector("#car-w").getBoundingClientRect(); return a.height > 0 && b.height > 0 && b.bottom <= innerHeight && a.top >= 0 && b.right <= innerWidth; })(),
-    cover: (mr.width * mr.height) / (innerWidth * innerHeight), fits: lowest <= innerHeight + 1 };
+    cover: (mr.width * mr.height) / (innerWidth * innerHeight), tall: tb.length ? (lowest - highest) / innerHeight : 0, fits: lowest <= innerHeight + 1 };
 };
 
 const ONLY_MOTION = process.argv.includes("--motion");
@@ -130,8 +135,11 @@ try {
     check(drawn, `${w}: the story draws its panels and frames the map`);
     if (!drawn) { console.log(errors.join("\n")); await page.close(); continue; }
     const texts = await page.evaluate(() => [...document.querySelectorAll(".ms-flow .fl-panel")].map((p) => p.textContent.replace(/\s+/g, " ").trim()));
-    const wrong = PANELS.map((p, i) => (texts[i] === p.text ? null : `${label(i)}: "${(texts[i] || "").slice(0, 40)}"`)).filter(Boolean);
-    check(texts.length === PANELS.length && !wrong.length, `${w}: one panel per part, each with its words and no title (${texts.length} of ${PANELS.length}${wrong.length ? "; " + wrong.join("; ") : ""})`);
+    DOMI = [];
+    let k = 0;
+    const joined = PANELS.map((p) => { DOMI.push(k); let t = texts[k++] || ""; while (k < texts.length && bare(t) !== bare(p.text) && bare(p.text).startsWith(bare(t))) t += " " + texts[k++]; return t; });
+    const wrong = PANELS.map((p, i) => (bare(joined[i]) === bare(p.text) ? null : `${label(i)}: "${joined[i].slice(0, 40)}"`)).filter(Boolean);
+    check(k === texts.length && !wrong.length, `${w}: each part's words in its panel (or, on a phone, its run of panels), with no title (${texts.length} panels for ${PANELS.length} parts${wrong.length ? "; " + wrong.join("; ") : ""})`);
     await page.evaluate(() => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelector(".ms-flow").getBoundingClientRect().top - sc.getBoundingClientRect().top; });
     const loaded = await page.waitForFunction(() => document.querySelector(".ms-flow").sfShown, null, { timeout: 90000 }).then(() => true, () => false);
     check(loaded, `${w}: the framed map loads its data through the door and draws a step`);
@@ -146,8 +154,8 @@ try {
       const sent = await frameOf(page).evaluate(() => (window.__states || []).slice(-1)[0]);
       check(arrived, `${w}: ${n}: the map gets the panel's state (${JSON.stringify(sent)})`);
       const at = await page.evaluate(WHERE);
-      check(at.showing.length === 1 && at.showing[0] === i, `${w}: ${n}: only its panel is on screen (${at.showing} of ${at.panels})`);
-      check(at.text === PANELS[i].text, `${w}: ${n} shows its words: "${at.text.slice(0, 50)}..."`);
+      check(at.showing.length === 1 && at.showing[0] === DOMI[i], `${w}: ${n}: only its panel is on screen (${at.showing} of ${at.panels})`);
+      check(!!at.text && bare(PANELS[i].text).startsWith(bare(at.text)), `${w}: ${n} shows its words: "${at.text.slice(0, 50)}..."`);
       check(!!at.box && at.box.top >= at.view.top - 1 && at.box.bottom <= at.view.bottom + 1 && at.box.left >= 0 && at.box.right <= at.vw, `${w}: ${n}: its panel is whole on screen`);
       check(at.exit.top >= at.view.top && at.exit.right <= at.vw && at.exit.bottom - at.exit.top >= 44, `${w}: ${n}: Skip to End stays on screen`);
       check(Math.abs(at.graphic.top - at.view.top) <= 2 && Math.abs(at.graphic.bottom - at.view.bottom) <= 2, `${w}: ${n}: the map is pinned and fills the column`);
@@ -157,9 +165,11 @@ try {
       if (isGrid(st)) {
         const d = st.district || 0, coloured = v.tiles.filter((t) => t.n > 0).length;
         check(v.grid && v.tiles.length === 9 && coloured === v.tiles.length, `${w}: ${n}: the grid of small maps draws, every tile coloured (${coloured} of ${v.tiles.length})`);
-        check(v.cover >= 0.65 && v.fits, `${w}: ${n}: the grid fills the frame and every tile fits on screen (covers ${(v.cover * 100).toFixed(0)}%, ${v.fits ? "all tiles on screen" : "tiles run off the bottom"})`);
+        // fills the frame: two thirds of it, or, where the screen's height binds (1180 by 820 beside the words), 90% of its height
+        check((v.cover >= 0.65 || v.tall >= 0.9) && v.fits, `${w}: ${n}: the grid fills the frame and every tile fits on screen (covers ${(v.cover * 100).toFixed(0)}%, ${(v.tall * 100).toFixed(0)}% of its height, ${v.fits ? "all tiles on screen" : "tiles run off the bottom"})`);
         check((v.view.district || 0) === d && v.tiles.every((t) => t.key.split("x")[3] === String(d)), `${w}: ${n}: the tiles frame ${d ? "District " + d : "all of SF"} (${v.tiles.slice(0, 1).map((t) => t.key)})`);
-        check(v.under === (st.under || 0) / 100 && v.faded === !!st.under, `${w}: ${n}: the grid's ${st.under ? "blocks at 50% or more are faded" : "blocks show at full colour"} (${v.under}, ${v.faded})`);
+        // a step may fade the blocks at or over a share (under) or under one (over: the "in blue" step's 75%)
+        check(v.under === (st.under || 0) / 100 && v.faded === !!(st.under || st.over), `${w}: ${n}: the grid's ${st.under ? "blocks at " + st.under + "% or more are faded" : st.over ? "blocks under " + st.over + "% are faded" : "blocks show at full colour"} (${v.under}, ${v.faded})`);
       } else {
         check(!v.grid && v.blocks > 0, `${w}: ${n}: the one map draws its blocks (${v.blocks})`);
       }
@@ -177,6 +187,7 @@ try {
     check(!errors.length, `${w}: no script errors${errors.length ? ": " + errors.join("; ") : ""}`);
     await page.close();
   }
+  DOMI = null;
 
   // No blank frame between panels: with motion on, every frame shows data. Each animation frame counts the coloured
   // samples on what is showing: the grid's tiles while the grid is visible, the one map's last drawn frame while it is.
@@ -224,11 +235,15 @@ try {
       }
       const calls = await frame.evaluate(() => window.__calls);
       check(!calls.setStyle && !calls.removeSource && !calls.removeLayer, `motion: no panel calls setStyle, removeSource or removeLayer (${JSON.stringify(calls)})`);
-      // the commute step plays its clicks: the panel opens with the summary
-      await toPanel(page, PANELS.findIndex((p) => p.state.tour));
-      await page.waitForTimeout(5500);
-      const panel = await frame.evaluate(() => document.getElementById("panel").innerHTML);
-      check(/class="sumbar"/.test(panel), "motion: the commute step's clicks open the block's panel on its summary");
+      // the commute step plays its clicks: the panel opens with the summary (when the story has a commute step; Part 1's
+      // convenience story ends on District 10's grid)
+      const hasTour = PANELS.some((p) => p.state.tour);
+      if (hasTour) {
+        await toPanel(page, PANELS.findIndex((p) => p.state.tour));
+        await page.waitForTimeout(5500);
+        const panel = await frame.evaluate(() => document.getElementById("panel").innerHTML);
+        check(/class="sumbar"/.test(panel), "motion: the commute step's clicks open the block's panel on its summary");
+      }
 
       // The district steps, with motion on. All of SF to District 3: the rest of the city fades to grey in the
       // district's own shape: no canvas carrying the grey is ever smaller than its tile (which shows as a grey
@@ -293,6 +308,7 @@ try {
 
       // The commute: one step zooms to District 10's work map with no block, and the next goes straight to a block, with
       // no pointer acting out the clicks (Bryan, 2026-12-09: "unnecessary mouse motion on this one").
+      if (hasTour) {
       const iTour = PANELS.findIndex((p) => p.state.tour), pre = PANELS[iTour - 1].state;
       check(pre.kind === PANELS[iTour].state.kind && pre.district === PANELS[iTour].state.district && pre.block == null && !!PANELS[iTour - 1].text,
         `motion: the step before the commute's block shows District ${pre.district}'s ${pre.kind} map with words and no block (${JSON.stringify(pre)})`);
@@ -320,6 +336,7 @@ try {
         check(!same(mid.v) && saw && same(end.v) && !end.ptr, `motion: ${label(i)}: the pointer clicks ${st.clicks.join(", then ")} (${JSON.stringify(mid.v)}, then ${JSON.stringify(end.v)})`);
       }
       check(!tour.grid, "motion: from the District 10 work map, the step goes straight to the block, with no return to the grid");
+      }
     }
     await page.close();
   }

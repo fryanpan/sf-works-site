@@ -26,6 +26,7 @@
 import fs from "node:fs";
 import nodePath from "node:path";
 import { page, EARLY_PREVIEW } from "../layout.mjs";
+import { ATTR_511, ATTR_511_LINK } from "../attribution-511.mjs";
 import { esc } from "../html.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
 import { Plot, plotSVG } from "../plot.mjs";
@@ -54,7 +55,7 @@ const DEFAULT_LINE = LINES.includes("22") ? "22" : LINES[0];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const longDate = (d) => `${+d.slice(8, 10)} ${MONTHS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
 const monthSpan = ([a, b]) => `${MONTHS[+a.slice(5, 7) - 1]}${a.slice(0, 4) === b.slice(0, 4) ? "" : ` ${a.slice(0, 4)}`} to ${MONTHS[+b.slice(5, 7) - 1]} ${b.slice(0, 4)}`;
-const COL = { built: "#4269d0", added: "#efb118", route: "#9498a0", removed: "#15181c" }; // Observable 10's first two for built against added; a removed stop is a hollow ink ring
+const COL = { built: "#4269d0", added: "#b28201", route: "#9498a0", removed: "#15181c" }; // Observable 10's first two for built against added; a removed stop is a hollow ink ring
 
 // ---- the chooser: pure functions, used in the browser (by their source) and by the tests ---------------------------
 
@@ -319,13 +320,14 @@ ${controls()}
 <div class="glmap op-map" role="img" aria-label="Map of the line with its bus lanes and signal priority today and where the fixes go"></div>
 </div>
 <p class="key-line op-key"><span class="op-k"><i class="op-kl" style="background:${COL.built}"></i><span class="op-k-lane">Bus lane today</span></span><span class="op-k op-k-bus"><i class="op-kd" style="background:${COL.built}"></i>signal priority today</span><span class="op-k op-k-opt op-k-bb" hidden><i class="op-kb" style="background:${COL.built}"></i>bulbs today</span><span class="op-k op-k-opt op-k-bi" hidden><i class="op-kb op-ki" style="background:${COL.built}"></i>boarding islands today</span><span class="op-k op-k-bus"><i class="op-kl" style="background:${COL.added}"></i>Added: side bus lanes</span><span class="op-k op-k-bus"><i class="op-kd" style="background:${COL.added}"></i>signal priority</span><span class="op-k op-k-bus"><i class="op-kb" style="background:${COL.added}"></i>bulbs</span><span class="op-k op-k-bus"><i class="op-kr"></i>stops removed</span></p>
-<p class="op-src">${OPT.crowdMonths ? `Crowding is SFMTA's, ${esc(monthSpan(OPT.crowdMonths))} · ` : ""}<a href="${BASE}/about#optimizer">How we estimate this</a></p>
+<p class="op-src">${OPT.crowdMonths ? `Crowding is SFMTA's, ${esc(monthSpan(OPT.crowdMonths))} · ` : ""}<a href="${BASE}/about#optimizer">How we estimate this</a> · ${ATTR_511_LINK}</p>
 </div>
 ${figures()}
 </div>
 <section class="op-history">
 <h2>How this line has changed</h2>
 <div class="op-hcharts">${d.charts}</div>
+${ATTR_511}
 </section>
 <script type="application/json" id="op-data">${inlineJson({ defaultLine: DEFAULT_LINE, lines: LINES, month: NOW, months: MONTHS_HELD, crowdSpan: OPT.crowdMonths ? monthSpan(OPT.crowdMonths) : "", first: d, col: COL, underSfmta: (OPT.ontimeCheck || []).some((c) => c.sfmta - c.ours >= 0.01) })}</script>
 ${PICKER_SCRIPT}${MAP_HEAD}${SCRIPT}`;

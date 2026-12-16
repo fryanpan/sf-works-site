@@ -20,9 +20,9 @@
 //
 // The crowding map has its own finer scale (crowdScale), whose top step reaches the highest stretch in the file:
 // Bryan, 2026-12-06, "we should have more granular scale that goes higher than 25% if some busses are more than 25%
-// crowded". Its six colours are the dashboard's viridis maps ramp (src/muni.mjs RAMP, --map-1 to --map-3) sampled
-// at six even steps, light green for the emptiest to deep purple for the fullest, so lightness carries the order on
-// the grey basemap and no step is red. The excess wait map keeps the white paper's three bins.
+// crowded". Its six colours take viridis's hues, green for the emptiest to deep purple for the fullest, darkened so
+// each has 3:1 contrast or more on the grey basemap (tests/map-contrast-test.mjs); lightness carries the order and no
+// step is red. The excess wait map keeps the white paper's three bins.
 
 import fs from "node:fs";
 import { CDN, JS_SRI, CSS_SRI, MAP_CSS, BROWSER } from "./maplibre.mjs";
@@ -33,10 +33,14 @@ import { dataPath } from "./muni-story-data.mjs";
 export const peak = () => JSON.parse(fs.readFileSync(dataPath("muni-peak.json"), "utf8"));
 const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
 
-/** The crowding map's colours, emptiest to fullest: viridis at 0.75, 0.6, 0.45, 0.3, 0.15 and 0. */
-export const CROWD_COLORS = ["#5ec962", "#22a884", "#25858e", "#355f8d", "#46327e", "#440154"];
-/** The crowding map's own seven steps: viridis at 0.9, then the six above (Bryan, 2026-12-07: "Give me one more at 80%"). */
-export const CROWD_MAP_COLORS = ["#bddf26", ...CROWD_COLORS];
+/**
+ * The crowding map's colours, emptiest to fullest: viridis's hues, darkened so every step has 3:1 contrast or more on
+ * the basemap's land (Bryan, 2026-12-13: "make sure any ramp you chose stands out against background";
+ * tests/map-contrast-test.mjs).
+ */
+export const CROWD_COLORS = ["#2e9e3b", "#038365", "#00676f", "#024d80", "#36246e", "#3b0049"];
+/** The crowding map's own seven steps: a calm yellow-green, 2:1 on land, then the six above (Bryan, 2026-12-07: "Give me one more at 80%"). */
+export const CROWD_MAP_COLORS = ["#97b501", ...CROWD_COLORS];
 /**
  * The crowding map's steps: `cuts` are the lower edges of steps 2 to 7 (shares, 0 to 1), and `top` is the highest
  * stretch's share rounded up to the next 10 points, so the top step's label covers every stretch on the map.
@@ -240,7 +244,7 @@ export const PEAK_SCRIPT = `<script>
     var cuts = fig.getAttribute("data-cuts").split(",").map(Number), el = fig.querySelector("[data-sk]");
     k = Math.max(0, Math.min(cuts.length, k | 0));
     fig.setAttribute("data-level", k);
-    var inp = el.querySelector("input.sk-r");
+    var inp = el.querySelector(".sk-r");
     if (+inp.value !== k) { inp.value = k; inp.dispatchEvent(new Event("input")); return; }
     fig.dispatchEvent(new Event("mu-level"));
     if (!push) return;

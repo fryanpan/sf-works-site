@@ -14,8 +14,11 @@ import path from "node:path";
 import { WHOLE_BOX_JS } from "../story-whole-box.mjs";
 import { transformSync } from "esbuild";
 import { INJURY_LAYER_JS } from "../map-layers/index.mjs";
-import { SEQ_KEY_CSS, SEQ_KEY_JS } from "../seq-key.mjs";
 import { DATA } from "../travel-maps.mjs";
+import { SEQ_KEY_CSS, SEQ_KEY_JS } from "../seq-key.mjs";
+import { POINTER_CSS, POINTER_JS } from "../story-pointer.mjs";
+import { CALLOUT_CSS, CALLOUT_JS } from "../map-callouts.mjs";
+import { flowStoryGlue, FLOW_STORY_CSS } from "../safety-map/flow-story.mjs";
 
 const HERE = import.meta.dirname;
 const DATA_DIR = path.join(DATA, "side-street-traffic");
@@ -40,10 +43,12 @@ let cache = null;
 /**
  * The figures a step may print: every number in meta.json (side-street-traffic.py's summary, flattened), plus a few
  * counted here from data.json the way the full map counts its key:
- *   residential_over_4        residential blocks with a figure of their own at over 4 cars a minute (the two darkest classes)
+ *   residential_over_4        residential blocks with a figure of their own at over 4 cars a minute (p[1] over 240 an hour)
  *   over_on_<street>          a street's residential blocks over 2 a minute ("over_on_laguna_st")
  *   champ_on_<street>         how many of those take their figure from SFCTA's SF-CHAMP model (p[2] 1)
  *   busiest_street_over       the most busy blocks on any one street
+ *   residential_over_1_5      residential blocks with a figure of their own over 1.5 cars a minute (p[1] over 90 an hour)
+ *   requests_total, requests_not_built   the speed hump requests on the map, and those accepted or not yet reviewed
  *   residential_no_figure     residential blocks with no figure of their own
  *   residential_{over,under}_{injury,request}_pct   the share of busy and of quieter blocks with a figure that had
  *                             someone hurt mid-block, or have a request
@@ -57,10 +62,17 @@ export function figures() {
   const f = flatten(M, "", {});
   // A block with a figure of its own: class 0 or more, and not our model's guess (p[2] 4), as the full map's key counts.
   const own = D.p.filter((p) => p[0] >= 0 && p[2] !== 4);
-  f.residential_over_4 = own.filter((p) => p[0] >= 3).length;
+  // Busy is over 2 a minute (120 an hour) by the block's own figure p[1]; 2 and 4 a minute aren't class boundaries.
+  f.residential_over_4 = own.filter((p) => p[1] > 240).length;
+  // Over 1.5 a minute (90 an hour), about SFMTA's Slow Streets level: the blocks the story's "over15" step draws
+  // (residential, a count, SF-CHAMP or a count along the street, by the block's own figure).
+  f.residential_over_1_5 = own.filter((p) => p[1] > 90).length;
+  // The speed hump requests the map draws (data.json req, status r[2]: 0 built, 1 accepted, 2 not yet reviewed).
+  f.requests_total = D.req.length;
+  f.requests_not_built = D.req.filter((r) => r[2] !== 0).length;
   const by = {};
   const champ = {};
-  for (const p of own) if (p[0] >= 2) {
+  for (const p of own) if (p[1] > 120) {
     const k = slug(D.names[p[6][0]]);
     by[k] = (by[k] || 0) + 1;
     if (p[2] === 1) champ[k] = (champ[k] || 0) + 1;
@@ -78,11 +90,11 @@ export function figures() {
   f.injuries_corner_pct = pc(M.injuries.at_corners, M.injuries.placed_on_a_block);
   // The marks map.js draws must be the summary's counts, or the map and the sentence beside it disagree.
   const asked = new Set(D.req.map((r) => r[5]).filter((k) => k >= 0));
-  const busyIdx = D.p.map((p, i) => [p, i]).filter(([p]) => p[0] >= 2 && p[2] !== 4);
+  const busyIdx = D.p.map((p, i) => [p, i]).filter(([p]) => p[0] >= 0 && p[1] > 120 && p[2] !== 4);
   if (busyIdx.filter(([p]) => p[3] > 0).length !== M.residential.over_with_injury) throw new Error("side-street-traffic: busy blocks hurt mid-block differ from meta.json's over_with_injury");
   if (busyIdx.filter(([, i]) => asked.has(i)).length !== M.residential.over_with_request) throw new Error("side-street-traffic: busy blocks with a request differ from meta.json's over_with_request");
   // The two the build checks against the totals: the key's count must be the summary's.
-  if (own.filter((p) => p[0] >= 2).length !== M.residential.over) throw new Error("side-street-traffic: data.json's busy blocks differ from meta.json's residential.over");
+  if (own.filter((p) => p[1] > 120).length !== M.residential.over) throw new Error("side-street-traffic: data.json's busy blocks differ from meta.json's residential.over");
   cache = f;
   return f;
 }
@@ -102,21 +114,28 @@ export const CSS = `<style>
   background: rgba(255,255,255,0.94); border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 1px 6px rgba(20,30,40,0.12); }
 .tm-key p { margin: 0 0 4px; }
 .tm-key .tm-key-h { font-weight: 700; }
+.tm-key .tm-key-sub { margin: 0 0 6px; padding: 0 0 5px; border-bottom: 1px solid var(--rule); color: var(--ink, #1f2933); }
 .tm-key ul { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 10px; }
 .tm-key li { display: flex; align-items: center; gap: 5px; }
-.tm-key .seq-key { width: 220px; margin: 2px 0 6px; }
+.tm-seq { margin: 0 0 6px; min-width: 200px; }
 .tm-dots i { width: 9px; height: 9px; border-radius: 50%; box-sizing: content-box; }
 .tm-key-n { color: var(--muted); }
 .tm-key-n i { display: inline-block; vertical-align: middle; margin: 0 4px 0 0; }
 .tm-dash { width: 18px; height: 4px; background: repeating-linear-gradient(90deg, #6a51a3 0 5px, transparent 5px 8px); }
 .tm-sw { width: 18px; height: 4px; }
-.tm-halo { width: 18px; height: 8px; border-radius: 4px; background: #9fd3c7; }
+.tm-halo { width: 18px; height: 8px; border-radius: 4px; background: #c5cce6; }
 .tm-key p:last-child, .tm-key ul:last-child { margin-bottom: 0; }
+/* the full map's Street type boxes, drawn (not live) for a step whose pointer clicks them */
+.tm-key .tm-types-h { margin-top: 6px; }
+.tm-key ul.tm-types { display: block; }
+.tm-key .tm-types li { padding: 1px 0; }
+.tm-box { width: 11px; height: 11px; box-sizing: border-box; border: 1.5px solid #5b6570; border-radius: 2px; background: #fff; position: relative; }
+.tm-box.on { background: #2f7d76; border-color: #2f7d76; }
+.tm-box.on::after { content: ""; position: absolute; left: 3px; top: 0px; width: 3px; height: 6px; border: solid #fff; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 @media (max-width: 760px) {
   /* On a phone the key rides in the step's card, under its words, so nothing sits on the map. */
   .sm-story .sm-step-card > .tm-key { position: relative; inset: auto; max-width: none; margin: 8px 0 0; padding: 6px 0 0; border: 0; border-top: 1px solid var(--rule);
     border-radius: 0; box-shadow: none; background: transparent; font-size: 11.5px; }
-  .sm-story .sm-step-card > .tm-key .seq-key { width: auto; }
 }
 </style>`;
 
@@ -152,7 +171,8 @@ const GLUE = `${WHOLE_BOX_JS}<script>
     active = i;
     dock(i);
     steps.forEach(function (s, k) { s.classList.toggle("is-active", k === i); });
-    ctl.setState(stateOf(steps[i]), { duration: 1400 });
+    stage.removeAttribute("data-clicked");
+    ctl.show(stateOf(steps[i]), { duration: 1400 }).then(function () { if (active === i) stage.setAttribute("data-clicked", (stateOf(steps[i]).clicks || []).length); });
   }
   boxes.forEach(function (b) { b.sfStory = ctl; b.sfStep = function (i) { if (whole) whole.sync(i); enter(i); }; });
   ctl.ready.then(function () { window.__ready = 2; }, function () { window.__ready = 2; });
@@ -170,5 +190,27 @@ function inlineData() {
 }
 
 /** What a page with a traffic story carries once, besides the map library and Scrollama, which every story shares. */
-export const HEAD = `${CSS}\n${SEQ_KEY_CSS}`;
-export const scripts = () => `${inlineData()}\n${INJURY_LAYER_JS}\n${SEQ_KEY_JS}\n<script>${COMPONENT.replace(/<\/(script)/gi, "<\\/$1")}</script>\n${GLUE}`;
+export const HEAD = `${SEQ_KEY_CSS}\n${POINTER_CSS}\n${CALLOUT_CSS}\n${CSS}`;
+/** What the story frame (src/pages/embed-side-street-traffic-story.mjs) carries: the map, its key, the pointer and labels. */
+export const frameScripts = () => `${inlineData()}\n${INJURY_LAYER_JS}\n${SEQ_KEY_JS}\n${POINTER_JS}\n${CALLOUT_JS}\n<script>${COMPONENT.replace(/<\/(script)/gi, "<\\/$1")}</script>`;
+
+// ---- The story as the white paper runs it -----------------------------------------------------------------------
+//
+// Part 1.7, Through-Traffic on Residential Streets, carries this map's story in its article (Bryan, 2026-12-13: "This
+// was meant to be integrated into this article like all other sections"), in the scrolling flow format every Part 1
+// story uses (2026-12-11: "get all stories into the new scrolling text box format"): the words scroll over the map,
+// which is the story frame below, framed, taking each step's state by postMessage. The board's <MapStory
+// map="traffic"> (content/transportation/safer-streets-whitepaper/components/map-story.mjs) frames the same page.
+export const FRAME_PATH = "/embed/side-street-traffic/story/";
+export const MESSAGES = { state: "sfworks:tm-state", ready: "sfworks:tm-ready", idle: "sfworks:tm-idle" };
+export const MAP = {
+  attrs: ` data-tm-frame="${BASE}${FRAME_PATH}?story=1&flow"`, stage: `<div class="tm-story-framed"></div>`, eachBlock: true, flow: true,
+  figures: () => figures(), read: () => read(),
+  head: `${FLOW_STORY_CSS}<style>
+.tm-story-framed { position: absolute; inset: 0; }
+.tm-story-framed iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
+</style><noscript><style>.sm-step-card > * { opacity: 1; }</style></noscript>`,
+  scripts: () => flowStoryGlue({ story: "traffic", stage: ".tm-story-framed", src: "data-tm-frame", title: "Map of rush-hour traffic, set by the step being read", ...MESSAGES }),
+};
+
+export const scripts = () => `${inlineData()}\n${INJURY_LAYER_JS}\n${SEQ_KEY_JS}\n${POINTER_JS}\n${CALLOUT_JS}\n<script>${COMPONENT.replace(/<\/(script)/gi, "<\\/$1")}</script>\n${GLUE}`;

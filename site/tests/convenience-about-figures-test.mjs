@@ -54,7 +54,7 @@ check(!/a little over half|Work, BART and Caltrain/.test(lede + about), "(1) the
 check(lede.startsWith("Counting each resident by how competitive their trip is,") && lede.includes(`at ${D.params.mode_choice.centres.typical}× the drive's time counts half`),
   "(1) the summary says how a resident counts: by how competitive their trip is, half at the centre");
 check(/counts half/.test(C.shareNote()) && /how competitive their best trip is/.test(C.shareNote()), `(1) the legend's note says the same (${C.shareNote()})`);
-check(/So each resident counts by how competitive their best trip is/.test(aboutT) && /average 80% competitive, not that 80% of residents have one/.test(aboutT),
+check(/So each resident counts by how competitive their best trip is/.test(aboutT) && /average (\d+)% competitive, not that \1% of residents have one/.test(aboutT),
   "(1) About says plainly that the figure is an average, not a head count");
 // the parking minutes' range in the summary's own paragraph
 check(lede.includes(`counting the home end only, grocery is ${S0.home.grocery}% and work ${S0.home.work}%; the far end only, ${SD.grocery}% and ${SD.work}%; neither end, ${S0["0.0"].grocery}% and ${S0["0.0"].work}%, with every trip type between ${Math.min(...z0)}% and ${Math.max(...z0)}%`),

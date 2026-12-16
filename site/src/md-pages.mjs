@@ -598,13 +598,13 @@ export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN
     const notesHTML = localImages(localDocs(references, p), p);
     assets = assets.concat(body.assets, notesHTML.assets);
     // A section of a part split into a page per section carries the part's
-    // section navigation (src/section-nav.mjs). Its controls are Shoelace's,
-    // which the layout already loads for the breadcrumbs, so it adds no library.
+    // section navigation (src/section-nav.mjs), with Web Awesome for its
+    // controls unless a map story has brought it already.
     const nav = SECTIONED.some((a) => p.path.startsWith(`${a}/`)) ? sectionsOf(p, pagesBeside(p)) : null;
     const secNav = nav ? sectionNav(nav) : null;
     if (body.html.includes('class="sec-pager"')) style = `${PAGER_CSS}\n${style}`;
     if (secNav) {
-      style = `${SECTION_NAV_CSS}\n${style}`;
+      style = `${story ? "" : `${KIT_HEAD}\n`}${SECTION_NAV_CSS}\n${style}`;
       scripts.push(secNav.script);
     }
     inner = `<h1>${esc(titleOf(p))}</h1>

@@ -5,7 +5,7 @@ gone, and a corner adds only waiting time (lib/corner_waits.py, read by tools/tr
 
 Bryan's ruling (docs/decisions/street-safety.md in sf-works, 2026-11-29): the calm metric is a continuous comfort
 score, the share of people comfortable, counted over trips. This module is the block layer. The trip layer (best
-route within the detour cap, scored by its worst block) is built elsewhere and calls:
+route within the time limit, scored by its worst block) is built elsewhere and calls:
 
     import comfort
     net = comfort.load()                      # reads the held SF inputs (paths below)

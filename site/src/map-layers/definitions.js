@@ -70,12 +70,12 @@
     // People 65 and older per census tract: name, old, pop
     old: {
       label: "Seniors", swatch: '<i class="sw box" style="background:linear-gradient(90deg,{colors.0},{colors.4})"></i>',
-      params: { colors: ["#f7e9ee", "#e8c8d4", "#d39fb3", "#b27390", "#85486a"], breaks: [300, 450, 650, 850] }, sources: { old: ["param", "data"] }, click: ["old"],
+      params: { colors: ["#bb91a2", "#956d7d", "#825366", "#733955", "#591f42"], breaks: [300, 450, 650, 850] }, sources: { old: ["param", "data"] }, click: ["old"],
       source: { label: "Census ACS table B01001", url: "https://data.census.gov/table/ACSDT5Y2024.B01001?g=050XX00US06075$1400000" },
       key: { title: "People 65 and older, per census tract", ramp: ["param", "colors"], ticks: ["param", "breaks"] },
       card: function (p, it) { return { eyebrow: "Seniors", title: p.name, fig: it.sig2(p.old), cap: "people 65 and older", more: Math.round(100 * p.old / p.pop) + "% of its residents" }; },
       layers: [
-        { id: "old", type: "fill", source: "old", paint: { "fill-color": ["steps", ["get", "old"], ["param", "colors"], ["param", "breaks"]], "fill-opacity": 0.7 } },
+        { id: "old", type: "fill", source: "old", paint: { "fill-color": ["steps", ["get", "old"], ["param", "colors"], ["param", "breaks"]], "fill-opacity": 0.85 } },
         { id: "old-edge", type: "line", source: "old", paint: { "line-color": "#fff", "line-width": 1 } }],
     },
     // kind, name, n, unit
@@ -98,7 +98,7 @@
     // Curb parking per block: name, lab, m (1 metered), census, metered, unmetered, nov (% full)
     pk: {
       label: "Parking", swatch: '<i class="sw ln" style="background:{color}"></i>',
-      params: { color: "#2f7d76", off: "#9498a0" }, sources: { pk: ["param", "data"] }, click: ["pk-off", "pk"],
+      params: { color: "#2f7d76", off: "#686c73" }, sources: { pk: ["param", "data"] }, click: ["pk-off", "pk"],
       key: { rows: [[["param", "color"], "Has meters"], [["param", "off"], "No meters"]], note: "Labels: curb spaces per block" },
       card: function (p) { return { eyebrow: "Parking", title: p.name, fig: String(p.census), cap: "curb spaces", more: p.metered + " metered, " + p.unmetered + " unmetered" + (p.nov ? ". About " + Math.round(p.metered * (100 - p.nov) / 100) + " metered spaces free, weekdays noon to 3." : "") }; },
       layers: [
@@ -125,7 +125,7 @@
     // ---- traffic: nm, cpm (cars a minute), use (share of capacity, -1 with no lane count), vph, l (lanes), r (rate), k (index into `kinds`)
     trf: {
       label: "Rush hour traffic", swatch: '<i class="sw ln" style="background:linear-gradient(90deg,{colors.0},{colors.4})"></i>',
-      params: { colors: ["#ece7f2", "#c9bde0", "#a08bc8", "#7558a9", "#4a2f7f"], breaks: [2, 5, 10, 20], kinds: [] }, sources: { traffic: ["param", "data"] },
+      params: { colors: ["#b6a0d3", "#9080b2", "#77639d", "#5d4290", "#38206e"], breaks: [2, 5, 10, 20], kinds: [] }, sources: { traffic: ["param", "data"] },
       key: { title: "Cars a minute, 6 to 9 a.m.", ramp: ["param", "colors"], ticks: ["param", "breaks"] },
       card: function (p, it) { return { eyebrow: "Rush hour traffic", title: p.nm, fig: String(p.cpm), cap: "cars a minute, 6-9 am", more: "Source: " + it.params.kinds[p.k] }; },
       layers: [
@@ -133,7 +133,7 @@
     },
     cap: {
       label: "Rush hour use of capacity", swatch: '<i class="sw ln" style="background:linear-gradient(90deg,{colors.0},{colors.3})"></i>',
-      params: { colors: ["#f3e6d6", "#e2bf94", "#c38a4f", "#7f5126"], breaks: [0.5, 0.8, 1.0], kinds: [] }, sources: { traffic: ["param", "data"] },
+      params: { colors: ["#c3a57c", "#987951", "#805017", "#4b2800"], breaks: [0.5, 0.8, 1.0], kinds: [] }, sources: { traffic: ["param", "data"] },
       key: { title: "Share of estimated capacity", ramp: ["param", "colors"], ticks: ["param", "breaks"], percent: true },
       card: function (p, it) { return p.use < 0 ? { eyebrow: "Rush hour use of capacity", title: p.nm, cap: "No lane count" } :
         { eyebrow: "Rush hour use of capacity", title: p.nm, fig: Math.round(p.use * 100) + "%", cap: "of estimated capacity",
@@ -145,11 +145,11 @@
     // ---- problems. 311 reports per hexagon: y (a year), top (the commonest kind)
     hex: {
       label: "311 reports", swatch: '<i class="sw box" style="background:linear-gradient(90deg,{colors.0},{colors.4})"></i>',
-      params: { colors: ["#e9e6f2", "#cbc8e2", "#a8a3cf", "#837bb9", "#5e4f9f"], breaks: [80, 200, 400, 600] }, sources: { hex: ["param", "data"] }, source: sf("vw6y-z8j6"),
+      params: { colors: ["#a097c1", "#77749c", "#5e5a82", "#48437c", "#322973"], breaks: [80, 200, 400, 600] }, sources: { hex: ["param", "data"] }, source: sf("vw6y-z8j6"),
       key: { title: "Reports a year, per block", ramp: ["param", "colors"], ticks: ["param", "breaks"] },
       card: function (p, it) { return { eyebrow: "311 reports", title: "Reports near here", fig: it.sig2(p.y), cap: "a year", more: "Most: " + p.top.toLowerCase() }; },
       layers: [
-        { id: "hex", type: "fill", source: "hex", paint: { "fill-color": ["steps", ["get", "y"], ["param", "colors"], ["param", "breaks"]], "fill-opacity": 0.62 } }],
+        { id: "hex", type: "fill", source: "hex", paint: { "fill-color": ["steps", ["get", "y"], ["param", "colors"], ["param", "breaks"]], "fill-opacity": 0.85 } }],
     },
     // Reports per spot as heat, the spots themselves up close: g (which kind; `group` picks one), k (count), kind
     "report-heat": {
@@ -221,7 +221,7 @@
     // ---- projects: n, t (type index), type, kind (line, point or area), name, built, status, agency, years, dates,
     // links, img, said; `labels`, one named point each; `color`, a MapLibre colour by type; `photos`, the photo folder.
     proj: {
-      label: "Nearby projects", swatch: '<i class="sw ln" style="background:linear-gradient(90deg,#4269d0 33%,#efb118 33% 66%,#6cc5b0 66%)"></i>',
+      label: "Nearby projects", swatch: '<i class="sw ln" style="background:linear-gradient(90deg,#4269d0 33%,#b28201 33% 66%,#3f9986 66%)"></i>',
       params: { color: "#888", photos: "img", pavingType: 6, labels: { type: "FeatureCollection", features: [] } }, sources: { p: ["param", "data"], nums: ["param", "labels"] },
       click: ["p-pt", "p-name", "p-line", "p-line-plan", "p-paving", "p-area"], pick: { "p-name": "p" },
       // The map hands a clicked feature's lists back as text; the data's own copy is what the card reads.

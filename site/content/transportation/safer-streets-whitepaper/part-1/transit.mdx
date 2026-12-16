@@ -3,12 +3,14 @@ title: Transit Convenience by Community
 status: published
 draft: true
 crumb: Transit Convenience
-order: 5
+order: 4
 ---
 
 # Transit Convenience by Community
 
-Transit is an essential part of the city's transportation network.  About 59% of residents use it at least once a week, and 20% use transit daily.^[SF Controller, [2026 City Survey](https://media.api.sf.gov/documents/2026_City_Survey_Findings.pdf), 2,504 residents, asked how often they use public transportation such as Muni or BART. 59% is the weighted share answering daily (20.3%), 3 to 6 days a week (21.3%) or 1 to 2 days a week (17.1%), from the survey's [dataset](https://data.sfgov.org/d/nufj-bfbw).] Many riders want more convenient transit, with shorter trips, less wait time, and less crowding.  And research shows that more convenient transit leads to higher ridership.
+Transit is an essential part of the city’s transportation network.  About 59% of residents use it at least once a week, and 20% use transit daily.^[SF Controller, [2026 City Survey](https://media.api.sf.gov/documents/2026_City_Survey_Findings.pdf), 2,504 residents, asked how often they use public transportation such as Muni or BART. 59% is the weighted share answering daily (20.3%), 3 to 6 days a week (21.3%) or 1 to 2 days a week (17.1%), from the survey's [dataset](https://data.sfgov.org/d/nufj-bfbw).] More than half of high school students use it to get to and from school every day.^[SF Safe Routes to School, [2024-25 Travel Tally](https://www.sfsaferoutes.org/documents/2026/SFSRTS_Report_final_spreads_low_res.pdf), p. 42: transit carried 55% of 9th graders' school trips. SFMTA's [summary of the same tally](https://www.sfmta.com/press-releases/press-release-san-francisco-celebrates-bike-and-roll-school-week-new-data-shows-growth-student-transit-and-bike-trips-passing-pre-pandemic-levels) gives 48% for all high school students.]
+
+Many riders want more convenient transit, with shorter trips, less wait time, and less crowding.
 
 For a broader overview of Muni performance, see the [full Muni dashboard](https://sf-works.org/transportation/muni/).  It pulls together data from [511.org](http://511.org) and SFMTA. 
 
@@ -16,162 +18,132 @@ For the analyses below, we look into how transit trips feel in each community fo
 
 ## Estimated Crowded Commutes
 
-Let's investigate first how crowded commutes are in different communities and whether some neighborhoods are disproportionately affected by crowding.  We've collected live [511.org](http://511.org) data from the last month using SFMTA's own automated passenger counters to build the report below.
+Let's investigate first how crowded commutes are in different communities and whether some neighborhoods are disproportionately affected by crowding.  
+
+We've collected live [511.org](http://511.org) data from the last month using SFMTA's own automated passenger counters and combined it with LODES US Census data on where people commute from and where they go to work, by census block.^[U.S. Census Bureau, [LEHD Origin-Destination Employment Statistics (LODES 8)](https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/), California origin-destination file for 2023, all jobs, summed to block groups. Transit commuters are each tract's LODES commuters times its ACS 2020 to 2024 share commuting by transit (B08301). Trips are routed on Muni, BART and Caltrain schedules.]
 
 <MapStory map="crowding">
-<MapStep state={{"layer": "dest", "district": 11, "box": "top-left"}} states={{"2": {"layer": "dest", "district": 11, "box": "top-left", "hilite": ["Financial District/South Beach", "Tenderloin", "South of Market"]}}}>
+<MapStep state={{"layer": "dest", "tract": "06075023400", "box": "top-left"}} states={{"2": {"layer": "dest", "tract": "06075023400", "box": "top-left", "hilite": ["Financial District/South Beach", "Tenderloin", "South of Market"]}}}>
 
-**District 11: Commuting by Transit**
+**One Bayview Tract: Commuting by Transit**
 
-[1] Let’s look at how District 11 residents who commute by transit go.  Each circle shows roughly how many people go by transit to workplaces in different parts of the city. [2] About 5,500 residents take transit to work in the city
+[1] Let’s look at how residents of one Bayview census tract along Third Street near Gilman Avenue, an MTC equity priority area, commute by transit.  Each circle shows roughly how many people go by transit to workplaces in different parts of the city. [2] About 210 residents take transit to work in the city.
 
-2,000 go to the downtown area (Financial District, Tenderloin and SoMa)
+About a third go to the downtown area (Financial District, Tenderloin and SoMa).
 
 </MapStep>
-<MapStep state={{"layer": "lines", "metric": "crowd", "district": 11, "box": "top-left"}} states={{"1.5": {"layer": "lines", "metric": "crowd", "district": 11, "box": "top-left", "callout": "riders", "compare": "M"}, "2": {"layer": "lines", "metric": "crowd", "district": 11, "box": "top-left", "callout": "crowd"}}}>
+<MapStep state={{"layer": "lines", "metric": "crowd", "tract": "06075023400", "box": "top-left"}} states={{"1.5": {"layer": "lines", "metric": "crowd", "tract": "06075023400", "box": "top-left", "callout": "riders", "compare": "T"}, "2": {"layer": "lines", "metric": "crowd", "tract": "06075023400", "box": "top-left", "callout": "crowd"}}}>
 
 **Crowding on the Commutes**
 
-[1] Here are the lines residents ride to work.
+[1] Here are the lines residents ride to work. [1.5] The width of each line shows how many riders are on board on that part of the bus line.  About two in three of the tract's transit commuters ride the 29 Sunset to work.
 
-[1.5] The width of each line shows how many riders are on board on that part of the bus line.  Roughly two in three District 11 riders use the 14R Mission Rapid to get to work.
-
-[2] We use color to show the fraction of buses at each point that are standing-room-only. Each day, the average District 11 resident riding transit spends about 24 minutes on a standing-room-only bus.
+[2] Color shows how often buses at that point report standing room only. Each day, the average resident here riding transit spends about 12.6 minutes on a standing-room-only bus, against 8.4 citywide.
 
 </MapStep>
-<MapStep state={{"layer": "areas", "measure": "crowd", "box": "top-left"}}>
+<MapStep state={{"layer": "areas", "measure": "crowd", "box": "top-left", "by": "tract", "tract": "06075023400"}}>
 
 **Crowding by Community**
 
-[1] This map shows average minutes a day on a standing-room-only bus for commuters from different neighborhoods.
-
-Some neighborhoods experience more time on standing-room only buses than other neighborhoods.
+[1] Across the city, riders in some census tracts spend far more time on standing-room-only buses than riders in others.
 
 </MapStep>
-<MapStep state={{"layer": "areas", "measure": "crowd", "box": "top-left", "slide": {"credit": "Source: SFMTA, Muni Service Equity Strategy Update, 17 March 2026, slide 9", "href": "https://www.sfmta.com/media/44654/download?inline", "ratio": 1.3333, "marks": []}}} states={{"1.2": {"layer": "areas", "measure": "crowd", "box": "top-left", "slide": {"credit": "Source: SFMTA, Muni Service Equity Strategy Update, 17 March 2026, slide 9", "href": "https://www.sfmta.com/media/44654/download?inline", "ratio": 1.3333, "marks": [[5.5, 50.1, 33.7, 34.4]]}}, "2": {"layer": "areas", "measure": "crowd", "box": "top-left", "slide": {"credit": "Source: SFMTA, Muni Service Equity Strategy Update, 17 March 2026, slide 9", "href": "https://www.sfmta.com/media/44654/download?inline", "ratio": 1.3333, "marks": [[41.8, 45.8, 29.3, 5.0, "10 bus lines"], [41.8, 50.8, 29.3, 5.1, "1 bus line: the 28"]]}}, "2.5": {"layer": "areas", "measure": "crowd", "box": "top-left", "slide": {"src": "images/sfmta-overcapacity-definition-figure-8.webp", "label": "SFMTA's over-capacity definition", "credit": "Source: SFMTA, Muni Service Equity Strategy Update FY 26-27 & FY 27-28, Figure 8", "href": "https://www.sfmta.com/media/44786/download?inline", "ratio": 3.5947, "marks": [[20.6, 64, 77.5, 26]]}}}}>
+<MapStep state={{"layer": "areas", "measure": "crowd", "box": "top-left", "slide": {"credit": "Source: SFMTA, Muni Service Equity Strategy Update, 17 March 2026, slide 9", "href": "https://www.sfmta.com/media/44654/download?inline", "ratio": 1.3333, "marks": []}}} states={{"1.2": {"layer": "areas", "measure": "crowd", "box": "top-left", "slide": {"credit": "Source: SFMTA, Muni Service Equity Strategy Update, 17 March 2026, slide 9", "href": "https://www.sfmta.com/media/44654/download?inline", "ratio": 1.3333, "marks": [[5.5, 50.1, 33.7, 34.4]]}}}}>
 
 **SFMTA's Equity Analysis**
 
 ![SFMTA slide 9, Data Review: Crowding: weekday daytime share of trips over capacity, equity against non-equity routes, by service category](images/sfmta-equity-crowding-slide-9.webp)
 
-![SFMTA Figure 8, crowding row: SFMTA's over-capacity definition](images/sfmta-overcapacity-definition-figure-8.webp)
-
 [1] In March 2026, SFMTA told its Board that "Muni Equity route crowding is similar or better to non-equity routes in the same service category."
-
-[2] SFMTA fails to share that the "Frequent" equity lines include every frequent line in the city, except 1.  This is a misleading comparison at best.
-
-[2.5] Also, "over capacity" only counts when the bus is full (which is indeed bad!), but not when the bus is standing room only (which is when people start feeling stressed)
 
 </MapStep>
 </MapStory>
 
-> ##  Key Ask: Measure Transit Success by Person or Community
->
-> As we saw above, when we stop focusing on people and focus on buses or lines, we lose sight of what people care about.  As a result, we hide where substantial inequality happens every day in San Francisco.
->
-> If we truly care about equitable access to opportunity, we should do the following:
->
-> - Pick metrics that capture what each person experiences and what matters to them
-> - Compare people's experiences by community, not by line or intersection
-> - Above all else, have someone check your work and make sure your conclusions match reality(or open source more data and analysis so the community can check your work)
+SFMTA counts a trip as crowded only if it's over capacity at 5% or more of its stops, and then reports each line's share of crowded trips.^[SFMTA, [Muni Service Equity Strategy Update, FY 26-27 & FY 27-28](https://www.sfmta.com/media/44786/download?inline), presented to the SFMTA Board on 7 April 2026, Figure 8.]  Then they group the whole line into an "equity" category, regardless of which part of the line or direction is involved.  All of the measures in the equity report are line-based. SFMTA says a more detailed analysis of where equity populations live is due by the end of 2026.\
+\
+Instead, I tried to capture what individual people experience, with average time spent in standing-room-only during each person’s actual commute.  And I tried to group by the smallest geographic region that still has enough data on commute travel patterns, in this case a census tract.  
+
+As a result, we can see trends like the following:
+
+- Riders in several equity-priority census tracts spend 12+ minutes on standing-room-only buses daily
+- Riders in the most crowded Outer Richmond tracts, where nearly a third of transit commuters earn under $35,000 a year, spend over 20 minutes on standing-room-only buses daily
+
+Compare this to a citywide average of 8 minutes.  And also in the best tracts in the city (e.g., in the Mission), the average rider experiences just 3 minutes on a standing-room-only bus daily. 
 
 ## Wait Time on Commutes
 
-In this section, we look into average wait times for commuters in different communities.  This captures both how frequently the buses are scheduled to arrive and extra wait time due to uneven gaps between buses.
+Let's do a similar review of wait times, using Muni's timetables, the extra wait time from [511.org](http://511.org) on each line, and home/work trip data from LODES.
 
-<MapStory map="wait-sim">
-<MapStep state={{"scene": "schedule"}} states={{"2": {"scene": "timers"}, "3": {"scene": "expected"}, "4": {"scene": "uneven"}, "5": {"scene": "split"}, "6": {"scene": "adherence"}, "7": {"scene": "summary"}}}>
-
-**Measuring Wait Time**
-
-[1] Let's show how we measure wait time, using the metric Transport for London uses, and show why it better matches what riders feel than SFMTA's metric.  Here's a simulated bus stop with buses arriving on schedule every 6 minutes.  Passengers arrive at random.
-
-[2] Let's time each rider's wait and average them as they board.
-
-[3] If all buses follow the 6-minute schedule exactly, then the average wait is 3.0 minutes.
-
-[4] Now let’s say the buses keep the 6-minute schedule on average, but arrive with uneven gaps, from 1 to 10 minutes.
-
-[5] Now the average wait is 4.2 minutes.  3.0 minutes based on the schedule, plus 1.2 minutes beyond the schedule.
-
-[6] SFMTA's rule is that a bus is OK if its gap is no more than 5 minutes longer than the scheduled gap.  Let's run the simulation with the same uneven gaps and see how this plays out.
-
-[7] By SFMTA's rule, all 5 buses are OK. By Transport for London's metric, riders waited 1.2 minutes longer than the schedule promised, 40% more.
-
+<MapStory map="crowding">
+<MapStep state={{"layer": "areas", "group": "commute", "measure": "wait", "by": "tract", "tract": "06075023400", "box": "bottom-left", "callouts": [{"tract": "06075023400", "text": "Bayview tract 234: 19.6 min a day"}, {"tract": "06075026403", "text": "Visitacion Valley tract 264.03: 16.5 min a day"}, {"tract": "06075047802", "text": "Outer Richmond tract 478.02: 10.1 min a day"}]}}>
+[1] Here's the average wait for transit commuters in each census tract. This captures both transit frequency and extra wait time due to uneven gaps.
 </MapStep>
-<MapStep state={{"scene": "map", "map": {"layer": "areas", "group": "commute", "measure": "wait"}}}>
-
-**Average Wait Time by Community**
-
-[1] Here's the average total wait time each day for transit commuters by neighborhood. This captures both transit frequency and excess wait time from uneven gaps.
-
-</MapStep>
-<MapStep state={{"scene": "map", "map": {"layer": "areas", "group": "commute", "measure": "wait"}, "slide": {"credit": "Source: SFMTA, Muni Service Equity Strategy Update FY 26-27 & FY 27-28, Figure 13", "href": "https://www.sfmta.com/media/44786/download?inline", "ratio": 1.8435, "marks": []}}} states={{"2": {"scene": "map", "map": {"layer": "areas", "group": "commute", "measure": "wait"}, "slide": {"credit": "Source: SFMTA, Muni Service Equity Strategy Update FY 26-27 & FY 27-28, Figure 13", "href": "https://www.sfmta.com/media/44786/download?inline", "ratio": 1.8435, "marks": [[36.6, 21.1, 28.9, 18.1], [36.6, 39.3, 28.9, 17.9]]}}}}>
-
-**SFMTA's Reliability Measures**
-
+<MapStep state={{"layer": "areas", "group": "commute", "measure": "wait", "by": "tract", "tract": "06075023400", "slide": {"credit": "Source: SFMTA, Muni Service Equity Strategy Update FY 26-27 & FY 27-28, Figure 13", "href": "https://www.sfmta.com/media/44786/download?inline", "ratio": 1.8435, "marks": []}}} states={{"2": {"layer": "areas", "group": "commute", "measure": "wait", "by": "tract", "tract": "06075023400", "slide": {"credit": "Source: SFMTA, Muni Service Equity Strategy Update FY 26-27 & FY 27-28, Figure 13", "href": "https://www.sfmta.com/media/44786/download?inline", "ratio": 1.8435, "marks": [[36.6, 21.1, 28.9, 18.1], [36.6, 39.3, 28.9, 17.9]]}}}}>
 ![SFMTA Figure 13, Reliability by Service Category (Daytime): weekday daytime headway adherence and on-time performance, equity against non-equity routes](images/sfmta-equity-reliability-figure-13.webp)
 
-[1] For comparison, this is what SFMTA reported in their 2026-27 Equity Strategy Update
+[1] Compare what we found with what SFMTA reported in their 2026-27 Equity Strategy Update
 
-[2] SFMTA said "Muni Equity Route performance is better or similar to non-equity routes in the same service category"
-
+[2] SFMTA said "For routes managed by headway during daytime hours, Muni Equity Route performance is better or similar to non-equity routes in the same service category." In the same report, on-time performance on Grid routes was lower on Equity Routes, 58% against 77%.
 </MapStep>
 </MapStory>
 
-This again shows how SFMTA's metrics, like "headway adherence" and equity analysis by bus line category, keep us disconnected from what people actually experience. 
+This again shows how SFMTA's metrics, like "headway adherence" and doing equity analysis by bus line, keep us disconnected from what people actually experience.  For frequent buses (on a 10-minute schedule or faster), headway adherence counts as OK as long as the gap is no more than 4 minutes longer than scheduled.  This hides extra waiting and calls it "okay"
 
-Some neighborhoods spend almost 30 minutes a day waiting for buses, compared with 12 minutes in the best-served neighborhoods.  That’s an extra 60 hours of waiting each year.
-
-> **Why Excess Wait**?
->
-> Studies find most riders on frequent lines arrive at random rather than by the schedule, with the cutoff between 5 and 12 minutes between buses.^[Neumann, Kaddoura and Nagel, [Mind the Gap: Passenger Arrival Patterns in Multi-agent Simulations](https://svn.vsp.tu-berlin.de/repos/public-svn/publications/vspwp/2013/13-14/NeumannEtAl2016MindTheGap_submitted_2016-02-05.pdf), TU Berlin working paper, reviewing earlier studies.] 
->
-> Some riders, who check a real-time app can wait less: in Seattle, app users waited almost 2 minutes less than riders going by the schedule.^[[Where Is My Bus? Impact of Mobile Real-Time Information on the Perceived and Actual Wait Time of Transit Riders](https://ideas.repec.org/a/eee/transa/v45y2011i8p839-848.html), Transportation Research Part A 45(8), 2011.] We don't account for this yet!
->
-> So if we want to try to capture how bad a wait feels to each person, Transport for London's metric "excess wait" does a better job.  It calculates how long people actually wait compared to how long they would have waited if busses followed the scheduled gap.^[Transport for London, [QSI Statistics Explained v2.0](https://foi.tfl.gov.uk/FOI-0143-2122/QSI%20Statistics%20Explained%20v2.0%2009.12.13.pdf), 2013, which TfL uses to score its bus operators.]
+Transit commuters in several Bayview tracts spend 19 minutes a day waiting for buses, compared with 12.6 minutes citywide.  That’s an extra 27 hours of waiting each year.
 
 ## Crowded Bus Rides to High School
 
 Another community we can estimate the transit experience for is high school students, based on where SFUSD students come from.
 
 <MapStory map="crowding">
-<MapStep state={{"layer": "flow", "school": "Lincoln High", "box": "top-left"}} states={{"2": {"layer": "flow", "school": "Lincoln High", "box": "top-left", "callout": "students", "calloutLine": "48"}}}>
+<MapStep state={{"layer": "flow", "school": "Lincoln High", "box": "top-left"}} states={{"2": {"layer": "flow", "school": "Lincoln High", "box": "top-left", "callout": "note", "calloutLine": "48", "hilite": "48", "calloutText": "On the 48 bus:\nAverage of 13 minutes per student daily on standing-room bus"}, "3": {"layer": "pair", "group": "school", "measure": "crowd", "pane": "school", "box": "top-left"}}}>
 
 **School Trips: Crowding on Key Routes**
 
 [1] There are two ways to think about the communities involved in school trips.
 
-One is by school, like this map that shows how students get Lincoln High.  Color shows how crowded the line is at that point, and the width shows how many students are on board.
+One is by school, like this map which shows how roughly 1,100 students ride transit to Lincoln High.  Color shows how crowded the line is at that point, and the width shows how many students are on board.
 
-[2] Supervisor Joel Engardio [asked for more room on the overcrowded 48](https://engardio.com/blog/school-visit).  The average student going to school transit on the 48 spends 12.4 minutes a day on a standing-room only bus.
+[2] In 2023, then-Supervisor Joel Engardio [asked for more room on the overcrowded 48](https://engardio.com/blog/school-visit).
+
+[3] If we zoom out to all high schools, students at some high schools spend 18 minutes standing on a bus each day vs. under 5 minutes for other schools.
 
 </MapStep>
-<MapStep state={{"layer": "areas", "group": "school", "measure": "crowd", "box": "top-left"}} states={{"2": {"layer": "areas", "group": "school", "measure": "crowd", "district": 9, "box": "top-left"}, "3": {"layer": "flow", "group": "school", "district": 9, "schools": ["Lincoln High", "Lowell High", "Galileo High", "Mission High", "Balboa High", "Asawa SOTA High", "O'Connell High"], "box": "top-left"}}}>
+<MapStep state={{"layer": "flow", "group": "school", "district": 9, "schools": ["Lincoln High", "Lowell High", "Galileo High", "Mission High", "Balboa High", "Asawa SOTA High", "O'Connell High"], "box": "top-left"}} states={{"2": {"layer": "flow", "group": "school", "district": 9, "schools": ["Lincoln High", "Lowell High", "Galileo High", "Mission High", "Balboa High", "Asawa SOTA High", "O'Connell High"], "box": "top-left"}, "3": {"layer": "areas", "group": "school", "measure": "crowd", "by": "hood", "district": 9, "box": "top-left"}}}>
 
 **School Trips: Crowding by Home Community**
 
-[1] The other way is to ask how each neighborhood's students get safer, more convenient routes to school.  This map shows
+[1] The other way is to look at each neighborhood as a community.  This diagram shows where high school students in District 9 go by transit.
 
-[2] Let’s look at District 9 (Supervisor Fielder) and where high school students living in D9 go by transit.  These students spend more time on standing-room-only buses than students in other districts.
+[2] If we look at which high schools they're going to and the lines, we can also see where crowding happens.
 
-[3] If we look at which high schools they're going to and the lines, we can also see where crowding happens.
-
-</MapStep>
-<MapStep state={{"layer": "pair", "group": "school", "measure": "crowd", "box": "top-left"}}>
-
-**Most Crowding**
-
-Zooming back out to citywide, we can see that whether we focus on each high school as a community or each district, students experience different amounts of crowding on buses on the way to school.
+[3] Zooming out, we can see that high schoolers in District 9 spend more time on crowded buses than students in other districts.
 
 </MapStep>
 </MapStory>
 
-::scratch{block="muni-crowded-trips"}
+These are just a few ways of looking at how Muni is doing and how equitably we serve different communities.  I hope you can see how important it is to use human-centered metrics.  This is what I hope SFMTA can do when it studies transit data in the future:
+
+> ##  Key Ask: Measure Transit Outcomes by Person or Community
+>
+> - Pick metrics that capture what each person experiences and cares about\
+>   (e.g. total trip time, total wait time, time on a crowded bus/train)
+> - Compare people's experiences by region instead of by bus line
+> - Use the smallest reasonable geographic region for equity analyses\
+>   Often inequality differs at the census tract or on other granular dimensions
+
+Once you start looking at what people actually experience, you can see that currently SFMTA service is not as equitable as it could be, and also in the next section we'll see that it's also not competitive enough with driving for many trip types.
+
+## Future Work
+
+- **More trip types, more accurately**\
+  I estimated commute and student geographic distributions from public data I had access to.  SFMTA should be able to do this analysis more accurately, since they have access to origin-destination data from individual people for more trips.
+- **More nuanced view of crowding**\
+  We don’t have a good way to assess how full each bus is, from standing-room-only to over capacity.  We've requested automated passenger counter data from SFMTA.
 
 import MapStory from '../components/map-story.mjs'
 import MapStep from '../components/map-step.mjs'
 
-<PrevNext prev="/transportation/safer-streets-whitepaper/part-1/comfort" prevTitle="Walking & Biking Comfort" next="/transportation/safer-streets-whitepaper/part-1/convenience" nextTitle="Convenient Safe Routes" />
+<PrevNext prev="/transportation/safer-streets-whitepaper/part-1/comfort" prevTitle="Where Do People Feel Unsafe Walking or Biking?" next="/transportation/safer-streets-whitepaper/part-1/convenience" nextTitle="Do People Have Safe Routes that are Competitive with Driving?" />
 
 import PrevNext from '../components/prev-next.mjs'

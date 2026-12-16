@@ -33,6 +33,19 @@
 //           takes no controls, so its keys are this one without the slider (Bryan, 2026-12-12, on Part 1.5's wait map:
 //           "make the Average wait time per day a standard range legend with sequential categorical colors ... Please
 //           make sure all legends comply with this")
+//   range   optional [lo, hi]: a two-thumb slider in place of the one thumb, its thumbs on boundaries lo and hi (0 to N),
+//           showing the steps between them and fading the rest (Bryan, 2026-12-14, on the convenience map's share key:
+//           "Give a range slider with a selector on both ends"). Web Awesome's wa-slider in its range mode; onLevel gets
+//           (lo, hi). o.text, when given, is then (lo, hi) => the slider's aria-valuetext.
+//   mark    optional { at, label }: a reference value on boundary `at` (0 to N), drawn as a dark tick through the bar
+//           with its label on a row of its own above the numbers, so the two never collide; that boundary prints no
+//           number of its own. The Muni dashboard's rider maps mark all of SF's figure this way ("SF avg 31.8 min"),
+//           the middle of their diverging scale (Bryan, 2026-12-15: "with the SF average in the middle and marked on
+//           each legend"; on the hand-drawn key it replaced: "Numbers should line up with the mark. Please also use
+//           common components that are well designed and tested"). Put the unit once, in the mark's label or the
+//           caller's title, never on every number.
+
+import { WA_HEAD } from "./info-icon.mjs";
 
 /**
  * The key's inner HTML. Written in plain ES5 so the browser runs this same function (SEQ_KEY_JS sends its source):
@@ -41,14 +54,27 @@
 export function seqKeyHtml(o) {
   var n = o.colors.length, level = o.level || 0, esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   if (o.labels.length !== n + 1) throw new Error("seqKey: " + n + " steps need " + (n + 1) + " boundary labels, got " + o.labels.length);
-  var off = function (k) { return k < level ? " off" : ""; };
-  var text = o.text ? o.text(level) : level ? (o.titles ? o.titles[level] : o.labels[level]) + " and up" : "All";
-  var h = '<div class="sk-e" aria-hidden="true">', k;
-  for (k = 0; k <= n; k++) h += '<span class="sk-l' + (k === 0 ? " end0" : k === n ? " endn" : "") + off(k) + '" style="left:' + (100 * k / n) + '%">' + esc(o.labels[k]) + "</span>";
+  // range: steps lo to hi - 1 shown, boundary numbers lo to hi; otherwise every step and number from the level up
+  var lo = o.range ? o.range[0] || 0 : level, hi = o.range ? (o.range[1] == null ? n : o.range[1]) : n;
+  var off = function (k) { return k < lo || k >= hi ? " off" : ""; }, offL = function (k) { return k < lo || k > hi ? " off" : ""; };
+  var text = o.range ? (o.text ? o.text(lo, hi) : lo === 0 && hi === n ? "All" : o.labels[lo] + " to " + o.labels[hi])
+    : o.text ? o.text(level) : level ? (o.titles ? o.titles[level] : o.labels[level]) + " and up" : "All";
+  var mk = o.mark, mAt = mk ? mk.at : -1, h = "", k;
+  if (mk) h += '<div class="sk-m" aria-hidden="true"><span class="sk-ml" style="left:' + (100 * mAt / n) + '%">' + esc(mk.label) + "</span></div>";
+  h += '<div class="sk-e" aria-hidden="true">';
+  // the marked boundary keeps an empty number, so the numbers stay one a boundary for fade() and fit()
+  for (k = 0; k <= n; k++) h += '<span class="sk-l' + (k === 0 ? " end0" : k === n ? " endn" : "") + offL(k) + '" style="left:' + (100 * k / n) + '%">' + (k === mAt ? "" : esc(o.labels[k])) + "</span>";
+  if (mk) h += '<span class="sk-t" style="left:' + (100 * mAt / n) + '%"></span>';
   h += "</div>";
   for (k = 0; k < n; k++) h += '<span class="sk-c' + (k === 0 ? " first" : "") + (k === n - 1 ? " last" : "") + off(k) + '" style="background:' + o.colors[k] + '"' + (o.titles ? ' title="' + esc(o.titles[k]) + '"' : "") + "></span>";
   if (o.slider === false) return h;
-  h += '<input type="range" class="sk-r" id="' + o.id + '" aria-label="' + esc(o.aria || "Lowest step shown") + '" style="--p:' + (n > 1 ? 100 * level / (n - 1) : 0) + '%" min="0" max="' + (n - 1) + '" step="1" value="' + level + '" aria-valuetext="' + esc(text) + '">';
+  // the range form: one stop a boundary, both ends included, so its thumbs sit on the bar's two ends at the full range;
+  // the fill between them is the part of the range shown
+  if (o.range) return h + '<wa-slider class="sk-r sk-range" id="' + o.id + '" label="' + esc(o.aria || "Steps shown") + '" range min="0" max="' + n + '" step="1" min-value="' + lo + '" max-value="' + hi + '" with-markers aria-valuetext="' + esc(text) + '"></wa-slider>';
+  // The slider is Web Awesome's (Bryan, 2026-12-13: "encode our range filter design into a standard shared UX component
+  // that we use everywhere. And base it where possible on existing Web Awesome component"): one stop a boundary, its
+  // fill from the thumb to the top step (indicator-offset at max), so the filled part is the part of the range shown.
+  h += '<wa-slider class="sk-r" id="' + o.id + '" label="' + esc(o.aria || "Lowest step shown") + '" min="0" max="' + (n - 1) + '" step="1" value="' + level + '" indicator-offset="' + (n - 1) + '" with-markers aria-valuetext="' + esc(text) + '"></wa-slider>';
   return h;
 }
 
@@ -65,26 +91,34 @@ export const SEQ_KEY_CSS = `<style>
 .seq-key.small .sk-l { font-size: 9.5px; letter-spacing: -0.02em; }
 .seq-key.smaller .sk-l { font-size: 8.5px; letter-spacing: -0.03em; }
 .seq-key .sk-c { height: 14px; }
+/* the mark (o.mark): its label on its own row over the numbers, centred on its boundary, and a dark tick from the
+   numbers' row down through the bar */
+.seq-key .sk-m { grid-column: 1 / -1; position: relative; height: 14px; }
+.seq-key .sk-ml { position: absolute; bottom: 1px; transform: translateX(-50%); white-space: nowrap; line-height: 1; color: var(--ink); font-weight: 700; }
+.seq-key .sk-t { position: absolute; top: 3px; height: 28px; width: 2px; margin-left: -1px; background: var(--ink); pointer-events: none; }
 .seq-key .sk-c.first { border-radius: 3px 0 0 3px; } .seq-key .sk-c.last { border-radius: 0 3px 3px 0; }
 .seq-key .sk-c.off { filter: grayscale(1); opacity: 0.3; }
 .seq-key .sk-l.off { opacity: 0.4; }
-/* the thumb's centre stops on the boundaries: the track runs from the bar's left end to the last step's lower edge (the
-   thumb's first stop sits half a thumb in, so it stays inside the column) */
-.seq-key input[type=range] { grid-column: 1 / -1; justify-self: start; -webkit-appearance: none; appearance: none; background: transparent; height: 26px; margin: 0;
-  width: calc(100% * (var(--n) - 1) / var(--n) + 18px); margin-left: -9px; cursor: pointer; touch-action: manipulation; }
-/* the track: pale under the thumb's left (the steps hidden), dark from the thumb on (the steps shown) */
-.seq-key input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--rule) var(--p, 0%), var(--grey-dark, #666) var(--p, 0%)); }
-.seq-key input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--rule) var(--p, 0%), var(--grey-dark, #666) var(--p, 0%)); }
-.seq-key input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--paper); border: 2px solid var(--grey-dark, #666); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
-.seq-key input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 2px solid var(--grey-dark, #666); }
-.seq-key input[type=range]:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; border-radius: 4px; }
+/* the slider (Web Awesome's wa-slider): its thumb's centre stops on the boundaries, so the slider runs from the bar's left
+   end to the last step's lower edge (wa-slider puts the thumb's centre at its own ends); the label is for screen readers only. Pale track
+   under the thumb's left (the steps hidden), the dark fill from the thumb on (the steps shown). */
+.seq-key .sk-r { grid-column: 1 / -1; justify-self: start; display: block; box-sizing: border-box; width: calc(100% * (var(--n) - 1) / var(--n)); margin: 2px 0 0 0;
+  --thumb-width: 18px; --thumb-height: 18px; --track-size: 4px; --marker-width: 4px; --marker-height: 4px; touch-action: manipulation; }
+.seq-key .sk-r.sk-range { width: 100%; }
+.seq-key .sk-r:not(:defined) { height: 26px; }
+.seq-key .sk-r::part(label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.seq-key .sk-r::part(track) { background: var(--rule, #d5d9de); }
+.seq-key .sk-r::part(indicator) { background: var(--grey-dark, #666); }
+.seq-key .sk-r::part(thumb) { background: var(--paper, #fff); border: 2px solid var(--grey-dark, #666); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.seq-key .sk-r::part(marker) { background: var(--grey-dark, #666); }
 </style>`;
 
 /**
  * window.seqKey in the browser:
  *   html(o)                    the key's inner HTML (seqKeyHtml)
  *   render(el, o, onLevel)     draw the key into el and bind its slider; keeps the slider's focus across a redraw
- *   bind(el, o, onLevel)       wire a server-drawn key: moving the slider fades the steps under it and calls onLevel(level)
+ *   bind(el, o, onLevel)       wire a server-drawn key: moving the slider fades the steps under it and calls onLevel(level);
+ *                              a range key (o.range) fades the steps outside its thumbs and calls onLevel(lo, hi)
  *   filter(prop, cuts, level)  the MapLibre filter that keeps a feature whose prop is at or over the chosen step's lower
  *                              edge (cuts[level - 1]), or null for every step
  */
@@ -97,9 +131,15 @@ window.seqKey = (function () {
       [].forEach.call(el.querySelectorAll("." + c), function (s, i) { s.classList.toggle("off", i < level); });
     });
   }
+  // the range form: fade the steps outside [lo, hi) and the numbers outside lo to hi
+  function fadeRange(el, lo, hi) {
+    [].forEach.call(el.querySelectorAll(".sk-c"), function (s, i) { s.classList.toggle("off", i < lo || i >= hi); });
+    [].forEach.call(el.querySelectorAll(".sk-l"), function (s, i) { s.classList.toggle("off", i < lo || i > hi); });
+  }
   // keep every number on one row: shrink them a step, then another, where any two would touch
   function fit(el) {
-    var ls = [].slice.call(el.querySelectorAll(".sk-l"));
+    // a marked boundary's empty number takes no room
+    var ls = [].slice.call(el.querySelectorAll(".sk-l")).filter(function (l) { return l.textContent; });
     var touch = function () {
       for (var i = 1; i < ls.length; i++) if (ls[i].getBoundingClientRect().left < ls[i - 1].getBoundingClientRect().right + 3) return true;
       return false;
@@ -115,32 +155,56 @@ window.seqKey = (function () {
     el.skRO.observe(el);
   }
   function bind(el, o, onLevel) {
-    var inp = el.querySelector("input.sk-r");
+    var say = function (level) { return o.text ? o.text(level) : level ? (o.titles ? o.titles[level] : o.labels[level]) + " and up" : "All"; };
+    var inp = el.querySelector(".sk-r");
     // a key drawn with slider: false has nothing to bind, only its numbers to fit
     if (!inp) { watch(el); return null; }
+    if (inp.hasAttribute("range")) {
+      var n = o.colors.length;
+      var sayR = function (lo, hi) { return o.text ? o.text(lo, hi) : lo === 0 && hi === n ? "All" : o.labels[lo] + " to " + o.labels[hi]; };
+      // each thumb's tooltip reads its own boundary
+      inp.valueFormatter = function (v) { return o.labels[+v]; };
+      inp.addEventListener("input", function () {
+        var lo = +inp.minValue, hi = +inp.maxValue;
+        o.range = [lo, hi];
+        fadeRange(el, lo, hi);
+        inp.setAttribute("aria-valuetext", sayR(lo, hi));
+        if (onLevel) onLevel(lo, hi);
+      });
+      watch(el);
+      return inp;
+    }
+    // the slider reads its stop out as the steps it shows (wa-slider's valueFormatter, for its tooltip and screen readers)
+    inp.valueFormatter = function (v) { return say(+v); };
     inp.addEventListener("input", function () {
       var level = +inp.value;
       o.level = level;
       fade(el, level);
-      inp.style.setProperty("--p", (inp.max > 0 ? 100 * level / inp.max : 0) + "%");
-      inp.setAttribute("aria-valuetext", o.text ? o.text(level) : level ? (o.titles ? o.titles[level] : o.labels[level]) + " and up" : "All");
+      inp.setAttribute("aria-valuetext", say(level));
       if (onLevel) onLevel(level);
     });
     watch(el);
     return inp;
   }
   function render(el, o, onLevel) {
-    var had = document.activeElement && document.activeElement.id === o.id;
+    // a page may redraw the key twice for one move (the comfort map does), so the wish to keep focus outlives the first
+    // redraw, which already took the focused slider away
+    var had = (document.activeElement && document.activeElement.id === o.id) || !!el.skWantFocus;
+    el.skWantFocus = had;
     el.classList.add("seq-key");
     el.style.setProperty("--n", o.colors.length);
     el.innerHTML = html(o);
     var inp = bind(el, o, onLevel);
-    if (had && inp) inp.focus();
+    // a redrawn Web Awesome slider can take focus only once it has drawn itself (its focus() reads its shadow root)
+    if (had && inp) {
+      var go = function () { if (!inp.isConnected) return; try { inp.focus(); } catch (e) {} el.skWantFocus = false; };
+      if (inp.updateComplete) inp.updateComplete.then(go); else customElements.whenDefined("wa-slider").then(function () { return inp.updateComplete; }).then(go);
+    }
     return inp;
   }
   function filter(prop, cuts, level) { return level ? [">=", ["get", prop], cuts[level - 1]] : null; }
-  return { html: html, render: render, bind: bind, filter: filter, fit: fit };
+  return { html: html, render: render, bind: bind, filter: filter, fit: fit, fadeRange: fadeRange };
 })();
 </script>`;
 
-export const SEQ_KEY_HEAD = `${SEQ_KEY_CSS}\n${SEQ_KEY_JS}`;
+export const SEQ_KEY_HEAD = `${SEQ_KEY_CSS}\n${WA_HEAD}\n${SEQ_KEY_JS}`;

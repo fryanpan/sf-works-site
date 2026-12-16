@@ -5,13 +5,187 @@
 <!-- Written by tools/street-safety/side-street-traffic.py in sf-works-site; edit the template there, not this file. -->
 __MAP_HEAD__
 __INJURY_LAYER__
-__SEQ_KEY__
 <style>
+/* the sequential key (src/seq-key.mjs): boundary numbers, the colour bar, the slider; one grid column a step. It runs
+   the full width of its column: the end numbers sit inside the bar's ends, the inner ones centred on their boundary. */
+.seq-key { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: center; font-size: 11px; font-variant-numeric: tabular-nums; }
+.seq-key .sk-e { grid-column: 1 / -1; position: relative; height: 15px; }
+.seq-key .sk-l { position: absolute; bottom: 1px; transform: translateX(-50%); white-space: nowrap; line-height: 1; color: var(--ink); font-weight: 600; }
+.seq-key .sk-l.end0 { transform: none; } .seq-key .sk-l.endn { transform: translateX(-100%); }
+.seq-key.small .sk-l { font-size: 9.5px; letter-spacing: -0.02em; }
+.seq-key.smaller .sk-l { font-size: 8.5px; letter-spacing: -0.03em; }
+.seq-key .sk-c { height: 14px; }
+/* the mark (o.mark): its label on its own row over the numbers, centred on its boundary, and a dark tick from the
+   numbers' row down through the bar */
+.seq-key .sk-m { grid-column: 1 / -1; position: relative; height: 14px; }
+.seq-key .sk-ml { position: absolute; bottom: 1px; transform: translateX(-50%); white-space: nowrap; line-height: 1; color: var(--ink); font-weight: 700; }
+.seq-key .sk-t { position: absolute; top: 3px; height: 28px; width: 2px; margin-left: -1px; background: var(--ink); pointer-events: none; }
+.seq-key .sk-c.first { border-radius: 3px 0 0 3px; } .seq-key .sk-c.last { border-radius: 0 3px 3px 0; }
+.seq-key .sk-c.off { filter: grayscale(1); opacity: 0.3; }
+.seq-key .sk-l.off { opacity: 0.4; }
+/* the slider (Web Awesome's wa-slider): its thumb's centre stops on the boundaries, so the slider runs from the bar's left
+   end to the last step's lower edge (wa-slider puts the thumb's centre at its own ends); the label is for screen readers only. Pale track
+   under the thumb's left (the steps hidden), the dark fill from the thumb on (the steps shown). */
+.seq-key .sk-r { grid-column: 1 / -1; justify-self: start; display: block; box-sizing: border-box; width: calc(100% * (var(--n) - 1) / var(--n)); margin: 2px 0 0 0;
+  --thumb-width: 18px; --thumb-height: 18px; --track-size: 4px; --marker-width: 4px; --marker-height: 4px; touch-action: manipulation; }
+.seq-key .sk-r.sk-range { width: 100%; }
+.seq-key .sk-r:not(:defined) { height: 26px; }
+.seq-key .sk-r::part(label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.seq-key .sk-r::part(track) { background: var(--rule, #d5d9de); }
+.seq-key .sk-r::part(indicator) { background: var(--grey-dark, #666); }
+.seq-key .sk-r::part(thumb) { background: var(--paper, #fff); border: 2px solid var(--grey-dark, #666); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.seq-key .sk-r::part(marker) { background: var(--grey-dark, #666); }
+</style>
+<script>
+window.seqKey = (function () {
+  var html = function seqKeyHtml(o) {
+  var n = o.colors.length, level = o.level || 0, esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  if (o.labels.length !== n + 1) throw new Error("seqKey: " + n + " steps need " + (n + 1) + " boundary labels, got " + o.labels.length);
+  // range: steps lo to hi - 1 shown, boundary numbers lo to hi; otherwise every step and number from the level up
+  var lo = o.range ? o.range[0] || 0 : level, hi = o.range ? (o.range[1] == null ? n : o.range[1]) : n;
+  var off = function (k) { return k < lo || k >= hi ? " off" : ""; }, offL = function (k) { return k < lo || k > hi ? " off" : ""; };
+  var text = o.range ? (o.text ? o.text(lo, hi) : lo === 0 && hi === n ? "All" : o.labels[lo] + " to " + o.labels[hi])
+    : o.text ? o.text(level) : level ? (o.titles ? o.titles[level] : o.labels[level]) + " and up" : "All";
+  var mk = o.mark, mAt = mk ? mk.at : -1, h = "", k;
+  if (mk) h += '<div class="sk-m" aria-hidden="true"><span class="sk-ml" style="left:' + (100 * mAt / n) + '%">' + esc(mk.label) + "</span></div>";
+  h += '<div class="sk-e" aria-hidden="true">';
+  // the marked boundary keeps an empty number, so the numbers stay one a boundary for fade() and fit()
+  for (k = 0; k <= n; k++) h += '<span class="sk-l' + (k === 0 ? " end0" : k === n ? " endn" : "") + offL(k) + '" style="left:' + (100 * k / n) + '%">' + (k === mAt ? "" : esc(o.labels[k])) + "</span>";
+  if (mk) h += '<span class="sk-t" style="left:' + (100 * mAt / n) + '%"></span>';
+  h += "</div>";
+  for (k = 0; k < n; k++) h += '<span class="sk-c' + (k === 0 ? " first" : "") + (k === n - 1 ? " last" : "") + off(k) + '" style="background:' + o.colors[k] + '"' + (o.titles ? ' title="' + esc(o.titles[k]) + '"' : "") + "></span>";
+  if (o.slider === false) return h;
+  // the range form: one stop a boundary, both ends included, so its thumbs sit on the bar's two ends at the full range;
+  // the fill between them is the part of the range shown
+  if (o.range) return h + '<wa-slider class="sk-r sk-range" id="' + o.id + '" label="' + esc(o.aria || "Steps shown") + '" range min="0" max="' + n + '" step="1" min-value="' + lo + '" max-value="' + hi + '" with-markers aria-valuetext="' + esc(text) + '"></wa-slider>';
+  // The slider is Web Awesome's (Bryan, 2026-12-13: "encode our range filter design into a standard shared UX component
+  // that we use everywhere. And base it where possible on existing Web Awesome component"): one stop a boundary, its
+  // fill from the thumb to the top step (indicator-offset at max), so the filled part is the part of the range shown.
+  h += '<wa-slider class="sk-r" id="' + o.id + '" label="' + esc(o.aria || "Lowest step shown") + '" min="0" max="' + (n - 1) + '" step="1" value="' + level + '" indicator-offset="' + (n - 1) + '" with-markers aria-valuetext="' + esc(text) + '"></wa-slider>';
+  return h;
+};
+  // fade the steps under the level and the boundary numbers under its lower edge
+  function fade(el, level) {
+    ["sk-c", "sk-l"].forEach(function (c) {
+      [].forEach.call(el.querySelectorAll("." + c), function (s, i) { s.classList.toggle("off", i < level); });
+    });
+  }
+  // the range form: fade the steps outside [lo, hi) and the numbers outside lo to hi
+  function fadeRange(el, lo, hi) {
+    [].forEach.call(el.querySelectorAll(".sk-c"), function (s, i) { s.classList.toggle("off", i < lo || i >= hi); });
+    [].forEach.call(el.querySelectorAll(".sk-l"), function (s, i) { s.classList.toggle("off", i < lo || i > hi); });
+  }
+  // keep every number on one row: shrink them a step, then another, where any two would touch
+  function fit(el) {
+    // a marked boundary's empty number takes no room
+    var ls = [].slice.call(el.querySelectorAll(".sk-l")).filter(function (l) { return l.textContent; });
+    var touch = function () {
+      for (var i = 1; i < ls.length; i++) if (ls[i].getBoundingClientRect().left < ls[i - 1].getBoundingClientRect().right + 3) return true;
+      return false;
+    };
+    el.classList.remove("small", "smaller");
+    if (touch()) el.classList.add("small");
+    if (touch()) { el.classList.remove("small"); el.classList.add("smaller"); }
+  }
+  function watch(el) {
+    fit(el);
+    if (el.skRO || !window.ResizeObserver) return;
+    el.skRO = new ResizeObserver(function () { fit(el); });
+    el.skRO.observe(el);
+  }
+  function bind(el, o, onLevel) {
+    var say = function (level) { return o.text ? o.text(level) : level ? (o.titles ? o.titles[level] : o.labels[level]) + " and up" : "All"; };
+    var inp = el.querySelector(".sk-r");
+    // a key drawn with slider: false has nothing to bind, only its numbers to fit
+    if (!inp) { watch(el); return null; }
+    if (inp.hasAttribute("range")) {
+      var n = o.colors.length;
+      var sayR = function (lo, hi) { return o.text ? o.text(lo, hi) : lo === 0 && hi === n ? "All" : o.labels[lo] + " to " + o.labels[hi]; };
+      // each thumb's tooltip reads its own boundary
+      inp.valueFormatter = function (v) { return o.labels[+v]; };
+      inp.addEventListener("input", function () {
+        var lo = +inp.minValue, hi = +inp.maxValue;
+        o.range = [lo, hi];
+        fadeRange(el, lo, hi);
+        inp.setAttribute("aria-valuetext", sayR(lo, hi));
+        if (onLevel) onLevel(lo, hi);
+      });
+      watch(el);
+      return inp;
+    }
+    // the slider reads its stop out as the steps it shows (wa-slider's valueFormatter, for its tooltip and screen readers)
+    inp.valueFormatter = function (v) { return say(+v); };
+    inp.addEventListener("input", function () {
+      var level = +inp.value;
+      o.level = level;
+      fade(el, level);
+      inp.setAttribute("aria-valuetext", say(level));
+      if (onLevel) onLevel(level);
+    });
+    watch(el);
+    return inp;
+  }
+  function render(el, o, onLevel) {
+    // a page may redraw the key twice for one move (the comfort map does), so the wish to keep focus outlives the first
+    // redraw, which already took the focused slider away
+    var had = (document.activeElement && document.activeElement.id === o.id) || !!el.skWantFocus;
+    el.skWantFocus = had;
+    el.classList.add("seq-key");
+    el.style.setProperty("--n", o.colors.length);
+    el.innerHTML = html(o);
+    var inp = bind(el, o, onLevel);
+    // a redrawn Web Awesome slider can take focus only once it has drawn itself (its focus() reads its shadow root)
+    if (had && inp) {
+      var go = function () { if (!inp.isConnected) return; try { inp.focus(); } catch (e) {} el.skWantFocus = false; };
+      if (inp.updateComplete) inp.updateComplete.then(go); else customElements.whenDefined("wa-slider").then(function () { return inp.updateComplete; }).then(go);
+    }
+    return inp;
+  }
+  function filter(prop, cuts, level) { return level ? [">=", ["get", prop], cuts[level - 1]] : null; }
+  return { html: html, render: render, bind: bind, filter: filter, fit: fit, fadeRange: fadeRange };
+})();
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@awesome.me/webawesome@3.14.0/dist-cdn/styles/themes/default.css">
+<script type="module" src="https://cdn.jsdelivr.net/npm/@awesome.me/webawesome@3.14.0/dist-cdn/webawesome.loader.js"></script>
+<style>
+
+/* The icon sits on the header's own line, right after its last word, centred on the text: an em box in the header's
+   font, lowered so its middle meets the middle of a capital (about 0.35em above the baseline), a 0.3em gap, no margin
+   above or below. infoButton() joins it to the word before it (U+2060), so it never wraps onto a line alone. */
+.ii { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; flex: none;
+  width: 1.15em; height: 1.15em; margin: 0 0 0 0.3em; padding: 0; vertical-align: -0.22em;
+  border: 1px solid #9aa3ad; border-radius: 50%; background: #fff; color: #4b5563; font-size: inherit; line-height: 1; cursor: pointer; }
+.ii > span { font: italic 600 0.75em/1 Georgia, serif; text-transform: none; letter-spacing: 0; }
+.ii:hover, .ii[aria-expanded="true"] { border-color: #4b5563; color: #15181c; }
+.ii:focus-visible { outline: 2px solid #4269d0; outline-offset: 2px; }
+wa-popover:not(:defined) { display: none; }
+wa-popover.ii-pop { --max-width: min(300px, calc(100vw - 24px)); font: 13px/1.4 system-ui, -apple-system, sans-serif; color: #15181c; text-transform: none; letter-spacing: 0; font-weight: 400; }
+wa-popover.ii-pop::part(body) { padding: 10px 12px; }
+.ii-pop ul { margin: 0; padding: 0; list-style: none; }
+.ii-pop li + li { margin-top: 6px; }
+.ii-pop a { color: inherit; }
+
+.ss-lab { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: #4b5563; }
+.ss-area-row { display: flex; align-items: center; gap: 4px; }
+.ss-field-open { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 4px; font: inherit; font-size: 14px; color: #15181c; text-align: left; min-height: 32px; padding: 3px 8px 3px 10px; border: 1px solid #c2c7cf; border-radius: 6px; background: #fff; cursor: pointer; }
+.ss-field-open > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+wa-popover.ss-pop { --max-width: min(340px, calc(100vw - 24px)); }
+wa-popover.ss-pop::part(body) { width: min(320px, calc(100vw - 24px)); max-height: min(60vh, 440px); overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 10px; }
+.ss-find { position: sticky; top: 0; z-index: 1; display: block; width: 100%; box-sizing: border-box; margin: 0 0 4px; padding: 6px 8px; font: inherit; font-size: 16px; border: 1px solid #c2c7cf; border-radius: 6px; background: #fff; box-shadow: 0 -10px 0 #fff; }
+@media (min-width: 760px) { .ss-find { font-size: 14px; } }
+.ss-list .ss-opt { padding: 5px 8px; border-radius: 4px; font-size: 14px; line-height: 1.3; cursor: pointer; }
+.ss-list .ss-opt:hover, .ss-list .ss-opt.ss-active { background: #eef1f5; }
+.ss-list .ss-opt[aria-selected="true"] { font-weight: 600; }
+.ss-list .ss-grp-h { margin: 6px 0 2px; padding: 0 8px; font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; }
+.ss-list .ss-sep { border: 0; border-top: 1px solid #e3e5e8; margin: 4px 0; }
+.ss-none { margin: 4px 0; font-size: 14px; color: #6b7280; }
+@media (max-width: 760px) { .ss-field-open { min-height: 44px; } .ss-list .ss-opt { min-height: 44px; display: flex; align-items: center; box-sizing: border-box; } }
+
 __ROOT_TOKENS__
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
-.app { display: grid; grid-template-columns: 260px minmax(0, 1fr); height: 100vh; }
+.app { display: grid; grid-template-columns: 284px minmax(0, 1fr); height: 100vh; }
 .embed .app { height: 640px; grid-template-columns: 230px minmax(0, 1fr); }
 /* In a doc the map is 860px tall (Bryan, 2026-12-07: "make sure that the map goes wider and taller"), with the legend and layers in an accordion on its left (Bryan, 2026-12-09). */
 @media (min-width: 761px) {
@@ -31,9 +205,6 @@ body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-
 #map { height: 100%; }
 h1 { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
 .updated { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
-.fig { margin: 0 0 12px; }
-.fig b { display: block; font: 700 28px/1.1 Archivo, system-ui, sans-serif; }
-.fig span { font-size: 13px; color: var(--muted); }
 h2 { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 12px 0 6px; }
 .key { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
 .key li { display: flex; align-items: center; gap: 7px; margin: 0 0 4px; }
@@ -42,14 +213,33 @@ h2 { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacin
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; margin: 0 6px; }
 .ctx label { display: flex; gap: 7px; align-items: center; font-size: 13px; margin: 0 0 6px; cursor: pointer; }
 .ctx input { margin: 0; accent-color: var(--muted); }
-.key li.off { opacity: 0.35; }
 .key.sub { margin: 0 0 8px 20px; }   /* under the layer it belongs to */
-#kv { margin: 2px 0 6px; }
-.embed .src { display: none; }
-.src { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
-.src a { color: inherit; }
-/* What grey means, as method under the key rather than a key row (Bryan, 2026-12-09: no labels on keys). */
-.keynote { font-size: 12px; line-height: 1.35; color: var(--muted); margin: 4px 0 10px; }
+.seq-key { margin: 0 0 10px; }
+/* the good class's name, under its swatch (Bryan, 2026-12-12: 1.5 a minute is SFMTA's Slow Streets ceiling) */
+/* a row with an (i) button, and the plain sentence it opens under the row, inside the panel (never over the map) */
+.frow { display: flex; align-items: center; gap: 4px; margin: 0 0 6px; }
+.frow label { flex: 1 1 auto; margin: 0; }
+/* A parent's row is its details' summary, with the browser's own disclosure triangle before the checkbox. */
+summary.frow { display: block; list-style: none; position: relative; cursor: pointer; }
+summary.frow::-webkit-details-marker { display: none; }
+.tn > .frow:not(summary), .tn > .tn { margin-left: 16px; }
+.tree .frow { margin-bottom: 4px; }
+h2 .ii { vertical-align: 0; }
+/* a tree's top row reads as the section's heading, and is its master switch */
+/* Every tree row: its label, the (i) right after the label's text, then its count right-aligned in one column; one weight
+   for every row (Bryan, 2026-12-13: "right align all counts. Put the (i) right beside the text ... Don't make some
+   items bold"). Rows never wrap. The accordion's own summary style must not reach the tree's summaries. */
+.acc summary.frow { display: list-item; padding: 0; font: inherit; gap: 0; }
+/* the fold triangle hangs in the gutter left of the checkbox, so every row's count lines up in one column */
+.acc summary.frow::before { content: "\25B8"; position: absolute; left: -13px; top: 50%; transform: translateY(-50%); width: auto; height: auto; border: 0; color: var(--muted); font-size: 11px; line-height: 1; }
+.acc details[open] > summary.frow::before { content: "\25BE"; }
+#acc-layers .lay { padding-left: 14px; }
+#acc-layers .lay > h2 { margin-left: -14px; }
+.rw { display: inline-flex; align-items: center; gap: 4px; width: 100%; vertical-align: middle; white-space: nowrap; }
+.ctx .rw label { flex: 0 1 auto; margin: 0; white-space: nowrap; }
+.rw .n { margin-left: auto; padding-left: 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.lay .tree { margin-top: 10px; }
+.ctx label .n { margin-left: auto; padding-left: 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .maplibregl-popup-content h3 { font: 700 14px/1.25 Archivo, system-ui, sans-serif; margin: 0 0 6px; }
 .row { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 2px 0; border-bottom: 1px solid var(--rule); }
 .row span:first-child { color: var(--muted); }
@@ -77,40 +267,37 @@ dialog#about button { font: inherit; float: right; }
   .mapbox .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }
   .side > .rest { order: 2; padding: 8px 10px; display: flex; flex-direction: column; }
   .rest #acc-layers { order: -1; }
-  /* the figure has its own lines, above the sources sentence */
-  .fig { margin-bottom: 6px; }
-  .fig b { font-size: 22px; }
-  .fig span { display: block; }
-}
+  }
 </style>
 </head><body class="site">
 <div class="app">
  <div class="side">
   <div class="top">
    <!--crumb-->
-   <p class="fig"><b id="fig"></b><span id="figt"></span></p>
-   <p class="src" id="src"></p>
+   <div class="ss-area-field"><p class="ss-lab" id="ss-area-lab">Region</p>
+    <div class="ss-area-row"><button type="button" class="ss-field-open" id="ss-area-btn" aria-describedby="ss-area-lab" aria-haspopup="listbox"><span data-area-label>All of San Francisco</span><wa-icon library="system" name="chevron-down" variant="solid"></wa-icon></button><wa-button size="small" appearance="plain" data-clear-area aria-label="Clear the area" hidden>&#215;</wa-button></div>
+    <wa-popover for="ss-area-btn" placement="bottom-start" without-arrow class="ss-pop ss-find-pop ss-area-pop"><input type="search" class="ss-find" id="ss-area-find" role="combobox" aria-controls="ss-area-list" aria-expanded="true" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="Search neighborhoods or districts" aria-label="Search neighborhoods or districts">
+      <div role="listbox" id="ss-area-list" class="ss-list" aria-labelledby="ss-area-lab"><div role="option" class="ss-opt" id="ss-area-o-all" data-value="all" data-label="All of San Francisco" aria-selected="false">All of San Francisco</div><hr class="ss-sep">
+        <div role="group" class="ss-grp" aria-labelledby="ss-grp-dist"><p class="ss-grp-h" id="ss-grp-dist">Supervisor districts</p><div role="option" class="ss-opt" id="ss-area-o-district_1" data-value="district:1" data-label="District 1" aria-selected="false">District 1</div><div role="option" class="ss-opt" id="ss-area-o-district_2" data-value="district:2" data-label="District 2" aria-selected="false">District 2</div><div role="option" class="ss-opt" id="ss-area-o-district_3" data-value="district:3" data-label="District 3" aria-selected="false">District 3</div><div role="option" class="ss-opt" id="ss-area-o-district_4" data-value="district:4" data-label="District 4" aria-selected="false">District 4</div><div role="option" class="ss-opt" id="ss-area-o-district_5" data-value="district:5" data-label="District 5" aria-selected="false">District 5</div><div role="option" class="ss-opt" id="ss-area-o-district_6" data-value="district:6" data-label="District 6" aria-selected="false">District 6</div><div role="option" class="ss-opt" id="ss-area-o-district_7" data-value="district:7" data-label="District 7" aria-selected="false">District 7</div><div role="option" class="ss-opt" id="ss-area-o-district_8" data-value="district:8" data-label="District 8" aria-selected="false">District 8</div><div role="option" class="ss-opt" id="ss-area-o-district_9" data-value="district:9" data-label="District 9" aria-selected="false">District 9</div><div role="option" class="ss-opt" id="ss-area-o-district_10" data-value="district:10" data-label="District 10" aria-selected="false">District 10</div><div role="option" class="ss-opt" id="ss-area-o-district_11" data-value="district:11" data-label="District 11" aria-selected="false">District 11</div></div>
+        <div role="group" class="ss-grp" aria-labelledby="ss-grp-hood"><p class="ss-grp-h" id="ss-grp-hood">Neighborhoods</p><div role="option" class="ss-opt" id="ss-area-o-Bayview_Hunters_Point" data-value="Bayview_Hunters_Point" data-label="Bayview Hunters Point" aria-selected="false">Bayview Hunters Point</div><div role="option" class="ss-opt" id="ss-area-o-Bernal_Heights" data-value="Bernal_Heights" data-label="Bernal Heights" aria-selected="false">Bernal Heights</div><div role="option" class="ss-opt" id="ss-area-o-Castro_Upper_Market" data-value="Castro/Upper_Market" data-label="Castro/Upper Market" aria-selected="false">Castro/Upper Market</div><div role="option" class="ss-opt" id="ss-area-o-Chinatown" data-value="Chinatown" data-label="Chinatown" aria-selected="false">Chinatown</div><div role="option" class="ss-opt" id="ss-area-o-Excelsior" data-value="Excelsior" data-label="Excelsior" aria-selected="false">Excelsior</div><div role="option" class="ss-opt" id="ss-area-o-Financial_District_South_Beach" data-value="Financial_District/South_Beach" data-label="Financial District/South Beach" aria-selected="false">Financial District/South Beach</div><div role="option" class="ss-opt" id="ss-area-o-Glen_Park" data-value="Glen_Park" data-label="Glen Park" aria-selected="false">Glen Park</div><div role="option" class="ss-opt" id="ss-area-o-Golden_Gate_Park" data-value="Golden_Gate_Park" data-label="Golden Gate Park" aria-selected="false">Golden Gate Park</div><div role="option" class="ss-opt" id="ss-area-o-Haight_Ashbury" data-value="Haight_Ashbury" data-label="Haight Ashbury" aria-selected="false">Haight Ashbury</div><div role="option" class="ss-opt" id="ss-area-o-Hayes_Valley" data-value="Hayes_Valley" data-label="Hayes Valley" aria-selected="false">Hayes Valley</div><div role="option" class="ss-opt" id="ss-area-o-Inner_Richmond" data-value="Inner_Richmond" data-label="Inner Richmond" aria-selected="false">Inner Richmond</div><div role="option" class="ss-opt" id="ss-area-o-Inner_Sunset" data-value="Inner_Sunset" data-label="Inner Sunset" aria-selected="false">Inner Sunset</div><div role="option" class="ss-opt" id="ss-area-o-Japantown" data-value="Japantown" data-label="Japantown" aria-selected="false">Japantown</div><div role="option" class="ss-opt" id="ss-area-o-Lakeshore" data-value="Lakeshore" data-label="Lakeshore" aria-selected="false">Lakeshore</div><div role="option" class="ss-opt" id="ss-area-o-Lincoln_Park" data-value="Lincoln_Park" data-label="Lincoln Park" aria-selected="false">Lincoln Park</div><div role="option" class="ss-opt" id="ss-area-o-Lone_Mountain_USF" data-value="Lone_Mountain/USF" data-label="Lone Mountain/USF" aria-selected="false">Lone Mountain/USF</div><div role="option" class="ss-opt" id="ss-area-o-Marina" data-value="Marina" data-label="Marina" aria-selected="false">Marina</div><div role="option" class="ss-opt" id="ss-area-o-McLaren_Park" data-value="McLaren_Park" data-label="McLaren Park" aria-selected="false">McLaren Park</div><div role="option" class="ss-opt" id="ss-area-o-Mission" data-value="Mission" data-label="Mission" aria-selected="false">Mission</div><div role="option" class="ss-opt" id="ss-area-o-Mission_Bay" data-value="Mission_Bay" data-label="Mission Bay" aria-selected="false">Mission Bay</div><div role="option" class="ss-opt" id="ss-area-o-Nob_Hill" data-value="Nob_Hill" data-label="Nob Hill" aria-selected="false">Nob Hill</div><div role="option" class="ss-opt" id="ss-area-o-Noe_Valley" data-value="Noe_Valley" data-label="Noe Valley" aria-selected="false">Noe Valley</div><div role="option" class="ss-opt" id="ss-area-o-North_Beach" data-value="North_Beach" data-label="North Beach" aria-selected="false">North Beach</div><div role="option" class="ss-opt" id="ss-area-o-Oceanview_Merced_Ingleside" data-value="Oceanview/Merced/Ingleside" data-label="Oceanview/Merced/Ingleside" aria-selected="false">Oceanview/Merced/Ingleside</div><div role="option" class="ss-opt" id="ss-area-o-Outer_Mission" data-value="Outer_Mission" data-label="Outer Mission" aria-selected="false">Outer Mission</div><div role="option" class="ss-opt" id="ss-area-o-Outer_Richmond" data-value="Outer_Richmond" data-label="Outer Richmond" aria-selected="false">Outer Richmond</div><div role="option" class="ss-opt" id="ss-area-o-Pacific_Heights" data-value="Pacific_Heights" data-label="Pacific Heights" aria-selected="false">Pacific Heights</div><div role="option" class="ss-opt" id="ss-area-o-Portola" data-value="Portola" data-label="Portola" aria-selected="false">Portola</div><div role="option" class="ss-opt" id="ss-area-o-Potrero_Hill" data-value="Potrero_Hill" data-label="Potrero Hill" aria-selected="false">Potrero Hill</div><div role="option" class="ss-opt" id="ss-area-o-Presidio" data-value="Presidio" data-label="Presidio" aria-selected="false">Presidio</div><div role="option" class="ss-opt" id="ss-area-o-Presidio_Heights" data-value="Presidio_Heights" data-label="Presidio Heights" aria-selected="false">Presidio Heights</div><div role="option" class="ss-opt" id="ss-area-o-Russian_Hill" data-value="Russian_Hill" data-label="Russian Hill" aria-selected="false">Russian Hill</div><div role="option" class="ss-opt" id="ss-area-o-Seacliff" data-value="Seacliff" data-label="Seacliff" aria-selected="false">Seacliff</div><div role="option" class="ss-opt" id="ss-area-o-South_of_Market" data-value="South_of_Market" data-label="South of Market" aria-selected="false">South of Market</div><div role="option" class="ss-opt" id="ss-area-o-Sunset_Parkside" data-value="Sunset/Parkside" data-label="Sunset/Parkside" aria-selected="false">Sunset/Parkside</div><div role="option" class="ss-opt" id="ss-area-o-Tenderloin" data-value="Tenderloin" data-label="Tenderloin" aria-selected="false">Tenderloin</div><div role="option" class="ss-opt" id="ss-area-o-Treasure_Island" data-value="Treasure_Island" data-label="Treasure Island" aria-selected="false">Treasure Island</div><div role="option" class="ss-opt" id="ss-area-o-Twin_Peaks" data-value="Twin_Peaks" data-label="Twin Peaks" aria-selected="false">Twin Peaks</div><div role="option" class="ss-opt" id="ss-area-o-Visitacion_Valley" data-value="Visitacion_Valley" data-label="Visitacion Valley" aria-selected="false">Visitacion Valley</div><div role="option" class="ss-opt" id="ss-area-o-West_of_Twin_Peaks" data-value="West_of_Twin_Peaks" data-label="West of Twin Peaks" aria-selected="false">West of Twin Peaks</div><div role="option" class="ss-opt" id="ss-area-o-Western_Addition" data-value="Western_Addition" data-label="Western Addition" aria-selected="false">Western Addition</div></div></div>
+      <p class="ss-none" hidden>No neighborhood or district matches.</p></wa-popover></div>
   </div>
   <div class="rest">
    <details class="acc" id="acc-legend" open><summary>Legend</summary>
-   <h2 id="kvt">Cars a minute at rush hour, all streets</h2>
-   <div class="seq-key" id="kv" style="--n:5"></div>
-   <ul class="key" id="kvg"></ul>
-   <p class="keynote" id="keynote">Grey blocks have no figure.</p>
+   <h2 id="kvt">Cars a minute at rush hour⁠<button type="button" class="ii" id="ii-key" aria-label="About the scale"><span aria-hidden="true">i</span></button></h2><wa-popover for="ii-key" class="ii-pop" placement="bottom-start" distance="6"><ul><li><b>Under 1.5 a minute</b> is SFMTA's Slow Streets level, under 1,000 cars a day (<a href="https://www.sfmta.com/media/35298/download?inline#page=22" target="_blank" rel="noopener">2023 Slow Streets Evaluation Report, p. 22</a>).</li><li><b>Each class above</b> doubles up to 12 a minute; the top split, 21, is the busier blocks' median.</li><li><b>The slider</b> under the key hides the classes below the one it sits on.</li></ul></wa-popover>
+   <div class="seq-key" style="--n:6" id="kv"><div class="sk-e" aria-hidden="true"><span class="sk-l end0" style="left:0%">0</span><span class="sk-l" style="left:16.666666666666668%">1.5</span><span class="sk-l" style="left:33.333333333333336%">3</span><span class="sk-l" style="left:50%">6</span><span class="sk-l" style="left:66.66666666666667%">12</span><span class="sk-l" style="left:83.33333333333333%">21</span><span class="sk-l endn" style="left:100%"></span></div><span class="sk-c first" style="background:#66aa9f" title="Under 1.5 a minute (Slow Street level)"></span><span class="sk-c" style="background:#a47600" title="1.5 to 3 a minute"></span><span class="sk-c" style="background:#9c4510" title="3 to 6 a minute"></span><span class="sk-c" style="background:#6c2632" title="6 to 12 a minute"></span><span class="sk-c" style="background:#3a1640" title="12 to 21 a minute"></span><span class="sk-c last" style="background:#08040c" title="21 or more a minute"></span><wa-slider class="sk-r" id="kvr" label="Lowest class shown" min="0" max="5" step="1" value="0" indicator-offset="5" with-markers aria-valuetext="All"></wa-slider></div>
    </details>
    <details class="acc" id="acc-layers" open><summary>Layers</summary>
    <div class="lay">
-   <div class="ctx"><label><input type="checkbox" id="lreq" checked>Speed hump requests</label></div>
-   <ul class="key sub" id="kr"></ul>
+   <div class="ctx tree" id="treq"></div>
    <div class="ctx"><label><input type="checkbox" id="linj">People hurt since 2021</label></div>
    </div>
    <div class="lay">
-   <h2>Show figures from</h2>
-   <div class="ctx" id="fsrc">
-    <label><input type="checkbox" id="fa" checked>Actual counts</label>
-    <label><input type="checkbox" id="fm" checked>SF-CHAMP model</label>
-    <label><input type="checkbox" id="fe" checked>Our estimates</label>
+   <h2>Street type⁠<button type="button" class="ii" id="ii-type" aria-label="About street types"><span aria-hidden="true">i</span></button></h2><wa-popover for="ii-type" class="ii-pop" placement="bottom-start" distance="6"><ul><li><b>Residential</b>: DataSF's <a href="https://data.sfgov.org/d/3psu-pn9h" target="_blank" rel="noopener">street centerlines</a> class 5, not a main road in SFCTA's SF-CHAMP model. A Muni line doesn't change that.</li><li><b>Through-route</b>: class 5, but a main road in <a href="https://www.sfcta.org/tools-data/tools/sf-champ" target="_blank" rel="noopener">SF-CHAMP</a>, or a ramp or tunnel.</li><li><b>Collector</b>: DataSF class 4.</li><li><b>Arterial or major street</b>: DataSF class 3 or 2.</li></ul></wa-popover>
+   <div class="ctx" id="ftype"></div>
    </div>
+   <div class="lay">
+   <div class="ctx tree" id="fsrc"></div>
    </div>
    </details>
    <p class="aboutlink" id="aboutlink"></p>
@@ -121,25 +308,63 @@ dialog#about button { font: inherit; float: right; }
  <div id="map" class="glmap" role="img" aria-label="Map of San Francisco's streets, residential and main, by cars a minute at rush hour, with blocks where residents asked SFMTA for speed humps"></div>
  </div>
 </div>
-<dialog id="about"><button type="button" onclick="this.parentNode.close()">Close</button><h2>About the data</h2><p>The counts cover 9,021 residential blocks: DataSF's street class 5 (residential) without a Muni line on it and not treated as a main street by the comfort map. Bus and main streets are left out of the counts, because they stay open as through routes, but the map colours them on the same scale.</p>
-<p><b>Cars at rush hour</b> are the <a href="/transportation/comfort-map/">comfort map</a>'s figures: two-way cars in the average hour of the busier of the weekday morning peak (6 to 9 am) and evening peak (3:30 to 6:30 pm). A block's figure is an actual count (SFMTA's traffic counts, its 2023 Slow Streets evaluation, or a resident's Telraam counter), SFCTA's SF-CHAMP travel model adjusted to match SFMTA's counts, or our estimate. Where a block has no count but a block further along the same street does, we start from that count and take off the cars the homes in between could park, assuming every one of their cars comes home in that hour. Tap a block to see its source, with a link to the count or model. The Show filter picks which of the three kinds of figure the map draws. 2,309 blocks have one. Of the 1,262 over 2 cars a minute, 437 are counted and 825 are SF-CHAMP or estimated from a count further along the street. In the morning peak alone, 744 blocks are over the line.</p>
-<p><b>Our block model</b> covers the 6,247 residential blocks with no count, no SF-CHAMP figure and no count further along the street. Park, private and car-free roads (465 blocks) stay grey. We gave each one a rough daily figure from our own model, fitted to the counted blocks, and a range that held the count on about 8 in 10 counted blocks when we tested it. We scale the modelled figures down in two steps. First, so that 3 in 4 counted blocks carry at least the model's figure. Then we cut every figure by another quarter, because the quietest counted blocks still read high. On counted blocks the model didn't see, 13% carry less than the figure shown, and the typical figure is 43% of the count. They're never in the totals above. The model follows <a href="https://arxiv.org/html/2510.18548v1">Yao and Graham's method</a> for minor roads in England and Wales. It's a quantile random forest over each block's street class, lanes, one-way status and speed limit, where it sits in the street network (how many shortest trips within a mile and three miles pass along it, and how far it is to an arterial), the busiest main street nearby, the nearest counts, people and jobs within a quarter mile and two thirds of a mile (2020 Census, LEHD 2023 jobs), the travel zone's land use (MTC), Muni lines and schools nearby, fitted to 1,705 counted blocks (<a href="https://github.com/fryanpan/sf-works-site/blob/main/tools/street-safety/block-volume-model.py">the code</a>). We tested it by hiding one neighborhood's counts at a time and predicting them from the rest. On counted residential blocks it explains 35% of the variation in log traffic, where the street class's median alone explains none, and the typical miss is 46% (554 cars a day). It's weakest at the ends: it puts the quietest blocks too high and the busiest too low. SFMTA counted many streets because residents asked for calming, so counted blocks lean busy and the quietest grey blocks probably read high too. A dashed block's colour is a guess; its range on tap says how rough.</p>
-<p><b>Main and bus streets</b> (5,974 blocks) have an actual count on 629 blocks and the <a href="/transportation/comfort-map/about">comfort map</a>'s SFCTA SF-CHAMP model, adjusted to match SFMTA's counts, on 4,289; the 1,056 with neither are grey.</p>
-<p><b>Counted blocks</b>, 1,705 of them on every kind of street: 1,617 from SFMTA's <a href="https://www.sfmta.com/TrafficCounts">traffic counts</a> (2014 to 2023), 49 from its <a href="https://www.sfmta.com/project-updates/2023-slow-streets-evaluation-report">2023 Slow Streets evaluation</a> and 39 from residents' <a href="https://telraam.net">Telraam</a> counters. Main streets carry far more than side streets, so the scale has a top class of 10 or more cars a minute. 999 counted blocks are over 2 cars a minute.</p>
-<p>207 of the busy blocks have a speed hump request. Compared like for like (counted against counted, modelled against modelled), quieter blocks have requests about as often. SFMTA counted many streets because residents applied, so the data can't say whether busy streets draw more requests.</p>
+<dialog id="about"><button type="button" onclick="this.parentNode.close()">Close</button><h2>About the data</h2><p>The counts cover 10,566 residential blocks: DataSF's street class 5 (residential), with or without a Muni line, and not a main road in SFCTA's SF-CHAMP travel model. Main streets and through-routes are left out of the counts, because they stay open as through routes, but the map colors them on the same scale, and the Street type filter picks which kinds of street it draws.</p>
+<p><b>The scale</b> starts at SFMTA's Slow Streets level. When the SFMTA Board made Slow Streets permanent, every Slow Street was to keep "average daily vehicle volumes lower than 1,000" (<a href="https://www.sfmta.com/media/35298/download?inline#page=22">2023 Slow Streets Evaluation Report, p. 22</a>). On counted residential blocks the busier rush hour carries about 8% of the day's cars, so 1,000 a day is about 1.3 cars a minute; at the peak-hour share in SFMTA's own counts it's about 1.7. Blocks under 1.5 a minute are teal, and each class above doubles, up to 12.</p>
+<p><b>Cars at rush hour</b> are the <a href="/transportation/comfort-map/">comfort map</a>'s figures: two-way cars in the average hour of the busier of the weekday morning peak (6 to 9 am) and evening peak (3:30 to 6:30 pm). A block's figure is an actual count (SFMTA's traffic counts, its 2023 Slow Streets evaluation, or a resident's Telraam counter), SFCTA's SF-CHAMP travel model adjusted to match SFMTA's counts, or our estimate. Where a block has no count but a block further along the same street does, we start from that count and take off the cars the homes in between could park, assuming every one of their cars comes home in that hour. Tap a block to see its source, with a link to the count or model. The Show filter picks which sources the map draws: SFMTA's traffic counts, its 2023 Slow Streets evaluation, Telraam counters, SF-CHAMP or our estimates. 3,171 blocks have one. Of the 1,871 over 2 cars a minute, 575 are counted and 1,296 are SF-CHAMP or estimated from a count further along the street. In the morning peak alone, 1,121 blocks are over the line.</p>
+<p><b>Our block model</b> covers the 6,893 residential blocks with no count, no SF-CHAMP figure and no count further along the street. Park, private and car-free roads (502 blocks) stay grey. We gave each one a rough daily figure from our own model, fitted to the counted blocks, and a range that held the count on about 8 in 10 counted blocks when we tested it. We scale the modelled figures down in two steps. First, so that 3 in 4 counted blocks carry at least the model's figure. Then we cut every figure by another quarter, because the quietest counted blocks still read high. On counted blocks the model didn't see, 11% carry less than the figure shown, and the typical figure is 38% of the count. They're never in the totals above. The model follows <a href="https://arxiv.org/html/2510.18548v1">Yao and Graham's method</a> for minor roads in England and Wales. It's a quantile random forest over each block's street class, lanes, one-way status and speed limit, where it sits in the street network (how many shortest trips within a mile and three miles pass along it, and how far it is to an arterial), the busiest main street nearby, the nearest counts, people and jobs within a quarter mile and two thirds of a mile (2020 Census, LEHD 2023 jobs), the travel zone's land use (MTC), Muni lines and schools nearby, fitted to 1,705 counted blocks (<a href="https://github.com/fryanpan/sf-works-site/blob/main/tools/street-safety/block-volume-model.py">the code</a>). We tested it by hiding one neighborhood's counts at a time and predicting them from the rest. On counted residential blocks it explains 34% of the variation in log traffic, where the street class's median alone explains none, and the typical miss is 47% (607 cars a day). It's weakest at the ends: it puts the quietest blocks too high and the busiest too low. SFMTA counted many streets because residents asked for calming, so counted blocks lean busy and the quietest grey blocks probably read high too. A dashed block's color is a guess; its range on tap says how rough.</p>
+<p><b>Main streets and through-routes</b> (4,429 blocks) have an actual count on 450 blocks and the <a href="/transportation/comfort-map/about">comfort map</a>'s SFCTA SF-CHAMP model, adjusted to match SFMTA's counts, on 3,605; the 374 with neither are grey.</p>
+<p><b>Counted blocks</b>, 1,705 of them on every kind of street: 1,617 from SFMTA's <a href="https://www.sfmta.com/TrafficCounts">traffic counts</a> (2014 to 2023), 49 from its <a href="https://www.sfmta.com/project-updates/2023-slow-streets-evaluation-report">2023 Slow Streets evaluation</a> and 39 from residents' <a href="https://telraam.net">Telraam</a> counters. Main streets carry far more than side streets, so the scale doubles up to 12 cars a minute and splits the busier blocks in half at 21. 999 counted blocks are over 2 cars a minute.</p>
+<p>259 of the busy blocks have a speed hump request. Compared like for like (counted against counted, modelled against modelled), quieter blocks have requests about as often. SFMTA counted many streets because residents applied, so the data can't say whether busy streets draw more requests.</p>
 <p><b>Speed hump requests</b> are SFMTA's resident applications in <a href="https://data.sfgov.org/d/abhw-ffzx">DataSF's mid-block traffic calming list</a>, as of 2026-12-07. Built means the devices are in. Accepted means the request passed SFMTA's screening and waits for design or construction. Not yet reviewed means SFMTA hasn't measured the street. Requests SFMTA turned down aren't in the data, so the map can't show them. SFMTA stopped taking new applications in July 2025.</p>
-<p><b>People hurt</b> are everyone in a police crash report from 2021 to 2026-10-31, from <a href="https://data.sfgov.org/d/nwes-mmgh">DataSF nwes-mmgh</a>. A person counts toward a block mid-block when they were hurt within 60 feet of it, nearer it than any other block, and more than 30 feet from either end. Most reports are placed at an intersection, so a person hurt within 30 feet of a corner counts toward every block meeting there. 222 busy blocks had someone hurt mid-block since 2021, and 946 counting corners.</p>
+<p><b>People hurt</b> are everyone in a police crash report from 2021 to 2026-10-31, from <a href="https://data.sfgov.org/d/nwes-mmgh">DataSF nwes-mmgh</a>. A person counts toward a block mid-block when they were hurt within 60 feet of it, nearer it than any other block, and more than 30 feet from either end. Most reports are placed at an intersection, so a person hurt within 30 feet of a corner counts toward every block meeting there. 374 busy blocks had someone hurt mid-block since 2021, and 1,409 counting corners.</p>
 <h2>Updates</h2><p>This draft is a snapshot: its data was last updated 2026-12-07. We rebuild it by hand when the comfort map is rebuilt; it isn't on a regular refresh yet.</p></dialog>
 <script>
+var II = {"tc": {"b": "\u2060\u003cbutton type=\"button\" class=\"ii\" id=\"ii-tc\" aria-label=\"About traffic counts\">\u003cspan aria-hidden=\"true\">i\u003c/span>\u003c/button>", "p": "\u003cwa-popover for=\"ii-tc\" class=\"ii-pop\" placement=\"bottom-start\" distance=\"6\">\u003cul>\u003cli>\u003cb>SFMTA traffic counts\u003c/b>: tube and video counts on its \u003ca href=\"https://www.sfmta.com/TrafficCounts\" target=\"_blank\" rel=\"noopener\">Traffic Counts\u003c/a> page, 2014 to 2023.\u003c/li>\u003cli>\u003cb>2023 Slow Streets evaluation\u003c/b>: SFMTA's weekday counts on each Slow Street (\u003ca href=\"https://www.sfmta.com/project-updates/2023-slow-streets-evaluation-report\" target=\"_blank\" rel=\"noopener\">report\u003c/a>).\u003c/li>\u003cli>\u003cb>Telraam counters\u003c/b>: residents' window counters on \u003ca href=\"https://telraam.net\" target=\"_blank\" rel=\"noopener\">telraam.net\u003c/a>, Dec 2025 to Dec 2026.\u003c/li>\u003cli>\u003cb>SF-CHAMP model\u003c/b>: SFCTA's \u003ca href=\"https://www.sfcta.org/tools-data/tools/sf-champ\" target=\"_blank\" rel=\"noopener\">travel model\u003c/a>, scaled to SFMTA's counts.\u003c/li>\u003cli>\u003cb>From a count along the street\u003c/b>: a count further along the same street, less the cars the homes in between could park.\u003c/li>\u003cli>\u003cb>Our block model\u003c/b>: off by default; a rough figure for every other residential block, after \u003ca href=\"https://arxiv.org/html/2510.18548v1\" target=\"_blank\" rel=\"noopener\">Yao and Graham\u003c/a>. See About.\u003c/li>\u003c/ul>\u003c/wa-popover>"}, "lreq": {"b": "\u2060\u003cbutton type=\"button\" class=\"ii\" id=\"ii-lreq\" aria-label=\"About speed hump requests\">\u003cspan aria-hidden=\"true\">i\u003c/span>\u003c/button>", "p": "\u003cwa-popover for=\"ii-lreq\" class=\"ii-pop\" placement=\"bottom-start\" distance=\"6\">\u003cul>\u003cli>Resident applications in \u003ca href=\"https://data.sfgov.org/d/abhw-ffzx\" target=\"_blank\" rel=\"noopener\">DataSF's mid-block traffic calming list\u003c/a>. Requests SFMTA turned down aren't in it.\u003c/li>\u003cli>\u003cb>Built\u003c/b>: the humps are in. \u003cb>Accepted\u003c/b>: passed SFMTA's screening, waiting for design or construction. \u003cb>Not yet reviewed\u003c/b>: SFMTA hasn't measured the street.\u003c/li>\u003c/ul>\u003c/wa-popover>"}};   // the section headers' (i) buttons and popovers (site/src/info-icon.mjs)
+
+function areaPicker(onPick) {
+  var pop = document.querySelector(".ss-area-pop"), input = document.getElementById("ss-area-find"), list = document.getElementById("ss-area-list");
+  var opts = function () { return [].slice.call(list.querySelectorAll(".ss-opt")); }, act = null;
+  function pick(o) { pop.open = false; onPick(o.dataset.value, o.dataset.label); }
+  function show(v) {
+    var o = opts().filter(function (x) { return x.dataset.value === v; })[0] || opts()[0];
+    opts().forEach(function (x) { x.setAttribute("aria-selected", x === o ? "true" : "false"); });
+    document.querySelector("[data-area-label]").textContent = o.dataset.label;
+  }
+  function run() {
+    var q = input.value.trim().toLowerCase(), n = 0;
+    opts().forEach(function (o) { var hit = !q || o.dataset.label.toLowerCase().indexOf(q) >= 0; o.style.display = hit ? "" : "none"; if (hit) n++; });
+    list.querySelector(".ss-sep").style.display = q ? "none" : "";
+    [].forEach.call(list.querySelectorAll(".ss-grp"), function (g) { g.style.display = [].some.call(g.querySelectorAll(".ss-opt"), function (o) { return o.style.display !== "none"; }) ? "" : "none"; });
+    pop.querySelector(".ss-none").hidden = n > 0;
+    setAct(null);
+  }
+  function setAct(o) { if (act) act.classList.remove("ss-active"); act = o; if (o) { o.classList.add("ss-active"); o.scrollIntoView({ block: "nearest" }); input.setAttribute("aria-activedescendant", o.id); } else input.removeAttribute("aria-activedescendant"); }
+  list.addEventListener("click", function (e) { var o = e.target.closest(".ss-opt"); if (o) pick(o); });
+  input.addEventListener("input", run);
+  input.addEventListener("keydown", function (e) {
+    var vis = opts().filter(function (o) { return o.style.display !== "none"; }), i = vis.indexOf(act);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setAct(vis[Math.max(0, Math.min(vis.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))] || null); }
+    else if (e.key === "Enter") { e.preventDefault(); var o = act || (input.value.trim() && vis[0]); if (o) pick(o); }
+  });
+  pop.addEventListener("wa-show", function () { input.value = ""; run(); });
+  pop.addEventListener("wa-after-show", function () { if (!matchMedia("(pointer: coarse)").matches) input.focus(); });
+  return { show: show };
+}
+
 var D = null;   // the embed carries its data inline (board frames can't fetch); the site page fetches data.json
 function start() {
   var $ = function (s) { return document.querySelector(s); };
   var n0 = function (v) { return Math.round(v).toLocaleString("en-US"); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var embed = document.body.classList.contains("embed");
-  // Ordered classes of cars a minute, sampled from one sequential ramp (ColorBrewer Purples, the darkest step past its
-  // end) at even lightness steps; the classes over 2 a minute darkest. The top class, 10 or more, holds most counted main streets.
-  var VC = ["#dadaeb", "#9e9ac8", "#6a51a3", "#4a1486", "#24003d"], VL = ["Under 1 a minute", "1 to 2 a minute", "2 to 4 a minute", "4 to 10 a minute", "10 or more a minute"];
+  // A diverging scale (Bryan, 2026-12-12: "a diverging categorical scale instead that makes 0-1.5 "good" and everything
+  // else above increasingly bad"): under 1.5 a minute, SFMTA's Slow Streets level, in one calm teal; the busier classes
+  // one ramp from strong amber through rust to deep plum, so lightness carries the order (Bryan, 2026-12-13: "doesn't
+  // have enough contrast between residential and background"). Each busy class has a WCAG contrast of 3:1 or more on
+  // every basemap grey (water #e0e0e0, park, land, road white), the teal 2:1. No red. Every pair stays apart (CIEDE2000
+  // over 11) under protanopia, deuteranopia and tritanopia simulations (Machado 2009).
+  var VC = ["#66aa9f", "#a47600", "#9c4510", "#6c2632", "#3a1640", "#08040c"], VL = ["Under 1.5 a minute (Slow Street level)", "1.5 to 3 a minute", "3 to 6 a minute", "6 to 12 a minute", "12 to 21 a minute", "21 or more a minute"];
+  var KEYL = ["0", "1.5", "3", "6", "12", "21", ""];   // the key's number at each class boundary (KEY_JS)
   var GREY = "#cfd3d8";
   // Request status: built against not built is a two-way split, Observable 10's first two colours; not reviewed is the
   // not-built colour as a ring.
@@ -149,80 +374,148 @@ function start() {
   // Every street on one scale (Bryan, 2026-12-06: "Please color main streets too"), every block a plain solid line
   // (Bryan, 2026-12-09: "The styles make the map hard to read. Instead don't use dots and give me a range filter to
   // choose which counts to include"). A block's class k is its cars a minute class, -1 for no figure of its own (grey),
-  // -2 a bus or main street the embed draws grey, -9 not drawn. g is the figure's group for the Show filter: 0 an
-  // actual count (SFMTA, Slow Streets, Telraam), 1 SF-CHAMP, 2 our estimates (from a count further along the street, or
-  // our block model), -1 none. A main street carries its class in p[8] as a number; a residential block's class is
+  // -2 a through-route (its own class is in p[8]). g is the figure's group for the Show filter (FBOX): an actual count
+  // splits by its source (Bryan, 2026-12-13), 0 SFMTA's traffic counts, 1 SFMTA's 2023 Slow Streets evaluation, 2 a
+  // resident's Telraam counter; 3 SF-CHAMP; 4 from a count further along the street; 5 our block model; -1 none. t is a counted block's source record type (D.src[D.ps[i]].t). A main street carries its class in p[8] as a number; a residential block's class is
   // p[0], and p[2] is the figure's kind: 0 count, 1 SF-CHAMP, 2 from a count along the street, 3 none, 4 our block model.
-  // The embed keeps the whitepaper's residential view: main streets grey or left off.
+  // The embed colours every street the same way (Bryan, 2026-12-12: "we switched a long time ago to all streets"). A
+  // block's colour and width come from its class alone, so our estimates draw exactly like a count of the same size
+  // (Bryan, 2026-12-12: "Our estimates should have the same line width and coloring"); the card says which it is.
   // BEGIN blockStyle (tests/side-street-traffic-test.mjs reads this function)
-  function blockStyle(p, embed) {
-    var main = typeof p[8] === "number", k = !main ? p[0] : embed ? (p[0] === -2 ? -2 : -9) : p[8];
-    return { k: k, g: k < 0 ? -1 : [0, 1, 2, -1, 2][p[2]], main: main ? 1 : 0 };
+  function blockStyle(p, embed, t) {
+    var main = typeof p[8] === "number", k = main ? p[8] : p[0];
+    var g = k < 0 ? -1 : p[2] === 0 ? (t === "slow" ? 1 : t === "telraam" ? 2 : 0) : [-1, 3, 4, -1, 5][p[2]];
+    return { k: k, g: g, main: main ? 1 : 0 };
   }
   // END blockStyle
-  var ST = D.p.map(function (p) { return blockStyle(p, embed); });
-  // A key row counts every block drawn in its colour, counted or modelled, but not our block model's (p[2] 4), which
-  // is never in the totals, so the rows over 2 a minute add up to the headline. Both follow the Show filter (groups,
-  // shownGroups()); with every group on, the headline is D.fig.over.
-  var cnt = [0, 0, 0, 0, 0], bus = 0;
-  // BEGIN legendCounts (tests/side-street-traffic-test.mjs reads this function)
-  function legendCounts(groups) {
-    var c = [0, 0, 0, 0, 0], b = 0, over = 0;
-    ST.forEach(function (t, i) { if (t.k >= 0 && D.p[i][2] !== 4) { if (groups.indexOf(t.g) >= 0) c[t.k]++; } else if (t.k === -2) b++; });
-    D.p.forEach(function (p) { var t = blockStyle(p, true); if (t.k >= 2 && p[2] !== 4 && groups.indexOf(t.g) >= 0) over++; });
-    return { cnt: c, bus: b, over: over };
-  }
-  // END legendCounts
-  if (embed) $("#kvt").textContent = "Cars a minute at rush hour, residential streets";
+  var srcType = function (i) { var r = D.src[D.ps[i]]; return r ? r.t : null; };
+  var ST = D.p.map(function (p, i) { return blockStyle(p, embed, p[2] === 0 ? srcType(i) : null); });
   var mon = function (d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }); };
-  // One sourced line; the per-source split is in About.
-  $("#src").innerHTML = n0(D.cnt.blocks) + ' blocks have a count, from <a href="https://www.sfmta.com/TrafficCounts" target="_blank" rel="noopener">SFMTA</a> (' + D.cnt.years.sfmta[0] + " to " + Math.max(D.cnt.years.sfmta[1], D.cnt.years.slow_streets[1]) + ') and residents\' <a href="https://telraam.net" target="_blank" rel="noopener">Telraam</a> counters (' + mon(D.cnt.tel[0]) + " to " + mon(D.cnt.tel[1]) + ").";
-  // The key is the site's sequential key with no slider (src/seq-key.mjs): a number at each boundary between the
-  // classes, ends included, over one bar of their colours, each class's range and block count on hover. Bryan,
-  // 2026-12-12, on the white paper's maps: "make ... a standard range legend with sequential categorical colors. The
-  // current legend is hard to read. Please make sure all legends comply with this".
-  // BEGIN vKey (tests/legends-safety-traffic-test.mjs reads this function)
-  function vKey(cnt, top) {
-    return window.seqKey.html({ colors: VC, labels: ["0", "1", "2", "4", "10", String(top)], slider: false,
-      titles: VC.map(function (c, i) { return VL[i] + ": " + n0(cnt[i]) + " blocks"; }) });
-  }
-  // END vKey
-  // The key's top number: the busiest block drawn, in cars a minute rounded up (p[1] is cars an hour).
-  function vTop() { var m = 10; ST.forEach(function (t, i) { if (t.k === 4) m = Math.max(m, D.p[i][1] / 60); }); return Math.ceil(m); }
-  var VTOP = vTop();
-  function legendV() {
-    var L = legendCounts(shownGroups());
-    cnt = L.cnt; bus = L.bus;
-    $("#fig").textContent = n0(L.over) + " residential blocks";
-    $("#figt").textContent = " over 2 cars a minute";
-    $("#kv").innerHTML = vKey(cnt, VTOP);
-    window.seqKey.fit($("#kv"));
-    // No key rows for modelled or unmeasured blocks (Bryan, 2026-12-09: "Estimated" in titles only, no labels on
-    // keys or panels); the note under the key and About say what grey means. Grey streets are their own small item.
-    $("#kvg").innerHTML = bus ? '<li><i class="sw" style="background:' + GREY + '"></i>Bus or main street<span class="n">' + n0(bus) + "</span></li>" : "";
-  }
-  function legendReq() {
-    // Every row stays in place and a layer that is off is dimmed, so nothing below it moves.
-    var on = $("#lreq").checked, h = "";
-    h += RC.map(function (c, i) { return '<li' + (on ? "" : ' class="off"') + '><i class="dot" style="' + (i < 2 ? "background:" + c : "background:#fff;border:2px solid " + c + ";width:8px;height:8px") + '"></i>' + RL[i] + '<span class="n">' + n0(D.nreq[["built", "accepted", "unreviewed"][i]]) + "</span></li>"; }).join("");
-    $("#kr").innerHTML = h;
-  }
-  legendReq();
-  $("#aboutlink").innerHTML = embed ? '<a href="https://sf-works.org/transportation/side-street-traffic/" target="_blank" rel="noopener">Open the full map</a>' : '<a href="#" id="ab">About the data</a>';
-  if (!embed) $("#ab").addEventListener("click", function (e) { e.preventDefault(); $("#about").showModal(); });
-
   // The URL holds the layers and the map view (rule 18), so a shared link opens the same map.
   var Q = new URLSearchParams(location.search);
-  if (!embed && Q.get("req") === "0") $("#lreq").checked = false;
   if (!embed && Q.get("inj") === "1") $("#linj").checked = true;
-  // The Show filter: which groups of figures are drawn, all three by default; ?show=actual,champ in a shared link.
+  // The Region selector (src/area-select.mjs; Bryan, 2026-12-13: "replace it with a 'Region' selector like the other
+  // maps that let you pick district and neighborhood or all of SF"). REG is null for all of SF, else { d: district } or
+  // { h: neighborhood index }; D.rg gives every block's and request's district and neighborhood. The URL carries it the
+  // way the Street Safety map does, ?district=3 or ?hood=Inner_Sunset.
+  // BEGIN region (tests/side-street-traffic-test.mjs reads this block)
+  var REG = null;
+  function regionOf(v) {
+    if (!v || v === "all") return null;
+    var m = /^district:(\d+)$/.exec(v);
+    if (m) return D.rg.dgeo[m[1]] ? { d: +m[1] } : null;
+    var h = D.rg.hoods.indexOf(String(v).replace(/_/g, " "));
+    return h >= 0 ? { h: h } : null;
+  }
+  function regionValue(r) { return !r ? "all" : r.d ? "district:" + r.d : D.rg.hoods[r.h].replace(/ /g, "_"); }
+  function inReg(i) { return !REG || (REG.d ? D.rg.d[i] === REG.d : D.rg.h[i] === REG.h); }
+  function reqInReg(k) { return !REG || (REG.d ? D.rg.qd[k] === REG.d : D.rg.qh[k] === REG.h); }
+  function regionShape() { return !REG ? null : REG.d ? D.rg.dgeo[REG.d] : D.rg.hgeo[REG.h]; }
+  // END region
+  if (!embed) REG = regionOf(Q.get("district") ? "district:" + Q.get("district") : Q.get("hood"));
+  // BEGIN tree (tests/side-street-traffic-test.mjs reads this block)
+  // One tree of checkboxes for the Traffic Counts and Speed Hump Requests sections (Bryan, 2026-12-13: "Make each of
+  // these top level ones a hierarchy too"). A node is {id, label, sw (a swatch, optional), ib (the header's (i) button,
+  // optional), off (unticked by default), closed (folded by default), kids}. A parent toggles every leaf under it and
+  // shows a mixed state when only some are on, and folds with the browser's own <details> (Bryan, 2026-12-13: "Make all
+  // of these hierarchies collapsible"). Each row's count is in span #n-<id>, filled by counts().
+  function treeHtml(nodes, d) {
+    return nodes.map(function (n) {
+      var row = '<span class="rw"><label><input type="checkbox" id="' + n.id + '"' + (n.off ? "" : " checked") + ">" + (n.sw || "") + n.label + "</label>" + (n.ib || "") + '<span class="n" id="n-' + n.id + '"></span></span>';
+      return n.kids ? '<details class="tn d' + d + '" id="dt-' + n.id + '"' + (n.closed ? "" : " open") + '><summary class="frow d' + d + (d === 0 ? " head" : "") + '">' + row + "</summary>" + treeHtml(n.kids, d + 1) + "</details>"
+        : '<div class="frow d' + d + '">' + row + "</div>";
+    }).join("");
+  }
+  function leaves(n) { return n.kids ? [].concat.apply([], n.kids.map(leaves)) : [n]; }
+  function treeSync(nodes) {
+    nodes.forEach(function (n) {
+      if (!n.kids) return;
+      treeSync(n.kids);
+      var ls = leaves(n), on = ls.filter(function (l) { return $("#" + l.id).checked; }).length, b = $("#" + n.id);
+      b.checked = on === ls.length; b.indeterminate = on > 0 && on < ls.length;
+    });
+  }
+  function treeSet(n, on) { leaves(n).forEach(function (l) { $("#" + l.id).checked = on; }); }
+  function treeEach(nodes, f) { nodes.forEach(function (n) { f(n); if (n.kids) treeEach(n.kids, f); }); }
+  // A box's change: a parent sets its leaves; then every parent is recomputed and the map's filters follow.
+  function treeChange(roots, n) { if (n.kids) treeSet(n, $("#" + n.id).checked); treeSync(roots); }
+  // END tree
   // BEGIN showFilter (tests/side-street-traffic-test.mjs reads this block)
-  var FBOX = ["fa", "fm", "fe"], GKEY = ["actual", "champ", "ours"];
-  if (!embed && Q.get("show")) { var want = Q.get("show").split(","); FBOX.forEach(function (id, g) { $("#" + id).checked = want.indexOf(GKEY[g]) >= 0; }); }
-  function shownGroups() { return [0, 1, 2].filter(function (g) { return $("#" + FBOX[g]).checked; }); }
-  function stFilter() { return ["all", [">=", ["get", "c"], 0], ["in", ["get", "g"], ["literal", shownGroups()]]]; }
+  // Traffic Counts: a master box over actual counts (SFMTA's counts, the 2023 Slow Streets evaluation, Telraam
+  // counters), SF-CHAMP, and our estimates (a count further along the street, our block model). Actual
+  // counts and our estimates start folded, and our block model starts off (Bryan, 2026-12-13: "by default, have Actual
+  // counts collapsed, our estimates also collapsed and don't use our block model by default"). An old link's "actual"
+  // means all three count sources, "ours" both estimates.
+  var FBOX = ["fa", "fs", "fx", "fm", "fc", "fb"], GKEY = ["sfmta", "slow", "telraam", "champ", "along", "model"], GDEF = [0, 1, 2, 3, 4];
+  var GLAB = ["SFMTA traffic counts", "Slow Streets 2023", "Telraam counters", "SF-CHAMP model", "From a count along the street", "Our block model"];
+  var leaf = function (g) { return { id: FBOX[g], label: GLAB[g], off: GDEF.indexOf(g) < 0 }; };
+  var TC = [{ id: "tc", label: "Traffic Counts", ib: II.tc.b, kids: [
+    { id: "fact", label: "Actual counts", closed: true, kids: [leaf(0), leaf(1), leaf(2)] },
+    leaf(3),
+    { id: "fe", label: "Our estimates", closed: true, kids: [leaf(4), leaf(5)] }] }];
+  $("#fsrc").innerHTML = treeHtml(TC, 0) + II.tc.p;
+  if (!embed && Q.get("show")) { var want = Q.get("show").replace("actual", "sfmta,slow,telraam").replace("ours", "along,model").split(","); FBOX.forEach(function (id, g) { $("#" + id).checked = want.indexOf(GKEY[g]) >= 0; }); }
+  treeSync(TC);
+  function shownGroups() { return [0, 1, 2, 3, 4, 5].filter(function (g) { return $("#" + FBOX[g]).checked; }); }
+  function stFilter() { return ["all", [">=", ["get", "c"], 0], ["in", ["get", "g"], ["literal", shownGroups()]], ["in", ["get", "s"], ["literal", shownTypes()]], ["in", ["get", "c"], ["literal", shownCls()]]]; }
+  // The range filter is the site's range key itself (src/seq-key.mjs; Bryan, 2026-12-13: "Not standard design. Please
+  // follow standard design and encode it into a shared component that we always use"): its slider sets the lowest class
+  // drawn, every class by default; ?min=3 in a shared link is the slider's boundary in cars a minute. KEYO is the key's
+  // options, the same object the generator drew it with (KEY_JS).
+  // It combines with Street type and Traffic Counts (every one must pass), through the same layer filter, no redraw.
+  var KEYO = { id: "kvr", colors: VC, labels: KEYL, titles: VL, level: 0, aria: "Lowest class shown" };
+  if (!embed && Q.get("min")) KEYO.level = Math.max(0, KEYL.indexOf(Q.get("min")));
+  var onLevel = function () {};
+  seqKey.render($("#kv"), KEYO, function () { onLevel(); });
+  function shownCls() { return VC.map(function (c, k) { return k; }).filter(function (k) { return k >= KEYO.level; }); }
+  // Speed Hump Requests: a master box over its three statuses, each with its dot.
+  var RQ = [{ id: "lreq", label: "Speed Hump Requests", ib: II.lreq.b, kids: RL.map(function (l, i) {
+    return { id: "rq" + i, label: l, sw: '<i class="dot" style="' + (i < 2 ? "background:" + RC[i] : "background:#fff;border:2px solid " + RC[i] + ";width:8px;height:8px") + '"></i>' };
+  }) }];
+  $("#treq").innerHTML = treeHtml(RQ, 0) + II.lreq.p;
+  if (!embed && Q.get("req")) { var wq = Q.get("req").split(","); RL.forEach(function (l, i) { $("#rq" + i).checked = wq.indexOf(String(i)) >= 0; }); }
+  treeSync(RQ);
+  function shownReq() { return [0, 1, 2].filter(function (i) { return $("#rq" + i).checked; }); }
+  function reqFilter() { return ["in", ["get", "s"], ["literal", shownReq()]]; }
   // END showFilter
-  legendReq(); legendV();
+  // The Street type filter: one box per type in D.stypes, all on by default; ?type=0,2 in a shared link. It narrows the
+  // coloured and the grey blocks alike, through the layers' filters (no redraw).
+  // BEGIN typeFilter (tests/side-street-traffic-test.mjs reads this block)
+  $("#ftype").innerHTML = D.stypes.map(function (t, k) { return '<label><input type="checkbox" id="ft' + k + '" checked>' + esc(t) + '<span class="n" id="n-ft' + k + '"></span></label>'; }).join("");
+  if (!embed && Q.get("type")) { var wantT = Q.get("type").split(","); D.stypes.forEach(function (t, k) { $("#ft" + k).checked = wantT.indexOf(String(k)) >= 0; }); }
+  function shownTypes() { return D.stypes.map(function (t, k) { return k; }).filter(function (k) { return $("#ft" + k).checked; }); }
+  function greyFilter() { return ["all", ["<", ["get", "c"], 0], [">=", ["get", "c"], -2], ["in", ["get", "s"], ["literal", shownTypes()]]]; }
+  // END typeFilter
+  // Every count in the panel is for the chosen region. A source's or a street type's count is its coloured blocks
+  // there; a request status's, its requests there; the key's count under each class, the blocks the map draws in that
+  // class with the other filters as they are (not the class boxes themselves).
+  // BEGIN counts (tests/side-street-traffic-test.mjs reads this block)
+  function regionCounts() {
+    var g = [0, 0, 0, 0, 0, 0], t = D.stypes.map(function () { return 0; }), cls = VC.map(function () { return 0; }), q = [0, 0, 0];
+    var sg = shownGroups(), sty = shownTypes();
+    ST.forEach(function (x, i) {
+      if (!inReg(i)) return;
+      t[D.sc[i]]++;
+      if (x.k < 0 || x.g < 0) return;
+      g[x.g]++;
+      if (sg.indexOf(x.g) >= 0 && sty.indexOf(D.sc[i]) >= 0) cls[x.k]++;
+    });
+    D.req.forEach(function (r, k) { if (reqInReg(k)) q[r[2]]++; });
+    return { g: g, t: t, cls: cls, q: q };
+  }
+  function counts() {
+    var c = regionCounts(), set = function (id, v) { var e = $("#n-" + id); if (e) e.textContent = n0(v); };
+    FBOX.forEach(function (id, k) { set(id, c.g[k]); });
+    set("fact", c.g[0] + c.g[1] + c.g[2]); set("fe", c.g[4] + c.g[5]);
+    D.stypes.forEach(function (x, k) { set("ft" + k, c.t[k]); });
+    [0, 1, 2].forEach(function (k) { set("rq" + k, c.q[k]); });
+    set("lreq", c.q[0] + c.q[1] + c.q[2]);
+    return c;
+  }
+  // END counts
+  counts();
+  $("#aboutlink").innerHTML = embed ? '<a href="https://sf-works.org/transportation/side-street-traffic/" target="_blank" rel="noopener">Open the full map</a>' : '<a href="#" id="ab">About the data</a>';
+  if (!embed) $("#ab").addEventListener("click", function (e) { e.preventDefault(); $("#about").showModal(); });
   var map = sfMap.create($("#map"), { bounds: D.bounds, padding: function () { var t = $("#maptitle"); return { top: (t ? t.offsetTop + t.offsetHeight : 0) + 12, bottom: 12, left: 12, right: 12 }; } });
   if (!map) return;
   var s2 = function (v) { return n0(v); };
@@ -269,7 +562,7 @@ function start() {
     var n = p[6].map(function (k) { return D.names[k]; });
     var to = n.length > 1 && !/^Unnamed/.test(n[1]) && !/^Unnamed/.test(n[2]);
     return "<h3>" + esc(n[0] + (to ? ", " + n[1] + " to " + n[2] : "")) + "</h3>" +
-      (typeof p[8] === "number" ? '<div class="row"><span>Bus or main street</span><span>Not in the totals</span></div>' : "") +
+      '<div class="row"><span>Street type</span><span>' + esc(D.stypes[D.sc[i]]) + "</span></div>" +
       (p[2] === 4 ? '<div class="row"><span>Cars a day</span><span>About ' + s2(p[8][0]) + ", range " + s2(p[8][1]) + " to " + s2(p[8][2]) + "</span></div>" +
         '<div class="row"><span>Rush hour</span><span>About ' + (p[1] / 60).toFixed(1) + " cars a minute</span></div>"
       : '<div class="row"><span>Rush hour</span><span>' + (p[2] === 3 ? "No figure" : "About " + (p[1] / 60).toFixed(1) + " cars a minute") + "</span></div>") +
@@ -294,12 +587,12 @@ function start() {
     var b = sfMap.under(map), runs = sfMap.decode(D.lines);
     var w = function (a, c, d) { return ["interpolate", ["linear"], ["zoom"], 11, a, 14, c, 17, d]; };
     // c is a block's class on every street's scale (blockStyle), g its group for the Show filter.
-    map.addSource("st", { type: "geojson", data: sfMap.collection(sfMap.features(runs).map(function (f, i) { f.properties = { i: i, c: ST[i].k, g: ST[i].g }; return f; })) });
-    map.addLayer({ id: "st-grey", type: "line", source: "st", filter: ["all", ["<", ["get", "c"], 0], [">=", ["get", "c"], -2]], paint: { "line-color": GREY, "line-width": w(0.6, 1.2, 3) } }, b);
+    map.addSource("st", { type: "geojson", data: sfMap.collection(sfMap.features(runs).map(function (f, i) { f.properties = { i: i, c: ST[i].k, g: ST[i].g, s: D.sc[i] }; return f; })) });
+    map.addLayer({ id: "st-grey", type: "line", source: "st", filter: greyFilter(), paint: { "line-color": GREY, "line-width": w(0.6, 1.2, 3) } }, b);
     var k = ["get", "c"];
     map.addLayer({ id: "st", type: "line", source: "st", filter: stFilter(), layout: { "line-cap": "round", "line-sort-key": k },
-      paint: { "line-color": ["match", k, 0, VC[0], 1, VC[1], 2, VC[2], 3, VC[3], VC[4]],
-        "line-width": ["interpolate", ["linear"], ["zoom"], 11, ["match", k, 0, 0.8, 1, 1, 4, 2.4, 1.8], 14, ["match", k, 0, 1.6, 1, 2, 4, 4, 3.2], 17, ["match", k, 0, 4, 1, 5, 4, 9, 7]] } }, b);
+      paint: { "line-color": ["match", k, 0, VC[0], 1, VC[1], 2, VC[2], 3, VC[3], 4, VC[4], VC[5]],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 11, ["match", k, 0, 0.8, 1, 1, 4, 2.4, 5, 2.4, 1.8], 14, ["match", k, 0, 1.6, 1, 2, 4, 4, 5, 4, 3.2], 17, ["match", k, 0, 4, 1, 5, 4, 9, 5, 9, 7]] } }, b);
     map.addSource("req", { type: "geojson", data: sfMap.collection(D.req.map(function (r, i) { return { type: "Feature", properties: { i: i, s: r[2] }, geometry: { type: "Point", coordinates: [r[0] / 1e5, r[1] / 1e5] } }; })) });
     map.addLayer({ id: "req", type: "circle", source: "req", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2.2, 14, 4, 17, 7],
       "circle-color": ["match", ["get", "s"], 0, RC[0], 1, RC[1], "#ffffff"], "circle-stroke-color": ["match", ["get", "s"], 2, RC[2], "#ffffff"],
@@ -311,25 +604,51 @@ function start() {
     function writeUrl() {
       if (embed) return;
       var c = map.getCenter(), q = new URLSearchParams();
-      if (shownGroups().length < 3) q.set("show", shownGroups().map(function (g) { return GKEY[g]; }).join(",") || "none");
-      if (!$("#lreq").checked) q.set("req", "0");
+      if (KEYO.level) q.set("min", KEYL[KEYO.level]);
+      if (shownTypes().length < D.stypes.length) q.set("type", shownTypes().join(",") || "none");
+      if (shownGroups().join() !== GDEF.join()) q.set("show", shownGroups().map(function (g) { return GKEY[g]; }).join(",") || "none");
+      if (REG && REG.d) q.set("district", String(REG.d)); else if (REG) q.set("hood", D.rg.hoods[REG.h].replace(/ /g, "_"));
+      if (shownReq().length < 3) q.set("req", shownReq().join(",") || "none");
       if ($("#linj").checked) q.set("inj", "1");
       if (pinned) q.set("pin", pinned[0].toFixed(5) + "," + pinned[1].toFixed(5) + (pinned[2] ? ",r" : ""));
       q.set("v", c.lng.toFixed(4) + "," + c.lat.toFixed(4) + "," + map.getZoom().toFixed(2));
       history.replaceState(null, "", location.pathname + "?" + q.toString());
     }
+    // Outside the chosen region the map dims under a white veil, the world with the region cut out, as the Street
+    // Safety map does; picking a region zooms to it.
+    map.addSource("mask", { type: "geojson", data: sfMap.collection([]) });
+    map.addLayer({ id: "mask", type: "fill", source: "mask", paint: { "fill-color": "#ffffff", "fill-opacity": 0.6 } });
+    map.addLayer({ id: "mask-edge", type: "line", source: "mask", paint: { "line-color": "#4b5563", "line-width": 1.2 } });
+    function regionMask() {
+      var g = regionShape();
+      map.getSource("mask").setData(sfMap.collection(g ? [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]]].concat(g.map(function (poly) { return poly[0]; })) } }] : []));
+    }
+    function fitRegion(ms) {
+      var g = regionShape(), b0 = [180, 90, -180, -90];
+      if (!g) { map.fitBounds(D.bounds, { padding: 12, duration: ms }); return; }
+      g.forEach(function (poly) { poly[0].forEach(function (c) { b0 = [Math.min(b0[0], c[0]), Math.min(b0[1], c[1]), Math.max(b0[2], c[0]), Math.max(b0[3], c[1])]; }); });
+      var t = $("#maptitle"), top = (t ? t.offsetTop + t.offsetHeight : 0) + 12;
+      map.fitBounds([[b0[0], b0[1]], [b0[2], b0[3]]], { padding: { top: top, bottom: 16, left: 16, right: 16 }, duration: ms });
+    }
+    var picker = areaPicker(function (v) { REG = regionOf(v); picker.show(regionValue(REG)); regionMask(); fitRegion(600); layers(); });
+    picker.show(regionValue(REG));
+    regionMask();
     function layers() {
       map.setFilter("st", stFilter());
-      legendV();
-      map.setLayoutProperty("req", "visibility", $("#lreq").checked ? "visible" : "none");
+      map.setFilter("st-grey", greyFilter());
+      counts();
+      map.setFilter("req", reqFilter());
+      map.setLayoutProperty("req", "visibility", shownReq().length ? "visible" : "none");
       injLayer.show($("#linj").checked);
-      legendReq(); writeUrl();
+      writeUrl();
     }
-    $("#lreq").addEventListener("change", layers);
-    FBOX.forEach(function (id) { $("#" + id).addEventListener("change", layers); });
+    [TC, RQ].forEach(function (roots) { treeEach(roots, function (n) { $("#" + n.id).addEventListener("change", function () { treeChange(roots, n); layers(); }); }); });
+    D.stypes.forEach(function (t, k) { $("#ft" + k).addEventListener("change", layers); });
+    onLevel = layers;
     $("#linj").addEventListener("change", layers);
     var v = (Q.get("v") || "").split(",").map(Number);
     if (!embed && v.length === 3 && v.every(isFinite)) map.jumpTo({ center: [v[0], v[1]], zoom: v[2] });
+    else if (REG) fitRegion(0);
     layers();
     map.on("moveend", writeUrl);
     $("#share").addEventListener("click", function () {

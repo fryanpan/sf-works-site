@@ -92,7 +92,7 @@ const BAR_FRAME = 50;
 export const HOUSE = /* @__PURE__ */ Object.freeze({
   font: 'var(--chart-font, system-ui, -apple-system, "Segoe UI", sans-serif)',
   seq3: 'var(--seq-3, #2f7d76)',
-  seq2: 'var(--seq-2, #c8a25e)',
+  seq2: 'var(--seq-2, #a8892f)',
   seq1: 'var(--seq-1, #9c5f3c)',
   ink: 'var(--ink, #15181c)',
   muted: 'var(--muted, #59626f)',

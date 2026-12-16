@@ -58,8 +58,9 @@ class ConvenienceMap(unittest.TestCase):
 
     def test_page_labels(self):
         d = json.loads((ROOT / "site/data/convenience-map/data.json").read_text(encoding="utf-8"))
-        self.assertTrue(d["periods"])
-        for pid, lab in d["periods"]:
+        # the map now shows the AM peak only (its time-of-day picker was dropped once the other periods moved every
+        # citywide share by about a point at most); a page that carries periods again names each one the same way
+        for pid, lab in d.get("periods") or []:
             self.assertEqual(lab, tp.trip_label(pid), pid)
         self.assertEqual(tp.trip_label("pm"), "Weekday PM peak (5 to 6 pm)")
 

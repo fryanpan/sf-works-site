@@ -331,9 +331,14 @@ class OneScale(unittest.TestCase):
         self.assertAlmostEqual(sig["delay_s"], dp, places=6)
         self.assertLess(dp, dg)   # yielding shortens the no-yield wait
         self.assertAlmostEqual(sig["Fdelay"], 0.0401 * math.log(max(1.0, dp)), places=6)
-        self.assertEqual(sig["senior_pts"], 0.0)   # no walk phase, no seniors' term
-        self.assertAlmostEqual(c["terms"]["score"], sig["score"], places=3)
-        self.assertEqual(c["grade"], max(WC.hcm_grade(sig["graded_score"]), WC.gap_wait_grade(dp)))
+        # OLDER WALKERS (Bryan, 2026-12-14, "Add slower walkers"): 65+ residents wait for their own longer gap, and the
+        # all-ages wait sets the delay term and the wait grade
+        self.assertEqual(sig["senior_cant"], 0.0)   # no walk phase, nobody fails to finish one
+        self.assertGreater(sig["senior_wait_s"], dp)
+        self.assertAlmostEqual(sig["wait_all_s"], (1 - S.SENIOR_SHARE) * dp + S.SENIOR_SHARE * sig["senior_wait_s"])
+        self.assertAlmostEqual(sig["senior_pts"], 0.0401 * (math.log(sig["wait_all_s"]) - math.log(dp)), places=9)
+        self.assertAlmostEqual(c["terms"]["score"], sig["graded_score"], places=3)
+        self.assertEqual(c["grade"], max(WC.hcm_grade(sig["graded_score"]), WC.gap_wait_grade(sig["wait_all_s"])))
         # a quieter street waits less and never grades worse
         self.assertLess(S.gap_delay_s(40, 100), S.gap_delay_s(40, 900))
 
@@ -511,9 +516,11 @@ class ShownWait(unittest.TestCase):
             net.vol[2] = net.vol[3] = v
             net._street_cache = None
             c = net.crossing(0, 2, (2, 3))
-            shown = {x[0]: x[2] for x in c["terms"]["pts"]}["gap"]
+            # the graded wait is the all-ages one (OLDER WALKERS), printed on the Older residents row
+            shown = c["terms"]["wait_all"]
             self.assertEqual(WC.gap_wait_grade(shown), c["terms"]["wait_grade"], v)
             self.assertEqual(c["hcm_wait_s"], shown)
+            self.assertEqual({x[0]: x[2] for x in c["terms"]["pts"]}["gap"], WC.shown_wait(c["signal"]["delay_s"]))
 
 
 class ComfortSignals(unittest.TestCase):
@@ -651,8 +658,12 @@ class Terms(unittest.TestCase):
         self.assertEqual([x[0] for x in c["terms"]["pts"]], ["base", "lanes", "turns", "traffic", "gap", "older"])
         self.assertAlmostEqual(p["gap"][1], 0.0401 * math.log(max(1.0, c["signal"]["delay_s"])), places=3)
         self.assertEqual(p["gap"][2], WC.shown_wait(c["signal"]["delay_s"]))
-        self.assertEqual(p["older"][1], 0.0)
+        # the older residents' points: the all-ages wait's rise over the 3.5 ft/s wait (OLDER WALKERS)
+        self.assertAlmostEqual(p["older"][1], 0.0401 * (math.log(c["signal"]["wait_all_s"]) -
+                                                        math.log(max(1.0, c["signal"]["delay_s"]))), places=3)
+        self.assertGreater(p["older"][1], 0.0)
         self.assertIsNone(p["older"][2][2])   # no walk time
+        self.assertGreater(c["terms"]["wait65"], p["gap"][2])
 
     def test_signal_hcm(self):
         net = WC.WalkCorners.attach(TC.toy(), markings=None)

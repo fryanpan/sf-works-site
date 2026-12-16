@@ -167,7 +167,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 .key li[hidden] { display: none; }
 /* the key's cells under the slider's minimum: the grey the map draws those streets and corners in (CUT_GREY) */
 #scale .sk-c.off, #bscale .sk-c.off { filter: none; opacity: 1; background: #c4c4c4 !important; }
-#bkey .seq-key input { display: block; }   /* the BCI view filters by its slider; the traffic key has none */
+#bkey .seq-key .sk-r { display: block; }   /* the BCI view filters by its slider; the traffic key has none */
 .key .ln { width: 22px; height: 4px; border-radius: 2px; flex: none; }
 /* the walking key: one button per grade in a row, A (calmest) first; a button shows that grade and worse */
 #wscale[hidden] { display: none; }
@@ -227,7 +227,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 /* the traffic view's legend, after Layers: cars a minute on the site's key (no slider), then the speed widths */
 .tleg[hidden] { display: none; }
 .tleg h3 { font-size: 12px; font-weight: 600; color: var(--ink); margin: 8px 0 3px; }
-.tleg .seq-key input { display: none; }
+.tleg .seq-key .sk-r { display: none; }
 .tleg .spd { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; font-size: 11px; color: var(--ink); text-align: center; }
 .tleg .spd b { display: flex; align-items: center; height: 12px; margin: 2px 2px 3px; }
 .tleg .spd i { display: block; flex: 1; background: #4292c6; border-radius: 2px; }
@@ -362,9 +362,9 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   <h2>Intersections</h2>
   <p>Walking: each intersection gets a letter grade from A (calmest) to F. Every crossing takes the pedestrian score of the <a href="https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf" target="_blank" rel="noopener">2010 Highway Capacity Manual</a>, fitted to US walkers' ratings of filmed crossings, on one scale whatever the crossing's control, so an A at a signal, an A at a stop sign and an A with no control mean the same. The walking grade hasn't yet been tested against where people are injured or the places residents flag.</p>
   <p>Biking has no intersection score: an intersection adds waiting time to a bike trip on the <a href="/transportation/convenience-map/">Convenience Map</a> instead. Walking trips there count by time alone too; the walking grades on this map don't change them.</p>
-  <p>An intersection's grade is the worst crossing a walk has to make there, going the easier way round the corner. A selected intersection shows one grade for each street crossed: a bar across that street. The score adds up the crossed street's lanes, its traffic times its speed, the cars turning across the crosswalk and the wait to cross, and is graded on the manual's own thresholds. Only the wait changes with the control. At a signal it's the wait for the walk light, and the crossing also takes points for residents 65 and over too slow to finish in the walk time, more on a wider street. A beacon that turns drivers' light red while people cross counts as a signal. Crossing a street whose drivers face a stop sign has no wait. Anywhere else it's the manual's average wait for a gap in traffic long enough to cross at 3.5 feet a second, which grows fast on a busy street (the formula is in <a href="https://onlinepubs.trb.org/onlinepubs/nchrp/nchrp_rpt_562.pdf" target="_blank" rel="noopener">NCHRP Report 562</a>, pages 68 and 69). Drivers who yield shorten that wait, so we use the manual's wait with rates from US field studies: 45 in 100 drivers yield at a plain marked crosswalk (<a href="https://www.fhwa.dot.gov/environment/bicycle_pedestrian/resources/crosswalk_marking_selection_guide.pdf" target="_blank" rel="noopener">FHWA's guide</a> found 40, slow streets in <a href="https://arxiv.org/html/2312.15113v2" target="_blank" rel="noopener">Minnesota</a> 69), 55 in 100 at a continental crosswalk on a street of 30 mph or less, 80 in 100 at a rapid flashing beacon (<a href="https://www.fhwa.dot.gov/publications/research/safety/15044/15044.pdf" target="_blank" rel="noopener">studies</a> ran 34 to 98) and 10 in 100 where a crossing is recorded as unmarked. These come from US studies, not SF counts, and the studies disagree, so the first three are our picks inside their ranges. Where OpenStreetMap doesn't say whether a crossing is marked, we assume 25 in 100 yield. That's our assumption, not a study's: where it does say, about 4 in 10 crossings are marked, so we blend the marked and unmarked rates. They apply only where drivers face no signal or stop sign. A crosswalk counts as marked when OpenStreetMap tags it so, or partly when SFMTA lists a continental crosswalk at the corner. That wait also gets its own grade on the manual's scale for walkers at a two-way stop (A up to 5 seconds, B to 10, C to 20, D to 30, E to 45, F over 45, as <a href="https://mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/road-and-traffic-engineering/traffic-management/pedestrian-and-cycling-facilities/application-and-technical-guidelines-for-pedestrian-crossing-facilities.pdf" target="_blank" rel="noopener">Main Roads Western Australia</a> prints it from the 2010 manual, page 19), and the crossing takes the worse of that grade and its score's. A flashing beacon stands at a marked crosswalk, so its crossing is graded the same way, at the rapid flashing beacon rate where it's one and the crosswalk's rate otherwise. Traffic is the crossed street's two-way traffic in an average hour of the time of day picked; a street with no traffic figure takes the typical traffic for its kind and lanes. Intersections with no grade appear only once you zoom in.</p>
+  <p>An intersection's grade is the worst crossing a walk has to make there, going the easier way round the corner. A selected intersection shows one grade for each street crossed: a bar across that street. The score adds up the crossed street's lanes, its traffic times its speed, the cars turning across the crosswalk and the wait to cross, and is graded on the manual's own thresholds. Only the wait changes with the control. At a signal it's the wait for the walk light, and the crossing also takes points for residents 65 and over too slow to finish in the walk time, more on a wider street. A beacon that turns drivers' light red while people cross counts as a signal. Crossing a street whose drivers face a stop sign has no wait. Anywhere else it's the manual's average wait for a gap in traffic long enough to cross at 3.5 feet a second, which grows fast on a busy street (the formula is in <a href="https://onlinepubs.trb.org/onlinepubs/nchrp/nchrp_rpt_562.pdf" target="_blank" rel="noopener">NCHRP Report 562</a>, pages 68 and 69). Drivers who yield shorten that wait, so we use the manual's wait with rates from US field studies: 45 in 100 drivers yield at a plain marked crosswalk (<a href="https://www.fhwa.dot.gov/environment/bicycle_pedestrian/resources/crosswalk_marking_selection_guide.pdf" target="_blank" rel="noopener">FHWA's guide</a> found 40, slow streets in <a href="https://arxiv.org/html/2312.15113v2" target="_blank" rel="noopener">Minnesota</a> 69), 55 in 100 at a continental crosswalk on a street of 30 mph or less, 80 in 100 at a rapid flashing beacon (<a href="https://www.fhwa.dot.gov/publications/research/safety/15044/15044.pdf" target="_blank" rel="noopener">studies</a> ran 34 to 98) and 10 in 100 where a crossing is recorded as unmarked. These come from US studies, not SF counts, and the studies disagree, so the first three are our picks inside their ranges. Where OpenStreetMap doesn't say whether a crossing is marked, we assume 25 in 100 yield. That's our assumption, not a study's: where it does say, about 4 in 10 crossings are marked, so we blend the marked and unmarked rates. They apply only where drivers face no signal or stop sign. A crosswalk counts as marked when OpenStreetMap tags it so, or partly when SFMTA lists a continental crosswalk at the corner. That wait, averaged with older walkers' longer one (below), also gets its own grade on the manual's scale for walkers at a two-way stop (A up to 5 seconds, B to 10, C to 20, D to 30, E to 45, F over 45, as <a href="https://mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/road-and-traffic-engineering/traffic-management/pedestrian-and-cycling-facilities/application-and-technical-guidelines-for-pedestrian-crossing-facilities.pdf" target="_blank" rel="noopener">Main Roads Western Australia</a> prints it from the 2010 manual, page 19), and the crossing takes the worse of that grade and its score's. A flashing beacon stands at a marked crosswalk, so its crossing is graded the same way, at the rapid flashing beacon rate where it's one and the crosswalk's rate otherwise. Traffic is the crossed street's two-way traffic in an average hour of the time of day picked; a street with no traffic figure takes the typical traffic for its kind and lanes. Intersections with no grade appear only once you zoom in.</p>
   <p>Opening a crossing in the panel shows where its grade comes from: each input's points, which add up to the crossing's score, and the grade's band. A lower score is calmer: A up to 2.00, B 2.00 to 2.75, C to 3.50, D to 4.25, E to 5.00, F above. Turning cars are estimated, since SF publishes no turn counts, and the wait for the walk signal assumes a 66 second cycle, the average of six SF signals we timed. The manual's score has no term for a marked crosswalk, so marking doesn't change a grade.</p>
-  <p>The older walkers' points are an estimate. SF publishes no signal timings, so a crossing's walk time is the one we timed there if it's one of the six we timed, and otherwise the middle of those six, 32 seconds (longer on a street wide enough that SFMTA's minimum is longer). Walking speeds for people 65 and over come from a <a href="https://www.sciencedaily.com/releases/2012/06/120614082712.htm" target="_blank" rel="noopener">2012 study</a>. Those too slow to finish count as grading the crossing F, weighted by the share of people living within a quarter mile (a 5-minute walk) who are 65 or over, from the <a href="https://data.census.gov/table?id=DECENNIALDHC2020.P12&g=050XX00US06075" target="_blank" rel="noopener">2020 census</a> by block group. Where nobody lives that close, we use SF's 16%. That's a share of residents, since no count says how many people crossing are older. A signal crossing's Older residents row in the panel gives that share and how many in 100 of them can't finish there.</p>
+  <p>The older walkers' points are an estimate. SF publishes no signal timings, so a crossing's walk time is the one we timed there if it's one of the six we timed, and otherwise the middle of those six, 32 seconds (longer on a street wide enough that SFMTA's minimum is longer). Walking speeds for people 65 and over come from a <a href="https://www.sciencedaily.com/releases/2012/06/120614082712.htm" target="_blank" rel="noopener">2012 study</a>. Those too slow to finish count as grading the crossing F, weighted by the share of people living within a quarter mile (a 5-minute walk) who are 65 or over, from the <a href="https://data.census.gov/table?id=DECENNIALDHC2020.P12&g=050XX00US06075" target="_blank" rel="noopener">2020 census</a> by block group. Where nobody lives that close, we use SF's 16%. That's a share of residents, since no count says how many people crossing are older. A signal crossing's Older residents row in the panel gives that share and how many in 100 of them can't finish there. Where there's no signal, older walkers need a longer gap in traffic, so we also figure the manual's wait at their average speeds from the same study (2.6 feet a second for women, 3.0 for men). The wait we grade is the average for everyone, with that same share of residents nearby waiting at the slower pace. The study timed a short walk from standing, so if anything this overstates their wait. The Older residents row gives their wait, the share and that average.</p>
   <p>At a corner on a street with no traffic count, a grade near a band's edge rests on an estimated traffic volume, so it can shift with the time of day picked.</p>
   <h2>Layers</h2>
   <p>The layers stack in the order listed, each drawn over the one before: the High Injury Network, then injuries to people using the mode picked, then the comfort scores.</p>
@@ -398,9 +398,12 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   // Colours: ColorBrewer's PuOr, whose middle is the 70% comfortable line. Orange for the classes under 70% (too few
   // people comfortable), darkest at the bottom; purple for 70% or more, darkest at the top. ColorBrewer marks PuOr
   // colour-blind safe; lightness carries the distance from 70% on each side, and the two hues tell the sides apart. No
-  // red. Walking takes the 8-class scheme's four oranges and the 7-class scheme's three purples. Biking's six oranges
-  // are evenly spaced along PuOr's orange arm (#7f3b08, #b35806, #e08214, #fdb863, #fee0b6) in Lab, with
-  // d3.piecewise(d3.interpolateLab, arm) at 0, 1/5 .. 1; its purples are PuOr's #b2abd2 and #542788.
+  // red. Walking takes the 8-class scheme's four oranges and the 7-class scheme's three purples. Biking's purples
+  // are PuOr's #b2abd2 and #542788; its six oranges are drawn in CIELCh so it stays legible once darkened to 3:1 contrast on the basemap's land (the two steps either
+  // side of 70% to 2:1; Bryan, 2026-12-13: "make sure any ramp you chose stands out against background";
+  // tests/map-contrast-test.mjs): lightness 19, 29, 40, 53, 58, 70 carries the order, and the hue turns from brown
+  // through orange to gold so neighbouring classes differ by at least 16 delta E. Darkening PuOr's own oranges, hue
+  // kept, left 30 to 40% and 40 to 50% (most blocks) 11 delta E apart, and the map read as one brown.
   var SCALES = {
     // Walking is a grade, A (calmest) to F, never a percent (Bryan, 2026-12-08: "represent the score as an index",
     // "Not as a comfort %"; HCM 2010's letter grades). Bryan, 2026-12-08: "please continue to use a diverging scale with
@@ -412,11 +415,11 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     walk: { BREAKS: [1, 2, 3, 4, 5], DESC: true,
       LABELS: ["Grade A", "Grade B", "Grade C", "Grade D", "Grade E", "Grade F"],
       EDGES: ["A", "B", "C", "D", "E", "F", ""],
-      COLORS: ["#8073ac", "#d9d2c3", "#fdb863", "#e08214", "#b35806", "#7f3b08"] },
+      COLORS: ["#8073ac", "#b0a99a", "#b87b28", "#a15a01", "#7f3b00", "#512400"] },
     bike: { BREAKS: [200, 300, 400, 500, 600, 700, 800],
       LABELS: ["Under 20%", "20 to 30%", "30 to 40%", "40 to 50%", "50 to 60%", "60 to 70%", "70 to 80%", "80% or more"],
       EDGES: ["0", "20", "30", "40", "50", "60", "70", "80", "100"],
-      COLORS: ["#7f3b08", "#a85207", "#ce710e", "#ec9838", "#fec074", "#fee0b6", "#b2abd2", "#542788"] }
+      COLORS: ["#4f2009", "#792c0c", "#a14006", "#b07100", "#a38a10", "#bbad4a", "#aba1e5", "#542788"] }
   };
   // the mode's scale (useScale() swaps them with the mode)
   var BREAKS = SCALES.bike.BREAKS, LABELS = SCALES.bike.LABELS, EDGES = SCALES.bike.EDGES, COLORS = SCALES.bike.COLORS;
@@ -489,7 +492,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   // The layers, in stacking order (the layer stack, below buildCtx()): ids are the URL's ctx keys, kept from the older list where the
   // layer is the same thing ("fac" is the bike network, "vph" the traffic view) so old links and the story still work.
   var CTX = [
-    { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:#31a354;opacity:0.7;height:9px"></span>' },
+    { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:#2b9e50;opacity:0.7;height:9px"></span>' },
     { id: "inj", label: "Injuries to people walking", mk: '<span class="mk sw" style="background:' + injuryLayer.swatch + ';height:9px"></span>' },
     { id: "fac", label: "All-ages bike network", bike: true, sub: "Paths, separated lanes and Slow Streets", mk: '<span class="mk" style="display:inline-block;width:22px;height:8px;border-top:2px solid ' + FAC_C + ';border-bottom:2px solid ' + FAC_C + '"></span>' },
   ];
@@ -1053,8 +1056,15 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
         ["top", "right", "bottom", "left"].forEach(function (k) { p[k] = Math.max(s0[k] || 0, c[k] ? c[k] + 12 : 0); });
         if (spanel && phone) p.top = Math.max(p.top, sheet + 12);
         else if (spanel) p.right = Math.max(p.right, document.getElementById("panel").getBoundingClientRect().width + 12);
+        // the citywide view frames San Francisco and Treasure Island to fill the room the words leave (sfMap.cityPad,
+        // Bryan, 2026-12-14: "zoom in a lot more so that SF + Treasure Island take up most of the available screen space")
+        var city = !cam && !st.d && !spanel && sfMap.cityPad;
+        if (city) p = sfMap.cityPad(map, s0, p);
+        // every view the story fits fills the whole frame, under the words and key (sfMap's story fit, Bryan, 2026-12-14:
+        // "it's okay to be behind the text boxes"); a corner's panel still keeps its room
+        if (sfMap.storyPad && !spanel) p = sfMap.storyPad(cv.clientWidth, cv.clientHeight);
         if (p.top !== q.top || p.right !== q.right || p.bottom !== q.bottom || p.left !== q.left) map.setPadding(p);
-        var to = cam && cam.center ? { center: cam.center, zoom: cam.zoom || 16 } : map.cameraForBounds(cam && cam.bounds ? cam.bounds : mapOpts.bounds);
+        var to = cam && cam.center ? { center: cam.center, zoom: cam.zoom || 16 } : map.cameraForBounds(cam && cam.bounds ? cam.bounds : city ? sfMap.CITY : mapOpts.bounds);
         if (to && to.zoom < map.getZoom() - 0.5) cityUnder();
         if (to) map.flyTo({ center: to.center, zoom: to.zoom, duration: dur });
         if (narrow) { if (to && dur) map.once("moveend", function () { setStreets(st.streets); }); else setStreets(st.streets); }
@@ -1267,9 +1277,15 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   // A thin grey casing under the comfort lines, 1 px each side (Bryan, 2026-12-06, on a pale class that barely read on
   // the grey base map; PuOr's two middle classes are as pale). Each casing follows its line: every visibility, filter, width and
   // opacity change made to "walk" or "bike" is made to its casing too, the width 2 px wider.
-  var CASE = { walk: "walk-case", bike: "bike-case" }, CASE_W = 2, CASE_O = 0.5;
+  // At whole-city zoom the lines are about 1.4 px wide and a full casing muddies their colour, so it thins to a quarter
+  // pixel a side up to zoom 12 and is full width from zoom 13 (Bryan, 2026-12-13, asked whether to thin it at city
+  // zoom: "Thin it out").
+  var CASE = { walk: "walk-case", bike: "bike-case" }, CASE_W = 2, CASE_W_CITY = 0.5, CASE_O = 0.5;
+  function caseExtra(z) { return z == null || z >= 13 ? CASE_W : CASE_W_CITY; }
   function widen(e) {
     if (typeof e === "number") return e + CASE_W;
+    if (Array.isArray(e) && e[0] === "interpolate" && Array.isArray(e[2]) && e[2][0] === "zoom")
+      return e.map(function (x, k) { return k > 3 && k % 2 === 0 ? (typeof x === "number" ? x + caseExtra(e[k - 1]) : widen(x)) : x; });
     if (Array.isArray(e) && e[0] === "interpolate") return e.map(function (x, k) { return k > 3 && k % 2 === 0 ? widen(x) : x; });
     if (Array.isArray(e) && e[0] === "case") return e.map(function (x, k) { return k > 0 && (k % 2 === 0 || k === e.length - 1) ? widen(x) : x; });
     return e;
@@ -1317,7 +1333,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   // grey base map), the breaks from the blocks' spread: half the blocks run near 100 an hour at the AM peak, the top
   // tenth over 650 and the top 1% over 1,700. Speed in five widths, each centred on its label.
   var TRAFFIC_BREAKS = [100, 200, 400, 700, 1000, 1500];
-  var TRAFFIC_COLORS = ["#c6dbef", "#9ecae1", "#6baed6", "#4292c6", "#2171b5", "#08519c", "#08306b"];
+  var TRAFFIC_COLORS = ["#77afdc", "#4293b6", "#357fa5", "#076b9a", "#02538a", "#013b75", "#012659"];
   var SPEED_BREAKS = [17.5, 22.5, 27.5, 32.5], SPEED_LABELS = ["15 or less", "20", "25", "30", "35+"];
   var SPEED_W = { 11: [0.6, 1.1, 1.8, 2.6, 3.6], 15: [1.5, 3, 4.8, 6.5, 9] };
   function speedWidth(z) { return SPEED_BREAKS.reduce(function (e, b, k) { return e.concat([b, SPEED_W[z][k + 1]]); }, ["step", ["get", "mph"], SPEED_W[z][0]]); }
@@ -1325,7 +1341,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   // comfort scale's PuOr with its split at 80, where SFMTA's plan treats a street as comfortable for most riders
   // (Bryan, 2026-12-06: "Use a similar color scale, but set the 'okay' part of the diverging at 80 and above"): the
   // three classes up to 80 take biking's oranges, darkest at the bottom, and the two over 80 its purples.
-  var BCI_BREAKS = [31, 61, 81, 121], BCI_COLORS = ["#7f3b08", "#ce710e", "#fec074", "#b2abd2", "#542788"];
+  var BCI_BREAKS = [31, 61, 81, 121], BCI_COLORS = ["#512400", "#934d00", "#b67f37", "#aba1e5", "#542788"];
   // The BCI's own slider (Bryan, 2026-12-07: "On BCI layer, also let me filter for segments above a certain level"):
   // its stops are the class edges, and a street under the level draws as the comfort map's cut streets do (CUT_GREY,
   // CUT_W the width, CUT_FADE the opacity), still clickable. bciLevel is its own, kept apart from the comfort slider's
@@ -1424,7 +1440,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       // green also for HIN"): a band, where the injuries are shading and dots, and a hue neither the comfort scale's
       // orange and purple nor traffic's blue uses.
       // The story draws it thicker, since it is the one thing a step points at (Bryan, 2026-12-07: the HIN is hard to see).
-      var HIN_W = STORY ? [11, 4, 13, 7, 14, 10, 15, 14, 17, 18] : [11, 2.6, 13, 4.4, 14, 7, 15, 11, 17, 15], HIN_C = "#31a354";
+      var HIN_W = STORY ? [11, 4, 13, 7, 14, 10, 15, 14, 17, 18] : [11, 2.6, 13, 4.4, 14, 7, 15, 11, 17, 15], HIN_C = "#2b9e50";
       map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": HIN_C, "line-opacity": 0.7, "line-width": ["interpolate", ["linear"], ["zoom"]].concat(HIN_W) } }, map.getLayer("fac-halo") ? "fac-halo" : "corners");
       map.addLayer({ id: "sig", type: "circle", source: "sig", layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 8, 17, 11], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111", "circle-stroke-width": 1.8 } }, "pick-pt");
       injuryLayers(inj);
@@ -1793,12 +1809,14 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       else if (k === "wait") { lab = "Signal wait"; val = allWay ? "\u2013" : v + " s"; }
       // with no signal or all-way stop, the HCM's mean wait for a gap in traffic (lib/signal_comfort.py, 7), which
       // grows without bound on a busy street
-      // and its own grade on the HCM's two-way stop wait bands (lib/walk_comfort.py, THE WAIT GRADE)
+      // at 3.5 ft/s; where the 65+ wait rides along (t.wait_all), the all-ages wait on the Older residents row sets
+      // the wait grade, which the last row names (lib/walk_comfort.py, THE WAIT GRADE and OLDER WALKERS)
       // (gapWait(): a tenth of a second near a cutoff, so the printed wait sits on its grade's side)
-      else if (k === "gap") { lab = "Wait for a gap"; val = gapWait(v) + (t.wait_grade != null ? ", grade " + GRADES[t.wait_grade] : ""); }
+      else if (k === "gap") { lab = "Wait for a gap"; val = gapWait(v) + (t.wait_grade != null && t.wait_all == null ? ", grade " + GRADES[t.wait_grade] : ""); }
       // the 65+ share prints here, on the row whose points it sets (reasons() stops before its own lines when terms
-      // exist); "Estimated" goes in titles only (Bryan, 2026-12-09), so the panel says "about"
-      else if (k === "older") { lab = "Older residents"; val = allWay || v[2] == null ? "\u2013" : fmt(v[1]) + " ft" + (v[2] != null ? " in " + v[2] + " s" : "") + olderShare(v[0], v[3], v[4]); }
+      // exist); "Estimated" goes in titles only (Bryan, 2026-12-09), so the panel says "about". Where the walker
+      // waits for a gap: the 65+ wait, the share nearby and the all-ages wait with its grade (olderWait())
+      else if (k === "older") { lab = "Older residents"; val = t.wait_all != null ? olderWait(t, v[3], v[4]) : allWay || v[2] == null ? "\u2013" : fmt(v[1]) + " ft" + (v[2] != null ? " in " + v[2] + " s" : "") + olderShare(v[0], v[3], v[4]); }
       else { lab = k; val = ""; }
       R.push([lab, val, pt(q[1], k === "base")]);
     });
@@ -1851,6 +1869,14 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     var cant = Math.max(1, Math.round(c * 100));
     if (s == null) return "; about " + cant + " in 100 residents 65+ can't finish";
     return "; " + Math.round(s * 100) + " in 100 residents " + (src === "citywide" ? "citywide" : "nearby") + " are 65+, about " + cant + " in 100 of them can't finish";
+  }
+  // "18 s; 24 in 100 residents nearby are 65+; all ages 13 s, grade C": t a gap crossing's terms (lib/walk_comfort.py
+  // OLDER WALKERS), the 65+ wait first, so a flow story's panel, which keeps a reason's first phrase, shows it alone; s
+  // the 65+ share of residents within a quarter mile, src "citywide" where nobody lives that close; the all-ages wait
+  // and the grade it reads (lib/walk_comfort.py THE WAIT GRADE)
+  function olderWait(t, s, src) {
+    return gapWait(t.wait65) + "; " + Math.round(s * 100) + " in 100 residents " + (src === "citywide" ? "citywide" : "nearby") +
+      " are 65+; all ages " + gapWait(t.wait_all) + ", grade " + GRADES[t.wait_grade];
   }
   function reasonRows(lines) {
     return "<dl>" + lines.map(function (l) { return "<dt>" + esc(l[0]) + "</dt><dd>" + esc(l[1]) + "</dd>"; }).join("") + "</dl>";

@@ -25,18 +25,21 @@
 
 import fs from "node:fs";
 import nodePath from "node:path";
-import { crowdedCommutes, FEW, MIN_COVER, ROUTED_FLOOR } from "./muni-crowded-commutes.mjs";
+import { crowdedCommutes, FEW, MIN_COVER, ROUTED_FLOOR, routedFloor, TRACT_FLOOR } from "./muni-crowded-commutes.mjs";
 import { CROWD_COLORS, CROWD_MAP_COLORS } from "./muni-peak-maps.mjs";
 import { ROUTE_JS } from "./muni-routes.mjs";
 import { dataPath } from "./muni-story-data.mjs";
 
 export { crowdedCommutes };
 const MUNI_MAP = nodePath.join(import.meta.dirname, "..", "data", "muni-map.json");
+/** BART's and Caltrain's rides (tools/muni/crowded-commutes.py names them by operator): a calm grey badge, since they
+ * send no occupancy readings and draw grey; GTFS route_type 1 (metro) and 2 (rail). */
+const REGIONAL_BADGES = { BART: ["#5F6B7A", "#FFFFFF", 1], Caltrain: ["#5F6B7A", "#FFFFFF", 2] };
 /** Each line's badge, from SFMTA's GTFS (site/data/muni-map.json): [route_color, route_text_color, route_type]; a line
  * the file lacks (the 1X and 30X expresses) takes the bus blue. */
 export function routeBadges(routes) {
   const L = JSON.parse(fs.readFileSync(MUNI_MAP, "utf8")).lines;
-  return Object.fromEntries(routes.map((r) => [r, L[r] ? [L[r].color || "#005B95", L[r].text || "#FFFFFF", L[r].type ?? 3] : ["#005B95", "#FFFFFF", 3]]));
+  return Object.fromEntries(routes.map((r) => [r, L[r] ? [L[r].color || "#005B95", L[r].text || "#FFFFFF", L[r].type ?? 3] : REGIONAL_BADGES[r] || ["#005B95", "#FFFFFF", 3]]));
 }
 const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
 /** Where each area's flow file is published. */
@@ -87,44 +90,77 @@ export function tripRow(x, g) {
     (g === "school" ? x.srouted : x.routed) ?? 0, m ? (m[6] ?? m[2]) : null];
 }
 
-/** The four measures the panel bars, in order. */
+/** The measures the panel bars, in order: at, the measure's place in panelData()'s row; only, the one group that has
+ * it. Muni and walking against driving is the commuters' alone (the convenience map's work trips; no bike). */
 export const KPIS = [
-  { id: "share", label: "On a standing-room bus" },
-  { id: "crowd", label: "Standing-room minutes, a day" },
-  { id: "wait", label: "Average wait, a day" },
-  { id: "ride", label: "Time on Muni, a day" },
+  { id: "share", label: "On a standing-room bus", at: 1 },
+  { id: "crowd", label: "Standing-room minutes, a day", at: 2 },
+  { id: "wait", label: "Average wait, a day", at: 3 },
+  { id: "ride", label: "Time on Muni, a day", at: 4 },
+  { id: "access", label: "Muni and walking competitive", at: 6, only: "commute" },
+];
+/** An area with at least this share of its riders' ride minutes on rail with no readings has a standing-room figure that
+ * runs low: the F, cable cars and BART send no occupancy readings. Muni Metro's trains do send them, and count
+ * (crowded-commutes.py METRO). The Muni dashboard's panel says so for such a district or neighborhood (RAIL_LINE), in
+ * place of the asterisk and footnote the maps once carried (Bryan, 2026-12-08: "for districts that are high train
+ * ridership, put an asterisk beside their crowding %"; 2026-12-15: "Please remember to cut explanatory text and leave
+ * it for the about"). */
+export const RAIL_HIGH = 0.25;
+export const RAIL_LINE = "Its standing-room figure runs low: a quarter or more of its ride minutes are on the F, cable cars or BART, which send no occupancy readings.";
+/** Whether an area's standing-room figure gets RAIL_LINE: rail at or over RAIL_HIGH, and a figure to qualify. */
+export const railLow = (x, group, crowd) => crowd != null && ((group === "school" ? x.srail : x.rail) ?? 0) >= RAIL_HIGH;
+
+/** The Muni dashboard's panel (opts.simple): its four maps' measures, in the maps' order and titles, and nothing else
+ * (Bryan, 2026-12-15: "Simplify to match the 4 top metrics above, and lose as much of the text as possible and have one
+ * single vertical reference line as SF average"). digits: the figure's decimals, as the map prints it. */
+export const DASH_KPIS = [
+  { id: "wait", label: "Average wait, a day", at: 3, digits: 0 },
+  { id: "crowd", label: "Time on a standing-room bus, a day", at: 2, digits: 0 },
+  { id: "ride", label: "Total time on transit, a day", at: 4, digits: 1 },
+  { id: "access", label: "% Competitive with Driving", at: 6, only: "commute" },
 ];
 
 /** An area's figures for one group: { n, share, crowd, wait, ewt, ride, why }, each measure null where the maps grey
  * it (greyReason), its reason in why; ewt, the excess wait inside the average wait, goes with wait. Time on Muni needs
- * only enough riders, routed. */
-export function kpis(x, group) {
+ * only enough riders, routed. A district has no routed floor (routedFloor). */
+export function kpis(x, group, level = "hood") {
   const r = tripRow(x, group);
-  const why = (m) => greyReason(r, m, FEW, MIN_COVER, ROUTED_FLOOR);
+  // a census tract: its own routed commutes, so the floor is their count (TRACT_FLOOR), not a share of its riders
+  const tractFew = level === "tract" && !((x.rn ?? 0) >= TRACT_FLOOR);
+  const why = (m) => (tractFew ? "few" : level === "tract" ? greyReason(r, m, 0, MIN_COVER, 0) : greyReason(r, m, FEW, MIN_COVER, routedFloor(level)));
   const rideWhy = why("ride");
   const w = { share: why("share"), crowd: why("crowd"), wait: why("wait"), ride: rideWhy === "few" || rideWhy === "routed" ? rideWhy : null };
   const m = group === "school" ? x.smin : x.min;
+  // Muni and walking competitive with driving, commuters only: [competitive, commuters] (crowded-commutes.py access);
+  // a tract under TRACT_FLOOR commuters shows too few
+  const a = group === "commute" ? x.access : null;
+  w.access = !a ? "none" : level === "tract" && !(a[1] >= TRACT_FLOOR) ? "few" : !a[1] ? "none" : null;
   return { n: r[0], share: w.share ? null : r[1], crowd: w.crowd ? null : r[2], wait: w.wait ? null : r[3], ewt: w.wait ? null : r[8],
-    ride: w.ride || !m ? null : m[3], why: w };
+    ride: w.ride || !m ? null : m[3], access: w.access ? null : r4(a[0] / a[1]), accessN: a ? a[1] : 0, why: w };
 }
 
-/** "Outer Richmond" -> "hood-outer-richmond"; district 11 -> "district-11". */
+/** A tract's name as the maps say it: "06075010101" -> "Tract 101.01", "06075061000" -> "Tract 610". */
+export const tractName = (id) => { const c = String(id).slice(5); const n = String(+c.slice(0, 4)), s = c.slice(4); return `Tract ${n}${s === "00" ? "" : "." + s}`; };
+
+/** "Outer Richmond" -> "hood-outer-richmond"; district 11 -> "district-11"; a tract -> "tract-06075010101". */
 export const areaKey = (level, id) => `${level}-${String(id).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 
-/** The panel's data for the areas of the given levels ("hood", "district"), cut to what it prints: per area its name,
- * and per group [riders, share, crowded minutes, average wait, time on Muni, excess wait] (excess wait the wait bar's
- * small second figure) and its top lines [[route, riders]]; the city's figures; and each bar's scale (its highest
+/** The panel's data for the areas of the given levels ("hood", "district", "tract"), cut to what it prints: per area its
+ * name, and per group [riders, share, crowded minutes, average wait, time on Muni, excess wait, Muni and walking
+ * competitive share, commuters, too few riders, too few commuters, standing-room figure runs low on unread rail
+ * (railLow; districts and neighborhoods, the levels whose maps print a figure)] (excess wait the wait bar's small second figure) and its top lines [[route, riders]]; the city's figures; and each bar's scale (its highest
  * value over every area shown). */
 export function panelData(levels = ["hood", "district"], D = crowdedCommutes(), F = riderFlows()) {
-  const row = (k) => [k.n, k.share, k.crowd, k.wait, k.ride, k.ewt];
-  const areas = {}, max = { commute: [0, 0, 0, 0], school: [0, 0, 0, 0] };
+  // ... then 1 where the area has too few riders for the transit measures (8) and too few commuters for access (9)
+  const row = (k, rail = 0) => [k.n, k.share, k.crowd, k.wait, k.ride, k.ewt, k.access, k.accessN, k.why.ride === "few" ? 1 : 0, k.why.access === "few" ? 1 : 0, rail];
+  const areas = {}, max = { commute: [0, 0, 0, 0, 0, 1], school: [0, 0, 0, 0, 0, 1] };
   const add = (level, id, name, x) => {
     const a = { name };
     for (const g of ["commute", "school"]) {
-      const k = kpis(x, g);
-      a[g] = row(k);
+      const k = kpis(x, g, level);
+      a[g] = row(k, level !== "tract" && railLow(x, g, k.crowd) ? 1 : 0);
       a[g].slice(1, 5).forEach((v, i) => { if (v != null && v > max[g][i]) max[g][i] = v; });
-      const fl = (F.areas[level][String(id)] || {})[g];
+      const fl = ((F.areas[level] || {})[String(id)] || {})[g];
       a[`${g}_lines`] = fl ? fl.lines.slice(0, 4) : [];
       a[`${g}_routed`] = fl ? fl.n : 0;
     }
@@ -132,6 +168,7 @@ export function panelData(levels = ["hood", "district"], D = crowdedCommutes(), 
   };
   if (levels.includes("hood")) for (const h of D.hoods) add("hood", h.name, h.name, h);
   if (levels.includes("district")) for (const d of D.districts) add("district", d.id, `District ${d.id}`, d);
+  if (levels.includes("tract")) for (const t of D.tracts || []) add("tract", t.id, `${tractName(t.id)}${t.hood ? `, ${t.hood}` : ""}`, t);
   return { areas, max, city: { commute: row(kpis(D.city, "commute")), school: row(kpis(D.city, "school")) } };
 }
 
@@ -143,10 +180,11 @@ export function flowFiles(F = riderFlows(), D = crowdedCommutes()) {
   const badges = routeBadges(F.lines);
   const names = { hood: Object.fromEntries(D.hoods.map((h) => [h.name, h.name])), district: Object.fromEntries(D.districts.map((d) => [d.id, `District ${d.id}`])) };
   const out = [];
-  for (const level of ["hood", "district"]) {
-    for (const [id, groups] of Object.entries(F.areas[level]).sort(([a], [b]) => (a < b ? -1 : 1))) {
+  // and each tract a story step focuses on (crowded-commutes.py FOCUS_TRACTS, areas.tract), its commutes only
+  for (const level of ["hood", "district", "tract"]) {
+    for (const [id, groups] of Object.entries(F.areas[level] || {}).sort(([a], [b]) => (a < b ? -1 : 1))) {
       if (id === "?") continue;
-      const key = areaKey(level, id), o = { name: names[level][id] || id, badges: {} };
+      const key = areaKey(level, id), o = { name: level === "tract" ? tractName(id) : names[level][id] || id, badges: {} };
       for (const [g, a] of Object.entries(groups)) {
         o[g] = { n: a.n, lines: a.lines, br: a.br || [], f: a.f.map(([i, r]) => { const s = F.st[i]; return [F.lines[s[0]], s[1], s[2], r]; }) };
         // a district's commuters, both ways: each stretch's standing-room minutes each way, beside f, and where they
@@ -190,6 +228,11 @@ export const NO_READINGS_LABEL = "No occupancy readings (F, cable cars, BART, so
 export const panelSlot = (cls = "") => `<div class="rp ${cls}" aria-live="polite"></div>`;
 
 export const RIDERS_CSS = `<style>
+/* a flow line picked out on the dashboard's SVG maps: wider, its badge bigger, eased in and out (svgHilite) */
+.rf-svg .rf-s { pointer-events: visibleStroke; cursor: pointer; }
+.rf-svg .rf-s, .rf-svg .rf-c { transition: stroke-width 200ms ease; }
+.rf-svg .rf-badge { transform-box: fill-box; transform-origin: center; transition: transform 200ms ease; }
+.rf-svg .rf-badge.is-hi { transform: scale(1.35); }
 .rp { margin: 8px 0 0; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper); font-size: 0.84rem; line-height: 1.3; }
 .rp:empty { display: none; }
 .rp-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0 0 4px; }
@@ -202,6 +245,7 @@ export const RIDERS_CSS = `<style>
 .rp-l { white-space: nowrap; }
 .rp-t { position: relative; height: 12px; background: #eef1f4; border-radius: 2px; }
 .rp-f { position: absolute; left: 0; top: 0; bottom: 0; background: #4269d0; border-radius: 2px; }
+.rp-ckey { display: inline-block; width: 2px; height: 12px; background: var(--ink); vertical-align: -2px; margin-right: 3px; }
 .rp-c { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); }
 .rp-v { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rp-v small, .rp-na { color: var(--muted); }
@@ -219,7 +263,7 @@ export const RIDERS_CSS = `<style>
 export const RIDERS_JS = `${ROUTE_JS}<script>
 window.sfRiders = window.sfRiders || (function () {
   var URL0 = ${JSON.stringify(BASE + FLOW_DIR)}, CUTS = ${JSON.stringify(FLOW_CUTS)}, COLORS = ${JSON.stringify(CROWD_MAP_COLORS)}, GREY = ${JSON.stringify(NO_READINGS)}, BCUTS = ${JSON.stringify(BOTH_CUTS)}, BCOLORS = ${JSON.stringify(CROWD_COLORS)}, GREY_LABEL = ${JSON.stringify(NO_READINGS_LABEL)};
-  var KPIS = ${JSON.stringify(KPIS)}, WHO = { commute: "transit commuters", school: "high schoolers on Muni" };
+  var KPIS = ${JSON.stringify(KPIS)}, DASH = ${JSON.stringify(DASH_KPIS)}, RAIL_LINE = ${JSON.stringify(RAIL_LINE)}, WHO = { commute: "transit commuters", school: "high schoolers on Muni" };
   var cache = {}, empty = { type: "FeatureCollection", features: [] };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var fmt = function (n) { return Math.round(n).toLocaleString("en-US"); };
@@ -253,6 +297,25 @@ window.sfRiders = window.sfRiders || (function () {
     return "<b>" + (Math.round(10 * v) / 10).toFixed(1) + "</b> <small>min" + (KPIS[i].id === "wait" && e != null ? ", " + (Math.round(10 * e) / 10).toFixed(1) + " excess" : "") + "</small>";
   }
   var cityTxt = function (i, v) { return v == null ? "" : i === 0 ? Math.round(100 * v) + "%" : (Math.round(10 * v) / 10).toFixed(1) + " min"; };
+  // the Muni dashboard's panel: the area's name, then a bar per map measure with its figure and one line at all of SF's
+  function simple(a, r, C, mx, group, opts) {
+    var h = '<div class="rp-h"><b>' + esc(a.name) + "</b>" + (opts.flow ? '<button type="button" class="rp-x" aria-label="Close the flow">Close</button>' : "") + "</div>";
+    h += '<div class="rp-bars rp-simple">' + DASH.filter(function (k) { return !k.only || k.only === group; }).map(function (k) {
+      // every minute figure in whole minutes, as the maps' keys print them (Bryan, 2026-12-15)
+      // each row's scale runs from 0 to twice all of SF's figure, so SF's line sits mid-row on every row (Bryan,
+      // 2026-12-15); a figure past twice SF's fills the row
+      var v = r[k.at], c = C[k.at], m = c ? 2 * c : (mx[k.at - 1] || 1), few = v == null && r[k.id === "access" ? 9 : 8];
+      var txt = v == null ? '<span class="rp-na">' + (few ? "Too few riders" : "n/a") + "</span>" : k.id === "access" ? "<b>" + Math.round(100 * v) + "%</b>" : "<b>" + Math.round(v) + "</b> <small>min</small>";
+      // the bar in the colour its area has on the measure's map (Bryan, 2026-12-15: "Use the same color scale on the bars
+      // below"), the map's classes passed in as opts.scales (src/muni-community.mjs classOf, repeated here)
+      var sc = opts.scales && opts.scales[k.id], fill = "";
+      if (sc && v != null) { var q = 0, x = +v.toFixed(4); while (q < sc.b.length - 2 && x >= sc.b[q + 1]) q++; fill = ";background:" + sc.c[q]; }
+      return '<span class="rp-l">' + esc(k.label) + '</span><span class="rp-t" data-k="' + k.id + '">' + (v == null ? "" : '<i class="rp-f" style="width:' + (100 * Math.min(1, v / m)).toFixed(1) + '%' + fill + '"></i>') +
+        (c == null ? "" : '<i class="rp-c" style="left:' + (100 * Math.min(1, c / m)).toFixed(1) + '%"></i>') + '</span><span class="rp-v">' + txt + "</span>";
+    }).join("") + "</div>" + '<p class="rp-foot"><i class="rp-ckey"></i> SF avg</p>' +
+      (r[10] ? '<p class="rp-foot rp-rail">' + esc(RAIL_LINE) + "</p>" : "");
+    return h;
+  }
   // the panel: the area's (or the city's) riders, top lines and a bar per measure with the city marked
   function panel(el, P, key, group, opts) {
     opts = opts || {};
@@ -261,15 +324,23 @@ window.sfRiders = window.sfRiders || (function () {
     // no area hovered or picked: just the hint, no all-of-SF chart (Bryan, 2026-12-09: "Drop the all SF chart")
     if (!a) { el.innerHTML = opts.hint ? '<p class="rp-foot rp-hint">' + esc(opts.hint) + "</p>" : ""; return; }
     var lines = a ? a[group + "_lines"] : [], routed = a ? a[group + "_routed"] : 0;
-    var h = '<div class="rp-h"><b>' + esc(a ? a.name : "All of SF") + "</b><span>" + fmt(r[0]) + " " + WHO[group] + "</span>" +
+    var h = opts.simple ? simple(a, r, C, mx, group, opts) : "";
+    if (!opts.simple) {
+    h = '<div class="rp-h"><b>' + esc(a ? a.name : "All of SF") + "</b><span>" + fmt(r[0]) + " " + WHO[group] + "</span>" +
       (opts.flow ? '<button type="button" class="rp-x" aria-label="Close the flow">Close</button>' : "") + "</div>";
     if (lines && lines.length) h += '<p class="rp-lines">Top lines, of the ' + fmt(routed) + " riders we route: " + lines.map(function (l) { return "<b>" + esc(l[0]) + "</b><small>" + fmt(l[1]) + "</small>"; }).join("") + "</p>";
-    h += '<div class="rp-bars">' + KPIS.map(function (k, i) {
-      var v = r[i + 1], c = C[i + 1], m = mx[i] || 1;
+    // opts.vsCity (the census tract maps): each figure prints all of SF's beside it, the tract's baseline; opts.access:
+    // the Muni dashboard's commute row, which maps Muni and walking against driving too
+    h += '<div class="rp-bars">' + KPIS.filter(function (k) { return (!k.only || k.only === group) && (k.id !== "access" || opts.access); }).map(function (k) {
+      var i = KPIS.indexOf(k), v = r[k.at], c = C[k.at], m = mx[k.at - 1] || 1, pct = k.id === "share" || k.id === "access";
+      if (v === undefined) return "";
       return '<span class="rp-l">' + k.label + '</span><span class="rp-t" data-k="' + k.id + '">' + (v == null ? "" : '<i class="rp-f" style="width:' + (100 * Math.min(1, v / m)).toFixed(1) + '%"></i>') +
-        (c == null ? "" : '<i class="rp-c" style="left:' + (100 * Math.min(1, c / m)).toFixed(1) + '%" title="All of SF: ' + cityTxt(i, c) + '"></i>') + '</span><span class="rp-v">' + val(i, v, r[0], r[5]) + "</span>";
+        (c == null ? "" : '<i class="rp-c" style="left:' + (100 * Math.min(1, c / m)).toFixed(1) + '%" title="All of SF: ' + cityTxt(pct ? 0 : i, c) + '"></i>') + '</span><span class="rp-v">' +
+        (v == null && r[k.id === "access" ? 9 : 8] ? '<span class="rp-na">Too few riders</span>' : val(pct ? 0 : i, v, k.id === "access" ? r[7] : r[0], k.id === "wait" ? r[5] : null)) +
+        (opts.vsCity && c != null ? ' <small class="rp-sf">\u00b7 SF ' + cityTxt(pct ? 0 : i, c) + "</small>" : "") + "</span>";
     }).join("") + "</div>";
     h += '<p class="rp-foot">' + (a ? "The black tick on each bar is all of SF. " : "") + (opts.flow ? "" : opts.hint || "") + "</p>";
+    }
     if (opts.flow) {
       var sw = function (c, l) { return '<span><i style="background:' + c + '"></i>' + l + "</span>"; };
       h += '<div class="rp-key"><span><i class="w"></i><i class="w2"></i>Width: riders on board, ' + (group === "school" ? "the trip to school" : "the 8 AM trip to work") + "</span>" +
@@ -294,8 +365,8 @@ window.sfRiders = window.sfRiders || (function () {
     if (window.muniRoutes) muniRoutes.images(map);
     // one badge per top line, a point at the middle of its busiest stretch, as the SVG maps place theirs: placed along
     // the line instead, MapLibre drops a badge wherever no single stretch is long enough on screen to hold it, which
-    // left the 14R, drawn as short stop-to-stop stretches, unlabelled at the story's opening zoom (Bryan, 2026-12-09,
-    //: "How come there's no 14R label on routes?")
+    // left the 14R, drawn as short stop-to-stop stretches, unlabelled at the story's opening zoom (Bryan, 2026-12-09:
+    // "How come there's no 14R label on routes?")
     map.addSource("rf-lb", { type: "geojson", data: empty });
     map.addLayer({ id: "rf-label", type: "symbol", source: "rf-lb",
       layout: { "icon-image": ["concat", "mb|", ["get", "l"], "|", ["get", "bc"], "|", ["get", "bt"], "|", ["to-string", ["get", "by"]]],
@@ -303,6 +374,9 @@ window.sfRiders = window.sfRiders || (function () {
         // the line's riders just under its badge
         "text-field": ["get", "n"], "text-size": 11, "text-font": ["Noto Sans Bold"], "text-anchor": "top", "text-offset": [0, 0.85] },
       paint: { "text-color": "#15181c", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
+    // hovering a line picks it out; leaving it returns to the step's line
+    map.on("mousemove", "rf-line", function (e) { var f = e.features && e.features[0]; if (!f) return; map.__rfHover = String(f.properties.l); hilite(map, map.__rfHover); });
+    map.on("mouseleave", "rf-line", function () { map.__rfHover = null; hilite(map, map.__rfBase == null ? null : map.__rfBase); });
     // at each branch point, each way's riders
     map.addSource("rf-br", { type: "geojson", data: empty });
     map.addLayer({ id: "rf-br", type: "symbol", source: "rf-br",
@@ -311,9 +385,53 @@ window.sfRiders = window.sfRiders || (function () {
       paint: { "text-color": "#15181c", "text-halo-color": "#ffffff", "text-halo-width": 2.2 } });
   }
   // width: riders on board, one line-width expression scaled to the area's busiest stretch, a little wider zoomed in
-  function width(max, extra) {
+  function width(max, extra, k) {
     var w = ["+", 1 + extra, ["*", 13, ["/", ["get", "r"], Math.max(1, max)]]];
-    return ["interpolate", ["linear"], ["zoom"], 10, ["*", 0.55, w], 13, w, 16, ["*", 1.6, w]];
+    if (k == null) return ["interpolate", ["linear"], ["zoom"], 10, ["*", 0.55, w], 13, w, 16, ["*", 1.6, w]];
+    return ["interpolate", ["linear"], ["zoom"], 10, ["*", 0.55, w, k], 13, ["*", w, k], 16, ["*", 1.6, w, k]];
+  }
+  // A line picked out (Bryan, 2026-12-15: hovering a line highlights it, and a story step can do the same with its
+  // "hilite"): its width eases to HILITE_W times, its badge to HILITE_LABEL times, over HILITE_MS, in place; the line
+  // it leaves eases back at the same time, so nothing blinks. map.__rfHi holds { on, kOn, off, kOff }; map.__rfBase
+  // the step's line, which the map returns to when the pointer leaves.
+  var HILITE_W = 1.6, HILITE_LABEL = 1.35, HILITE_MS = 200;
+  function hiExpr(h, lab) {
+    var f = function (k) { return lab ? 1 + (k - 1) * (HILITE_LABEL - 1) / (HILITE_W - 1) : k; }, e = ["case"];
+    if (h.on != null && h.kOn !== 1) e.push(["==", ["to-string", ["get", "l"]], String(h.on)], f(h.kOn));
+    if (h.off != null && h.off !== h.on && h.kOff !== 1) e.push(["==", ["to-string", ["get", "l"]], String(h.off)], f(h.kOff));
+    return e.length > 1 ? e.concat([1]) : 1;
+  }
+  function paintHi(map) {
+    if (!map.getLayer("rf-line")) return;
+    var h = map.__rfHi || {}, max = map.__rfMax || 1, k = hiExpr(h, false), kl = hiExpr(h, true);
+    map.setPaintProperty("rf-line", "line-width", width(max, 0, k));
+    map.setPaintProperty("rf-case", "line-width", width(max, 2, k));
+    map.setLayoutProperty("rf-label", "icon-size", kl);
+    map.setLayoutProperty("rf-label", "text-size", kl === 1 ? 11 : ["*", 11, kl]);
+  }
+  function hilite(map, line) {
+    var h = map.__rfHi = map.__rfHi || { on: null, kOn: 1, off: null, kOff: 1 };
+    line = line == null ? null : String(line);
+    if (line === h.on) return;
+    var from = h.kOn;
+    h.off = h.on; h.kOff = h.on == null ? 1 : from; h.on = line; h.kOn = 1;
+    var kOff0 = h.kOff, t0 = 0, id = (map.__rfTween = (map.__rfTween || 0) + 1);
+    var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var step = function (ts) {
+      if (id !== map.__rfTween) return;
+      if (!t0) t0 = ts;
+      var t = still ? 1 : Math.min(1, (ts - t0) / HILITE_MS), e = t * (2 - t);
+      h.kOn = line == null ? 1 : 1 + (HILITE_W - 1) * e;
+      h.kOff = kOff0 - (kOff0 - 1) * e;
+      paintHi(map);
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  // the step's line (null for none): the map shows it picked out unless the pointer is on another
+  function setHilite(map, line) {
+    map.__rfBase = line == null ? null : String(line);
+    if (!map.__rfHover) hilite(map, map.__rfBase);
   }
   // the area's flow for one group as features, and its bounds. mode "both": both commutes, coloured by standing-room
   // minutes each way; "lines": the lines alone, in grey, for the stops to sit on
@@ -362,8 +480,8 @@ window.sfRiders = window.sfRiders || (function () {
     map.getSource("rf").setData(F.fc);
     map.getSource("rf-br").setData(F.br);
     map.getSource("rf-lb").setData(F.lb);
-    map.setPaintProperty("rf-line", "line-width", width(F.max, 0));
-    map.setPaintProperty("rf-case", "line-width", width(F.max, 2));
+    map.__rfMax = F.max;
+    paintHi(map);
     return F;
   }
   function clear(map) { if (map && map.getSource("rf")) { map.getSource("rf").setData(empty); map.getSource("rf-br").setData(empty); map.getSource("rf-lb").setData(empty); } }
@@ -385,8 +503,8 @@ window.sfRiders = window.sfRiders || (function () {
     g.f.forEach(function (s) { max = Math.max(max, s[3]); if (!best[s[0]] || s[3] > best[s[0]][3]) best[s[0]] = s; });
     g.f.slice().sort(function (a, b) { return b[3] - a[3]; }).forEach(function (s) {
       var d = path(decode(s[1])), w = 0.8 + 9 * s[3] / Math.max(1, max);
-      G.appendChild(el("path", { d: d, fill: "none", stroke: "#ffffff", "stroke-width": (w + 1.6).toFixed(2), "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-opacity": 0.9 }));
-      G.appendChild(el("path", { "class": "rf-s", d: d, fill: "none", stroke: colour(s[2]), "stroke-width": w.toFixed(2), "stroke-linecap": "round", "stroke-linejoin": "round", "data-r": s[3] }));
+      G.appendChild(el("path", { "class": "rf-c", d: d, fill: "none", stroke: "#ffffff", "stroke-width": (w + 1.6).toFixed(2), "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-opacity": 0.9, "data-l": s[0], "data-w": (w + 1.6).toFixed(2) }));
+      G.appendChild(el("path", { "class": "rf-s", d: d, fill: "none", stroke: colour(s[2]), "stroke-width": w.toFixed(2), "stroke-linecap": "round", "stroke-linejoin": "round", "data-r": s[3], "data-l": s[0], "data-w": w.toFixed(2) }));
     });
     (outline || []).forEach(function (ring) { G.appendChild(el("path", { "class": "rf-area", d: path(ring) + "Z", fill: "none", stroke: "#15181c", "stroke-width": 1.8 })); });
     // the top lines' names, a small badge each, nudged down where two would sit on one another
@@ -397,7 +515,7 @@ window.sfRiders = window.sfRiders || (function () {
       var n = fmt(l[1]), w = 8 + 6 * l[0].length, tw = 4 + 6 * n.length, h = 13, x = a[0] - w / 2, y = a[1] - h / 2;
       for (var t = 0; t < 6 && placed.some(function (b) { return Math.abs(b[0] - x) < (b[2] + w + tw) / 2 && Math.abs(b[1] - y) < h + 1; }); t++) y += h + 2;
       placed.push([x, y, w + tw]);
-      var B = el("g", { "class": "rf-badge" });
+      var B = el("g", { "class": "rf-badge", "data-l": l[0] });
       B.appendChild(el("rect", { x: x.toFixed(1), y: y.toFixed(1), width: w, height: h, rx: bd[2] === 0 ? h / 2 : 3, fill: bd[0], stroke: "#ffffff", "stroke-width": 1.2 }));
       var T = el("text", { x: (x + w / 2).toFixed(1), y: (y + h / 2).toFixed(1), "text-anchor": "middle", "dominant-baseline": "central", fill: bd[1], "font-size": 9.5, "font-weight": 700 });
       T.textContent = l[0]; B.appendChild(T);
@@ -406,8 +524,19 @@ window.sfRiders = window.sfRiders || (function () {
       N.textContent = n; B.appendChild(N); G.appendChild(B);
     });
     svg.appendChild(G);
+    G.addEventListener("mouseover", function (e) { var t = e.target.closest && e.target.closest(".rf-s"); if (t) svgHilite(svg, t.getAttribute("data-l")); });
+    G.addEventListener("mouseout", function (e) { var t = e.target.closest && e.target.closest(".rf-s"); if (t && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.rf-s[data-l="' + t.getAttribute("data-l") + '"]'))) svgHilite(svg, null); });
     return g.f.length;
   }
-  return { load: load, panel: panel, addLayers: addLayers, show: show, clear: clear, features: features, svgShow: svgShow, svgClear: svgClear };
+  // the SVG map's line picked out, as hilite does on a MapLibre map; CSS eases the change (RIDERS_CSS)
+  function svgHilite(svg, line) {
+    var G = svg && svg.querySelector(".rf-svg");
+    if (!G) return;
+    G.querySelectorAll(".rf-s, .rf-c").forEach(function (p) { var on = line != null && p.getAttribute("data-l") === String(line); p.style.strokeWidth = (on ? HILITE_W : 1) * Number(p.getAttribute("data-w")) + "px"; });
+    G.querySelectorAll(".rf-badge").forEach(function (b) { b.classList.toggle("is-hi", line != null && b.getAttribute("data-l") === String(line)); });
+    G.setAttribute("data-hilite", line == null ? "" : String(line));
+  }
+  return { load: load, panel: panel, addLayers: addLayers, show: show, clear: clear, features: features, svgShow: svgShow, svgClear: svgClear,
+    hilite: hilite, setHilite: setHilite, svgHilite: svgHilite, HILITE_W: HILITE_W, HILITE_LABEL: HILITE_LABEL };
 })();
 </script>`;

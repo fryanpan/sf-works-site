@@ -1,20 +1,43 @@
 ---
-title: "Using a Data-Driven Approach"
+title: Proposed Goals Based on Top Needs
 status: published
 draft: true
-crumb: "A Data-Driven Approach"
-order: 3
+crumb: Proposed Goals
+order: 8
 ---
 
-# Using a Data-Driven Approach
+# Proposed Goals Based on Top Needs
+
+## Commentary on Current Draft Outcomes
+
+At the November 17, 2026, SFCTA meeting, [the SF Controller proposed the draft outcomes below](https://www.sfcta.org/sites/default/files/2026-11/SFCTA_Board_Item8_3StreetSafetyInitiativeUpdate_SFControllerPRESENTATION_2026-11-17.pdf).  
+
+![](images/untitled-404c5db2.png)
+
+Unfortunately, these outcomes fail to address what people need.  Here are the main problems with these metrics:
+
+- **Decisions not clear**\
+  It's unclear what decision each metric is meant to support.\
+  As a better data science practice, it would be helpful to declare the decision
+- **Noisy long-term metrics**\
+  Severe injuries and death counts are too noisy to segment finely and not useful for decision-making except to check on actual impact 2-3+ years out
+- **Weak statistical methods**\
+  Pre/post installation comparisons done narrowly at the install corridor are misleading\
+  (regression to the mean, citywide effects, and problems often move one block over)
+- **Disconnected from people**\
+  All of the shorter-term metrics capture corridor or intersection impact, not impact on people
+
+In short, these goals do not help us make better decisions that improve our communities as a whole.  They lack ambition and clarity, and without clear goals, we will continue making no progress.
+
+## Proposed Goal
 
 Both our community feedback and economic data show we should pursue a broader vision for how transportation can improve our city’s health and safety.
 
-To try to make sure this white paper operates with clarity, I will take all of the survey feedback and economic arguments so far and set this goal for the rest of the paper:
+Based on the data, we propose instead that this should be our main goal:
 
-> ### Objective
->
-> Make biking, walking, and transit feel safe and convenient enough for people of all ages and abilities, so they have the freedom to choose not to drive.^[This isn't an original goal. Other top cities have similar ones. [Oslo](https://www.oslo.kommune.no/get-file/2084654/3f6648779de16eb3202146dd251051e327b9198692324a88f78bb83d6728d4d4#page=21) says it "must be easy to live without a car." [Copenhagen](https://urbandevelopmentcph.kk.dk/mobility-cycling/copenhagen-the-best-cycling-city-in-the-world) wants biking to be "safe, fast, and comfortable for everyone." [London](https://content.tfl.gov.uk/healthy-streets-for-london.pdf#page=4) wants to be a city where people "choose to walk, cycle and use public transport more." [Vienna](https://digital.wienbibliothek.at/download/pdf/4007773.pdf#page=15) wants people to make 80% of trips that way. [Paris](https://www.paris.fr/pages/un-nouveau-plan-velo-pour-une-ville-100-cyclable-19554) set out to make the whole city bikeable, and [Portland](https://efiles.portlandoregon.gov/Record/4835432/File/Document#page=2) to make biking more attractive than driving for trips of three miles or less. [primary — read 2026-12-11]]
+> Make biking, walking, and transit feel safe and convenient enough for people of all ages and abilities, so they have the freedom to choose not to drive.^[This isn't an original goal. Other top cities have similar ones. [Oslo](https://www.oslo.kommune.no/get-file/2084654/3f6648779de16eb3202146dd251051e327b9198692324a88f78bb83d6728d4d4#page=21) says it "must be easy to live without a car." [Copenhagen](https://urbandevelopmentcph.kk.dk/mobility-cycling/copenhagen-the-best-cycling-city-in-the-world) wants biking to be "safe, fast, and comfortable for everyone." [London](https://content.tfl.gov.uk/healthy-streets-for-london.pdf#page=4) wants to be a city where people "choose to walk, cycle and use public transport more." [Vienna](https://digital.wienbibliothek.at/download/pdf/4007773.pdf#page=15) wants people to make 80% of trips that way. [Paris](https://www.paris.fr/pages/un-nouveau-plan-velo-pour-une-ville-100-cyclable-19554) set out to make the whole city bikeable, and [Portland](https://efiles.portlandoregon.gov/Record/4835432/File/Document#page=2) to make biking more attractive than driving for trips of three miles or less. Here, [SPUR](https://www.spur.org/policy-area/transportation) says walking, biking, and taking transit "should be the safest and best ways to get around for people of all ages and abilities." [primary — read 2026-12-11]]
+
+This goal is not original.  [SPUR recommends a similar goal](https://www.spur.org/policy-area/transportation) for San Francisco and numerous other cities around the world have arrived at a similar goal.
 
 Going after this goal also helps with all of the most important public health and safety outcomes:
 
@@ -36,44 +59,38 @@ flowchart TD
   IA --> PD
   VMT --> FI
   VMT --> CL
+  classDef lever fill:#e3eafa,stroke:#4269d0,color:#1f2a44
+  classDef shift fill:#fcf1d4,stroke:#c99512,color:#3d2f08
+  classDef outcome fill:#e1f3ee,stroke:#3f9b86,color:#173d34
+  class TS,CV lever
+  class MS,VMT shift
+  class FI,IA,PD,CL outcome
 ```
 
-## Example Community-Oriented Key Results
+To achieve this goal, we also propose a different way of setting outcomes.
 
-Based on the needs above, here's one way of setting a key results by community and across the city.  Treat these as examples — each community should figure out their own goals in a way that fits with citywide goals.
+### Community-Level Outcomes
 
-### Community-Level Results
+For a community, achieve all of these targets within 1 year, with a budget of less than $10M:
 
-Within one year of starting the community project
+1. Reduce traffic stress experienced by community members while biking, walking, or walking to transit by 25%.
+2. Reduce average Vehicle Miles Traveled (VMT) per community member by 10%.
+3. Set other community goals (e.g., for businesses) that fit within budget
 
-1. Reduce traffic volumes and injuries by 40% per community member, across all trips they go on
-2. Reduce Vehicle Miles Travelled (VMT) by each community member by 15%.  Do this by giving enough community members competitive, lower-risk alternatives
+A community could be one of 41 [analysis neighborhoods](https://data.sf.gov/-/Analysis-Neighborhoods/p5b7-5n3h) (e.g., Excelsior), and community improvements could include work inside the community and improvements to transit or bikeway links to key destinations.
 
-### School Community-Level Results
+Instead of prescribing solutions up front, use solutions that fit each community’s travel patterns and top safety and convenience needs.  Then use the metrics above to make adjustments every month or two until the community goals are met.
 
-Within one year of starting a school project
+Other cities like London, Paris, and Barcelona have used community-oriented approaches like this to pilot changes quickly while still helping a community at a time.
 
-1. Reduce traffic volumes and injuries by 40% on trips to and from school for caregivers and students at the school
-2. Reduce car mode share by 20% on School Travel Surveys
+### City-Wide Outcomes
 
-### City-Wide Results
+1. Identify priority communities by early 2027 by considering access to competitive alternatives
+2. Achieve community outcomes in 4+ communities each year^[SFMTA plans to spend $286 million on street safety from July 2026 to June 2031, about $57 million a year ([April 2026 presentation](https://www.sfmta.com/media/44858/download#page=26), slide 26). From [its project list](https://www.sfmta.com/media/44860/download?inline), whose 52 Streets and Signals lines, less reserves, add up to $316.4 million or about $63 million a year, I estimate the city could move about $13 million a year without a vote ([ride-hail tax](https://www.sfcta.org/funding/tnc-tax) and speed camera money) and $37 million with board votes [inference — mine]. The votes are the Transportation Authority board's, to reprogram [Prop L](https://www.sfcta.org/blogs/prop-l-transportation-sales-tax-investments-five-year-prioritization-programs-completed), and SFMTA's, to budget Prop B General Fund money. The rest is tied to specific projects. [primary — read 2026-11-04]]
+3. Measure each year's communities as a pool; 2 years later, see if injuries experienced or caused by community members are 20% lower vs. the rest of the city^[Two years, because one community has too few injuries to measure in one. A typical SF neighborhood has about 46 injury crashes a year ([DataSF](https://data.sfgov.org/d/ubvf-ztfx), 2021 to 2025), and chance alone moves a year's count by about 7 either way, so a 20% drop (about 9 crashes) can't be told apart from a lucky year. Over two years the drop is about 18 crashes, close to twice the chance swing, which is enough to see a real change. Pooling each year's communities makes it clearer still.]
 
-1. Identify communities (and schools within) that have the fewest competitive alternatives to driving by December 2026
-2. Each year, starting in 2027, achieve community-level outcomes in top 4 priority neighborhoods and all schools within using existing safety budgets (e.g. $6M or less per community)^[SFMTA plans to spend $286 million on street safety from July 2026 to June 2031, about $57 million a year ([April 2026 presentation](https://www.sfmta.com/media/44858/download#page=26), slide 26). From [its project list](https://www.sfmta.com/media/44860/download?inline), which adds up to about $63 million a year, I estimate the city could move about $13 million a year without a vote and $37 million with board votes. The rest is tied to specific projects. [primary — read 2026-11-04]]
-3. Continue each year until all 19 neighborhoods are done (i.e. by 2031 or so)
+Later in this paper, we show how, with cost-effective community solutions, goals like this are achievable.
 
-> ## Key Ask #2: The City Should Set Community-Oriented Outcomes with Target Dates
->
-> It’s takes a long time to implement a single change citywide and measure impact.  On the other end, changing one corridor is almost never enough to make a measurable impact on a whole community.
->
-> We should aim to do most projects at a bigger scale than corridors, but smaller than citywide, so we can still move quickly and see actual results quickly.
-
-## How I Use Data
-
-To deliver on the outcomes like the ones above, the city will need to make many decisions: which communities need the most support, which problems to tackle, and how to deploy resources wisely to get results sooner.
-
-For me, being data-driven and transparent is about using data to help stakeholders make better decisions faster.  And working with data publicly, using collaboratively developed tools, is one way to help supercharge this process.
-
-<PrevNext prev="/transportation/safer-streets-whitepaper/part-1/costs" prevTitle="Economic Costs" next="/transportation/safer-streets-whitepaper/part-1/comfort" nextTitle="Walking & Biking Comfort" />
+<PrevNext prev="/transportation/safer-streets-whitepaper/part-1/through-traffic" prevTitle="Where does Car Through-Traffic Go?" />
 
 import PrevNext from '../components/prev-next.mjs'

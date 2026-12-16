@@ -127,7 +127,7 @@ test("no reader-facing string on the convenience map or its story embeds says 'f
 // "Plain + 1-hr parking": the choices are curves now, not cutoffs, so their names carry no multiplier
 test("R8 the driving selector offers his three choices, plainly named, typical the default", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(C.carChoices())),
-    [["2.4", "Expensive Paid Parking"], ["", "Typical"], ["1", "Easy Car Access"]]);
+    [["2.4", "Expensive Paid Parking"], ["", "Typical Scenario"], ["1", "Easy Car Access"]]);
   for (const [, label] of C.carChoices()) assert.ok(!/\d(\.\d+)?\s*(x|×|times)|as long as driving/i.test(label), `"${label}" names no ratio`);
   assert.equal(C.car, null);
   assert.equal(C.CUT, 1.5);
@@ -155,19 +155,12 @@ test("R8 each choice moves the 1.5x trips and leaves high school at 2x; an old l
   assert.equal(C.RBANDS[2][2], "Up to 2×");
 });
 
-test("R8 a looser choice never lowers a share: 2.4x >= 1.5x >= 1.1x, every trip type, city and block, every time of day", () => {
+test("R8 a looser choice never lowers a share: 2.4x >= 1.5x >= 1.1x, every trip type, city and block", () => {
   const bad = [];
   const at = (v) => { C.setCar(v); return KINDS.map((k) => ({ city: citywide(k), b: Array.from({ length: N }, (_, i) => figure(i, k)) })); };
   const overs = [null];
-  for (const p of (D.periods || []).slice(1).map((q) => q[0])) {
-    const ctx = { window: {} };
-    vm.createContext(ctx);
-    vm.runInContext(fs.readFileSync(path.join(path.dirname(DATA), `data-${p}.js`), "utf8"), ctx);
-    overs.push(ctx.window.__cmPeriod[p]);
-  }
   try {
     for (const o of overs) {
-      C.setPeriodData(o);
       const [hi, mid, lo] = [at("2.4"), at(null), at("1")];
       KINDS.forEach((k, ki) => {
         for (const [x, y, t] of [[hi, mid, "2.4x < 1.5x"], [mid, lo, "1.5x < 1.1x"]]) {
@@ -180,7 +173,7 @@ test("R8 a looser choice never lowers a share: 2.4x >= 1.5x >= 1.1x, every trip 
         if (fixed ? Math.abs(hi[ki].city - mid[ki].city) > 1e-12 : !(hi[ki].city > mid[ki].city)) bad.push(`${k} city: 2.4x ${hi[ki].city}, 1.5x ${mid[ki].city}`);
       });
     }
-  } finally { C.setPeriodData(null); C.setCar(null); }
+  } finally { C.setCar(null); }
   assert.equal(bad.length, 0, `${bad.length} cases:\n${bad.slice(0, 8).join("\n")}`);
 });
 
@@ -327,37 +320,10 @@ test("R12 the mode boxes are all checked by default; R17 the share line's wordin
   assert.match(C.shareText("grocery"), /<\/b> of residents$/);
 });
 
-test("R28 every time of day the page offers has its data, and switching back restores the page's own figures", () => {
-  const ps = D.periods || [];
-  // Bryan, 2026-12-06: the Time of Day picker, with the weekday periods; it hides itself with one period
-  assert.deepEqual(ps.map((p) => p[0]), ["am", "md", "pm", "ev"], `periods: ${JSON.stringify(ps)}`);
-  C.setModes(7); C.setDistrict(0);
-  const own = KINDS.map((k) => citywide(k));
-  const ctx = { window: {} };
-  vm.createContext(ctx);
-  for (const [q] of ps.slice(1)) {
-    const f = path.join(path.dirname(DATA), `data-${q}.js`);
-    assert.ok(fs.existsSync(f), `no ${f}`);
-    vm.runInContext(fs.readFileSync(f, "utf8"), ctx);
-    const over = ctx.window.__cmPeriod[q];
-    assert.ok(over && over.rows && over.params, `${q}: no rows or params`);
-    assert.equal(over.params.period.id, q);
-    C.setPeriodData(over);
-    const there = KINDS.map((k) => citywide(k));
-    assert.ok(there.some((v, j) => Math.abs(v - own[j]) > 1e-6), `${q}: no figure moved`);
-    for (const k of KINDS) if (k !== "work" && over.headline) {
-      const pk = C.perKind[k];
-      assert.ok(Math.abs(pk[0] - over.headline[k]) <= Math.max(1, 0.001 * pk[1]), `${q} ${k}: page ${pk[0]} vs build ${over.headline[k]}`);
-    }
-    C.setPeriodData(null);
-    assert.deepEqual(KINDS.map((k) => citywide(k)), own, `${q}: switching back changed a figure`);
-  }
-});
-
 // Bryan, 2026-12-14, on the all-trips table: "Best option: Bike, 19.6 min" sat beside Muni's 1.62x, because the
 // build stored the quickest option at 70% comfort or more as the best ratio while the table names the quickest shown
-// option. The ratio beside the best option is that option's own, in every block, trip type and time of day.
-test("the ratio beside the best option is that option's own ratio, every block, trip type and time of day", () => {
+// option. The ratio beside the best option is that option's own, in every block and trip type.
+test("the ratio beside the best option is that option's own ratio, every block and trip type", () => {
   C.setModes(7); C.setDistrict(0);
   const ex = D.geoid.indexOf("060750206011010");
   assert.ok(ex >= 0, "block 0206011010 is in the data");
@@ -365,13 +331,7 @@ test("the ratio beside the best option is that option's own ratio, every block, 
   assert.equal(ec[C.MI.bike_c], 19.6, "block 0206011010 to Caltrain: the bike's 19.6 minutes");
   assert.equal(C.ratioOf(ex, "caltrain", "best"), 0.91, "block 0206011010 to Caltrain: the best option's ratio");
   const OPTS = ["transit", "walk_c", "bike_c", "bt_c", "btb_c"];
-  const ctx = { window: {} };
-  vm.createContext(ctx);
   const sets = [["am", D.rows]];
-  for (const [q] of (D.periods || []).slice(1)) {
-    vm.runInContext(fs.readFileSync(path.join(path.dirname(DATA), `data-${q}.js`), "utf8"), ctx);
-    sets.push([q, ctx.window.__cmPeriod[q].rows]);
-  }
   const bad = [];
   let seen = 0;
   for (const [q, rows] of sets) {
@@ -430,6 +390,84 @@ test("R16 every convenience map title reads 'Estimated Residents with Competitiv
   const h1 = /<h1 class="title" id="title">([^<]*)</.exec(page);
   assert.equal(h1 && h1[1].trim(), MAP_TITLE, "the site page's map heading");
   assert.ok(page.includes(`<title>${MAP_TITLE} (Draft)`) || page.includes(`<title>${MAP_TITLE} —`), "the site page's <title>");
+});
+
+// Bryan, 2026-12-14, on 1.5: "The new color scale no longer highlights areas with less than 50 ... Please switch back
+// to using a more diverging scale, that's still color blind friendly, and has a bigger discontinuity around 50." So the
+// four steps below 50% are warm (oranges), the four above are cool (purples), each side gets lighter toward 50%, and
+// the step across 50% is the biggest colour change on the scale.
+test("the share scale diverges at 50%: warm below, cool above, biggest change at the break", () => {
+  const lab = (h) => {
+    const s2l = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const [r, g, b] = [1, 3, 5].map((i) => s2l(parseInt(h.slice(i, i + 2), 16) / 255)), f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    const X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+    return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))];
+  };
+  for (const f of ["tools/travel/convenience-map-core.js", "site/data/convenience-map/page.html", "site/data/embeds/convenience-overview.html", "site/data/embeds/convenience-highlights.html"]) {
+    const m = fs.readFileSync(path.join(ROOT, f), "utf8").match(/var SRAMP = C\.SRAMP = (\[[^\]]*\])/);
+    assert.ok(m, `${f}: no SRAMP`);
+    const ramp = JSON.parse(m[1]), L = ramp.map(lab);
+    assert.equal(ramp.length, 8, `${f}: eight steps`);
+    L.slice(0, 4).forEach((c, j) => assert.ok(c[2] > 20, `${f}: step ${j} (below 50%) is warm, b* ${c[2].toFixed(0)}`));
+    L.slice(4).forEach((c, j) => assert.ok(c[2] < 0, `${f}: step ${j + 4} (above 50%) is cool, b* ${c[2].toFixed(0)}`));
+    for (let j = 0; j < 3; j++) assert.ok(L[j][0] < L[j + 1][0], `${f}: below 50% lightens toward the break`);
+    for (let j = 4; j < 7; j++) assert.ok(L[j][0] > L[j + 1][0], `${f}: above 50% darkens away from the break`);
+    const dE = ramp.slice(1).map((c, j) => Math.hypot(...L[j].map((v, i) => v - L[j + 1][i])));
+    assert.ok(dE[3] >= 2 * Math.max(...dE.filter((_, j) => j !== 3)), `${f}: the change across 50% (${dE[3].toFixed(0)}) is at least twice any other step's`);
+  }
+});
+
+// Bryan, 2026-12-14, on a block's mode rows: "Too much detail. Also it's getting cut off on the page. Please show
+// minutes and % competitive. And if I click on one (e.g. Biking) give me extra details like 1.5x = 50% competitive
+// Route is safe enough for 42%". So the rows carry minutes and a % competitive column and no distance or place hint,
+// and the tapped row's details give the ratio's score and, for a ride, its comfort share.
+test("a block's mode rows show minutes and % competitive; a tapped row gives the ratio's score and the ride's comfort", () => {
+  for (const f of ["tools/travel/convenience-map.html", "site/data/convenience-map/page.html"]) {
+    const s = fs.readFileSync(path.join(ROOT, f), "utf8");
+    assert.ok(s.includes(' by</th><th class=\\"v\\">Minutes</th><th class=\\"v\\">Competitive</th>'), `${f}: the modes table's columns are Minutes and Competitive`);
+    assert.ok(!s.includes(`' <span class="hint">· to ' + esc(dn[m])`), `${f}: no "· to <place>" hint in a row`);
+    assert.ok(!/fmtMode\(v, m\)\) \+ wk/.test(s), `${f}: no distance hint in a row`);
+    assert.ok(s.includes('" the drive = <b>" + Math.round(100 * p) + "%</b> competitive'), `${f}: the tapped row says "<ratio> the drive = N% competitive"`);
+    assert.ok(s.includes("Route is safe enough for <b>"), `${f}: a tapped ride says "Route is safe enough for N%"`);
+  }
+});
+
+// Bryan, 2026-12-14, on the full map's share key: "Give a range slider with a selector on both ends". One trip's map
+// takes the site's key with Web Awesome's two-thumb slider; the steps outside it fade on the key and on the map. The
+// story's key (C.scaleHTML() with no range) keeps no slider (tests/convenience-story-key-test.mjs).
+const SKM = await import(path.join(ROOT, "site/src/seq-key.mjs"));
+test("the share key's range slider: two thumbs on one trip's map, steps outside it faded on key and map", () => {
+  const ctx = { window: {}, document: {}, navigator: {}, location: { href: "" } };
+  vm.createContext(ctx);
+  vm.runInContext(SKM.SEQ_KEY_JS.replace(/^<script>|<\/script>$/g, ""), ctx);
+  vm.runInContext(fs.readFileSync(CORE, "utf8").replace("__STEP__", STEP), ctx);
+  const C2 = ctx.window.CMCore(D);
+  const plain = C2.scaleHTML();
+  assert.ok(!/<wa-slider/.test(plain) && /role="img"/.test(plain), "no range, no slider");
+  const h = C2.scaleHTML([2, 5]);
+  assert.match(h, /<wa-slider class="sk-r sk-range" id="share-range" label="Shares shown" range min="0" max="8" step="1" min-value="2" max-value="5"/, "Web Awesome's range slider, its thumbs on boundaries 2 and 5");
+  assert.equal([...h.matchAll(/class="sk-c([^"]*)"/g)].map((m) => (/\boff\b/.test(m[1]) ? 0 : 1)).join(""), "00111000", "the three steps between the thumbs shown, the rest faded");
+  assert.match(h, /aria-valuetext="25% to 63%"/);
+  assert.match(C2.scaleHTML([0, 8]), /aria-valuetext="All shares"/);
+  for (const t of ["tools/travel/convenience-map.html", "site/data/convenience-map/page.html"]) {
+    const src = fs.readFileSync(path.join(ROOT, t), "utf8");
+    assert.ok(src.includes("S.range = [0, C.SBANDS.length];"), t + ": the page opens on the full range");
+    assert.ok(src.includes("return C.SHARE[S.kind] ? rangeFade(c) : c;"), t + ": block fills fade outside the range");
+    assert.ok(src.includes('S.range.join("-")].join("|");'), t + ": moving the range repaints the blocks");
+    assert.ok(/C\.scaleHTML\(ranged \? S\.range : null\)/.test(src) && /seqKey\.bind\([^\n]*function \(lo, hi\) \{ S\.range = \[lo, hi\]; paint\(\); \}/.test(src), t + ": the key's slider sets the range");
+    assert.ok(/var ranged = !!sk && !document\.documentElement\.classList\.contains\("cm-story"\)/.test(src), t + ": the grid and a story's frame keep the key without a slider");
+    // the fade itself, run on its own
+    const fn = /  function rangeFade\(c\) \{[\s\S]*?\n  \}/.exec(src)[0];
+    const fctx = { C: C2, S: { range: [2, 5] } };
+    vm.createContext(fctx); vm.runInContext(fn, fctx);
+    assert.equal(fctx.rangeFade(C2.SRAMP[3]), C2.SRAMP[3], "a step inside the range keeps its colour");
+    assert.notEqual(fctx.rangeFade(C2.SRAMP[0]), C2.SRAMP[0], "a step outside it fades");
+    assert.notEqual(fctx.rangeFade(C2.SRAMP[5]), C2.SRAMP[5], "the step at the upper thumb is outside");
+    fctx.S.range = [0, 8];
+    assert.equal(fctx.rangeFade(C2.SRAMP[0]), C2.SRAMP[0], "the full range fades nothing");
+  }
+  const mod = fs.readFileSync(path.join(ROOT, "site/src/pages/transportation-convenience-map.mjs"), "utf8");
+  assert.match(mod, /\["<\/head>", SEQ_KEY_HEAD \+/, "the page loads Web Awesome with the key");
 });
 
 console.log(failed ? `${failed} failed, ${n} passed` : `all ${n} passed`);

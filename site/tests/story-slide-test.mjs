@@ -28,12 +28,6 @@ assert.deepEqual(flow.panelsOf(card).map((p) => p.html.replace(/<[^>]*>/g, "").t
 const file = path.join(import.meta.dirname, "..", "content", PART, ASSET);
 assert.ok(fs.existsSync(file), `the slide is at content${PART}/${ASSET}`);
 assert.ok(fs.statSync(file).size < 300_000, "and under 300 KB");
-// SFMTA's own over-capacity definition, Figure 8's crowding row of the FY 26-27 & 27-28 update (Bryan, 2026-12-11:
-// "pull the overcapacity definition screenshot from the longer report ... highlight that it's SFMTA's overcapacity
-// definition").
-const DEF = path.join(import.meta.dirname, "..", "content", PART, "images/sfmta-overcapacity-definition-figure-8.webp");
-assert.ok(fs.existsSync(DEF), "SFMTA's over-capacity definition is cropped from Figure 8");
-assert.ok(fs.statSync(DEF).size < 100_000, "and under 100 KB");
 
 // 3. The transit page publishes the slide in the equity step, with its states.
 const page = mdPages().find((p) => p.path === `${PART}/transit`);
@@ -47,8 +41,7 @@ assert.equal(state.slide.href, DECK, "the credit links SFMTA's deck");
 assert.match(state.slide.credit, /SFMTA.*slide 9/, "and names it");
 assert.equal(state.slide.marks.length, 0, "the slide comes in plain");
 assert.equal(states["1.2"].slide.marks.length, 1, "then SFMTA's statement is marked");
-assert.equal(states["2"].slide.marks.length, 2, "then the Frequent equity and non-equity rows");
-for (const m of [...states["1.2"].slide.marks, ...states["2"].slide.marks]) assert.ok((m.length === 4 || (m.length === 5 && typeof m[4] === "string") || (m.length === 6 && typeof m[4] === "string" && ["left", "right", "above", "below"].includes(m[5]))) && m.slice(0, 4).every((v) => v >= 0 && v <= 100), "each mark is a box in percent of the slide");
+for (const m of states["1.2"].slide.marks) assert.ok((m.length === 4 || (m.length === 5 && typeof m[4] === "string") || (m.length === 6 && typeof m[4] === "string" && m[5] === "key")) && m.slice(0, 4).every((v) => v >= 0 && v <= 100), "each mark is a box in percent of the slide");
 const html = renderPage(page, { feedbackOn: false });
 assert.match(html, /<img [^>]*src="[^"]*part-1\/images\/sfmta-equity-crowding-slide-9\.webp"/, "the page publishes the slide image");
 
@@ -67,22 +60,14 @@ assert.equal(relState.slide.href, "https://www.sfmta.com/media/44786/download?in
 assert.match(relState.slide.credit, /Figure 13/, "and names the figure");
 assert.equal(relState.slide.marks.length, 0, "the table comes in plain");
 assert.equal(relStates["2"].slide.marks.length, 2, "then the Metro/Rapid and Frequent headway-adherence cells are marked");
-for (const m of relStates["2"].slide.marks) assert.ok((m.length === 4 || (m.length === 5 && typeof m[4] === "string") || (m.length === 6 && typeof m[4] === "string" && ["left", "right", "above", "below"].includes(m[5]))) && m.slice(0, 4).every((v) => v >= 0 && v <= 100), "each mark is a box in percent of the table");
+for (const m of relStates["2"].slide.marks) assert.ok((m.length === 4 || (m.length === 5 && typeof m[4] === "string") || (m.length === 6 && typeof m[4] === "string" && m[5] === "key")) && m.slice(0, 4).every((v) => v >= 0 && v <= 100), "each mark is a box in percent of the table");
 assert.match(html, /<img [^>]*src="[^"]*part-1\/images\/sfmta-equity-reliability-figure-13\.webp"/, "the page publishes Figure 13");
 
-// 3c. After the Frequent rows, "2.5" cross-fades to SFMTA's own over-capacity definition, Figure 8's crowding row,
-// labelled (Bryan, 2026-12-11), as "Also, \"over capacity\" only counts ..." comes in.
-const def = states["2.5"];
-assert.ok(def, "the equity step has a 2.5 state");
-assert.equal(def.slide.src, "images/sfmta-overcapacity-definition-figure-8.webp", "which shows Figure 8's crowding row");
-assert.equal(def.slide.label, "SFMTA's over-capacity definition", "labelled as SFMTA's definition");
-assert.match(def.slide.credit, /Figure 8/, "credited to Figure 8");
-assert.equal(def.slide.marks.length, 1, "with the definition marked");
-assert.ok(def.slide.ratio > 3 && def.slide.ratio < 4, "at the crop's own shape");
-for (const k of ["layer", "measure", "box"]) assert.equal(def[k], states["2"][k], `and the map's ${k} as in 2`);
-assert.match(step, /\[2\.5\] Also, "over capacity" only counts/, "the words come in with it");
-assert.match(step, /\n!\[[^\]]+\]\(images\/sfmta-overcapacity-definition-figure-8\.webp\)\n/, "the card names Figure 8 on a line of its own, so the site publishes it");
-assert.match(html, /<img [^>]*src="[^"]*part-1\/images\/sfmta-overcapacity-definition-figure-8\.webp"/, "and the page does");
+// 3c. Bryan cut the step's follow-on states from his story page (2026-12-14): no Frequent-rows state, no over-capacity
+// definition slide. The step ends at 1.2, so neither can come back unnoticed.
+assert.deepEqual(Object.keys(states), ["1.2"], "the equity step's only state after its base is 1.2");
+assert.ok(![state, ...Object.values(states)].some((s) => /overcapacity|over-capacity/i.test(JSON.stringify(s.slide || {}))), "and no state shows SFMTA's over-capacity definition");
+assert.doesNotMatch(step, /sfmta-overcapacity-definition|\[2(\.\d)?\]/, "nor does its card name Figure 8 or carry a [2] beat");
 assert.deepEqual(flow.panelsOf((() => { const c = document.createElement("div"); c.innerHTML = markBeats(`<p><img src="a.webp"></p><p><img src="b.webp"></p><p>One.</p>`); return c; })()).map((p) => p.html.replace(/<[^>]*>/g, "")), ["One."], "a second image line is not a panel either");
 
 // 3d. The slide fades in over the map and cross-fades to a new source (Bryan, 2026-12-11: "I expected it to appear and
@@ -110,29 +95,11 @@ assert.ok(im, "the board card has the slide as an image");
 assert.equal(im.getAttribute("src"), "/workspaces/w/docs/d-x/assets/images/sfmta-equity-crowding-slide-9.webp", "read from the doc's assets");
 assert.ok(!/!\[/.test(stepEl.textContent), "and no markdown left as words");
 
-// 3f. On "SFMTA's Equity Analysis", the "[2.5]" sentence is a text box of its own (Bryan, 2026-12-11: "should be in a
-// separate text box"), and the map state it comes in with, the card's 2.5, cross-fades to SFMTA's Figure 8.
-{
-  const { parseSteps } = await import("../src/safety-map/story.mjs");
-  const { beatStops } = await import("../src/safety-map/frame-story.mjs");
-  const mdx = fs.readFileSync(path.join(import.meta.dirname, "..", "content", PART, "transit.mdx"), "utf8");
-  const eq = parseSteps(mdx, "transit.mdx").find((c) => /SFMTA's Equity Analysis/.test(c.md));
-  const el = document.createElement("div");
-  el.innerHTML = markBeats(eq.md.split(/\n\s*\n/).filter((t) => /\[\d/.test(t)).map((t) => `<p>${t.trim()}</p>`).join(""));
-  const ps = flow.panelsOf(el);
-  const at = ps.findIndex((p) => /^Also, "over capacity"/.test(p.html.replace(/<[^>]*>/g, "").trim()));
-  assert.ok(at > 0 && ps[at].beat === 2 && ps[at].sub === 5, "the [2.5] sentence is its own panel");
-  assert.ok(!/over capacity" only counts/.test(ps[at - 1].html), "and not in the [2] panel");
-  const stop2 = beatStops(eq.state, eq.states, { max: 2, after: {} })[1];
-  assert.equal(stop2.subs[0].state.slide.src, "images/sfmta-overcapacity-definition-figure-8.webp", "its state, 2.5, is Figure 8");
-}
-
-// 3g. A mark may carry a label, its fifth element: words in clear room over or under the slide (or beside it, where
-// there is room), near the mark, with a line to it, and no number anywhere (Bryan, 2026-12-12: "Stop using callouts
-// using numbers. Lay out a label somewhere on the page that doesn't cover important content, near the thing you're
-// labeling and draw a line to it"). A mark in the slide's top half is labelled over it and one in its bottom half
-// under it, so no line runs across the other's mark; the room is kept whichever step is showing, so the slide holds
-// still as the labels come in.
+// 3g. A mark may carry a label, its fifth element: a label drawn clear of the slide, beside, over or under it, with a
+// leader line to its mark; never a numbered badge, a key, or a pill on the slide (Bryan, 2026-12-12 and 2026-12-14:
+// "Stop using callouts using numbers. Lay out a label somewhere on the page that doesn't cover
+// important content, near the thing you're labeling and draw a line to it"). An old "key" sixth element is no
+// exception. tests/equity-slide-labels-browser-test.mjs checks where they land in a real browser.
 {
   const { document: d } = parseHTML('<html><body><div id="box"><div id="g"></div><div id="l"></div><div id="c"><p>One.</p></div></div></body></html>');
   const keep = [globalThis.document, globalThis.window, globalThis.IntersectionObserver], $ = (id) => d.getElementById(id);
@@ -140,28 +107,17 @@ assert.ok(!/!\[/.test(stepEl.textContent), "and no markdown left as words");
   globalThis.window = { innerHeight: 800, matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {} };
   const proto = Object.getPrototypeOf(Object.getPrototypeOf(d.createElement("div")));
   proto.getBoundingClientRect = function () { return { top: 0, bottom: 800, left: 0, right: this.id === "g" ? 1000 : 400, width: this.id === "g" ? 1000 : 400, height: 800 }; };
-  const marks = [[41.8, 45.8, 29.3, 5, "10 bus lines"], [41.8, 50.8, 29.3, 5.1, "1 bus line: the 28"], [10, 10, 20, 20]];
-  const plain = { src: "https://x.org/a.webp", ratio: 1, marks: [] }, labelled = { ...plain, marks };
-  flow.flowStory({ box: $("box"), graphic: $("g"), slot: $("g"), list: $("l"), cards: [{ card: $("c"), state: { slide: plain }, states: { 2: { slide: labelled } } }],
+  const marks = [[41.8, 45.8, 29.3, 5, "10 bus lines", "key"], [41.8, 50.8, 29.3, 5.1, "1 bus line: the 28"], [10, 10, 20, 20]];
+  flow.flowStory({ box: $("box"), graphic: $("g"), slot: $("g"), list: $("l"), cards: [{ card: $("c"), state: { slide: { src: "https://x.org/a.webp", ratio: 1, marks } } }],
     stops: (st) => [{ state: st }], frame: () => d.createElement("iframe"), messages: {}, origin: "*" });
-  const slideTop = () => parseFloat(d.querySelector(".fl-slide-in").style.top);
-  const before = [slideTop(), d.querySelector(".fl-slide-in").style.width];
-  assert.equal(d.querySelectorAll(".fl-slide-tag").length, 0, "the step before shows no labels");
-  // the card's step 2, as its words come in
-  flow.flowStory({ box: $("box"), graphic: $("g"), slot: $("g"), list: $("l"), cards: [{ card: $("c"), state: { slide: labelled }, states: { 2: { slide: plain } } }],
-    stops: (st) => [{ state: st }], frame: () => d.createElement("iframe"), messages: {}, origin: "*" });
-  const layer = [...d.querySelectorAll(".fl-slide-layer")].at(-1);
-  const tags = [...layer.querySelectorAll(".fl-slide-tag")];
-  assert.deepEqual(tags.map((t) => t.textContent), ["10 bus lines", "1 bus line: the 28"], "each labelled mark has its label, in its own words, and an unlabelled one none");
-  assert.equal(d.querySelectorAll(".fl-slide-mark-num, .fl-slide-key, .fl-slide-mark-label").length, 0, "no numbered badge, no key, no label on the slide itself");
-  assert.equal(layer.querySelectorAll(".fl-slide-lines line").length, 2, "a line for each label");
-  const top = parseFloat(layer.querySelector(".fl-slide-in").style.top), h = parseFloat(layer.querySelector(".fl-slide-in").style.height);
-  assert.ok(parseFloat(tags[0].style.top) < top && parseFloat(tags[1].style.top) > top + h - 1, `the top-half mark's label sits over the slide and the bottom-half one's under it (${tags.map((t) => t.style.top)}, slide ${top} to ${top + h})`);
-  assert.deepEqual([top, layer.querySelector(".fl-slide-in").style.width], before, "and the slide sits where it did before its labels came in");
+  assert.equal(d.querySelectorAll(".fl-slide-mark").length, 3, "every mark outlines its box");
+  assert.deepEqual([...d.querySelectorAll(".fl-slide-tag")].map((t) => t.textContent), ["10 bus lines", "1 bus line: the 28"], "each labelled mark gets a label, an unlabelled one none");
+  assert.ok([...d.querySelectorAll(".fl-slide-tag")].every((t) => !t.closest(".fl-slide-in")), "the labels sit outside the slide, not on it");
+  assert.equal(d.querySelectorAll(".fl-slide-lines line").length, 2, "with a leader line each");
+  assert.equal(d.querySelectorAll(".fl-slide-mark-num, .fl-slide-key, .fl-slide-mark-label").length, 0, "no numbered badge, no key, no pill on the slide");
   [globalThis.document, globalThis.window, globalThis.IntersectionObserver] = keep;
 }
-assert.match(FLOW_STORY_CSS, /\.fl-slide-tag \{[^}]*background: #fff[^}]*font: 700/, "a label is bold words on white");
-assert.doesNotMatch(FLOW_STORY_CSS, /fl-slide-mark-num|fl-slide-key|fl-slide-mark-label/, "and nothing styles a numbered badge or a key");
+assert.doesNotMatch(FLOW_STORY_CSS, /fl-slide-mark-num|fl-slide-key/, "the story's CSS has no numbered badge or key left");
 
 // 4. The site's copy of the story carries the slide layer.
 assert.match(FLOW_STORY_CSS, /\.fl-slide \{/, "the slide layer is styled");

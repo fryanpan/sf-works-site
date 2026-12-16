@@ -3,12 +3,12 @@
 // this only finds the page's cards and makes the map's frame.
 
 import { beatStops } from "./frame-story.mjs";
-import { panelsOf, fadeOf, flowStory, FLOW_CSS } from "#flow-story";
+import { panelsOf, fadeOf, stepProgress, flowStory, FLOW_CSS } from "#flow-story";
 
-/** The glue's script. o: { story, stage, src, title, state, ready, idle } */
+/** The glue's script. o: { story, stage, src, title, state, ready, idle, photos } (photos: flow-story.mjs's, loaded in the background) */
 export const flowStoryGlue = (o) => `<script>
 (function () {
-  ${[beatStops, panelsOf, fadeOf, flowStory].map(String).join("\n  ")}
+  ${[beatStops, panelsOf, fadeOf, stepProgress, flowStory].map(String).join("\n  ")}
   // In the board's sandbox the page has no origin: the map can't be framed by its address, so staging writes it into
   // the page (scripts/site-files.mjs), and messages name no origin.
   var boxed = window.origin === "null";
@@ -19,6 +19,7 @@ export const flowStoryGlue = (o) => `<script>
         return { card: s.querySelector(".sm-step-card"), state: JSON.parse(s.getAttribute("data-state")), states: JSON.parse(s.getAttribute("data-states") || "{}") };
       }),
       stops: beatStops, messages: ${JSON.stringify({ state: o.state, ready: o.ready, idle: o.idle })}, origin: boxed ? "*" : location.origin,
+      photos: ${JSON.stringify(o.photos || []).replace(/</g, "\\u003c")},
       frame: function () {
         var f = document.createElement("iframe");
         f.title = ${JSON.stringify(o.title)};

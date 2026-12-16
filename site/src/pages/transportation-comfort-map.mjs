@@ -13,11 +13,13 @@
 // so the About dialog the generator writes is taken out here and its link goes to that page.
 
 import { CALLOUTS } from "../comfort-map/callouts.mjs";
+import { LABEL, LABEL_HALO } from "../map-callouts.mjs";
 import { mapPage, dataFiles, readJSON, dropDialog } from "../travel-maps.mjs";
 import { draftTitle } from "../directory.mjs";
 import { EARLY_PREVIEW, licenseLine } from "../layout.mjs";
 import { SEQ_KEY_HEAD } from "../seq-key.mjs";
 import { INJURY_LAYER_JS } from "../map-layers/index.mjs";
+import { CDN } from "../maplibre.mjs";
 
 export const path = "/transportation/comfort-map";
 export const file = "transportation/comfort-map/index.html";
@@ -28,11 +30,25 @@ const META = readJSON("comfort-map", "meta.json");
 // read dates and the Telraam counts' last day (comfort-map.py meta.data_updated).
 export const dataUpdated = META.data_updated;
 
+// The map's data starts loading as the page's head is read, beside MapLibre rather than after it, and in a story the
+// context layers and the districts its first step waits on too, all at once rather than one after another. get() takes
+// each from window.sfEarly once. Bryan, 2026-12-14, on the comfort story's map: "Loading time was really slow on the
+// map? It was blank for a while". tests/story-first-paint-test.mjs
+export const EARLY_DATA = ["blocks.json", "corners.json", "strings.json", "meta.json"], EARLY_STORY = ["context.json", "districts.json"];
+const EARLY = `<script>window.sfEarly = {};
+${JSON.stringify(EARLY_DATA)}.concat(new URLSearchParams(location.search).has("story") ? ${JSON.stringify(EARLY_STORY)} : []).forEach(function (u) {
+  sfEarly[u] = fetch(u).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); });
+  sfEarly[u].catch(function () {});
+});</script>
+`;
+
 export function render() {
   return dropDialog("comfort-map", mapPage("comfort-map", {
     // the comfort scale is the site's sequential key with its slider (src/seq-key.mjs)
     fill: { __SEQ_KEY__: SEQ_KEY_HEAD, __INJURY_LAYER__: INJURY_LAYER_JS },
     edits: [
+      [`<script src="${CDN}/maplibre-gl.js"`, `${EARLY}<script src="${CDN}/maplibre-gl.js"`],
+      ["function get(u) { return fetch(u)", "function get(u) { var e = window.sfEarly && sfEarly[u]; if (e) { delete sfEarly[u]; return e; } return fetch(u)"],
       // A story whose panels scroll (src/safety-map/flow-story.mjs, ?story&flow) has its Exit button at the top right: the
       // key and a corner's details leave it room.
       ["</head>", `<style>
@@ -52,15 +68,16 @@ html.story.flow.spanel .panel details.xing > summary { padding: 4px 0; }
 html.story.flow.spanel .panel details.xing > summary::before { display: none; }
 html.story.flow.spanel .panel .pts { margin: 0; }
 /* A factor's row, its label in clear room and a line between them, the label fading in with its words. */
-.pts .fx { color: #22262c !important; font-weight: 700; }
+.pts .fx { color: ${LABEL.ink} !important; font-weight: 700; }
 @keyframes fx-in { from { opacity: 0; } to { opacity: 1; } }
-.fx-card { position: fixed; z-index: 6; box-sizing: border-box; max-width: 240px; padding: 5px 10px; border-radius: 6px; background: #fff; color: #22262c; box-shadow: 0 1px 8px rgba(10,15,20,.28); font: 700 14px/1.3 "Public Sans", system-ui, sans-serif; animation: fx-in .5s; }
-.fx-lines { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; fill: none; stroke: #22262c; stroke-width: 1.5; animation: fx-in .5s; }
+.fx-card { position: fixed; z-index: 6; box-sizing: border-box; max-width: 240px; padding: 5px 10px; border-radius: 6px; background: ${LABEL.ink}; color: ${LABEL.on}; border: 1px solid ${LABEL.halo}; box-shadow: 0 1px 8px rgba(10,15,20,.28); font: 700 14px/1.3 "Public Sans", system-ui, sans-serif; animation: fx-in .5s; }
+.fx-lines { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; fill: none; stroke: ${LABEL.ink}; stroke-width: 2; filter: ${LABEL_HALO}; animation: fx-in .5s; }
 @media (prefers-reduced-motion: reduce) { .fx-card, .fx-lines { animation: none; } }
 .callout { position: relative; width: 0; height: 0; pointer-events: none; }
 .callout-photo { display: block; height: 108px; margin: -1px -5px 6px; border-radius: 5px; background: #d5dae0; }
-.callout svg { position: absolute; left: 0; top: 0; overflow: visible; }
-.callout span { position: absolute; left: 0; top: 0; padding: 5px 9px; border-radius: 8px; background: rgba(255,255,255,.96); color: #22262c; box-shadow: 0 2px 10px rgba(10,15,20,.3); font: 600 14px/1.25 "Public Sans", system-ui, sans-serif; width: 200px; box-sizing: border-box; text-align: center; transform: translate(-50%, -50%); }
+.callout svg { position: absolute; left: 0; top: 0; overflow: visible; filter: ${LABEL_HALO}; }
+.callout svg line, .callout svg circle { stroke: ${LABEL.ink}; }   /* the shared story label colour (src/map-callouts.mjs LABEL) */
+.callout span { position: absolute; left: 0; top: 0; padding: 5px 9px; border-radius: 8px; background: ${LABEL.ink}; color: ${LABEL.on}; border: 1px solid ${LABEL.halo}; box-shadow: 0 2px 10px rgba(10,15,20,.3); font: 600 14px/1.25 "Public Sans", system-ui, sans-serif; width: 200px; box-sizing: border-box; text-align: center; transform: translate(-50%, -50%); }
 @media (max-width: 760px) {
   html.story.flow .skey { top: 60px; right: 12px; }
   /* Across the top third: the name and grade on a row, then the picture beside the reasons. */

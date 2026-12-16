@@ -39,4 +39,5 @@ export const ARTICLES = [
   "/transportation/safer-streets-whitepaper/part-1/convenience",
   "/transportation/safer-streets-whitepaper/part-1/transit",
   "/transportation/safer-streets-whitepaper/part-1/injuries",
+  "/transportation/safer-streets-whitepaper/part-1/through-traffic",
 ];

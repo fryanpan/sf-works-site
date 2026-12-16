@@ -21,7 +21,7 @@ export const COMFORT = (({ figures, kinds, residents, params, factor_basis, chec
 
 // The role colours: an unordered set, so Observable 10's first, second, fourth and seventh hues (CLAUDE.md,
 // colour rule: observable10 for categories; its third, a coral, is left out because red is not a category).
-export const ROLE_COLOURS = { through: "#4269d0", local: "#efb118", bike: "#6cc5b0", walk: "#a463f2" };
+export const ROLE_COLOURS = { through: "#4269d0", local: "#b28201", bike: "#3f9986", walk: "#a463f2" };
 export const ROLE_LABELS = { through: "Through", local: "Local", bike: "Bike", walk: "Walk" };
 export const ROLE_LINES = {
   through: "through traffic",

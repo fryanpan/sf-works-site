@@ -41,7 +41,8 @@ for (const t of read("blocks.json").tiles) {
       const gapRow = f.terms && f.terms.pts.find((q) => q[0] === "gap");
       // a crossing the wait sets the letter of (Bryan, 2026-12-09, "Add HCM wait grade"), so the last row shows
       if (!gapCorner && f.corner_control === "uncontrolled" && gapRow && gapRow[2] >= 1 && gapRow[2] <= 600 &&
-          f.terms.wait_grade > f.terms.score_grade && r[5][1] === f.terms.wait_grade) gapCorner = { k: idx[node], gap: gapRow[2], wg: f.terms.wait_grade };
+          f.terms.wait_grade > f.terms.score_grade && r[5][1] === f.terms.wait_grade && f.terms.wait_all <= 600)
+        gapCorner = { k: idx[node], gap: gapRow[2], wg: f.terms.wait_grade, all: f.terms.wait_all };
     }
   }
   for (const [i, b] of Object.entries(T.b || {})) if (!block && JSON.stringify(b.m || []).match(/"\d{6,}"/)) block = +i;
@@ -103,9 +104,12 @@ try {
   await panelReady(page);
   await openAll(page);
   const cells = await page.evaluate(() => [...document.querySelectorAll("#panel .pts > span")].map((s) => s.textContent));
-  const nearCut = [5, 10, 20, 30, 45].some((c) => Math.abs(gapCorner.gap - c) < 1);   // a tenth near a cutoff (gapWait())
-  const gapWant = (gapCorner.gap < 10 ? Math.round(gapCorner.gap * 10) / 10 : nearCut ? gapCorner.gap.toFixed(1) : Math.round(gapCorner.gap)) + " s, grade " + "ABCDEF"[gapCorner.wg];
+  const shownWait = (v) => (v < 10 ? Math.round(v * 10) / 10 : [5, 10, 20, 30, 45].some((c) => Math.abs(v - c) < 1) ? v.toFixed(1) : Math.round(v)) + " s";   // gapWait()
+  const gapWant = shownWait(gapCorner.gap);
   check(cells.some((t, j) => t === "Wait for a gap" && cells[j + 1] === gapWant), `uncontrolled corner ${gapCorner.k}: a "Wait for a gap" row reading ${gapWant}`);
+  // the graded wait is the all-ages one, on the Older residents row (Bryan, 2026-12-14, "Add slower walkers")
+  const allWant = "; all ages " + shownWait(gapCorner.all) + ", grade " + "ABCDEF"[gapCorner.wg];
+  check(cells.some((t, j) => t === "Older residents" && cells[j + 1].endsWith(allWant)), `uncontrolled corner ${gapCorner.k}: the Older residents row ends "${allWant}"`);
   // the wait's grade is worse than the score's, so the last row says the wait set the letter
   check(cells.some((t, j) => t === "Grade" && cells[j + 1] === "ABCDEF"[gapCorner.wg] + ", set by the wait"), `uncontrolled corner ${gapCorner.k}: the last row says the wait set the letter`);
   if (SHOTS) {

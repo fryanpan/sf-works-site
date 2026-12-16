@@ -71,7 +71,8 @@ for (const rel of FILES) {
     assert.equal(color.legend, true, `${rel} "${title}": ramp colour without legend: true`);
   }
 }
-assert.equal(charts, 6, `expected the 6 PlotCharts in Part 1's intro and pages, found ${charts}`);
+// 7 since Economic Costs split its chart in two (the costs, then the health gain; Bryan's edits, 2026-12-16)
+assert.equal(charts, 7, `expected the 7 PlotCharts in Part 1's intro and pages, found ${charts}`);
 
 // The survey tree (::scratch{block="survey-tree"} on 1.1): a two-way unordered
 // split, which takes Observable 10's first two colours.

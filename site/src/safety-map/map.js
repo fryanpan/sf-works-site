@@ -24,21 +24,21 @@
 (function (root) {
   // Site defaults; a page overrides any of them with the custom property on the map element or an ancestor.
   var COLOURS = {
-    "--sm-ink": "#15181c", "--sm-muted": "#59626f", "--sm-severe": "#efb118", "--sm-killed": "#4269d0", "--sm-visible": "#7fbfae", "--sm-pain": "#d8cdf0", "--sm-outline": "#1b1f24",
-    "--sm-hin": "#4a4f57", "--sm-hin-2022": "#9c5f3c", "--sm-hin-2017": "#c8a25e", "--sm-highlight": "#2f7d76",
+    "--sm-ink": "#15181c", "--sm-muted": "#59626f", "--sm-severe": "#b28201", "--sm-killed": "#4269d0", "--sm-visible": "#76b6a5", "--sm-pain": "#afa4c6", "--sm-outline": "#1b1f24",
+    "--sm-hin": "#4a4f57", "--sm-hin-2022": "#9c5f3c", "--sm-hin-2017": "#a8892f", "--sm-highlight": "#2f7d76",
     "--sm-stop": "#1b1f24",
   };
   // Crime groups are unordered, so they take Observable 10's hues (its red left out).
-  var CG = ["#a463f2", "#4269d0", "#efb118", "#3ca951", "#9498a0"];
+  var CG = ["#a463f2", "#4269d0", "#b28201", "#017028", "#868a92"];
   // Cars an hour, grey under 1.5 a minute then six doubling steps from one sequential ramp (ColorBrewer GnBu).
-  var RT = ["#c3c6cb", "#a8ddb5", "#7bccc4", "#4eb3d3", "#2b8cbe", "#0868ac", "#084081"];
+  var RT = ["#a6a9ae", "#5f966e", "#11847d", "#016e88", "#05587b", "#034270", "#002b5c"];
   var RT_LAB = ["Under 1.5 a minute, or no figure", "1.5 to 3 a minute", "3 to 6", "6 to 12", "12 to 24", "24 to 48", "48 or more a minute"];
   var RT_SHORT = ["<1.5 or none", "1.5–3", "3–6", "6–12", "12–24", "24–48", "48+"];
   var HEAT = ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(253,231,37,0)", 0.01, "rgba(253,231,37,0.3)", 0.0625, "rgba(94,201,98,0.75)", 0.25, "#21918c", 0.6, "#3b528b", 1, "#440154"];
   var ICONS = ["walk-kid", "walk-adult", "walk-senior", "bike", "moto", "car", "scooter"];
   var PEOPLE_LAYERS = ["heat", "fan", "fan-lab", "hinc", "minor", "minor-fan"];
   // On and off the 2024 High Injury Network (bit 4 of `hy`, the 60 ft rule), Observable 10's two-way split.
-  var HINC = [["On the 2024 network", "#4269d0"], ["Off the network", "#efb118"]];
+  var HINC = [["On the 2024 network", "#4269d0"], ["Off the network", "#b28201"]];
   var ON_HIN = ["!=", ["%", ["floor", ["/", ["get", "hy"], 4]], 2], 0];
   // SFMTA's Bike Comfort Index classes (tools/street-safety/street-safety-map.py BCI_CLASSES): ordered, so one sequential ramp,
   // darkest for the least comfortable (ColorBrewer Blues, reversed, every other step so neighbouring classes differ).
@@ -46,10 +46,10 @@
   // classes under it in amber deepening to brown as the score drops, the two over it in teal (--seq-3 the deepest), so
   // a block under the line is a different hue, not just a shade (Bryan, 2026-11-19). Lightness
   // still runs in order on each side and the hues cross on the blue-yellow axis every colour-blind type keeps; no red.
-  var BCI = ["#7a4a0c", "#c47f12", "#efb118", "#7fbfb5", "#2f7d76"];
+  var BCI = ["#7c4900", "#af6f00", "#d9a000", "#76b5ac", "#2f7d76"];
   // Through traffic: the share of a block's car trips with neither end within the slider's distance of it (half a mile by default), in ordered classes, so one
   // sequential ramp (ColorBrewer Purples), darkest for mostly through. Labels match map.json through.classes.
-  var TT = ["#cbc9e2", "#9e9ac8", "#756bb1", "#54278f"];
+  var TT = ["#a6a4df", "#817eb7", "#665da1", "#54278f"];
   var TT_LAB = ["Under 25%", "25 to 50%", "50 to 75%", "75% or more"];
   function ttColor(get) { return ["match", get, 0, TT[0], 1, TT[1], 2, TT[2], TT[3]]; }
   var DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -82,7 +82,7 @@
   var LIGHT_ICON = { "Walking": "walk-adult", "Biking": "bike", "Motorcycle or moped": "moto", "Scooter or board": "scooter", "Car or truck": "car" };
   // The 2024 HIN's 10-mile groups are ordered, worst first, so their colours are sampled from one ramp, darkest for the
   // worst: the site's --seq-1 rust and --seq-2 tan (src/layout.mjs) with a darker and a lighter end.
-  var GROUP_STOPS = ["#4a2410", "#9c5f3c", "#c8a25e", "#efe4c6"];
+  var GROUP_STOPS = ["#4a2410", "#9c5f3c", "#a8892f", "#b3a98d"];
   var WORST_COL = "#2f7d76";
   function hex(c) { return [1, 3, 5].map(function (i) { return parseInt(c.slice(i, i + 2), 16); }); }
   function rampAt(t) {
@@ -589,7 +589,8 @@
           map.fitBounds(box, { padding: pd, duration: ms, bearing: 0 });
           return;
         }
-        map.fitBounds(fromBox(), { padding: (narrow() && pad) || 4, duration: ms, bearing: 0 }); return;
+        // (on a laptop the frame takes in the East Bay's shore on purpose, so sfMap's city fit leaves it as asked)
+        map.fitBounds(fromBox(), { padding: (narrow() && pad) || 4, duration: ms, bearing: 0, sfExact: !narrow() }); return;
       }
       if (!c) { if (cur.filter.area && !cur.filter.area.polygon && area()) fitArea(ms); else map.fitBounds(D.bounds, { padding: 4, duration: ms, bearing: 0 }); return; }
       var target = { center: c.center, zoom: c.zoom, bearing: c.bearing || 0, essential: false };
@@ -642,6 +643,8 @@
       if (p.params && !p.filter) applyFilters();
       var areaMoved = JSON.stringify(cur.filter.area) !== JSON.stringify(prevArea);
       if (p.filter) { loadOlder(); applyFilters(); if (areaMoved && cur.filter.area && o.fit !== false) fitArea(ms); }
+      // a story that set its step's area with the camera held (fit: false) frames it now (o.refit)
+      else if (o.refit && cur.filter.area && !cur.camera) fitArea(ms);
       // Back to all of San Francisco, the map zooms out to the city (Bryan, 2026-11-19: "If I go
       // back to All of san francisco on area, zoom out"), unless the state names its own camera.
       if (areaMoved && prevArea && !cur.filter.area && !cur.camera && !p.camera && o.fit !== false) moveCamera(ms);

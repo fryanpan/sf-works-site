@@ -16,6 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { esc } from "./html.mjs";
 import { Plot, plotSVG as plotFull, HALO } from "./plot.mjs";
+import { ATTR_511, cites511 } from "./attribution-511.mjs";
 
 // Plot writes path coordinates to many decimals; a tenth of a pixel is plenty,
 // and it halves a page that carries several hundred-point charts.
@@ -1116,8 +1117,10 @@ export const SRC_CROWD = '<a href="https://www.sfmta.com/reports/percent-daily-m
 export const SRC_GTFS = '<a href="https://www.sfmta.com/reports/gtfs-transit-data">SFMTA GTFS schedule</a>';
 // `how` names the About section for the figure. It isn't emitted as data-how: the layout would turn it into a
 // "How we worked out ... is on About the Data" line, a second About link beside the breadcrumb's (UX review, 2026-11-10).
+// A figure drawn from a 511 dataset also gets "Data provided by 511.org" under it (src/attribution-511.mjs): the layout
+// lifts the cite list to the page's end, and the 511 agreement wants the line beside the data.
 export const cite = (fors, how, items) =>
-  `<ul class="cite" data-for="${fors}">${items.map((i) => `<li>${i}</li>`).join("")}</ul>`;
+  `<ul class="cite" data-for="${fors}">${items.map((i) => `<li>${i}</li>`).join("")}</ul>${items.some(cites511) ? ATTR_511 : ""}`;
 
 // The dashboard's pages, as the last step of the breadcrumb on every Muni page (src/directory.mjs fillCrumbs reads
 // them from the overview's listing). The breadcrumb is the only navigation row (Bryan, 2026-11-16: "Can we just have

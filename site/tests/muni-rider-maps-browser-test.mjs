@@ -3,10 +3,13 @@
 // 2026-12-08, on the commuters' figure: "Change this instead to a small multiple map where if you highlight a
 // district, you get the same district highlighted in other maps. One row of three charts, full width ... Show
 // ridership in bubble size, and the KPI using colors."
-//   - each riders figure (commuters, high schoolers) draws three maps, one per measure, each with all 11 districts;
+//   - each riders figure (commuters, high schoolers) draws three maps, one per measure, each with all 11 districts
+//     (commuters four, the fourth Muni and walking against driving, Bryan, 2026-12-14); the page opens on census tracts
+//     since 2026-12-14, so this test opens ?area=district (the tracts are tests/muni-commute-tracts-test.mjs);
 //   - at 1366 wide the three sit in one row, wider than the text column; at 390 they stack and fit the width;
-//   - each map has its own colour ramp (Bryan, 2026-12-08: "Please use different color scales for each small
-//     multiples map to avoid confusion");
+//   - every map is on the one diverging palette, three classes each side of SF's figure, marked on its key (Bryan,
+//     2026-12-15: "use the same color scale for all and use a diverging categorical scale (with no middle) with the
+//     SF average in the middle and marked on each legend");
 //   - hovering a district in one map highlights the same district in the other two; tapping does the same, and
 //     leaving clears it;
 //   - no text changes on hover, and there's no readout (Bryan, 2026-12-08: no "text that comes up and changes as you
@@ -26,7 +29,7 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(html);
 });
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
-const url = `http://127.0.0.1:${server.address().port}/transportation/muni/`;
+const url = `http://127.0.0.1:${server.address().port}/transportation/muni/?area=district`;
 
 let failed = 0;
 const check = (cond, msg) => { if (cond) console.log(`ok   ${msg}`); else { failed++; console.error(`FAIL ${msg}`); } };
@@ -43,17 +46,21 @@ try {
     check(nFig > 0, `${id}: a small-multiple map figure follows the heading`);
     if (!nFig) { await page.close(); continue; }
     const maps = fig.locator(".mc-map");
-    check(await maps.count() === 3, `${id}: three maps (got ${await maps.count()})`);
+    const nMaps = id === "commute-riders" ? 4 : 3;
+    check(await maps.count() === nMaps, `${id}: ${nMaps} maps (got ${await maps.count()})`);
     for (let i = 0; i < 3; i++) {
       const ds = await maps.nth(i).locator("svg.mc-map-svg path[data-d]").evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute("data-d")))].sort((a, b) => a - b));
       check(ds.length === 11, `${id}: map ${i + 1} draws all 11 districts (got ${ds.join(",")})`);
       const bubbles = await maps.nth(i).locator("svg.mc-map-svg circle[data-d]").count();
       check(bubbles === 11, `${id}: map ${i + 1} has a bubble per district (got ${bubbles})`);
     }
-    // Bryan, 2026-12-08: "Please use different color scales for each small multiples map to avoid confusion": each
-    // map's key ends on a different dark colour, and each bubble's fill is one of its own key's colours' family
-    const keys = await maps.evaluateAll((els) => els.map((m) => { const r = [...m.querySelectorAll(".mc-key rect")]; return [r[0].getAttribute("fill"), r.at(-1).getAttribute("fill")]; }));
-    check(new Set(keys.map((k) => k[1])).size === 3 && new Set(keys.map((k) => k[0])).size === 3, `${id}: three maps, three different ramps (${keys.map((k) => k.join("→")).join(", ")})`);
+    // Bryan, 2026-12-15: one diverging palette on every map, SF's figure in the middle and marked on each key; each
+    // bubble is one of its key's six colours
+    const keys = await maps.evaluateAll((els) => els.map((m) => ({ c: JSON.parse((m.querySelector(".mc-key .mc-scale") || { getAttribute: () => "[]" }).getAttribute("data-c")), sf: (m.querySelector(".mc-key .sk-ml") || {}).textContent || "",
+      dots: [...new Set([...m.querySelectorAll("svg.mc-map-svg circle[data-d]")].map((d) => d.getAttribute("fill")).filter((f) => f && f.startsWith("#")))] })));
+    const pal = keys[0].c.slice().sort().join();
+    check(keys.every((k) => k.c.length === 6 && k.c.slice().sort().join() === pal && /^SF avg /.test(k.sf) && k.dots.every((d) => k.c.includes(d))),
+      `${id}: ${nMaps} maps on one six-class palette, each key marked "SF avg" (${keys.map((k) => `${k.c.length} colours, ${k.sf}`).join("; ")})`);
     // one row, wider than the text column
     const boxes = await maps.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [Math.round(r.top), Math.round(r.left), Math.round(r.width)]));
     const col = await page.locator("h4#" + id).evaluate((e) => e.getBoundingClientRect().width);

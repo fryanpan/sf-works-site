@@ -1,12 +1,12 @@
 ---
-title: "Stress Framework: How Comfortable Do People Feel Walking or Biking Here?"
+title: Where Do People Feel Unsafe Walking or Biking?
 status: published
 draft: true
 crumb: "Walking & Biking Comfort"
-order: 4
+order: 3
 ---
 
-# Stress Framework: How Comfortable Do People Feel Walking or Biking Here?
+# Where Do People Feel Unsafe Walking or Biking?
 
 ## Goal
 
@@ -14,16 +14,16 @@ The goal of a stress framework is to give us a more complete picture of every st
 
 A good framework should help us identify problems to address and evaluate how well alternative solutions might reduce stress by doing these two things:
 
-- Predict where pedestrians feel unsafe (e.g., in community surveys) and where injuries occur
+- Predict where pedestrians say they feel unsafe and where injuries occur
 - Predict what fraction of people feel a bike route is safe enough to use
 
-I review existing frameworks below, and try to pick a stress framework that's valid enough for San Francisco but still simple to build and use.
+Below, I review existing frameworks and try to pick one that’s valid enough for San Francisco but still simple to build and use.
 
 ## Methods
 
 To assess traffic stress for bikers and pedestrians (and, by extension, people walking to transit), the main question is “How comfortable would you feel here?”
 
-Researchers initially approached this question by creating guidelines based on expert experience.  This led to Geller’s ["four types of cyclists”](https://www.portland.gov/transportation/walking-biking-transit-safety/documents/four-types-cyclists/download) (2006), which found about 60% of Portlanders were “Interested but Concerned” and ride rarely because they’re afraid of car traffic on streets.  
+Researchers initially approached this question by creating guidelines based on expert experience.  This led to Geller’s ["four types of cyclists”](https://www.portland.gov/transportation/walking-biking-transit-safety/documents/four-types-cyclists/download) (2006), which estimated about 60% of Portlanders were “Interested but Concerned” and ride rarely because they’re afraid of car traffic on streets.  
 
 A few years later, the [Level of Traffic Stress](https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf) (LTS) model from Mekuria, Furth and Nixon (2012) built on Geller’s work and again used expert judgment to classify how stressful each road segment might be based on factors like traffic volume, speed, and separation from cars (e.g., ranging from nothing to painted bike lanes or physically separated bikeways).
 
@@ -31,9 +31,9 @@ A few years later, the [Level of Traffic Stress](https://transweb.sjsu.edu/sites
 
 *Picture: [Alta Planning + Design](https://altago.com/level-of-traffic-stress-what-it-means-for-building-better-bike-networks/), not covered by this site's open license.*
 
-Early models were built from expert rules and design standards, not from asking riders.  Unfortunately, later surveys found they don’t track how comfortable people feel, especially for women and older people, who want more separation from cars^[[Mekuria, Furth and Nixon 2012](https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf); [Fitch, Carlen and Handy 2020](https://escholarship.org/uc/item/7jn8h79x); [Aldred et al. 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5259802).].
+Unfortunately, later surveys found these expert models don’t track how comfortable people feel, especially for women and older people, who want more separation from cars^[[Fitch, Carlen and Handy 2020](https://escholarship.org/uc/item/7jn8h79x); [Aldred et al. 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5259802).].
 
-More recently, researchers have tried to fill this gap by calibrating stress models against survey data from actual people.  SFMTA’s [Bicycle Comfort Index](https://tooledesign.com/insights/2023/10/expanding-our-understanding-of-bike-comfort/)^[[Toole Design 2023](https://tooledesign.com/insights/2023/10/expanding-our-understanding-of-bike-comfort/).] expands on LTS by adding factors like slope, road surface quality, the presence of heavy vehicles, and the availability of bike facilities.  They also calibrated their stress ratings by asking 1000 San Franciscans how comfortable they felt on different road types.  LTS Level 2 calls many painted bike lanes "comfortable for most adults," but about half of adults in San Francisco feel painted bike lanes are not safe enough:
+More recently, researchers have tried to fill this gap by calibrating stress models against survey data from actual people.  SFMTA’s [Bicycle Comfort Index](https://tooledesign.com/insights/2023/10/expanding-our-understanding-of-bike-comfort/)^[[Toole Design 2023](https://tooledesign.com/insights/2023/10/expanding-our-understanding-of-bike-comfort/).] expands on LTS by adding factors like slope, road surface quality, the presence of heavy vehicles, and the availability of bike facilities.  They also calibrated their stress ratings by asking 1,000 San Franciscans how comfortable they felt on different road types.  LTS Level 2 treats many painted bike lanes as stress "that most adults will tolerate," but about half of adults in San Francisco feel painted bike lanes are not safe enough:
 
 ::scratch{block="bike-comfort-types"}
 
@@ -41,21 +41,21 @@ Fitch et al. at UC Davis [ran a similar survey](https://dot.ca.gov/-/media/dot-m
 
 ## A Comfort Score
 
-I use different comfort estimates for biking vs. walking.
+Here's how I built the biking and walking comfort scores.
 
 ### Biking Comfort
 
-For the bike comfort model, the main purpose is to estimate the percent of people comfortable biking on a street block at a particular time of day.  I calibrated it to match the share of people who feel comfortable with each road type in SFMTA's survey above, and adjusted the scores down with higher traffic volume or speed on the block.
+The bike model estimates the share of people comfortable biking on each block at a given time of day.  I calibrated it to match the share of people who feel comfortable with each road type in SFMTA's survey above, and adjusted the scores down with higher traffic volume or speed on the block.
 
-I did not include factors like slope yet to keep it simple.  I also ignored SFMTA's land-use adjustments, which automatically give residential streets 30 more points^[[SFMTA, draft Bicycle Comfort Index method](https://www.sfmta.com/media/36092/download), Table 1: land-use points run from 16 to 46, with residential blocks at the top.], since I found no evidence that these were calibrated to actual preferences.  In fact, as we'll see in later sections, SFMTA's own traffic counters show we often have more than 2 cars a minute going through quiet residential streets during peak hours, which puts these streets closer to the “sharing the lane with cars” category that only 24% of SF residents were comfortable with.
+To keep it simple, I left out slope for now.  I also ignored SFMTA's land-use adjustments in BCI, which automatically give residential streets 30 more points^[[SFMTA, draft Bicycle Comfort Index method](https://www.sfmta.com/media/36092/download), Table 1: land-use points run from 16 to 46, with residential blocks at the top.], since I found no evidence that these were calibrated to actual preferences.  In fact, as we'll see in later sections, SFMTA's own traffic counters show many quiet residential streets carry more than 1.5 cars a minute at rush hour, near SFMTA's [Slow Streets target](https://www.sfmta.com/media/35298/download?inline) of 1,000 cars a day or less. At that traffic, comfort falls from the 42% people give a quiet street toward the 24% who are comfortable sharing the lane with cars.
 
-### Walking Stress
+### Walking Comfort
 
-San Francisco already has good sidewalks almost everywhere, and over 90% of residents walk regularly. The most pressing problem is traffic that makes people feel unsafe at intersections and the injuries that result.
+San Francisco already has good sidewalks almost everywhere, and 82% of residents walk at least weekly.^[EMC Research for SFMTA, [2023 survey](https://www.sfmta.com/media/36093/download?inline), p. 6.] The most pressing problem is traffic that makes people feel unsafe at intersections and the injuries that result.
 
-The walking model grades how stressful it is to cross at each intersection, from A to F using the Highway Capacity Manual’s pedestrian score.  A means the same at a signal, a stop sign or a corner with no control.^[[Huff and Liggett 2014](https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf).]  
+The walking model grades how stressful it is to cross at each intersection, from A to F using the Highway Capacity Manual’s pedestrian score.  At a corner with no signal or stop sign, we also grade how long you wait for a gap in traffic, and the crossing gets the worse of the two grades. Almost every D, E or F comes from that wait.^[[Huff and Liggett 2014](https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf).]  
 
-Each grade takes in the traffic on the street you cross, its speed, the number of lanes, turning cars and the wait to cross, plus at signals whether the walk light gives people 65 and over enough time. Where drivers don’t stop, a long wait for a gap can make the grade worse. I assume about half of drivers yield at a marked crosswalk and 1 in 10 at an unmarked one.^[These come from US field studies, since I found no San Francisco count. At marked crosswalks without a signal or stop sign, drivers yielded 33% of the time on average across 58 sites and 40% across another 32 ([FHWA crosswalk guide](https://www.fhwa.dot.gov/environment/bicycle_pedestrian/resources/crosswalk_marking_selection_guide.pdf)), and 69% on slower two-lane streets in [Minnesota](https://arxiv.org/html/2312.15113v2). I picked 45% from that range, and 55% for high-visibility crosswalks on streets of 30 mph or less, where the FHWA guide found about 14 points more yielding. The 1 in 10 is from 12 unmarked crossings in the Minnesota study. [primary — read 2026-12-09]] I don’t grade blocks.
+Each grade takes in the traffic on the street you cross, its speed, the number of lanes, turning cars and the wait to cross, plus the extra time people 65 and over need to cross, weighted by how many live nearby. Where drivers don’t stop, a long wait for a gap can make the grade worse. I assume about half of drivers yield at a marked crosswalk and 1 in 10 at an unmarked one.^[These come from US field studies, since I found no San Francisco count. At marked crosswalks without a signal or stop sign, drivers yielded 33% of the time on average across 58 sites and 40% across another 32 ([FHWA crosswalk guide](https://www.fhwa.dot.gov/environment/bicycle_pedestrian/resources/crosswalk_marking_selection_guide.pdf)), and 69% on slower two-lane streets in [Minnesota](https://arxiv.org/html/2312.15113v2). I picked 45% from that range, and 55% for high-visibility crosswalks on streets of 30 mph or less, where the FHWA guide found about 14 points more yielding. The 1 in 10 is from 12 unmarked crossings in the Minnesota study. [primary — read 2026-12-09]] I don’t grade blocks.
 
 For more details about the comfort model, see [About Comfort Score](comfort-score.mdx).
 
@@ -94,14 +94,16 @@ Many uncomfortable corners (grades C-F) are on the High Injury Network (HIN), sh
 Unlike the High Injury Network, which is updated every few years, this map can be updated frequently.  Our comfort estimates use traffic volume & speed (shown here), the number of lanes to cross, and the wait time to cross.
 
 </MapStep>
-<MapStep state={{"mode": "walk", "d": 3, "corner": [-122.40864, 37.79766], "panel": true, "camera": {"center": [-122.40864, 37.79766], "zoom": 17}}} states={{"1.1": {"factors": [["Lanes", "Many traffic lanes"], ["Traffic", "High traffic volume"]], "after": 0.2}, "1.2": {"factors": [["Lanes", "Many traffic lanes"], ["Traffic", "High traffic volume"], ["Older residents", "Wide road is hard to cross for seniors"]]}}}>
+<MapStep state={{"mode": "walk", "d": 3, "corner": [-122.40471, 37.79402], "panel": true, "camera": {"center": [-122.40471, 37.79402], "zoom": 17}, "factors": [["Wait for a gap", "No signal, long wait for a gap"]]}} states={{"1.5": {"factors": [["Wait for a gap", "No signal, long wait for a gap"], ["Older residents", "Wide road is hard to cross for seniors"]]}}}>
 
 **Explaining a Walking Comfort Score**
 
-For example, imagine walking north on Stockton, one of the most important streets for Chinatown's residents. Crossing Broadway has a few challenges, including many traffic lanes with high traffic volumes.  [1.2] The wide crossing may be too slow for some seniors and kids.
+[1] For example, imagine walking down Commercial Street in Chinatown and crossing Kearny. There's a crosswalk but no signal, three busy lanes, and so few drivers stop that you can wait a minute for a gap.
+
+[1.5] The wide crossing may be too slow for some seniors and kids.
 
 </MapStep>
-<MapStep state={{"mode": "bike", "lay": "streets"}} states={{"1.1": {"callouts": ["JFK Promenade"]}, "1.2": {"callouts": ["JFK Promenade", "Slow Sanchez"]}, "1.3": {"callouts": ["JFK Promenade", "Slow Sanchez", "Portola painted lane"]}}}>
+<MapStep state={{"mode": "bike", "lay": "streets", "callouts": ["JFK Promenade", "Slow Sanchez", "Portola painted lane"]}}>
 
 **Intro to Biking Comfort Map**
 
@@ -112,26 +114,31 @@ Switching from walking to biking, most of the city feels unsafe to bike in for m
 
 **All Ages and Abilities**
 
-[1] If we look only at routes that work for “all-ages and abilities”, meaning 70% of people surveyed say they’re comfortable,  we’re left with a disconnected patchwork of car-free streets like JFK.  [2] Several other key corridors SFMTA has built recently include JFK (2022), 17th Street (2024), and Sunset Dunes (2025)
+[1] If we look only at routes that work for “all-ages and abilities”, meaning 70% of people surveyed say they’re comfortable,  we’re left with a disconnected patchwork of car-free streets like JFK.  [2] Other recent car-free or protected routes include 17th Street (2024) and Sunset Dunes (2025).
 
 </MapStep>
 </MapStory>
 
 ## Key Learnings
 
-- **Good Prediction?** The comfort score estimates how safe residents feel walking or biking on city streets.There's more work to do to calibrate and validate it, especially the walking component, but it's a start!
-- **Frequent Updates** Unlike the HIN, comfort scores can be updated frequently (e.g. daily) for faster feedback cycles
-- **Stressful Intersections for Pedestrians** We have good sidewalks across most of San Francisco's streets, but many intersections are higher stress.
-- **Disconnected Bikeways** Only the most confident bikers (25% or less of residents) can find tolerable routes across the whole city.  Most bikers, of all ages and abilities, don't have routes where they feel safe biking.
+- **Getting to Good Predictions**
+  - We can estimate how safe residents feel walking & biking
+  - More calibration's needed (see future work below)
+- **Frequent Updates = Faster Feedback** 
+  - Comfort scores can be rebuilt as new counts come in. \
+    The HIN is redrawn every few years.
+  - This gives faster feedback when we make changes
+- **Stressful Intersections for Pedestrians** 
+  - We have good sidewalks on most streets
+  - But many intersections are higher stress.
+- **Disconnected Bikeways** 
+  - Most bikers don’t have safe routes in their own neighborhood or across the city
 
 ## Possible Future Work
 
-If this early preview proves useful, we could do more.  First, and most important, validating and calibrating this against reality is key:
+If this early preview proves useful, we could do more.  First, calibrating scores against actual preference surveys from San Francisco residents is important.  HCM walking scores are based on surveys from elsewhere in the US and may not reflect how people feel here. 
 
-- Calibrate pedestrian stress scores against SF resident surveys. The HCM scores above were calibrated with surveys elsewhere in the US. 
-- Simplify and improve models to better tie to reality
-
-We could also take more stress factors into account, if they're important enough:
+We could also take more stress factors into account, if they’re important enough:
 
 - Feeling more unsafe in the dark and due to risk from crime
 - Hill slope while biking
@@ -142,6 +149,6 @@ We could also take more stress factors into account, if they're important enough
 import MapStory from '../components/map-story.mjs'
 import MapStep from '../components/map-step.mjs'
 
-<PrevNext prev="/transportation/safer-streets-whitepaper/part-1/data-driven-approach" prevTitle="A Data-Driven Approach" next="/transportation/safer-streets-whitepaper/part-1/transit" nextTitle="Transit Delays & Crowding" />
+<PrevNext prev="/transportation/safer-streets-whitepaper/part-1/costs" prevTitle="Economic Impact of our Transportation Network" next="/transportation/safer-streets-whitepaper/part-1/transit" nextTitle="Transit Convenience by Community" />
 
 import PrevNext from '../components/prev-next.mjs'

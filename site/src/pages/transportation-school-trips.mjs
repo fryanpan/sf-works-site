@@ -186,7 +186,7 @@ const BAR_SORTS = [["hurtEff", "Safety"], ["eff", "Mode Shift"]];
 // which are tools in SFMTA's draft and which are not", then "Highlight the item labels in the left instead of the
 // bars"). The bars themselves are one neutral grey. Every other change, assignment and bikeways included, is ours.
 const DRAFT_SW = ["school_street", "safer_crossings", "calm", "connector"];
-const DRAFT_C = ["#efb118", "#4269d0"];
+const DRAFT_C = ["#b28201", "#4269d0"];
 const CITY_JSON = nodePath.join(SIM, "city.json");
 // The street changes as map lines (tools/school-trips/school-sim.py --overlays).
 const OVERLAYS = nodePath.join(SIM, "overlays.json");
@@ -624,7 +624,7 @@ ${wedgeView(WEDGE_T)}
       <figure><figcaption>Today</figcaption><div class="tr-tmap"><div class="glmap" data-trip-map="0" role="img" aria-label="Map of your routes to school today"></div></div></figure>
       <figure><figcaption data-scen-name>Balanced</figcaption><div class="tr-tmap"><div class="glmap" data-trip-map="1" role="img" aria-label="Map of your routes to school with the chosen scenario"></div></div></figure>
     </div>
-    <p class="tr-tlegend"><span><i style="background:#2f7d76"></i>Walk</span><span><i style="background:#c8a25e"></i>Bike</span><span><i style="background:#3d4450"></i>Car</span><span><i class="dash"></i>Dashed where it's off safe streets</span><span><i style="background:var(--grey-dark);opacity:.45;height:2px"></i>Safe streets today</span><span><i style="background:var(--seq-2);height:6px;opacity:.6"></i>Made safe by the scenario</span><span><i style="width:10px;height:10px;border-radius:50%;background:var(--ink);vertical-align:-1px"></i>Home</span><span><i style="width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--ink);box-sizing:border-box;vertical-align:-1px"></i>School</span></p>
+    <p class="tr-tlegend"><span><i style="background:#2f7d76"></i>Walk</span><span><i style="background:#a8892f"></i>Bike</span><span><i style="background:#3d4450"></i>Car</span><span><i class="dash"></i>Dashed where it's off safe streets</span><span><i style="background:var(--grey-dark);opacity:.45;height:2px"></i>Safe streets today</span><span><i style="background:var(--seq-2);height:6px;opacity:.6"></i>Made safe by the scenario</span><span><i style="width:10px;height:10px;border-radius:50%;background:var(--ink);vertical-align:-1px"></i>Home</span><span><i style="width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--ink);box-sizing:border-box;vertical-align:-1px"></i>School</span></p>
     <div data-trip-table></div>
     <p class="tr-tnote" data-trip-note></p>
   </div>
@@ -800,7 +800,7 @@ function client() {
   const atStart = () => S.city.plan === GOAL0 && S.budget === BUDGET0 && allOn() && S.assign === PLAN_BG;
   // ranking.json's distance to a network: "1 block", "2 blocks", "quarter mile" (within one) or "beyond".
   const blkLong = (b) => (b === "beyond" ? "Over a quarter mile" : b === "quarter mile" ? "Within a quarter mile" : b == null ? "n/a" : b);
-  const MODES = [["Car", "car", "#b3b8bf", "#15181c"], ["Carpool", "carpool", "#d5d9de", "#15181c"], ["Walk", "walk", "#2f7d76", "#fff"], ["Bike", "bike", "#c8a25e", "#15181c"], ["Muni or\nschool bus", "transit", "#9c5f3c", "#fff"], ["New\nyellow bus", "bus", "#6f7f94", "#fff"]];
+  const MODES = [["Car", "car", "#b3b8bf", "#15181c"], ["Carpool", "carpool", "#d5d9de", "#15181c"], ["Walk", "walk", "#2f7d76", "#fff"], ["Bike", "bike", "#a8892f", "#15181c"], ["Muni or\nschool bus", "transit", "#9c5f3c", "#fff"], ["New\nyellow bus", "bus", "#6f7f94", "#fff"]];
 
   // ---------- outcome panel, shared by both views ----------
   function metricsHtml(T, X, N, scen) {
@@ -1505,7 +1505,7 @@ function client() {
   // ---------- your trip ----------
   // The reader's trip is routed here, in the browser. Only the address box's suggestions go to Google; the address is never recorded or put in the address bar.
   const TRIP = { home: null, label: "", maps: [null, null], R: null, A: null, loading: null, res: null, key: null, fit: null, near: false, msg: "" };
-  const MODE_C = { walk: "#2f7d76", bike: "#c8a25e", car: "#3d4450" };
+  const MODE_C = { walk: "#2f7d76", bike: "#a8892f", car: "#3d4450" };
   const getJson = (f) => fetch(`${D.base}/${f}`).then((r) => { if (!r.ok) throw new Error(f + " " + r.status); return r.json(); });
   function tripData() {
     if (!TRIP.loading) TRIP.loading = Promise.all([getJson("trip-graph.json"), getJson("addresses.json")]).then(([g, a]) => {

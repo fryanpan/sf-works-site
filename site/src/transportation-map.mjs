@@ -174,7 +174,7 @@ export const SEG_MAP_SCRIPT = `<script>
     var COL = { met: "--seq-3", short: "--seq-2", none: "--seq-1" };
     function colour() {
       return ["match", ["get", "status"], "met", sfMap.token(COL.met), "short", sfMap.token(COL.short), "none", sfMap.token(COL.none),
-        "already", D.keepColour ? "#b3b8bf" : sfMap.token("--muted"), sfMap.token("--muted")];
+        "already", D.keepColour ? "#a6aab1" : sfMap.token("--muted"), sfMap.token("--muted")];
     }
     function stageFilter() { return state.stage ? ["==", ["get", "stage"], state.stage] : true; }
     function apply() {

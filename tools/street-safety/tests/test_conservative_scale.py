@@ -4,7 +4,7 @@
 
 The rule: at each traffic level, at least 3 in 4 counted residential blocks carry at least the scaled estimate, tested
 on neighborhood-held-out estimates with each neighborhood's curve fitted on the other neighborhoods. Then a further
-flat cut, cs.EXTRA = 0.75, on every figure (Bryan, 2026-12-06: "Cut another quarter"), checked on the quietest counted
+flat cut, cs.EXTRA = 0.65, on every figure (Bryan, 2026-12-06: "Cut another quarter"; 0.65 from 2026-12-16), checked on the quietest counted
 blocks, where the curve alone still put 48% of them below their figure. Reads
 out/block-volume-model/cv.json and data/extract/residential-traffic/modelled.json from
 tools/street-safety/block-volume-model.py; the curve is lib/conservative_scale.py. No numpy, so CI runs it.
@@ -32,10 +32,10 @@ def nested():
     return out
 
 
-# Quiet blocks: counted under 1,000 cars a day. The curve alone left 48.2% of them over-estimated; with the 0.75 cut
-# it is 26.7% (475 blocks). Bryan chose 0.75 for its overall trade-off (about 12% of all blocks over, the typical
-# figure about 0.43 of the count); a flat 0.71 would bring the quiet blocks to 25%.
-QUIET_MAX = 0.27
+# Quiet blocks: counted under 1,000 cars a day. On the 1,255-block model the 0.75 cut left 35.4% of them over-estimated,
+# so Bryan moved the cut to 0.65 (2026-12-16): held out, 27.2% of the 500 quiet blocks and 11.3% of all 1,255 read
+# below their figure, the typical figure about 0.38 of the count. The limit sits just over the 27.2% he approved.
+QUIET_MAX = 0.275
 
 
 class Conservative(unittest.TestCase):
@@ -52,7 +52,7 @@ class Conservative(unittest.TestCase):
         self.assertLessEqual(share, QUIET_MAX, f"{share:.3f} of held-out quiet blocks read below their shown figure")
 
     def test_extra_cut_applied(self):
-        self.assertEqual(cs.EXTRA, 0.75)
+        self.assertEqual(cs.EXTRA, 0.65)
         cons = MOD["conservative"]
         self.assertEqual(cons["extra_factor"], cs.EXTRA)
         curve = cons["curve_estimate_factor"]

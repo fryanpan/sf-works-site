@@ -173,7 +173,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 .route .ln { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--ink); vertical-align: 3px; margin-right: 5px; }
 .route .ln.dash { border-top-style: dashed; }
 .route .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; margin-right: 5px; border: 2px solid var(--ink); background: #fff; }
-.route .dot.worst { background: #efb118; }
+.route .dot.worst { background: #b28201; }
 .route .ln.alt { border-top: 2.5px dashed #5b6470; }
 /* a mode row that draws its route, and a trip type row that opens its map, is a button: a chevron at the right, a
    hover and a press state, the keyboard's focus ring (Bryan, 2026-12-06: "add a clear indicator on each mode that
@@ -193,8 +193,6 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   .app.multi .side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; border-right: 0; overflow: visible; }
   .app.multi .keys { padding-top: 40px; }
   .app.multi #multi { position: static; overflow: visible; }
-  /* Where and Time of Day share a line, as on a phone, so the four weekday periods' picker doesn't push the grid's
-     last row below the screen */
   .app.multi .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
   .app.multi #car-w, .app.multi #modes-w { grid-column: 1 / -1; }
 }
@@ -203,8 +201,8 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   .stage-head { padding: 10px 12px 6px; }
   .stage-head h1 { white-space: normal; height: auto; min-height: 2.4em; line-height: 1.2; }   /* two lines' room on a phone */
   .stage-head .sub { white-space: normal; height: auto; min-height: 30px; line-height: 1.35; padding: 2px 0 4px; }   /* the measure and its date wrap rather than cut off */
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }   /* Where and Time of Day share a line on a phone */
-  #car-w, #modes-w { grid-column: 1 / -1; }   /* Where and Time of Day share a line; the checkboxes and the driving selector take their own */
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+  #car-w, #modes-w { grid-column: 1 / -1; }   /* the checkboxes and the driving selector take a line each */
   .app { display: flex; flex-direction: column; height: auto; }
   .side { display: contents; }
   .head { order: 1; padding: 10px 12px 0; }
@@ -236,7 +234,6 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       <div class="row2">
         <div><label class="pick" for="where">Choose Region</label>
         <select id="where"></select></div>
-        <div id="period-w"></div>
         <div id="modes-w"></div>
         <div id="car-w"></div>
       </div>
@@ -337,7 +334,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     Object.keys(D).forEach(function (k) { if (/^cut[0-9.]+$/.test(k) && D[k] && D[k].cut) ALTS[String(D[k].cut)] = D[k]; });
     var A2 = D.cut2 || null;   // the default's high school cut
     var CAR_CUT = 1.1;
-    var CARS = [["2.4", 2.4, "Expensive Paid Parking"], ["", null, "Typical"], ["1", CAR_CUT, "Easy Car Access"]];
+    var CARS = [["2.4", 2.4, "Expensive Paid Parking"], ["", null, "Typical Scenario"], ["1", CAR_CUT, "Easy Car Access"]];
     function hasCut(v) { var q = CARS.filter(function (x) { return x[0] === v; })[0]; return !!q && (q[1] == null || !!ALTS[String(q[1])]); }   // a choice shows only over a build with its figures
     var SCUT_KINDS = C.SCUT_KINDS = { high: 1 };   // the trips on C.SCUT
     C.car = null;
@@ -353,9 +350,9 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     // fewer? This doesn't show anything useful?"). Each class's colour is sampled from ColorBrewer YlGnBu, the ramp the
     // map's other keys use, so lightness carries the order and it reads under every colour-vision type.
     var NT = C.NT = D.kinds.length;
-    var RAMP8 = C.RAMP8 = []; for (var c = 0; c <= NT; c++) RAMP8.push("#ffffcc");   // the colour for each count, set by bands()
+    var RAMP8 = C.RAMP8 = []; for (var c = 0; c <= NT; c++) RAMP8.push("#9ea164");   // the colour for each count, set by bands()
     C.CBANDS = [];   // [low, high, label], highest first, set by bands()
-    var YLGNBU7 = ["#ffffcc", "#c7e9b4", "#7fcdbb", "#41b6c4", "#1d91c0", "#225ea8", "#0c2c84"];
+    var YLGNBU7 = ["#9ea164", "#5f814e", "#067463", "#016069", "#044c67", "#013669", "#00206b"];
     // Five fixed classes, over every block in the city whatever the district (so a district's map reads on the city's scale). Bryan, 2026-12-07, on the near-equal classes: "Too much
     // resolution up top on competitive trip types, we want to summarize the bottom of the scale." The cuts are set so no
     // class holds more than 40% of blocks: with every trip counted on the ratio curve, half the blocks reach 14 trip
@@ -378,8 +375,8 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     // happens above 1.1x and 1.1x and below is 'about as fast as driving' and keeps the dark blue color"). The next step
     // down is at 1.5x, the cutoff for every trip but high school, so the default's competitive band (1.1x to 1.5x)
     // still reads apart from the paler ones above it; past that, lightness keeps the order. YlGnBu throughout.
-    var RBANDS = C.RBANDS = [[CAR_CUT, "#0c2c84", "About as fast as driving"], [1.5, "#41b6c4", "Up to 1.5× car time"], [2.0, "#c7e9b4", "Up to 2×"],
-                             [3.0, "#edf8b1", "Up to 3×"], [Infinity, "#ffffd9", "More than 3×"]];
+    var RBANDS = C.RBANDS = [[CAR_CUT, "#00206b", "About as fast as driving"], [1.5, "#044b52", "Up to 1.5× car time"], [2.0, "#416132", "Up to 2×"],
+                             [3.0, "#717d3d", "Up to 3×"], [Infinity, "#9ea167", "More than 3×"]];
     // the legend's line on the dark blue (Bryan, 2026-12-03, on the 1.1x threshold: what research shows it takes to shift a
     // member of a household where everyone who travels has a car)
     C.CAR_NOTE = "In households with a car for every driver, half of trips still go without a car at 1.1× car time, in our run of MTC's travel model.";
@@ -430,16 +427,29 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     // School trips count students (Bryan, 2026-12-02): a block's expected share of students with a competitive trip
     // by the mode. High school from the build's per-block shares; elementary and middle from D.tshare.
     var SCH = C.SCH = D.school ? { high: 1, elementary: 1, middle: 1 } : {};   // a preview over a build without student counts shades schools as before
-    // The share's scale: eight even steps of 12.5 points, viridis reversed (Bryan, 2026-12-06:
-    // "a sequential scale with about 8 steps, with clear hue shifts in the 50, 75% ranges. And make it work for color
-    // blind folks"). Lightness falls step by step from pale yellow to dark purple, so the order reads under protanopia,
-    // deuteranopia and tritanopia alike; the hue turns green to teal at 50% and blue to purple at 75%. Each step is
-    // [upper bound, colour, label]; v <= the bound takes the step, so 0% sits in the first.
-    var SRAMP = C.SRAMP = ["#f1e51d", "#95d840", "#44bf70", "#1f9f88", "#287d8e", "#375a8c", "#46307e", "#440154"];
+    // The share's scale: eight even steps of 12.5 points, diverging at 50% on ColorBrewer PuOr (Bryan, 2026-12-14:
+    // "Please switch back to using a more diverging scale, that's still color blind friendly, and has a bigger
+    // discontinuity around 50"). Below 50% the steps are oranges that darken toward 0%, so the places with less than
+    // half stand out; above it they are purples that darken toward 100%. Orange against purple holds under
+    // protanopia, deuteranopia and tritanopia, and lightness carries the order on each side. The two steps either side
+    // of 50% are the calm middle (tests/map-contrast-test.mjs). Each step is [upper bound, colour, label]; v <= the
+    // bound takes the step, so 0% sits in the first.
+    var SRAMP = C.SRAMP = ["#4f2009", "#7f3b08", "#b35806", "#d97a17", "#9e9ac8", "#8073ac", "#542788", "#2d004b"];
     var SBANDS = C.SBANDS = SRAMP.map(function (c, j) { return [(j + 1) / 8, c, (j * 12.5) + "–" + ((j + 1) * 12.5) + "%"]; });
     C.SCALE_TITLE = "% of people with a competitive option";   // Bryan, 2026-12-14, with the headline
     // what the share counts, said once under its key (pre-send review, 2026-12-13): a weighted score, not a head count
     C.shareNote = function () { return "Each person counts by how competitive their best trip is: a trip at " + C.CUT + "× the drive counts half, a quicker one more."; };
+    // the scale is the site's range key without a slider (src/seq-key.mjs, window.seqKey): a number at every step
+    // boundary over the eight colours
+    // C.scaleOpts(range): the key's options for window.seqKey; with range ([lo, hi] in step boundaries, 0 to 8) the full
+    // map's two-thumb slider that picks the steps shown (Bryan, 2026-12-14: "Give a range slider with a selector on both
+    // ends"); without, no slider, as a story's key takes no controls
+    C.scaleOpts = function (range) {
+      var labels = SBANDS.map(function (b, j) { return String(Math.round(j * 12.5)); }).concat(["100%"]);
+      var o = { colors: SRAMP, labels: labels, titles: SBANDS.map(function (b) { return b[2]; }), slider: !!range };
+      if (range) { o.id = "share-range"; o.range = range.slice(); o.aria = "Shares shown"; o.text = function (lo, hi) { return lo === 0 && hi === SBANDS.length ? "All shares" : labels[lo].replace("%", "") + "% to " + labels[hi].replace("%", "") + "%"; }; }
+      return o;
+    };
     // A binned key is the site's sequential key (site/src/seq-key.mjs, window.seqKey, whose style and script the page
     // carries): a number at every boundary between steps, ends included, over one bar of the steps' colours, and no
     // slider (Bryan, 2026-12-12: "make the Average wait time per day a standard range legend with sequential categorical
@@ -448,11 +458,6 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       return '<div class="seq-key" style="--n:' + colors.length + '" role="img" aria-label="' + esc(aria) + '">' +
         window.seqKey.html({ colors: colors, labels: labels, titles: titles, slider: false }) + "</div>";
     }
-    // the share's scale: its eight steps, 0 to 100% at every 12.5 points
-    C.scaleHTML = function () {
-      return rangeKey(SRAMP, [0].concat(SBANDS.map(function (b) { return b[0]; })).map(function (v, j) { return (v * 100) + (j === SBANDS.length ? "%" : ""); }),
-        SBANDS.map(function (b) { return b[2]; }), C.SCALE_TITLE + ": eight steps from 0% (pale yellow) to 100% (dark purple)");
-    };
     // the count overview's classes (bands() above), fewest trip types first; each boundary is the first count of the
     // class to its right, and the last is every trip type. A class's people are in its title, not on the key.
     C.COUNT_TITLE = "Competitive trip types, of " + NT;
@@ -460,8 +465,14 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       var bs = C.CBANDS.slice().reverse();
       return rangeKey(bs.map(function (b) { return RAMP8[b[1]]; }), bs.map(function (b) { return String(b[0]); }).concat(String(NT)),
         bs.map(function (b) { var n = 0; for (var c = b[0]; c <= b[1]; c++) n += C.byCount ? C.byCount[c] : 0; return b[2] + " trip types: " + n0(n) + " people"; }),
-        C.COUNT_TITLE + ": " + bs.length + " steps from 0 (pale yellow) to " + NT + " (dark blue)");
+        C.COUNT_TITLE + ": " + bs.length + " steps from 0 (lightest) to " + NT + " (darkest)");
     };
+    C.scaleHTML = function (range) {
+      var aria = esc(C.SCALE_TITLE + ": four orange steps from 0% (dark) to 50%, then four purple steps to 100% (dark)");
+      return '<div class="seq-key" style="--n:' + SBANDS.length + '" ' + (range ? 'role="group"' : 'role="img"') + ' aria-label="' + aria + '">' + window.seqKey.html(C.scaleOpts(range)) + "</div>";
+    };
+    // once a key is on the page, its numbers shrink where they would touch (window.seqKey.bind watches its width)
+    C.fitKeys = function (root) { if (root) [].forEach.call(root.querySelectorAll(".seq-key"), function (el) { if (!el.querySelector(".sk-r")) window.seqKey.bind(el, { slider: false }); }); };
     function schShare(i, k, m) {
       if (!cell(i, k)) return null;
       if (k === "high" && m === "best" && C.mask !== 7 && D.subsets) { var s = (C.altS ? C.altS.subsets : D.subsets).high[i]; return s ? s[C.mask - 1] / 1000 : null; }
@@ -520,11 +531,12 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       return rcolor(r);
     }
     // A story step can pick out the blocks under a share (C.under, 0 when off; Bryan, 2026-12-09: "highlight areas under
-    // 50% and fade slightly the rest"): on the grid, every block at or over it is drawn 70% of the way to white.
-    C.under = 0;
+    // 50% and fade slightly the rest"), or at or over one (C.over; Bryan, 2026-12-14: "Highlight areas with 75% or more
+    // and fade the rest slightly"): on the grid, every other block is drawn 70% of the way to white.
+    C.under = 0; C.over = 0;
     function tileFill(i, k) {
-      var c = colorFor(i, k, "best"), v = C.under && SHARE[k] && cell(i, k) ? shareOf(i, k, "best") : null;
-      if (!C.under || (v != null && v < C.under) || !/^#[0-9a-f]{6}$/i.test(c)) return c;
+      var on = C.under || C.over, c = colorFor(i, k, "best"), v = on && SHARE[k] && cell(i, k) ? shareOf(i, k, "best") : null;
+      if (!on || (v != null && (C.under ? v < C.under : v >= C.over)) || !/^#[0-9a-f]{6}$/i.test(c)) return c;
       return "#" + [1, 3, 5].map(function (j) { var x = parseInt(c.slice(j, j + 2), 16); return Math.round(x + (255 - x) * 0.7).toString(16).padStart(2, "0"); }).join("");
     }
     C.tileFill = tileFill;
@@ -676,9 +688,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       TS0[c] = both ? x.tshare : x;
       if (c === MLITE) MLITE = null;
       if (!both) return;
-      var k = "cut" + c;   // under another time of day the page's own block waits in BASE (setPeriodData())
-      if (Object.prototype.hasOwnProperty.call(BASE, k)) BASE[k] = x.alt;
-      else { D[k] = x.alt; ALTS[c] = x.alt; }
+      D["cut" + c] = x.alt; ALTS[c] = x.alt;
     };
     C.carParam = function () { return C.pendingCar !== undefined ? C.pendingCar : C.car; };
     C.workShare = workShare;
@@ -725,6 +735,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       if (kc) kc.innerHTML = TS ? '<li class="srow-wide">' + C.scaleHTML() + "</li>" : RBANDS.map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
         // without the shares, the time-vs-car key, then the share tiles' scale (work and school)
         + '<li class="kh">Work and school: share</li><li class="srow-wide">' + C.scaleHTML() + "</li>";
+      C.fitKeys(kc);
       var kn = box.querySelector(".key-cell .kn"); if (kn) kn.textContent = C.CAR_NOTE;
       Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k]"), function (el) {
         if (opts.compact) {
@@ -779,7 +790,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k] canvas:not(.ghost)"), function (cv) {
         var k = cv.closest(".sm").dataset.k, dpr = Math.min(2, window.devicePixelRatio || 1);
         var w = Math.min(800, cv.parentNode.clientWidth), h = Math.min(800, cv.parentNode.clientHeight); if (!w || !h) return;
-        var key = w + "x" + h + "x" + dpr + "x" + (C.district || 0) + "x" + C.mask + "x" + C.CUT + "x" + C.SCUT + "x" + C.under; if (cv.dataset.key === key) return;
+        var key = w + "x" + h + "x" + dpr + "x" + (C.district || 0) + "x" + C.mask + "x" + C.CUT + "x" + C.SCUT + "x" + C.under + "x" + C.over; if (cv.dataset.key === key) return;
         var A = cv.sfFrame, Fr = frameOf(w, h, C.district), zoom = ms && A && cv.width && cv.dataset.w === String(w) && (A.x0 !== Fr.x0 || A.y1 !== Fr.y1 || A.s !== Fr.s);
         var cell = cv.parentNode;
         clearTimeout(cv.sfT); [].forEach.call(cell.querySelectorAll("canvas.ghost"), function (g) { g.remove(); }); cv.style.visibility = "";
@@ -855,30 +866,6 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       sync();
       return sync;
     };
-    // Another time of day (Bryan, approved 2026-12-05: "update convenience map to
-    // use different times of day (i.e. AM peak, PM peak, etc.)"). convenience-map.py write_html() writes each period's
-    // keys that differ from the page's own; setPeriodData(over) swaps them into D, keeping the page's own values to
-    // swap back (over null: the page's own period), and recounts every figure.
-    var BASE = {};
-    C.setPeriodData = function (over) {
-      Object.keys(BASE).forEach(function (k) { D[k] = BASE[k]; });
-      BASE = {};
-      if (over) Object.keys(over).forEach(function (k) { BASE[k] = D[k]; D[k] = over[k]; });
-      P = C.P = D.params; TS = D.tshare || null; A2 = D.cut2 || null;
-      ALTS = {}; Object.keys(D).forEach(function (k) { if (/^cut[0-9.]+$/.test(k) && D[k] && D[k].cut) ALTS[String(D[k].cut)] = D[k]; });
-      applyCut();
-    };
-    // the Time of Day picker, shown when the build carries more than one period (D.periods: [[id, label]], the page's
-    // own first). onChange(id) on a pick.
-    C.periodPicker = function (box, value, onChange) {
-      var ps = D.periods || [];
-      if (ps.length < 2) { box.style.display = "none"; return function () {}; }
-      box.innerHTML = '<label class="pick" for="period">Time of Day</label><select id="period">' + ps.map(function (q) { return '<option value="' + esc(q[0]) + '">' + esc(q[1]) + "</option>"; }).join("") + "</select>";
-      var sel = box.querySelector("select");
-      sel.value = value;
-      sel.addEventListener("change", function () { onChange(sel.value); });
-      return function (v, busy) { sel.value = v; sel.disabled = !!busy; };
-    };
     // The controls on a phone (Bryan, 2026-12-05: "Keep these controls available fixed up top and try to condense them on
     // mobile when I scroll down. Want to have easy access and know what I'm looking at"). Once the controls (ctl) start
     // to scroll off the top, a 40 px bar fixed at the top (bar) names the current choices; a tap opens the full
@@ -953,9 +940,8 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   var MLABEL = { car: "Car, with parking", transit: "Muni", walk_c: "Walk", bike_c: "Bike", bt_c: "Bike + transit + walk", btb_c: "Bike + transit + bike" };
   var NT = C.NT, RAMP8 = C.RAMP8, CBANDS = C.CBANDS, RBANDS = C.RBANDS, NONE = C.NONE;
   var S = { kind: "all", mode: "best", sel: null, spSel: null, overview: "multiples", district: 0, rm: null };
-  // the time of day: the page's own period (the weekday AM peak) unless the link names another the build carries
-  var PERIOD0 = D.periods && D.periods.length ? D.periods[0][0] : null, ROUTES0 = D.routes;
-  S.period = PERIOD0;
+  // the share steps the key's range slider shows, as step boundaries 0 to 8 (all of them until the reader narrows it)
+  S.range = [0, C.SBANDS.length];
   var ROUTE_MODES = ["car", "transit", "walk_c", "bike_c"];   // the modes whose route a block's route file carries (car: a nearest place's drive)
   // Muni slower than walking the same trip isn't shown, row or route (Bryan, 2026-12-05: "Don't bother showing Muni if
   // it's longer than walking"). Display only: the shares free to not drive are the build's and don't read it.
@@ -1017,7 +1003,18 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   function colorOf(i) {
     if (!C.IN[i]) return OUTSIDE;
     if (S.kind === "all") return RAMP8[C.COUNT[i]];
-    return colorFor(i, S.kind, S.mode);
+    var c = colorFor(i, S.kind, S.mode);
+    return C.SHARE[S.kind] ? rangeFade(c) : c;
+  }
+  // A block whose share's step is outside the key's range slider is drawn 75% of the way to white, as the key fades the
+  // steps outside it (Bryan, 2026-12-14: "Give a range slider with a selector on both ends"); so are blocks with no share
+  // while the range is narrowed
+  function rangeFade(c) {
+    if (S.range[0] === 0 && S.range[1] === C.SBANDS.length) return c;
+    var j = C.SRAMP.indexOf(c);
+    if (j >= S.range[0] && j < S.range[1]) return c;
+    if (!/^#[0-9a-f]{6}$/i.test(c)) return c;
+    return "#" + [1, 3, 5].map(function (k) { var x = parseInt(c.slice(k, k + 2), 16); return Math.round(x + (255 - x) * 0.75).toString(16).padStart(2, "0"); }).join("");
   }
 
   // a link that names a district opens on it, rather than opening citywide and then flying there
@@ -1109,7 +1106,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     map.addLayer({ id: "rt-line", type: "line", source: "rt", filter: ["in", ["get", "t"], ["literal", ["go", "muni"]]], layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ROUTE, "line-width": ["match", ["get", "t"], "muni", 5, 3] } });
     map.addLayer({ id: "rt-walk", type: "line", source: "rt", filter: ["==", ["get", "t"], "walk"], layout: { "line-join": "round" }, paint: { "line-color": ROUTE, "line-width": 3, "line-dasharray": [1.2, 1.2] } });
     map.addLayer({ id: "rt-gap", type: "line", source: "rt", filter: ["==", ["get", "t"], "gap"], paint: { "line-color": ROUTE, "line-width": 1.5, "line-dasharray": [1, 2] } });
-    map.addLayer({ id: "rt-worst-l", type: "line", source: "rt", filter: ["==", ["get", "t"], "worstl"], layout: { "line-cap": "round" }, paint: { "line-color": "#efb118", "line-width": 6 } });
+    map.addLayer({ id: "rt-worst-l", type: "line", source: "rt", filter: ["==", ["get", "t"], "worstl"], layout: { "line-cap": "round" }, paint: { "line-color": "#b28201", "line-width": 6 } });
     map.addLayer({ id: "rt-pt", type: "circle", source: "rt", filter: ["in", ["get", "t"], ["literal", ["dest", "adest", "worstp"]]], paint: { "circle-radius": ["match", ["get", "t"], "dest", 8, "adest", 6, 6], "circle-color": ["match", ["get", "t"], "worstp", "#efb118", "#ffffff"], "circle-stroke-color": ["match", ["get", "t"], "dest", ROUTE, "adest", "#5b6470", "#15181c"], "circle-stroke-width": ["match", ["get", "t"], "dest", 3, 2] } });
     // a spread trip's arrows: a line from the home block to each school, wider for more trips, with an arrowhead just
     // short of the school's circle
@@ -1203,9 +1200,9 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   var painted = null;
   function paint() {
     if (!ready) return;
-    // colours change only with these (the trip, the checked modes, the driving selector, the time of day, the district), so
+    // colours change only with these (the trip, the checked modes, the driving selector, the district), so
     // the source is rebuilt only then
-    var key = [S.kind, S.mode, C.mask, C.car || 0, S.period, S.district || 0].join("|");
+    var key = [S.kind, S.mode, C.mask, C.car || 0, S.district || 0, S.range.join("-")].join("|");
     if (key !== painted) {
       painted = key;
       feats.forEach(function (f, i) { f.properties.c = colorOf(i); });
@@ -1253,7 +1250,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   function startVer() { if (!VER) VER = RV ? getJSON("routes/version.json?t=" + Date.now()).then(function (x) { return x.v === RV; }, function () { return true; }) : Promise.resolve(true); }
   // A block's minutes on the public site (D.rows_chunk, site/src/convenience-lite.mjs): the page carries only whether
   // each trip exists, and the block's rows file, D.rows_chunk blocks to a file, fills in its minutes when its panel
-  // opens. Another time of day's data (data-<period>.js) carries full rows, so only the page's own rows are filled.
+  // opens.
   var ROWS0 = D.rows, ROWC = D.rows_chunk || 0, ROWP = {}, ROWOK = {};
   function needRows(i) {
     if (!ROWC || i == null || ROWOK[i] || D.rows !== ROWS0) return null;
@@ -1772,6 +1769,26 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   // and a ride by both. The route files carry the shortest route and the 70% level's, so where the drawn ride's least
   // comfortable spot is below the share, the panel says the counted ride is another one; and where no walk or ride is
   // drawn as the trip (no route at the 70% level), it says the counted ride isn't drawn.
+  // a mode's time on the competitive curve: its minutes over the drive's, at this trip's centre (C.pTrip)
+  var MODE_DET = {};
+  function modePc(r) {
+    var MC = P.mode_choice; if (r == null || !MC) return null;
+    var c = MC.high_kinds.indexOf(S.kind) >= 0 ? MC.centres.high : MC.centres[C.optionOf(C.cutFor(S.kind))];
+    return C.pCurve(r, c);
+  }
+  function pcCell(p) { return p == null ? "—" : '<span class="chip" style="background:' + scolor(p) + '"></span>' + Math.round(100 * p) + "%"; }
+  // the tapped row's details: its distance, its time against the drive and what that scores, and for a ride how many
+  // people its least comfortable stretch suits (the map labels the place the route goes to)
+  function modeDetail(n) {
+    var d = n.mode && MODE_DET[n.mode]; if (!d || n.mode === "car") return "";
+    var h = "", where = [];
+    if (d.mi != null) where.push(d.mi.toFixed(1) + " mi");
+    if (where.length) h += '<p class="route">' + esc(MLABEL[n.mode]) + ", " + where.join(", ") + "</p>";
+    var p = modePc(d.r);
+    if (d.r != null && p != null) h += '<p class="route">' + fmtR(d.r) + " the drive = <b>" + Math.round(100 * p) + "%</b> competitive</p>";
+    if (n.mode === "bike_c" && n.worst) h += '<p class="route">Route is safe enough for <b>' + Math.round(100 * n.worst.s) + "%</b></p>";
+    return h;
+  }
   function countsNote(n, nm) {
     if (n.spread || S.sel == null || (n.mode !== "walk_c" && n.mode !== "bike_c")) return "";
     var sh = C.tierShare(S.sel, S.kind, n.mode); if (sh == null) return "";
@@ -1790,7 +1807,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     // (Bryan, 2026-12-04: free to choose at 1.5x, comfort counted as a share, no 70% gate)
     var nm = n.mode === "walk_c" ? "walk" : "ride";
     // the drawn route's least comfortable stretch is named on the map, by its callout (routeFeats())
-    h += countsNote(n, nm);
+    h += modeDetail(n);
     if (n.alt) h += "<p class=\"route\"><span class=\"ln alt\"></span>Shortest " + (n.alt.m === "walk" ? "walk" : "ride") + ", " + fmtM(n.alt.v) + (n.alt.place ? " to " + esc(n.alt.place) : "") +
       (n.alt.w ? ": <span class=\"dot worst\"></span>" + (n.alt.w.t === "corner" ? "a crossing" : "a block") + " only " + Math.round(100 * n.alt.w.s) + "% comfortable" : "") + "</p>";
     return h;
@@ -1850,12 +1867,15 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   // The share's key is one horizontal bar of eight steps and no counts (Bryan, 2026-12-06:
   // "No need to count how many residents here ... It should just say '% of people free to not drive'"), in the side
   // column for the grid and for one trip's map alike ("Legend should be on the left panel").
+  // One trip's map takes the key's range slider, which picks the share steps the map shows; the grid of small maps and
+  // a story's frame keep the key without it.
   function scaleKey(sk) {
-    var h = '<li class="srow-wide">' + C.scaleHTML() + "</li>";
+    var ranged = !!sk && !document.documentElement.classList.contains("cm-story");
+    var h = '<li class="srow-wide">' + C.scaleHTML(ranged ? S.range : null) + "</li>";
     var nd = 0; if (sk) C.POP.forEach(function (p, i) { if (!cell(i, sk)) nd += p; });
     if (nd) h += '<li><span class="sw" style="background:' + NODATA + '"></span>' + NODATA_TXT[sk] + "</li>";
-    $("key-title").textContent = C.SCALE_TITLE; $("key").innerHTML = h; $("key-note").textContent = C.shareNote();
-    fitKey();
+    $("key-title").textContent = C.SCALE_TITLE; $("key").innerHTML = h; $("key-note").textContent = C.shareNote(); C.fitKeys($("key"));
+    if (ranged) window.seqKey.bind($("key").querySelector(".seq-key"), C.scaleOpts(S.range), function (lo, hi) { S.range = [lo, hi]; paint(); });
   }
   // the key's boundary numbers stay on one row, a size smaller where two would touch (window.seqKey.fit)
   function fitKey() { var k = $("key").querySelector(".seq-key"); if (k) window.seqKey.fit(k); }
@@ -2028,7 +2048,12 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       if (nth) { var nw = NTH_WORD[nth] || nth + "th-nearest", nn = NTH_NOUN[S.kind] || LABEL[S.kind].toLowerCase();
         h += '<p class="route nth">' + (rf0 && rf0.info.place ? "<b>" + nw + " " + esc(nn) + ":</b> " + esc(rf0.info.place) + (rf0.info.mi != null ? ", " + rf0.info.mi.toFixed(1) + " mi" : "") : "Timed to the " + nw.toLowerCase() + " " + esc(nn)) + "</p>"; }
       var hp = S.kind === "high" && RT && RT.i === i && RT.data.high && RT.data.high.paths;
-      h += "<table class=\"modes\"><tr><th>" + esc(LABEL[S.kind]) + " by</th><th class=\"v\">Minutes</th><th class=\"v\">vs. car</th><th></th></tr>";
+      h += "<table class=\"modes\"><tr><th>" + esc(LABEL[S.kind]) + " by</th><th class=\"v\">Minutes</th><th class=\"v\">Competitive</th><th></th></tr>";
+      // Bryan, 2026-12-14, on a block's mode rows: "Too much detail. Also it's getting cut off on the page. Please show
+      // minutes and % competitive. And if I click on one (e.g. Biking) give me extra details like 1.5x = 50% competitive
+      // Route is safe enough for 42%". So a row is its minutes and its time's share on the curve; the ratio, distance,
+      // place and comfort go in the tapped row's details (modeDetail()).
+      MODE_DET = {};
       // a destination's details: its own minutes in place of the block's middle trip
       if (spT) { var x1 = x.slice(); Object.keys(TI).forEach(function (m) { if (MI[m] != null) x1[MI[m]] = spT[TI[m]] == null ? null : spT[TI[m]]; }); x = x1; }
       var rec0 = RT && RT.i === i ? RT.data[S.kind] : null, xv = function (m) { return x[MI[m]]; };
@@ -2048,8 +2073,9 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
         if (mi != null) wk += ' <span class="hint">· ' + mi.toFixed(1) + " mi</span>";
         var pick = (!SPREAD[S.kind] || (hp && m !== "transit" && m !== "car")) && D.routes && ROUTE_MODES.indexOf(m) >= 0 && (v != null || (m === "walk_c" && x[MI.walk] != null) || (m === "bike_c" && x[MI.bike] != null))
           && (m !== "car" || !!(rec0 && rec0.car));   // a route file from before the drive was drawn has none
+        MODE_DET[m] = { v: v, r: r, mi: mi, place: dn[m] || null };
         var cls = (m === S.mode ? " on" : "") + (pick ? " pick" : "") + (pick && m === shown ? " rt" : "");
-        h += "<tr" + (cls ? ' class="' + cls.slice(1) + '"' : "") + (pick ? ' data-rm="' + m + '" role="button" tabindex="0" aria-pressed="' + (m === shown) + '" aria-label="' + esc("Show the " + lab + " route") + '"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && !spT && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtMode(v, m)) + wk + (dn[m] ? ' <span class="hint">· to ' + esc(dn[m]) + "</span>" : "") + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(r) + '"></span>' + (v == null ? "—" : fmtR(r))) + '</td><td class="chev" aria-hidden="true">' + (pick ? "›" : "") + "</td></tr>";
+        h += "<tr" + (cls ? ' class="' + cls.slice(1) + '"' : "") + (pick ? ' data-rm="' + m + '" role="button" tabindex="0" aria-pressed="' + (m === shown) + '" aria-label="' + esc("Show the " + lab + " route") + '"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && !spT && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtMode(v, m)) + '</td><td class="v">' + (m === "car" ? "" : v == null ? "—" : pcCell(modePc(r))) + '</td><td class="chev" aria-hidden="true">' + (pick ? "›" : "") + "</td></tr>";
       });
       h += "</table>";
       if (spT && S.kind === "high") h += '<p class="hint">' + MIX_NOTE + "</p>";
@@ -2138,7 +2164,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   //   mode      "best" (default), "transit", "walk_c", ...   modes     "muni", "bike", "walk" or a comma list
   //   car       "1" Easy Car Access, "2.4" Expensive Paid Parking  district  1 to 11, an Equity Priority region's id, or 0 for all of SF
   //   block     a home block, its geoid less "06075"          dest      a spread trip's destination, by index
-  //   route     a mode whose route the map draws              time      a period the build carries
+  //   route     a mode whose route the map draws
   //   camera    {center: [lng, lat], zoom} or {bounds: [[w, s], [e, n]]}
   var STORY_MODE = document.documentElement.classList.contains("cm-story"), gridAnim = 0;
   function getViewState() {
@@ -2150,7 +2176,6 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     if (S.sel != null) st.block = D.geoid[S.sel].slice(5);
     if (S.sel != null && S.spSel != null && SPREAD[S.kind]) st.dest = S.spSel;
     if (S.sel != null && S.rm && S.kind !== "all" && S.kind !== "work") st.route = S.rm;
-    if (S.period !== PERIOD0) st.time = S.period;
     if (map && map.sfMoved) { var c = map.getCenter(); st.camera = { center: [+c.lng.toFixed(5), +c.lat.toFixed(5)], zoom: +map.getZoom().toFixed(2) }; }
     return st;
   }
@@ -2160,7 +2185,6 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     ["overview", "kind", "mode", "block", "dest", "route", "district", "modes", "cut", "car", "adv", "time", "lat", "lng", "z"].forEach(function (k) { u.delete(k); });
     var cam = st.camera;
     if (cam && cam.center) { u.set("lat", (+cam.center[1]).toFixed(5)); u.set("lng", (+cam.center[0]).toFixed(5)); u.set("z", (+cam.zoom).toFixed(2)); }
-    if (st.time && st.time !== PERIOD0) u.set("time", st.time);
     if (st.district) u.set("district", st.district);
     if (st.car) u.set("car", st.car);
     if (st.modes) u.set("modes", st.modes);
@@ -2177,7 +2201,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     if (k === "major_park" || k === "park15") k = "park50";   // old park links open the large parks
     if (k) st.kind = k;
     if (q.get("overview")) st.overview = q.get("overview");
-    ["mode", "modes", "car", "block", "dest", "route", "time"].forEach(function (n) { if (q.get(n)) st[n] = q.get(n); });
+    ["mode", "modes", "car", "block", "dest", "route"].forEach(function (n) { if (q.get(n)) st[n] = q.get(n); });
     if (q.get("district")) st.district = C.parseDistrict(q.get("district"));
     var v = sfMap.viewFrom(q); if (v) st.camera = v;
     return st;
@@ -2223,8 +2247,6 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     var done = carP ? [carP] : [];
     gridAnim = moved ? dur : 0;
     if (o.lazy) { panelShown(); card(S.sel); paint(); requestAnimationFrame(function () { setTimeout(function () { render(true); }); }); } else render();
-    var t = st.time && (D.periods || []).some(function (pp) { return pp[0] === st.time; }) ? st.time : PERIOD0;
-    if (t !== S.period) done.push(setPeriod(t));
     gridAnim = 0;
     if (S.sel != null) done.push(loadRoute(S.sel));
     var cam = st.camera, pad = o.padding != null ? o.padding : 12;
@@ -2271,29 +2293,6 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   $("about-open").addEventListener("click", function (e) { e.preventDefault(); $("about").showModal(); });
   $("about-close").addEventListener("click", function () { $("about").close(); });
   $("about-body").innerHTML = "<p>" + esc(D.lede || "") + "</p>" + D.about; cutText();
-  // Time of Day: another period's data loads by script tag (data-<period>.js beside the page; a board embed's frame
-  // can't fetch()), then replaces the figures in place. The route files are the AM peak's, so another period draws no
-  // route.
-  function loadPeriod(id) {
-    return new Promise(function (ok, no) {
-      if (id === PERIOD0 || (window.__cmPeriod && window.__cmPeriod[id])) return ok();
-      var s = document.createElement("script"); s.src = "data-" + id + ".js?v=" + encodeURIComponent(RV);
-      s.onload = function () { if (window.__cmPeriod && window.__cmPeriod[id]) ok(); else no(); }; s.onerror = no;
-      document.head.appendChild(s);
-    });
-  }
-  var syncPeriod = C.periodPicker($("period-w"), S.period, function (id) { setPeriod(id); });
-  function setPeriod(id) {
-    syncPeriod(id, true);
-    return loadPeriod(id).then(function () {
-      S.period = id;
-      C.setPeriodData(id === PERIOD0 ? null : window.__cmPeriod[id]);
-      D.routes = id === PERIOD0 ? ROUTES0 : false;
-      if (id !== PERIOD0) { RT = null; S.rm = null; }
-      $("about-body").innerHTML = "<p>" + esc(D.lede || "") + "</p>" + D.about; cutText();
-      syncPeriod(S.period, false); render(); if (S.sel != null) loadRoute(S.sel);
-    }, function () { syncPeriod(S.period, false); });
-  }
   // the link's view, set like any other (the map opened on its district and camera already: B0, sfMap.keepView)
   VIEW0 = setViewState(stateFromQuery(new URLSearchParams(location.search)), { animate: false, fit: false });
 })();

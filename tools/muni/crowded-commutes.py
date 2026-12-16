@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Who has crowded commutes: for each Analysis Neighborhood and supervisor district, the people who rely on transit for their commute and the share of them whose rush-hour commute has a leg at standing room or fuller, AM and PM peak. Writes site/data/muni-crowded-commutes.json, which the Muni dashboard's "Who has crowded commutes" map and the Muni planner's crowded-commute figure read.
+"""Who has crowded commutes: for each Analysis Neighborhood, supervisor district and census tract, the people who rely on transit for their commute and the share of them whose rush-hour commute has a leg at standing room or fuller, AM and PM peak. Writes site/data/muni-crowded-commutes.json, which the Muni dashboard's "Who has crowded commutes" map and the Muni planner's crowded-commute figure read.
 
     python3 tools/muni/crowded-commutes.py --legs <convenience map build>/muni-legs.json --routes <same>/routes.json \
         --high-schools <same>/high-schools.json
@@ -15,8 +15,25 @@ the routing doesn't leave it skipped for good.
 
 Light; runs on the Mac. The two inputs are the convenience map build's (tools/travel/convenience-map.py, on a VM, not
 tracked): routes.json for every LODES 2023 SF-to-SF commute pair between block groups (home, work, commuters), and
-muni-legs.json for the routed itinerary of each pair where Muni can compete with the car (R5, departing 8:00 to 8:59 AM
+muni-legs.json for the routed itinerary of each pair where transit can compete with the car (R5, departing 8:00 to 8:59 AM
 on a weekday, each leg [mode, GTFS route, coordinates, boarding clock, minutes, wait]).
+
+ONE ROUTING BUILD  Bryan, 2026-12-14: "we should be using a common routing model for all routing-based reports so that
+  they're all up to date." So --legs is the muni-legs.json of the convenience map build the site ships (convenience-map.py
+  --muni-legs, the "legs" step of tools/travel/convenience-map-rerun.py; out/convenience-map/muni-legs.json on the VM
+  that ran it), never a separate run. The file records that build as routing (routing_build(): departure, Muni GTFS
+  hash and fetch date, OSM extract, rail feeds, the Adjuster key, the pairs routed, and an id hashing them), and the
+  flows and schools files carry its id. A build or --check fails when the id is not the one in the convenience map's
+  page data (site/data/convenience-map/data.json params.muni_waits.adjust.legs), so a rebuilt convenience map fails
+  this file's check and site/tests/muni-crowded-routing-build-test.mjs until this file is rebuilt on its legs.
+BART AND CALTRAIN  That build routes on Muni's timetables plus BART's and Caltrain's (--rail both), so a commute whose
+  fastest trip is BART rides BART here, and only its Muni legs (a feeder bus to the station) reach a Muni line. A BART
+  or Caltrain leg is named "BART" or "Caltrain" in every file (line_name()), counts in ride minutes and in rail (no
+  readings), never in bus minutes, crowding or a Muni line's riders, and is not a boarding on the wait map. The wait
+  measures are Muni's boardings only (muni()), since the excess wait table has no BART or Caltrain line and imputing
+  a Muni line's average to a timetabled train would be wrong; and they are averaged over the riders whose trip boards
+  Muni (muni, smuni: their share), so a BART-only rider is out of the wait average rather than in it at zero. Crowded
+  and bus minutes stay per rider, BART minutes counting as none, since BART sends no readings.
 
 WHO RELIES ON TRANSIT  A home tract's commuters (its block groups' LODES SF-to-SF pairs, the planner's own count, so the
   planner's people reproduce) times the tract's share of workers who get to work by public transit (ACS 2020-24
@@ -65,14 +82,16 @@ MINUTES A DAY (min, smin)  Per rider, the morning trip and the same legs home: c
   for the lines muni-peak.json names untracked; the morning boards at its own clock, the ride home at
   COMMUTE_BACK_HOUR (SCHOOL_BACK_HOUR for school trips). ecover and secover: the share of boardings with a figure.
   Average wait: each of those boardings' scheduled wait (the same table's swt, TfL's SWT, sum(h^2) / (2 sum(h)) over
-  the hour's timetabled headways, from the same cells as the excess wait) plus its excess wait, which is the actual
+  the hour's timetabled headways, from the same cells as the excess wait; but 2 minutes on a line-hour that runs less
+  often than every 12 minutes, where riders time their trip to the bus, lib/timed_wait.py) plus its excess wait, which is the actual
   wait AWT (TCRP and TfL: AWT = SWT + EWT), taken per boarding over the boardings with a figure and times all of a
   rider's boardings, so one with no figure counts at the average, not as zero; min and smin carry the scheduled wait,
   the average wait and the excess wait so scaled after the four.
   Averaged per tract over its routed commutes as the shares are, then times its riders.
-WHO IS ROUTED (routed, srouted)  The convenience map routes a commute only where Muni takes under WORK_CUT times the
-  drive (SCHOOL_CUT for a high school trip); in the 2026-12 build that leaves about 38% of transit riders with no
-  routed trip of their own, and they take their tract's routed average. routed is the share of an area's riders with
+WHO IS ROUTED (routed, srouted)  The convenience map routes a commute only where transit takes under WORK_CUT times the
+  drive (SCHOOL_CUT for a high school trip); in the build of 2026-12-09 that leaves about 31% of transit riders with no
+  routed trip of their own, and they take their tract's routed average. The flows file's n counts routed riders only,
+  so a line's riders there are a share of n, not of the area's riders. routed is the share of an area's riders with
   one, srouted the share of its placed high schoolers; the page greys an area under ROUTED_FLOOR on every measure.
 TRIP WINDOWS  A commute is scored on the readings of the window its routed trip rides in, as a school trip is at the
   bell: the way there on the morning bell window (7:55 to 9:30 AM, school days; the routed departures leave 8:00 to
@@ -83,7 +102,8 @@ COVER (cover, scover)  The share of an area's AM ride minutes, every mode, on a 
   crowding measures; rail and srail are the share on rail with no readings (Muni Metro has readings, so it isn't in
   them). The excess wait measure is greyed on ecover instead.
 PER DISTRICT  dest: its riders' work neighborhoods (every LODES pair times its home tract's transit share, so they
-  sum to its riders); lines: the KEY_LINES lines carrying most of its routed commutes' morning ride minutes, each
+  sum to its riders; each neighborhood carries its own dest the same way, and so does each FOCUS_TRACTS tract, the
+  tracts a story step names); lines: the KEY_LINES lines carrying most of its routed commutes' morning ride minutes, each
   with its share.
 
 RIDERS' FLOWS  site/data/muni-rider-flows.json, the Who Rides Crowded Buses map's click and the Muni dashboard's small
@@ -123,6 +143,7 @@ date, rounded, keys sorted.
 import argparse
 import collections
 import csv
+import hashlib
 import json
 import math
 import os
@@ -130,6 +151,9 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from lib import timed_wait  # noqa: E402  (the scheduled wait's timed-arrival rule, shared with the convenience map)
+
 SITE = ROOT / "site" / "data"
 OUT = SITE / "muni-crowded-commutes.json"
 PEAK = SITE / "muni-peak.json"
@@ -170,6 +194,33 @@ def counted(mode, route):
 def unread(mode, route):
     """A rail leg with no occupancy readings: the F, a cable car, BART or Caltrain."""
     return mode in RAIL and not counted(mode, route)
+
+
+# BART's and Caltrain's legs: the convenience map routes on their timetables beside Muni's (convenience-map.py --rail,
+# route ids prefixed BART: and CT:, tools/travel/rail-gtfs.py). A leg on them is that operator's, whatever its line or
+# direction, so every file names it "BART" or "Caltrain", never a Muni line, and it waits by its own timetable, not Muni's.
+REGIONAL = (("BART:", "BART"), ("CT:", "Caltrain"))
+REGIONAL_LINES = {nm for _, nm in REGIONAL}
+
+
+def line_name(route):
+    """A leg's line as the files name it: a Muni GTFS route as it is, BART's and Caltrain's as the operator."""
+    for pre, nm in REGIONAL:
+        if route.startswith(pre):
+            return nm
+    return route
+
+
+def rides_of(it):
+    """An itinerary's rides, the legs that aren't walks, each [mode, line_name(route), coordinates, clock, minutes, ...]."""
+    if not it:
+        return []
+    return [[lg[0], line_name(lg[1])] + list(lg[2:]) for lg in it["legs"] if lg[0] != "WALK" and lg[1]]
+
+
+def muni(route):
+    """A ride on Muni, whose waits the excess wait table measures; BART and Caltrain are not."""
+    return route not in REGIONAL_LINES
 # Who gets a routed trip: the convenience map routes a commute only where Muni takes under COMPETITIVE times the drive
 # and a high school trip under ALT_CUT (tools/travel/convenience-map.py); everyone else takes their tract's average
 WORK_CUT = 1.5
@@ -188,11 +239,87 @@ EWT_FILE = ROOT / "data" / "muni-ewt" / "summary" / "heat_line_hour.csv"
 COMMUTE_BACK_HOUR = 17                    # the ride home boards at 5 PM, the convenience map's PM period
 SCHOOL_BACK_HOUR = 16                     # the ride home from school boards in the afternoon bell window (3:35 to 4:45)
 KEY_LINES = 8                             # each district's lines by its transit commuters' morning ride minutes
+# The convenience map's shipped page data: its params.muni_waits.adjust.legs names the --muni-legs build its Muni,
+# BART and Caltrain trips were routed in. Bryan, 2026-12-14: "we should be using a common routing model for all
+# routing-based reports so that they're all up to date." This file must be built from that same build (routing_check()).
+CONVENIENCE = SITE / "convenience-map" / "data.json"
+# Census tracts: Bryan, 2026-12-14: "do all equity analyses by the smallest geographic area reasonable and compare
+# across this unit. And also valid to compare against a citywide baseline. Please update the main muni dashboard to use
+# census tract for the commute analyses". A tract's figures are its own routed commutes' (a tract with none takes its
+# neighborhood's, as everywhere here); the page shows "too few riders" under TRACT_FLOOR routed riders
+# (src/muni-crowded-commutes.mjs TRACT_FLOOR, the same number) and under TRACT_FLOOR commuters on the access measure.
+TRACT_FLOOR = 30
+# Muni and walking against driving (access): Bryan, 2026-12-14: "a by census tract analysis of whether Muni plus walking
+# are competitive with driving, small multiples style? Hide all traces of biking on that map." Each home block group's
+# commuters (SF residents working anywhere in the Bay Area) and the share of them with a competitive Muni-or-walking trip to work, from the convenience map's own
+# page data (the same routing build, routing_check()): its subsets.work, per mille, the mode set Muni + walk (bits 1 and
+# 4, index 4), each commute counted on the map's smooth curve, half at 1.5x the drive (docs/decisions/site.md,
+# 2026-12-13). Bike is in neither the share nor the count.
+ACCESS_MASK = 1 | 4
 
 
 def read(p):
     with open(p, encoding="utf-8") as f:
         return json.load(f)
+
+
+def access_by_bg(path=CONVENIENCE):
+    """{home block group: [commuters, commuters with a competitive Muni-or-walking trip]} from the convenience map's page
+    data: each block group once (its blocks repeat its work row), its commuters (SF residents working anywhere in the Bay Area; the first block's work row, as the map's recount() takes) times its
+    Muni + walk share (subsets.work[ACCESS_MASK - 1], per mille). Empty when the file is missing."""
+    if not pathlib.Path(path).exists():
+        return {}
+    D = read(path)
+    kw = [k[0] for k in D["kinds"]].index("work")
+    best = len(D["modes"])
+    sub = D["subsets"]["work"]
+    out = {}
+    for i, g in enumerate(D["geoid"]):
+        x, bg = D["rows"][i][kw], g[:12]
+        if not x or bg in out:
+            continue
+        n = x[best + 1] or 0
+        s = sub[i][ACCESS_MASK - 1] / 1000.0 if sub[i] else 0.0
+        out[bg] = [n, n * s]
+    return out
+
+
+def routing_build(lp, gtfs_fetched=None):
+    """The routing build a muni-legs.json's params lp name: its departure, Muni GTFS, OSM extract, rail feeds, the
+    Adjuster its trips were picked by and the pairs it routed, and id, a hash of all of those (strings only, so
+    site/tests/muni-crowded-routing-build-test.mjs computes the same one)."""
+    rail = lp.get("rail") or {}
+    feeds = {n: {"sha256": f.get("sha256"), "fetched": f.get("fetched")} for n, f in sorted((rail.get("feeds") or {}).items())}
+    adj = (lp.get("muni_adjust") or {}).get("key") or ""
+    keys = sorted(lp.get("keys") or [])
+    parts = [lp.get("departure") or "", lp.get("gtfs_sha256") or "", lp.get("osm_timestamp") or "", adj,
+             rail.get("set") or "muni"] + ["%s=%s" % (n, f["sha256"]) for n, f in feeds.items()] + keys
+    return {"id": hashlib.sha256("\n".join(parts).encode()).hexdigest()[:16], "departure": lp.get("departure"),
+            "gtfs_sha256": lp.get("gtfs_sha256"), "gtfs_fetched": gtfs_fetched, "osm_timestamp": lp.get("osm_timestamp"),
+            "rail": rail.get("set") or "muni", "rail_feeds": feeds, "muni_adjust": adj[:16], "pairs": len(keys)}
+
+
+def current_routing(path=CONVENIENCE):
+    """The routing build the convenience map ships (its page data's legs params), or None when the file has none."""
+    if not pathlib.Path(path).exists():
+        return None
+    p = read(path).get("params", {})
+    lp = ((p.get("muni_waits") or {}).get("adjust") or {}).get("legs")
+    return routing_build(lp, (p.get("transit") or {}).get("gtfs_fetched")) if lp else None
+
+
+def routing_check(built, path=CONVENIENCE):
+    """[problems] when a file's routing build (built: routing_build()'s dict, or None) is not the one the convenience
+    map ships: every routing-based report reads one routing build."""
+    cur = current_routing(path)
+    if cur is None:
+        return ["the convenience map's page data (%s) names no routing build" % pathlib.Path(path).name]
+    if not built:
+        return ["built from an unnamed routing build; the convenience map ships %s (%s, rail %s)" % (cur["id"], cur["departure"], cur["rail"])]
+    if built.get("id") != cur["id"]:
+        diff = [k for k in ("departure", "gtfs_sha256", "osm_timestamp", "rail", "rail_feeds", "muni_adjust", "pairs") if built.get(k) != cur.get(k)]
+        return ["built from routing build %s, the convenience map ships %s (they differ in %s)" % (built.get("id"), cur["id"], ", ".join(diff) or "the pairs routed")]
+    return []
 
 
 def xy(lon, lat):
@@ -279,15 +406,20 @@ def leg_share(S, route, coords, peak, back):
 
 def ewt_table():
     """{(GTFS route, hour): (excess wait, scheduled wait) in minutes}, weekdays over the last 12 months
-    (heat_line_hour.csv, the Muni dashboard's TfL excess wait by line and hour, and the scheduled wait SWT it is
-    measured against, from the same cells: sum(h^2) / (2 sum(h)) over the timetabled headways, ewt_month.py hswt),
-    less the lines muni-peak.json names as untracked. ewt + swt is the cell's actual wait AWT (ewt_aggregate.py)."""
+    (heat_line_hour.csv, the Muni dashboard's TfL excess wait by line and hour), less the lines muni-peak.json names as
+    untracked. The scheduled wait is lib/timed_wait.py's: on a line-hour that runs less often than every 12 minutes,
+    2 minutes (Bryan, 2026-12-14: "Okay, switch to timed arrival please for buses that are less frequent than 12
+    minutes"), else the SWT the excess wait is measured against, from the same cells: sum(h^2) / (2 sum(h)) over the
+    timetabled headways (ewt_month.py hswt). The excess wait is the cell's as measured either way."""
     skip = set(read(PEAK)["ewt"].get("untracked", []))
+    T = timed_wait.line_hour_table(EWT_FILE)
     out = {}
     with open(EWT_FILE, encoding="utf-8") as f:
         for r in csv.DictReader(f):
             if r["per"] == "last12" and r["ewt"] not in ("", None) and r["route"] not in skip:
-                out[(r["route"], int(r["hr"]))] = (float(r["ewt"]), float(r["swt"]))
+                k = (r["route"], int(r["hr"]))
+                swt, timed = T.get(k, (float(r["swt"]), False))
+                out[k] = (float(r["ewt"]), timed_wait.scheduled_wait(swt, timed))
     return out
 
 
@@ -314,18 +446,22 @@ def hour(clock, default):
 
 
 # Minutes a rider spends, AM plus PM: [crowded bus minutes, bus minutes, excess wait minutes, transit ride minutes,
-# boardings, boardings with an excess wait figure, scheduled wait minutes on those same boardings]
-NM = 7
+# boardings, boardings with an excess wait figure, scheduled wait minutes on those same boardings, 1 when the trip
+# boards Muni at all (so the waits are averaged over the riders who wait for Muni, not over BART-only riders)]
+NM = 8
 
 
 def minutes(rides, mlm, E, peaks, back_hour):
     """One trip's NM minutes over its rides, out (the morning legs, boarding at their own clock) and back (the same
     legs reversed, boarding at back_hour). peaks: the (out, back) crowding columns."""
     m = [0.0] * NM
+    m[7] = 1.0 if any(muni(lg[1]) for lg in rides) else 0.0
     for p in peaks:
         for lg in rides:
             mode, route, coords, mins = lg[0], lg[1], lg[2], lg[4]
             m[3] += mins
+            if not muni(route):   # BART and Caltrain wait by their timetables: no Muni wait, measured or imputed
+                continue
             m[4] += 1
             e = ewt_at(E, route, back_hour if p in BACK else hour(lg[3], 8))
             if e is not None:
@@ -361,7 +497,7 @@ def school(S, L, HS, bg_area, mlm, E):
                 continue
             cov["placed"] += w
             it = L["high"].get("%d|%d" % (b, j))
-            rides = [lg for lg in it["legs"] if lg[0] != "WALK" and lg[1]] if it else []
+            rides = rides_of(it)
             row = [0.0] * W
             row[5] = w
             if rides:
@@ -384,6 +520,34 @@ def school(S, L, HS, bg_area, mlm, E):
                 for k in range(W):
                     x[k] += row[k]
     return acc, cov
+
+
+# The census tracts a story step focuses on ("tract": GEOID in a crowding map state), which alone of the tracts carry
+# dest here and a flow in FLOWS (areas.tract), since every tract's would add some 300 KB a file. Bryan, 2026-12-15:
+# Bayview tract 234, an MTC Equity Priority Community, is Part 1.4's example for both average wait and crowding.
+FOCUS_TRACTS = ("06075023400",)
+
+
+def work_dests(R, C, transit, bg_area):
+    """{"district": {id: Counter}, "hood": {name: Counter}}: each home area's transit riders by work neighborhood, every
+    LODES pair (routed or not) times its home tract's ACS transit share, so an area's destinations sum to its riders.
+    Reads only routes.json's pairs, commutes.json and the areas, no itineraries, so --dests can rewrite it alone."""
+    out = {lv: collections.defaultdict(collections.Counter) for lv in ("district", "hood", "tract")}
+    for o, w, n in R["work"]["pairs"]:
+        g = C["bg"][o]
+        hh, hd = bg_area.get(g, ("?", None))
+        rn = n * (transit.get(g[:11]) or 0.0)
+        wh = bg_area.get(C["bg"][w], ("?", None))[0]
+        out["district"][hd][wh] += rn
+        out["hood"][hh][wh] += rn
+        if g[:11] in FOCUS_TRACTS:
+            out["tract"][g[:11]][wh] += rn
+    return out
+
+
+def dest_list(c):
+    """A Counter of work neighborhoods as dest: [[name, riders]], biggest first, none rounding to 0."""
+    return sorted(([h, round(v)] for h, v in c.items() if round(v) > 0), key=lambda x: (-x[1], x[0]))
 
 
 def build(legs_path, routes_path, hs_path=None):
@@ -414,7 +578,7 @@ def build(legs_path, routes_path, hs_path=None):
     tract_c = {p: collections.Counter() for p in QP}
     tract_m = collections.defaultdict(lambda: [0.0] * NM)
     # per home district, its transit riders' work neighborhoods and the lines its routed commutes ride (AM minutes)
-    dest = collections.defaultdict(collections.Counter)
+    dest = work_dests(R, C, transit, bg_area)
     lines = collections.defaultdict(collections.Counter)
     cov = collections.Counter()
     memo = {}
@@ -430,13 +594,12 @@ def build(legs_path, routes_path, hs_path=None):
         bg_n[g] += n
         hd = bg_area.get(g, ("?", None))[1]
         rn = n * (transit.get(g[:11]) or 0.0)
-        dest[hd][bg_area.get(C["bg"][w], ("?", None))[0]] += rn
         if C["home"][o] == C["work"][w]:   # same corner: counted, as the planner counts them, but no ride
             continue
         it = L["work"].get(str(i))
         if it is None:
             continue
-        rides = [lg for lg in it["legs"] if lg[0] != "WALK" and lg[1]]
+        rides = rides_of(it)
         if not rides:
             continue
         bg_routed[g] += rn
@@ -497,7 +660,8 @@ def build(legs_path, routes_path, hs_path=None):
     # [commuters, riders, am, pm, am_trip, riders x cover, riders x rail, routed riders] + NM
     W = 8 + NM
     acc = {"hood": collections.defaultdict(lambda: [0.0] * W),
-           "district": collections.defaultdict(lambda: [0.0] * W), "city": [0.0] * W}
+           "district": collections.defaultdict(lambda: [0.0] * W), "tract": collections.defaultdict(lambda: [0.0] * W),
+           "city": [0.0] * W}
     for g, n in bg_n.items():
         t = g[:11]
         ts = transit.get(t)
@@ -510,7 +674,18 @@ def build(legs_path, routes_path, hs_path=None):
         for k in range(W):
             acc["hood"][h][k] += row[k]
             acc["district"][d][k] += row[k]
+            acc["tract"][t][k] += row[k]
             acc["city"][k] += row[k]
+    # Muni and walking against driving, per area: [commuters, those with a competitive trip] (access_by_bg())
+    AB = access_by_bg()
+    aacc = {"hood": collections.defaultdict(lambda: [0.0, 0.0]), "district": collections.defaultdict(lambda: [0.0, 0.0]),
+            "tract": collections.defaultdict(lambda: [0.0, 0.0]), "city": [0.0, 0.0]}
+    for g, (n, y) in AB.items():
+        h, d = bg_area.get(g, ("?", None))
+        for x in (aacc["hood"][h], aacc["district"][d], aacc["tract"][g[:11]], aacc["city"]):
+            x[0] += n
+            x[1] += y
+    acc_rec = lambda a: {"access": [round(a[1]), round(a[0])]} if AB else {}
 
     HS = read(hs_path) if hs_path else None
     sacc, scov = school(S, L, HS, bg_area, mlm, E) if HS else (None, collections.Counter())
@@ -524,10 +699,13 @@ def build(legs_path, routes_path, hs_path=None):
         wait and the scaled excess are the two parts of it; the unscaled excess (third) stays as it was printed."""
         if not who:
             return None, None
-        f = m[4] / m[5] / who if m[5] else 0.0
+        # the waits are per rider who boards Muni (m[7]): a trip all on BART or Caltrain waits by their timetables,
+        # which the excess wait table doesn't hold, so it is out of the wait average rather than in it at zero
+        mw = m[7] or 0.0
+        f = m[4] / m[5] / mw if m[5] and mw else 0.0
         sw, ex = round(m[6] * f, 1), round(m[2] * f, 1)
-        return ([round(m[k] / who, 1) for k in range(4)] + [sw, round((m[2] + m[6]) * f, 1), ex],
-                (round(m[5] / m[4], 2) if m[4] else None))
+        return ([round(m[k] / (mw if k == 2 else who), 1) if (mw or k != 2) else 0.0 for k in range(4)]
+                + [sw, round((m[2] + m[6]) * f, 1), ex], (round(m[5] / m[4], 2) if m[4] else None))
 
     def rec(a, sa=None):
         o = {"commuters": round(a[0]), "riders": round(a[1])}
@@ -537,6 +715,7 @@ def build(legs_path, routes_path, hs_path=None):
         o["rail"] = round(a[6] / a[1], 2) if a[1] else None
         o["routed"] = round(a[7] / a[1], 3) if a[1] else None
         o["min"], o["ecover"] = mins(a[8:], a[1])
+        o["muni"] = round(a[8 + 7] / a[1], 3) if a[1] else None   # the share of riders whose trip boards Muni
         if sa is not None:   # SFUSD high schoolers' trips to school, at the bell
             o["students"] = round(sa[0])
             for k, p in ((1, "bell_am"), (2, "bell_pm")):
@@ -545,6 +724,19 @@ def build(legs_path, routes_path, hs_path=None):
             o["srail"] = round(sa[6] / sa[3], 2) if sa[3] else None
             o["srouted"] = round(sa[0] / sa[5], 3) if sa[5] else None
             o["smin"], o["secover"] = mins(sa[7:], sa[0])
+            o["smuni"] = round(sa[7 + 7] / sa[0], 3) if sa[0] else None
+        return o
+
+    def srec(sa):
+        """The school-trip fields of rec() alone, for a school's students (where they ride to, not from)."""
+        o = {"students": round(sa[0])}
+        for k, p in ((1, "bell_am"), (2, "bell_pm")):
+            o[p] = [round(sa[k]), round(sa[k] / sa[0], 3) if sa[0] else None]
+        o["scover"] = round(sa[4] / sa[3], 2) if sa[3] else None
+        o["srail"] = round(sa[6] / sa[3], 2) if sa[3] else None
+        o["srouted"] = round(sa[0] / sa[5], 3) if sa[5] else None
+        o["smin"], o["secover"] = mins(sa[7:], sa[0])
+        o["smuni"] = round(sa[7 + 7] / sa[0], 3) if sa[0] else None
         return o
 
     def srec(sa):
@@ -562,51 +754,64 @@ def build(legs_path, routes_path, hs_path=None):
     hoods = []
     for h in sorted(set(acc["hood"]) | (set(sacc["hood"]) if sacc else set())):
         c = cen[h]
-        hoods.append(dict(rec(acc["hood"][h], sget("hood", h)), name=h, at=[round(c[0] / c[2], 5), round(c[1] / c[2], 5)] if c[2] else None))
+        hoods.append(dict(rec(acc["hood"][h], sget("hood", h)), **acc_rec(aacc["hood"][h]), dest=dest_list(dest["hood"][h]), name=h, at=[round(c[0] / c[2], 5), round(c[1] / c[2], 5)] if c[2] else None))
 
     def drec(d):
-        o = dict(rec(acc["district"][d], sget("district", d)), id=str(d))
-        o["dest"] = sorted(([h, round(v)] for h, v in dest[d].items() if round(v) > 0), key=lambda x: (-x[1], x[0]))
+        o = dict(rec(acc["district"][d], sget("district", d)), **acc_rec(aacc["district"][d]), id=str(d))
+        o["dest"] = dest_list(dest["district"][d])
         tot = sum(lines[d].values())
         o["lines"] = [[r, round(v / tot, 3)] for r, v in sorted(lines[d].items(), key=lambda x: (-x[1], x[0]))[:KEY_LINES]] if tot else []
         return o
 
     districts = [drec(d) for d in sorted((x for x in acc["district"] if x is not None), key=int)]
+    # every tract in the neighborhood file, so one with no commuters still draws (as "too few riders"); rn: its routed
+    # riders, the count the page's TRACT_FLOOR reads
+    tracts = []
+    for t in sorted(set(NTD["geoid"]) | set(acc["tract"])):
+        a = acc["tract"].get(t, [0.0] * W)
+        tracts.append(dict(rec(a), **acc_rec(aacc["tract"].get(t, [0.0, 0.0])), id=t, hood=hood_of.get(t), rn=round(a[7]),
+                           **({"dest": dest_list(dest["tract"][t])} if t in FOCUS_TRACTS else {})))
     bus_am = cov["am_bus_min_figure"] + cov["am_bus_min_none"]
     rides = sum(v for k, v in cov.items() if k.startswith("ride_min_"))
     rail_min = sum(v for k, v in cov.items() if k.startswith("ride_min_") and k[9:] in RAIL)
     return {
-        "about": "Per Analysis Neighborhood and supervisor district: SF-to-SF commuters (LODES 2023, the Muni planner's "
+        "about": "Per Analysis Neighborhood, supervisor district and census tract (tracts: id, the 2020 GEOID; hood, its "
+                 "neighborhood; rn, its routed riders; no school fields): SF-to-SF commuters (LODES 2023, the Muni planner's "
                  "people), riders (those commuters times their home tract's ACS transit commute share), and per peak "
                  "[riders whose commute has a leg at standing room or fuller, their share of riders]: am and pm on "
                  "SFMTA's peaks, am_trip on the morning window the routed 8 AM departure rides in (windows); routed: "
-                 "the share of riders with a routed Muni trip (the rest take their tract's average); cover: the share "
+                 "the share of riders with a routed transit trip (the rest take their tract's average); cover: the share "
                  "of their AM ride minutes, every mode, on a bus or Muni Metro stretch with a crowding figure; rail: the "
-                 "share on rail with no readings (the F, cable cars, BART); min: per rider a day, there and back, "
+                 "share on rail with no readings (the F, cable cars, BART, Caltrain); muni: the share whose trip boards Muni; "
+                 "min: per rider a day, there and back (the three waits per rider who boards Muni), "
                  "[crowded bus and Metro minutes, bus and Metro minutes, excess "
                  "wait minutes, transit ride minutes, scheduled wait minutes, average wait minutes (scheduled plus "
                  "excess, over the boardings with a figure, times all boardings), excess wait so scaled] on the trip "
                  "windows; ecover: the share of their boardings with "
-                 "an excess wait figure; per district, dest: its riders' work neighborhoods [name, riders] and lines: "
+                 "an excess wait figure; per district and neighborhood, dest: its riders' work neighborhoods [name, riders]; per district, lines: "
                  "the lines its commutes ride [GTFS route, share of morning ride minutes]; busier: each key line's "
-                 "share of readings at standing room or fuller in its busier direction, weekday hours 8 and 9. "
+                 "share of readings at standing room or fuller in its busier direction, weekday hours 8 and 9; access: "
+                 "[commuters with a competitive Muni-or-walking trip to work, commuters], the convenience map's own "
+                 "Muni + walk share on its smooth curve (half at 1.5x the drive), no bike. "
                  "tools/muni/crowded-commutes.py says how.",
         "ewt": {"months": ewt_months(), "back_hour": COMMUTE_BACK_HOUR, "school_back_hour": SCHOOL_BACK_HOUR},
         "windows": {"commute": {"there": "bell_am", "back": "pm"}, "school": {"there": "bell_am", "back": "bell_pm"}},
         "cuts": {"commute": WORK_CUT, "school": SCHOOL_CUT}, "routed_floor": ROUTED_FLOOR,
         "busier": busier(sorted({r for x in districts for r, _ in x["lines"]})),
+        "routing": routing_build(L["params"], (current_routing() or {}).get("gtfs_fetched")),
         "crowd": P["crowd"], "read": P["read"], "departure": L["params"]["departure"],
         "gtfs_sha256": L["params"]["gtfs_sha256"], "acs": NTD["asof"]["acs"], "lodes": C["lodes"]["file"],
         "coverage": {"bus_minutes_with_figure_am": round(cov["am_bus_min_figure"] / bus_am, 3) if bus_am else None,
                      "bus_minutes_with_figure_pm": round(cov["pm_bus_min_figure"] / bus_am, 3) if bus_am else None,
                      "rail_share_of_ride_minutes": round(rail_min / rides, 3) if rides else None},
-        "city": rec(acc["city"], sacc["city"] if sacc else None), "hoods": hoods, "districts": districts,
+        "city": dict(rec(acc["city"], sacc["city"] if sacc else None), **acc_rec(aacc["city"])), "hoods": hoods, "districts": districts,
+        "tracts": tracts, "tract_floor": TRACT_FLOOR,
         # per SFUSD high school, its students' trips there: popped into SCHOOLS by main(), not kept in OUT
         **({"schools": [dict(srec(sacc["school"][j]), name=nm, at=[lon, lat], j=j) for j, (nm, lon, lat) in enumerate(HS["schools"])
                         if sacc["school"].get(j, [0])[0] > 0]} if sacc else {}),
         **({"school": {"bell": P["bell"], "placed": round(scov["placed"]), "source": HS["source"],
-                       "about": "students: SFUSD high schoolers (by home zip, 2025-26) whose fastest Muni trip to their "
-                                "school, routed where Muni is within twice the drive, rides Muni; srouted: their share "
+                       "about": "students: SFUSD high schoolers (by home zip, 2025-26) whose fastest transit trip to their "
+                                "school (Muni, BART or Caltrain), routed where it is within twice the drive, rides at all; smuni: the share whose trip boards Muni (the waits are theirs); srouted: their share "
                                 "of the area's placed high schoolers; per bell window [those whose trip rides a bus or Muni Metro "
                                 "train at standing room or fuller, their share]; scover: their morning ride minutes, every "
                                 "mode, on a bus or Metro stretch with a crowding figure; srail: on rail with no readings (the "
@@ -739,15 +944,17 @@ def wait_spots(boards):
     return sorted((r for r in rows if r[3] >= 1), key=lambda r: (-r[3], r[0], r[1]))
 
 
-def flows(legs_path, routes_path, hs_path=None, by_school=False):
-    """Per neighborhood and district, for commutes and (with hs_path) school trips: the riders with a routed Muni trip
-    (n), how many of them are on board each stretch of the way there (f: [stretch, riders]) and the lines they ride
+def flows(legs_path, routes_path, hs_path=None, by_school=False, tracts=()):
+    """Per neighborhood and district, for commutes and (with hs_path) school trips: the riders with a routed transit trip
+    (n; nm, those whose trip boards Muni), how many of them are on board each stretch of the way there (f: [stretch, riders]) and the lines they ride
     most (lines: [GTFS route, riders riding it]). A stretch is a muni-peak.json stop-to-stop bus stretch, carrying its
     share of readings at standing room or fuller in the morning trip window (the crowding map's), or, for a leg with no
     such stretch (the F, cable cars, BART, and the bus lines with too few readings), a piece of the leg's own
     path between two boarding or alighting points, with no crowding figure. Riders as the main file counts them: a
     commute weighs its commuters times the home tract's ACS transit share, a student their zip's share of the school's
-    9-12 students. Only routed trips draw; the main file's routed and srouted say what share that leaves out."""
+    9-12 students. Only routed trips draw; the main file's routed and srouted say what share that leaves out. With tracts
+    (GEOIDs), their commutes too, as areas.tract: a tract's riders are among its neighborhood's, so the stretch table
+    is the same with or without them."""
     S, P = stretches()
     NTD, C, R, L = read(NT), read(COMMUTES), read(routes_path), read(legs_path)
     transit = dict(zip(NTD["geoid"], NTD["metrics"]["mode_transit"]))
@@ -771,7 +978,7 @@ def flows(legs_path, routes_path, hs_path=None, by_school=False):
         if C["home"][o] == C["work"][w]:
             continue
         it = L["work"].get(str(i))
-        rides = [lg for lg in it["legs"] if lg[0] != "WALK" and lg[1]] if it else []
+        rides = rides_of(it)
         rn = n * (transit.get(g[:11]) or 0.0)
         if rides and rn > 0:
             trips.append(("commute", g, rn, rides, None))
@@ -788,7 +995,7 @@ def flows(legs_path, routes_path, hs_path=None, by_school=False):
             for j, n in HS["zips"].get(z, []):
                 w = n * kids.get(g, 0) / zw[z]
                 it = L["high"].get("%d|%d" % (b, j)) if w else None
-                rides = [lg for lg in it["legs"] if lg[0] != "WALK" and lg[1]] if it else []
+                rides = rides_of(it)
                 if rides:
                     trips.append(("school", g[:12], w, rides, j))
     # a leg with no bus stretch is cut at every point where some such leg of its line boards or alights
@@ -833,6 +1040,7 @@ def flows(legs_path, routes_path, hs_path=None, by_school=False):
     trans = collections.defaultdict(collections.Counter)  # (level, area, group) -> {(stretch, next stretch): riders}
     lines = collections.defaultdict(collections.Counter)
     who = collections.Counter()
+    who_m = collections.Counter()   # of them, the riders whose trip boards Muni (the rest ride only BART or Caltrain)
     B = board_stops(P)
     stand = collections.defaultdict(collections.Counter)  # (level, area) -> {stretch key: riders x standing-room minutes each way}
     boards = collections.defaultdict(collections.Counter)  # (level, area) -> {(lon, lat, stop, wait, peak): riders}
@@ -860,10 +1068,15 @@ def flows(legs_path, routes_path, hs_path=None, by_school=False):
                     onb.setdefault(k, standing(lg[1], lg[2], lg[4]))
         keys = set(seq)
         steps = set(zip(seq, seq[1:]))
-        for lv, a in ((("school", str(sj)),) if by_school else (("hood", h), ("district", None if d is None else str(d)))):
+        lvs = (("school", str(sj)),) if by_school else (("hood", h), ("district", None if d is None else str(d)))
+        if grp == "commute" and g[:11] in tracts:
+            lvs += (("tract", g[:11]),)
+        for lv, a in lvs:
             if a is None:
                 continue
             who[(lv, a, grp)] += wt
+            if any(muni(lg[1]) for lg in rides):
+                who_m[(lv, a, grp)] += wt
             for k in keys:
                 acc[(lv, a, grp)][k] += wt
             for st_ in steps:
@@ -874,6 +1087,8 @@ def flows(legs_path, routes_path, hs_path=None, by_school=False):
                 for k, v in onb.items():
                     stand[(lv, a)][k] += wt * v
                 for lg in rides:
+                    if not muni(lg[1]):   # BART and Caltrain boardings aren't Muni stops and have no Muni wait
+                        continue
                     for p in WAITS:
                         boards[(lv, a)][board_at(B, lg[1], lg[2], p) + (p,)] += wt
     # the stretch table: bus stretches in muni-peak.json's order, then the pieces by line and path; only those drawn
@@ -896,7 +1111,7 @@ def flows(legs_path, routes_path, hs_path=None, by_school=False):
         else:
             st.append([ri[k[1]], encode(k[2]), None])
     geom = lambda k: decode(P["seg"][k[1]][5]) if k[0] == "b" else list(k[2])
-    areas = {"school": {}} if by_school else {"hood": {}, "district": {}}
+    areas = {"school": {}} if by_school else {"hood": {}, "district": {}, **({"tract": {}} if tracts else {})}
     for (lv, a, grp), c in sorted(acc.items(), key=lambda x: (x[0][0], x[0][1], x[0][2])):
         f = sorted(([at[k], round(v)] for k, v in c.items() if round(v) >= 1), key=lambda x: x[0])
         top = sorted(lines[(lv, a, grp)].items(), key=lambda x: (-x[1], x[0]))[:FLOW_LINES]
@@ -909,14 +1124,15 @@ def flows(legs_path, routes_path, hs_path=None, by_school=False):
                 by_line[names[P["seg"][k[1]][0]] if k[0] == "b" else k[1]].append((geom(k), v))
         side = [(ln, sorted(by_line[ln])) for ln, _ in top[:PART_LINES] if ln in by_line]
         br = branches([tr], n, partings(side, max(BRANCH_MIN, BRANCH_SHARE * n)))
-        o = areas[lv].setdefault(a, {})[grp] = {"n": n, "f": f, "lines": [[r, round(v)] for r, v in top], "br": br}
+        o = areas[lv].setdefault(a, {})[grp] = {"n": n, "nm": round(who_m[(lv, a, grp)]), "f": f,
+                                                "lines": [[r, round(v)] for r, v in top], "br": br}
         if grp == "commute" and lv == "district":
             back = {at[k]: k for k in c if k in at}
             o["min"] = [round(stand[(lv, a)][back[i]] / c[back[i]], 1) if back[i] in stand[(lv, a)] else None for i, _ in f]
             o["w"] = wait_spots(boards[(lv, a)])
     return {
-        "about": "Per neighborhood (hood) and supervisor district, for commutes and SFUSD high schoolers' school trips: n, "
-                 "the riders with a routed Muni trip; f, how many of them are on board each stretch of the way there "
+        "about": "Per neighborhood (hood) and supervisor district (and tract, the FOCUS_TRACTS a story names, commutes only), for commutes and SFUSD high schoolers' school trips: n, "
+                 "the riders with a routed transit trip (Muni, BART or Caltrain); nm, those of them whose trip boards Muni; f, how many of them are on board each stretch of the way there "
                  "[index into st, riders]; lines, the lines they ride most [GTFS route, riders riding it]; br, a label for "
                  "each way out of each branch point, where one stream of riders arriving together splits [lon, lat, "
                  "riders, percent of the riders taking that stream's labelled ways, branch point number]; a point's "
@@ -927,7 +1143,7 @@ def flows(legs_path, routes_path, hs_path=None, by_school=False):
                  "[index into lines, geometry (1e-5 degrees, first point absolute then deltas), share of readings at "
                  "standing room or fuller 7:55 to 9:30 AM on school days, or null where the line sends none]. "
                  "tools/muni/crowded-commutes.py says how.",
-        "window": FLOW_WINDOW, "lines": routes, "st": st, "areas": areas,
+        "window": FLOW_WINDOW, "lines": routes, "st": st, "areas": areas, "routing": routing_build(L["params"])["id"],
         "crowd": P["crowd"], "gtfs_sha256": L["params"]["gtfs_sha256"],
     }
 
@@ -1142,10 +1358,13 @@ def flow_checks(F, d):
             break
     if len({(x[0], tuple(x[1])) for x in F["st"]}) < ns:
         bad.append("flows: %d stretches repeat another's line and geometry, so they draw twice" % (ns - len({(x[0], tuple(x[1])) for x in F["st"]})))
-    for lv, rows, key in (("hood", d["hoods"], "name"), ("district", d["districts"], "id")):
+    for lv, rows, key in (("hood", d["hoods"], "name"), ("district", d["districts"], "id"),
+                          ("tract", [t for t in d.get("tracts", []) if t["id"] in FOCUS_TRACTS], "id")):
         for x in rows:
             for grp, tot in (("commute", x["riders"]), ("school", x.get("students", 0))):
-                a = F["areas"][lv].get(str(x[key]), {}).get(grp)
+                if lv == "tract" and grp == "school":
+                    continue
+                a = F["areas"].get(lv, {}).get(str(x[key]), {}).get(grp)
                 if a is None:
                     if tot >= 50 and (grp == "commute" or "school" in d):
                         bad.append("flows: %s %s has no %s flows" % (lv, x[key], grp))
@@ -1165,8 +1384,9 @@ def flow_checks(F, d):
                     if any(v[4] is not None and not 0 < v[4] <= 30 for v in w) or any(abs(v[3] - v[5] - v[6]) > 1 for v in w):
                         bad.append("flows: %s %s a stop's wait or boardings out of range" % (lv, x[key]))
                     ob = [sum(v[c_] for v in w) for c_ in (5, 6)]
-                    if a["n"] >= 50 and (min(ob) < 0.9 * a["n"] or abs(ob[0] - ob[1]) > len(w) + 2):
-                        bad.append("flows: %s %s boardings %s a morning and evening for %d riders" % (lv, x[key], ob, a["n"]))
+                    nm = a.get("nm", a["n"])   # the wait spots count Muni boardings, so the riders who board Muni
+                    if nm >= 50 and (min(ob) < 0.9 * nm or abs(ob[0] - ob[1]) > len(w) + 2):
+                        bad.append("flows: %s %s boardings %s a morning and evening for %d Muni riders" % (lv, x[key], ob, nm))
                 pts = collections.defaultdict(list)
                 for b in a.get("br", []):
                     pts[b[4] if len(b) > 4 else None].append(b[3])
@@ -1188,10 +1408,32 @@ def checks(d):
     for x in d["districts"]:
         if abs(dplan.get(x["id"], -99) - x["commuters"]) > ROUND:
             bad.append("District %s: %d commuters, the planner's %s" % (x["id"], x["commuters"], dplan.get(x["id"])))
-    for lv in ("hoods", "districts"):
+    for lv in ("hoods", "districts", "tracts"):
+        if lv not in d:
+            continue
         s = sum(x["riders"] for x in d[lv])
         if abs(s - d["city"]["riders"]) > len(d[lv]) + 1:
             bad.append("%s riders sum to %d, the city %d" % (lv, s, d["city"]["riders"]))
+    if "tracts" in d:
+        if len(d["tracts"]) < 240 or len({x["id"] for x in d["tracts"]}) != len(d["tracts"]):
+            bad.append("%d tracts, or a tract repeated" % len(d["tracts"]))
+        for x in d["tracts"]:
+            if not 0 <= x["rn"] <= x["riders"] + 1:
+                bad.append("tract %s: %s routed riders of %s" % (x["id"], x["rn"], x["riders"]))
+            if x["riders"] and x["min"] is None:
+                bad.append("tract %s has riders but no min" % x["id"])
+        if sum(x["rn"] >= TRACT_FLOOR for x in d["tracts"]) < 150:
+            bad.append("only %d tracts with %d routed riders" % (sum(x["rn"] >= TRACT_FLOOR for x in d["tracts"]), TRACT_FLOOR))
+    for lv in ("hoods", "districts", "tracts"):
+        rows = d.get(lv, []) + ([d["city"]] if lv == "hoods" else [])
+        if "access" not in d["city"]:
+            break
+        for x in rows:
+            a = x.get("access")
+            if a is None or not 0 <= a[0] <= a[1] + 1:
+                bad.append("%s %s access %s" % (lv, x.get("name") or x.get("id") or "city", a))
+        if lv != "hoods" and abs(sum(x["access"][1] for x in d[lv]) - d["city"]["access"][1]) > len(d[lv]) + 1:
+            bad.append("%s access commuters don't sum to the city's" % lv)
     for x in d["hoods"] + d["districts"] + [d["city"]]:
         for p in PEAKS:
             v = x[p][1]
@@ -1234,9 +1476,13 @@ def checks(d):
                 bad.append("%s %s: average wait %s, scheduled %s, excess %s minutes a day" % (nm, k, m[5:6], m[4:5], m[6:7]))
             if x[ck] is not None and not 0 <= x[ck] <= 1:
                 bad.append("%s %s %s" % (nm, ck, x[ck]))
+    for x in d["districts"] + d["hoods"] + [t for t in d.get("tracts", []) if t["id"] in FOCUS_TRACTS]:
+        nm = ("Tract %s" % x["id"] if "hood" in x else "District %s" % x["id"]) if "id" in x else x["name"]
+        if "dest" not in x:
+            bad.append("%s: no destinations" % nm)
+        elif abs(sum(v for _, v in x["dest"]) - x["riders"]) > len(x["dest"]) + 1:
+            bad.append("%s: destinations sum to %d, its riders %d" % (nm, sum(v for _, v in x["dest"]), x["riders"]))
     for x in d["districts"]:
-        if abs(sum(v for _, v in x["dest"]) - x["riders"]) > len(x["dest"]) + 1:
-            bad.append("District %s: destinations sum to %d, its riders %d" % (x["id"], sum(v for _, v in x["dest"]), x["riders"]))
         if not x["lines"] or sum(v for _, v in x["lines"]) > 1.001:
             bad.append("District %s: key lines %s" % (x["id"], x["lines"]))
     # who has a routed trip, and how much of their riding has a crowding reading
@@ -1300,6 +1546,7 @@ def schools_file(d, F):
         "flow": {"lines": F["lines"], "st": F["st"], "window": F["window"],
                  "areas": fa},
         "source": d.get("school", {}).get("source"), "read": d["read"], "gtfs_sha256": d["gtfs_sha256"],
+        "routing": d["routing"]["id"],
     }
 
 
@@ -1326,6 +1573,15 @@ def main():
     ap.add_argument("--routes", help="the convenience map build's routes.json")
     ap.add_argument("--high-schools", help="the convenience map build's high-schools.json (the School bell views)")
     ap.add_argument("--check", action="store_true", help="run the checks on the file on disk")
+    ap.add_argument("--dests", action="store_true",
+                    help="rewrite only each district's and neighborhood's dest in OUT from --routes (the LODES pairs; no "
+                         "itineraries, so no routing), leaving every other field; fails if a district's dest changes, "
+                         "since that means --routes isn't the build OUT was made from")
+    ap.add_argument("--focus-flows", action="store_true",
+                    help="add only the FOCUS_TRACTS tracts' commute flows to FLOWS (areas.tract) from --legs and --routes, "
+                         "leaving the rest (with --high-schools, as the stretch table counts school trips too); fails unless the rebuilt "
+                         "neighborhood and district flows and stretch table "
+                         "match FLOWS, so the tract flows come from the build the file was made from")
     ap.add_argument("--update", action="store_true", help="rebuild from the kept routing, or keep the last files where there is none")
     ap.add_argument("--schools", action="store_true",
                     help="write only SCHOOLS (each high school's students' figures and flow), leaving OUT and FLOWS as they are")
@@ -1338,11 +1594,54 @@ def main():
             print("crowded-commutes: no kept routing (%s), so the last files stand" % ", ".join(missing))
             return
         a.legs, a.routes, a.high_schools = paths
+    if a.dests:
+        if not a.routes:
+            ap.error("--dests needs --routes")
+        d = read(OUT)
+        NTD, C, R = read(NT), read(COMMUTES), read(a.routes)
+        transit = dict(zip(NTD["geoid"], NTD["metrics"]["mode_transit"]))
+        dest = work_dests(R, C, transit, {r[0]: (r[3], r[4]) for r in read(INPUTS)["bg"]})
+        bad = ["District %s: dest from %s differs from %s's" % (x["id"], a.routes, OUT.name)
+               for x in d["districts"] if dest_list(dest["district"][x["id"]]) != x["dest"]]
+        for h in d["hoods"]:
+            h["dest"] = dest_list(dest["hood"][h["name"]])
+        for t in d["tracts"]:
+            t.pop("dest", None)
+            if t["id"] in FOCUS_TRACTS:
+                t["dest"] = dest_list(dest["tract"][t["id"]])
+        bad += checks(d)
+        if not bad:
+            OUT.write_text(json.dumps(d, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
+            print("ok")
+            return
+        print("CHECK FAILED: " + "; ".join(bad))
+        sys.exit(1)
+    if a.focus_flows:
+        if not (a.legs and a.routes and a.high_schools):
+            ap.error("--focus-flows needs --legs, --routes and --high-schools")
+        F, d = read(FLOWS), read(OUT)
+        G = flows(a.legs, a.routes, a.high_schools, tracts=FOCUS_TRACTS)
+        bad = []
+        if G["routing"] != F.get("routing") or G["st"] != F["st"] or G["lines"] != F["lines"]:
+            bad.append("the rebuilt stretch table or routing build differs from %s's" % FLOWS.name)
+        for lv in ("hood", "district"):
+            if G["areas"][lv] != F["areas"][lv]:
+                bad.append("the rebuilt %s flows differ from %s's" % (lv, FLOWS.name))
+        F["areas"]["tract"] = G["areas"].get("tract", {})
+        F["about"] = G["about"]
+        bad += flow_checks(F, d)
+        if not bad:
+            FLOWS.write_text(json.dumps(F, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
+            print("ok")
+            return
+        print("CHECK FAILED: " + "; ".join(bad[:10]))
+        sys.exit(1)
     if a.schools:
         if not (a.legs and a.routes and a.high_schools):
             ap.error("--schools needs --legs, --routes and --high-schools")
         sch = schools_file(build(a.legs, a.routes, a.high_schools), flows(a.legs, a.routes, a.high_schools, by_school=True))
-        bad = school_checks(sch)
+        bad = school_checks(sch) + routing_check(read(OUT).get("routing")) + (
+            [] if sch["routing"] == (read(OUT).get("routing") or {}).get("id") else ["the schools file's routing build differs from %s's" % OUT.name])
         if not bad:
             SCHOOLS.write_text(json.dumps(sch, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
         else:
@@ -1352,14 +1651,20 @@ def main():
         return
     if a.check:
         d = read(OUT)
-        bad = checks(d) + flow_checks(read(FLOWS), d)
+        F = read(FLOWS)
+        rid = (d.get("routing") or {}).get("id")
+        bad = checks(d) + flow_checks(F, d) + routing_check(d.get("routing"))
+        if F.get("routing") != rid:
+            bad.append("%s was built from routing build %s, %s from %s" % (FLOWS.name, F.get("routing"), OUT.name, rid))
+        if SCHOOLS.exists() and read(SCHOOLS).get("routing") != rid:
+            bad.append("%s was built from routing build %s, %s from %s" % (SCHOOLS.name, read(SCHOOLS).get("routing"), OUT.name, rid))
     else:
         if not (a.legs and a.routes):
             ap.error("--legs and --routes, or --check")
         d = build(a.legs, a.routes, a.high_schools)
-        F = flows(a.legs, a.routes, a.high_schools)
+        F = flows(a.legs, a.routes, a.high_schools, tracts=FOCUS_TRACTS)
         sch = schools_file(d, flows(a.legs, a.routes, a.high_schools, by_school=True)) if a.high_schools else None
-        bad = checks(d) + flow_checks(F, d) + (school_checks(sch) if sch else [])
+        bad = checks(d) + flow_checks(F, d) + (school_checks(sch) if sch else []) + routing_check(d["routing"])
         if not bad:
             if sch:
                 SCHOOLS.write_text(json.dumps(sch, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")

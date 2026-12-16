@@ -42,7 +42,11 @@ function isSeqKey(name, h) {
   check(!/<input/.test(h), `${name}: no slider in the map's key (the story takes no controls)`);
   check(!/class="sw"|class="sbar"|class="sticks"/.test(h), `${name}: no swatch-per-line list or old bar left`);
   const L = cells.map(lum);
-  check(L.every((x, j) => !j || x < L[j - 1]), `${name}: lightness falls cell by cell, so the order reads in any colour vision (${cells.join(" ")})`);
+  // a sequential key's lightness falls cell by cell; a diverging one (two hues meeting at a midpoint, CLAUDE.md's colour
+  // rule, 2026-12-15) rises to its lightest cells in the middle and falls again, so each arm still reads in order
+  const pk = L.indexOf(Math.max(...L)), seq = L.every((x, j) => !j || x < L[j - 1]);
+  const div = pk > 0 && pk < L.length - 1 && L.every((x, j) => !j || (j <= pk ? x > L[j - 1] : x < L[j - 1]));
+  check(seq || div, `${name}: lightness runs in order (falling, or rising to the middle and falling), so the order reads in any colour vision (${cells.join(" ")})`);
 }
 
 // the share free to not drive: the grid's key, and one trip type's (work, a district, the controls step)
@@ -57,7 +61,7 @@ if (C.countKeyHTML) {
 // the page draws them: legend() takes both keys from the core, and keeps the "no data" swatch as its own small item
 const fnStart = html.indexOf("function scaleKey("), fnEnd = html.indexOf("function spDest(");
 const keyFns = html.slice(fnStart, fnEnd);
-check(fnStart > 0 && /C\.scaleHTML\(\)/.test(keyFns), "the page's share key is C.scaleHTML()");
+check(fnStart > 0 && /C\.scaleHTML\(/.test(keyFns), "the page's share key is C.scaleHTML()");
 check(/C\.countKeyHTML\(\)/.test(keyFns), "the page's count key is C.countKeyHTML()");
 check(!/CBANDS\.forEach\(function \(b\) \{[^}]*class="sw"/.test(keyFns), "the count overview no longer lists one swatch line per class");
 check(/NODATA_TXT\[sk\]/.test(keyFns.slice(0, keyFns.indexOf("function legend("))), "the share key keeps its no-data swatch beside the bar");

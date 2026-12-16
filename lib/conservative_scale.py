@@ -14,8 +14,10 @@ makes the figures more conservative. Last, if interpolation leaves any bin with 
 over-estimated, the whole curve is lowered in 1% steps until none does.
 
 Second step, EXTRA. Bryan, 2026-12-06, after the curve still put 48% of the quietest counted blocks (under 1,000 a
-day) below their figure: "Cut another quarter". Every figure the curve gives is multiplied by EXTRA, a flat 0.75, so
-the figure shown is EXTRA times the curve's (shown()). The curve itself is fitted without it.
+day) below their figure: "Cut another quarter". Every figure the curve gives is multiplied by EXTRA, so the figure
+shown is EXTRA times the curve's (shown()). The curve itself is fitted without it. Bryan, 2026-12-16, moved the cut
+from 0.75 to 0.65 on the 1,255-block model, so about 27% (27.2%) of the quietest counted blocks read below their
+figure.
 
 Pure Python, no numpy, so the site's CI can run its test (tools/street-safety/tests/test_conservative_scale.py).
 """
@@ -23,7 +25,7 @@ import math
 
 SHARE = 0.25   # at most this share of held-out counts below the scaled figure, at each level
 BINS = 5       # about 215 residential blocks a bin on 1,076 counted blocks
-EXTRA = 0.75   # a further flat cut on every figure after the curve (Bryan, 2026-12-06: "Cut another quarter")
+EXTRA = 0.65   # a further flat cut on every figure after the curve (Bryan, 2026-12-06: "Cut another quarter"; 0.65 on 2026-12-16)
 
 
 def _bins(pairs, bins):

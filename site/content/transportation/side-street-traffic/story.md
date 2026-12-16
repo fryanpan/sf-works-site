@@ -7,6 +7,18 @@ status: draft
 Here's what our [Rush Hour Traffic map](/transportation/side-street-traffic/) shows about San Francisco's residential streets.
 
 <MapStory map="traffic">
+<MapStep state={{"view": "counted", "sources": "counts"}}>
+
+This map shows estimated traffic counts at rush hour.
+
+First, we started with actual historical counts: [SFMTA's wire counter data](https://www.sfmta.com/TrafficCounts) from 2014 to 2023, its [2023 Slow Streets evaluation](https://www.sfmta.com/media/35298/download?inline), and residents’ [Telraam counters](https://telraam.net) from the past year.
+
+</MapStep>
+<MapStep state={{"view": "counted", "sources": "champ"}}>
+
+Next, for streets without actual data, we used a traffic estimate from SFCTA’s [SF-CHAMP traffic model](https://www.sfcta.org/tools-data/tools/sf-champ)
+
+</MapStep>
 <MapStep state={{"focus": "busy"}}>
 
 **{{ map.residential_over }} of the {{ map.residential_with_figure }} residential blocks we have a figure for carry more than 2 cars a minute at rush hour.** That's {{ map.residential_over_miles }} miles of side streets, in the busier of the weekday morning (6 to 9 am) and evening (3:30 to 6:30 pm) peaks. Each figure is an [SFMTA](https://www.sfmta.com/TrafficCounts) or [Telraam](https://telraam.net) volunteer count, a count further along the same street, or SFCTA's citywide travel model (SF-CHAMP), and {{ map.residential_no_figure }} residential blocks have no figure yet.

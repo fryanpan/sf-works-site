@@ -15,6 +15,7 @@
 
 import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
+import { areaControl as areaControlHtml, findBox } from "../area-select.mjs";
 import { NAMED_VIEWS, viewTitle } from "../safety-map/views.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, STATE, districtsData, hinAreasData, causeTree, dataMeta, dataFiles, hoodNames, mapData, throughMeta, whereFromRegions } from "../safety-map/index.mjs";
 
@@ -74,19 +75,8 @@ const whenControl = `<div class="ss-when" data-filter="days"><p class="ss-lab" i
 const causeTreeHTML = `<wa-tree class="ss-cause" selection="multiple" aria-label="Cause in the police report">${causeTree().map((c) =>
   `<wa-tree-item data-key="${c.key}" data-label="${esc(c.label)}">${esc(c.label)}${c.subs.length > 1 ? c.subs.map((sb) =>
     `<wa-tree-item data-key="${c.key}/${esc(sb.key)}" data-label="${esc(sb.label)}">${esc(sb.label)}</wa-tree-item>`).join("") : ""}</wa-tree-item>`).join("")}</wa-tree>`;
-// The two long lists, Area and Cause, open with a box that filters them as you type (Bryan, 2026-11-19, thread
-// eoy1gx0chxho). Web Awesome 3.14 has no combobox, so it is a text input at the top of the dropdown: it matches anywhere
-// in a name, ignoring case; up and down move through what's left, Enter picks, Escape closes.
-const findBox = (id, list, label) => `<input type="search" class="ss-find" id="${id}" role="combobox" aria-controls="${list}" aria-expanded="true" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="${label}" aria-label="${label}">`;
-const areaOpt = (v, l) => `<div role="option" class="ss-opt" id="ss-area-o-${String(v).replace(/[^A-Za-z0-9]/g, "_")}" data-value="${esc(String(v).replace(/ /g, "_"))}" data-label="${esc(l)}" aria-selected="false">${esc(l)}</div>`;
-const areaControl = `<div class="ss-area-field"><p class="ss-lab" id="ss-area-lab">Area</p>
-    <div class="ss-area-row"><button type="button" class="ss-field-open" id="ss-area-btn" aria-describedby="ss-area-lab" aria-haspopup="listbox"><span data-area-label>All of San Francisco</span><wa-icon library="system" name="chevron-down" variant="solid"></wa-icon></button><wa-button size="small" appearance="plain" data-clear-area aria-label="Clear the area" hidden>&#215;</wa-button></div>
-    <wa-popover for="ss-area-btn" placement="bottom-start" without-arrow class="ss-pop ss-find-pop ss-area-pop">${findBox("ss-area-find", "ss-area-list", "Search neighborhoods or districts")}
-      <div role="listbox" id="ss-area-list" class="ss-list" aria-labelledby="ss-area-lab">${areaOpt("all", "All of San Francisco")}${areaOpt("draw", "An area you draw on the map")}<hr class="ss-sep">
-        <!-- All first, then districts in number order, then neighborhoods A to Z (Bryan, 2026-12-04: "Sort areas by showing all first, then districts, then neighborhoods"). -->
-        <div role="group" class="ss-grp" aria-labelledby="ss-grp-dist"><p class="ss-grp-h" id="ss-grp-dist">Supervisor districts</p>${districtsData().map((d) => +d.district).sort((a, b) => a - b).map((n) => areaOpt(`district:${n}`, `District ${n}`)).join("")}</div>
-        <div role="group" class="ss-grp" aria-labelledby="ss-grp-hood"><p class="ss-grp-h" id="ss-grp-hood">Neighborhoods</p>${hoodNames().slice().sort((a, b) => a.localeCompare(b)).map((n) => areaOpt(n, n)).join("")}</div></div>
-      <p class="ss-none" hidden>No neighborhood or district matches.</p></wa-popover></div>`;
+// The Area control and the type-to-filter box are the shared Region selector (src/area-select.mjs).
+const areaControl = areaControlHtml({ draw: true });
 
 // The filter panel's layout (Bryan, 2026-11-19: "Are you using Web Awesome elements in here? Also
 // the layout is atrocious."). One card down the left edge with its own scroll: a header (the filters in force and the
@@ -359,7 +349,7 @@ const panel = `<div class="sm-ov ss-panel" data-panel>
         <wa-option value="none">None</wa-option>
         <wa-option value="2024"><i slot="start" class="hinln" style="border-color:#4a4f57"></i>2024, the current one</wa-option>
         <wa-option value="2022"><i slot="start" class="hinln" style="border-color:#9c5f3c"></i>2022</wa-option>
-        <wa-option value="2017"><i slot="start" class="hinln" style="border-color:#c8a25e;border-top-style:dashed"></i>2017</wa-option>
+        <wa-option value="2017"><i slot="start" class="hinln" style="border-color:#a8892f;border-top-style:dashed"></i>2017</wa-option>
       </wa-select></div>
   ${whenControl}
     <div class="ss-stay wa-stack wa-gap-s">

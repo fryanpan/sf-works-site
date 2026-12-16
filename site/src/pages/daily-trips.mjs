@@ -276,7 +276,7 @@ const SCRIPT = `<script type="application/json" id="dt-config">${inlineJson(CONF
       map.addSource("dt", { type: "geojson", data: sfMap.collection(feats) });
       map.addLayer({ id: "dt-fill", type: "fill", source: "dt", paint: {
         "fill-color": ["match", ["get", "b"], 0, col(0), 1, col(1), col(2)],
-        "fill-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0.72, 15, 0.5] } }, before);
+        "fill-opacity": ["interpolate", ["linear"], ["zoom"], 11, 1, 15, 0.6] } }, before);
       map.addLayer({ id: "dt-edge", type: "line", source: "dt", minzoom: 13, paint: { "line-color": "#ffffff", "line-width": 0.6, "line-opacity": 0.8 } }, before);
       map.addLayer({ id: "dt-t3", type: "line", source: "dt", filter: ["==", ["get", "f"], 1], paint: { "line-color": sfMap.token("--ink"), "line-width": 2 } }, before);
       map.addLayer({ id: "dt-sel", type: "line", source: "dt", filter: ["==", ["get", "i"], -1], paint: { "line-color": sfMap.token("--ink"), "line-width": 3 } }, before);

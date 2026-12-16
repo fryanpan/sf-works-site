@@ -31,7 +31,7 @@ seniors' step depend on the control:
                YIELDING); a leg OSM tags unmarked stays unmarked.
   Otherwise    ("uncontrolled": the street crossed has no signal and its cars face no stop sign, the free street at a
                two-way stop among them) the HCM's own wait for a gap in traffic with drivers yielding
-               (signal_comfort.py docstring, 7 and 8), and no seniors' term, since there is no walk phase.
+               (signal_comfort.py docstring, 7 and 8), and the older walkers' wait (OLDER WALKERS, below).
 DRIVERS YIELDING. Bryan, 2026-12-09 (docs/decisions/street-safety.md in sf-works): "Study rates are fine -- for
 crosswalks at stop signs and signals, of course there should be higher rates than that." So the wait for a gap, at an
 uncontrolled or beacon crossing only, is HCM 2010 Chapter 19's delay with drivers yielding at US field studies' rates
@@ -50,10 +50,19 @@ alone, at a corner that isn't an all-way stop, isn't stopped, so its traffic sti
 THE WAIT GRADE. Bryan, 2026-12-09 (docs/decisions/street-safety.md in sf-works, "Add HCM wait grade"): "Grade each
 uncontrolled crossing at the worse of its score and its grade on the HCM's wait scale, once the cutoffs are read from
 the HCM." So an uncontrolled or beacon crossing also takes the HCM's pedestrian grade at a two-way stop by average delay per
-pedestrian, on the same gap wait dp the score's delay term uses: A up to 5 s, B to 10, C to 20, D to 30, E to 45, F
+pedestrian, on the same all-ages gap wait dp the score's delay term uses (OLDER WALKERS): A up to 5 s, B to 10, C to 20, D to 30, E to 45, F
 over 45 (WAIT_CUTS), and its grade is the worse of that and its score's band. A wait exactly on a cutoff takes the
 better grade. "terms" carries both, "score_grade" and "wait_grade", and the wait it prints is rounded up to a tenth of a
 second (shown_wait()), so a printed wait never sits on the better side of a cutoff from its grade.
+OLDER WALKERS. Bryan, 2026-12-14, picked the option "Add slower walkers" (docs/decisions/street-safety.md in
+sf-works): figure the gap wait at the 65+ speeds too, since a slower walker needs a longer gap, and fill the Older
+residents row with it. So at an
+uncontrolled or beacon crossing the wait that is graded, and that sets the score's delay term, is the all-ages wait:
+the HCM's wait at 3.5 ft/s for the share of residents within a quarter mile under 65, and at Asher et al.'s 65+ mean
+speeds (2.95 ft/s for men, 2.62 for women) for the share 65 and over (signal_comfort.py docstring, 9)
+[inference — mine]. "terms" carries "wait65" and "wait_all", each rounded up to a tenth as shown_wait() rounds; the
+"gap" row keeps the wait at 3.5 ft/s and its points, and the "older" row the points the all-ages wait adds, so the rows
+still add to the score.
 Jensen 2012's crossing model no longer grades any crossing; the method note keeps it as a check on the ranking.
 A corner's grade is the worst crossing a walk is charged there, going the easier way round the corner
 (corner_grades()). The grade describes how a crossing feels to walk; it is not an injury predictor (Bryan,
@@ -479,11 +488,14 @@ class WalkCorners(comfort.ComfortNetwork):
         sig = SIGNAL.score(self, j, p, g, all_way=not gap, gap=gap, marked=ym)
         grade, terms = hcm_grade(sig["graded_score"]), self.signal_terms(sig, gap=gap)
         if gap:
-            base["hcm_wait_s"] = shown_wait(sig["delay_s"])   # the wait the score read, as the terms print it
+            # OLDER WALKERS: the all-ages wait, 65+ residents waiting for their own longer gap (docstring), sets the
+            # wait grade and is the wait this cell carries, as the panel prints it
+            base["hcm_wait_s"] = shown_wait(sig["wait_all_s"])
             # THE WAIT GRADE: the worse of the score's band and the HCM's grade for the wait for a gap, at a beacon
             # too now that the wait counts its drivers yielding (docstring, Beacon)
-            wg = gap_wait_grade(sig["delay_s"])
-            terms.update(score_grade=grade, wait_grade=wg)
+            wg = gap_wait_grade(sig["wait_all_s"])
+            terms.update(score_grade=grade, wait_grade=wg, wait65=shown_wait(sig["senior_wait_s"]),
+                         wait_all=shown_wait(sig["wait_all_s"]))
             grade = max(grade, wg)
         return dict(base, signal=sig, model="signal", grade=grade, terms=terms)
 

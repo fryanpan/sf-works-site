@@ -391,6 +391,9 @@ Another note.^[Only one paragraph.]
     "transportation/safer-streets-whitepaper/part-1/transit.mdx",
     "transportation/safer-streets-whitepaper/part-1/convenience.mdx",
     "transportation/safer-streets-whitepaper/part-1/injuries.mdx",
+    // Part 1.7's story went into its article on 2026-12-13 at Bryan's request, while he edits its words on the board;
+    // the article was already a published draft.
+    "transportation/safer-streets-whitepaper/part-1/through-traffic.mdx",
   ]);
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
   const content = path.join(ROOT, "site", "content");

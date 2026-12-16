@@ -21,8 +21,8 @@
    "walk": 0.106
   },
   "circulation-plan-sectors": {
-   "bike": 0.05,
-   "mean": 0.071,
+   "bike": 0.049,
+   "mean": 0.07,
    "rule": "sectors on the Street Roles map's local and bike streets in District 3 lose 37% of their peak-hour traffic (17% to 44%), as the streets toward Ghent's core did (Stad Gent, Evaluatierapport Circulatieplan 2019), and District 3's through streets take 14% more (0 to 14%), as Ghent's ring road did; elsewhere its car trips cut lowers traffic on residential streets by the same share",
    "walk": 0.091
   },
@@ -1376,7 +1376,7 @@
     "circulation-plan-sectors": [
      0.643,
      0.468,
-     0.556,
+     0.555,
      0.139,
      0.922,
      0.0798
@@ -1490,7 +1490,7 @@
      0.018,
      0.131,
      0.0,
-     0.266,
+     0.265,
      0.0761
     ],
     "muni-corridor-package": [
@@ -1616,7 +1616,7 @@
     "twenty-mph-every-street-state-law": [
      0.27,
      0.013,
-     0.142,
+     0.141,
      0.0,
      0.576,
      0.0511
@@ -1626,7 +1626,7 @@
      0.173,
      1.606,
      0.893,
-     2.148,
+     2.147,
      0.0679
     ]
    },
@@ -1756,7 +1756,7 @@
      0.194,
      0.499,
      0.206,
-     0.901,
+     0.9,
      0.1231
     ],
     "ltn-cells-calmed-bike-corridors": [
@@ -2598,7 +2598,7 @@
      0.2293
     ],
     "ltn-cell-program-citywide": [
-     0.417,
+     0.416,
      0.145,
      0.281,
      0.139,
@@ -2804,7 +2804,7 @@
      0.018,
      0.038,
      0.019,
-     0.153,
+     0.152,
      0.0953
     ],
     "citywide-signal-retiming-safe-speed": [
@@ -2929,7 +2929,7 @@
     ],
     "neighbourhood-signed-20mph-zones": [
      0.234,
-     0.018,
+     0.017,
      0.126,
      0.0,
      0.509,
@@ -3650,11 +3650,11 @@
    "walk": 1.052
   },
   "street-hierarchy-through-network": {
-   "bike": 0.127,
-   "blocks_brought_under": 232,
-   "mean": 0.61,
+   "bike": 0.128,
+   "blocks_brought_under": 233,
+   "mean": 0.611,
    "rule": "side streets off the through network go access-only, so some counted ones drop under 100 cars at the peak hour; its effect on speed isn't sized",
-   "walk": 1.092
+   "walk": 1.095
   }
  },
  "calm_hump_check": {
@@ -3905,9 +3905,9 @@
   },
   "street-hierarchy-through-network": {
    "bike": 0.073,
-   "mean": 0.402,
+   "mean": 0.404,
    "rule": "side streets off the through network go access-only, so some counted ones drop under 100 cars at the peak hour; its effect on speed isn't sized",
-   "walk": 0.731
+   "walk": 0.735
   },
   "twenty-mph-every-street-state-law": {
    "bike": 0.9,
@@ -4049,8 +4049,8 @@
    "low": 0.009
   },
   "street-hierarchy-through-network": {
-   "high": 0.402,
-   "low": 0.402
+   "high": 0.404,
+   "low": 0.404
   },
   "twenty-mph-every-street-state-law": {
    "high": 2.342,
@@ -4324,13 +4324,13 @@
  "calm_stack_check": {
   "area_wide_and_corner": {
    "union": {
-    "bike": 42.961,
+    "bike": 42.962,
     "walk": 97.174
    }
   },
   "area_wide_and_corner_corridor": {
    "union": {
-    "bike": 47.037,
+    "bike": 47.038,
     "walk": 97.309
    }
   },
@@ -4454,7 +4454,7 @@
    "muni-corridor-package": 0.007,
    "muni-frequency-10pct": 0.007,
    "muni-signal-priority": 0.007,
-   "neighbourhood-signed-20mph-zones": 1.113,
+   "neighbourhood-signed-20mph-zones": 1.114,
    "new-traffic-signal": 0.044,
    "parking-cash-out-enforced": 0.007,
    "pedestrian-hybrid-beacon": 0.044,
@@ -4465,7 +4465,7 @@
    "school-streets-citywide-program": 0.007,
    "slow-streets-network": 0.743,
    "stop-as-yield-law": 0.0,
-   "street-hierarchy-through-network": 0.111,
+   "street-hierarchy-through-network": 0.112,
    "twenty-mph-every-street-state-law": 1.306,
    "vertical-calming-residential": 19.891
   },
@@ -4516,7 +4516,7 @@
   "ltn-cell-program-citywide": 144,
   "ltn-cells-calmed-bike-corridors": 144,
   "slow-streets-network": 306,
-  "street-hierarchy-through-network": 142
+  "street-hierarchy-through-network": 143
  },
  "filter_tested": {
   "cell_blocks": 7551,

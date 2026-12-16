@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-11",
+ "generated": "2026-12-16",
  "source": "https://sfpublicworks.org/projects",
  "projects": [
   {
@@ -416,7 +416,12 @@
     "Mission"
    ],
    "description": "Crews continue curb ramp and median work at the US-101 On Ramp & South Van Ness Avenue, 13th Street & South Van Ness Avenue and the Mission/13th/Otis intersections. The Contractor is working on the traffic signals at the 13th Street & Folsom Street, 13th Street & South Van Ness Avenue and the Mission/13th/Otis intersections. First of its kind in San Francisco, new horizontal traffic lights were installed at the intersections of 13th Street/Folsom Street and 13th Street/South Van Ness Avenue. The 13th Street Safety Project will enhance safety and comfort for everyone who travels along the 13th Street corridor between Folsom Street and Valencia Street. The project aims to reduce conflicts among people walking, biking, and driving by implementing a series of targeted transportation safety improvements.",
-   "documents": [],
+   "documents": [
+    {
+     "url": "https://sfpublicworks.org/sites/default/files/13th%20Street%20Safety%20Project%20-%20FAQ%20Sheet.pdf",
+     "label": "13th Street Safety Project - FAQ Sheet"
+    }
+   ],
    "streets": [
     "13th st",
     "valencia st",

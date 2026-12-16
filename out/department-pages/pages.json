@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-12",
+ "generated": "2026-12-16",
  "pages": [
   {
    "department": "Public Works",
@@ -481,6 +481,17 @@
    "listed": false,
    "start": "Summer, 2026",
    "completion": "Winter, 2028",
+   "kind": "project"
+  },
+  {
+   "department": "Public Works",
+   "url": "https://sfpublicworks.org/VL50",
+   "title": "Various Locations No. 50",
+   "status": null,
+   "location": null,
+   "listed": false,
+   "start": "Summer, 2022",
+   "completion": "Summer, 2023",
    "kind": "project"
   },
   {
@@ -2487,15 +2498,6 @@
   },
   {
    "department": "Public Works",
-   "url": "https://sfpublicworks.org/loveourcity",
-   "title": "Love Our City",
-   "status": null,
-   "location": null,
-   "listed": false,
-   "kind": "project"
-  },
-  {
-   "department": "Public Works",
    "url": "https://sfpublicworks.org/mansell",
    "title": "Mansell Streetscape Improvements Project",
    "status": "Completed",
@@ -2699,6 +2701,15 @@
    "department": "Public Works",
    "url": "https://sfpublicworks.org/node/35787",
    "title": "Public Works Commission - October 8, 2026",
+   "status": null,
+   "location": null,
+   "listed": false,
+   "kind": "project"
+  },
+  {
+   "department": "Public Works",
+   "url": "https://sfpublicworks.org/node/35863",
+   "title": "Public Works Commission Meeting - December 10, 2026",
    "status": null,
    "location": null,
    "listed": false,
@@ -3385,15 +3396,6 @@
   },
   {
    "department": "Public Works",
-   "url": "https://sfpublicworks.org/project/press-release-public-works-week-2017-open-houses-project-tours",
-   "title": "PRESS RELEASE - Public Works Week 2017 - Open Houses & Project Tours",
-   "status": null,
-   "location": null,
-   "listed": false,
-   "kind": "project"
-  },
-  {
-   "department": "Public Works",
    "url": "https://sfpublicworks.org/project/press-release-redesign-san-francisco%E2%80%99s-jcdecaux-public-toilets-and-kiosks-narrowed-three",
    "title": "PRESS RELEASE - Redesign of San Francisco’s JCDecaux Public Toilets and Kiosks Narrowed to Three Finalists in Juried Design Competition - 4/25/2018",
    "status": null,
@@ -3504,15 +3506,6 @@
    "department": "Public Works",
    "url": "https://sfpublicworks.org/project/volunteers-clean-and-green-mayor%25E2%2580%2599s-day-service-0",
    "title": "Volunteers Clean and Green on Mayor’s Day of Service",
-   "status": null,
-   "location": null,
-   "listed": false,
-   "kind": "project"
-  },
-  {
-   "department": "Public Works",
-   "url": "https://sfpublicworks.org/services/OET",
-   "title": "Office of Emerging Technology",
    "status": null,
    "location": null,
    "listed": false,
@@ -4766,6 +4759,15 @@
    "department": "SFMTA",
    "url": "https://www.sfmta.com/projects/embarcadero-connectivity-plan",
    "title": "Embarcadero Connectivity Plan",
+   "status": null,
+   "location": null,
+   "listed": true,
+   "kind": "project"
+  },
+  {
+   "department": "SFMTA",
+   "url": "https://www.sfmta.com/projects/embarcadero-station-escalator-rehabilitation-project",
+   "title": "Embarcadero Station Escalator Rehabilitation Project",
    "status": null,
    "location": null,
    "listed": true,
@@ -7618,7 +7620,7 @@
   {
    "department": "SFPUC",
    "url": "https://www.sfpuc.gov/construction-contracts/construction-projects/MissionSOMA",
-   "title": "Mission SoMa Improvement and Pavement Restoration Project",
+   "title": "Mission SoMa Improvements and Pavement Renovation Project",
    "status": null,
    "location": null,
    "listed": true,

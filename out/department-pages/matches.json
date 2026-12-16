@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-12",
+ "generated": "2026-12-16",
  "method": "url, contract number, contract series with a shared street, name, the streets a title names, an acronym, or a contract number shared with another feed job; high and medium are linked. pageKind project is the job's own page, contract the department's page for its contract (a bid page), program a programme page listing it; only project and contract count as the job's page, and a job with neither may carry its closest official source",
  "published": {
   "Public Works": {
@@ -122,13 +122,6 @@
   {
    "id": "dotmaps:11886",
    "name": "SFFD Division of Training",
-   "department": "Public Works",
-   "contracts": [],
-   "series": []
-  },
-  {
-   "id": "dotmaps:12497",
-   "name": "Amador Street Improvements Phase 2",
    "department": "Public Works",
    "contracts": [],
    "series": []
@@ -960,13 +953,13 @@
    "pageStatus": null,
    "method": "series",
    "confidence": "high",
-   "detail": "same contract series pavement No. 78, and the page names ashburyst, buchananst, colest",
+   "detail": "same contract series pavement No. 78, and the page names ashburyst, colest, oakst",
    "ownDepartment": true,
    "pageKind": "project",
    "pavingMap": {
     "contract": "Various Locations Pavement Renovation No 78",
     "jo": "10037893",
-    "phase": "Planning",
+    "phase": "Under Construction",
     "projectedYear": "FY25-26",
     "estStart": "Spring 2026",
     "estEnd": "Summer 2027",
@@ -1543,7 +1536,7 @@
     "contract": "Various Locations Pavement Renovation Under Overhead Contact System No 2",
     "jo": "10042206",
     "phase": "Planning",
-    "projectedYear": "FY31-32",
+    "projectedYear": "FY28-29",
     "estStart": "Winter 2029",
     "estEnd": "Spring 2030",
     "blocks": 70,
@@ -1553,7 +1546,7 @@
     "url": "https://sfpublicworks.org/street-resurfacing",
     "title": "Public Works paving map",
     "department": "Public Works",
-    "why": "the map lists this contract as “Various Locations Pavement Renovation Under Overhead Contact System No 2” (Planning, projected for FY31-32)"
+    "why": "the map lists this contract as “Various Locations Pavement Renovation Under Overhead Contact System No 2” (Planning, projected for FY28-29)"
    }
   },
   {
@@ -2171,7 +2164,7 @@
    "pavingMap": {
     "contract": "Various Locations Pavement Renovation No 78",
     "jo": "10037893",
-    "phase": "Planning",
+    "phase": "Under Construction",
     "projectedYear": "FY25-26",
     "estStart": "Spring 2026",
     "estEnd": "Summer 2027",
@@ -3881,8 +3874,8 @@
     "projectedYear": "FY27-28",
     "estStart": "Fall 2028",
     "estEnd": "Winter 2030",
-    "blocks": 58,
-    "matchedBy": "PeopleSoft id 10043824, 78% of the job's blocks"
+    "blocks": 57,
+    "matchedBy": "PeopleSoft id 10043824, 77% of the job's blocks"
    },
    "closest": {
     "url": "https://sfpublicworks.org/street-resurfacing",
@@ -4012,7 +4005,7 @@
     "contract": "Cesar Chavez St from Hampshire St to Guerrero St Pavement Renovation",
     "jo": null,
     "phase": "Planning",
-    "projectedYear": "FY30-31",
+    "projectedYear": "FY28-29",
     "estStart": "Fall 2029",
     "estEnd": "Winter 2031",
     "blocks": 34,
@@ -4022,7 +4015,7 @@
     "url": "https://sfpublicworks.org/street-resurfacing",
     "title": "Public Works paving map",
     "department": "Public Works",
-    "why": "the map lists this contract as “Cesar Chavez St from Hampshire St to Guerrero St Pavement Renovation” (Planning, projected for FY30-31)"
+    "why": "the map lists this contract as “Cesar Chavez St from Hampshire St to Guerrero St Pavement Renovation” (Planning, projected for FY28-29)"
    }
   },
   {
@@ -4925,7 +4918,7 @@
     "contract": "Various Locations Pavement Renovation No 105",
     "jo": null,
     "phase": "Planning",
-    "projectedYear": "FY32-33",
+    "projectedYear": "FY28-29",
     "estStart": "Fall 2029",
     "estEnd": "Winter 2031",
     "blocks": 52,
@@ -4935,7 +4928,7 @@
     "url": "https://sfpublicworks.org/street-resurfacing",
     "title": "Public Works paving map",
     "department": "Public Works",
-    "why": "the map lists this contract as “Various Locations Pavement Renovation No 105” (Planning, projected for FY32-33)"
+    "why": "the map lists this contract as “Various Locations Pavement Renovation No 105” (Planning, projected for FY28-29)"
    }
   },
   {
@@ -5007,9 +5000,9 @@
     "contract": "Various Locations Pavement Renovation No 104",
     "jo": null,
     "phase": "Planning",
-    "projectedYear": "FY32-33",
-    "estStart": "Fall 2033",
-    "estEnd": "Winter 2034",
+    "projectedYear": "FY28-29",
+    "estStart": "Spring 2029",
+    "estEnd": "Summer 2030",
     "blocks": 52,
     "matchedBy": "same contract name"
    },
@@ -5017,7 +5010,7 @@
     "url": "https://sfpublicworks.org/street-resurfacing",
     "title": "Public Works paving map",
     "department": "Public Works",
-    "why": "the map lists this contract as “Various Locations Pavement Renovation No 104” (Planning, projected for FY32-33)"
+    "why": "the map lists this contract as “Various Locations Pavement Renovation No 104” (Planning, projected for FY28-29)"
    }
   },
   {
@@ -5178,7 +5171,7 @@
     "contract": "Various Locations Pavement Renovation No 107",
     "jo": null,
     "phase": "Planning",
-    "projectedYear": "FY32-33",
+    "projectedYear": "FY33-34",
     "estStart": "Spring 2034",
     "estEnd": "Summer 2035",
     "blocks": 19,
@@ -5188,7 +5181,7 @@
     "url": "https://sfpublicworks.org/street-resurfacing",
     "title": "Public Works paving map",
     "department": "Public Works",
-    "why": "the map lists this contract as “Various Locations Pavement Renovation No 107” (Planning, projected for FY32-33)"
+    "why": "the map lists this contract as “Various Locations Pavement Renovation No 107” (Planning, projected for FY33-34)"
    }
   },
   {

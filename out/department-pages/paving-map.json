@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-10",
+ "generated": "2026-12-16",
  "source": "https://maps.sfdpw.org/arcgis/rest/services/Capital_Projects/Paving/MapServer",
  "page": "https://sfpublicworks.org/street-resurfacing",
  "contracts": [
@@ -565,7 +565,7 @@
    "contract": "Cesar Chavez St from Hampshire St to Guerrero St Pavement Renovation",
    "jo": null,
    "phase": "Planning",
-   "projectedYear": "FY30-31",
+   "projectedYear": "FY28-29",
    "estStart": "Fall 2029",
    "estEnd": "Winter 2031",
    "blocks": 34
@@ -3511,22 +3511,22 @@
    "projectedYear": "FY27-28",
    "estStart": "Fall 2028",
    "estEnd": "Winter 2030",
-   "blocks": 58
+   "blocks": 57
   },
   {
    "contract": "Various Locations Pavement Renovation No 104",
    "jo": null,
    "phase": "Planning",
-   "projectedYear": "FY32-33",
-   "estStart": "Fall 2033",
-   "estEnd": "Winter 2034",
+   "projectedYear": "FY28-29",
+   "estStart": "Spring 2029",
+   "estEnd": "Summer 2030",
    "blocks": 52
   },
   {
    "contract": "Various Locations Pavement Renovation No 105",
    "jo": null,
    "phase": "Planning",
-   "projectedYear": "FY32-33",
+   "projectedYear": "FY28-29",
    "estStart": "Fall 2029",
    "estEnd": "Winter 2031",
    "blocks": 52
@@ -3535,7 +3535,7 @@
    "contract": "Various Locations Pavement Renovation No 107",
    "jo": null,
    "phase": "Planning",
-   "projectedYear": "FY32-33",
+   "projectedYear": "FY33-34",
    "estStart": "Spring 2034",
    "estEnd": "Summer 2035",
    "blocks": 19
@@ -3867,7 +3867,7 @@
   {
    "contract": "Various Locations Pavement Renovation No 78",
    "jo": "10037893",
-   "phase": "Planning",
+   "phase": "Under Construction",
    "projectedYear": "FY25-26",
    "estStart": "Spring 2026",
    "estEnd": "Summer 2027",
@@ -4003,7 +4003,7 @@
    "contract": "Various Locations Pavement Renovation Under Overhead Contact System No 2",
    "jo": "10042206",
    "phase": "Planning",
-   "projectedYear": "FY31-32",
+   "projectedYear": "FY28-29",
    "estStart": "Winter 2029",
    "estEnd": "Spring 2030",
    "blocks": 70

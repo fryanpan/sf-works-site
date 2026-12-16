@@ -8305,11 +8305,11 @@
    "url": "https://www.sfmta.com/projects/bayview-community-pathway"
   },
   "30045": {
-   "asked": "2026-10-01",
-   "candidates": 24,
+   "asked": "2026-12-16",
+   "candidates": 25,
    "conflicts": [],
    "constructionStage": "“Fall 2024” (Quick-build implementation of improvements. (Completed))",
-   "costUsd": 0.03084,
+   "costUsd": 0.03326,
    "fields": {
     "construction_end": {
      "answer": "c8",
@@ -8338,26 +8338,29 @@
      "value": "2024-10"
     },
     "consultation": {
-     "answer": "c5",
-     "confidence": 0.6,
-     "first": "2024-04-01",
-     "inCards": false,
-     "iso": "2024-05-31",
-     "label": "timeline stage: Collect feedback from the community. (Completed)",
-     "last": "2024-05-31",
-     "line": "Spring 2024",
-     "span": "Spring 2024",
-     "stage": "Spring 2024",
-     "value": "2024-04"
+     "answer": "c15",
+     "confidence": 0.5,
+     "first": "2027-01-11",
+     "flags": [
+      "the reader's confidence is 0.50",
+      "this consultation date is after the day the page was read"
+     ],
+     "inCards": true,
+     "iso": "2027-01-11",
+     "label": "sidebar card",
+     "last": "2027-01-11",
+     "line": "Meeting on January 11, 2027: West Portal Horseshoe Improvement Project - Office Hours",
+     "span": "January 11, 2027",
+     "value": "2027-01-11"
     }
    },
-   "hash": "c8c52f5e809c0f29c865a3a45936efb198b1b4b89b17f7b13d6f89daebe33a24",
-   "inputTokens": 4965,
-   "latestDate": "2026-08-31",
+   "hash": "ae6f0706f21d946a9db5ddb5f664969ae49436ef3496f39bc9de87edc9388b26",
+   "inputTokens": 5015,
+   "latestDate": "2027-01-11",
    "latestStageDate": "2026-08-31",
    "model": "claude-opus-5-5",
    "node": "30045",
-   "outputTokens": 549,
+   "outputTokens": 660,
    "predictedCompletion": null,
    "projectStatus": [
     "Completed"
@@ -9422,44 +9425,41 @@
    "url": "https://www.sfmta.com/projects/muni-subway-expansion-project"
   },
   "43636": {
-   "asked": "2026-12-03",
-   "candidates": 12,
+   "asked": "2026-12-16",
+   "candidates": 11,
    "conflicts": [],
-   "constructionStage": "“2026” (Implementation (Pending))",
-   "costUsd": 0.022216,
+   "constructionStage": "“Late 2026” (Implementation (Pending))",
+   "costUsd": 0.022712,
    "fields": {
     "construction_end": {
      "answer": "c6",
-     "confidence": 0.5,
-     "first": "2026-01-01",
-     "flags": [
-      "the reader's confidence is 0.50"
-     ],
+     "confidence": 0.75,
+     "first": "2027-01-01",
      "inCards": false,
-     "iso": "2026-12-31",
+     "iso": "2027-04-30",
      "label": "timeline stage: Implementation (Pending)",
-     "last": "2026-12-31",
-     "line": "2026",
-     "span": "2026",
-     "stage": "2026",
-     "value": "2026"
+     "last": "2027-04-30",
+     "line": "Late 2026/Early 2027",
+     "span": "Early 2027",
+     "stage": "Late 2026/Early 2027",
+     "value": "2027"
     },
     "construction_start": {
      "answer": "c6",
-     "confidence": 0.7,
-     "first": "2026-01-01",
+     "confidence": 0.55,
+     "first": "2027-01-01",
      "inCards": false,
-     "iso": "2026-01-01",
+     "iso": "2027-01-01",
      "label": "timeline stage: Implementation (Pending)",
-     "last": "2026-12-31",
-     "line": "2026",
-     "span": "2026",
-     "stage": "2026",
-     "value": "2026"
+     "last": "2027-04-30",
+     "line": "Late 2026/Early 2027",
+     "span": "Early 2027",
+     "stage": "Late 2026/Early 2027",
+     "value": "2027"
     },
     "consultation": {
-     "answer": "c4",
-     "confidence": 0.8,
+     "answer": "c3",
+     "confidence": 0.85,
      "first": "2026-04-01",
      "inCards": false,
      "iso": "2026-05-31",
@@ -9471,13 +9471,13 @@
      "value": "2026-04"
     }
    },
-   "hash": "f076f8b37350814de8cbf316641f71c62a8bc1cc280c6768be9f50f9f7968a99",
-   "inputTokens": 3209,
+   "hash": "adc4c8c0c08b578a26937e9546bfe61863c39504cd4ff3c8bf4fd145fb300738",
+   "inputTokens": 2983,
    "latestDate": "2027-12-31",
    "latestStageDate": "2027-12-31",
    "model": "claude-opus-5-5",
    "node": "43636",
-   "outputTokens": 469,
+   "outputTokens": 539,
    "predictedCompletion": null,
    "projectStatus": [
     "Planning"
@@ -14069,6 +14069,57 @@
    "title": "Embarcadero Connectivity Plan",
    "url": "https://www.sfmta.com/projects/embarcadero-connectivity-plan"
   },
+  "slug:embarcadero-station-escalator-rehabilitation-project": {
+   "asked": "2026-12-16",
+   "candidates": 8,
+   "conflicts": [],
+   "constructionStage": null,
+   "costUsd": 0.018408,
+   "fields": {
+    "construction_end": {
+     "answer": "c8",
+     "confidence": 0.9,
+     "first": "2029-04-01",
+     "inCards": false,
+     "iso": "2029-05-31",
+     "label": "timeline stage: Project Completion (Pending)",
+     "last": "2029-05-31",
+     "line": "Spring 2029",
+     "span": "Spring 2029",
+     "stage": "Spring 2029",
+     "value": "2029-04"
+    },
+    "construction_start": {
+     "answer": "c4",
+     "confidence": 0.6,
+     "first": "2027-01-01",
+     "inCards": false,
+     "iso": "2027-01-01",
+     "label": "timeline stage: Begin Escalator #1 Upgrade (Pending)",
+     "last": "2027-02-28",
+     "line": "Winter 2027",
+     "span": "Winter 2027",
+     "stage": "Winter 2027",
+     "value": "2027-01"
+    },
+    "consultation": {
+     "answer": "none",
+     "confidence": 0.95
+    }
+   },
+   "hash": "9e94d2ea98477c058cf4b9c6cba3d3013344964be8edae7fb8eda5e58ef6db02",
+   "inputTokens": 3007,
+   "latestDate": "2029-05-31",
+   "latestStageDate": "2029-05-31",
+   "model": "claude-opus-5-5",
+   "node": "slug:embarcadero-station-escalator-rehabilitation-project",
+   "outputTokens": 319,
+   "predictedCompletion": null,
+   "projectStatus": [],
+   "status": "answered",
+   "title": "Embarcadero Station Escalator Rehabilitation Project",
+   "url": "https://www.sfmta.com/projects/embarcadero-station-escalator-rehabilitation-project"
+  },
   "slug:eureka-curve-tunnel-work": {
    "asked": "2026-10-01",
    "candidates": 6,
@@ -17823,43 +17874,32 @@
    "url": "https://www.sfmta.com/projects/proposed-transit-improvements-geary-park-presidio"
   },
   "slug:rail-work": {
-   "asked": "2026-12-03",
+   "asked": "2026-12-16",
    "candidates": 4,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.024012,
+   "costUsd": 0.022248,
    "fields": {
     "construction_end": {
      "answer": "none",
      "confidence": 0.8
     },
     "construction_start": {
-     "answer": "c1",
-     "confidence": 0.4,
-     "first": "2022-04-14",
-     "flags": [
-      "the reader's confidence is 0.40"
-     ],
-     "inCards": false,
-     "iso": "2022-04-14",
-     "label": "section: What Happened During Fix It Week in July?",
-     "last": "2022-04-14",
-     "line": "Maintenance of Way Signal technicians upgrade a legacy control system at Castro Station on Thursday night, April 14, 2022, the first day of Fix It Week.",
-     "span": "April 14, 2022",
-     "value": "2022-04-14"
+     "answer": "none",
+     "confidence": 0.6
     },
     "consultation": {
      "answer": "none",
      "confidence": 0.95
     }
    },
-   "hash": "4ddd5a612ba99c172468c77a52df886d9bb5ee08442055793266197322023d80",
-   "inputTokens": 4258,
+   "hash": "6119c611248a58eee51fbf612a0898b53388d62aa06cc0b60ce8991ab9dbdef0",
+   "inputTokens": 4267,
    "latestDate": "2022-08-31",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "slug:rail-work",
-   "outputTokens": 349,
+   "outputTokens": 259,
    "predictedCompletion": null,
    "projectStatus": [],
    "status": "answered",
@@ -20470,21 +20510,21 @@
  "script": "tools/projects/sfmta-page-dates.py",
  "source": "Claude (claude-opus-5-5) reading every sfmta.com /projects/ page in data/extract/sfmta-pages/sitemap.json",
  "summary": {
-  "answered": 398,
+  "answered": 399,
   "byField": {
-   "construction_end": 230,
+   "construction_end": 231,
    "construction_start": 240,
    "consultation": 210
   },
   "confirmed": 4,
-  "costUsd": 8.120968,
-  "flagged": 113,
-  "inputTokens": 1309832,
+  "costUsd": 8.140528,
+  "flagged": 112,
+  "inputTokens": 1312672,
   "noDatesOnPage": 19,
   "notAsked": 0,
   "otherModel": 0,
-  "outputTokens": 144082,
-  "pages": 417,
+  "outputTokens": 144492,
+  "pages": 418,
   "withAnyDate": 319
  }
 }

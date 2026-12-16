@@ -13,7 +13,7 @@
   "commercial": {
    "walk": {
     "15": {
-     "residents": 861198,
+     "residents": 861237,
      "share": 98.5
     },
     "30": {
@@ -23,7 +23,7 @@
    },
    "bike": {
     "15": {
-     "residents": 864021,
+     "residents": 864060,
      "share": 98.9
     },
     "30": {
@@ -33,7 +33,7 @@
    },
    "transit": {
     "15": {
-     "residents": 862841,
+     "residents": 862880,
      "share": 98.7
     },
     "30": {
@@ -139,7 +139,7 @@
   "high": {
    "walk": {
     "15": {
-     "residents": 484462,
+     "residents": 484459,
      "share": 55.4
     },
     "30": {
@@ -149,7 +149,7 @@
    },
    "bike": {
     "15": {
-     "residents": 603692,
+     "residents": 603689,
      "share": 69.1
     },
     "30": {
@@ -159,7 +159,7 @@
    },
    "transit": {
     "15": {
-     "residents": 580875,
+     "residents": 580872,
      "share": 66.5
     },
     "30": {
@@ -185,7 +185,7 @@
      "share": 53.7
     },
     "30": {
-     "residents": 822179,
+     "residents": 822286,
      "share": 94.1
     }
    },
@@ -195,7 +195,7 @@
      "share": 70.7
     },
     "30": {
-     "residents": 852407,
+     "residents": 852534,
      "share": 97.5
     }
    },
@@ -205,7 +205,7 @@
      "share": 67.3
     },
     "30": {
-     "residents": 868811,
+     "residents": 868918,
      "share": 99.4
     }
    },
@@ -265,8 +265,8 @@
   "middle": {
    "walk": {
     "15": {
-     "residents": 730072,
-     "share": 83.5
+     "residents": 730289,
+     "share": 83.6
     },
     "30": {
      "residents": 867529,
@@ -275,8 +275,8 @@
    },
    "bike": {
     "15": {
-     "residents": 787681,
-     "share": 90.1
+     "residents": 787898,
+     "share": 90.2
     },
     "30": {
      "residents": 870934,
@@ -285,8 +285,8 @@
    },
    "transit": {
     "15": {
-     "residents": 784353,
-     "share": 89.7
+     "residents": 784570,
+     "share": 89.8
     },
     "30": {
      "residents": 871218,
@@ -384,7 +384,7 @@
     "share": 15.0
    },
    "30": {
-    "residents": 334593,
+    "residents": 334527,
     "share": 38.3
    }
   },
@@ -529,7 +529,7 @@
    "within": {
     "commercial": {
      "15": {
-      "residents": 862841,
+      "residents": 862880,
       "share": 98.7
      },
      "30": {
@@ -559,7 +559,7 @@
     },
     "high": {
      "15": {
-      "residents": 581096,
+      "residents": 581093,
       "share": 66.5
      },
      "30": {
@@ -573,7 +573,7 @@
       "share": 68.0
      },
      "30": {
-      "residents": 868811,
+      "residents": 868918,
       "share": 99.4
      }
     },
@@ -589,7 +589,7 @@
     },
     "middle": {
      "15": {
-      "residents": 786768,
+      "residents": 786985,
       "share": 90.0
      },
      "30": {
@@ -933,8 +933,8 @@
    },
    "elementary": {
     "15": {
-     "residents": 869274,
-     "share": 99.5
+     "residents": 868857,
+     "share": 99.4
     },
     "30": {
      "residents": 871218,
@@ -943,7 +943,7 @@
    },
    "grocery": {
     "15": {
-     "residents": 868878,
+     "residents": 869104,
      "share": 99.4
     },
     "30": {
@@ -953,8 +953,8 @@
    },
    "high": {
     "15": {
-     "residents": 789474,
-     "share": 90.3
+     "residents": 787977,
+     "share": 90.2
     },
     "30": {
      "residents": 873965,
@@ -963,8 +963,8 @@
    },
    "library": {
     "15": {
-     "residents": 795757,
-     "share": 91.1
+     "residents": 791281,
+     "share": 90.5
     },
     "30": {
      "residents": 871218,
@@ -983,8 +983,8 @@
    },
    "middle": {
     "15": {
-     "residents": 865363,
-     "share": 99.0
+     "residents": 862228,
+     "share": 98.7
     },
     "30": {
      "residents": 871218,

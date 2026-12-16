@@ -1,8 +1,14 @@
 {
- "generated": "2026-12-12",
+ "generated": "2026-12-16",
  "view": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=55",
  "since": "2019-01-01",
  "meetings": [
+  {
+   "date": "2026-12-15",
+   "clipId": "53798",
+   "agenda": null,
+   "minutes": null
+  },
   {
    "date": "2026-12-01",
    "clipId": "53671",

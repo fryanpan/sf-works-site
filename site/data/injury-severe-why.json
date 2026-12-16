@@ -464,13 +464,13 @@
   }
  },
  "source": {
-  "centerlinesFetched": "2026-12-15",
-  "fatalFetched": "2026-12-11",
+  "centerlinesFetched": "2026-12-16",
+  "fatalFetched": "2026-12-16",
   "hinFetched": "2026-09-30",
   "hospitalRead": "2026-10-21",
-  "partiesFetched": "2026-12-11",
+  "partiesFetched": "2026-12-16",
   "victims": 81465,
-  "victimsFetched": "2026-12-11",
+  "victimsFetched": "2026-12-16",
   "vzRead": "2026-10-21"
  },
  "suvCoded": {

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13",
+ "generated": "2026-12-16",
  "mileBasis": "per direction of travel",
  "sources": {
   "pci": {
@@ -96,18 +96,18 @@
   },
   "feed": {
    "id": "btxj-k9uh",
-   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-13]",
-   "queried": "2026-12-13",
-   "rows": 7492,
+   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-16]",
+   "queried": "2026-12-16",
+   "rows": 7487,
    "completedRows": 5
   },
   "centerlines": {
    "id": "3psu-pn9h",
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-13]",
-   "queried": "2026-12-13",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-16]",
+   "queried": "2026-12-16",
    "blocks": {
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-13]",
-    "queried": "2026-12-13",
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-16]",
+    "queried": "2026-12-16",
     "all": 17176,
     "active": 16378,
     "accepted": 13190
@@ -137,8 +137,8 @@
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-13]",
-    "queried": "2026-12-13"
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-16]",
+    "queried": "2026-12-16"
    }
   }
  },
@@ -1965,8 +1965,8 @@
   "impliedPlanCycleYears": 33.4,
   "impliedPlanCycleYearsRecent": 44.3,
   "cityBlocks": {
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-13]",
-   "queried": "2026-12-13",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-16]",
+   "queried": "2026-12-16",
    "all": 17176,
    "active": 16378,
    "accepted": 13190

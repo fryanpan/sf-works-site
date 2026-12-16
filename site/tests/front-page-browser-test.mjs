@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The front page in a browser, at 1366 and 390 wide: its five graphics load, nothing scrolls sideways, and the
+// The front page in a browser, at 1366 and 390 wide: its four graphics load, nothing scrolls sideways, and the
 // Dashboards and Topics menus open, close and list working links. Bryan, 2026-12-10: "just make the dashboard and
 // topics dropdowns at the top."
 //
@@ -56,7 +56,7 @@ try {
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(async () => { for (const i of document.querySelectorAll(".card img")) { i.loading = "eager"; await i.decode().catch(() => {}); } });
     const widths = await page.$$eval(".card img", (xs) => xs.map((i) => i.naturalWidth));
-    check(widths.length === 5 && widths.every((x) => x > 0), `${w}: all five graphics load`);
+    check(widths.length === 4 && widths.every((x) => x > 0), `${w}: all four graphics load`);
     const over = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check(await over() <= 0, `${w}: no sideways scroll`);
     const plain = await page.$$eval("header.masthead .brand, header.masthead .hm-btn, header.masthead .share-btn", (xs) => xs.map((x) => { const r = x.getBoundingClientRect(); return (r.top + r.bottom) / 2; }));

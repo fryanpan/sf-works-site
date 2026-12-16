@@ -115,7 +115,8 @@ export function beatStops(state, states, marks) {
       var at = Object.assign({}, more[key]), wait = at.after || 1.5;
       delete at.after;
       last = lay(Object.assign({}, last), at);
-      return { state: last, after: wait };
+      // at: where in the step it plays, "2.3" at three tenths (flow-story.mjs, stepProgress)
+      return { state: last, after: wait, at: Number("0." + key.split(".")[1]) };
     });
     out.push(s);
     return last;

@@ -76,9 +76,9 @@ const TITLES = [
   ["site/src/pages/transportation-fix-explorer.mjs", "`<h1>Estimated ${TITLE} ${EARLY_PREVIEW}</h1>`"],
   ["site/src/toolkit-blocks.mjs", 'const TABLE_TITLE = "Estimated: what each street safety tool costs'],
   ["site/content/transportation/safer-streets-whitepaper/part-1/costs.mdx", `title="Estimated Yearly Economic Impact of SF's Transportation Network"`],
-  ["site/content/transportation/safer-streets-whitepaper/part-1/economic-costs.mdx", `title="Estimated Economic Costs of San Francisco's Transportation Network"`],
-  ["tools/street-safety/side-street-traffic.py", '.replace("__TITLE__", "Estimated Rush-Hour Traffic on Residential Streets")'],
-  ["site/data/embeds/side-street-traffic.html", "<h1>Estimated Rush-Hour Traffic on Residential Streets"],
+  ["site/content/transportation/safer-streets-whitepaper/part-1/economic-costs.mdx", `title="What Crashes and Driving Cost SF Each Year: An Estimated $2.2 Billion"`],
+  ["tools/street-safety/side-street-traffic.py", '.replace("__TITLE__", "Estimated Rush-Hour Traffic on San Francisco Streets")'],
+  ["site/data/embeds/side-street-traffic.html", "<h1>Estimated Rush-Hour Traffic on San Francisco Streets"],
 ];
 for (const [file, want] of TITLES) {
   const p = path.join(ROOT, file);
@@ -131,10 +131,8 @@ for (const [file, old] of [
     const t = read(f);
     if (t.includes("Modelled, not counted")) fail(`${f}: a "Modelled, not counted" key row`);
     if (/>Not measured<span class="n">/.test(t)) fail(`${f}: a "Not measured" key row`);
-    // Every block is a solid line now, its source picked by the Show filter (Bryan, 2026-12-09: "don't use dots"), so the
-    // note under the key says only what grey means.
-    if (!t.includes('<p class="keynote" id="keynote">Grey blocks have no figure.</p>'))
-      fail(`${f}: no note under the key saying what grey means`);
+    // Every block is a solid line, its source picked by the Show filter (Bryan, 2026-12-09: "don't use dots"); the key is
+    // the site's range key with no note under it (2026-12-13), so grey's meaning goes in About the data.
   }
 }
 

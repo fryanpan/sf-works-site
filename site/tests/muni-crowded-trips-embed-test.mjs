@@ -12,7 +12,10 @@ import { loadPages, renderParts } from "../src/md-pages.mjs";
 const SRC = "transportation/safer-streets-whitepaper/part-1/transit.mdx";
 const page = loadPages().find((p) => p.src === SRC);
 assert.ok(page, `${SRC} is a page the site loads`);
+// Part 1.4 now tells the crowding story in its scroll stories, which draw the live map, so it may frame no copy at all
+const framed = /::scratch\{block="muni-crowded-trips"\}/.test(page.body);
 const asset = renderParts(page).assets.find((a) => a.path === "/embed/figures/muni-crowded-trips");
+if (!framed) { assert.ok(!asset, "a page that frames no crowding map publishes no copy of it"); console.log("muni-crowded-trips embed: ok (Part 1.4 frames no copy)"); process.exit(0); }
 assert.ok(asset, "the page publishes the crowding map it frames");
 const html = String(asset.html);
 

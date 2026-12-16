@@ -1329,8 +1329,7 @@ def comfort(args):
         "streets_sha256": hashlib.sha256(open(STREETS, "rb").read()).hexdigest(),
         "kinds": kinds,
         "residents": int(pop.sum()),
-        "params": {"short_min": RT.SHORT_MIN, "walk_fpm": RT.WALK_FPM, "ride_mph": RT.RIDE_MPH,
-                   "detour_pct": RT.DETOUR_PCT},
+        "params": {"short_min": RT.SHORT_MIN, "walk_fpm": RT.WALK_FPM, "ride_mph": RT.RIDE_MPH},
         "factor_basis": {"local": ltn, "through": BOUNDARY, "slow_street": slow_f, "slow_street_mph_cut": cut_mph},
         **out,
     }

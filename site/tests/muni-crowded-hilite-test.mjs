@@ -24,17 +24,19 @@ const mdx = fs.readFileSync(path.join(SITE, "content/transportation/safer-street
 const block = /^<MapStory map="crowding">\n([\s\S]*?)^<\/MapStory>/m.exec(mdx);
 check(!!block, "transit.mdx has the crowded commutes story");
 const card1 = parseSteps(block[1], "transit.mdx")[0];
-check(card1.state.layer === "dest" && String(card1.state.district) === "11" && !card1.state.hilite, "card 1 opens on District 11's work neighborhoods, nothing highlighted");
+// The story follows one census tract's commuters (Bryan's board text, 2026-12-15), so card 1 is that tract's.
+const place = (s) => (s.tract != null ? `tract ${s.tract}` : `district ${s.district}`);
+check(card1.state.layer === "dest" && (card1.state.tract != null || card1.state.district != null) && !card1.state.hilite, `card 1 opens on its area's work neighborhoods, nothing highlighted (${place(card1.state)})`);
 const beat2 = (card1.states || {})["2"];
-check(!!beat2 && beat2.layer === "dest" && String(beat2.district) === "11", "card 1's beat 2 stays on District 11's work neighborhoods");
+check(!!beat2 && beat2.layer === "dest" && place(beat2) === place(card1.state), "card 1's beat 2 stays on the same area's work neighborhoods");
 check(JSON.stringify([...(beat2 && beat2.hilite || [])].sort()) === JSON.stringify([...DOWNTOWN].sort()), `beat 2 highlights exactly the Financial District, Tenderloin and SoMa (${beat2 && JSON.stringify(beat2.hilite)})`);
 
 const D = JSON.parse(fs.readFileSync(path.join(SITE, "data/muni-crowded-commutes.json"), "utf8"));
-const d11 = D.districts.find((d) => String(d.id) === "11");
-const dest = new Map(d11.dest);
-check(DOWNTOWN.every((h) => dest.has(h)), "each highlighted name is one of District 11's work neighborhoods in the data");
-const sum = DOWNTOWN.reduce((t, h) => t + (dest.get(h) || 0), 0);
-check(/\b2,000 go (to the )?downtown/i.test(card1.md) && Math.round(sum / 100) * 100 === 2000, `the three neighborhoods' riders (${sum}) round to the card's "2,000"`);
+const area = card1.state.tract != null ? D.tracts.find((t) => String(t.id) === String(card1.state.tract)) : D.districts.find((d) => String(d.id) === String(card1.state.district));
+const dest = new Map(area.dest);
+check(DOWNTOWN.every((h) => dest.has(h)), "each highlighted name is one of the area's work neighborhoods in the data");
+const sum = DOWNTOWN.reduce((t, h) => t + (dest.get(h) || 0), 0), all = area.dest.reduce((t, x) => t + x[1], 0);
+check(/about a third go to the downtown/i.test(card1.md) && sum / all > 0.28 && sum / all < 0.4, `the three neighborhoods' riders (${sum} of ${all}) are the card's "about a third"`);
 
 const src = fs.readFileSync(path.join(SITE, "src/muni-crowded-trips.mjs"), "utf8");
 check("hilite" in ct.DEFAULT_STATE && ct.DEFAULT_STATE.hilite === null, "the map's default state highlights nothing");
@@ -45,7 +47,7 @@ check(/data-hilite/.test(src), "the map reports the highlighted names once drawn
 // etc. and drop the bubble size legend. We explain it in text"); the map page on its own keeps both.
 check(/function inStory\(\) \{ return \/\[\?&\]flow\(&\|\$\)\/\.test\(location\.search\); \}/.test(src), "the map knows when it runs in the story (?flow)");
 check(/\(inStory\(\) \? "" : sw\("#4269d0", "Bubble size: riders"\)\)/.test(src), "in the story the dest key has no bubble size legend; on its own page it keeps it");
-check(/return d && !inStory\(\) \? "<b>" \+ fmt\(d\.riders\) \+ "<\/b> transit commuters live in District "/.test(src), "in the story no riders line at the top; on its own page it keeps it");
+check(/return d && !inStory\(\) \? "<b>" \+ fmt\(d\.riders\) \+ "<\/b> transit commuters live in " \+ esc\(homeName\(\)\)/.test(src), "in the story no riders line at the top; on its own page it keeps it");
 
 if (failures.length) { console.log(`\n${failures.length} failure(s)`); process.exit(1); }
 console.log("\nmuni-crowded-hilite-test: all checks pass");

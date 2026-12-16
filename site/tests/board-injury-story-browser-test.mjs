@@ -139,13 +139,14 @@ try {
       if ((want.hover || want.cameras) && !got.error) {
         const seen = await frame().evaluate(() => {
           const r = (el) => el.getBoundingClientRect(), bar = document.querySelector(".sm-hit.sst-hot"), chart = bar && r(bar.closest(".sm-chart"));
-          const icons = [...document.querySelectorAll(".sst-cam")], labels = [...document.querySelectorAll(".sst-cam span")];
+          const icons = [...document.querySelectorAll(".sst-cam")], labels = [...document.querySelectorAll(".sf-callout span, .sst-cam span")];
           const under = (l) => icons.filter((k) => { const a = r(k), b = r(l), x = (a.left + a.right) / 2, y = (a.top + a.bottom) / 2; return !k.contains(l) && x > b.left && x < b.right && y > b.top && y < b.bottom; }).length;
           return { bar: !bar ? "none" : r(bar).top >= chart.top - 1 && r(bar).bottom <= chart.bottom + 1 && r(bar).bottom <= innerHeight + 1 ? bar.dataset.key : "out of sight", icons: icons.length, labels: labels.map((l) => l.textContent), hidden: labels.reduce((n, l) => n + under(l), 0), cut: labels.filter((l) => r(l).left < 0 || r(l).right > innerWidth).length };
         });
         if (want.hover) check(seen.bar === want.hover, `${w}: ${n}: the bar for ${want.hover} is marked and in sight (${seen.bar})`);
+        // one shared callout per kind of camera, none for right turns (Bryan, 2026-12-15; tests/injury-story-area-control-browser-test.mjs)
         if (want.cameras) {
-          const [icons, labels] = want.cameras === "red-light" ? [18, ["Red light camera", "Illegal right turns"]] : [33, ["Speed camera"]];
+          const [icons, labels] = want.cameras === "red-light" ? [18, ["Red light camera"]] : [33, ["Speed camera"]];
           check(seen.icons === icons && seen.labels.join() === labels.join(), `${w}: ${n}: ${icons} camera icons, labelled ${labels.join(" and ")} (${seen.icons}, ${seen.labels})`);
           check(!seen.hidden && !seen.cut, `${w}: ${n}: no label covers another camera or runs off the screen (${seen.hidden}, ${seen.cut})`);
         }

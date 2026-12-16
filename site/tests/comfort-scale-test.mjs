@@ -98,8 +98,7 @@ assert.notEqual(w.COLORS[B].toLowerCase(), "#b9bec5", "B is not the unscored cor
 // the walking key lists A first, and the story's key draws one swatch per grade in that order
 const wkey = grab(/gk\.innerHTML = GRADES\.map[\s\S]*?\.join\(""\)/, "the walking key list");
 assert.match(wkey, /gradeColor\(k\)/, "the walking key's swatches come from gradeColor()");
-// (the story's traffic and % keys are the site's sequential key since 2026-12-12; the walking key keeps a cell per grade)
-assert.match(tpl, /SCALES\.walk\.COLORS\.map\(function \(c, k\) \{ return '<span style="background:' \+ c \+ '"><i class="g">' \+ GRADES\[k\]/, "the story's walking key runs A to F");
+assert.match(tpl, /if \(walk\) \{\s*bar = '<div class="skey-r">' \+ SCALES\.walk\.COLORS\.map\(function \(c, k\) \{ return '<span style="background:' \+ c \+ '"><i class="g">' \+ GRADES\[k\]/, "the story's walking key runs A to F");
 assert.ok(!/ed = \["E", "D", "C", "B", "A"\]/.test(tpl), "no F-to-A story key left");
 for (const [re, what] of [[/function scaleLegend\(\) \{[\s\S]*?\n  \}/, "the walking key"], [/function reasons\(x, r, st\) \{[\s\S]*?\n  \}/, "the crossing reasons"],
   [/function cornerPanel\(k, cd, pt\) \{[\s\S]*?\n  \}/, "the intersection panel"]]) {

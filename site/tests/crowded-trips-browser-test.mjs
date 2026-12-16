@@ -34,7 +34,7 @@ const COMPONENTS = path.join(SITE, "content/transportation/safer-streets-whitepa
 // the morning commute, then school trips (Bryan, 2026-12-09: "Please edit and fill in parts of the story and then
 // implement draft"): each its own <MapStory>, each panel checked for its map layers and its words
 const BLOCKS = storyBlocks("content/transportation/safer-streets-whitepaper/part-1/transit.mdx", "crowding");
-if (BLOCKS.length !== 2) throw new Error(`part-1/transit.mdx has ${BLOCKS.length} <MapStory map="crowding"> blocks, not 2`);
+if (BLOCKS.length < 2) throw new Error(`part-1/transit.mdx has ${BLOCKS.length} <MapStory map="crowding"> blocks, not 2 or more`);
 const PANELS_OF = BLOCKS.map(panelsOf);
 
 const pg = await import("../src/pages/transportation-muni-crowded-trips.mjs");
@@ -57,6 +57,8 @@ const server = http.createServer((req, res) => {
   if (u === TOOL) return send(PAGE, "text/html; charset=utf-8");
   const fl = FLOWS.get(u);
   if (fl) return send(fl, "text/javascript");
+  // the story frames the explorable map's page (src/muni-crowded-trips.mjs MAP)
+  if (u === DOOR + TOOL) return send(PAGE, "text/html; charset=utf-8", { "content-security-policy": "sandbox allow-scripts" });
   if (u === DOOR + STORY_TOOL) return send(STORY_PAGE, "text/html; charset=utf-8", { "content-security-policy": "sandbox allow-scripts" });
   res.writeHead(404);
   res.end();
@@ -77,7 +79,7 @@ const VIEW = (names) => {
   return { group: fig.dataset.group, measure: fig.dataset.measure, layer: fig.dataset.layer, drawn: +fig.dataset.drawn || 0, label,
     pair: fig.querySelector(".cct-pair").hidden ? "" : fig.dataset.drawn || "",
     key: fig.querySelector(".cct-key").textContent, city: fig.querySelector(".cct-city").textContent,
-    shown: ["cc", "cc-dest", "cc-lines"].filter(vis), district: map && map.getSource("cc-district").serialize().data.geometry.coordinates.length,
+    shown: ["cc", "cc-tract", "cc-dest", "cc-lines"].filter(vis).filter((id) => id !== "cc-tract" || map.getSource("cc-tract").serialize().data.features.length), district: map && map.getSource("cc-district").serialize().data.geometry.coordinates.length,
     rf: map && map.getSource("rf") ? map.getSource("rf").serialize().data.features.length : 0,
     school: map && map.getSource("cc-school") ? map.getSource("cc-school").serialize().data.features.map((f) => f.properties.name) : [] };
 };
@@ -91,7 +93,7 @@ const BLANKS = () => {
   if (window.__blankOff) window.__blankOff();
   window.__blank = { frames: 0, blank: 0 };
   const f = () => {
-    const ids = ["cc", "cc-dest", "cc-lines", "rf-line"].filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+    const ids = ["cc", "cc-tract", "cc-dest", "cc-lines", "rf-line"].filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
     window.__blank.frames++;
     // marks counted from what the tiles draw, since MapLibre's query can answer 0 for a layer that is drawn
     const marks = (id) => map.style.tileManagers[map.getLayer(id).source]._inViewTiles.getAllTiles().reduce((n, t) => n + (t.buckets[id] && t.buckets[id].layoutVertexArray ? t.buckets[id].layoutVertexArray.length : 0), 0);
@@ -144,7 +146,7 @@ try {
   // the stories, as the board draws them: their words scroll over the map (flow-story.mjs), a panel a part
   // 720: a board story laid out wide in a frame the map alone would call a phone
   for (const [si, block] of BLOCKS.entries()) for (const [w, h] of [[1366, 768], [720, 900], [390, 844]]) {
-    const PANELS = PANELS_OF[si], S = si ? "school trips" : "commute";
+    const PANELS = PANELS_OF[si], S = ["commute", "wait", "school trips"][si] || "story " + (si + 1);
     const label = (i) => `panel ${i + 1} (step ${PANELS[i].step + 1}${PANELS[i].beat > 1 ? ", part " + PANELS[i].beat : ""})`;
     const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
     await page.addInitScript(LISTEN, "sfworks:cc-state");
@@ -156,23 +158,30 @@ try {
     if (!framed) { console.log(errors.join("\n")); await page.close(); continue; }
     const frame = () => page.frames().find((f) => f.url().includes(DOOR + "/"));
     const texts = await page.evaluate(() => [...document.querySelectorAll(".ms-flow .fl-panel")].map((p) => p.textContent.replace(/\s+/g, " ").trim()));
-    const wrong = PANELS.map((p, i) => (texts[i] === p.text ? null : `${label(i)}: "${(texts[i] || "").slice(0, 40)}"`)).filter(Boolean);
-    check(texts.length === PANELS.length && !wrong.length, `${w} ${S}: one panel per part, each with its words and no title (${texts.length} of ${PANELS.length}${wrong.length ? "; " + wrong.join("; ") : ""})`);
+    // On a phone a tall part's words split at paragraphs into boxes of their own (flow-story.mjs phoneSplit; Bryan,
+    // 2026-12-14), so a part's boxes are found by their words: D[i] is part i's first box.
+    const bare = (t) => t.replace(/\s+/g, ""), D = [];
+    let k = 0;
+    const joined = PANELS.map((p) => { D.push(k); let t = texts[k++] || ""; while (k < texts.length && bare(t) !== bare(p.text) && bare(p.text).startsWith(bare(t))) t += " " + texts[k++]; return t; });
+    D.push(k);
+    const wrong = PANELS.map((p, i) => (bare(joined[i]) === bare(p.text) ? null : `${label(i)}: "${(joined[i] || "").slice(0, 40)}"`)).filter(Boolean);
+    check(k === texts.length && !wrong.length, `${w} ${S}: one panel per part, each with its words and no title (${texts.length} boxes for ${PANELS.length} parts${wrong.length ? "; " + wrong.join("; ") : ""})`);
     await page.evaluate(() => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelector(".ms-flow").getBoundingClientRect().top - sc.getBoundingClientRect().top; });
     const loaded = await page.waitForFunction(() => document.querySelector(".ms-flow").sfShown != null, null, { timeout: 90000 }).then(() => true, () => false);
     check(loaded, `${w} ${S}: the framed map draws its first step`);
     for (let i = 0; i < PANELS.length; i++) {
-      const n = label(i);
+      const n = label(i), d = D[i], dn = D[i + 1];
       const before = await page.evaluate(() => document.querySelector(".ms-flow").sfShown);
       // the pair step's two small maps cover the big one, so a change into or out of it isn't watched
-      const watch = i > 0 && PANELS[i].state.layer !== "pair" && PANELS[i - 1].state.layer !== "pair";
+      // a step showing an SFMTA slide covers the map with it, so as with the pair, the map under it is not checked
+      const watch = i > 0 && PANELS[i].state.layer !== "pair" && PANELS[i - 1].state.layer !== "pair" && !PANELS[i].state.slide && !PANELS[i - 1].state.slide;
       if (watch) await frame().evaluate(BLANKS);
-      await page.evaluate((i) => document.querySelector(".ms-flow").sfStep(i), i);
+      await page.evaluate((i) => document.querySelector(".ms-flow").sfStep(i), d);
       // A "[n.m]" part's panel follows the one before it at a quarter screen, so it comes in while that one is only
       // halfway up (Bryan, 2026-12-11: "I want it in a separate text box appearing sooner than usual (when the first
       // textbox is only halfway up)"). Held at the middle, the pair are on screen together, and neither can be alone on
       // screen; each is read where it is the newest panel in, with the panel after it just below the screen's foot.
-      const near = await page.evaluate((i) => { const ps = document.querySelectorAll(".ms-flow .fl-panel"); return [ps[i].classList.contains("fl-near"), i > 0 && ps[i - 1].classList.contains("fl-near")]; }, i);
+      const near = await page.evaluate((i) => { const ps = document.querySelectorAll(".ms-flow .fl-panel"); return [ps[i].classList.contains("fl-near"), i > 0 && ps[i - 1].classList.contains("fl-near")]; }, d);
       const paired = near[0] || near[1];
       // On a narrow screen (760 px and under) the panels rest one at a time at the screen's foot, clear of the stage's
       // focus above, so the pair share the screen while the partner rises over the first: the check is made there,
@@ -181,25 +190,25 @@ try {
       if (paired && stack && near[0]) {
         await page.waitForTimeout(300);
         await page.evaluate((i) => {
-          const sc = document.querySelector(".prose"), r = document.querySelectorAll(".ms-flow .fl-panel")[i + 1].getBoundingClientRect(), foot = sc.getBoundingClientRect().top + sc.clientTop + sc.clientHeight;
+          const sc = document.querySelector(".prose"), r = document.querySelectorAll(".ms-flow .fl-panel")[i].getBoundingClientRect(), foot = sc.getBoundingClientRect().top + sc.clientTop + sc.clientHeight;
           sc.scrollBy({ top: r.top - foot + r.height / 2, behavior: "instant" });
-        }, i);
+        }, dn);
         await page.waitForTimeout(300);
         const both = await page.evaluate(WHERE);
-        check(both.showing.includes(i) && both.showing.includes(i + 1), `${w} ${S}: ${n}: as its [n.m] partner rises, the two share the screen (${both.showing.map((k) => k + 1)})`);
-        await page.evaluate((i) => document.querySelector(".ms-flow").sfStep(i), i);
+        check(both.showing.includes(d) && both.showing.includes(dn), `${w} ${S}: ${n}: as its [n.m] partner rises, the two share the screen (${both.showing.map((k) => k + 1)})`);
+        await page.evaluate((i) => document.querySelector(".ms-flow").sfStep(i), d);
         await page.waitForTimeout(300);
       }
       if (paired && !stack) {
         await page.waitForTimeout(300);
-        const both = await page.evaluate(WHERE), pair = near[0] ? i + 1 : i - 1;
-        check(both.showing.includes(i) && both.showing.includes(pair), `${w} ${S}: ${n}: held at the middle, it shares the screen with its [n.m] partner, panel ${pair + 1} (${both.showing.map((k) => k + 1)})`);
+        const both = await page.evaluate(WHERE), pair = near[0] ? dn : d - 1;
+        check(both.showing.includes(d) && both.showing.includes(pair), `${w} ${S}: ${n}: held at the middle, it shares the screen with its [n.m] partner, panel ${pair + 1} (${both.showing.map((k) => k + 1)})`);
       }
       if (paired) {
         if (i + 1 < PANELS.length) await page.evaluate((i) => {
-          const sc = document.querySelector(".prose"), r = document.querySelectorAll(".ms-flow .fl-panel")[i + 1].getBoundingClientRect(), top = sc.getBoundingClientRect().top + sc.clientTop;
+          const sc = document.querySelector(".prose"), r = document.querySelectorAll(".ms-flow .fl-panel")[i].getBoundingClientRect(), top = sc.getBoundingClientRect().top + sc.clientTop;
           sc.scrollBy({ top: r.top - (top + sc.clientHeight) - 12, behavior: "instant" });
-        }, i);
+        }, dn);
       }
       const arrived = await frame().waitForFunction(ARRIVED, PANELS[i].state, { timeout: 15000 }).then(() => true, () => false);
       if (i) await page.waitForFunction((b) => document.querySelector(".ms-flow").sfShown !== b, before, { timeout: 20000 }).catch(() => {});
@@ -209,10 +218,10 @@ try {
       // the panel's words are on screen, alone and whole
       const at = await page.evaluate(WHERE);
       if (paired) {
-        const own = await page.evaluate((i) => { const p = document.querySelectorAll(".ms-flow .fl-panel")[i], r = p.getBoundingClientRect(); return { text: p.textContent.replace(/\s+/g, " ").trim(), box: { top: r.top, bottom: r.bottom, left: r.left, right: r.right } }; }, i);
-        check(at.showing.at(-1) === i && own.text === PANELS[i].text, `${w} ${S}: ${n}: its words are the newest on screen (panels ${at.showing.map((k) => k + 1)}; "${own.text.slice(0, 50)}...")`);
+        const own = await page.evaluate((i) => { const p = document.querySelectorAll(".ms-flow .fl-panel")[i], r = p.getBoundingClientRect(); return { text: p.textContent.replace(/\s+/g, " ").trim(), box: { top: r.top, bottom: r.bottom, left: r.left, right: r.right } }; }, d);
+        check(at.showing.at(-1) === d && bare(PANELS[i].text).startsWith(bare(own.text)), `${w} ${S}: ${n}: its words are the newest on screen (panels ${at.showing.map((k) => k + 1)}; "${own.text.slice(0, 50)}...")`);
         at.box = own.box;
-      } else check(at.showing.length === 1 && at.showing[0] === i && at.text === PANELS[i].text, `${w} ${S}: ${n}: only its words are on screen ("${at.text.slice(0, 50)}...")`);
+      } else check(at.showing.length === 1 && at.showing[0] === d && !!at.text && bare(PANELS[i].text).startsWith(bare(at.text)), `${w} ${S}: ${n}: only its words are on screen ("${at.text.slice(0, 50)}...")`);
       check(!!at.box && at.box.top >= at.view.top - 1 && at.box.bottom <= at.view.bottom + 1 && at.box.left >= 0 && at.box.right <= at.vw, `${w} ${S}: ${n}: its panel is whole on screen`);
       check(at.exit.top >= at.view.top && at.exit.right <= at.vw && at.exit.bottom - at.exit.top >= 44, `${w} ${S}: ${n}: Skip to End stays on screen`);
       const st = { layer: "areas", group: "commute", measure: "crowd", metric: "crowd", ...PANELS[i].state };
@@ -224,18 +233,25 @@ try {
       }
       // the crowding step on the lines and the flow layer draw a riders' flow instead (src/muni-riders.mjs; Bryan's step 2 spec)
       const flowStep = (st.layer === "lines" && st.metric === "crowd") || st.layer === "flow";
-      if (st.layer === "pair") {
+      if (st.slide) check(await page.evaluate(() => !!document.querySelector(".ms-flow .fl-slide.fl-up")), `${w} ${S}: ${n} shows its slide over the map`);
+      else if (st.layer === "pair") {
         const [a, b] = (v.pair || "").split("+").map(Number);
         // the two maps cover the big one, whatever it still draws underneath
-        check(v.layer === "pair" && a > 0 && b > 0, `${w} ${S}: ${n} shows its two small maps, by high school and by home district, each drawn (${v.layer}, ${v.pair})`);
+        // a "pane" state shows the one small map it names (by high school, or by home district) across the frame
+        const okPair = st.pane === "school" ? a > 0 : st.pane ? b > 0 : a > 0 && b > 0;
+        check(v.layer === "pair" && okPair, `${w} ${S}: ${n} shows ${st.pane ? "its " + st.pane + " small map" : "its two small maps, by high school and by home district, each"} drawn (${v.layer}, ${v.pair})`);
       } else {
-        const want = flowStep ? "" : { areas: "cc", dest: "cc-dest", lines: "cc-lines" }[st.layer];
+        // an areas step "by" tract shades the tracts (cc-tract) in place of the bubbles (Bryan, 2026-12-14: equity by the smallest area)
+        const want = flowStep ? "" : st.layer === "areas" && st.by === "tract" ? "cc-tract" : { areas: "cc", dest: "cc-dest", lines: "cc-lines" }[st.layer];
         check(v.layer === st.layer && v.shown.join() === want && (flowStep ? v.rf > 0 : v.drawn > 0), `${w} ${S}: ${n} shows only its ${flowStep ? "flow" : st.layer + " layer"}, drawn (${v.layer}, ${v.shown}, ${flowStep ? v.rf : v.drawn} features)`);
         // an areas step that names a district outlines it (Bryan, 2026-12-12: "Highlight D9 and add a label for 'District 9'")
-        if (st.layer === "areas") check(v.group === st.group && v.measure === measureId(st.measure) && (st.district ? v.district > 0 : v.district === 0), `${w} ${S}: ${n} sets ${st.group} and ${st.measure}${st.district ? ", District " + st.district + " outlined" : ""} (${v.group}, ${v.measure}, ${v.district} points)`);
-        else if (st.school) check(v.school.join() === st.school && v.district === 0 && v.key.trim().startsWith("% of students on standing-room only bus") && v.city.includes(st.school), `${w} ${S}: ${n} rings ${st.school}, its title names it and its key is only "% of students on standing-room only bus" and the scale (${v.school}; ${v.key}; ${v.city})`);
+        if (st.layer === "areas") check(v.group === st.group && v.measure === measureId(st.measure) && (st.district || st.tract ? v.district > 0 : v.district === 0), `${w} ${S}: ${n} sets ${st.group} and ${st.measure}${st.district ? ", District " + st.district + " outlined" : st.tract ? ", tract " + st.tract + " outlined" : ""} (${v.group}, ${v.measure}, ${v.district} points)`);
+        // (a story view may drop the map's title, as the commuters' flow does)
+        else if (st.school) check(v.school.join() === st.school && v.district === 0 && v.key.trim().startsWith("% of students on standing-room only bus") && (!v.city.trim() || v.city.includes(st.school)), `${w} ${S}: ${n} rings ${st.school}, its title names it and its key is only "% of students on standing-room only bus" and the scale (${v.school}; ${v.key}; ${v.city})`);
         // the story's view of the commuters' flow drops the map's title, so only the outline names the district there
         // (Bryan, 2026-12-11, on "Crowding on the Commutes": "there's too many confusing numbers on the map")
+        // a step on one tract (Bryan, 2026-12-14: the smallest area) outlines that tract and rings no schools
+        else if (st.tract && !st.district) check(v.district > 0 && !v.school.length, `${w} ${S}: ${n} outlines tract ${st.tract} (${v.district} points)`);
         else if (flowStep && st.layer === "lines") check(v.district > 0 && !v.school.length, `${w} ${S}: ${n} outlines District ${st.district} (${v.district} points)`);
         // and rings the schools it names, none else (Bryan, 2026-12-12: "Mark and show labels for destination high schools")
         else check(v.district > 0 && new RegExp(`District ${st.district}`).test(v.key + v.city) && v.school.slice().sort().join() === (st.schools || []).slice().sort().join(), `${w} ${S}: ${n} outlines District ${st.district}${st.schools ? " and rings its " + st.schools.length + " schools" : ""} (${v.city}; ${v.school.join(", ")})`);
@@ -257,9 +273,11 @@ try {
         return { key: k.width > 0 && !(k.right <= rc[0] || k.left >= rc[2] || k.bottom <= rc[1] || k.top >= rc[3]), covered: hit.length, total: fs.length,
           flow: map.getLayoutProperty("cc-flow", "visibility") !== "none" ? map.queryRenderedFeatures({ layers: ["cc-flow"] }).length : 0 };
       }, rect || [0, 0, 0, 0]);
-      if (w > 760) {
+      if (w > 760 && !st.slide) {
         check(!seen.key, `${w} ${S}: ${n}'s panel covers none of the key`);
-        check(seen.covered === 0, `${w} ${S}: ${n}'s panel covers none of what it draws (${seen.covered} of ${seen.total})`);
+        // a step that frames a district or tract fills the whole frame with it, and the words may sit over part of it
+        // (Bryan, 2026-12-14: "zoom the region in focus to fill the screen ... it's okay to be behind the text boxes")
+        if (!st.district && !st.tract) check(seen.covered === 0, `${w} ${S}: ${n}'s panel covers none of what it draws (${seen.covered} of ${seen.total})`);
       }
       check(st.layer === "dest" ? seen.flow > 0 : seen.flow === 0, `${w} ${S}: ${n} draws flow arrows only on the dest layer (${seen.flow})`);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `story${si}-${w}-${i + 1}.png`) });

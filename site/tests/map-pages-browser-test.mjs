@@ -789,7 +789,8 @@ async function comfortScale(browser, prof) {
   });
   const before = await shares();
   check(before.b.some((s) => s < 700), `${prof.label}: at first the map draws blocks under 70%`);
-  await page.focus("#lvl");
+  // Web Awesome's wa-slider takes keys on its inner role=slider, where Tab lands; focusing the host lands nowhere
+  await page.evaluate((sel) => { const e = document.querySelector(sel); ((e.shadowRoot && e.shadowRoot.querySelector("[role=slider]")) || e).focus(); }, "#lvl");
   // the slider's own text, since the URL is written 300 ms after a change and a press can land before it
   for (let k = 0; k < 10 && (await page.$eval("#lvl", (e) => e.getAttribute("aria-valuetext"))) !== "70% or more"; k++) { await page.keyboard.press("ArrowRight"); await settle(page, 300); }
   await settle(page, 600);
@@ -952,8 +953,9 @@ async function mapTitles(browser) {
       check(!r.hint, `${L}: no hint line shows under the title`);
       // Upgrade a Bus Line on a phone keeps its order (Bryan, 2026-11-16): the line picker, then the map
       if (m === optimizer && w <= 760) check(r.pick && r.map && r.pick.b <= r.map.t, `${L}: the line picker comes before the map (${JSON.stringify(r.pick)}, map ${JSON.stringify(r.map)})`);
-      // Rush-Hour Traffic: its headline figure has its own lines, above the sources sentence and not beside it
-      if (m === sideStreet) check(r.fig && r.src && r.num && r.cap && r.src.t - r.fig.b >= 6 && r.cap.t >= r.num.b - 1,
+      // Rush-Hour Traffic: its headline figure, where the page prints one, has its own lines, above the sources sentence
+      // and not beside it (the all-streets map of 2026-12-12 dropped the figure for its range key)
+      if (m === sideStreet && r.fig) check(r.fig && r.src && r.num && r.cap && r.src.t - r.fig.b >= 6 && r.cap.t >= r.num.b - 1,
         `${L}: the figure, its number on a line of its own, sits above the sources (figure ${JSON.stringify(r.fig)}, sources ${JSON.stringify(r.src)})`);
       if (w > 760) check(r.font >= 20, `${L}: the title is 20 px or more (${r.font})`);
       await page.close();

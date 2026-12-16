@@ -636,7 +636,7 @@ export const EXPLORER_SCRIPT = `<script>
     // Census blocks, sized by population whether or not they are within reach
     // (Bryan, 2026-09-29: "when a block is not connected, it should stay the
     // same size"): within reach in the block colour, the rest faint.
-    map.addLayer({ id: "blk", type: "circle", source: "blk", paint: { "circle-color": color("--seq-2"), "circle-radius": U(["get", "r"]), "circle-opacity": ["case", ["get", "on"], 0.6, 0.2] } }, before);
+    map.addLayer({ id: "blk", type: "circle", source: "blk", paint: { "circle-color": color("--seq-2"), "circle-radius": U(["get", "r"]), "circle-opacity": ["case", ["get", "on"], 1, 0.2] } }, before);
     // Every counted block solid, built or planned (Bryan, 2026-09-29: "Just
     // show solid green for bikeways that are good enough. No dotted lines").
     map.addLayer({ id: "active", type: "line", source: "active", layout: round, paint: { "line-color": color("--seq-3"), "line-width": U(5) } }, before);

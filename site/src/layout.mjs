@@ -181,7 +181,7 @@ export const CSS = `
      red-against-green pair. Red stays for links and emphasis and is never a
      category. */
   --seq-3: #2f7d76;
-  --seq-2: #c8a25e;
+  --seq-2: #a8892f;
   /* buttons: filled teal for the main action, pale teal for the rest (Bryan, 2026-12-09: "calm but modern primary
      and secondary theme colors for buttons") */
   --btn: #2f7d76;

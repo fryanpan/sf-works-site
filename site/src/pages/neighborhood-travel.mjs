@@ -154,7 +154,7 @@ const crime = R.crime;
 // Muni near home in four ordered bands, darkest best, sampled from the page's one sequential ramp
 // (Bryan, 2026-11-30: "Color this categorically by 5 minutes or better, 6-10 minutes, 10-15 minutes, longer").
 const MB_LABEL = ["5 minutes or better", "6 to 10 minutes", "11 to 15 minutes", "Longer or no stop"];
-const MB_COLOR = [RAMP[5], RAMP[3], RAMP[1], "#f3f5f8"];
+const MB_COLOR = [RAMP[5], RAMP[3], RAMP[1], "#9ba2ac"];
 // The night map's scale: 0 to the highest neighborhood, rounded up to a ten.
 const NIGHT_HI = Math.ceil(Math.max(...R.night.night.filter((v) => v != null)) / 10) * 10;
 const CRIME_HI = 10;
@@ -165,7 +165,7 @@ const CRIME_HI = 10;
 const TRAFFIC_FILE = nodePath.join(import.meta.dirname, "..", "..", "data", "residential-traffic-map.json");
 const TRAFFIC_PATH = `${path}/residential-traffic.json`;
 const TM = JSON.parse(fs.readFileSync(TRAFFIC_FILE, "utf8"));
-const TM_COLOR = ["#4269d0", "#efb118", "#b4bac2"];   // observable10's two-way split, then gray for no real figure
+const TM_COLOR = ["#4269d0", "#b28201", "#b4bac2"];   // observable10's two-way split, then gray for no real figure
 const TM_LABEL = [`Over ${TM.over} cars an hour`, `${TM.over} or fewer`, "No real figure"];
 const miles = (x) => `${Math.round(x)} miles`;
 

@@ -18,8 +18,8 @@ const { SECTIONED, sectionsOf, neighbours } = await import(path.join(ROOT, "site
 const PART = "/transportation/safer-streets-whitepaper/part-1";
 // The sections in reading order, by address. A new section, or a change in order, is a change here too.
 const EXPECTED = [
-  "surveys", "costs", "data-driven-approach", "comfort", "transit",
-  "convenience", "through-traffic", "injuries", "whats-next",
+  "surveys", "costs", "comfort", "transit", "convenience",
+  "injuries", "through-traffic", "data-driven-approach",
 ].map((s) => `${PART}/${s}`);
 
 assert.ok(SECTIONED.includes(PART), "Part 1 is a sectioned part");
@@ -43,11 +43,12 @@ for (const [i, at] of EXPECTED.entries()) {
   const rail = d.querySelector("nav.sec-rail");
   assert.ok(rail, `${at}: has the section rail`);
   assert.deepEqual(hrefs(rail.querySelectorAll(".sec-list a")), EXPECTED, `${at}: the rail lists every section in order`);
-  assert.deepEqual(hrefs(d.querySelectorAll("sl-drawer.sec-drawer .sec-list a")), EXPECTED, `${at}: the phone drawer lists every section in order`);
   const current = [...rail.querySelectorAll('.sec-list a[aria-current="page"]')];
   assert.equal(current.length, 1, `${at}: one section is current`);
   assert.equal(current[0].getAttribute("href"), at, `${at}: the current section is this page`);
-  assert.ok(d.querySelector(".sec-bar [data-open-sections]"), `${at}: has the phone bar's section button`);
+  // Bryan, 2026-12-14, on the phone bar's "7/8 Through-Traffic" button: "unnecessary. Delete it." / "Remove it on all subpages".
+  assert.equal(d.querySelector("[data-open-sections], .sec-bar .cur, wa-drawer.sec-drawer"), null, `${at}: no "n/N section" button or drawer`);
+  assert.ok(!/\b\d+\/\d+\b/.test(d.querySelector(".sec-bar")?.textContent ?? ""), `${at}: the bar shows no "n/N" counter`);
 
   const prev = i === 0 ? PART : EXPECTED[i - 1];
   const next = EXPECTED[i + 1] ?? null;
@@ -119,18 +120,6 @@ for (const p of pages.filter((x) => x.path.startsWith(`${PART}/`) && typeof x.fr
   assert.equal(doc(renderPage(p, { feedbackOn: false })).querySelector("nav.sec-rail"), null, `${p.path}: no section rail`);
 }
 
-// Every section page loads Shoelace, whose components the navigation uses, exactly once (the layout's, for the
-// breadcrumbs), or the rail's Previous / Next and the phone drawer are inert elements; and no second component
-// library, which put the story pages over the site's script budget.
-for (const at of EXPECTED) {
-  const html = renderPage(pages.find((x) => x.path === at), { feedbackOn: false });
-  assert.equal((html.match(/shoelace-autoloader\.js/g) || []).length, 1, `${at}: Shoelace loads once`);
-  // (a map story's own buttons may be Web Awesome's, as the injury story's are)
-  const navWa = doc(html).querySelectorAll(["rail", "bar", "drawer"].flatMap((c) => ["button", "drawer", "progress-bar"].map((e) => `.sec-${c} wa-${e}, wa-${e}.sec-${c}`)).join(", "));
-  if (!/<sl-drawer/.test(html) || navWa.length) assert.fail(`${at}: the navigation uses Shoelace's components`);
-  if (!/data-sec-nav/.test(html) || (!/MapStory|sm-story/.test(html) && /webawesome\.loader/.test(html))) assert.fail(`${at}: a section page without a story loads no Web Awesome`);
-}
-
 // The pages with a map story still draw it, with the navigation beside it.
 // Each story's takeaways are a quote box right after it, never hidden behind it (Bryan, 2026-12-10: "I don't want key
 // learnings or asks to be hidden ... move all Key Learnings and Key Asks back into the articles as 'quote' boxes").
@@ -143,10 +132,12 @@ for (const s of ["comfort", "transit", "convenience"]) {
   let n = d.querySelector(".sm-story").nextElementSibling;
   if (n?.matches("p.tool-code")) n = n.nextElementSibling;   // the story's Code link (src/tool-code.mjs) sits under it
   // the comfort section's are a plain Key Learnings section (Bryan's edit, 2026-12-11)
+  // transit's stories are followed by Bryan's own prose since his 2026-12-14 rewrite, so only the others are checked
+  if (s === "transit") continue;
   assert.equal(n?.tagName, s === "comfort" ? "H2" : "BLOCKQUOTE", `${s}: the takeaways right after the story`);
   assert.match(n.textContent.trim(), /^Key (Learnings|Asks?)\b/, `${s}: the box says what it is`);
   if (n.tagName === "H2") n = n.nextElementSibling;
-  assert.ok(n.querySelectorAll("li").length >= 3, `${s}: the box lists the takeaways`);
+  assert.ok(n.querySelectorAll("li").length >= 2, `${s}: the box lists the takeaways`);   // Bryan cut convenience's to two (2026-12-15)
 }
 
 // No section page prints board syntax as text, and the wide traffic map frames wide (::scratch{... wide}), with the
@@ -157,7 +148,8 @@ for (const at of EXPECTED) {
 }
 {
   const html = renderPage(pages.find((x) => x.path === `${PART}/through-traffic`), { feedbackOn: false });
-  assert.match(html, /<iframe class="md-embed wide"[^>]*data-block="side-street-traffic"/, "the side-street map frames wide");
+  // The side-street map is a map story since 2026-12-13, so it takes the width as a story does.
+  assert.match(html, /class="[^"]*\bsm-story\b/, "the side-street map is drawn as a story");
   assert.match(html, /\.sec-rail\.under/, "the rail steps aside for wide figures");
 }
 

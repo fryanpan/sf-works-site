@@ -162,7 +162,7 @@ TEMPLATE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>Speed cameras sent at random: how much of the High Injury Network they reach</title>
 <!-- Written by tools/street-safety/speed-camera-rotation.py. Do not edit by hand. -->
 <style>
-:root{--ink:#15181c;--muted:#59626f;--line:#dde1e6;--cam:#4269d0;--fixed:#efb118;--pub:#3ca951;--priv:#a463f2;--w7:#1c3a85;--w30:#4269d0;--wev:#a9c0ee}
+:root{--ink:#15181c;--muted:#59626f;--line:#dde1e6;--cam:#4269d0;--fixed:#b28201;--pub:#017028;--priv:#a463f2;--w7:#1c3a85;--w30:#4269d0;--wev:#a9c0ee}
 body{margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
 #wrap{padding:6px 10px 10px;max-width:1340px}
 .stats{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:baseline;margin:0 0 6px}
@@ -289,8 +289,8 @@ if(map)map.on("load",()=>{
  map.addLayer({id:"site",type:"circle",source:"sites",minzoom:13,paint:{"circle-radius":2.5,"circle-color":"#fff","circle-stroke-color":"#9498a0","circle-stroke-width":1}});
  map.addLayer({id:"lit",type:"circle",source:"sites",paint:{"circle-radius":R300,"circle-color":"#4269d0","circle-opacity":0,"circle-stroke-color":"#fff","circle-stroke-width":0.5,"circle-stroke-opacity":0}});
  map.addLayer({id:"today",type:"circle",source:"sites",paint:{"circle-radius":R300,"circle-color":"rgba(0,0,0,0)","circle-stroke-color":"#15181c","circle-stroke-width":1.5,"circle-stroke-opacity":0}});
- map.addLayer({id:"sch",type:"circle",source:"sch",paint:{"circle-radius":["interpolate",["linear"],["zoom"],11,2.6,15,5],"circle-color":["case",["get","pub"],"#3ca951","#a463f2"],"circle-stroke-color":"#fff","circle-stroke-width":0.8}});
- map.addLayer({id:"fx",type:"circle",source:"fx",paint:{"circle-radius":["interpolate",["linear"],["zoom"],11,2.8,15,5.5],"circle-color":"#efb118","circle-stroke-color":"#59626f","circle-stroke-width":0.8}});
+ map.addLayer({id:"sch",type:"circle",source:"sch",paint:{"circle-radius":["interpolate",["linear"],["zoom"],11,2.6,15,5],"circle-color":["case",["get","pub"],"#017028","#a463f2"],"circle-stroke-color":"#fff","circle-stroke-width":0.8}});
+ map.addLayer({id:"fx",type:"circle",source:"fx",paint:{"circle-radius":["interpolate",["linear"],["zoom"],11,2.8,15,5.5],"circle-color":"#b28201","circle-stroke-color":"#59626f","circle-stroke-width":0.8}});
  const pop=new maplibregl.Popup({focusAfterOpen:false,maxWidth:"240px"});
  map.on("click",e=>{const f=sfMap.near(map,e.point,["fx","sch","lit","site"])[0];if(!f){pop.remove();return}
   let h;if(f.layer.id==="fx")h=`<b>Fixed camera</b><br>${esc(f.properties.name)}`;

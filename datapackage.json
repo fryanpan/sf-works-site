@@ -3492,6 +3492,74 @@
     "1.8"
    ],
    "script": "tools/street-safety/hin-versions.py"
+  },
+  {
+   "name": "page-muni-lines",
+   "title": "Muni dashboard, each line's figures and its heat map",
+   "kind": "data",
+   "path": [
+    "site/data/muni-lines.json",
+    "site/data/muni-heat.json"
+   ],
+   "sources": [
+    {
+     "title": "511 SF Bay: bus arrivals and crowding",
+     "path": "https://511.org/open-data"
+    },
+    {
+     "title": "Muni's timetable, from SFMTA",
+     "path": "https://www.sfmta.com/reports/gtfs-transit-data"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.5"
+   ],
+   "script": "tools/muni/muni-ewt/site_data.py"
+  },
+  {
+   "name": "muni-equity-areas",
+   "title": "Which Muni rider-map areas are on an equity list",
+   "kind": "data",
+   "path": "site/data/muni-equity-areas.json",
+   "sources": [
+    {
+     "title": "MTC Equity Priority Communities, Plan Bay Area 2050+",
+     "path": "https://www.arcgis.com/home/item.html?id=1ae2ccc15b4a4fe9a6d0cd84ae47f2a5"
+    },
+    {
+     "title": "SFMTA Muni Service Equity Strategy, FY 26-27 and FY 27-28 update",
+     "path": "https://www.sfmta.com/media/44786/download?inline"
+    }
+   ],
+   "terms": "Each source's own terms apply.",
+   "sections": [
+    "1.5"
+   ],
+   "script": "scripts/muni-equity-areas.py"
+  },
+  {
+   "name": "library-parking",
+   "title": "Parking at each San Francisco public library",
+   "kind": "data",
+   "path": "data/convenience-map/library-parking.csv",
+   "description": "Read by hand from each branch's page and OpenStreetMap; each row links its source.",
+   "sources": [
+    {
+     "title": "San Francisco Public Library branch pages, linked in the file",
+     "path": "https://sfpl.org/locations"
+    },
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    }
+   ],
+   "terms": "OpenStreetMap is Open Database License; the library pages carry no license.",
+   "sections": [
+    "1.6"
+   ],
+   "script": null,
+   "scriptNote": "No script here makes it."
   }
  ]
 }

@@ -1,0 +1,29 @@
+branch,lot,spaces,free,source_url,read_date,nearby_public_lot,nearby_lot_spaces,nearby_lot_distance_ft,nearby_lot_owner,nearby_lot_type,nearby_source_url,taz,mtc_area_type,mtc_terminal_min,notes
+Anna E. Waden Branch Library (Bayview),n,,,https://sfpl.org/locations/bayview,2026-12-02,,,,,,https://www.openstreetmap.org/node/1233283259,147,3,2.76,"Untagged surface parking node about 160 ft away at 3rd St and Revere Ave, beside Olivet Baptist Church; no operator or access tag ties it to the library."
+Anza Branch Library,n,,,https://sfpl.org/locations/anza,2026-12-02,,,,,,,59,3,2.31,No amenity=parking within 390 ft in OSM.
+Bernal Heights Branch Library,n,,,https://sfpl.org/locations/bernal-heights,2026-12-02,,,,,,,124,3,3.39,No amenity=parking within 390 ft in OSM.
+Chinatown Branch Library,n,,,https://sfpl.org/locations/chinatown,2026-12-02,Chinese Hospital Parking Garage,,160,Chinese Hospital (OSM name),,https://www.openstreetmap.org/way/260916204,27,0,4.61,Hospital garage across Powell St; OSM gives no capacity or fee.
+Eureka Valley/Harvey Milk Memorial Library,confirmed,10,,https://sfpl.org/locations/eureka-valley,2026-12-02,,,,,,https://www.openstreetmap.org/way/1464458064,104,2,4.32,"Bryan, 2026-12-02: the library's own lot, about 10 spaces. OSM surface lot tagged access=customers, about 440 m2 (4,740 sq ft), 80 ft from the library."
+Excelsior Branch Library,n,,,https://sfpl.org/locations/excelsior,2026-12-02,,,,,,,134,3,2.35,No amenity=parking within 390 ft in OSM.
+Glen Park Branch Library,n,,,https://sfpl.org/locations/glen-park,2026-12-02,BART Glen Park surface lot,,230,BART (OSM operator),,https://www.openstreetmap.org/way/194904855,127,2,2.15,Also an access=customers lot 210 ft away by Diamond St shops (OSM way/1389394336).
+Golden Gate Valley Branch Library,n,,,https://sfpl.org/locations/golden-gate-valley,2026-12-02,,,,,,,45,1,4.98,No amenity=parking within 390 ft in OSM.
+Ingleside Branch,n,,,https://sfpl.org/locations/ingleside,2026-12-02,,,,,,https://www.openstreetmap.org/way/420621778,132,3,2.17,"Access=customers lot 280 ft away, beside a McDonald's on Ocean Ave."
+Main Library,n,,,https://sfpl.org/locations/main-library/about/parking-main-library,2026-12-02,"Civic Center Garage, 355 McAllister St",843,630,RPD (DataSF),"garage, paid",https://data.sfgov.org/d/vqzx-t7c4,9,0,5.23,"SFPL's parking page names two city garages (Civic Center, Performing Arts) plus private garages and meters; no library lot."
+Marina Branch Library,n,,,https://sfpl.org/locations/marina,2026-12-02,"Lombard Street Garage, 2055 Lombard St",197,670,SFMTA (DataSF),"garage, paid",https://data.sfgov.org/d/vqzx-t7c4,44,2,4.03,"OSM surface lot (3,400 m2) 280 ft away beside the Moscone dog play area (way/294464621), owner untagged."
+Merced Branch Library,n,,,https://sfpl.org/locations/merced,2026-12-02,,,,,,,169,3,1.62,No amenity=parking within 390 ft in OSM.
+Mission Bay Library,n,,,https://sfpl.org/locations/mission-bay,2026-12-02,,,,,,,109,2,3.31,Only street-side parking within 390 ft in OSM.
+Mission Branch Library,n,,,https://sfpl.org/locations/mission,2026-12-02,,,,,,,100,1,4.97,Destinations point is the temporary branch at 1234 Valencia St (OSM node/3184077146). No amenity=parking within 390 ft.
+Noe Valley Branch Library,n,,,https://sfpl.org/locations/noe-valley,2026-12-02,"24th and Noe Lot, 4061 24th St",17,650,SFMTA (DataSF),metered lot,https://data.sfgov.org/d/vqzx-t7c4,96,3,2.23,
+North Beach Branch Library,n,,,https://sfpl.org/locations/north-beach,2026-12-02,,,,,,https://www.openstreetmap.org/way/1245636264,39,2,3.66,Private multi-storey garage 310 ft away.
+Ocean View Branch Library,n,,,https://sfpl.org/locations/ocean-view,2026-12-02,,,,,,,168,3,2.07,No amenity=parking within 390 ft in OSM.
+Ortega Branch Library,unconfirmed,,,https://sfpl.org/locations/ortega,2026-12-02,,,,,,https://www.openstreetmap.org/way/162470924,183,3,2.09,"Two OSM surface lots tagged access=customers and fee=no, 280 and 310 ft away (way/162470924, about 980 m2; way/86124620, about 1,980 m2), no name or operator. Check on the ground or with SFPL whether they serve the library."
+Park Branch Library,n,,,https://sfpl.org/locations/park,2026-12-02,,,,,,,88,2,3.89,No amenity=parking within 390 ft in OSM.
+Parkside Branch Library,n,,,https://sfpl.org/locations/parkside,2026-12-02,,,,,,,185,3,2.13,No amenity=parking within 390 ft in OSM.
+Portola Library,n,,,https://sfpl.org/locations/portola,2026-12-02,,,,,,,138,3,2.47,No amenity=parking within 390 ft in OSM.
+Potrero Branch Library,n,,,https://sfpl.org/locations/potrero,2026-12-02,,,,,,https://www.openstreetmap.org/way/683256731,112,3,3.84,Access=customers lot 150 ft away beside the American College of Traditional Chinese Medicine.
+Presidio Branch Library,n,,,https://sfpl.org/locations/presidio,2026-12-02,,,,,,,48,2,3.32,No amenity=parking within 390 ft in OSM.
+Richmond Branch Library,n,,,https://sfpl.org/locations/richmond,2026-12-02,"9th and Clement Lot, 330 9th Ave",21,210,SFMTA (DataSF),metered lot,https://data.sfgov.org/d/vqzx-t7c4,65,2,3.15,Also a private lot 140 ft away (OSM way/692528833).
+Sunset Branch Library,n,,,https://sfpl.org/locations/sunset,2026-12-02,"20th and Irving Lot, 1275 20th Ave",24,680,SFMTA (DataSF),metered lot,https://data.sfgov.org/d/vqzx-t7c4,176,2,3.33,
+Visitacion Valley Branch Library,n,,,https://sfpl.org/locations/visitacion-valley,2026-12-02,,,,,,,155,3,2.5,No amenity=parking within 390 ft in OSM.
+West Portal Branch Library,n,,,https://sfpl.org/locations/west-portal,2026-12-02,"Claremont and Ulloa Lot, 807 Ulloa St",23,440,SFMTA (DataSF),metered lot,https://data.sfgov.org/d/vqzx-t7c4,170,3,1.97,
+Western Addition Branch Library,n,,,https://sfpl.org/locations/western-addition,2026-12-02,,,,,,https://www.openstreetmap.org/way/909499345,74,1,4.3,UCSF lot 380 ft away.

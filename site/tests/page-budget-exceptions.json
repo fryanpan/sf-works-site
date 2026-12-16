@@ -10,8 +10,13 @@
    "why": "Over budget when the budgets were set on 2026-12-05 (main thread); a fix is owed."
   },
   "/transportation/comfort-map/": {
-   "tti_ms": 10240,
-   "why": "Over budget when the budgets were set on 2026-12-05 (main thread); a fix is owed."
+   "tti_ms": 13670,
+   "why": "Over budget when the budgets were set on 2026-12-05 (main thread). Largest paint and main thread over budget in CI on 2026-12-16 (4.2 s and 10.5 s) once the citywide view filled the frame (Bryan, 2026-12-14: \"zoom in a lot more so that SF + Treasure Island take up most of the available screen space\"); a fix is owed.",
+   "lcp_ms": 5430
+  },
+  "/transportation/convenience-map/": {
+   "lcp_ms": 3830,
+   "why": "Largest paint over budget in CI on 2026-12-16 (2.9 s) once the citywide view filled the frame (Bryan, 2026-12-14: \"zoom in a lot more so that SF + Treasure Island take up most of the available screen space\"); a fix is owed."
   },
   "/transportation/repaving/": {
    "tti_ms": 12300,

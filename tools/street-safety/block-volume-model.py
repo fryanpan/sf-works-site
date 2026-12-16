@@ -61,13 +61,13 @@ TESTED AND LEFT OUT (2026-12-05, same leave-one-neighborhood-out test, residenti
 SF-CHAMP congestion near the block (AM or PM congested speed over its 3-6 am speed on arterial links within 600 and
 1,500 ft) 0.216; curb parking spaces and spaces per 100 ft (SFMTA parking census 9ivs-nf5y, a driveway proxy) 0.225;
 housing units and people within 350 ft (the block's own two faces) 0.220; OSM turn restrictions at the block's ends
-and OSM barriers on it (diverters) cut the gain from 0.247 to 0.237. Muni is already a feature, but no scored
-residential block has a line, so it can't move them.
+and OSM barriers on it (diverters) cut the gain from 0.247 to 0.237. Muni is already a feature.
 
 RULES
   Training: every counted block (kind measured), any class, so the forest sees the whole range; residential is a
-  feature. Scored on residential blocks only: classcode 5, no Muni line, not moved to the main-street layer (the side
-  street map's rule). Target log(daily). Counted 2014 to 2025: the year is not a feature, so a figure reads as a
+  feature. Scored on residential blocks only: classcode 5, not moved to the main-street layer (the side street map's
+  rule). A Muni line doesn't make a block a main street (Bryan, 2026-12-13: residential streets carry local traffic
+  plus Muni, and "Muni typically adds less than 0.2 cars a minute...it's not significant"). Target log(daily). Counted 2014 to 2025: the year is not a feature, so a figure reads as a
   typical count-year day.
   The batch counts hin-cut-through.py sets aside (set_aside()) never reach this step as counts. Twins, one count
   placed on several blocks, share a group, and every fold keeps a group together.
@@ -92,7 +92,7 @@ RULES
   so a higher raw estimate never maps to a lower figure. The 80% range stays the count's range; its low end is lowered
   to the figure where it sat above it. The check on it is nested like the interval's: each neighborhood's scaled
   figures come from a curve fitted on the other neighborhoods. Then every figure is cut by a further flat
-  cscale.EXTRA (0.75; Bryan, 2026-12-06: "Cut another quarter"), in the held-out check as on the map.
+  cscale.EXTRA (0.65; Bryan, 2026-12-06: "Cut another quarter", moved to 0.65 on 2026-12-16), in the held-out check as on the map.
   Applied to: residential blocks the traffic layer holds with no counted, SF-CHAMP or carried figure (kind none or
   estimated), less the car-free blocks (tools/street-roles/car-free.json). Park, private and other roads the layer
   leaves out stay grey. Rounded to two significant figures, because the model can't tell 1,240 from 1,200.
@@ -387,7 +387,7 @@ def static_features():
         slen[B["name"][i]] += B["ft"][i]
         sblk[B["name"][i]] += 1
     is_main = [B["cnn"][i] in lay and lay[B["cnn"][i]]["road"] == "main" for i in range(nb)]
-    res = [B["cls"][i] == 5 and not B["muni"][i] and not is_main[i] for i in range(nb)]
+    res = [B["cls"][i] == 5 and not is_main[i] for i in range(nb)]   # a Muni line doesn't make a main street (2026-12-13)
     X = np.zeros((nb, len(FEATURES)))
     cols = {
         "cls": B["cls"], "lanes": B["lanes"], "lanes_dir": B["dir"],

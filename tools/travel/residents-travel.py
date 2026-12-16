@@ -19,9 +19,9 @@ COMFORT  Bryan's 2026-11-29 ruling (docs/decisions/street-safety.md in sf-works,
   walking at WALK_FPM feet a minute (lib/trip_weights.py's pace, Bryan's 2026-11-28 ruling) and riding at RIDE_MPH
   (the Daily Trips map's riding speed, tools/travel/access-time.py). A resident counts for "short" when the nearest
   place of a kind is within that distance on any street. The trip's comfort is the best worst-edge share over the
-  routes that are both short and within the detour cap of the shortest route (DETOUR_PCT longer, with no fixed-feet
-  alternative: Bryan's 2026-12-07 ruling, docs/decisions/street-safety.md in sf-works), found by searching the graph of edges at or above each whole-point level from the top
-  down. The route may end at a different place of the kind than the nearest. The figure is residents x trip comfort
+  routes within the trip's time limit, however much longer than the shortest route (Bryan, 2026-12-15, "No cap":
+  docs/decisions/street-safety.md in sf-works; trip_room()), found by searching the graph of edges at or above
+  each whole-point level from the top down. The route may end at a different place of the kind than the nearest. The figure is residents x trip comfort
   summed over the residents with a short trip. The straight-line gaps from home to its corner and from the place to
   its corner are walked or ridden too, count toward the trip's length, and carry no score. A home at the place's
   own corner uses no block, so its trip scores as the best block leaving that corner (the street it stands on).
@@ -37,10 +37,10 @@ COMFORT  Bryan's 2026-11-29 ruling (docs/decisions/street-safety.md in sf-works,
   BLOCK, from tools/travel/walk-inputs.py); "walk_inputs" in the output says how many blocks and street miles each
   input reached, and the rest take Jensen's base condition.
   The commute by bike is also scored at WORK_MIN minutes (15 and 30) at RIDE_MPH and at EBIKE_MPH, on the same
-  bike network, comfort rule and detour cap (Bryan, 2026-11-30: "For work, let's score vs. 15 minute and 30 minute
+  bike network and comfort rule (Bryan, 2026-11-30: "For work, let's score vs. 15 minute and 30 minute
   using bike or e-bike"), in "work_bike": each figure's short count is its own denominator. Daily places stay at
   SHORT_MIN by bike at RIDE_MPH only. verify_routes rebuilds VERIFY_N routes per figure and checks each is within the
-  time and the detour cap, at the trip's level, with nothing fitting a level higher.
+  time, at the trip's level, with nothing fitting a level higher.
 
 CITY HALL  Riding time only (the snap gaps ridden, no time to lock up). From each tract's resident-weighted centre (2020 blocks), to City Hall at the point
   out/neighborhood-travel/city-hall.json routes Muni and walking to. Bike: the shortest ride on the Street Roles
@@ -107,7 +107,6 @@ LEVELS = 100      # comfort is searched in whole points of share comfortable
 # Walking counts by time only (Bryan, 2026-12-08: "walking counts by time only, with no block comfort score"): every
 # walkable block carries share 1.0, so a walk's level is 100 and the comfortable walk is the fastest walk.
 WALK_BY_TIME = True
-DETOUR_PCT = 25   # the detour cap: at most 25% longer than the shortest route, with no fixed-feet alternative
 # The kinds of place, in the order the page lists them. "work" is the commute, the rest the nearest place.
 KINDS = [("work", "Work"), ("grocery", "Grocery store"), ("library", "Library"), ("park", "Park"),
          ("commercial", "Commercial district"), ("elementary", "Elementary school"), ("high", "High school")]
@@ -419,11 +418,11 @@ def crossed_legs(legs_, w1, w2):
     return [legs_[(w1 - j) % m] for j in range(cw)]
 
 
-def detour_cap(d):
-    """The longest route the comfort score may take for a trip whose shortest route is d feet: DETOUR_PCT longer,
-    and nothing more (Bryan, 2026-12-07: the cap is 25% only)."""
+def trip_room(D, limit):
+    """The longest route a trip's comfort may take, per trip, D each trip's shortest route in feet: the time limit,
+    however much longer than the shortest route that is (Bryan, 2026-12-15: "No cap")."""
     import numpy as np
-    return np.asarray(d, dtype=float) * (1 + DETOUR_PCT / 100.0)
+    return np.full(np.shape(D), float(limit))
 
 
 def nearest_any(G, net, sources, limit, level=None, pred=False):
@@ -475,8 +474,7 @@ def route_from(pr, own, c, n):
 def comfort_access(S, cnet, homes, hgap, pop, dest_nodes, commute, mode, limit, net=None, sides=None, detail=None,
                    routes=None):
     """{kind: [residents with a trip of `limit` feet or less on any street, expected residents comfortable making
-    it]} for one mode. A trip's comfort is the best worst-edge share over routes within both `limit` and the detour
-    cap of its shortest route, found by searching the graph of edges at or above each comfort level in turn. net: a
+    it]} for one mode. A trip's comfort is the best worst-edge share over routes within `limit`, found by searching the graph of edges at or above each comfort level in turn. net: a
     Net built already (sides is then unused). sides: Net's, None for the mode's default. detail: a dict that, if given, gets {kind: (short mask, comfort per trip,
     weights)} for comparing runs. routes: a dict that, if given, gets {kind: {home index: route_from()}}, each short
     trip's route at its level. commute None: no "work" figure."""
@@ -490,7 +488,7 @@ def comfort_access(S, cnet, homes, hgap, pop, dest_nodes, commute, mode, limit, 
         dist = lambda G, lv=None: nearest_any(G, net, nodes, limit, lv)[np.where(ok_home, homes, 0)] + hgap   # noqa: E731
         D = np.where(ok_home, dist(net.graph(reverse=True)), np.inf)
         short = D <= limit
-        room = np.minimum(limit, detour_cap(D))
+        room = trip_room(D, limit)
         best = np.zeros(len(homes))
         todo = short.copy()
         if routes is not None:
@@ -520,7 +518,7 @@ def comfort_access(S, cnet, homes, hgap, pop, dest_nodes, commute, mode, limit, 
 def commute_access(net, commute, limit, what, detail=None):
     """[commuters whose actual work corner is within `limit` feet on any street, expected commuters comfortable making
     it]: each home block group's work block groups, corner to corner, scored as comfort_access scores a trip. Asserts
-    every comfortable route found is within both `limit` and the detour cap of its shortest route. detail: as
+    every comfortable route found is within `limit`. detail: as
     comfort_access's, under "work"."""
     import numpy as np
     from scipy.sparse.csgraph import dijkstra
@@ -547,7 +545,7 @@ def commute_access(net, commute, limit, what, detail=None):
         return out
     D = corner_dist(net.graph())
     short = D <= limit
-    room = np.minimum(limit, detour_cap(D))
+    room = trip_room(D, limit)
     best = np.zeros(len(trips))
     blev = np.full(len(trips), -1)
     todo = short.copy()
@@ -568,7 +566,7 @@ def commute_access(net, commute, limit, what, detail=None):
 def verify_routes(net, levels, origins, tr, tw, short, D, room, blev, what, n=VERIFY_N):
     """An independent check of the level search on n trips (a fixed spread, so the run stays idempotent): rebuild
     each trip's route at its winning level from dijkstra's predecessors, sum its blocks' feet and take its lowest edge
-    level, and assert the route is within the time and the detour cap of the shortest route, its lowest edge is the
+    level, and assert the route is within the time, its lowest edge is the
     trip's level, and no route at the next level up fits. Trips at one corner use no block and are skipped."""
     import numpy as np
     from scipy.sparse.csgraph import dijkstra
@@ -588,13 +586,13 @@ def verify_routes(net, levels, origins, tr, tw, short, D, room, blev, what, n=VE
         while x != o:
             p = int(pred[x])
             ft += cost_of[(p, x)]; low = min(low, lev_of[(p, x)]); x = p
-        assert abs(ft - dist[v]) < 1e-6 and ft <= room[i] + 1e-6 and room[i] <= detour_cap(D[i]) + 1e-6, \
+        assert abs(ft - dist[v]) < 1e-6 and ft <= room[i] + 1e-6, \
             "%s: trip %d route %.0f ft over its room %.0f" % (what, i, ft, room[i])
         assert low == lv, "%s: trip %d route's lowest level %d, not its %d" % (what, i, low, lv)
         if lv in up:
             d2 = dijkstra(net.graph(up[lv]), directed=True, indices=o, limit=room[i] + 1)
             assert min(d2[x] for x in ends[w]) > room[i] + 1e-6, "%s: trip %d fits a level higher" % (what, i)
-    print(what, "verified %d routes: within time and detour cap, lowest edge at the trip's level" % len(idx), file=sys.stderr)
+    print(what, "verified %d routes: within time, lowest edge at the trip's level" % len(idx), file=sys.stderr)
 
 
 def turn_summary(net):
@@ -895,7 +893,7 @@ def build():
         "about": __doc__.split("\n")[0],
         "params": {"short_min": SHORT_MIN, "walk_fpm": WALK_FPM, "ride_mph": RIDE_MPH, "ebike_mph": EBIKE_MPH,
                    "work_min": list(WORK_MIN), "snap_ft": SNAP_FT,
-                   "detour_pct": DETOUR_PCT, "stop_ft": STOP_FT},
+                   "stop_ft": STOP_FT},
         "kinds": KINDS,
         "residents": int(pop.sum()),
         "residents_unsnapped": {m: int(pop[homes[m][0] < 0].sum()) for m in homes},

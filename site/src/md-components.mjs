@@ -285,11 +285,11 @@ export function mdComponents(text, owner, { embeds = [], local = null } = {}) {
     // A folder page's own copy, in its embeds/ folder, before the site's shared one.
     if (local?.names.includes(name)) {
       framed.push(name);
-      return `<iframe class="${cls}" src="${local.path(name)}/?block=${name}" data-block="${name}" title="${esc(name)}" loading="lazy" style="height:480px"></iframe>`;
+      return `<iframe class="${cls}" src="${local.path(name)}/?block=${name}" data-block="${name}" title="${esc(name)}" loading="lazy" scrolling="no" style="height:480px"></iframe>`;
     }
     if (!embeds.includes(name)) throw new Error(`${owner}: ::scratch{block="${name}"} has no figure page at site/data/embeds/${name}.html (npm run deploy-docs copies it from scratch/embeds/${name}/)`);
     framed.push(name);
-    return `<iframe class="${cls}" src="${embedPath(name)}/?block=${name}" data-block="${name}" title="${esc(name)}" loading="lazy" style="height:480px"></iframe>${codeLine(FRAME_TOOLS[name])}`;
+    return `<iframe class="${cls}" src="${embedPath(name)}/?block=${name}" data-block="${name}" title="${esc(name)}" loading="lazy" scrolling="no" style="height:480px"></iframe>${codeLine(FRAME_TOOLS[name])}`;
   });
   return { text: out, framed: [...new Set(framed)], opened: [...new Set(opened)].filter((n) => !framed.includes(n) || local?.names.includes(n)), stories: story.stories, maps: story.maps, galleries };
 }

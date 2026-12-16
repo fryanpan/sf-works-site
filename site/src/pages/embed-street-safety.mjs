@@ -12,6 +12,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FONTS, CSS } from "../layout.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
+import { LABEL, LABEL_HALO, CALLOUT_CSS, CALLOUT_JS } from "../map-callouts.mjs";
+import { areaControl, AREA_CSS, AREA_JS } from "../area-select.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, STATE, districtsData } from "../safety-map/index.mjs";
 
 export const path = "/embed/street-safety";
@@ -120,7 +122,10 @@ ${Object.keys(BLOCKS).map((b) => `<li><a href="/embed/street-safety/${b}/">${b}<
 // and across the top of a narrow one, and the camera keeps clear of all three (MapLibre's own padding).
 //
 // Beyond the map's own state (src/safety-map/state.js), a step may carry, for this frame alone:
-//   controls  ["area"] and/or ["severity"]: that filter, as the full map labels it, at the head of the key
+//   controls  ["area"] and/or ["severity"]: that filter, as the full map labels it, at the head of the key. The area
+//             is the full map's own Area control (src/area-select.mjs: every district and neighborhood, in its Web
+//             Awesome popover), showing the step's area (Bryan, 2026-12-15: "please use the actual dropdown and label
+//             where possible"); the reader can't pick from it here, since nothing in the frame takes a click
 //   click     a pointer acts the step out before the map changes: "area", "severity", "chart" (the Summary Chart's
 //             menu), "bar:<key>" (a bar of it) or "crash" (the step's crash on the map). Bryan, 2026-12-10: "Show mouse
 //             clicking". The story leaves it out on the way back, and reduced motion does too.
@@ -130,7 +135,11 @@ ${Object.keys(BLOCKS).map((b) => `<li><a href="/embed/street-safety/${b}/">${b}<
 //             a line to it, `after` seconds (default 1) after the step's map has drawn; it holds while the step is sent
 //             again
 //   cameras   true: an icon at each of the city's fixed speed cameras, one of them named. "red-light": the same at each
-//             intersection on SFMTA's red light camera list, the one that catches illegal right turns named apart
+//             intersection on SFMTA's red light camera list, the one that catches illegal right turns named apart. The
+//             names are the map stories' callouts (src/map-callouts.mjs sfCallouts, in its highlight colour), laid out
+//             clear of the words box, the key, the chart and the other cameras, with a leader line to their camera
+//             (Bryan, 2026-12-15: "Move the speed camera label somewhere where it's not under the text boxes and use
+//             highlight color for callouts")
 // and a step's `crash` opens that crash's card in the key and chart's place.
 const cameraRows = (f) => JSON.stringify(JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "data/street-safety", `${f}.json`), "utf8")).cameras);
 export const STORY_PATH = "/embed/street-safety/story/";
@@ -152,6 +161,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #eef1f4; }
 .sst-menu[hidden] { display: none; }
 .sst-menu li { padding: 3px 8px; }
 .sst-menu li.on { background: #e6f2f0; font-weight: 600; }
+/* The Area control (src/area-select.mjs) shows the step's area; the story acts the clicks out, the reader makes none. */
+.sst-ctl[data-ctl="area"] { pointer-events: none; }
+.sst-ctl[data-ctl="area"] .ss-lab { margin: 0 0 2px; font-size: 0.75rem; font-weight: 400; color: var(--sm-muted, #59626f); }
+.sst-ctl[data-ctl="area"] .ss-field-open { min-height: 28px; font-size: 0.82rem; }
 .sst-only { margin: 2px 0 6px; font-weight: 600; font-size: 0.8rem; }
 .sst-only[hidden] { display: none; }
 .sst .sm-cardslot { top: 10px; right: 10px; width: 340px; max-height: calc(100% - 36px); }
@@ -160,18 +173,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #eef1f4; }
 .sst-cam svg { display: block; width: 18px; height: 18px; }
 html.sst-narrow .sst-cam { width: 16px; height: 16px; border-width: 1.5px; }
 html.sst-narrow .sst-cam svg { width: 13px; height: 13px; }
-html.sst-narrow .sst-cam span { left: 18px; top: -5px; }
-.sst-cam.named { z-index: 3; }
-.sst-cam.other { background: #fff; border-color: #1d2733; }
-.sst .sst-cam.below span { left: auto; right: -4px; top: 24px; }
-html.sst-narrow .sst .sst-cam.below span { top: 18px; }
-html.sst-narrow .sst-cam.speed span { left: -30px; top: -32px; }
-.sst-cam span { position: absolute; left: 24px; top: -2px; padding: 2px 8px; border-radius: 6px; background: #fff; color: #1d2733; font: 600 13px/18px system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 4px rgba(20,30,40,.35); }
+/* The room the story's words box takes (the step's pad), which a callout keeps clear of. */
+.sst-words { position: absolute; pointer-events: none; visibility: hidden; }
+.sst .sf-callout { z-index: 4; }
 .sst .sst-mark { background: #fdf0c8; box-shadow: 0 0 0 3px #efb118; border-radius: 3px; }
-.sst-callout { position: absolute; z-index: 4; padding: 3px 9px; border-radius: 6px; background: #fff; color: #1d2733; font: 600 13px/18px system-ui, sans-serif; box-shadow: 0 1px 4px rgba(20,30,40,.35); pointer-events: none; animation: sst-in .3s ease-out; }
+.sst-callout { position: absolute; z-index: 4; padding: 3px 9px; border-radius: 6px; background: ${LABEL.ink}; color: ${LABEL.on}; border: 1px solid ${LABEL.halo}; font: 700 13px/18px system-ui, sans-serif; box-shadow: 0 1px 5px rgba(20,30,40,.18); pointer-events: none; animation: sst-in .3s ease-out; }
 .sst-callout[hidden] { display: none; }
 .sst-callout-line { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; overflow: visible; }
-.sst-callout-line line { stroke: #1d2733; stroke-width: 1.5; }
+.sst-callout-line line { stroke: ${LABEL.ink}; stroke-width: 1.5; }
+.sst-callout-line { filter: ${LABEL_HALO}; }
 @keyframes sst-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sst-callout { animation: none; } }
 .sst .sm-hit.sst-hot { background: rgba(47,125,118,.16); outline: 2px solid #2f7d76; outline-offset: -1px; }
@@ -206,24 +216,29 @@ function storyFrame() {
 <style>${CSS}</style>
 ${KIT_HEAD}
 ${MAP_CSS}
+<style>${AREA_CSS}</style>
+${CALLOUT_CSS}
 ${STORY_CSS}
 </head>
 <body>
 <div class="sst sm-stage" data-sst>
   <div class="sst-map"></div>
   <div class="sm-ov sm-legend">
-    <div class="sst-ctl" data-ctl="area" hidden><label>Area</label><div class="sst-pick"><span></span></div><ul class="sst-menu" hidden><li data-v="">All of San Francisco</li><li data-v="4">District 4</li><li data-v="5">District 5</li><li data-v="6">District 6</li></ul></div>
+    <div class="sst-ctl" data-ctl="area" hidden>${areaControl().replace('<button type="button"', '<button type="button" tabindex="-1"')}</div>
     <div class="sst-ctl" data-ctl="severity" hidden><label>Least severe injury shown</label><div class="sst-pick"><span></span></div><ul class="sst-menu" hidden>${STATE.SEVERITIES.slice().reverse().map((x) => `<li data-v="${x[0]}">${x[1]}</li>`).join("")}</ul></div>
     <p class="sst-only" data-only hidden></p>
     <p class="sm-head" data-headline aria-live="polite"></p><div class="sm-key" data-key></div></div>
   <div class="sm-ov sm-chart" data-chart hidden><div class="sm-chart-slot"></div></div>
   <div class="sm-ov sm-cardslot" data-card></div>
+  <div class="sst-words" data-words="left"></div><div class="sst-words" data-words="bottom"></div><div class="sst-words" data-words="top"></div>
   <div class="sst-mouse" data-mouse aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2l15 11.5-6.6.9 3.8 7-2.8 1.4-3.7-7.1L4 20z" fill="#15181c" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
 </div>
 ${MAP_HEAD}
 ${inlineData()}
 ${SCRIPT}
 ${CHART_SCRIPT}
+<script>${AREA_JS}</script>
+${CALLOUT_JS}
 <script>
 (function () {
   var root = document.querySelector("[data-sst]"), html = document.documentElement;
@@ -251,17 +266,27 @@ ${CHART_SCRIPT}
   var ctl = SafetyMap.create(root.querySelector(".sst-map"), { lib: maplibregl, basemap: sfMap, cards: CrashCards, state: SafetyMapState, routes: window.muniRoutes, districts: ${JSON.stringify(districtsData())}, cardHost: root.querySelector("[data-card]"),
     dataUrl: ${JSON.stringify(DATA_URL)}, crashesUrl: ${JSON.stringify(CRASHES_URL)}, story: true, interactive: false,
     fitPadding: function () { return 8; } });
-  SafetyOverlay.attach(ctl, { key: root.querySelector("[data-key]"), headline: root.querySelector("[data-headline]"), chart: root.querySelector("[data-chart]"), picker: true, chartLabel: "Summary Chart" });
-  // What the controls a step shows say: the state the map is in.
+  SafetyOverlay.attach(ctl, { key: root.querySelector("[data-key]"), headline: root.querySelector("[data-headline]"), chart: root.querySelector("[data-chart]"), picker: true, chartLabel: "Summary Chart", noAreaShare: true });
+  // What the controls a step shows say: the state the map is in. The Area control's value is the full map's: "all",
+  // "district:<n>" or the neighborhood's name with spaces as "_".
+  var areaPick = areaPicker(function () {}), areaPop = root.querySelector(".ss-area-pop");
+  // The full map puts the cursor in the search box as the popover opens; the story's pointer clicks a name instead.
+  areaPop.addEventListener("wa-after-show", function () { var f = document.getElementById("ss-area-find"); if (document.activeElement === f) f.blur(); });
+  function areaValue(a) { return a && a.district ? "district:" + a.district : a && a.hood ? String(a.hood).replace(/ /g, "_") : "all"; }
   function controls(s, want) {
-    [["area", s.filter.area && s.filter.area.district ? String(s.filter.area.district) : ""], ["severity", s.filter.severity]].forEach(function (c) {
+    var areaEl = root.querySelector('[data-ctl="area"]');
+    areaEl.hidden = (want || []).indexOf("area") < 0;
+    areaPick.show(areaValue(s.filter.area));
+    areaPop.open = false;
+    [["severity", s.filter.severity]].forEach(function (c) {
       var el = root.querySelector('[data-ctl="' + c[0] + '"]');
       el.hidden = (want || []).indexOf(c[0]) < 0;
       [].forEach.call(el.querySelectorAll("li"), function (li) { li.classList.toggle("on", li.dataset.v === c[1]); if (li.dataset.v === c[1]) el.querySelector(".sst-pick span").textContent = li.textContent; });
       el.querySelector("ul").hidden = true;
     });
     var only = root.querySelector("[data-only]"), a = s.filter.area;
-    only.hidden = !(a && a.district); only.textContent = a && a.district ? "Only showing District " + a.district : "";
+    // Bryan, 2026-12-14: the story needs no "Only showing District N" note.
+    only.hidden = true; only.textContent = "";
   }
   // The bar a step points at, marked again each time the chart is redrawn.
   // A phone's chart can be taller than its box, so it scrolls to the bar.
@@ -333,28 +358,52 @@ ${CHART_SCRIPT}
     if (k.tagName === "DT" && k.nextElementSibling) k.nextElementSibling.classList.add("sst-mark");
     slot.scrollTop += line.getBoundingClientRect().top - slot.getBoundingClientRect().top - slot.clientHeight / 3;
   }
-  // The city's fixed speed cameras, or its red light cameras, one out of the crowd named.
-  var CAMS = { speed: ${cameraRows("speed-cameras")}, "red-light": ${cameraRows("red-light-cameras")} }, camMarks = [], camSet = null;
+  // The room the story's words box takes, from the step's pad: the column on the left of a wide story, the band at the
+  // foot of a narrow one, and the strip along the top (the flow story's Skip to End button).
+  function words() {
+    var W = root.clientWidth, H = root.clientHeight, at = function (k, l, t, w, h) { var e = root.querySelector('[data-words="' + k + '"]'); e.style.left = l + "px"; e.style.top = t + "px"; e.style.width = Math.max(0, w) + "px"; e.style.height = Math.max(0, h) + "px"; };
+    at("left", 0, 0, pad.left > 24 ? pad.left : 0, H);
+    at("bottom", 0, H - (pad.bottom > 24 ? pad.bottom : 0), W, pad.bottom > 24 ? pad.bottom : 0);
+    at("top", 0, 0, W, pad.top > 24 ? pad.top : 0);
+  }
+  // The city's fixed speed cameras, or its red light cameras, one out of the crowd named by a callout.
+  var CAMS = { speed: ${cameraRows("speed-cameras")}, "red-light": ${cameraRows("red-light-cameras")} }, camMarks = [], camSet = null, camCalls = null;
   function cameras(on) {
     var set = on === true ? "speed" : on || null;
+    if (!camCalls) camCalls = sfCallouts(ctl.map(), { avoid: function () {
+      return [].slice.call(root.querySelectorAll(".sst-words, .sm-legend, [data-chart]:not([hidden]), .sm-cardslot, .sst-cam"));
+    } });
     if (set === camSet) return;
     camMarks.forEach(function (k) { k.remove(); });
     camSet = set;
+    // One callout names the kind of camera, from whichever camera has room for it clear of the words box: the one the
+    // story first named (Sloat Blvd, 19th Ave) if it fits, else the next that does (Bryan, 2026-12-15: "put the red
+    // light camera callout on a camera that's not under the text box"). The red light list's camera that catches
+    // illegal right turns gets no callout of its own: the step is about running red lights (Bryan, same day: "Running
+    // red lights shouldn't have a callout labeling illegal right turns?").
+    var first = set === "speed" ? /^Sloat/ : /^19th Ave/, pts = [];
     camMarks = (CAMS[set] || []).map(function (c) {
-      var el = document.createElement("div"), other = c[3], ink = other ? "#1d2733" : "#fff";
-      var name = other ? other.charAt(0).toUpperCase() + other.slice(1) : set === "speed" ? (/^Sloat/.test(c[0]) ? "Speed camera" : "") : /^19th Ave/.test(c[0]) ? "Red light camera" : "";
-      el.className = "sst-cam" + (name ? " named" : "") + (other ? " other below" : "") + (set === "speed" ? " speed" : "");
-      el.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="6" width="8.5" height="6.5" rx="1.4" fill="' + ink + '"/><path d="M12 8.6 15 6.8v5L12 10z" fill="' + ink + '"/></svg>' + (name ? "<span>" + name + "</span>" : "");
+      var el = document.createElement("div");
+      el.className = "sst-cam";
+      el.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="6" width="8.5" height="6.5" rx="1.4" fill="#fff"/><path d="M12 8.6 15 6.8v5L12 10z" fill="#fff"/></svg>';
+      if (!c[3]) pts[first.test(c[0]) ? "unshift" : "push"]([c[1], c[2]]);
       return new maplibregl.Marker({ element: el }).setLngLat([c[1], c[2]]).addTo(ctl.map());
     });
+    camCalls.set(set && pts.length ? [{ at: pts[0], ats: pts.slice(1), text: set === "speed" ? "Speed camera" : "Red light camera" }] : []);
   }
   // The pointer: each place is found when its turn comes, so a menu that has just opened can be pointed at.
   var mouse = root.querySelector("[data-mouse]");
   function act(m, n, done) {
-    var click = m.state.click, st = m.state, q = function (x) { return root.querySelector(x); }, stops = [];
+    var click = m.state.click, st = m.state, q = function (x) { return root.querySelector(x); }, stops = [], clicked = [];
     var wait = function (ms, f) { setTimeout(function () { if (n === seq) f(); else mouse.classList.remove("on"); }, ms); };
-    if (click === "area" || click === "severity") {
-      var v = click === "area" ? String((st.filter && st.filter.area && st.filter.area.district) || "") : (st.filter && st.filter.severity) || "severe", ctlEl = q('[data-ctl="' + click + '"]');
+    if (click === "area") {
+      // The field, then (its popover opened by that click) the step's area in the list.
+      q('[data-ctl="area"]').hidden = false;
+      var av = areaValue(st.filter && st.filter.area);
+      stops = [function () { return q("#ss-area-btn"); }, function () { var o = q('.ss-opt[data-value="' + av + '"]'); if (o) o.scrollIntoView({ block: "nearest" }); return o; }];
+      clicked = [function () { areaPop.open = true; }];
+    } else if (click === "severity") {
+      var v = (st.filter && st.filter.severity) || "severe", ctlEl = q('[data-ctl="severity"]');
       ctlEl.hidden = false;
       stops = [function () { return ctlEl.querySelector(".sst-pick"); }, function () { ctlEl.querySelector("ul").hidden = false; return ctlEl.querySelector('li[data-v="' + v + '"]'); }];
     } else if (click === "chart") stops = [function () { return q(".sm-chart-pickwrap"); }];
@@ -368,7 +417,7 @@ ${CHART_SCRIPT}
       var b = root.getBoundingClientRect(), r = t.getBoundingClientRect ? t.getBoundingClientRect() : null;
       var x = r ? r.left - b.left + Math.min(r.width / 2, 90) : t.x, y = r ? r.top - b.top + r.height / 2 : t.y;
       mouse.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
-      wait(800, function () { mouse.classList.add("down"); wait(380, function () { mouse.classList.remove("down"); next(i + 1); }); });
+      wait(800, function () { mouse.classList.add("down"); if (clicked[i]) clicked[i](); wait(380, function () { mouse.classList.remove("down"); next(i + 1); }); });
     })(0);
   }
   var post = function (m) { if (window.parent !== window) window.parent.postMessage(m, "*"); };
@@ -378,6 +427,7 @@ ${CHART_SCRIPT}
     // flow story (?flow) sends none, so its frame goes by its own width.
     html.classList.toggle("sst-narrow", !m.cover && !(html.classList.contains("sst-flow") && !matchMedia("(max-width: 760px)").matches));
     pad = m.pad || pad;
+    words();
     callout(m.state && m.state.callout);
     if (m.state && m.state.click && m.duration && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return act(m, n, function () { draw(m, n); });
     mouse.classList.remove("on", "down");
@@ -405,16 +455,19 @@ ${CHART_SCRIPT}
     controls(SafetyMapState.normalize(st), want);
     requestAnimationFrame(function () {
       if (n !== seq) return;
-      map.setPadding(room());
-      ctl.setState(st, { duration: ms, replace: true });
+      // A step with no camera and no area shows the whole city; one with an area, that area. Either fills the whole
+      // frame under the words, key and chart (sfMap's story fit; Bryan, 2026-12-14: "it's okay to be behind the text
+      // boxes"). A step's own camera, a close-up, keeps the room clear of them.
+      var city = !st.camera && !(st.filter && st.filter.area);
+      map.setPadding(st.camera ? room() : { top: 0, right: 0, bottom: 0, left: 0 });
+      ctl.setState(st, { duration: ms, replace: true, refit: true });
       ctl.chartHover(cur.hover);
       hot(); placeCallout();
       // the step's chart has drawn by the frame after this one: its callout's time starts then
       requestAnimationFrame(function () { requestAnimationFrame(function () { if (n === seq) armCallout(); }); });
       [].forEach.call(root.querySelectorAll(".sst-mark"), function (e) { e.classList.remove("sst-mark"); });
       if (marked === "factor") mark(n, 40);
-      // A step with no camera and no area shows the whole city, framed again for this step's padding.
-      if (!st.camera && !(st.filter && st.filter.area)) map.fitBounds(ctl.data().bounds, { padding: 4, duration: ms, bearing: 0 });
+      if (city) map.fitBounds(sfMap.CITY, { padding: 4, duration: ms, bearing: 0 });
       map.once("idle", function () { if (n === seq) post({ type: "sfworks:sm-idle", n: n }); });
       map.triggerRepaint();
     });

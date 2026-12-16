@@ -1,22 +1,22 @@
 ---
-title: "Do People Have Safe Routes that Are Competitive Alternatives to Driving"
+title: Do People Have Safe Routes that are Competitive with Driving?
 status: published
 draft: true
-crumb: Competitive Alternatives Map
-order: 6
+crumb: Competitive Alternatives
+order: 5
 ---
 
-# Do People Have Safe Routes that Are Competitive Alternatives to Driving 
+# Do People Have Safe Routes that are Competitive with Driving?
 
 ## Goal
 
-The main goal of a convenience framework is to understand where people lack good alternatives to driving and why, so that we can figure out the best way to give people options.
+The main goal of a convenience framework is to understand where people lack good alternatives to driving and why, so we can offer better options.
 
-To do this, a good framework should predict how many people choose to bike, walk, or take transit for a given trip; however, such a model is hard to validate, so as a first step, we’re going to try to show who has a viable biking, walking, or transit alternative that’s "good enough," based on research on what’s good enough.
+To do this, a good framework should predict how many people choose to bike, walk, or take transit for a given trip.
 
 ## Framework Outline
 
-Here's how our framework estimates who can walk, bike, or take transit on a trip and get there safely and almost as fast as driving.  We do not address the follow-up question: who then decides to switch travel modes? That gets more complicated, and we leave that for future work.
+Here’s how my framework estimates who has a competitive walking, biking, or transit alternative.
 
 ```mermaid
 flowchart LR
@@ -29,46 +29,51 @@ flowchart LR
   D[Where people go: schools, jobs, errands] --> R
   R[Routing engine] --> F[Fastest walk, bike or transit trip]
   R --> K[Driving time including parking]
-  K --> C
-  F --> C{Within 1.5x of driving? 2x for high school}
-  C --> M[Who is free to choose?]
+  K --> M[Who has a competitive alternative?]
+  F --> M
 ```
 
-Let's dig into how we built on existing research to decide on what's "good enough" for people to consider other modes of transportation.
+\
+Let's dig into how I built on existing research to decide on what’s "good enough" for people to consider other modes of transportation.
 
 ## People Need a Route That Feels Safe the Whole Way
 
 When there’s no comfortable way around a street or crossing that feels unsafe, people choose to drive, take transit, or skip the trip. So fixing one bad block doesn’t help much if the rest of the route doesn’t feel safe yet.^[[LTS](https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf); [Portland GPS study](https://ppms.trec.pdx.edu/media/project_files/Bike%20model%20brief.pdf); [UK severance research](https://discovery.ucl.ac.uk/10161372/2/Anciaes_2022%20Eight%20years%20of%20research%20on%20transport-related%20community%20severance.pdf).]
 
-Using this guideline, here’s how we estimate how many people have a safe route:
+Using this guideline, here’s how I estimate how many people have a safe route:
 
 > **Safe Route Criteria**
 >
-> A route is safe enough only if a person is comfortable with the whole route.^[Mekuria, Furth and Nixon, [Low-Stress Bicycling and Network Connectivity](https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf), Mineta Transportation Institute, 2012, pp. 14–15.]
+> A route is safe enough only if a person is comfortable with the whole route.^[Mekuria, Furth and Nixon, [Low-Stress Bicycling and Network Connectivity](https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf), Mineta Transportation Institute, 2012, pp. 2, 7.]
 
-For biking, we use our biking comfort score on each street segment and the criteria above to estimate how many people have a safe route.
+For biking, I use my biking comfort score on each street segment and the criteria above to estimate how many people have a safe route.
 
-For walking, and walking to transit stops, we don’t apply any safety filter yet—we know that traffic stress and crime probably cause some people to choose not to walk.  But we haven’t found good enough evidence yet for how often that stops people from walking.
+For walking and walking to transit stops, I don’t apply any safety filter yet—we know that traffic stress and crime probably cause some people to choose not to walk.  But I haven’t found good enough evidence yet for how often that stops people from walking.
 
 ## What Does It Mean to Have a Good Alternative?
 
-> ### Our Threshold Competitive"
->
-> We say someone is free to bike, take transit, or walk if the alternative that takes no more than 1.5x as long as driving.^[In Dutch travel data, about 40% of people who commuted by transit or car took transit when it took 1.5x as long as driving, parking included, and about 20% when it took twice as long ([Rijkswaterstaat, 1995](https://open.rijkswaterstaat.nl/publish/pages/155615/de_verplaatsingstijdfactor_de_betekenis_van_de_vf-waarden_voor_het_verkeers-en_vervoersbeleid.pdf)).]
+All three curves take their shape from our run of MTC’s Travel Model One, and the halfway points are our choice. I used three scenarios to approximate what fraction of people might consider another mode competitive with driving:
 
-This 1.5x threshold is roughly in line with several sources. The Dutch national transport plan set a target of transit taking at most 1.5x driving including time for parking.^[[Rijkswaterstaat, 1995](https://open.rijkswaterstaat.nl/publish/pages/155615/de_verplaatsingstijdfactor_de_betekenis_van_de_vf-waarden_voor_het_verkeers-en_vervoersbeleid.pdf).] The US Transit Capacity and Quality of Service Manual calls under 1.5x “comparable or tolerable for choice transit riders".^[Transit Capacity and Quality of Service Manual, 3rd edition, as quoted in a [City of Bellevue memo, 2021](https://bellevue.legistar.com/View.ashx?GUID=41CC8565-181F-4E53-AF2B-B1D729B4132A&ID=9619958&M=F).] And LA Metro says "transit is most competitive when no more than 2x slower than auto".^[LA Metro, [NextGen Bus Study, 2019](https://caltransit.org/cta/assets/File/2019%20Fall%20Conference/Concurrent%20Sessions/FPPC-Pulling%20Out%20All%20the%20Stops%20-%20Tu.pdf).]
+<PlotChart
+  title="Share for whom a trip is competitive, by scenario"
+  data={{"a":[{"k":"Easy Car Access","r":0.25,"p":92.9},{"k":"Easy Car Access","r":0.4,"p":85.3},{"k":"Easy Car Access","r":0.5,"p":79.7},{"k":"Easy Car Access","r":0.6,"p":74.1},{"k":"Easy Car Access","r":0.7,"p":68.7},{"k":"Easy Car Access","r":0.8,"p":63.5},{"k":"Easy Car Access","r":0.9,"p":58.6},{"k":"Easy Car Access","r":1,"p":54.1},{"k":"Easy Car Access","r":1.1,"p":50.0},{"k":"Easy Car Access","r":1.2,"p":46.2},{"k":"Easy Car Access","r":1.35,"p":41.2},{"k":"Easy Car Access","r":1.5,"p":36.9},{"k":"Easy Car Access","r":1.75,"p":30.9},{"k":"Easy Car Access","r":2,"p":26.2},{"k":"Easy Car Access","r":2.25,"p":22.4},{"k":"Easy Car Access","r":2.5,"p":19.4},{"k":"Easy Car Access","r":2.75,"p":16.9},{"k":"Easy Car Access","r":3,"p":14.9},{"k":"Easy Car Access","r":3.5,"p":11.8},{"k":"Easy Car Access","r":4,"p":9.6},{"k":"Typical Scenario","r":0.25,"p":95.7},{"k":"Typical Scenario","r":0.4,"p":90.8},{"k":"Typical Scenario","r":0.5,"p":87.1},{"k":"Typical Scenario","r":0.6,"p":83.1},{"k":"Typical Scenario","r":0.7,"p":79.0},{"k":"Typical Scenario","r":0.8,"p":74.9},{"k":"Typical Scenario","r":0.9,"p":70.8},{"k":"Typical Scenario","r":1,"p":66.9},{"k":"Typical Scenario","r":1.1,"p":63.1},{"k":"Typical Scenario","r":1.2,"p":59.6},{"k":"Typical Scenario","r":1.35,"p":54.6},{"k":"Typical Scenario","r":1.5,"p":50.0},{"k":"Typical Scenario","r":1.75,"p":43.4},{"k":"Typical Scenario","r":2,"p":37.8},{"k":"Typical Scenario","r":2.25,"p":33.1},{"k":"Typical Scenario","r":2.5,"p":29.2},{"k":"Typical Scenario","r":2.75,"p":25.9},{"k":"Typical Scenario","r":3,"p":23.1},{"k":"Typical Scenario","r":3.5,"p":18.7},{"k":"Typical Scenario","r":4,"p":15.4},{"k":"Expensive Paid Parking","r":0.25,"p":98.1},{"k":"Expensive Paid Parking","r":0.4,"p":95.7},{"k":"Expensive Paid Parking","r":0.5,"p":93.8},{"k":"Expensive Paid Parking","r":0.6,"p":91.7},{"k":"Expensive Paid Parking","r":0.7,"p":89.5},{"k":"Expensive Paid Parking","r":0.8,"p":87.1},{"k":"Expensive Paid Parking","r":0.9,"p":84.6},{"k":"Expensive Paid Parking","r":1,"p":82.0},{"k":"Expensive Paid Parking","r":1.1,"p":79.5},{"k":"Expensive Paid Parking","r":1.2,"p":76.9},{"k":"Expensive Paid Parking","r":1.35,"p":73.1},{"k":"Expensive Paid Parking","r":1.5,"p":69.3},{"k":"Expensive Paid Parking","r":1.75,"p":63.4},{"k":"Expensive Paid Parking","r":2,"p":57.8},{"k":"Expensive Paid Parking","r":2.25,"p":52.8},{"k":"Expensive Paid Parking","r":2.5,"p":48.2},{"k":"Expensive Paid Parking","r":2.75,"p":44.1},{"k":"Expensive Paid Parking","r":3,"p":40.4},{"k":"Expensive Paid Parking","r":3.5,"p":34.2},{"k":"Expensive Paid Parking","r":4,"p":29.2}],"l":[{"k":"Easy Car Access","r":4,"p":9.6,"lab":"Easy Car Access"},{"k":"Typical Scenario","r":4,"p":15.4,"lab":"Typical Scenario"},{"k":"Expensive Paid Parking","r":4,"p":29.2,"lab":"Expensive Paid Parking"}],"x":[{"r":1.5}],"t":[{"r":0.5,"t":"0.5x"},{"r":1,"t":"1x"},{"r":1.5,"t":"1.5x"},{"r":2,"t":"2x"},{"r":3,"t":"3x"},{"r":4,"t":"4x"}]}}
+  marks={[{"mark":"ruleX","data":"t","options":{"x":"r","stroke":"#e3e6ea"}},{"mark":"text","data":"t","options":{"x":"r","text":"t","frameAnchor":"bottom","lineAnchor":"top","dy":6,"fill":"#59626f","fontSize":12}},{"mark":"ruleX","data":"x","options":{"x":"r","stroke":"#59626f","strokeDasharray":"4,3"}},{"mark":"lineY","data":"a","options":{"x":"r","y":"p","stroke":"k","strokeWidth":2,"curve":"monotone-x"}},{"mark":"text","data":"l","options":{"x":"r","y":"p","text":"lab","fill":"k","dx":8,"textAnchor":"start","fontSize":11}}]}
+  options={{"style":{"fontFamily":"inherit","color":"#59626f"},"width":620,"height":300,"marginLeft":44,"marginRight":170,"marginTop":16,"marginBottom":40,"fontSize":12,"x":{"label":"Walk, bike or transit time vs. driving time","labelAnchor":"left","labelArrow":false,"domain":[0.25,4],"ticks":[],"tickSize":0,"labelOffset":34},"y":{"label":"Share with a competitive alternative (%)","labelArrow":false,"domain":[0,100],"ticks":[0,25,50,75,100],"grid":true,"tickSize":0},"color":{"domain":["Easy Car Access","Typical Scenario","Expensive Paid Parking"],"range":["#efb118","#4269d0","#6cc5b0"],"legend":false}}}
+/>
 
-We have one exception to this rule—[nearly half of SFUSD high school students](https://www.sfmta.com/press-releases/press-release-san-francisco-celebrates-bike-and-roll-school-week-new-data-shows-growth-student-transit-and-bike-trips-passing-pre-pandemic-levels) get to school on transit, and we found that using a 2x threshold better matches actual mode share for high school trips.^[SF Safe Routes to School, [2024-25 Travel Tally](https://www.sfsaferoutes.org/documents/2026/SFSRTS_Report_final_spreads_low_res.pdf), p. 42: transit carried 55% of 9th graders' trips.]  When a kid can get to school for free on Muni instead of needing a caregiver to drive them, that’s a powerful incentive!  Especially since "long trips" and "inconvenient timing" are two of the top complaints in caregiver school travel surveys.^[SFCTA, [School Access Plan](https://www.sfcta.org/sites/default/files/2024-07/SF_School_Access_Plan_Report_2023-05-04_FINAL.pdf), 2023. Of caregivers who find the school trip stressful, 53% named long trips and 49% inconvenient timing.]
+In the "Typical Scenario", when the alternative takes 1.5x as long as driving, 50% of people consider it competitive.  This 1.5x threshold is roughly in line with several sources. The Dutch national transport plan set a target of transit taking at most 1.5x driving, including parking time, for commutes to major job centers.^[[Rijkswaterstaat, 1995](https://open.rijkswaterstaat.nl/publish/pages/155615/de_verplaatsingstijdfactor_de_betekenis_van_de_vf-waarden_voor_het_verkeers-en_vervoersbeleid.pdf).] The US Transit Capacity and Quality of Service Manual calls under 1.5x “comparable or tolerable for choice transit riders".^[Transit Capacity and Quality of Service Manual, 3rd edition, as quoted in a [City of Bellevue memo, 2021](https://bellevue.legistar.com/View.ashx?GUID=41CC8565-181F-4E53-AF2B-B1D729B4132A&ID=9619958&M=F).] And LA Metro says "transit is most competitive when no more than 2x slower than auto".^[LA Metro, [NextGen Bus Study, 2019](https://caltransit.org/cta/assets/File/2019%20Fall%20Conference/Concurrent%20Sessions/FPPC-Pulling%20Out%20All%20the%20Stops%20-%20Tu.pdf).]
+
+The "Easy Car Access" and "Expensive Paid Parking" scenarios also use similar curves in the MTC model to show how the meaning of "competitive" might change depending on personal circumstances.
+
+I have one exception to this rule—[nearly half of SFUSD high school students](https://www.sfmta.com/press-releases/press-release-san-francisco-celebrates-bike-and-roll-school-week-new-data-shows-growth-student-transit-and-bike-trips-passing-pre-pandemic-levels) get to school on transit, and I found that using a 2x threshold better matches actual mode share for high school trips.^[SF Safe Routes to School, [2024-25 Travel Tally](https://www.sfsaferoutes.org/documents/2026/SFSRTS_Report_final_spreads_low_res.pdf), p. 42: transit carried 55% of 9th graders' trips.]  When a kid can get to school for free on Muni instead of needing a caregiver to drive them, that’s a powerful incentive!  Especially since "long trips" and "inconvenient timing" are two of the top complaints in caregiver school travel surveys.^[SFCTA, [School Access Plan](https://www.sfcta.org/sites/default/files/2024-07/SF_School_Access_Plan_Report_2023-05-04_FINAL.pdf), 2023. Of caregivers who find the school trip stressful, 53% named long trips and 49% inconvenient timing.]
 
 For more details about the full method, see [About Safe and Convenient Trips](https://sf-works.org/transportation/convenience-map/about/).
 
-> ### Note: 1.5x Is a Gross Simplification
->
-> As some of the sources above show in the details, people don't suddenly all switch when alternatives are faster than 1.5x.  People's preferences change more continuously, and small incentives can shift the threshold a lot.  Like having to pay for parking at work might shift the threshold to 2.4x,^[In our runs of MTC's [Travel Model One](https://github.com/ActivitySim/activitysim/tree/main/activitysim/examples/prototype_mtc), half of commutes to areas with paid parking skip the car at about 2.4x.] and having easy access to a car might shift it to 1.1x.^[Research here is sparser. In our runs of MTC's [Travel Model One](https://github.com/ActivitySim/activitysim/tree/main/activitysim/examples/prototype_mtc), half of trips skip the car at about 1.1x for households with a car per driver. A [survey of Oslo commuters](https://journals.aau.dk/index.php/td/article/download/4142/3589/14381) with a car per adult and ample parking at work puts it at about 1.2x.]  We simulate both of these scenarios in our map.
+## Map that Estimates % of Residents with a Competitive Alternative
 
-Putting these pieces together, we get a convenience map that helps us understand whether residents in each community can go places without driving.  Who among us is free to choose how we travel and which communities don't have good alternatives?
+Putting these pieces together, we get a convenience map that helps us estimate whether residents in each community can go places without driving.  Who among us is free to choose how we travel?  And who doesn't have that opportunity?
 
-Here are a few key insights from looking at the map (please see the [full map](https://sf-works.org/transportation/convenience-map/) for the full experience)
+Here are a few key insights from looking at the map (please see the [full map](https://sf-works.org/transportation/convenience-map/) for more details)
 
 <MapStory map="convenience">
 <MapStep state={{"overview": "multiples"}}>
@@ -77,64 +82,30 @@ Here are a few key insights from looking at the map (please see the [full map](h
 
 This tool brings together all that we know so far about biking, walking, transit, and driving. It estimates how many San Franciscans have a safe, convenient alternative to driving.
 
-From homes in each census tract, we evaluate top trip destinations, including work, school, parks, services, and BART & Caltrain connections.
+From homes in each census block, we evaluate top trip destinations, including work, school, parks, services, and BART & Caltrain connections.
 
 </MapStep>
-<MapStep state={{"overview": "multiples"}} states={{"2": {"under": 50}}}>
+<MapStep state={{"overview": "multiples", "over": 75}} states={{"2": {"over": null, "under": 50}}}>
 
 **Not Yet “Transit-First”**
 
-Some parts of San Francisco allow for a car-free lifestyle.
+Some parts of San Francisco allow for a more car-free lifestyle (in blue).
 
-[2] But in many census tracts (in green and yellow), we estimate that more than half of residents do not have a good alternative.
+[2] But in some areas (in orange and red), mostly for trips to work, school and Caltrain, I estimate that more than half of residents lack a competitive alternative.
 
 </MapStep>
 <MapStep state={{"overview": "multiples", "district": 3}}>
 
 **District 3**
 
-Some neighborhoods are better connected than others. Save a few exceptions like some people going to work, Golden Gate Park, or Caltrain, almost everyone has an alternative that doesn't require driving.
+Some neighborhoods are better connected than others. In District 3, most residents have a competitive option for groceries, but only about six in ten have one for work, school, Caltrain, or Golden Gate Park.
 
 </MapStep>
 <MapStep state={{"overview": "multiples", "district": 10}}>
 
 **District 10**
 
-District 10 is less well connected. About half of residents don't have a good car-free alternative for many destinations.
-
-</MapStep>
-<MapStep state={{"kind": "work", "district": 10}}>
-
-**Commute Analysis**
-
-In District 10, about 52% of commuters don't have a good way to get to work without driving.
-
-</MapStep>
-<MapStep state={{"kind": "work", "district": 10, "block": "auto", "tour": true}}>
-
-**One Block's Commute**
-
-Work and high school don't have a single destination, so we used available data to estimate where people from each block need to go.
-
-</MapStep>
-<MapStep state={{"kind": "work", "controls": true}} states={{"2": {"modes": "muni,walk", "clicks": ["bike"]}, "3": {"modes": null, "car": "1", "clicks": ["bike", "car"]}}}>
-
-**Personal Circumstances**
-
-Overall, about 55% of people have a viable alternative to driving.
-
-[2] For those who don't bike though, it gets harder. Muni and walking only give roughly 48% of people a good alternative.
-
-[3] And when every household member has easy access to a car, we simulate what the research tells us: all the other options need to be even better to feel viable. For car owners, only 43% have a good alternative.
-
-</MapStep>
-<MapStep state={{"overview": "count"}}>
-
-**Safe & Convenient Alternatives**
-
-Improving who has options for top trip types is an important way to give people agency to choose how they move around. The convenience framework we use here lets us not only see how SF is doing today, but also simulate how we might change in the future.
-
-To try out the full map, please go [here](https://sf-works.org/transportation/convenience-map/).
+District 10 is the least connected district. It ranks last for work, high school, Golden Gate Park and everyday errands like pharmacies and laundromats. Only about half of residents have a competitive option to work, and four in ten to high school.
 
 </MapStep>
 </MapStory>
@@ -142,16 +113,21 @@ To try out the full map, please go [here](https://sf-works.org/transportation/co
 > ## Key Learnings
 >
 > - **Not “Transit-First” Yet** San Francisco supports a car-free life in some pockets, but in many neighborhoods and trip types, more than half of residents don't have good alternatives.
-> - **Commute Challenges** Commutes are one of the most common weekday trips; less than 2/3s of commuters have a good alternative option. For households with enough cars, we estimate that less than 1/3 have a competitive alternative.
-> - **School Trips Aren't Safe Enough** Similarly in many neighborhoods, less than half of students have a safe, car-free alternative to go to school.
+> - **Commute Challenges** Commutes are one of the most common weekday trips; only half of commuters have a good alternative option.
 
 ## Future Work
 
-If this tool proves useful, we can improve it!  The map covers weekdays only for now—weekend trips and service look different.  If we can predict how often people choose not to walk because of traffic stress or crime, that could be helpful.  Our parking time assumptions come from MTC's regional model and are likely wrong sometimes (e.g. it doesn't always take 10 minutes to park in Golden Gate Park).  We've tested our routing & stress models, but there are likely still bugs.
+We've built a map that can estimate how many people have a competitive alternative to driving when we improve the bike network or transit frequency, speed, or crowding.
+
+If this tool proves useful, I can improve it!  Some ideas to help make it more useful:
+
+- The map covers weekdays only for now—weekend trips and service look different.
+- We don’t try to predict how often people choose not to walk due to traffic stress or crime.
+- The parking time assumptions come from MTC's regional model and may be wrong
 
 import MapStory from '../components/map-story.mjs'
 import MapStep from '../components/map-step.mjs'
 
-<PrevNext prev="/transportation/safer-streets-whitepaper/part-1/transit" prevTitle="Transit Delays & Crowding" next="/transportation/safer-streets-whitepaper/part-1/through-traffic" nextTitle="Through-Traffic" />
+<PrevNext prev="/transportation/safer-streets-whitepaper/part-1/transit" prevTitle="Transit Convenience by Community" next="/transportation/safer-streets-whitepaper/part-1/injuries" nextTitle="Why do Crashes Happen?" />
 
 import PrevNext from '../components/prev-next.mjs'

@@ -111,18 +111,19 @@ try {
     // the small multiples
     page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: w < 500 });
     errors = []; page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto(base + "/transportation/muni/");
+    await page.goto(base + "/transportation/muni/?area=district");   // tracts open since 2026-12-14; flows are by district
     const fig = page.locator("h4#commute-riders ~ .mc-area figure.mc-maps-fig[data-level=district]").first();
     await fig.scrollIntoViewIfNeeded();
     const c11 = fig.locator('.mc-map').first().locator('circle[data-d="11"]');
+    // Bryan, 2026-12-15: "Click or tap on a tract to see details": a hover only highlights; a click opens the panel
     if (w >= 500) {
       await c11.hover();
-      const p = await page.evaluate(PANEL, '.mc-rider[data-group="commute"] .rp');
-      check(p && /District 11/.test(p.text) && p.bars === 4 && p.ticks >= 3, `${w} small multiples: hovering District 11 shows its panel with four bars (${p && p.bars})`);
-      check(p && d11.crowded != null && p.text.includes(d11.crowded.toLocaleString("en-US")) && p.text.includes(d11.ride.toFixed(1)), `${w} small multiples: the panel prints the row's own figures (${d11.crowded} on a crowded bus, ${d11.ride} min on Muni)`);
+      const p = await page.evaluate(PANEL, '.mc-unit[data-level=district] .mc-rider[data-group="commute"] .rp');
+      check(p && p.bars === 0 && /Click or tap on a district to see details/.test(p.text), `${w} small multiples: hovering District 11 opens no panel, only the hint (${p && p.text})`);
+      check(await page.evaluate(() => [...document.querySelectorAll('.mc-maps-fig[data-level=district] .hl[data-d]')].some((e) => e.getAttribute("data-d") === "11")), `${w} small multiples: hovering District 11 highlights it`);
     }
     await c11.click({ force: true });
-    const open = await page.waitForFunction(() => +document.querySelector('.mc-rider[data-group="commute"]').dataset.flow > 0, null, { timeout: 30000 }).then(() => true, () => false);
+    const open = await page.waitForFunction(() => +document.querySelector('.mc-unit[data-level=district] .mc-rider[data-group="commute"]').dataset.flow > 0, null, { timeout: 30000 }).then(() => true, () => false);
     await page.waitForTimeout(900);
     const FIG = "h4#commute-riders ~ .mc-area figure.mc-maps-fig[data-level=district]";
     const f2 = await page.evaluate((F) => {
@@ -131,29 +132,32 @@ try {
       const inside = segs.filter((p) => { const r = p.getBoundingClientRect(); return r.right > vb.left && r.left < vb.right && r.bottom > vb.top && r.top < vb.bottom; }).length;
       return { per: s, widths: new Set(segs.map((p) => p.getAttribute("stroke-width"))).size, inside, badges: [...one.querySelectorAll(".rf-badge text")].map((t) => t.textContent), outline: !!one.querySelector(".rf-area"), gl: !!document.querySelector(".mc-flow-map, .mc-rider .maplibregl-map") };
     }, FIG);
+    const p2 = await page.evaluate(PANEL, '.mc-unit[data-level=district] .mc-rider[data-group="commute"] .rp');
+    check(p2 && /District 11/.test(p2.text) && p2.bars === 4 && p2.ticks === 4, `${w} small multiples: clicking District 11 opens its panel, four bars each with one SF line (${p2 && p2.bars}, ${p2 && p2.ticks})`);
+    check(p2 && p2.text.includes(`${d11.wait.toFixed(0)} min`) && p2.text.includes(`${d11.crowd.toFixed(0)} min`) && p2.text.includes(`${d11.ride.toFixed(0)} min`), `${w} small multiples: the panel prints the row's own figures (wait ${d11.wait}, standing ${d11.crowd}, transit ${d11.ride})`);
     check(open && f2.per[0] > 10 && f2.per.slice(1).every((n) => n === 0) && f2.widths > 5, `${w} small multiples: clicking District 11 draws its flow inside the map clicked, widths varying (${f2.per.join("/")} stretches per map, ${f2.widths} widths)`);
     check(f2.inside === f2.per[0] && f2.badges.length >= 2 && f2.outline && !f2.gl, `${w} small multiples: the flow sits on the map, top lines labelled, District 11 outlined, no separate flow map (${f2.inside} inside, ${f2.badges.join(",")})`);
     const lay = await page.evaluate((F) => {
-      const box = document.querySelector('.mc-rider[data-group="commute"]'), maps = document.querySelector(F + " .mc-maps").getBoundingClientRect().toJSON();
+      const box = document.querySelector('.mc-unit[data-level=district] .mc-rider[data-group="commute"]'), maps = document.querySelector(F + " .mc-maps").getBoundingClientRect().toJSON();
       return { panel: box.querySelector(".rp").getBoundingClientRect().toJSON(), maps, hl: [...document.querySelectorAll(F + " .hl[data-d]")].map((e) => e.getAttribute("data-d")) };
     }, FIG);
     check(!overlap(lay.panel, lay.maps), `${w} small multiples: the panel covers none of the three maps`);
     check(lay.hl.length > 0 && lay.hl.every((d) => d === "11"), `${w} small multiples: the linked highlight stays on District 11 (${lay.hl.join(",")})`);
     if (SHOTS) { await fig.scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(SHOTS, `small-multiples-flow-${w}.png`) }); }
-    const gone = () => page.evaluate((F) => !document.querySelector(F + " .rf-svg") && !document.querySelector('.mc-rider[data-group="commute"]').dataset.flow, FIG);
+    const gone = () => page.evaluate((F) => !document.querySelector(F + " .rf-svg") && !document.querySelector('.mc-unit[data-level=district] .mc-rider[data-group="commute"]').dataset.flow, FIG);
     await c11.click({ force: true });
     await page.waitForTimeout(300);
     check(await gone(), `${w} small multiples: clicking District 11 again clears its flow`);
     await c11.click({ force: true });
-    await page.waitForFunction(() => +document.querySelector('.mc-rider[data-group="commute"]').dataset.flow > 0, null, { timeout: 30000 }).catch(() => {});
+    await page.waitForFunction(() => +document.querySelector('.mc-unit[data-level=district] .mc-rider[data-group="commute"]').dataset.flow > 0, null, { timeout: 30000 }).catch(() => {});
     // scrolling down to the panel slides the stacked maps under the resting mouse, which hovers another district, so
     // the pointer moves onto the panel first, as a reader's would
-    const rp = page.locator('.mc-rider[data-group="commute"] .rp').first();
+    const rp = page.locator('.mc-unit[data-level=district] .mc-rider[data-group="commute"] .rp').first();
     await rp.scrollIntoViewIfNeeded();
     const bb = await rp.boundingBox();
     await page.mouse.move(bb.x + 4, bb.y + bb.height - 4);
     await page.waitForTimeout(200);
-    await page.click('.mc-rider[data-group="commute"] .rp-x');
+    await page.click('.mc-unit[data-level=district] .mc-rider[data-group="commute"] .rp-x');
     await page.waitForTimeout(300);
     check(await gone(), `${w} small multiples: Close clears the flow`);
     check(!errors.length, `${w} small multiples: no script errors ${errors.join("; ")}`);

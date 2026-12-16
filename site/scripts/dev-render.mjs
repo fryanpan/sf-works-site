@@ -13,6 +13,7 @@
 import fs from "node:fs";
 import nodePath from "node:path";
 import { execFile } from "node:child_process";
+import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { BASE, checkSite, renderFile } from "./site-files.mjs";
 import { RELOAD } from "./dev-reload.mjs";
@@ -67,6 +68,17 @@ const TYPES = {
 // (src/worker.mjs sends the same header for the Street Safety map's data for the same reason). Pages stay without it.
 const OPEN = { "Access-Control-Allow-Origin": "*" };
 
+// Text sent gzipped when the browser takes it, as Cloudflare sends the public site. Bryan, 2026-12-14, on the comfort
+// story's map on staging: "Loading time was really slow on the map? It was blank for a while". The map's blocks.json
+// went out as 911 KB of plain JSON, 166 KB gzipped; over a remote link that was most of the blank wait.
+// tests/story-first-paint-test.mjs checks it.
+const SQUEEZE = /^(text\/|application\/(json|geo\+json|xml|javascript))|image\/svg/;
+export function squeezed(request, body, headers, status = 200) {
+  const size = typeof body === "string" ? Buffer.byteLength(body) : body?.byteLength || 0;
+  if (size < 1024 || !SQUEEZE.test(headers["Content-Type"] || "") || !/\bgzip\b/.test(request.headers.get("accept-encoding") || "")) return new Response(body, { status, headers });
+  return new Response(zlib.gzipSync(typeof body === "string" ? body : Buffer.from(body), { level: 6 }), { status, headers: { ...headers, "Content-Encoding": "gzip", Vary: "Accept-Encoding" } });
+}
+
 const typeOf = (file) => TYPES[(file.match(/\.[^./]+$/) || [""])[0]] || "application/octet-stream";
 
 let checked = null;
@@ -80,10 +92,7 @@ export async function respond(request) {
   // A figure page comes back as a Buffer (src/md-pages.mjs), so it is read as
   // text before the reload script goes in.
   const html = (status, body) =>
-    new Response(reload ? String(body).replace(/<\/body>/i, RELOAD + "</body>") : body, {
-      status,
-      headers: { "Content-Type": TYPES[".html"], "Cache-Control": "no-store" },
-    });
+    squeezed(request, reload ? String(body).replace(/<\/body>/i, RELOAD + "</body>") : body, { "Content-Type": TYPES[".html"], "Cache-Control": "no-store" }, status);
 
   checked ??= checkSite();
   const errors = await checked;
@@ -105,7 +114,7 @@ export async function respond(request) {
   if (tail.startsWith(ROUTES_AT)) {
     const dir = await routes, name = tail.slice(ROUTES_AT.length);
     const file = dir && /^[\w.-]+\.json$/.test(name) ? nodePath.join(dir, name) : null;
-    if (file && fs.existsSync(file)) return new Response(fs.readFileSync(file), { headers: { "Content-Type": TYPES[".json"], "Cache-Control": "no-store", ...OPEN } });
+    if (file && fs.existsSync(file)) return squeezed(request, fs.readFileSync(file), { "Content-Type": TYPES[".json"], "Cache-Control": "no-store", ...OPEN });
   }
   let hit = null;
   if (tail === "" || tail.endsWith("/")) hit = await renderFile(`${tail}index.html`);
@@ -122,5 +131,5 @@ export async function respond(request) {
     return html(404, notFound.body);
   }
   if (typeOf(hit.file).startsWith("text/html")) return html(200, hit.body);
-  return new Response(hit.body, { headers: { "Content-Type": typeOf(hit.file), "Cache-Control": "no-store", ...OPEN } });
+  return squeezed(request, hit.body, { "Content-Type": typeOf(hit.file), "Cache-Control": "no-store", ...OPEN });
 }

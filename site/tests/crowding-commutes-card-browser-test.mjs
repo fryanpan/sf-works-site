@@ -111,7 +111,7 @@ try {
     }
   }
   // "School Trips: Crowding on Key Routes" (Bryan, 2026-12-12): Lincoln High's students' flow with no numbers on it, then
-  // two labels on the 48, "NN% of students on a standing-room only bus", the stretches' own figures
+  // two labels on the 48, "About N of M students here ride a standing-room bus", the stretches' own figures
   const lincoln = { layer: "flow", school: "Lincoln High" };
   for (const [w, h] of [[1366, 768], [390, 844]]) {
     for (const [k, st] of [["1", lincoln], ["2", { ...lincoln, callout: "students", calloutLine: "48" }]]) {
@@ -119,9 +119,9 @@ try {
       const r = await page.evaluate(() => {
         const map = document.querySelector(".cct-map").sfGL;
         const g = window.__riderFlows["school-lincoln-high"].school, on = g.f.filter((s) => s[0] === "48" && s[2] != null), m = Math.max(...on.map((s) => s[3]));
-        const busy = on.filter((s) => s[3] >= 0.25 * m);
+        const busy = on.filter((s) => s[2] >= 0 && s[3] >= 0.25 * m);
         return {
-          peak: Math.max(...busy.map((s) => s[2])), most: busy.reduce((a, s) => (s[3] > a[3] ? s : a))[2],
+          peak: busy.reduce((a, s) => (s[2] > a[2] ? s : a)), most: busy.reduce((a, s) => (s[3] > a[3] ? s : a)),
           badgeText: JSON.stringify(map.getLayoutProperty("rf-label", "text-field")), branch: map.getLayoutProperty("rf-br", "visibility"),
           callouts: [...document.querySelectorAll(".cct-callout")].map((e) => [e.dataset.k, e.textContent]),
         };
@@ -131,7 +131,9 @@ try {
       const texts = r.callouts.map((c) => c[1]);
       if (k === "1") check(!texts.length, `${tag}: no labels (${texts.join(" | ")})`);
       else {
-        const want = [Math.round(100 * r.peak), Math.round(100 * r.most)].map((v) => `${v}% of students on a standing-room only bus`);
+        // "About N of M students here ride a standing-room bus" (Bryan, 2026-12-13: "we want to focus on students")
+        const lab = (x) => `About ${Math.round(x[3] * x[2])} of ${Math.round(x[3])} students here ride a standing-room bus`;
+        const want = (r.peak[3] === r.most[3] && r.peak[2] === r.most[2] ? [r.most] : [r.peak, r.most]).map(lab);
         check(JSON.stringify(texts) === JSON.stringify(want), `${tag}: ${want.join(" and ")} on the 48, from the data (${texts.join(" | ")})`);
       }
       check(!errors.length, `${tag}: no script errors ${errors.join("; ")}`);

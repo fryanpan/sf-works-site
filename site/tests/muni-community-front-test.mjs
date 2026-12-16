@@ -107,11 +107,12 @@ const M = J("muni.json");
     ["commute", D.districts, "riders", "min", "routed", "cover", "ecover", "am_trip", "pm"],
     ["school", D.districts, "students", "smin", "srouted", "scover", "secover", "bell_am", "bell_pm"]]) {
     for (const d of list) {
-      const few = d[n] < 100, unrouted = d[routed] < 0.3;
+      // a district has no routed floor (Bryan, 2026-12-14, "Show D10's figure"; routedFloor)
+      const few = d[n] < 100, unrouted = false;
       const row = `District ${d.id}`;
       const cells = [...html.matchAll(/aria-label="([^"]*)"/g)].map((x) => x[1]).filter((x) => x.startsWith(g === "school" ? "SFUSD high schoolers' Muni trips" : "Transit commuters' Muni trips"));
-      const cell = (title) => { const c = cells.find((x) => x.includes(`: ${title}, `)); assert.ok(c, `${g}: no ${title} chart`); return c.replace(/\.$/, "").split("; ").find((x) => x.startsWith(`${row} `) || x.includes(`, ${row} `)); };
-      const crowd = cell("On a standing-room bus"), ewt = cell("Average wait, a day");
+      const cell = (title) => { const c = cells.find((x) => x.includes(`: ${title}, `) && x.includes("; District 1 ")); assert.ok(c, `${g}: no ${title} chart`); return c.replace(/\.$/, "").split("; ").find((x) => x.startsWith(`${row} `) || x.includes(`, ${row} `)); };
+      const crowd = cell("Time on a standing-room bus, a day"), ewt = cell("Average wait, a day");
       assert.ok(!cells.some((x) => x.includes(": Extra wait, a day, ")), `${g}: the excess wait map is replaced by the average wait map`);
       if (few || unrouted) {
         assert.match(crowd, /Too few/, `${g} ${row}: left out on crowding`);
@@ -119,51 +120,58 @@ const M = J("muni.json");
         continue;
       }
       if (d[cover] >= 0.5) {
-        const share = Math.round(1e4 * ((d[there][0] + d[back][0]) / (2 * d[n]))) / 1e4;
-        // the page prints the count, then its percent of the riders (peopleCol), so the percent is the rounded count's
-        const k = Math.round(d[n] * share);
-        assert.ok(crowd.includes(`${row} ${fmt(k)} (${Math.round(100 * k / d[n])}%)`), `${g} ${row}: crowded riders, got ${crowd}`);
+        // standing-room minutes a day there and back (min[0]), in whole minutes like the wait (Bryan, 2026-12-15:
+        // "Was expecting standing room minutes")
+        assert.ok(new RegExp(`(^|, )${row} ${d[min][0].toFixed(0)} min\\*?$`).test(crowd), `${g} ${row}: standing-room minutes ${d[min][0].toFixed(0)}, got ${crowd}`);
       } else assert.match(crowd, /Mostly on unread lines/, `${g} ${row}: too little of the ride on read buses for a crowding figure`);
-      // average wait prints in whole minutes (Bryan, 2026-12-11; tests/muni-wait-whole-minutes-test.mjs)
       if (d[ecover] >= 0.5) assert.ok(ewt.includes(`${row} ${d[min][5].toFixed(0)} min`), `${g} ${row}: average wait, got ${ewt}`);
-      assert.ok(cell("Time on Muni, a day").includes(`${row} ${d[min][3].toFixed(1)} min`), `${g} ${row}: time on Muni`);
+      assert.ok(cell("Total time on transit, a day").includes(`${row} ${d[min][3].toFixed(1)} min`), `${g} ${row}: total time on transit`);
     }
   }
-  const D10 = D.districts.find((d) => d.id === "10");
-  if (D10.routed < 0.3) assert.ok(!/District 10 commuters/.test(html), "a district with no commute figure isn't named in a heading");
-  ok("riders' counts, crowded riders, extra wait and time on Muni are muni-crowded-commutes.json's, by district, left out where its map greys them");
+  ok("riders' counts, standing-room minutes, average wait and time on transit are muni-crowded-commutes.json's, by district, left out where its map greys them");
 }
 {
-  // Bryan, 2026-12-08: "for districts that are high train ridership, put an asterisk beside their crowding %". A
-  // district with RAIL_HIGH or more of its ride minutes on rail gets "*" wherever its crowding figure prints: the map
-  // label and the figure's text; and the row carries the footnote saying why.
-  const { RAIL_HIGH, RAIL_NOTE } = await import(path.join(ROOT, "site", "src", "muni-community.mjs"));
+  // Bryan, 2026-12-15, on the dashboard's front page: "Please remember to cut explanatory text and leave it for the
+  // about". The maps carried an asterisk on a high-rail area's standing-room figure and a footnote under them; now
+  // neither, and the area's details panel says it in one muted line instead, at every level the asterisk was on
+  // (districts and neighborhoods), for the areas with RAIL_HIGH or more of their ride minutes on unread rail.
+  const R = await import(path.join(ROOT, "site", "src", "muni-riders.mjs"));
+  const { RAIL_HIGH, RAIL_LINE, panelData } = R;
   assert.equal(RAIL_HIGH, 0.25);
+  assert.equal((await import(path.join(ROOT, "site", "src", "muni-community.mjs"))).RAIL_HIGH, RAIL_HIGH);
   const D = J("muni-crowded-commutes.json");
-  const unesc = (x) => x.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'").replace(/&amp;/g, "&");
-  const fig = (id) => { const i = html.indexOf(`id="${id}"`); const f = html.slice(i).match(/<figure class="mc-maps-fig"[\s\S]*?<\/figure>/); assert.ok(f, `${id}: no maps figure`); return f[0]; };
-  for (const [id, railKey] of [["school-riders", "srail"], ["commute-riders", "rail"]]) {
-    const f = fig(id);
-    const stat = unesc(f.match(/aria-label="([^"]*: On a standing-room bus, [^"]*)"/)[1]);
-    const crowdMap = f.split('<div class="mc-map">')[1];
-    for (const d of D.districts) {
-      const piece = stat.split("; ").find((x) => x.startsWith(`District ${d.id} `) || x.includes(`, District ${d.id} `));
-      const has = /\d+%\)\*/.test(piece), want = d[railKey] >= RAIL_HIGH && /%\)/.test(piece);
-      assert.equal(has, want, `${id} District ${d.id}: asterisk on crowding is ${has}, the rule (${railKey} ${d[railKey]}) says ${want}`);
-      const label = crowdMap.match(new RegExp(`<text[^>]*data-d="${d.id}"[^>]*>([^<]*)<`));
-      assert.equal(/%\*$/.test(label[1]), want, `${id} District ${d.id}: map label "${label[1]}"`);
-    }
-    const starred = D.districts.some((d) => d[railKey] >= RAIL_HIGH), noted = f.includes(RAIL_NOTE.replace(/'/g, "&#39;")) || f.includes(RAIL_NOTE);
-    assert.equal(noted, starred, `${id}: the footnote is under the maps exactly when a district is starred`);
+  assert.doesNotMatch(html, /class="mc-note"/, "no footnote paragraph under the rider maps");
+  assert.ok(!html.includes("which send no occupancy readings, so its standing-room figure runs low"), "the old footnote's text is gone from the page");
+  for (const f of html.match(/<figure class="mc-maps-fig"[\s\S]*?<\/figure>/g)) {
+    assert.doesNotMatch(f, /<text[^>]*>[^<]*\*<\/text>/, "no map label ends in an asterisk");
+    for (const al of f.match(/aria-label="[^"]*"/g)) assert.doesNotMatch(al, /\d\*/, `no figure text carries an asterisk: ${al.slice(0, 80)}`);
   }
-  const sf = fig("school-riders");
-  const lab = (d) => sf.split('<div class="mc-map">')[1].match(new RegExp(`<text[^>]*data-d="${d}"[^>]*>([^<]*)<`))[1];
-  // Muni Metro's trains send readings and count (Bryan, 2026-12-09), so rail here is the F, cable
-  // cars and BART only, and no district rides enough of them for an asterisk; Districts 3 and 6 had one for Metro
-  assert.doesNotMatch(lab(3), /%\*$/, "District 3's school crowding figure has no asterisk now that Metro counts");
-  assert.doesNotMatch(lab(6), /%\*$/, "District 6's school crowding figure has no asterisk now that Metro counts");
-  assert.doesNotMatch(lab(1), /\*/, "District 1's school crowding figure has no asterisk");
-  ok("high-rail districts' crowding figures carry an asterisk on the map and in the text (school: Districts 3 and 6, not 1), with the footnote");
+  // the panel's data flags exactly the areas the asterisk rule picked, with a figure to qualify, and no tract
+  const P = panelData(["district", "hood", "tract"], D);
+  let flagged = 0;
+  for (const [level, list, id] of [["district", D.districts, (x) => x.id], ["hood", D.hoods, (x) => x.name], ["tract", D.tracts || [], (x) => x.id]]) {
+    for (const x of list) for (const g of ["commute", "school"]) {
+      const row = P.areas[R.areaKey(level, id(x))][g], rail = (g === "school" ? x.srail : x.rail) ?? 0;
+      const want = level !== "tract" && row[2] != null && rail >= RAIL_HIGH;
+      assert.equal(row[10], want ? 1 : 0, `${level} ${id(x)} ${g}: rail ${rail}, figure ${row[2]}, flag ${row[10]}`);
+      flagged += want;
+    }
+  }
+  assert.ok(flagged > 0, "at least one area is flagged, so the panel line is exercised");
+  // the panel prints the line for a flagged area and not for an unflagged one (the page's own script, in a sandbox)
+  const js = R.RIDERS_JS.replace(/<\/?script[^>]*>/g, "\n");
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const ctx = { window: {}, document: { querySelector: () => null, querySelectorAll: () => [], createElement: () => ({}), head: { appendChild() {} } }, location: { search: "" }, console };
+  vm.createContext(ctx);
+  try { vm.runInContext(js, ctx); } catch (e) { /* the route helpers may want more of the DOM; sfRiders is what's tested */ }
+  const sf = ctx.window.sfRiders;
+  assert.ok(sf && sf.panel, "window.sfRiders.panel is defined");
+  const pick = (want) => { for (const [k, a] of Object.entries(P.areas)) for (const g of ["commute", "school"]) if (!k.startsWith("tract-") && a[g][10] === want && a[g][2] != null) return [k, g]; };
+  const show = ([k, g]) => { const el = { innerHTML: "", querySelector: () => null }; sf.panel(el, P, k, g, { simple: true, access: g === "commute" }); return el.innerHTML; };
+  const on = pick(1), off = pick(0);
+  assert.ok(show(on).includes(`<p class="rp-foot rp-rail">${esc(RAIL_LINE)}</p>`), `${on.join(" ")}: the panel says its standing-room figure runs low`);
+  assert.ok(!show(off).includes("rp-rail"), `${off.join(" ")}: no rail line in the panel`);
+  ok(`no asterisk or footnote on the rider maps; the panel says a high-rail area's standing-room figure runs low (${flagged} area rows flagged)`);
 }
 ok(`${n} checks`);
 console.log("muni-community-front-test: ok");

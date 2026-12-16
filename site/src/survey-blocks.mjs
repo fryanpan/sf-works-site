@@ -85,7 +85,7 @@ export const SURVEYS = [
   {
     name: "SFMTA citywide survey",
     when: "April 2021",
-    url: "https://www.onesanfrancisco.org/sites/default/files/2021-12/Agenda%20Item%205%20-%20SFMTA%20CPC%202022%20Muni%20Reliability%20and%20Street%20Safety%20Bond%20%2810.14.2021%29%20FINAL_1.pdf",
+    url: "https://www.sfcta.org/sites/default/files/2021-11/Item%207%20-%20SFMTA%20proposed%202022%20GO%20Bond%20PRESENTATION.pdf#page=5",
     question: "Very or extremely important to",
     sample: "Polled by FM3. The slides don't give the sample size.",
     rows: [

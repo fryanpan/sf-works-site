@@ -12,6 +12,7 @@
 // drops `Upgrade`: a websocket never reaches this port through it, and an
 // event stream does. The page shows a bar rather than reloading itself (the
 // reasons are in the script below).
+import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 
@@ -82,6 +83,10 @@ function reloadPlugin() {
     configureServer(server) {
       const root = server.config.root;
       const dirs = WATCHED.map((d) => path.join(root, d) + path.sep);
+      // A content file may be a link to the file a board doc is bound to (Bryan, 2026-12-14: "as I edit the mdx doc,
+      // I can have a dev server also update live"). The board saves by replacing the target, which the watcher never
+      // sees through the link, so the folders the links point into are watched too.
+      const linkedDirs = linkTargets(dirs);
       const clients = new Set();
 
       // The board's door strips the base path before forwarding and a browser
@@ -131,7 +136,7 @@ function reloadPlugin() {
 
       let timer;
       const changed = (file) => {
-        if (!dirs.some((d) => file.startsWith(d))) return;
+        if (!dirs.some((d) => file.startsWith(d)) && !linkedDirs.some((d) => file.startsWith(d))) return;
         if (file.startsWith(posts) && file.endsWith(".md")) exportPost(file);
         clearTimeout(timer);
         timer = setTimeout(() => {
@@ -142,11 +147,28 @@ function reloadPlugin() {
           for (const res of clients) res.write("data: reload\n\n");
         }, 50);
       };
-      for (const d of dirs) server.watcher.add(d);
+      for (const d of [...dirs, ...linkedDirs]) server.watcher.add(d);
       server.watcher.on("change", changed);
       server.watcher.on("add", changed);
       server.watcher.on("unlink", changed);
       return front;
     },
   };
+}
+
+// The folders that symbolic links under `dirs` point into, each once, ending in the path separator.
+export function linkTargets(dirs) {
+  const out = new Set();
+  const walk = (d, depth) => {
+    if (depth > 8) return;
+    let names = [];
+    try { names = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const n of names) {
+      const f = path.join(d, n.name);
+      if (n.isSymbolicLink()) { try { out.add(path.dirname(fs.realpathSync(f)) + path.sep); } catch { /* dangling */ } }
+      else if (n.isDirectory() && n.name !== "node_modules" && !n.name.startsWith(".")) walk(f, depth + 1);
+    }
+  };
+  for (const d of dirs) walk(d, 0);
+  return [...out].sort();
 }

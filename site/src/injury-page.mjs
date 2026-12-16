@@ -1178,7 +1178,7 @@ ${stepTable()}
       dropMap();
       var p = PJ.projects.find(function (x) { return x.label === label; });
       back.hidden = !fromPool;
-      body.innerHTML = card(p, true) + "<div class=dmap></div><div class='legend dleg'><span><i class=ln style='background:#4269d0'></i>Site</span><span><i class=ln style='background:#a9bdf0'></i>The rest of its two blocks</span></div>";
+      body.innerHTML = card(p, true) + "<div class=dmap></div><div class='legend dleg'><span><i class=ln style='background:#4269d0'></i>Site</span><span><i class=ln style='background:#95a9db'></i>The rest of its two blocks</span></div>";
       var el = body.querySelector(".dmap");
       pmap = sfMap.create(el, { bounds: p.bounds, padding: function () { return 30; }, maxZoom: 17 });
       if (!pmap) return;
@@ -1188,7 +1188,7 @@ ${stepTable()}
         function lines(enc) { return sfMap.collection(sfMap.decode(enc).map(function (r) { return { type: "Feature", properties: {}, geometry: r.length > 1 ? { type: "LineString", coordinates: r } : { type: "Point", coordinates: r[0] } }; })); }
         m.addSource("near", { type: "geojson", data: lines(p.n) });
         m.addSource("site", { type: "geojson", data: lines(p.s) });
-        m.addLayer({ id: "near", type: "line", source: "near", paint: { "line-color": "#a9bdf0", "line-width": 5 }, layout: { "line-cap": "round" } }, b);
+        m.addLayer({ id: "near", type: "line", source: "near", paint: { "line-color": "#95a9db", "line-width": 5 }, layout: { "line-cap": "round" } }, b);
         m.addLayer({ id: "site", type: "line", source: "site", paint: { "line-color": "#4269d0", "line-width": 6 }, layout: { "line-cap": "round" } }, b);
       });
     }
@@ -1259,19 +1259,19 @@ ${stepTable()}
     var plan = cwLines(X.plan, function (i) { var r = X.planP[X.planI[i]];
       return { kind: r[4], t: r[0], a: "Phase: " + r[1] + (r[3] ? ", expected " + r[3] : "") + ".", b: r[5] ? "Cost: " + txt(r[5]) : NOCOST,
         s: "Source: SFMTA's project layer and pages, as gathered on " + X.fetched.planned + ".", u: r[2] || "", ut: "SFMTA project page" }; });
-    var PLAN = [["qb", "Planned quick-builds", "#efb118"], ["safety", "Planned safety and traffic calming", "#a463f2"], ["bike", "Planned bike lanes and Slow Streets", "#6cc5b0"], ["sig", "Planned signal work", "#4269d0"], ["area", "Planned streetscapes and area plans", "#9c6b4e"]];
+    var PLAN = [["qb", "Planned quick-builds", "#b28201"], ["safety", "Planned safety and traffic calming", "#a463f2"], ["bike", "Planned bike lanes and Slow Streets", "#3f9986"], ["sig", "Planned signal work", "#4269d0"], ["area", "Planned streetscapes and area plans", "#9c6b4e"]];
     return [
       line("hin", "High Injury Network", cwLines(D.hin), "#4a4f57", { width: 2, opacity: 0.85, visible: true, popup: "High Injury Network" }),
-      line("qb", "Quick-build corridors, 2018 to 2024", cwLines(D.qb, function (i) { return proj(D.qbNames[i], D.qbNames[i]); }), "#efb118", { popup: PROJCARD }),
+      line("qb", "Quick-build corridors, 2018 to 2024", cwLines(D.qb, function (i) { return proj(D.qbNames[i], D.qbNames[i]); }), "#b28201", { popup: PROJCARD }),
       line("to20", "20 mph streets, 2022 on", cwLines(X.to20, function (i) { return fx("Lowered to 20 mph", "Approved by the SFMTA Board on " + X.to20P[i] + " under the 2022 state law that lets cities post 20 mph. The data has no date the signs went up.", ds("3t7b-gebn", X.fetched.to20)); }), "#4269d0", { popup: FXCARD }),
-      line("slow", "Slow Streets", only(slow, function (p) { return !p.planned; }), "#6cc5b0", { popup: FXCARD }),
-      line("slow-p", "Pending Slow Streets", only(slow, function (p) { return !!p.planned; }), "#6cc5b0", { dash: DASH, popup: FXCARD }),
+      line("slow", "Slow Streets", only(slow, function (p) { return !p.planned; }), "#3f9986", { popup: FXCARD }),
+      line("slow-p", "Pending Slow Streets", only(slow, function (p) { return !!p.planned; }), "#3f9986", { dash: DASH, popup: FXCARD }),
       line("calm", "Speed humps and other calming, 2016 on", only(calm, function (p) { return !p.planned; }), "#a463f2", { popup: FXCARD }),
       line("calm-p", "Pending calming", only(calm, function (p) { return !!p.planned; }), "#a463f2", { dash: DASH, popup: FXCARD }),
     ].concat(PLAN.map(function (k) { return line("plan-" + k[0], k[1], only(plan, function (p) { return p.kind === k[0]; }), k[2], { dash: DASH, popup: FXCARD }); }), [
       { type: "polygon", id: "tl", name: "Tenderloin daylighting area", data: { type: "Feature", properties: { t: "Tenderloin daylighting", a: "Red zones at about 80 intersections by March 2015.", b: NOCOST }, geometry: { type: "Polygon", coordinates: [D.tl.concat([D.tl[0]])] } }, fill: "#ff8ab7", fillOpacity: 0, outline: "#15181c", outlineWidth: 1.5, visible: false, popup: { title: "{t}", lines: ["{a}", "{b}"] } },
       dot("cam", "Speed cameras, 2025", cwPts(D.cam, function (i) { return proj(D.camNames[i], "Speed camera: " + D.camNames[i]); }), "#ffffff", { stroke: "#15181c", strokeWidth: 1.6, popup: PROJCARD }),
-      dot("psz", "Painted safety zones", cwPts(X.psz, function (i) { var r = X.pszP[i]; return fx("Painted safety zone", r[0] + (r[1] ? ", installed " + r[1] : "") + ".", ds("vtn2-q8ky", X.fetched.psz)); }), "#ff8ab7", { popup: FXCARD }),
+      dot("psz", "Painted safety zones", cwPts(X.psz, function (i) { var r = X.pszP[i]; return fx("Painted safety zone", r[0] + (r[1] ? ", installed " + r[1] : "") + ".", ds("vtn2-q8ky", X.fetched.psz)); }), "#d56492", { popup: FXCARD }),
       dot("calmPts", "Calming at a point", only(calmPts, function (p) { return !p.planned; }), "#a463f2", { popup: FXCARD }),
       dot("calmPts-p", "Pending calming at a point", only(calmPts, function (p) { return !!p.planned; }), "#ffffff", { stroke: "#a463f2", strokeWidth: 2, popup: FXCARD }),
       // A school shows its name on hover, and a tap picks it as the picker does (the cw-map-feature-click listener below).
@@ -1466,16 +1466,16 @@ ${stepTable()}
     map.addSource("plan", { type: "geojson", data: fl(X.plan, function (i) { var r = X.planP[X.planI[i]]; return { name: r[0], phase: r[1], page: r[2], end: r[3], kind: r[4], cost: r[5] }; }) });
     function lineL(id, src, col, filt, dash) { var o = { id: id, type: "line", source: src, layout: Object.assign({ "line-cap": dash ? "butt" : "round" }, none), paint: { "line-color": col, "line-width": w2 } };
       if (dash) o.paint["line-dasharray"] = [1.2, 1]; if (filt) o.filter = filt; map.addLayer(o, b); }
-    lineL("qb", "qb", "#efb118");
+    lineL("qb", "qb", "#b28201");
     lineL("to20", "to20", "#4269d0");
-    lineL("slow", "slow", "#6cc5b0", ["==", ["get", "planned"], 0]); lineL("slow-p", "slow", "#6cc5b0", ["==", ["get", "planned"], 1], true);
+    lineL("slow", "slow", "#3f9986", ["==", ["get", "planned"], 0]); lineL("slow-p", "slow", "#3f9986", ["==", ["get", "planned"], 1], true);
     lineL("calm", "calm", "#a463f2", ["==", ["get", "planned"], 0]); lineL("calm-p", "calm", "#a463f2", ["==", ["get", "planned"], 1], true);
-    var PCOL = { qb: "#efb118", safety: "#a463f2", bike: "#6cc5b0", sig: "#4269d0", area: "#9c6b4e" };
+    var PCOL = { qb: "#b28201", safety: "#a463f2", bike: "#3f9986", sig: "#4269d0", area: "#9c6b4e" };
     Object.keys(PCOL).forEach(function (k) { lineL("plan-" + k, "plan", PCOL[k], ["==", ["get", "kind"], k], true); });
     map.addLayer({ id: "tl", type: "line", source: "tl", layout: none, paint: { "line-color": "#15181c", "line-width": 1.5, "line-dasharray": [2, 2] } });
     var rad = ["interpolate", ["linear"], ["zoom"], 11, 3.5, 15, 6.5];
     map.addLayer({ id: "cam", type: "circle", source: "cam", layout: none, paint: { "circle-color": "#ffffff", "circle-stroke-color": "#15181c", "circle-stroke-width": 1.6, "circle-radius": rad } });
-    map.addLayer({ id: "psz", type: "circle", source: "psz", layout: none, paint: { "circle-color": "#ff8ab7", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1, "circle-radius": rad } });
+    map.addLayer({ id: "psz", type: "circle", source: "psz", layout: none, paint: { "circle-color": "#d56492", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1, "circle-radius": rad } });
     map.addLayer({ id: "calmPts", type: "circle", source: "calmPts", layout: none, filter: ["==", ["get", "planned"], 0], paint: { "circle-color": "#a463f2", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1, "circle-radius": rad } });
     map.addLayer({ id: "calmPts-p", type: "circle", source: "calmPts", layout: none, filter: ["==", ["get", "planned"], 1], paint: { "circle-color": "#ffffff", "circle-stroke-color": "#a463f2", "circle-stroke-width": 2, "circle-radius": rad } });
     var FXL = { qb: ["qb"], cam: ["cam"], to20: ["to20"], day: ["tl", "psz"], slow: ["slow", "slow-p"], calm: ["calm", "calm-p", "calmPts", "calmPts-p"],

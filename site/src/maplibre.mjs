@@ -401,8 +401,11 @@ export const BROWSER = `
     // a map with the site's title on it (MAP_CSS .map-title, in the map's box or a wrapper up to two levels up)
     for (var up = el.parentNode, k = 0; up && up.querySelector && k < 3; up = up.parentNode, k++)
       if (up.querySelector(".map-title")) { el.classList.add("sf-titled"); break; }
+    // a map that opens on the whole city opens on San Francisco and Treasure Island at 90% of its room (cityFit)
+    var opensCity = isCity(opts.bounds), pad0 = opts.padding ? opts.padding() : 0;
     var map = new maplibregl.Map({
-      container: el, style: style(), bounds: opts.bounds, fitBoundsOptions: { padding: opts.padding ? opts.padding() : 0 },
+      container: el, style: style(), bounds: opensCity ? CITY : opts.bounds,
+      fitBoundsOptions: { padding: STORY ? storyPad(el.clientWidth, el.clientHeight) : opensCity ? toolPad(el.clientWidth, el.clientHeight, pad0, {}) : pad0 },
       attributionControl: false, cooperativeGestures: cooperative(opts),
       dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: opts.maxZoom || 18,
       interactive: opts.interactive !== false, fadeDuration: 0,
@@ -411,6 +414,8 @@ export const BROWSER = `
       pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
     });
     el.sfGL = map; // for a page script or a test that needs the map behind an element
+    cityFit(map);
+    if (STORY) el.sfFocus = opensCity ? CITY : opts.bounds;   // the region the map opens on, its first fit
     // In a board doc's frame the plain wheel scrolls the doc: the frame is as tall as its page, so a wheel the map
     // took never reached the doc (Bryan, 2026-12-07: "Scroll is a bit broken when I try to scroll inside the map?").
     // Ctrl or Cmd with the wheel, and a trackpad pinch (which sends Ctrl), still zoom. Touch keeps the board's own
@@ -509,8 +514,157 @@ export const BROWSER = `
     });
     return v;
   }
-  window.sfMap = { create: create, viewFrom: viewFrom, viewTo: viewTo, keepView: keepView, decode: decode, points: points, features: features, collection: collection, grow: grow, growAt: growAt,
-    token: token, under: under, unitPx: unitPx, near: near, screenBox: screenBox, fallback: fallback };
+  // San Francisco with Treasure Island and without the Farallones: what a citywide view frames, so the city fills the
+  // room it has (Bryan, 2026-12-14, on the injury map story: "zoom in a lot more so that SF + Treasure Island take up
+  // most of the available screen space on whatever device you're using (mobile, laptop, or desktop)").
+  var CITY = [[-122.515, 37.705], [-122.355, 37.835]];
+  // The story fit, the one rule every story map's camera follows (Bryan, 2026-12-14: "Please have all maps depend on a
+  // component that zooms the region in focus to fill the screen as much as possible, and it's okay to be behind the
+  // text boxes", and "you don't need to leave room for the text box"). In a story frame (?story in its address) every
+  // fit, citywide or of a district, a school's trips or any other focus, frames its region at 90% of the whole frame,
+  // across or down, whichever binds: 5% of the frame on each side, with no room kept for the words, a key or a chart.
+  // cityPad, focusPad, fillPad and every fitBounds or cameraForBounds on a map made by create() give that padding,
+  // less the map's own; a fit with { sfExact: true } is left as asked, and a camera set by zoom (the comfort story's
+  // corner at zoom 17) is the step's own close-up. The map element's sfFocus is the region last fitted, for the tests.
+  var STORY = /[?&]story(=|&|$)/.test(location.search);
+  function storyPad(W, H, mp) {
+    mp = mp || {};
+    var x = Math.round(0.05 * W), y = Math.round(0.05 * H);
+    return { top: Math.max(0, y - (mp.top || 0)), right: Math.max(0, x - (mp.right || 0)), bottom: Math.max(0, y - (mp.bottom || 0)), left: Math.max(0, x - (mp.left || 0)) };
+  }
+  // in a story, a fit is citywide only when its box takes in most of the city (a district's flows across half of it
+  // stay a district's flows)
+  function storyCity(b) {
+    if (!isCity(b)) return false;
+    if (b.toArray) b = b.toArray();
+    var w = b.length === 4 ? b[2] - b[0] : Math.abs(b[1][0] - b[0][0]), h = b.length === 4 ? b[3] - b[1] : Math.abs(b[1][1] - b[0][1]);
+    return w >= 0.13 && h >= 0.1;
+  }
+  // The camera padding for a citywide view. words: the room a story's words box takes; all: that and the room the
+  // frame's own key or chart takes. The city's box fills 90% of the room left, across or down, whichever binds (Bryan,
+  // 2026-12-14, on Part 1.3: "Please have SF + Treasure Island take up 90% of available space vertically and
+  // horizontally (whatever fits)"). The room left is measured from the words' box itself: a side of the words padding
+  // wider than 15% of the frame is the box, less the 30 px the story keeps between them (flow-story.mjs, pad()), and its
+  // narrower sides are margins, which the 10% left over replaces. On a wide frame a key, chart or button pinned in a
+  // corner may sit over the city's edge, and where the city has room to spare along one side it moves away from them as
+  // far as that spare room goes, never closer to the words than their padding. On a phone (760 px or narrower) nothing
+  // may cover the city (docs/product/tool-ux-guidelines.md, Fail Checks), so the room left there is also clear of the
+  // key, chart and button across the frame's top.
+  // Either way each pair of sides leaves the map 120 px, or MapLibre has no room to fit the view.
+  function cityPad(map, words, all) {
+    var c = map.getContainer();
+    return cityPadAt(c.clientWidth, c.clientHeight, words, all, 30);
+  }
+  // cityPad for a W x H map; gap: what the words padding keeps between the map's room and the words' box
+  // focusPad: the same for any focus area, box [[w, s], [e, n]] (a district, a neighborhood)
+  function focusPad(map, box, words, all) {
+    var c = map.getContainer();
+    return cityPadAt(c.clientWidth, c.clientHeight, words, all, 30, box);
+  }
+  function cityPadAt(W, H, words, all, gap, box) {
+    if (STORY) return storyPad(W, H);
+    box = box || CITY;
+    var fit = function (p) {
+      var o = {}, two = function (a, b, room) {
+        a = isFinite(p[a]) ? Math.max(0, p[a]) : 0; b = isFinite(p[b]) ? Math.max(0, p[b]) : 0;
+        var f = a + b > room ? Math.max(0, room) / (a + b) : 1; return [Math.floor(a * f), Math.floor(b * f)];
+      };
+      var v = two("top", "bottom", H - 120), u = two("left", "right", W - 120);
+      return { top: v[0], right: u[1], bottom: v[1], left: u[0] };
+    };
+    var y = function (lat) { return Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)); };
+    var bw = (box[1][0] - box[0][0]) * Math.PI / 180, bh = y(box[1][1]) - y(box[0][1]);
+    var a = fit(words || {}), b = fit(all || words || {}), phone = W <= 760, r = {};
+    var box = function (k, D) { return a[k] > 0.15 * D ? Math.max(0, a[k] - gap) : 0; };
+    r.left = box("left", W); r.right = box("right", W);
+    r.top = phone ? b.top : box("top", H); r.bottom = phone ? b.bottom : box("bottom", H);
+    var fw = W - r.left - r.right, fh = H - r.top - r.bottom, k = 0.9 * Math.min(fw / bw, fh / bh);
+    var cw = Math.floor(k * bw), ch = Math.floor(k * bh), out = {};
+    // along each axis the spare room is split evenly, then moved off a side the key or chart takes as far as the other
+    // side keeps 12 px (or half the spare room, if that is less) from the words
+    [["left", "right", fw - cw], ["top", "bottom", fh - ch]].forEach(function (x) {
+      var s = x[2], e1 = s / 2, e2 = s / 2, min = Math.min(12, s / 2);
+      var k1 = Math.max(min, Math.min(s, b[x[0]] - r[x[0]])), k2 = Math.max(min, Math.min(s, b[x[1]] - r[x[1]])), d;
+      if (e2 < k2) { d = Math.min(k2 - e2, Math.max(0, e1 - k1)); e1 -= d; e2 += d; }
+      if (e1 < k1) { d = Math.min(k1 - e1, Math.max(0, e2 - k2)); e2 -= d; e1 += d; }
+      out[x[0]] = Math.floor(r[x[0]] + e1); out[x[1]] = Math.floor(r[x[1]] + e2);
+    });
+    return out;
+  }
+  // The padding that makes whatever a fit frames fill 90% of the room a padding leaves, across or down, whichever
+  // binds: 5% of that room more on each side (the same rule as cityPad, for a district, a school's trips or any other
+  // focus area). p: a number or { top, right, bottom, left }; the map's own padding counts as taken.
+  function fillPad(map, p) {
+    var c = map.getContainer();
+    if (STORY) return storyPad(c.clientWidth, c.clientHeight, map.getPadding ? map.getPadding() : {});
+    return growPad(c.clientWidth, c.clientHeight, p, map.getPadding ? map.getPadding() : {});
+  }
+  function growPad(W, H, p, mp) {
+    var q = typeof p === "number" ? { top: p, right: p, bottom: p, left: p } : p || {};
+    var g = function (k) { return Math.max(0, +q[k] || 0); };
+    var fw = W - g("left") - g("right") - (mp.left || 0) - (mp.right || 0), fh = H - g("top") - g("bottom") - (mp.top || 0) - (mp.bottom || 0);
+    var dx = Math.max(0, Math.floor(0.05 * fw)), dy = Math.max(0, Math.floor(0.05 * fh));
+    return { top: g("top") + dy, right: g("right") + dx, bottom: g("bottom") + dy, left: g("left") + dx };
+  }
+  // Bounds that take in the whole city: a box at least 0.1 degrees across and 0.08 high, with the city's middle inside
+  // it and no wider than the Bay's. Every map's fit to such a box frames San Francisco and Treasure Island instead, at
+  // 90% of its room (Bryan, 2026-12-14: "please do this for all other city level maps. Map needs to be zoomed in so the
+  // focus area (in this case all of SF) should take up 90% of the width or height, whichever comes first so that the
+  // whole city is visible, but also it's as zoomed in as possible while achieving that"). A fit to sfMap.CITY itself
+  // has had its padding made by cityPad or fillPad already, and a fit with { sfExact: true } is left as asked.
+  function isCity(b) {
+    if (!b) return false;
+    if (b.toArray) b = b.toArray();
+    var w, s, e, n;
+    if (b.length === 4 && typeof b[0] === "number") { w = b[0]; s = b[1]; e = b[2]; n = b[3]; }
+    else if (b.length === 2 && b[0] && b[1]) { w = Math.min(b[0][0], b[1][0]); e = Math.max(b[0][0], b[1][0]); s = Math.min(b[0][1], b[1][1]); n = Math.max(b[0][1], b[1][1]); }
+    else return false;
+    return e - w >= 0.1 && n - s >= 0.08 && e - w <= 0.8 && n - s <= 0.6 && w < -122.44 && e > -122.44 && s < 37.76 && n > 37.76;
+  }
+  // A tool's citywide fit: its padding read as cityPad reads a story's, a side wider than 15% of the map as a panel
+  // and a narrower one as a margin (on a phone, its top and foot always count), with the map's own padding taken out
+  // again, since MapLibre adds it to the fit's.
+  function toolPad(W, H, p, mp) {
+    var q = typeof p === "number" ? { top: p, right: p, bottom: p, left: p } : p || {}, all = {}, out;
+    mp = mp || {};
+    ["top", "right", "bottom", "left"].forEach(function (k) { all[k] = Math.max(0, +q[k] || 0) + (mp[k] || 0); });
+    out = cityPadAt(W, H, all, all, 0);
+    ["top", "right", "bottom", "left"].forEach(function (k) { out[k] = Math.max(0, out[k] - (mp[k] || 0)); });
+    return out;
+  }
+  function cityFit(map) {
+    ["fitBounds", "cameraForBounds"].forEach(function (k) {
+      var own = map[k];
+      map[k] = function (b, o) {
+        var c = map.getContainer();
+        if (STORY && !(o && o.sfExact)) {
+          if (b !== CITY && storyCity(b)) b = CITY;
+          o = Object.assign({}, o, { padding: storyPad(c.clientWidth, c.clientHeight, map.getPadding()) });
+          var fb = b && b.toArray ? b.toArray() : b;
+          if (k === "fitBounds") c.sfFocus = fb;
+          else { var a0 = [].slice.call(arguments); a0[0] = b; a0[1] = o; var cam = own.apply(map, a0); map.sfCam = cam ? { cam: cam, b: fb } : null; return cam; }
+        } else if (b !== CITY && !(o && o.sfExact) && isCity(b)) { b = CITY; o = Object.assign({}, o, { padding: toolPad(c.clientWidth, c.clientHeight, o && o.padding, map.getPadding()) }); }
+        var a = [].slice.call(arguments); a[0] = b; a[1] = o;
+        fitting++;
+        try { return own.apply(map, a); } finally { fitting--; }
+      };
+    });
+    // a camera a story sets by its zoom is its own close-up: no fitted region to hold to the rule
+    var fitting = 0;
+    if (STORY) ["jumpTo", "easeTo", "flyTo"].forEach(function (k) {
+      var own = map[k];
+      map[k] = function (o) {
+        // a flight to the camera a story fit worked out (cameraForBounds, then flyTo) frames that fit's region
+        if (!fitting && o && o.zoom != null) {
+          var lc = map.sfCam, ce = o.center && (o.center.lng != null ? [o.center.lng, o.center.lat] : o.center), cc = lc && lc.cam.center;
+          map.getContainer().sfFocus = lc && ce && cc && Math.abs(lc.cam.zoom - o.zoom) < 1e-6 && Math.abs(cc.lng - ce[0]) < 1e-9 && Math.abs(cc.lat - ce[1]) < 1e-9 ? lc.b : null;
+        }
+        return own.apply(map, arguments);
+      };
+    });
+  }
+  window.sfMap = { create: create, fillPad: fillPad, focusPad: focusPad, isCity: isCity, viewFrom: viewFrom, viewTo: viewTo, keepView: keepView, decode: decode, points: points, features: features, collection: collection, grow: grow, growAt: growAt,
+    token: token, under: under, unitPx: unitPx, near: near, screenBox: screenBox, fallback: fallback, CITY: CITY, cityPad: cityPad, STORY: STORY, storyPad: storyPad };
   // A page-layout tool's title on its map (MAP_CSS .map-title with data-site-share): the h1 and the masthead's Share
   // go in one row, and the page's "Data updated" line, set right after the h1, follows it.
   function titleShare() {

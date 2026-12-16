@@ -38,11 +38,13 @@ import { flowStory, FLOW_CSS } from './flow-story.mjs';
 const MAPS = {
   comfort: { flow: true, path: '/transportation/comfort-map/?story&flow', state: 'sfworks:comfort-state', ready: 'sfworks:comfort-ready', idle: 'sfworks:comfort-idle' },
   convenience: { flow: true, path: '/transportation/convenience-map/?story=1&flow', state: 'sfworks:cm-state', ready: 'sfworks:cm-ready', idle: 'sfworks:cm-idle' },
-  crowding: { flow: true, path: '/transportation/muni/crowded-trips/story/?story=1&flow', state: 'sfworks:cc-state', ready: 'sfworks:cc-ready', idle: 'sfworks:cc-idle' },
+  crowding: { flow: true, path: '/transportation/muni/crowded-trips/?story=1&flow', state: 'sfworks:cc-state', ready: 'sfworks:cc-ready', idle: 'sfworks:cc-idle' },
   // How We Measure Wait Time: a simulated bus stop in place of a map (site/src/wait-sim.mjs).
   'wait-sim': { flow: true, path: '/transportation/muni/wait-time-simulation/?story=1&flow', state: 'sfworks:ws-state', ready: 'sfworks:ws-ready', idle: 'sfworks:ws-idle' },
   // The Street Safety map, for Part 1.8's injury story: its story frame (src/pages/embed-street-safety.mjs storyFrame()).
   'street-safety': { flow: true, path: '/embed/street-safety/story/?story=1&flow', state: 'sfworks:sm-state', ready: 'sfworks:sm-ready', idle: 'sfworks:sm-idle' },
+  // Rush-Hour Traffic, for Part 1.7's through-traffic story: its story frame (src/pages/embed-side-street-traffic-story.mjs).
+  traffic: { flow: true, path: '/embed/side-street-traffic/story/?story=1&flow', state: 'sfworks:tm-state', ready: 'sfworks:tm-ready', idle: 'sfworks:tm-idle' },
 };
 const SITE = 'https://sf-works.org';
 const NARROW = 640; // the story's own width below which the text box goes to the foot of the map
@@ -117,7 +119,8 @@ function beatStops(state, states, marks) {
       var at = Object.assign({}, more[key]), wait = at.after || 1.5;
       delete at.after;
       last = lay(Object.assign({}, last), at);
-      return { state: last, after: wait };
+      // at: where in the step it plays, "2.3" at three tenths (flow-story.mjs, stepProgress)
+      return { state: last, after: wait, at: Number("0." + key.split(".")[1]) };
     });
     out.push(s);
     return last;

@@ -23,8 +23,8 @@ import { draftTitle } from "../directory.mjs";
 import { EARLY_PREVIEW, licenseLine } from "../layout.mjs";
 import { liteData } from "../convenience-lite.mjs";
 import { STORY_HEAD, STORY_HOOK } from "../convenience-map/story.mjs";
-import { SEQ_KEY_HEAD } from "../seq-key.mjs";
 import { routeBadges } from "../muni-riders.mjs";
+import { SEQ_KEY_HEAD } from "../seq-key.mjs";
 
 export const path = "/transportation/convenience-map";
 export const file = "transportation/convenience-map/index.html";
@@ -102,10 +102,13 @@ function streetsFile() {
 const VIEW_LINE = "  VIEW0 = setViewState(stateFromQuery(new URLSearchParams(location.search)), { animate: false, fit: false });\n";
 const END = VIEW_LINE + "})();\n</script>\n</body></html>";
 
+// The binned keys are the site's sequential key (src/seq-key.mjs). The template (tools/travel/convenience-map.html)
+// holds a __SEQ_KEY__ slot for its style and script; a page.html written before the slot existed takes them at </head>.
+const SEQ_SLOT = fs.readFileSync(nodePath.join(DATA, "convenience-map", "page.html"), "utf8").includes("__SEQ_KEY__");
+
 export function render() {
   return dropDialog("convenience-map", mapPage("convenience-map", {
-    // the binned keys are the site's sequential key (src/seq-key.mjs), whose style and script the template takes here
-    fill: { "__SEQ_KEY__": SEQ_KEY_HEAD, "(function () {\n  var D = __DATA__;": "window.__cmStart = (function (D) {" },
+    fill: { ...(SEQ_SLOT ? { "__SEQ_KEY__": SEQ_KEY_HEAD } : {}), "(function () {\n  var D = __DATA__;": "window.__cmStart = (function (D) {" },
     edits: [
       ["<title>Estimated Residents with Competitive Alternatives to Driving</title>", `<title>${draftTitle("Estimated Residents with Competitive Alternatives to Driving")} — SF Works</title>`],
       ['<h1 class="title" id="title">Estimated Residents with Competitive Alternatives to Driving</h1>', `<h1 class="title" id="title">Estimated Residents with Competitive Alternatives to Driving ${EARLY_PREVIEW}</h1>`],
@@ -119,27 +122,26 @@ export function render() {
       ['\n  $("about-open").addEventListener("click", function (e) { e.preventDefault(); $("about").showModal(); });', ""],
       ['\n  $("about-close").addEventListener("click", function () { $("about").close(); });', ""],
       ['\n  $("about-body").innerHTML = "<p>" + esc(D.lede || "") + "</p>" + D.about; cutText();', "\n  cutText();"],
-      ['\n      $("about-body").innerHTML = "<p>" + esc(D.lede || "") + "</p>" + D.about; cutText();', "\n      cutText();"],
       // the page script runs once data.json lands (DATA_V above); in story mode it first listens for the story's
       // steps (src/convenience-map/story.mjs)
       [END, STORY_HOOK + VIEW_LINE + "});\n" + START + "\n</script>\n</body></html>"],
       // story mode's class and layout, for a story page that frames this one with ?story=1
       ["</head>", STORY_HEAD + "\n</head>"],
+      // the share scale is the site's range key (C.scaleHTML), with Web Awesome's range slider on one trip's map, so the
+      // page carries its styles, script and Web Awesome (here when page.html has no __SEQ_KEY__ slot)
+      ...(SEQ_SLOT ? [] : [["</head>", SEQ_KEY_HEAD + "\n</head>"]]),
       ["</head>", `<script>window.__muniBadges = ${JSON.stringify(MUNI_BADGES)};</script>\n</head>`],
     ],
   }));
 }
 
-/** markers.json, which the page fetches beside itself, and each other time of day's data-<period>.js, which it loads
- * by script tag when the reader picks that period (tools/travel/convenience-map.py write_html()), and the blocks'
+/** markers.json, which the page fetches beside itself, and the blocks'
  * minutes in rows/<n>.json and each other driving choice's shares in tshare/<cut>.json (src/convenience-lite.mjs), and each block's street in streets.json (streetsFile()). */
 export function pages() {
   const dir = nodePath.join(DATA, "convenience-map");
-  const periods = fs.readdirSync(dir).filter((f) => /^data-[a-z]+\.js$/.test(f)).sort();
   return [{ path: `${path}/data.json`, file: `${path.slice(1)}/data.json`, html: RAW, sitemap: false },
     { path: `${path}/streets.json`, file: `${path.slice(1)}/streets.json`, html: STREETS, sitemap: false },
     { path: `${path}/markers.json`, file: `${path.slice(1)}/markers.json`, html: fs.readFileSync(nodePath.join(dir, "markers.json")), sitemap: false }]
     .concat(LITE.chunks.map((rows, n) => ({ path: `${path}/rows/${n}.json`, file: `${path.slice(1)}/rows/${n}.json`, html: JSON.stringify(rows), sitemap: false })))
-    .concat(Object.entries(LITE.shares).map(([c, x]) => ({ path: `${path}/tshare/${c}.json`, file: `${path.slice(1)}/tshare/${c}.json`, html: JSON.stringify(x), sitemap: false })))
-    .concat(periods.map((f) => ({ path: `${path}/${f}`, file: `${path.slice(1)}/${f}`, html: fs.readFileSync(nodePath.join(dir, f)), sitemap: false })));
+    .concat(Object.entries(LITE.shares).map(([c, x]) => ({ path: `${path}/tshare/${c}.json`, file: `${path.slice(1)}/tshare/${c}.json`, html: JSON.stringify(x), sitemap: false })));
 }

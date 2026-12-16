@@ -61,7 +61,8 @@ try {
     if (drawn > 100 && metric === "crowd") {
       const before = await fig.getAttribute("data-drawn");
       await page.evaluate(() => document.querySelector('figure[data-peak="crowd"]').removeAttribute("data-drawn"));
-      await page.focus("#crowd-min");
+      // Web Awesome's wa-slider takes keys on its inner role=slider, where Tab lands; focusing the host lands nowhere
+      await page.evaluate((sel) => { const e = document.querySelector(sel); ((e.shadowRoot && e.shadowRoot.querySelector("[role=slider]")) || e).focus(); }, "#crowd-min");
       for (let k = 0; k < 3; k++) await page.keyboard.press("ArrowRight");
       const n = await page.waitForFunction(() => +document.querySelector('figure[data-peak="crowd"]').getAttribute("data-drawn"), null, { timeout: 30000 }).then((h) => h.jsonValue(), () => 0);
       const low = await page.evaluate(() => {

@@ -41,6 +41,15 @@ export const MIN_COVER = 0.5;
  * being too slow against the drive for the rest, is grey on every measure: the rest take their tract's average, so its
  * figure rests on too few of its own trips (tools/muni/crowded-commutes.py ROUTED_FLOOR, the same number). */
 export const ROUTED_FLOOR = 0.3;
+/** A supervisor district has no routed floor: even the lowest, District 10's commuters at 25% routed, has some 900 trips of
+ * its own, enough for a figure (Bryan, 2026-12-14, approving "Show D10's figure" on the district bubble maps). The floor
+ * stays on neighborhoods and schools, where a quarter of a few hundred riders is too few. */
+export const routedFloor = (level) => (level === "district" ? 0 : ROUTED_FLOOR);
+/** A census tract with fewer routed riders than this shows "too few riders" on every commute measure, and one with fewer
+ * commuters on the Muni-and-walking measure (tools/muni/crowded-commutes.py TRACT_FLOOR, the same number). Bryan,
+ * 2026-12-14: "do all equity analyses by the smallest geographic area reasonable and compare across this unit". A
+ * tract's figures are its own routed commutes', so it has no routed-share floor: the count is the floor. */
+export const TRACT_FLOOR = 30;
 
 /** Douglas-Peucker on one ring, as the Muni planner thins the same outlines (src/pages/transportation-muni-area-planner.mjs). */
 function thin(ring, tol) {
@@ -61,10 +70,46 @@ function thin(ring, tol) {
 }
 /** The 41 Analysis Neighborhoods' outlines the bubbles count in: the Muni planner's own area files (the same areas
  * tools/muni/crowded-commutes.py assigns each block group to), thinned to about 60 ft so they go inside the page. */
+/** One neighborhood's outline rings by its name, thinned as hoodOutlines() thins them; [] for a name the planner lacks. */
+export function hoodOutline(name) {
+  const B = JSON.parse(fs.readFileSync(nodePath.join(AREAS, "budget.json"), "utf8"));
+  const h = B.hoods.find((x) => x.name === name);
+  return h ? JSON.parse(fs.readFileSync(nodePath.join(AREAS, `${h.slug}.json`), "utf8")).outline
+    .map((r) => thin(r, 0.0002).map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)])) : [];
+}
+
 export function hoodOutlines() {
   const B = JSON.parse(fs.readFileSync(nodePath.join(AREAS, "budget.json"), "utf8"));
   return B.hoods.flatMap((h) => JSON.parse(fs.readFileSync(nodePath.join(AREAS, `${h.slug}.json`), "utf8")).outline
     .map((r) => thin(r, 0.0002).map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)])));
+}
+
+const TRACTS = {};
+/** The 241 census tracts (2020) as [{ id: GEOID, polys }], polys a MultiPolygon's coordinates, from the How Residents
+ * Travel page's own tract outlines (site/data/neighborhood-travel.json outline, src/maplibre.mjs encodeRuns at 1e-5
+ * degrees), thinned to `tol` degrees, outer rings wound clockwise and holes counter-clockwise (as d3-geo draws them),
+ * and the Farallones left out (west of -122.6). */
+export function tractShapes(tol = 0.0003) {
+  if (TRACTS[tol]) return TRACTS[tol];
+  const D = JSON.parse(fs.readFileSync(nodePath.join(import.meta.dirname, "..", "data", "neighborhood-travel.json"), "utf8"));
+  const O = D.outline, runs = [];
+  let x = 0, y = 0, k = 0;
+  for (const n of O.n) { const run = []; for (let i = 0; i < n; i++, k += 2) { x += O.d[k]; y += O.d[k + 1]; run.push([x / 1e5, y / 1e5]); } runs.push(run); }
+  const area = (r) => r.reduce((s, p, i) => (i ? s + r[i - 1][0] * p[1] - p[0] * r[i - 1][1] : 0), 0) / 2;
+  const wind = (r, cw) => ((area(r) > 0) === cw ? r.slice().reverse() : r);
+  const ring = (r) => thin(r, tol).map(([a, b]) => [+a.toFixed(4), +b.toFixed(4)]);
+  let at = 0;
+  return (TRACTS[tol] = D.geoid.map((id, i) => {
+    const polys = [];
+    for (const nr of O.shape[i]) {
+      const rs = runs.slice(at, at + nr); at += nr;
+      if (!rs[0].every(([lon]) => lon > -122.6)) continue;
+      const out = ring(rs[0]);
+      if (out.length < 4 || Math.abs(area(out)) < 1e-8) continue;
+      polys.push([wind(out, true), ...rs.slice(1).map(ring).filter((r) => r.length >= 4 && Math.abs(area(r)) > 1e-8).map((r) => wind(r, false))]);
+    }
+    return { id, polys };
+  }));
 }
 
 const HOODS = {};
@@ -170,7 +215,7 @@ export function crowdedCommutesMap(D = crowdedCommutes(), { view = "all" } = {})
   // the caption: the peaks share one, with only its hours switching, so its readings' weekdays are written once (the
   // daily refresh can move the crowding map's window past this file's); the bells' name who they count
   const rush = TM.filter((p) => !p.bell), on = rush.some((p) => p.id === PEAK_DEFAULT);
-  const cap = (rush.length ? `<span class="pk" data-pk="${rush.map((p) => p.id).join(" ")}"${on ? "" : " hidden"}>Each bubble is a neighborhood, sized by its residents who commute by transit and shaded by the share whose commute rides a bus at standing room or fuller at rush hour (<a href="${RUSH_SRC}">${rush.map((p) => `<span ${vis(p)}>${p.hours}</span>`).join("")}</a>), ${readings(D)}. We route each commute on Muni and take the trip home on the same lines.</span>` : "")
+  const cap = (rush.length ? `<span class="pk" data-pk="${rush.map((p) => p.id).join(" ")}"${on ? "" : " hidden"}>Each bubble is a neighborhood, sized by its residents who commute by transit and shaded by the share whose commute rides a bus at standing room or fuller at rush hour (<a href="${RUSH_SRC}">${rush.map((p) => `<span ${vis(p)}>${p.hours}</span>`).join("")}</a>), ${readings(D)}. We route each commute on Muni, BART and Caltrain timetables and take the trip home on the same lines.</span>` : "")
     + TM.filter((p) => p.bell).map((p) => `<span ${vis(p)}>Each bubble is a neighborhood, sized by its SFUSD high schoolers with a Muni trip to school within twice the drive (${fmt(D.city.students)} of ${fmt(sch.placed)} citywide) and shaded by the share whose trip rides a bus at standing room or fuller, ${p.hours} on ${B.days} school days, ${day(B.first)} to ${day(B.last)}. We route each student to their own school by home ZIP (<a href="https://www.sfusd.edu/">SFUSD</a> 2025-26) and take the trip home on the same lines.</span>`).join("");
   // bubble sizes: the school view scales its students' bubbles so its busiest neighborhood is as wide as the commute
   // map's, and prints the share on bubbles down to the same width (400 commuters there)

@@ -33,15 +33,20 @@ assert.deepEqual([f.scheduledWait, f.averageWait, f.excessWait, f.okBuses, f.bus
 assert.equal(r1(f.scheduledWait + f.excessWait), f.averageWait, "average = scheduled + excess");
 assert.ok(w.uneven.waits.every((x, j) => x >= 0 && Math.abs(w.uneven.buses[w.uneven.board[j]] - w.arrive[j] - x) < 1e-9), "each rider waits for the next bus");
 
-// The story's words print the simulation's figures.
+// The simulation is archived, off the page. Bryan, 2026-12-14, by voice: "in story 2 I want to remove the simulation.
+// It's pretty cool, but please archive it and store it somewhere else." Its story block and his step text are kept in
+// the research repo's white paper archive and this code stays, so it can come back;
+// the checks above and below still run against the code. Part 1.4 has no wait-sim story, and the wait map with
+// districts follows the section's intro, then SFMTA's Figure 13.
 const mdx = fs.readFileSync(new URL("../content/transportation/safer-streets-whitepaper/part-1/transit.mdx", import.meta.url), "utf8");
-const block = mdx.match(/<MapStory map="wait-sim">[\s\S]*?<\/MapStory>/);
-assert.ok(block, "Part 1.5 has the wait-time story");
-for (const s of [`${f.scheduledWait.toFixed(1)} minutes`, `${f.averageWait} minutes`, `${f.excessWait} minutes`, `all ${f.okBuses} buses`]) assert.ok(block[0].includes(s), `the story's words say "${s}"`);
-for (const scene of ["timers", "expected", "uneven", "split", "adherence", "summary", "map"]) assert.ok(block[0].includes(`"scene": "${scene}"`), `a step shows ${scene}`);
-assert.match(block[0], /"scene": "map", "map": \{"layer": "areas", "group": "commute", "measure": "wait"\}/, "the last step is the average-wait map, in the same story");
+assert.ok(!mdx.includes('map="wait-sim"') && !/"scene": "/.test(mdx), "Part 1.4 has no wait-sim story and no simulation scene");
 const waitSection = mdx.split("## Wait Time on Commutes")[1].split(/\n## /)[0];
-assert.ok(!/<MapStory map="crowding"/.test(waitSection), "no separate map story under Wait Time on Commutes: the stop cross-fades to the map");
+const waitStory = waitSection.match(/<MapStory map="([\w-]+)">([\s\S]*?)<\/MapStory>/);
+assert.ok(waitStory && waitStory[1] === "crowding", "the wait section's story is the crowding map");
+assert.ok(/^\s*\n[^<\n][^\n]*\n\s*\n<MapStory map="crowding">/.test(waitSection), "the story follows the section's one intro paragraph");
+const waitSteps = [...waitStory[2].matchAll(/<MapStep state=\{(\{.*?\})\}(?: states=\{(\{.*?\})\})?>/g)].map((m) => JSON.parse(m[1]));
+assert.ok(waitSteps[0] && waitSteps[0].layer === "areas" && waitSteps[0].group === "commute" && waitSteps[0].measure === "wait" && !waitSteps[0].slide, "its first step is the commuters' average-wait map");
+assert.ok(waitSteps.some((st) => st.measure === "wait" && st.slide && /Figure 13/.test(st.slide.credit)), "then SFMTA's Figure 13 over the same map");
 
 // Each scene draws, run in a document with no browser.
 const html = waitSimPage();

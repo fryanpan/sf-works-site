@@ -13,7 +13,7 @@
 
   // The one headline figure for the state, scoped to the area, time and day filters where they apply.
   // `noWhere` leaves the area out, for a page whose title above already names it (one place per fact).
-  function headline(ctl, s, noWhere) {
+  function headline(ctl, s, noWhere, noArea) {
     var D = ctl.data(); if (!D) return "";
     var where = s.filter.area && !noWhere ? (s.filter.area.hood ? " in " + esc(s.filter.area.hood) : s.filter.area.district ? " in District " + s.filter.area.district : " in this area") : "";
     if (s.view === "injuries") {
@@ -31,7 +31,7 @@
       // (Bryan, 2026-12-04: draw an area and see the injuries inside it, per area and as a share of the city). Per mile of
       // street, the High Injury Network's own unit, so a park or the bay inside a drawn shape doesn't thin the figure.
       var A = ctl.areaFigures && ctl.areaFigures();
-      if (A && A.cityPeople) {
+      if (A && A.cityPeople && !noArea) {
         var pct = 100 * f.people / A.cityPeople, dens = A.streetMi >= 0.1 ? f.people / A.streetMi : null;
         line += '<br><span class="sm-na">' + (pct > 0 && pct < 1 ? "Under 1" : Math.round(pct)) + "% of injuries" + (dens != null ? ", " + (dens < 10 ? dens.toFixed(1) : n2(dens)) + " per mile of street" : "") + "</span>";
       }
@@ -254,7 +254,7 @@
     }
     function sync(s) {
       if (o.key) o.key.innerHTML = ctl.keyHTML();
-      if (o.headline) o.headline.innerHTML = headline(ctl, s, !!(o.noWhere && o.noWhere(s)));
+      if (o.headline) o.headline.innerHTML = headline(ctl, s, !!(o.noWhere && o.noWhere(s)), !!o.noAreaShare);
       chart(s);
       // With a home for it, the headline is the corner chart's title, and moves to its home while the chart is hidden.
       if (o.headline && o.headlineHome && box) {

@@ -64,7 +64,7 @@
     Object.keys(D).forEach(function (k) { if (/^cut[0-9.]+$/.test(k) && D[k] && D[k].cut) ALTS[String(D[k].cut)] = D[k]; });
     var A2 = D.cut2 || null;   // the default's high school cut
     var CAR_CUT = 1.1;
-    var CARS = [["2.4", 2.4, "Expensive Paid Parking"], ["", null, "Typical"], ["1", CAR_CUT, "Easy Car Access"]];
+    var CARS = [["2.4", 2.4, "Expensive Paid Parking"], ["", null, "Typical Scenario"], ["1", CAR_CUT, "Easy Car Access"]];
     function hasCut(v) { var q = CARS.filter(function (x) { return x[0] === v; })[0]; return !!q && (q[1] == null || !!ALTS[String(q[1])]); }   // a choice shows only over a build with its figures
     var SCUT_KINDS = C.SCUT_KINDS = { high: 1 };   // the trips on C.SCUT
     C.car = null;
@@ -80,9 +80,9 @@
     // fewer? This doesn't show anything useful?"). Each class's colour is sampled from ColorBrewer YlGnBu, the ramp the
     // map's other keys use, so lightness carries the order and it reads under every colour-vision type.
     var NT = C.NT = D.kinds.length;
-    var RAMP8 = C.RAMP8 = []; for (var c = 0; c <= NT; c++) RAMP8.push("#ffffcc");   // the colour for each count, set by bands()
+    var RAMP8 = C.RAMP8 = []; for (var c = 0; c <= NT; c++) RAMP8.push("#9ea164");   // the colour for each count, set by bands()
     C.CBANDS = [];   // [low, high, label], highest first, set by bands()
-    var YLGNBU7 = ["#ffffcc", "#c7e9b4", "#7fcdbb", "#41b6c4", "#1d91c0", "#225ea8", "#0c2c84"];
+    var YLGNBU7 = ["#9ea164", "#5f814e", "#067463", "#016069", "#044c67", "#013669", "#00206b"];
     // Five fixed classes, over every block in the city whatever the district (so a district's map reads on the city's scale). Bryan, 2026-12-07, on the near-equal classes: "Too much
     // resolution up top on competitive trip types, we want to summarize the bottom of the scale." The cuts are set so no
     // class holds more than 40% of blocks: with every trip counted on the ratio curve, half the blocks reach 14 trip
@@ -105,8 +105,8 @@
     // happens above 1.1x and 1.1x and below is 'about as fast as driving' and keeps the dark blue color"). The next step
     // down is at 1.5x, the cutoff for every trip but high school, so the default's competitive band (1.1x to 1.5x)
     // still reads apart from the paler ones above it; past that, lightness keeps the order. YlGnBu throughout.
-    var RBANDS = C.RBANDS = [[CAR_CUT, "#0c2c84", "About as fast as driving"], [1.5, "#41b6c4", "Up to 1.5× car time"], [2.0, "#c7e9b4", "Up to 2×"],
-                             [3.0, "#edf8b1", "Up to 3×"], [Infinity, "#ffffd9", "More than 3×"]];
+    var RBANDS = C.RBANDS = [[CAR_CUT, "#00206b", "About as fast as driving"], [1.5, "#044b52", "Up to 1.5× car time"], [2.0, "#416132", "Up to 2×"],
+                             [3.0, "#717d3d", "Up to 3×"], [Infinity, "#9ea167", "More than 3×"]];
     // the legend's line on the dark blue (Bryan, 2026-12-03, on the 1.1x threshold: what research shows it takes to shift a
     // member of a household where everyone who travels has a car)
     C.CAR_NOTE = "In households with a car for every driver, half of trips still go without a car at 1.1× car time, in our run of MTC's travel model.";
@@ -157,16 +157,29 @@
     // School trips count students (Bryan, 2026-12-02): a block's expected share of students with a competitive trip
     // by the mode. High school from the build's per-block shares; elementary and middle from D.tshare.
     var SCH = C.SCH = D.school ? { high: 1, elementary: 1, middle: 1 } : {};   // a preview over a build without student counts shades schools as before
-    // The share's scale: eight even steps of 12.5 points, viridis reversed (Bryan, 2026-12-06:
-    // "a sequential scale with about 8 steps, with clear hue shifts in the 50, 75% ranges. And make it work for color
-    // blind folks"). Lightness falls step by step from pale yellow to dark purple, so the order reads under protanopia,
-    // deuteranopia and tritanopia alike; the hue turns green to teal at 50% and blue to purple at 75%. Each step is
-    // [upper bound, colour, label]; v <= the bound takes the step, so 0% sits in the first.
-    var SRAMP = C.SRAMP = ["#f1e51d", "#95d840", "#44bf70", "#1f9f88", "#287d8e", "#375a8c", "#46307e", "#440154"];
+    // The share's scale: eight even steps of 12.5 points, diverging at 50% on ColorBrewer PuOr (Bryan, 2026-12-14:
+    // "Please switch back to using a more diverging scale, that's still color blind friendly, and has a bigger
+    // discontinuity around 50"). Below 50% the steps are oranges that darken toward 0%, so the places with less than
+    // half stand out; above it they are purples that darken toward 100%. Orange against purple holds under
+    // protanopia, deuteranopia and tritanopia, and lightness carries the order on each side. The two steps either side
+    // of 50% are the calm middle (tests/map-contrast-test.mjs). Each step is [upper bound, colour, label]; v <= the
+    // bound takes the step, so 0% sits in the first.
+    var SRAMP = C.SRAMP = ["#4f2009", "#7f3b08", "#b35806", "#d97a17", "#9e9ac8", "#8073ac", "#542788", "#2d004b"];
     var SBANDS = C.SBANDS = SRAMP.map(function (c, j) { return [(j + 1) / 8, c, (j * 12.5) + "–" + ((j + 1) * 12.5) + "%"]; });
     C.SCALE_TITLE = "% of people with a competitive option";   // Bryan, 2026-12-14, with the headline
     // what the share counts, said once under its key (pre-send review, 2026-12-13): a weighted score, not a head count
     C.shareNote = function () { return "Each person counts by how competitive their best trip is: a trip at " + C.CUT + "× the drive counts half, a quicker one more."; };
+    // the scale is the site's range key without a slider (src/seq-key.mjs, window.seqKey): a number at every step
+    // boundary over the eight colours
+    // C.scaleOpts(range): the key's options for window.seqKey; with range ([lo, hi] in step boundaries, 0 to 8) the full
+    // map's two-thumb slider that picks the steps shown (Bryan, 2026-12-14: "Give a range slider with a selector on both
+    // ends"); without, no slider, as a story's key takes no controls
+    C.scaleOpts = function (range) {
+      var labels = SBANDS.map(function (b, j) { return String(Math.round(j * 12.5)); }).concat(["100%"]);
+      var o = { colors: SRAMP, labels: labels, titles: SBANDS.map(function (b) { return b[2]; }), slider: !!range };
+      if (range) { o.id = "share-range"; o.range = range.slice(); o.aria = "Shares shown"; o.text = function (lo, hi) { return lo === 0 && hi === SBANDS.length ? "All shares" : labels[lo].replace("%", "") + "% to " + labels[hi].replace("%", "") + "%"; }; }
+      return o;
+    };
     // A binned key is the site's sequential key (site/src/seq-key.mjs, window.seqKey, whose style and script the page
     // carries): a number at every boundary between steps, ends included, over one bar of the steps' colours, and no
     // slider (Bryan, 2026-12-12: "make the Average wait time per day a standard range legend with sequential categorical
@@ -175,11 +188,6 @@
       return '<div class="seq-key" style="--n:' + colors.length + '" role="img" aria-label="' + esc(aria) + '">' +
         window.seqKey.html({ colors: colors, labels: labels, titles: titles, slider: false }) + "</div>";
     }
-    // the share's scale: its eight steps, 0 to 100% at every 12.5 points
-    C.scaleHTML = function () {
-      return rangeKey(SRAMP, [0].concat(SBANDS.map(function (b) { return b[0]; })).map(function (v, j) { return (v * 100) + (j === SBANDS.length ? "%" : ""); }),
-        SBANDS.map(function (b) { return b[2]; }), C.SCALE_TITLE + ": eight steps from 0% (pale yellow) to 100% (dark purple)");
-    };
     // the count overview's classes (bands() above), fewest trip types first; each boundary is the first count of the
     // class to its right, and the last is every trip type. A class's people are in its title, not on the key.
     C.COUNT_TITLE = "Competitive trip types, of " + NT;
@@ -187,8 +195,14 @@
       var bs = C.CBANDS.slice().reverse();
       return rangeKey(bs.map(function (b) { return RAMP8[b[1]]; }), bs.map(function (b) { return String(b[0]); }).concat(String(NT)),
         bs.map(function (b) { var n = 0; for (var c = b[0]; c <= b[1]; c++) n += C.byCount ? C.byCount[c] : 0; return b[2] + " trip types: " + n0(n) + " people"; }),
-        C.COUNT_TITLE + ": " + bs.length + " steps from 0 (pale yellow) to " + NT + " (dark blue)");
+        C.COUNT_TITLE + ": " + bs.length + " steps from 0 (lightest) to " + NT + " (darkest)");
     };
+    C.scaleHTML = function (range) {
+      var aria = esc(C.SCALE_TITLE + ": four orange steps from 0% (dark) to 50%, then four purple steps to 100% (dark)");
+      return '<div class="seq-key" style="--n:' + SBANDS.length + '" ' + (range ? 'role="group"' : 'role="img"') + ' aria-label="' + aria + '">' + window.seqKey.html(C.scaleOpts(range)) + "</div>";
+    };
+    // once a key is on the page, its numbers shrink where they would touch (window.seqKey.bind watches its width)
+    C.fitKeys = function (root) { if (root) [].forEach.call(root.querySelectorAll(".seq-key"), function (el) { if (!el.querySelector(".sk-r")) window.seqKey.bind(el, { slider: false }); }); };
     function schShare(i, k, m) {
       if (!cell(i, k)) return null;
       if (k === "high" && m === "best" && C.mask !== 7 && D.subsets) { var s = (C.altS ? C.altS.subsets : D.subsets).high[i]; return s ? s[C.mask - 1] / 1000 : null; }
@@ -247,11 +261,12 @@
       return rcolor(r);
     }
     // A story step can pick out the blocks under a share (C.under, 0 when off; Bryan, 2026-12-09: "highlight areas under
-    // 50% and fade slightly the rest"): on the grid, every block at or over it is drawn 70% of the way to white.
-    C.under = 0;
+    // 50% and fade slightly the rest"), or at or over one (C.over; Bryan, 2026-12-14: "Highlight areas with 75% or more
+    // and fade the rest slightly"): on the grid, every other block is drawn 70% of the way to white.
+    C.under = 0; C.over = 0;
     function tileFill(i, k) {
-      var c = colorFor(i, k, "best"), v = C.under && SHARE[k] && cell(i, k) ? shareOf(i, k, "best") : null;
-      if (!C.under || (v != null && v < C.under) || !/^#[0-9a-f]{6}$/i.test(c)) return c;
+      var on = C.under || C.over, c = colorFor(i, k, "best"), v = on && SHARE[k] && cell(i, k) ? shareOf(i, k, "best") : null;
+      if (!on || (v != null && (C.under ? v < C.under : v >= C.over)) || !/^#[0-9a-f]{6}$/i.test(c)) return c;
       return "#" + [1, 3, 5].map(function (j) { var x = parseInt(c.slice(j, j + 2), 16); return Math.round(x + (255 - x) * 0.7).toString(16).padStart(2, "0"); }).join("");
     }
     C.tileFill = tileFill;
@@ -403,9 +418,7 @@
       TS0[c] = both ? x.tshare : x;
       if (c === MLITE) MLITE = null;
       if (!both) return;
-      var k = "cut" + c;   // under another time of day the page's own block waits in BASE (setPeriodData())
-      if (Object.prototype.hasOwnProperty.call(BASE, k)) BASE[k] = x.alt;
-      else { D[k] = x.alt; ALTS[c] = x.alt; }
+      D["cut" + c] = x.alt; ALTS[c] = x.alt;
     };
     C.carParam = function () { return C.pendingCar !== undefined ? C.pendingCar : C.car; };
     C.workShare = workShare;
@@ -452,6 +465,7 @@
       if (kc) kc.innerHTML = TS ? '<li class="srow-wide">' + C.scaleHTML() + "</li>" : RBANDS.map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
         // without the shares, the time-vs-car key, then the share tiles' scale (work and school)
         + '<li class="kh">Work and school: share</li><li class="srow-wide">' + C.scaleHTML() + "</li>";
+      C.fitKeys(kc);
       var kn = box.querySelector(".key-cell .kn"); if (kn) kn.textContent = C.CAR_NOTE;
       Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k]"), function (el) {
         if (opts.compact) {
@@ -506,7 +520,7 @@
       Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k] canvas:not(.ghost)"), function (cv) {
         var k = cv.closest(".sm").dataset.k, dpr = Math.min(2, window.devicePixelRatio || 1);
         var w = Math.min(800, cv.parentNode.clientWidth), h = Math.min(800, cv.parentNode.clientHeight); if (!w || !h) return;
-        var key = w + "x" + h + "x" + dpr + "x" + (C.district || 0) + "x" + C.mask + "x" + C.CUT + "x" + C.SCUT + "x" + C.under; if (cv.dataset.key === key) return;
+        var key = w + "x" + h + "x" + dpr + "x" + (C.district || 0) + "x" + C.mask + "x" + C.CUT + "x" + C.SCUT + "x" + C.under + "x" + C.over; if (cv.dataset.key === key) return;
         var A = cv.sfFrame, Fr = frameOf(w, h, C.district), zoom = ms && A && cv.width && cv.dataset.w === String(w) && (A.x0 !== Fr.x0 || A.y1 !== Fr.y1 || A.s !== Fr.s);
         var cell = cv.parentNode;
         clearTimeout(cv.sfT); [].forEach.call(cell.querySelectorAll("canvas.ghost"), function (g) { g.remove(); }); cv.style.visibility = "";
@@ -581,30 +595,6 @@
       sel.addEventListener("change", function () { onChange(sel.value || null); sync(); });
       sync();
       return sync;
-    };
-    // Another time of day (Bryan, approved 2026-12-05: "update convenience map to
-    // use different times of day (i.e. AM peak, PM peak, etc.)"). convenience-map.py write_html() writes each period's
-    // keys that differ from the page's own; setPeriodData(over) swaps them into D, keeping the page's own values to
-    // swap back (over null: the page's own period), and recounts every figure.
-    var BASE = {};
-    C.setPeriodData = function (over) {
-      Object.keys(BASE).forEach(function (k) { D[k] = BASE[k]; });
-      BASE = {};
-      if (over) Object.keys(over).forEach(function (k) { BASE[k] = D[k]; D[k] = over[k]; });
-      P = C.P = D.params; TS = D.tshare || null; A2 = D.cut2 || null;
-      ALTS = {}; Object.keys(D).forEach(function (k) { if (/^cut[0-9.]+$/.test(k) && D[k] && D[k].cut) ALTS[String(D[k].cut)] = D[k]; });
-      applyCut();
-    };
-    // the Time of Day picker, shown when the build carries more than one period (D.periods: [[id, label]], the page's
-    // own first). onChange(id) on a pick.
-    C.periodPicker = function (box, value, onChange) {
-      var ps = D.periods || [];
-      if (ps.length < 2) { box.style.display = "none"; return function () {}; }
-      box.innerHTML = '<label class="pick" for="period">Time of Day</label><select id="period">' + ps.map(function (q) { return '<option value="' + esc(q[0]) + '">' + esc(q[1]) + "</option>"; }).join("") + "</select>";
-      var sel = box.querySelector("select");
-      sel.value = value;
-      sel.addEventListener("change", function () { onChange(sel.value); });
-      return function (v, busy) { sel.value = v; sel.disabled = !!busy; };
     };
     // The controls on a phone (Bryan, 2026-12-05: "Keep these controls available fixed up top and try to condense them on
     // mobile when I scroll down. Want to have easy access and know what I'm looking at"). Once the controls (ctl) start

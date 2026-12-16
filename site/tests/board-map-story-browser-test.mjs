@@ -207,8 +207,9 @@ try {
         const same = (want.min || 0) === v.min && JSON.stringify(want.streets.map((x) => x.toUpperCase())) === JSON.stringify(v.streets);
         check(same && v.bike > 0 && v.names === 1 && !v.corners, `${w}: step ${n}: the map keeps the step's comfort filter (${v.min}%), draws only ${want.streets.join(", ")} and no corners on the biking map (${JSON.stringify(v)})`);
       }
-      // A district step frames the whole district, clear of the words, with its outline drawn (Bryan, 2026-12-07:
-      // "I want D3 to fit on screen with a boundary").
+      // A district step frames the whole district on the map with its outline drawn (Bryan, 2026-12-07: "I want D3 to
+      // fit on screen with a boundary"). The words may cover it: a story's fit fills the whole frame (Bryan, 2026-12-14:
+      // "it's okay to be behind the text boxes"; tests/story-map-focus-fill-browser-test.mjs).
       if (steps[i].state.d) {
         const d = steps[i].state.d;
         const fr = await page.evaluate(() => { const r = document.querySelector(".ms-flow iframe").getBoundingClientRect(); return { left: r.left, top: r.top }; });
@@ -221,9 +222,8 @@ try {
           return { left: a.x, top: a.y, right: b.x, bottom: b.y, line: map.getLayoutProperty("dist-line", "visibility") !== "none" ? map.queryRenderedFeatures({ layers: ["dist-line"] }).length : 0 };
         }, d);
         const r = { left: dist.left + fr.left, top: dist.top + fr.top, right: dist.right + fr.left, bottom: dist.bottom + fr.top };
-        const clear = w <= 760 || r.right <= at.box.left || r.left >= at.box.right;   // a phone's panels pass over the map
         const inside = r.left >= at.graphic.left - 1 && r.right <= at.graphic.right + 1 && r.top >= at.graphic.top - 1 && r.bottom <= at.graphic.bottom + 1;
-        check(inside && clear && dist.line > 0, `${w}: step ${n}: District ${d} fits on the map, clear of the words, with its outline drawn (${JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.round(v)])))}, words ${JSON.stringify(Object.fromEntries(Object.entries(at.box).map(([k, v]) => [k, Math.round(v)])))}, outline ${dist.line})`);
+        check(inside && dist.line > 0, `${w}: step ${n}: District ${d} fits on the map with its outline drawn (${JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.round(v)])))}, words ${JSON.stringify(Object.fromEntries(Object.entries(at.box).map(([k, v]) => [k, Math.round(v)])))}, outline ${dist.line})`);
       }
     }
     // Exit leaves a small thumbnail of the map with the text after the story just below it, and the button opens it again.

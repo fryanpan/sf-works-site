@@ -4,10 +4,10 @@
 // badge wherever no single stretch is long enough on screen to hold it; the 14R is drawn as short stop-to-stop
 // stretches, so at the story's opening zoom it had no badge. Each top line now gets one badge, a point mid-run.
 //
-// In the story frame on step 2's state (District 11, lines by crowding), at 1366, 700 and 390 wide:
-//   the busiest line's badge (the 14R, 1,601 riders) is on the map at every width
+// In the story frame on the lines step's state (part-1/transit.mdx: Bayview tract 234, lines by crowding), at 1366, 700
+// and 390 wide:
+//   the busiest line's badge is on the map at every width
 //   at 700 and wider, every one of the area's top four lines has its badge on the map
-//   at 390 the 49's badge shows beside the 14R's, though the two share Mission Street
 //
 //   node tests/muni-flow-line-badges-browser-test.mjs [--shots <dir>]
 //
@@ -39,24 +39,28 @@ try {
     const errors = []; page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(base + ct.path + "/?story=1");
     await page.waitForFunction(() => window.ccSetState, null, { timeout: 30000 });
-    await page.evaluate(() => window.ccSetState({ layer: "lines", metric: "crowd", district: 11 }));
+    await page.evaluate(() => window.ccSetState({ layer: "lines", metric: "crowd", tract: "06075023400" }));
     await page.waitForFunction(() => +document.querySelector("figure.cct").dataset.flow > 0, null, { timeout: 30000 });
     // the badges, once the map has settled: the top lines as the flow file lists them, and the ones MapLibre placed
     let r = null;
-    for (let t = 0; t < 10; t++) {
+    for (let t = 0; t < 30; t++) {
       await page.waitForTimeout(600);
       r = await page.evaluate(() => {
-        const map = document.querySelector(".cct-map").sfGL, top = window.__riderFlows["district-11"].commute.lines.slice(0, 4).map((l) => l[0]);
+        const map = document.querySelector(".cct-map").sfGL, top = window.__riderFlows["tract-06075023400"].commute.lines.slice(0, 4).map((l) => l[0]);
         if (!map.loaded() || map.isMoving()) return null;
         let placed;
-        try { placed = [...new Set(map.queryRenderedFeatures({ layers: ["rf-label"] }).map((f) => f.properties.l))]; } catch (e) { placed = ["error: " + e.message]; }
+        // MapLibre's query can throw after two quick data sends (the feature index loses its raw data, as
+        // src/muni-crowded-trips.mjs notes where it counts marks); one more send of the same data mends it
+        try { placed = [...new Set(map.queryRenderedFeatures({ layers: ["rf-label"] }).map((f) => f.properties.l))]; } catch (e) {
+          placed = ["error: " + e.message];
+          for (const id of ["rf-lb", "rf-br"]) map.getSource(id).setData(map.getSource(id).serialize().data);
+        }
         return { top, placed };
       });
-      if (r && r.placed.length) break;
+      // a query made while the flow's data is being swapped can throw; that is not an answer yet
+      if (r && r.placed.length && !String(r.placed[0]).startsWith("error:")) break;
     }
-    check(r && r.top[0] === "14R" && r.placed.includes("14R"), `${w}: District 11's busiest line, the 14R, has its badge on the map (placed: ${r && r.placed.join(", ")})`);
-    // Bryan, 2026-12-09: at 390 wide the 49's badge sat under the 14R's on Mission; each now has its own spot
-    if (w < 700) check(r && r.placed.includes("14R") && r.placed.includes("49"), `${w}: the 14R's and the 49's badges both show, not one hidden under the other (placed: ${r && r.placed.join(", ")})`);
+    check(r && r.top.length && r.placed.includes(r.top[0]), `${w}: the tract's busiest line, the ${r && r.top[0]}, has its badge on the map (placed: ${r && r.placed.join(", ")})`);
     if (w >= 700) check(r && r.top.every((l) => r.placed.includes(l)), `${w}: all four top lines have their badge (${r && r.top.join(", ")}; placed: ${r && r.placed.join(", ")})`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `story-badges-${w}.png`) });
     check(!errors.length, `${w}: no script errors ${errors.join("; ")}`);

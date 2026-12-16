@@ -3,7 +3,7 @@ title: Why do Crashes Happen?
 status: published
 draft: true
 crumb: Why Crashes Happen
-order: 9
+order: 6
 ---
 
 # Why do Crashes Happen?
@@ -14,42 +14,45 @@ We already have a [2024 High Injury Network](https://www.sf.gov/2024-high-injury
 
 However, the HIN doesn't say anything about root cause or about the people involved and why they were traveling.
 
-The main reason why I built a tool to supplement the HIN is so we can answer this question: 
+I built a new tool to supplement the HIN is so that we can answer this question: 
 
 > **Key Question**
 >
-> Using what we know about the people in the crash and why it happened, what could we have done to give everyone involved a lower-risk way to get where they needed to go?
+> Using what we know about the crash, what could we have done to give everyone involved a lower-risk way to get where they needed to go?
 
 This question is one of the best practices in the Netherlands, where the [Sustainable Safety](https://www.swov.nl/node/17085/) approach says the first line of defense is to cut people's exposure to risk, for example by giving cyclists their own routes and keeping through-traffic off local side streets. [WHO's Global Plan for road safety](https://www.who.int/publications/m/item/global-plan-for-the-decade-of-action-for-road-safety-2021-2030) also suggests that when someone shifts to walking, cycling or transit (with safe enough streets), they reduce risk for themselves and for others.
 
-US Safe Systems programs borrowed some of the Dutch approach but dropped key principles.^[Sweden and the Netherlands were the first to adopt the Safe System idea ([UNC Highway Safety Research Center](https://www.roadsafety.unc.edu/wp-content/uploads/2018/08/SafeSystemsSynthesis-FinalReport_3.pdf#page=4)). The Dutch give each street one function (e.g. through-traffic vs. local traffic vs. bikeway) and avoid big gaps in speed, direction and mass ([same report](https://www.roadsafety.unc.edu/wp-content/uploads/2018/08/SafeSystemsSynthesis-FinalReport_3.pdf#page=26)). Neither is among the six principles in the [US strategy](https://www.transportation.gov/sites/dot.gov/files/2022-02/USDOT-National-Roadway-Safety-Strategy.pdf#page=10).]  As a result, SFMTA’s Safe Systems, which builds on the US version, is missing some best practices from elsewhere in the world.
-
-P.S. Also see Transpomaps "[San Francisco Traffic Fatalities](https://transpomaps.org/projects/san-francisco/traffic-fatalities/map)" map.  They made their map long before this tool, and it does a better job than my tool of gathering and telling the stories each person who died on our streets.
+P.S. Also see Transpomaps "[San Francisco Traffic Fatalities](https://transpomaps.org/projects/san-francisco/traffic-fatalities/map)" map.  They made their map long before this tool, and it does a better job than my tool of gathering and telling the stories of each person who died on our streets.
 
 ## Methods
 
-1. **Center individual people and their communities**I try to represent every person injured and each person who died on our streets, and understand more about the community they were traveling to or from.
-2. **Provide ways to understand top problem categories and find solutions**You can investigate top categories of police-reported causes, vehicle types, and where crashes happened on the block.
+Here are two design guidelines I went after while making this tool:
+
+1. **Center individual people and their communities.** \
+   I try to represent every person injured and each person who died on our streets, \
+   and understand more about the community they were traveling to or from.
+2. **Provide ways to understand top problem categories and find solutions.** \
+   You can investigate top categories of police-reported causes, vehicle types, and where crashes happened on the block.
 
 ## Injury Map (Early Preview)
 
-I show below a few insights I've learned from using the map so far (for the full map, see [here](https://sf-works.org/transportation/street-safety/))
+I show below a few insights from using the map so far (for the full map, see [here](https://sf-works.org/transportation/street-safety/))
 
 <MapStory map="street-safety">
 <MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "severity": "pain"}, "controls": ["area"]}} states={{"2": {"filter": {"years": [2021, 2026], "severity": "pain", "area": {"district": 5}}, "click": "area"}, "3": {"camera": {"center": [-122.4172, 37.7812], "zoom": 15}}}}>
 
-**Every Person Injured Since 2005**
+**Every Person Injured Since 2021**
 
-Our map lets you investigate every crash reported to police in the [public DataSF dataset "Traffic Crashes Resulting in Injury."](https://data.sfgov.org/d/nwes-mmgh) [2] You can filter by district or neighborhood.  Here we show District 5
+My map lets you investigate every crash reported to police in the [public DataSF dataset "Traffic Crashes Resulting in Injury."](https://data.sfgov.org/d/nwes-mmgh) [2] You can filter by district or neighborhood.  Here we show District 5
 
-[3] When you zoom in, each crash appears as an icon showing who was hurt and whether they were walking, biking, or driving.  Icons in yellow show people injured, and those in blue are people who died.
+[3] When you zoom in, each crash appears as an icon showing who was hurt and whether they were walking, biking, or driving.  Blue icons are people who died, yellow are people severely injured, and teal and pale purple are lesser injuries.
 
 </MapStep>
 <MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "severity": "pain", "area": {"district": 5}}, "camera": {"center": [-122.4172, 37.7812], "zoom": 15}, "controls": ["area"], "crash": "220540995", "click": "crash"}} states={{"2": {"mark": "factor"}}}>
 
 **Crash Details**
 
-On the map, you can click on individual crashes and see more details, including who was hurt or killed, where the crash happened on the street map (if available), and what the primary assigned cause or conditions were.
+Click on a crash to see who was hurt or killed, where it happened, and the primary cause it was assigned.
 
 [2, 5s] Note, in this case the primary factor was a pedestrian violation.  We'll look into pedestrian violations again shortly.
 
@@ -60,7 +63,7 @@ On the map, you can click on individual crashes and see more details, including 
 
 Let's zoom back out and look only at people killed or severely injured (KSI) citywide since 2021.
 
-[2, 4s] You can use the "Summary" chart to categorize visible injuries, for example, to investigate common causes of KSI crashes as assigned by SFPD.
+[2, 4s] The Summary Chart lets you group these injuries, for example, by the cause SFPD assigned.
 
 [3] You can hover on each top cause to see, for example, where we had crashes due to unsafe speed, [4, 2s] unsafe turns or lane changes, [5, 2s] and pedestrian violations.
 
@@ -71,57 +74,58 @@ Let's zoom back out and look only at people killed or severely injured (KSI) cit
 
 Let's filter to people killed.  The top cause for people killed is pedestrian violations.
 
-[2] If we only show pedestrian violations and look at subcategories, we see some of the reasons that come up, like crashes happening midblock. [3] Many of these crashes happened at night, when it's harder to see an unexpected pedestrian.[4*] The solutions we've focused on lately, like daylighting, improving signals, and intersections help only a little bit for crashes of this type.  We need other methods, like automated emergency braking, mid-block walking signals, or keeping through-traffic and pedestrians more separate at night.
+[2] Looking only at pedestrian violations, we can see more details about the cause from the police report, like pedestrians that crossed mid-block between signals. [3] Many of these crashes happened at night, when it's harder to see an unexpected pedestrian.[4*] The solutions we've focused on lately like daylighting and better signals, likely won't help much with someone crossing midblock or walking into the crosswalk when they have a no walk sign. [5*] We need other methods, like automated emergency braking, mid-block walking signals.
 
-When we use a tool like the HIN that only highlights "worst segments", we lose track of details that are important for discussing good solutions.
+[6*] When we use only the "worst segments" from the HIN, we hide details like this that are critical for discussing good solutions.
 
 </MapStep>
-<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "cause": ["unsafe-speed"]}, "chart": {"id": "by-cause", "top": true}}} states={{"2": {"chart": {"id": "by-hin"}, "click": "chart"}, "3": {"cameras": true}}}>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "cause": ["unsafe-speed"]}, "chart": {"id": "by-cause", "top": true}}} states={{"2": {"cameras": true}}}>
 
 **Unsafe Speed**
 
 Let's look again citywide at one of the top causes of KSI, "Unsafe Speed."  370 people were killed or severely injured by unsafe speed.
 
-[2*] What we notice right away is that unsafe speed causes injuries all over the city, including 33% happening off the HIN.  [3] Fixed speed cameras work well at the 33 locations where we have them, but we need to reduce speeds at thousands of intersections.
+[2] Unsafe speed killed or seriously hurt people at more than 300 places across the city since 2021.  We have speed cameras at 33 locations, shown here, but they only work near where they are.
 
-[4] To really address unsafe speed, we'll need other more area-based solutions that can cover more of the city, like [mobile speed cameras](https://sf-works.org/transportation/speed-cameras/), better police enforcement, and changing speed limits.
-
-</MapStep>
-<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "cause": ["not-yielding-in-crosswalk"]}, "chart": {"id": "by-time"}}}>
-
-**Drivers Not Yielding**
-
-Drivers who didn't yield in a crosswalk killed or severely injured 167 people. Unlike pedestrian violations, 9 in 10 of these were outside the late-night hours, and about 1 in 3 were off the High Injury Network.
+[3] To really address this issue, we need area-based solutions, like [mobile speed cameras](https://sf-works.org/transportation/speed-cameras/), better police enforcement, and changing speed limits.
 
 </MapStep>
-<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026]}, "chart": {"id": "by-cause"}, "hover": "red-light"}} states={{"2": {"hover": null, "filter": {"years": [2021, 2026], "cause": ["red-light"]}, "click": "bar:red-light"}, "3": {"filter": {"years": [2021, 2026], "severity": "pain", "cause": ["red-light"]}, "controls": ["severity"], "click": "severity"}, "4": {"chart": {"id": "by-user"}, "click": "chart", "after": 3}, "5": {"cameras": "red-light", "controls": null}}}>
+<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026]}, "chart": {"id": "by-cause"}, "hover": "red-light"}} states={{"2": {"hover": null, "filter": {"years": [2021, 2026], "cause": ["red-light"]}, "click": "bar:red-light", "cameras": "red-light"}}}>
 
 **Running Red Lights**
 
-Running red lights caused 12% of KSI crashes since 2021, [2] and these crashes hurt everyone—car drivers, bikers, pedestrians, motorcyclists, scooters.  [3*] If we include all injuries caused by running red lights, they happen all over the city.  And most of the people hurt, about 1,800 of 2,500, are in cars.  [5] So far we only have [18 red light camera locations](https://www.sfmta.com/RedLight).
+Running red lights was another major cause of severe injuries and deaths (12% of people killed or severely injured since 2021).[2*] So far, we have only [18 red light camera locations](https://www.sfmta.com/RedLight).  We need a solution that covers more ground.
 
-[6] Again, like speeding, red lights call for a different approach.  We need red light cameras at many more intersections, which [cut injury crashes about 20%](https://pmc.ncbi.nlm.nih.gov/articles/PMC8356316) and are easier to add under a [new state law](https://walksf.org/2025/10/15/governor-newsom-signs-the-red-light-camera-bill-sb-720). We also need more police enforcement and different signal timing, like longer all-reds, [longer yellows](https://highways.dot.gov/sites/fhwa.dot.gov/files/Yellow%20Change%20Intervals_508.pdf), and other solutions.
-
-</MapStep>
-<MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"years": [2021, 2026], "severity": "pain"}, "chart": {"id": "by-cause"}, "hover": "unknown-or-not-stated"}}>
-
-**Assigning Root Cause**
-
-In most US police departments, we try to [assign blame for each crash to a person](https://www.jtlu.org/index.php/jtlu/article/view/2335).  Only 7% of crashes in SF have an unknown cause.
-
-However, please remember what’s not even on the list.  Why did each person involved even need to be there together crashing into each other?  Why was the person in a 5000lb car not in a 2000lb car or a 100lb e-bike or a Muni bus?
+[4] Again, like speeding, red lights call for a more expansive approach. [5*] We need red light cameras at many more intersections, which [cut injury crashes about 20%](https://pmc.ncbi.nlm.nih.gov/articles/PMC8356316) and are easier to add under a [new state law](https://walksf.org/2025/10/15/governor-newsom-signs-the-red-light-camera-bill-sb-720). [6*] We can also consider other area-wide solutions like more police enforcement and different signal timing, such as longer all-reds or [longer yellows](https://highways.dot.gov/sites/fhwa.dot.gov/files/Yellow%20Change%20Intervals_508.pdf), and other solutions.
 
 </MapStep>
 </MapStory>
 
-> **Key Asks**
->
-> - **Details Help Us Identify Root Cause** When we look at the details, we see more than the High Injury Network reveals
-> - **We Need Better Solutions** We also see that for some of our top types of KSI crashes, our current solutions aren't enough to help the whole city
-> - **Do A Gap Analysis** We need to better identify the top problems and ensure each is sufficiently covered by cost-effective solutions.
-> - **Area-Based Risk Reduction** Police assign a root cause that blames a person or an intersection.  But what if there were a way to avoid people ever needing to be in the same place at the same time? Or what if they'd all been walking?
+## Fraction of Injuries Addressable by Current City Programs
 
-<PrevNext prev="/transportation/safer-streets-whitepaper/part-1/through-traffic" prevTitle="Through-Traffic" next="/transportation/safer-streets-whitepaper/part-1/whats-next" nextTitle="What's Next" />
+Our injury data lets us group crashes by root cause, and this in turn lets us estimate what fraction of injuries a solution might address.
+
+Let's review programs using the city's working injury data to estimate what fraction of KSI each program might address:
+
+| Program                                                      | % of KSI Addressable                                         |
+| ------------------------------------------------------------ | ------------------------------------------------------------ |
+| Fixed speed cameras at our 33 current sites                  | 1.7%^[KSI in speed-related crashes (a speed law the primary cause, or a contributing factor for any driver, as NHTSA counts it) within two blocks of a camera along its own street (a block ends at any cross street, T-junctions included) ([DataSF](https://data.sfgov.org/d/nwes-mmgh), 2021 to 2025). All KSI within those blocks is 8.7%. [inference — mine]] |
+| Red light cameras at our 18 current sites                    | 0.4%^[KSI from a driver running the red light, or with no one at fault, at these 18 intersections ([DataSF](https://data.sfgov.org/d/nwes-mmgh), 2021 to 2025). All KSI at them is 1.4%. [inference — mine]] |
+| No right turn on red at all signals<br>(in addition to Tenderloin, where it exists) | 1.6%^[Pedestrians hurt at a signal in a crash where a driver was turning right, on any light, outside the Tenderloin's existing ban. The police data doesn't record the signal phase ([DataSF](https://data.sfgov.org/d/nwes-mmgh), 2021 to 2025). [inference — mine]] |
+| Daylighting                                                  | 12.6%^[Pedestrians killed or severely hurt within 20 ft of an intersection, for any cause daylighting might reach: every case at a corner without a signal, and at a signal only where a driver was turning. Left out: impaired drivers, red light running, and people hit at a signal with no turning car, about a third of them walking against the light ([DataSF](https://data.sfgov.org/d/nwes-mmgh), 2021 to 2025). [inference — mine]] |
+
+Note that each of these is an estimate of how many injuries a solution might help with, not injuries prevented.  New York City, for example, found that daylighting with only signs didn't reduce injuries at all.^[[NYC DOT, January 2025](https://www.nyc.gov/html/dot/downloads/pdf/daylighting-and-street-safety.pdf), pp. 37 to 44: no change at 567 sign-only corners, and about a third fewer pedestrian injuries at 189 hardened ones. [primary — read 2026-10-31]] And speed cameras won’t prevent every crash due to unsafe speed.
+
+> ## Key Asks
+>
+> - **Use Data to Identify Root Cause** \
+>   Details help us understand more than we can with the High Injury Network alone
+> - **Use Data to Find Better Solutions**\
+>   Our current solutions aren't enough.  We should use data to find solutions that cost-effectively address more types of injuries (and traffic stress)
+> - **Add Home and Destination Location to Injury Data**\
+>   If we had census tract-level information about crash parties, we could better estimate equity impacts both for residents who get hurt near home and those who get hurt elsewhere.
+
+<PrevNext prev="/transportation/safer-streets-whitepaper/part-1/convenience" prevTitle="Do People Have Safe Routes that are Competitive with Driving?" next="/transportation/safer-streets-whitepaper/part-1/through-traffic" nextTitle="Where does Car Through-Traffic Go?" />
 
 import PrevNext from '../components/prev-next.mjs'
 

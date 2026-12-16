@@ -154,7 +154,9 @@ export function comfortRead() {
 
 // The story's frame and its glue: panels of text that scroll up over the map (src/safety-map/flow-story.mjs).
 const GLUE = flowStoryGlue({ story: "comfort", stage: ".cf-story-stage", src: "data-comfort", title: "Map of how comfortable streets feel, set by the step being read",
-  state: "sfworks:comfort-state", ready: "sfworks:comfort-ready", idle: "sfworks:comfort-idle" });
+  state: "sfworks:comfort-state", ready: "sfworks:comfort-ready", idle: "sfworks:comfort-idle",
+  // every callout's photo, loaded in the background as the page loads, ahead of its step
+  photos: Object.keys(CALLOUTS).filter((k) => CALLOUTS[k].photo).map((k) => ({ label: k, ...CALLOUTS[k].photo })) });
 
 const CSS = FLOW_STORY_CSS + `<style>
 .cf-story-stage { position: absolute; inset: 0; }

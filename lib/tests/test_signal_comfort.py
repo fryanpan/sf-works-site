@@ -342,5 +342,58 @@ class LocalSeniors(unittest.TestCase):
         self.assertEqual(C.node_xy(streets), [(0.001, 0.002), (0.0011, 0.0021), (0.0015, 0.002)])
 
 
+class OlderGapWait(unittest.TestCase):
+    """Bryan, 2026-12-14, picking "Add slower walkers": at a crossing with no signal, figure the wait for a gap at the
+    65+ speeds too; a slower walker needs a longer gap, so the wait grows (docstring, 9)."""
+
+    def test_speeds_are_ashers_means(self):
+        self.assertAlmostEqual(S.SENIOR_GAP_FPS["men"], 2.953, places=3)
+        self.assertAlmostEqual(S.SENIOR_GAP_FPS["women"], 2.625, places=3)
+
+    def test_older_wait_at_least_general_and_grows_with_width(self):
+        for marked in (None, 0.0, 1.0, [(0.5, S.YIELD_CONTINENTAL), (0.5, S.YIELD_UNMARKED)]):
+            prev = None
+            for w in (24, 40, 60, 80, 100):
+                gen = S.gap_wait_s(w, 600, 2, marked)
+                old = S.senior_gap_wait_s(w, 600, 2, marked)
+                self.assertGreaterEqual(old, gen, (marked, w))
+                self.assertGreater(old, gen, (marked, w))   # strictly, on a street with traffic
+                if prev is not None:
+                    self.assertGreater(old, prev, (marked, w))
+                prev = old
+        self.assertEqual(S.senior_gap_wait_s(40, 0, 2, None), 0.0)   # no traffic, no wait for anyone
+
+    def test_crossing_folds_in_the_share(self):
+        a = S.crossing(2, 600, 28, 50, 40, gap=True, marked=0.0, senior_share=0.0)
+        b = S.crossing(2, 600, 28, 50, 40, gap=True, marked=0.0, senior_share=0.25)
+        c = S.crossing(2, 600, 28, 50, 40, gap=True, marked=0.0, senior_share=0.5)
+        self.assertAlmostEqual(a["wait_all_s"], a["delay_s"])
+        self.assertAlmostEqual(a["senior_pts"], 0.0)
+        self.assertAlmostEqual(b["wait_all_s"], 0.75 * b["delay_s"] + 0.25 * b["senior_wait_s"])
+        self.assertLess(b["wait_all_s"], c["wait_all_s"])
+        self.assertLess(0.0, b["senior_pts"])
+        self.assertLess(b["senior_pts"], c["senior_pts"])
+        # the score's delay term reads the all-ages wait; the older points are its rise over the 3.5 ft/s wait
+        self.assertAlmostEqual(b["graded_score"] - b["score"],
+                               S.HCM_D_COEF * (math.log(b["wait_all_s"]) - math.log(b["delay_s"])))
+        # a signal's crossing carries no gap waits
+        self.assertNotIn("senior_wait_s", S.crossing(2, 600, 28, 50, 40))
+
+    def test_uncontrolled_corner_grades_the_all_ages_wait(self):
+        net = toy({"legs": [], "continental_nodes": [], "ntor_signal_nodes": []})
+        net.stopped = set()
+        x = net.crossing(0, 2, (2, 3))
+        t = x["terms"]
+        self.assertEqual(x["corner_control"], "uncontrolled")
+        self.assertGreaterEqual(t["wait65"], [q for q in t["pts"] if q[0] == "gap"][0][2])
+        self.assertGreaterEqual(t["wait_all"], [q for q in t["pts"] if q[0] == "gap"][0][2])
+        self.assertLessEqual(t["wait_all"], t["wait65"])
+        self.assertEqual(t["wait_grade"], WC.gap_wait_grade(t["wait_all"]))
+        self.assertEqual(x["hcm_wait_s"], t["wait_all"])
+        older = [q for q in t["pts"] if q[0] == "older"][0]
+        self.assertGreater(older[1], 0.0)
+        self.assertEqual(older[2][3], S.SENIOR_SHARE)   # a test network: the citywide share
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -38,9 +38,9 @@ export const HURT_BLOCKS = [...DATA.four.map((s) => s.block), "school-hurt-four"
 // observable10's green rather than its red-orange: red is not a category.
 export const MODES = [
   ["In a car", "#4269d0"],
-  ["Walking", "#efb118"],
-  ["Biking", "#3ca951"],
-  ["Scooter or other", "#6cc5b0"],
+  ["Walking", "#b28201"],
+  ["Biking", "#017028"],
+  ["Scooter or other", "#3f9986"],
 ];
 const MODE_C = Object.fromEntries(MODES);
 

@@ -34,7 +34,7 @@ assert.ok(!/isn't comparable across control types/.test(tpl) && !/Jensen/.test(t
   "the About's Intersections section names one scale, no Jensen grade");
 assert.ok(/on one scale whatever the crossing's control/.test(tpl), "the About says every crossing is on one scale");
 assert.ok(/average wait for a gap in traffic/.test(tpl) && /nchrp_rpt_562\.pdf/.test(tpl), "the About gives the gap wait and its source");
-assert.ok(/That wait also gets its own grade on the manual's scale for walkers at a two-way stop/.test(tpl) && /application-and-technical-guidelines-for-pedestrian-crossing-facilities\.pdf/.test(tpl) &&
+assert.ok(/That wait, averaged with older walkers' longer one \(below\), also gets its own grade on the manual's scale for walkers at a two-way stop/.test(tpl) && /application-and-technical-guidelines-for-pedestrian-crossing-facilities\.pdf/.test(tpl) &&
   /the crossing takes the worse of that grade and its score's/.test(tpl), "the About gives the wait grade, its bands' source and the worse-of rule");
 assert.ok(/a grade near a band's edge rests on an estimated traffic volume/.test(tpl), "the About says where a grade rests on an estimate");
 assert.ok(/a share of residents/.test(tpl), "the About labels the 65+ share as residents");
@@ -67,7 +67,7 @@ const fnSource = (name) => {
 };
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const gradeTerms = new Function("D", "GRADES", "esc", "fmt", "perMin", "tod",
-  fnSource("olderShare") + "\n" + fnSource("gapWait") + "\n" + fnSource("gradeTerms") + "\nreturn gradeTerms;")(
+  fnSource("olderShare") + "\n" + fnSource("gapWait") + "\n" + fnSource("olderWait") + "\n" + fnSource("gradeTerms") + "\nreturn gradeTerms;")(
   { meta: meta }, ["A", "B", "C", "D", "E", "F"], esc, (v) => v == null ? "" : Number(v).toLocaleString("en-US"), (v) => String(v), undefined);
 const seen = [];
 let nShare = 0, nCity = 0;
@@ -102,7 +102,11 @@ for (const t of read("blocks.json").tiles) {
       assert.ok(d[1] >= 0, `corner ${node}: the wait's points are never negative (${d[1]})`);
       if (f.corner_control !== "signal") {
         const o = terms.pts.find((q) => q[0] === "older");
-        assert.ok(o[1] === 0 && o[2][2] == null, `corner ${node}: no seniors' points without a walk phase`);
+        assert.ok(o[2][2] == null, `corner ${node}: no walk time without a walk phase`);
+        // a stopped street has no wait, so no older walkers' points; a crossing that waits for a gap takes the points
+        // its all-ages wait adds, 65+ residents waiting for their own longer gap (Bryan, 2026-12-14, "Add slower walkers")
+        if (gapCtl) assert.ok(o[1] >= 0 && terms.wait65 >= terms.wait_all && terms.wait_all >= d[2], `corner ${node}: older walkers' wait ${terms.wait65} s >= all ages ${terms.wait_all} s >= ${d[2]} s, points ${o[1]} >= 0`);
+        else assert.equal(o[1], 0, `corner ${node}: no older walkers' points where the cars stop`);
       }
       // one classification (Fable review, 2026-12-09: corner 325 showed control "none", model "crossing" and the
       // HCM's signal terms): the label, the terms and the grade come from the same read

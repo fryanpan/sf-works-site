@@ -9,8 +9,8 @@
 // rule, has no comfortable walk (hardware) and has one 800 ft longer than the shortest (clinic):
 //   (a) the map draws the shortest walk, the one the panel's minutes time;
 //   (b) the panel names no least comfortable spot, and the map marks none;
-//   (c) the panel says the walk counts by its time alone, as the block's share does (the curve at its ratio);
-//   (d) no percentage shows in the route notes.
+//   (c) the walk counts by its time alone, and the tapped walk row's "<ratio>× the drive = N% competitive" gives that score;
+//   (d) no other percentage shows in the route notes.
 //
 //   node tests/convenience-walk-share-test.mjs [screenshot.png]
 //
@@ -89,8 +89,11 @@ try {
   // the line under the title leads with the count (Bryan, 2026-12-14): "321 of 391 residents have a competitive option"
   const cn = /^([\d,]+) of ([\d,]+) /.exec(s.sub), num = (v) => +v.replace(/,/g, "");
   check(Math.abs(counted - byTime) <= 0.011 && cn && num(cn[1]) === Math.round(counted * num(cn[2])), `(c) the walk counts by its time alone (${counted} against ${byTime}; ${s.sub})`);
-  check(s.notes.filter((n) => /^A walk counts by its time alone, on a smooth curve/.test(n)).length === 1, `(c) the panel says the walk counts by its time (${JSON.stringify(s.notes)})`);
-  check(!s.notes.some((n) => /%/.test(n)), `(d) no share in the route notes (${JSON.stringify(s.notes)})`);
+  // the tapped walk row gives its ratio's score and nothing else (Bryan, 2026-12-14: "give me extra details like 1.5x =
+  // 50% competitive"), and that score is the walk's by time alone
+  const rn = s.notes.map((n) => /^[\d.]+× the drive = (\d+)% competitive$/.exec(n)).filter(Boolean);
+  check(rn.length === 1 && Math.abs(+rn[0][1] - Math.round(100 * byTime)) <= 1, `(c) the panel scores the walk by its time (${JSON.stringify(s.notes)}; by time ${Math.round(100 * byTime)}%)`);
+  check(s.notes.filter((n) => /%/.test(n)).length === 1, `(d) no other share in the route notes (${JSON.stringify(s.notes)})`);
 
   if (process.argv[2] && KIND === TRIPS[0]) await page.screenshot({ path: process.argv[2] });
   await page.close();

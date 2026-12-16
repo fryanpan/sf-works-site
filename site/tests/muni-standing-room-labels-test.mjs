@@ -38,7 +38,7 @@ function visible(html) {
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
   for (const s of scripts) {
     const code = s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/[^\n]*/g, "$1");
-    for (const m of code.matchAll(/(["'`])((?:\\.|(?!\1)[^\\\n])*)\1/g)) if (/\s/.test(m[2])) out.push(m[2].replace(/\$\{[^}]*\}/g, " "));
+    for (const m of code.matchAll(/(["'`])((?:\\.|(?!\1)[^\\\n])*)\1/g)) if (/\s/.test(m[2])) out.push(m[2].replace(/\$\{[^}]*\}/g, " ").replace(/\bdata-[\w-]+=\\?(["'])(?:(?!\\?\1).)*\\?\1/g, " "));   // a data-* attribute in markup a script writes is an id, not text
   }
   for (const m of html.matchAll(/\b(?:aria-label|title|alt|placeholder)="([^"]*)"/gi)) out.push(m[1]);
   const text = html

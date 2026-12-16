@@ -28,6 +28,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { ATTR_511 } from "./attribution-511.mjs";
 import { WHOLE_BOX_JS } from "./story-whole-box.mjs";
 
 const PEAK = path.join(import.meta.dirname, "..", "data", "muni-peak.json");
@@ -108,14 +109,21 @@ export function figures() {
 export const read = () => peak().read;
 
 /** The stage: the map and its key. The key's words are filled by the script, from the step's metric. */
+// The map draws 511's occupancy readings and stop records, so the stage carries the 511 line (src/attribution-511.mjs).
 export const stage = `<div class="sm-story-stage"><div class="sm-story-map"><div class="mu-canvas"></div></div>` +
-  `<div class="mu-key" aria-live="polite"></div></div>`;
+  `<div class="mu-key" aria-live="polite"></div>${ATTR_511}</div>`;
 
 const CSS = `<style>
 .sm-story-map .mu-canvas { position: absolute; inset: 0; }
 .mu-key { position: absolute; top: 10px; right: 10px; z-index: 4; max-width: 300px; padding: 8px 10px; background: rgba(255,255,255,0.94);
   border: 1px solid var(--rule); border-radius: 6px; font-size: 0.82rem; line-height: 1.3; color: var(--ink); }
 .mu-key:empty { display: none; }
+/* The script moves the 511 line into the map's credit line, so it covers no label, key or text box. */
+.sm-story-stage .sf-gattrib .attr-511 { display: inline; margin: 0 !important; font-size: inherit !important; color: inherit !important; }
+.sm-story-stage .sf-gattrib .attr-511::after { content: " \\00b7 "; }
+.sm-story-stage .sf-gattrib .maplibregl-ctrl-attrib-inner { display: inline; }
+.sm-story-stage .sf-gattrib { line-height: 11px; }   /* one short row, under the step boxes' 12 px foot */
+.sm-story-stage > .attr-511 { display: none; }
 .mu-key b { display: block; font-size: 0.86rem; margin-bottom: 2px; }
 .mu-key .mu-when { display: block; color: var(--muted); font-size: 0.76rem; margin-bottom: 4px; }
 .mu-key .mu-sw { display: flex; flex-wrap: wrap; gap: 2px 12px; }
@@ -144,9 +152,9 @@ const SCRIPT = `${WHOLE_BOX_JS}<script>
   var MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   var day = function (iso) { return MON[+iso.slice(5, 7) - 1].slice(0, 3) + " " + (+iso.slice(8, 10)); };
   var tok = function (n, d) { return (window.sfMap && sfMap.token(n)) || d; };
-  var SEQ = [tok("--seq-3", "#2f7d76"), tok("--seq-2", "#c8a25e"), tok("--seq-1", "#9c5f3c")];
+  var SEQ = [tok("--seq-3", "#2f7d76"), tok("--seq-2", "#a8892f"), tok("--seq-1", "#9c5f3c")];
   // Observable 10: crowded, long wait, and both.
-  var SPLIT = ["#4269d0", "#efb118", "#a463f2"];
+  var SPLIT = ["#4269d0", "#b28201", "#a463f2"];
   var KEYS = !D ? {} : {
     crowd: { t: "Buses standing room or fuller", w: day(D.crowd.first) + " to " + day(D.crowd.last),
       c: SEQ, l: ["Under " + Math.round(100 * D.crowd.bins[0]) + "%", Math.round(100 * D.crowd.bins[0]) + " to " + Math.round(100 * D.crowd.bins[1]) + "%", Math.round(100 * D.crowd.bins[1]) + "% or more"] },
@@ -180,6 +188,8 @@ const SCRIPT = `${WHOLE_BOX_JS}<script>
     return phone() ? { top: 70, bottom: Math.round(h * 0.38), left: 12, right: 12 } : { top: 40, bottom: 30, left: Math.min(w * 0.45, Math.max(16, w / 2 - 640) + 360), right: 40 };
   }
   var map = D && window.sfMap ? sfMap.create(stage.querySelector(".mu-canvas"), { bounds: D.bounds, padding: pad, interactive: false }) : null;
+  var a511 = stage.querySelector(".attr-511"), att = map && map.getContainer().querySelector(".sf-gattrib");
+  if (a511 && att) att.insertBefore(a511, att.firstChild);   // the 511 line on the map's credit line
   if (!D) stage.querySelector(".mu-canvas").textContent = "The map's data didn't load. Every figure is in the text.";
   var W = function (a, b) { return ["interpolate", ["linear"], ["zoom"], 11, a, 15, b]; };
   function colour(m) {

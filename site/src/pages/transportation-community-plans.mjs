@@ -75,7 +75,7 @@ function network() {
 }
 
 // Observable Plot's observable10, less its grey (see the head of this file).
-const HUES = ["#4269d0", "#efb118", "#ff725c", "#6cc5b0", "#3ca951", "#ff8ab7", "#a463f2", "#97bbf5", "#9c6b4e"];
+const HUES = ["#4269d0", "#b28201", "#c97362", "#3f9986", "#017028", "#d56492", "#a463f2", "#678cc3", "#9c6b4e"];
 const DASHES = ["solid", "dash", "dot"];
 
 const FT_PER_MI = 5280;

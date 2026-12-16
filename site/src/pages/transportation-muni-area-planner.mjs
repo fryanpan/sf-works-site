@@ -60,7 +60,7 @@ export const TRIPS = {
 };
 
 // ColorBrewer YlGnBu, 8 classes: one sequential ramp, so lightness carries the order under every colour-vision type
-export const RAMP = ["#ffffd9", "#edf8b1", "#c7e9b4", "#7fcdbb", "#41b6c4", "#1d91c0", "#225ea8", "#0c2c84"];
+export const RAMP = ["#a3a56a", "#798444", "#587947", "#017161", "#035e67", "#004c68", "#023a70", "#002474"];
 export const BREAKS = TRIPS.w.breaks;   // the share free to choose at each step up
 // an area with fewer resident commuters than this (Golden Gate Park, Lincoln Park) is grey: its share is a handful of
 // people, and in the ramp's darkest shade it read as the best-served place in the city (UX review, 2026-12-06)
@@ -579,7 +579,7 @@ ${MODEL_JS}
   if (map) map.on("load", function () {
     map.addSource("areas", { type: "geojson", data: features() });
     map.addSource("labels", { type: "geojson", data: labels() });
-    map.addLayer({ id: "areas", type: "fill", source: "areas", paint: { "fill-color": ["get", "fill"], "fill-opacity": 0.82 } });
+    map.addLayer({ id: "areas", type: "fill", source: "areas", paint: { "fill-color": ["get", "fill"], "fill-opacity": 0.9 } });
     map.addLayer({ id: "edges", type: "line", source: "areas", paint: { "line-color": "#ffffff", "line-width": 1 } });
     map.addLayer({ id: "sel", type: "line", source: "areas", filter: ["==", ["get", "sel"], 1], paint: { "line-color": "#15181c", "line-width": 3 } });
     map.addLayer({ id: "labels", type: "symbol", source: "labels", layout: { "text-field": ["get", "label"], "text-size": 12, "text-font": ["Noto Sans Bold"], "text-allow-overlap": false },

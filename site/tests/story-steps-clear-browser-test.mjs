@@ -85,7 +85,10 @@ const SUBJECTS = (si) => {
       [".cct-key", "crowding key", 1], [".cct-pair .glmap", "small map"], [".cct-callout span", "flow callout"],
       ["#multi .sm[data-k]", "small map"], [".keys", "convenience key", 1], [".stage-head h1", "map title"],
       [".ws-title", "bus stop title"], [".ws-scene", "bus stop"], [".ws-tl", "bus stop timeline"], [".ws-card", "bus stop card"]];
-    for (const [s, what, key] of sel) d.querySelectorAll(s).forEach((el) => { if (s === "#panel" && !d.documentElement.classList.contains("spanel")) return; add(what, el, w, f.left, f.top, key); });
+    // a pair step showing one pane ("pane") draws it across the whole frame: that is the map, which the words may cover
+    // like any map (Bryan, 2026-12-14: "it's okay to be behind the text boxes"), not a small map beside it
+    const whole = (el) => el.getBoundingClientRect().width >= 0.9 * f.width;
+    for (const [s, what, key] of sel) d.querySelectorAll(s).forEach((el) => { if (s === "#panel" && !d.documentElement.classList.contains("spanel")) return; if (s === ".cct-pair .glmap" && whole(el)) return; add(what, el, w, f.left, f.top, key); });
   }
   const panels = [...story.querySelectorAll(".fl-panel")].filter((p) => +getComputedStyle(p).opacity > 0.5 && getComputedStyle(p).visibility !== "hidden")
     .map((p) => p.getBoundingClientRect()).filter((r) => r.bottom > 0 && r.top < innerHeight).map((r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }));
@@ -113,8 +116,9 @@ const LABELS = (si) => {
       out.push({ text: c.textContent, box: b, line: pts.length >= 4 && pts.every((v) => isFinite(v)), of: p ? R(p.getBoundingClientRect(), f.left, f.top) : null, kind: "factor label", numbered: !!c.querySelector("b") }); });
     d.querySelectorAll(".callout").forEach((c) => { const s = c.querySelector("span"), l = c.querySelector("line");
       out.push({ text: s.textContent, box: R(s.getBoundingClientRect(), f.left, f.top), line: !!l && Math.hypot(+l.getAttribute("x2"), +l.getAttribute("y2")) > 4, of: null, kind: "street callout" }); });
-    d.querySelectorAll(".cct-callout").forEach((c) => { const s = c.querySelector("span");
-      out.push({ text: s.textContent, box: R(s.getBoundingClientRect(), f.left, f.top), line: getComputedStyle(c, "::after").backgroundImage !== "none", of: null, kind: "flow callout" }); });
+    // a flow callout's leader: an SVG line from its point to its words (or, before, a drawn ::after)
+    d.querySelectorAll(".cct-callout").forEach((c) => { const s = c.querySelector("span"), ln = c.querySelector("svg line"), at = (k) => +(ln.getAttribute(k) || 0);
+      out.push({ text: s.textContent, box: R(s.getBoundingClientRect(), f.left, f.top), line: (!!ln && Math.hypot(at("x2") - at("x1"), at("y2") - at("y1")) > 4) || getComputedStyle(c, "::after").backgroundImage !== "none", of: null, kind: "flow callout" }); });
     if (d.querySelector(".pts .fx[data-n], .fl-slide-mark-num")) out.push({ text: "a numbered row mark", box: { left: 0, top: 0, right: 0, bottom: 0 }, line: true, numbered: true, kind: "badge" });
   }
   return out;
@@ -167,7 +171,7 @@ try {
   // 3. A label waits for its words box to be wholly on screen.
   const TIMED = [
     { url: PAGES[0], story: 0, words: /The wide crossing may be too slow/, label: "Wide road is hard to cross for seniors", find: (want) => { const d = document.querySelector(".sm-story iframe").contentDocument; return [...d.querySelectorAll(".fx-card")].some((c) => c.textContent === want); } },
-    { url: PAGES[1], story: 0, words: /fails to share that the "Frequent" equity lines/, label: "10 bus lines", find: (want) => [...document.querySelectorAll(".fl-slide-layer:not(.fl-gone) .fl-slide-tag")].some((t) => t.textContent === want) },
+    // (transit's slide 9 step lost its labelled rows when the section was rewritten; its marks are a box)
   ];
   for (const [w, h] of [[390, 844], [1366, 768]]) for (const t of TIMED) {
     const page = await browser.newPage({ viewport: { width: w, height: h } });

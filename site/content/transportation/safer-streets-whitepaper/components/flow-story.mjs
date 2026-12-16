@@ -68,6 +68,18 @@ export function panelsOf(card) {
 export function fadeOf(bottom, H) { return Math.max(0, Math.min(1, (bottom / H - 0.1) / 0.4)); }
 
 /**
+ * How far a text box is through its step, Bryan's definition (2026-12-14, on the comfort story: "text box bottom edge
+ * fully on screen is 1.0 and text box top edge leaving screen is 2.0"): 0 as its foot comes wholly onto the screen, 1 as
+ * its top leaves the screen's top, in proportion between, below 0 before and above 1 after. top and bottom are the box's
+ * edges as it scrolls, T the top of what's on screen and H its height. Step n's keyframe "n.k" plays at k tenths.
+ */
+export function stepProgress(top, bottom, T, H) {
+  var span = H - (bottom - top);
+  if (span <= 0) return T + H >= bottom ? 1 : (T + H - bottom) / H;   // a box taller than the screen: whole once its foot is in
+  return (T + H - bottom) / span;
+}
+
+/**
  * Start a story. o:
  *   box, graphic, slot, list, replay   its elements: the whole, the pinned stage, where the frame goes, the scrolling
  *                                      column, and the button that opens a closed story again
@@ -79,11 +91,12 @@ export function fadeOf(bottom, H) { return Math.max(0, Math.min(1, (bottom / H -
  *   onMessage  anything else the map's frame says
  *   scroller   the element the page scrolls in; nothing for the window
  *   fill       true where the box isn't already as wide as the screen: it is laid out to fill the scroller
+ *   photos     every photo its steps show ({ label, mapillary or img, by, license, href }), loaded in the background
  * Returns { collapse, expand, step, stop }.
  */
 export function flowStory(o) {
   var box = o.box, graphic = o.graphic, sc = o.scroller || null, gone = false;
-  var busy = false, busyT = null, panels = [], states = [], frame = null, ready = false, active = -1, subs = [], shown = [], late = [], lateAt = 0, wait = null, photos = {}, collapsed = false, size = null, off = [];
+  var busy = false, busyT = null, panels = [], states = [], subAt = [], frame = null, ready = false, active = -1, subs = [], shown = [], late = [], lateAt = 0, wait = null, photos = {}, collapsed = false, size = null, off = [];
   var still = function () { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
   var REST = 12, band = 0;   // on a phone, the gap under a stopped panel, and the tallest panel's height
   var narrow = function () { return (size ? size[0] : box.clientWidth) <= 760; };
@@ -93,10 +106,38 @@ export function flowStory(o) {
   function on(t, k, f, opt) { t.addEventListener(k, f, opt); off.push(function () { t.removeEventListener(k, f, opt); }); }
 
   var slides = [], slideBox = null, cardPics = [], cardStates = [], opening = null, pre = false;
+  // On a phone a text box taller than a third of the screen covers too much of the map, so it splits at its paragraph
+  // breaks into boxes that follow one another, each paragraph whole (Bryan, 2026-12-14: "on mobile, let's triage and be
+  // open to splitting up text boxes at the paragraphs when needed"). Paragraphs go into one box while it stays within
+  // the third; a paragraph taller than that on its own keeps a box of its own. The later boxes carry the same beat, so
+  // they show the map as the first left it. Laid out once, at the width the story opens at.
+  function phoneSplit(parts) {
+    if (!narrow()) return parts;
+    var lim = high() / 3, had = [box.classList.contains("fl-on"), box.classList.contains("fl-narrow"), o.list.classList.contains("fl-list")];
+    box.classList.add("fl-on", "fl-narrow"); o.list.classList.add("fl-list");
+    var probe = document.createElement("div"); probe.className = "fl-panel"; probe.style.visibility = "hidden";
+    o.list.appendChild(probe);
+    var tall = function (html) { probe.innerHTML = html; return probe.offsetHeight > lim; };
+    var out = [];
+    parts.forEach(function (p) {
+      if (!tall(p.html)) { out.push(p); return; }
+      var t = document.createElement("div"); t.innerHTML = p.html;
+      var kids = [].slice.call(t.children), cur = "";
+      if (kids.length < 2) { out.push(p); return; }
+      kids.forEach(function (k) {
+        var next = cur + k.outerHTML;
+        if (cur && tall(next)) { out.push({ html: cur, beat: p.beat, sub: p.sub, split: 1 }); cur = k.outerHTML; } else cur = next;
+      });
+      out.push({ html: cur, beat: p.beat, sub: p.sub, split: 1 });
+    });
+    probe.remove();
+    if (!had[0]) box.classList.remove("fl-on"); if (!had[1]) box.classList.remove("fl-narrow"); if (!had[2]) o.list.classList.remove("fl-list");
+    return out;
+  }
   o.cards.forEach(function (c) {
     // a step may show a slide over the map: an image on a line of its own in the card, which its state's "slide" places
     var pics = [].slice.call(c.card.querySelectorAll("img")).filter(function (im) { return !im.parentNode.textContent.trim(); }), pic = pics[0] || null;
-    var parts = panelsOf(c.card), max = parts.reduce(function (m, p) { return Math.max(m, p.beat); }, 1);
+    var parts = phoneSplit(panelsOf(c.card)), max = parts.reduce(function (m, p) { return Math.max(m, p.beat); }, 1);
     var stops = o.stops(c.state, c.states || {}, { max: max, after: {} });
     var ends = function (from) { return stops.slice(from).map(function (b) { return b.subs ? b.subs[b.subs.length - 1].state : b.state; }); };
     // no words: its maps go on the panel before it, or, before any panel, show until the first comes in
@@ -106,6 +147,7 @@ export function flowStory(o) {
       // a "[1.5]" panel comes in a quarter of a screen after the one before it, a "[2]" panel half a screen after
       el.className = "fl-panel" + (next && next.sub ? " fl-near" : max > 1 && k < parts.length - 1 ? " fl-more" : "");
       el.innerHTML = p.html;
+      if (p.split) el.setAttribute("data-split", "");
       panels.push(el);
       slides.push(pic);
       cardPics.push(pics);
@@ -122,6 +164,7 @@ export function flowStory(o) {
       var firstOf = !k || parts[k - 1].beat !== p.beat || parts[k - 1].sub !== p.sub;
       states.push(firstOf || !mine.length ? base : mine[mine.length - 1].state);
       subs.push(firstOf ? mine : []);
+      subAt.push(p.sub / 10);
       shown.push(0);
       late.push(k < parts.length - 1 ? [] : ends(max));
     });
@@ -191,23 +234,17 @@ export function flowStory(o) {
   }
   function stateAt(i) { return pre ? opening : lateAt ? late[i][lateAt - 1] : shown[i] ? subs[i][shown[i] - 1].state : states[i]; }
   // The panel's own timed changes, once it is wholly on screen and the map is up.
-  // The panel's own changes, "1.1", "1.2" ..., follow the scroll: the first once the panel has come a short way past being
-  // wholly on screen, each next a little further up, and back off again in reverse on the way back down (Bryan,
-  // 2026-12-11: "I expect 1.1 ... to show up when the grey textbox is 1.1 of the way up ... if I scroll backwards in
-  // reverse that things playback backwards").
-  // Then, sooner (Bryan, 2026-12-11: "I expected 1.5 to start sooner -- like when the first bubble passes midline"): the
-  // first change once the panel's top passes the screen's middle, each next a little further up. Its top, not its foot,
-  // so words that come in and make the panel taller don't move the point that brought them in.
-  // the scroll between one of a panel's changes and the next, as a share of the screen's height (inside, since the site's page carries this function's own text)
-  var SUB_STEP = 0.08;
+  // The panel's own changes, "1.1", "1.2" ..., follow the scroll, each at its own point of the panel's way up, and back
+  // off again in reverse on the way back down (Bryan, 2026-12-11: "if I scroll backwards in reverse that things playback
+  // backwards"). The point is stepProgress()'s, Bryan's definition (2026-12-14): "text box bottom edge fully on screen
+  // is 1.0 and text box top edge leaving screen is 2.0", so "1.3" comes in three tenths of the way between the two. A
+  // "[1.5]" panel starts at its own .5, so its "1.7" comes in when it has gone two fifths of its way.
   function wantOf(i) {
     var n = subs[i].length;
     if (!n || still()) return n;
-    var H = high();
-    // on a phone, where the panel stops at the foot: how far it would have come up past being wholly on screen
-    if (narrow()) { var f = top0() + H - natBox(i).bottom; return f <= 0 ? 0 : Math.min(n, Math.floor(f / (SUB_STEP * H))); }
-    var d = top0() + H / 2 - panels[i].getBoundingClientRect().top;   // how far its top is above the screen's middle
-    return d < 0 ? 0 : Math.min(n, 1 + Math.floor(d / (SUB_STEP * H)));
+    var b = natBox(i), s0 = subAt[i], p = s0 + (1 - s0) * stepProgress(b.top, b.bottom, top0(), high()), k = 0;
+    while (k < n && subs[i][k].at <= p + 1e-6) k++;
+    return k;
   }
   function arm() {
     if (gone || collapsed || active < 0 || !ready) return;
@@ -235,10 +272,19 @@ export function flowStory(o) {
     graphic.appendChild(el);
     return el;
   }
+  // Out of sight but on the screen, under the map: a frame off the screen or hidden is one the browser stops drawing,
+  // and Mapillary's viewer then fetches no picture until its step shows it, too late to be seen (Bryan, 2026-12-14: "all
+  // three streets ... don't preload images, so they don't show up before they suddenly disappear for the next step").
+  // Held until the map has drawn its first step: three Mapillary viewers are about 3 MB of script, and loaded with the
+  // page they took the line from the map's own data, which drew 5 seconds after the story came on screen at 10 Mbps
+  // where it now draws in about 2 (Bryan, 2026-12-14: "Loading time was really slow on the map? It was blank for a
+  // while"). No step before the biking ones shows a photo. tests/story-first-paint-test.mjs
+  var mapDrawn = false, held = [];
   function preload(list) {
+    if (!mapDrawn) { held = held.concat(list || []); return; }
     (list || []).forEach(function (p) {
       var el = photos[String(p.mapillary || p.img)] ? null : photoOf(p);
-      if (el) { el.style.left = "-10000px"; el.style.top = "0px"; el.style.width = "240px"; el.style.height = "135px"; el.style.visibility = "hidden"; }
+      if (el) { el.setAttribute("data-pre", ""); el.style.left = "0px"; el.style.top = "0px"; el.style.width = (narrow() ? 154 : 194) + "px"; el.style.height = (narrow() ? 80 : 108) + "px";   /* about a callout's photo, which Mapillary's viewer may keep its first size for */ el.style.opacity = "0"; el.style.zIndex = "-1"; el.style.pointerEvents = "none"; el.setAttribute("aria-hidden", "true"); }
     });
   }
   function drawPhotos(list) {
@@ -246,11 +292,12 @@ export function flowStory(o) {
     (list || []).forEach(function (p) {
       var id = String(p.mapillary || p.img), el = photoOf(p);
       if (!el) return;
-      el.style.visibility = "";
+      el.removeAttribute("data-pre"); el.removeAttribute("aria-hidden"); el.style.opacity = el.style.zIndex = el.style.pointerEvents = "";
       keep[id] = 1;
       ["left", "top", "width", "height"].forEach(function (k, n) { el.style[k] = p.box[n] + "px"; });
     });
-    Object.keys(photos).forEach(function (id) { photos[id].hidden = !keep[id]; });
+    // one still loading for a later step stays where it loads
+    Object.keys(photos).forEach(function (id) { photos[id].hidden = !keep[id] && !photos[id].hasAttribute("data-pre"); });
   }
   // A slide over the map, for a step whose state has "slide": { credit, href, marks: [[left, top, width, height] in
   // percent of the slide] } (Bryan, 2026-12-11, on 1.5: "Embed the 'Data Review: Crowding' slide ... and link to it
@@ -309,10 +356,15 @@ export function flowStory(o) {
         // A mark may name what it outlines, its fifth element: a label in clear room beside or under the slide, near the
         // mark, with a line to it, coming in with the words that name it (Bryan, 2026-12-12: "Stop using callouts using
         // numbers. Lay out a label somewhere on the page that doesn't cover important content, near the thing you're
-        // labeling and draw a line to it"). Its sixth, if any, says which side: "right" or "left".
+        // labeling and draw a line to it"). Its sixth, if any, says where: "right", "left", "above" or "below" the slide,
+        // or [x, y], the label's right edge and top in percent of the slide. With none, the labels sit on the slide, in
+        // the marks' colour, stacked just left of the marks and starting a little above the first (Bryan, 2026-12-14, on
+        // slide 9: "use the same orange color that you used for the outline in the callout label as a background ... put
+        // both of the callouts closer to where they're pointing to ... just above the gray box").
         if (typeof m[4] === "string" && m[4]) {
           var t = document.createElement("div"); t.className = "fl-slide-tag"; t.textContent = m[4];
           t.sfMark = { box: m.slice(0, 4).map(Number), side: m[5] || "" };
+          if (!/^(left|right|above|below)$/.test(t.sfMark.side)) t.className += " fl-slide-tag-on";
           layer.appendChild(t);
         }
       });
@@ -324,16 +376,17 @@ export function flowStory(o) {
     // top half, under for one in its bottom half, so no label's line runs across another's mark. The room is kept for
     // the most labels any of the card's steps puts on this slide, so the slide doesn't move as they come in (Bryan,
     // 2026-12-12: "Make sure the slide doesn't shift at all between 1-2, so the only motion is the callouts").
-    var sideOf = function (m) { var s = m[5]; return s === "left" || s === "right" || s === "above" || s === "below" ? s : Number(m[1]) + Number(m[3]) / 2 < 50 ? "above" : "below"; };
-    var most = { above: 0, below: 0, any: tags.length };
+    var sideOf = function (m) { var s = m[5]; return s === "left" || s === "right" || s === "above" || s === "below" ? s : "on"; };
+    var onSlide = function (t) { return sideOf(t.sfMark.box.concat(["", t.sfMark.side])) === "on"; };
+    var most = { above: 0, below: 0, any: tags.filter(function (t) { return !onSlide(t); }).length };
     (cardStates[active] || []).forEach(function (x) {
       var o = x && x.slide;
       if (!o || (o.src || "") !== (sl.src || "")) return;
       var n = { above: 0, below: 0, any: 0 };
-      (o.marks || []).forEach(function (m) { if (typeof m[4] === "string" && m[4]) { n.any++; var sd = sideOf(m); if (sd === "above" || sd === "below") n[sd]++; } });
+      (o.marks || []).forEach(function (m) { if (typeof m[4] === "string" && m[4]) { var sd = sideOf(m); if (sd === "on") return; n.any++; if (sd === "above" || sd === "below") n[sd]++; } });
       most.above = Math.max(most.above, n.above); most.below = Math.max(most.below, n.below); most.any = Math.max(most.any, n.any);
     });
-    var tagH = tags.reduce(function (a, t) { return Math.max(a, t.offsetHeight || 0); }, 0) || 26;
+    var tagH = tags.reduce(function (a, t) { return onSlide(t) ? a : Math.max(a, t.offsetHeight || 0); }, 0) || 26;
     var h0 = g.height - r.top - r.bottom - 28 - LH, W0 = Math.max(0, Math.min(w, h0 * ratio));
     var beside = most.any && (w - W0) / 2 >= 248;
     var KA = most.above && !beside ? most.above * (tagH + 14) : 0, KB = most.below && !beside ? most.below * (tagH + 14) : 0, h = h0 - KA - KB;
@@ -345,6 +398,24 @@ export function flowStory(o) {
     // each label level with its mark beside the slide, or over or under it, in the marks' order, the nearest the slide
     // for the mark nearest that edge; a straight line from the label to the mark, through the empty right part of its box
     var segs = [], low = { left: -1e9, right: -1e9 };
+    // On the slide: the labels in their marks' order, right edges a short gap left of the leftmost mark, the first
+    // starting just over a quarter of its mark's height above that mark's top, each under the one before; sized to the slide, so
+    // they keep their place on it at every width, and never under 8.5px. A straight line from each label's right edge
+    // to its mark's left edge, kept inside the mark's height, so the lines run apart and cross nothing.
+    var on = tags.filter(onSlide).sort(function (a, b) { return a.sfMark.box[1] - b.sfMark.box[1]; });
+    var onLeft = Math.min.apply(null, on.map(function (t) { return t.sfMark.box[0]; }).concat([100])), onLow = -1e9;
+    on.forEach(function (t) {
+      t.style.fontSize = Math.max(8.5, Math.min(14, SH * 0.024)).toFixed(1) + "px";
+      var b = t.sfMark.box, at = Array.isArray(t.sfMark.side) ? t.sfMark.side.map(Number) : null;
+      var mx = x0 + b[0] / 100 * W, my = y + b[1] / 100 * SH, mh = b[3] / 100 * SH, lw = t.offsetWidth || 0, lh = t.offsetHeight || 0;
+      var rx = at ? x0 + at[0] / 100 * W : x0 + (onLeft - 2.6) / 100 * W;
+      var ly = at ? y + at[1] / 100 * SH : Math.max(on[0] === t ? my - mh * 0.28 : -1e9, onLow);
+      onLow = ly + lh + Math.floor(SH * 0.003);
+      var ay = ly + lh / 2, by = Math.max(my + mh * 0.2, Math.min(my + mh * 0.8, ay));
+      t.style.left = Math.round(rx - lw) + "px"; t.style.top = Math.round(ly) + "px";
+      segs.push('<line x1="' + Math.round(rx) + '" y1="' + Math.round(ay) + '" x2="' + Math.round(mx) + '" y2="' + Math.round(by) + '"/>');
+    });
+    tags = tags.filter(function (t) { return !onSlide(t); });
     var over = tags.filter(function (t) { return !beside && sideOf(t.sfMark.box.concat(["", t.sfMark.side])) === "above"; }).sort(function (a, b) { return a.sfMark.box[1] - b.sfMark.box[1]; });
     var under = tags.filter(function (t) { return !beside && sideOf(t.sfMark.box.concat(["", t.sfMark.side])) === "below"; }).sort(function (a, b) { return a.sfMark.box[1] - b.sfMark.box[1]; });
     tags.forEach(function (t) {
@@ -429,7 +500,7 @@ export function flowStory(o) {
   on(window, "message", function (e) {
     if (!frame || e.source !== frame.contentWindow || !e.data) return;
     if (e.data.type === o.messages.ready) { ready = true; send(0); arm(); }
-    if (e.data.type === o.messages.idle) { box.sfShown = e.data.n; window.__ready = 2; busy = false; clearTimeout(busyT); arm(); }
+    if (e.data.type === o.messages.idle) { box.sfShown = e.data.n; window.__ready = 2; busy = false; clearTimeout(busyT); arm(); if (!mapDrawn) { mapDrawn = true; preload(held); held = []; } }
     if (e.data.type === "sfworks:story-photos" && Array.isArray(e.data.photos)) drawPhotos(collapsed ? [] : e.data.photos);
     if (e.data.type === "sfworks:story-preload" && Array.isArray(e.data.photos)) preload(e.data.photos);
     if (o.onMessage) o.onMessage(e);
@@ -477,10 +548,22 @@ export function flowStory(o) {
   function step(i) {
     var r = natBox(i), H = high();
     if (!narrow()) { move(r.top - top0() - (H - r.height) / 2); read(); return; }
-    var room = i + 1 < panels.length ? natBox(i + 1).top - r.bottom - H * 0.02 : H / 2, want = Math.min(room, (subs[i].length + 0.5) * SUB_STEP * H);
+    // as far up as its last change's point (stepProgress), short of the next panel
+    var last = subs[i].length ? subs[i][subs[i].length - 1].at : 0, f = Math.max(0, (last - subAt[i]) / (1 - subAt[i])) + 0.02;
+    // the last panel fades as it rises past its rest (read()), so it stops within a quarter of that fade, its words in view
+    var room = i + 1 < panels.length ? natBox(i + 1).top - r.bottom - H * 0.02 : REST + 20, want = Math.min(room, f * Math.max(1, H - r.height));
     move(r.bottom - top0() - H + Math.max(REST + 2, want)); read();
   }
 
+  // Every photo the story's steps show, named by the page, loads in the background (Bryan, 2026-12-14: "Please make sure
+  // we preload images in the background") once the map has drawn its first step (preload(), above), well ahead of the
+  // steps that show them. The map names them again as it starts, for a page that names none.
+  function preloadSoon() {
+    if (gone || !o.photos || !o.photos.length) return;
+    var go = function () { if (!gone) preload(o.photos); };
+    if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 200);
+  }
+  preloadSoon();
   layout();
   // the panels' heights, which set where each stops on a phone, once the page's fonts are in
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!gone && !collapsed) { layout(); read(); } });
@@ -540,6 +623,8 @@ export const FLOW_CSS = `
 .fl-slide-open { display: block; width: 100%; height: 100%; cursor: zoom-in; }
 /* A mark's label: plain words in a white box, with a dark line to the mark, faded in with its words. */
 .fl-slide-tag { position: absolute; z-index: 1; max-width: 220px; padding: 3px 9px; border-radius: 6px; background: #fff; color: #1f2933; box-shadow: 0 1px 6px rgba(10,15,20,.22); font: 700 clamp(13px, 1.2vw, 16px)/1.3 "Public Sans", system-ui, sans-serif; animation: fl-mark-in .5s; }
+/* a label on the slide takes its mark's orange, so it reads as that mark's; dark text on it is about 9:1 */
+.fl-slide-tag.fl-slide-tag-on { max-width: none; white-space: nowrap; padding: 0 .45em; border-radius: 3px; background: #efb118; color: #1f2933; box-shadow: 0 0 0 1px rgba(255,255,255,.8); line-height: 1.1; }
 .fl-slide-lines { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; stroke: #22262c; stroke-width: 1.5; animation: fl-mark-in .5s; }
 .fl-slide-credit { position: absolute; font: 500 12px/1.3 "Public Sans", system-ui, sans-serif; color: #3d4652 !important; }
 @keyframes fl-mark-in { from { opacity: 0; } to { opacity: 1; } }

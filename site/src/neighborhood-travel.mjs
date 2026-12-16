@@ -8,6 +8,7 @@
 
 import fs from "node:fs";
 import nodePath from "node:path";
+import { ATTR_511_LINK } from "./attribution-511.mjs";
 
 const readData = (f) => JSON.parse(fs.readFileSync(nodePath.join(import.meta.dirname, "..", "data", f), "utf8"));
 export const D = readData("neighborhood-travel.json");
@@ -57,7 +58,7 @@ export const MEASURES = [
   ["hurt", "People hurt in traffic a year, per 1,000 residents", "dec", "safety", `${a("https://data.sfgov.org/d/nwes-mmgh", "Police crash reports")}, ${month(D.asof.injuries.from)} to ${month(D.asof.injuries.to)}.`, "People hurt"],
   ["hin", "Streets on the High Injury Network", "pct", "safety", `${a("https://www.sfmta.com/en/node/45244", "SFMTA and SFDPH's 2024 network")}.`, "High Injury Network streets"],
   ["night", "Feel unsafe walking alone at night", "pctw", "safety", `${a("https://data.sfgov.org/d/nufj-bfbw", "City Survey")} 2023, by neighborhood.`, "Unsafe at night"],
-  ["ewt", "Extra wait for Muni at the nearest frequent stop", "min1", "muni", `${a("https://511.org/open-data/transit", "511's Muni arrival records")}, ${month(D.asof.muni_wait[0])} to ${month(D.asof.muni_wait[1])}.`, "Extra Muni wait"],
+  ["ewt", "Extra wait for Muni at the nearest frequent stop", "min1", "muni", `${a("https://511.org/open-data/transit", "511's Muni arrival records")}, ${month(D.asof.muni_wait[0])} to ${month(D.asof.muni_wait[1])}. ${ATTR_511_LINK}.`, "Extra Muni wait"],
   ["cityhall_muni", "Minutes to City Hall by Muni", "min", "muni", `${a("https://www.sfmta.com/reports/gtfs-transit-data", "SFMTA's schedule")}, leaving 8 to 9 AM.`, "City Hall by Muni"],
   ["cityhall_walk", "Minutes to City Hall on foot", "min", "muni", "Walking at 2 mph on OpenStreetMap's streets.", "City Hall on foot"],
   ["cityhall_bike", "Minutes to City Hall by bike", "min", "muni", "Riding at 10 mph on any street. We did the routing.", "City Hall by bike"],
@@ -120,7 +121,7 @@ export const CITY = Object.fromEntries(MEASURES.map(([k]) => {
 }));
 
 // One calm sequential ramp, light to dark with the value (Observable's blues, as the whitepaper's maps used).
-export const RAMP = ["#eef3fb", "#c6dbef", "#9ecae1", "#6baed6", "#3a87c0", "#1f5fa3"];
+export const RAMP = ["#839ec2", "#557c9c", "#366d85", "#045c7e", "#03496f", "#013663"];
 export const NONE = "#e4e7eb";
 
 const lastDay = (ym) => new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).toISOString().slice(0, 10);

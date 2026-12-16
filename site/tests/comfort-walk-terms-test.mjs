@@ -72,8 +72,13 @@ for (const t of blocks.tiles) {
       assert.equal(waitGraded, terms.wait_grade != null, `corner ${node}: a ${f.corner_control} crossing ${waitGraded ? "carries" : "has no"} a wait grade`);
       if (waitGraded) {
         // the printed wait sits on its grade's side of every cutoff (48 rows once printed "45 s, grade F")
-        const dp = terms.pts.find((q) => q[0] === "gap")[2];
+        // the graded wait is the all-ages one, 65+ residents waiting for their own longer gap (Bryan, 2026-12-14,
+        // "Add slower walkers"; lib/walk_comfort.py, OLDER WALKERS): at least the 3.5 ft/s wait, at most the 65+ wait
+        const dp = terms.wait_all, gen = terms.pts.find((q) => q[0] === "gap")[2];
+        assert.ok(dp != null && terms.wait65 != null, `corner ${node}: a crossing that waits for a gap carries the 65+ and all-ages waits`);
+        assert.ok(gen <= dp + 0.1 && dp <= terms.wait65 + 0.1, `corner ${node}: ${gen} s <= ${dp} s <= ${terms.wait65} s`);
         assert.equal(waitBand(dp), terms.wait_grade, `corner ${node}: a ${dp} s wait grades ${"ABCDEF"[terms.wait_grade]}`);
+        assert.equal(x[2], dp, `corner ${node}: the cell's wait is the all-ages wait`);
         assert.ok(Math.abs(g - terms.score_grade) <= edge, `corner ${node}: score ${terms.score} sits in grade ${"ABCDEF"[terms.score_grade]}'s band`);
         assert.equal(x[1], Math.max(terms.score_grade, terms.wait_grade), `corner ${node}: the worse of the score's and the wait's grade`);
       } else {
@@ -104,7 +109,9 @@ const mo = tpl.match(/  function olderShare\(c, s, src\) \{[\s\S]*?\n  \}\n/);
 assert.ok(mo, "the template has olderShare()");
 const mg = tpl.match(/  function gapWait\(v\) \{[\s\S]*?\n  \}\n/);
 assert.ok(mg, "the template has gapWait()");
-vm.runInContext(mo[0] + mg[0] + m[0] + "\nthis.gradeTerms = gradeTerms;\nthis.gapWait = gapWait;", ctx);
+const mw = tpl.match(/  function olderWait\(t, s, src\) \{[\s\S]*?\n  \}\n/);
+assert.ok(mw, "the template has olderWait()");
+vm.runInContext(mo[0] + mg[0] + mw[0] + m[0] + "\nthis.gradeTerms = gradeTerms;\nthis.gapWait = gapWait;", ctx);
 const rowsOf = (html) => [...html.matchAll(/<span>([^<]*)<\/span><span class='pv'>([^<]*)<\/span><span class='pt'>([^<]*)<\/span>/g)].map((q) => q.slice(1));
 
 // a signal crossing: Broadway crossed at Stockton St, as lib/walk_comfort.py scores it
@@ -159,6 +166,19 @@ assert.equal(rowsOf(ctx.gradeTerms(["none", 0, 0.4, { corner_control: "uncontrol
 assert.equal(rowsOf(ctx.gradeTerms(["none", 5, 900, { corner_control: "uncontrolled", terms: { model: "signal", score: 5.6, pts: [["gap", 0.27, 900]] } }], []))[0][1], "Over 10 min");
 assert.equal(rowsOf(ctx.gradeTerms(["none", 5, 900, { corner_control: "uncontrolled", terms: { model: "signal", score: 3.6, score_grade: 3, wait_grade: 5, pts: [["gap", 0.27, 900]] } }], []))[0][1], "Over 10 min, grade F");
 assert.ok(!/Danish|Jensen/.test(tpl.slice(tpl.indexOf("function gradeTerms"), tpl.indexOf("function olderShare"))), "no Jensen grade in the panel");
+
+// older walkers at a crossing with no signal (Bryan, 2026-12-14, "Add slower walkers"): the 65+ wait and the all-ages
+// wait print on the Older residents row, the 65+ wait first (a flow story keeps a reason's first phrase); the gap row keeps
+// the 3.5 ft/s wait
+const old = JSON.parse(JSON.stringify(gap));
+old[2] = 14.2; old[3].terms.wait65 = 23.6; old[3].terms.wait_all = 14.2; old[3].terms.pts[5] = ["older", 0.0058, [0, 40, null, 0.241]];
+rows = rowsOf(ctx.gradeTerms(old, ["", "", 2, 600, 25]));
+assert.equal(rows[4][1], "12 s", "the gap row: the wait at 3.5 ft/s; the all-ages wait sets the grade");
+assert.equal(rows[5][1], "24 s; 24 in 100 residents nearby are 65+; all ages 14 s, grade C");
+old[3].terms.pts[5][2] = [0, 40, null, 0.163, "citywide"];
+assert.equal(rowsOf(ctx.gradeTerms(old, ["", "", 2, 600, 25]))[5][1], "24 s; 16 in 100 residents citywide are 65+; all ages 14 s, grade C");
+assert.equal(rows[5][2], "+0.01", "the older residents' points");
+assert.match(ctx.gradeTerms(old, ["", "", 2, 600, 25]), /<span class='pv tot'>C, set by the wait<\/span>/, "the last row names the wait's grade");
 
 // a wait just over a cutoff prints on its grade's side: a tenth of a second within a second of a cutoff
 const edge = JSON.parse(JSON.stringify(gap));

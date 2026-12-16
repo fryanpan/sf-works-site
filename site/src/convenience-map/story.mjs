@@ -21,7 +21,7 @@
 // step over a plain grey stage and never loads the map's data.
 //
 // A step's state is the map's own view state (setViewState() in tools/travel/convenience-map.html: kind, overview,
-// mode, modes, car, district, block, dest, route, time, camera), laid over the defaults, so scrolling back up lands on
+// mode, modes, car, district, block, dest, route, camera), laid over the defaults, so scrolling back up lands on
 // the same map. "overview": "multiples" with no kind is the grid of small maps, and a district frames every tile to
 // it, zooming from the last frame. Two keys are the story's own: tour: true shows the block's panel, and
 // block: "auto" is the most populous block in the step's district (STORY_HOOK below).
@@ -219,7 +219,7 @@ html.cm-story .cm-ptr.hit::after { animation: cm-hit 450ms ease-out; }
   html.cm-story .stage-head { position: absolute; z-index: 5; left: 16px; top: 14px; width: 320px; padding: 0; }
   html.cm-story .stage-head .sub { white-space: normal; height: auto; line-height: 1.35; }
   html.cm-story .keys { top: calc(var(--cm-head-h, 60px) + 28px); left: 16px; right: auto; width: 320px; box-shadow: none; }
-  html.cm-story .stage-body, html.cm-story .app.multi .stage-body { position: absolute; inset: 0 0 0 340px; }
+  html.cm-story .stage-body, html.cm-story .app.multi .stage-body { position: absolute; inset: 0 0 0 var(--cm-side, 340px); }
   html.cm-story .app #multi, html.cm-story .app.multi #multi { padding: 8px 12px; }
 }
 @media (prefers-reduced-motion: reduce) { html.cm-story .app #multi, html.cm-story .app.multi #multi { transition: none; } }
@@ -239,7 +239,7 @@ html.cm-story .cm-ptr.hit::after { animation: cm-hit 450ms ease-out; }
  * moves the view, which a link can do too.
  *
  * A step's extra keys: tour: true shows the block's panel; block: "auto" is the most populous block
- * in the step's district; under: 50 fades the grid's blocks at or over that percent; controls: true shows the mode and
+ * in the step's district; under: 50 fades the grid's blocks at or over that percent; over: 75 fades those under it; controls: true shows the mode and
  * car controls; clicks: ["bike", "car"] starts from the step's state with those controls the other way, then moves a
  * pointer to each and clicks it. Reads the closure's S, C, D, map, setViewState, STORY_MODE, $.
  */
@@ -289,13 +289,16 @@ export const STORY_HOOK = `  if (STORY_MODE) (function () {
       var st = Object.assign({}, m.state || {}), pad = m.pad || { top: 12, right: 12, bottom: 12, left: 12 }, dur = m.duration == null ? 1400 : m.duration, n = ++seq;
       var tour = !!st.tour; delete st.tour;
       var clicks = dur ? (st.clicks || []).filter(function (c) { return CLICK[c]; }) : [], ctl = !!(st.controls || st.clicks);
-      C.under = st.under ? st.under / 100 : 0;
-      delete st.clicks; delete st.controls; delete st.under;
+      C.under = st.under ? st.under / 100 : 0; C.over = st.over ? st.over / 100 : 0;
+      delete st.clicks; delete st.controls; delete st.under; delete st.over;
       if (ptr) ptr.classList.remove("on", "hit");
       root.classList.toggle("cm-ctl", ctl);
       if (st.block === "auto") st.block = autoBlock(st.district);
       var phone = window.matchMedia("(max-width: 760px)").matches;
       root.style.setProperty("--cm-pad-l", "0px");
+      // the maps take what the words leave: right of the frame's own 340 px panel, or of the story's words box where
+      // that reaches further (the flow story's box is 400 px wide, so it covered the first column of small maps)
+      root.style.setProperty("--cm-side", (phone ? 340 : Math.max(340, Math.round(pad.left) - 12)) + "px");
       root.style.setProperty("--cm-pad-b", phone ? pad.bottom + "px" : "10px");
       // the block's panel takes the map's right side (its top on a phone), so the camera keeps clear of it too
       var mpad = Object.assign({}, pad);
@@ -316,7 +319,7 @@ export const STORY_HOOK = `  if (STORY_MODE) (function () {
       setViewState(clicks.length ? before(st, clicks) : st, { padding: mpad, duration: dur, fit: true }).then(function () { idle(n); if (clicks.length) wait(dur).then(function () { if (n === seq) act(clicks, n); }); });
     });
     // for tests: the share under which the grid's blocks keep their colour, and whether any block is drawn faded
-    window.CMStory = { under: function () { return C.under; }, faded: function () { return D.geoid.some(function (g, i) { return C.tileFill(i, "work") !== C.colorFor(i, "work", "best"); }); } };
+    window.CMStory = { under: function () { return C.under; }, over: function () { return C.over; }, faded: function () { return D.geoid.some(function (g, i) { return C.tileFill(i, "work") !== C.colorFor(i, "work", "best"); }); } };
     post({ type: "sfworks:cm-ready" });
   })();
 `;

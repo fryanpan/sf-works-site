@@ -213,9 +213,9 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
    no control than with an all-way stop [inference — mine]. dp has no upper bound in the HCM's equation: on a busy
    street with no signal it runs to hours, and the log keeps that to under a grade (0.92 points at 2,600 vehicles an
    hour across 98 ft).
-   Turning cars keep 1's estimate, read as at an all-way stop (6). The seniors' term (3) is off: with no walk phase
-   there's no walk and clearance time to finish in, and a walker waits for a gap that suits their pace [inference —
-   mine]. Jensen 2012's model no longer grades any crossing; the method note keeps it as a check on the ranking.
+   Turning cars keep 1's estimate, read as at an all-way stop (6). The signal's seniors' term (3) is off: with no walk
+   phase there's no walk and clearance time to finish in. Older walkers count here through the wait (9). Jensen 2012's
+   model no longer grades any crossing; the method note keeps it as a check on the ranking.
 
 8. DRIVERS YIELDING. Bryan, 2026-12-09 (docs/decisions/street-safety.md in sf-works, on the yield-rates thread): "Study
    rates are fine -- for crosswalks at stop signs and signals, of course there should be higher rates than that." So
@@ -249,6 +249,38 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
    read on several legs takes each leg's wait at its own rate and averages them (gap_wait_s()); a leg OSM leaves
    untagged at a corner g9zy-srvv lists as continental counts as marked with the chance OSM's tags give at such
    corners (lib/walk_comfort.py, MARKED CROSSWALKS), so its wait is that mix of the marked and unmarked waits.
+
+9. OLDER WALKERS' WAIT FOR A GAP. Bryan, 2026-12-14, picked the option "Add slower walkers" (docs/decisions/
+   street-safety.md in sf-works), which proposed figuring the gap wait at the same 65+ speeds as 3, since a slower
+   walker needs a longer gap and so waits longer. The standard
+   method already allows for it: the HCM's critical headway tc = L / Sp + ts takes the walking speed of the people
+   crossing as its input, and NCHRP 562's Table A-2 gives 3.5 ft/s "for the general population" and, as search
+   results report it, 3.0 ft/s for the older population [web search — verify: the table was read for 3.5 ft/s on
+   2026-12-09; the 3.0 ft/s row wasn't reopened on 2026-12-14, when onlinepubs.trb.org reset every connection]. HCM
+   2010's own average-delay measure is the mean over the people crossing (Rouphail et al., FHWA-RD-98-107, Table 20,
+   "unsignalized crossing delay", as in lib/walk_comfort.py WAIT_CUTS [primary — read 2026-12-09]). So we follow the HCM's equations unchanged
+   and change only who is crossing:
+     SENIOR_GAP_FPS  Sp for walkers 65 and over: Asher et al.'s mean speeds (3), 0.9 m/s for men (2.95 ft/s) and
+                     0.8 m/s for women (2.62 ft/s), each sex's wait figured at its own speed and the two averaged by SF's
+                     65+ men and women (senior_gap_wait_s()). Both are at or under the 3.0 ft/s design figure above.
+                     A mean speed, not the spread of speeds Asher reports: the HCM's wait at a speed near zero runs
+                     without bound, and the HCM uses one speed per group [inference — mine]. With drivers yielding the
+                     wait levels off, so on typical crossings the mean speed's wait is within a few seconds of the
+                     average over Asher's spread (Fable review, 2026-12-14). Asher's test was a short walk from
+                     standing, and 3.5 ft/s already includes older walkers, so like 3 the term is if anything an
+                     upper bound.
+     the all-ages wait  (1 - s) x the wait at 3.5 ft/s + s x the 65+ wait, s the local 65+ share of residents (3,
+                     THE LOCAL 65+ SHARE, now figured at every corner, not only signals), the HCM's average delay per
+                     pedestrian over a crowd of that age mix, residents standing in for walkers as at a signal
+                     [inference — mine].
+   The all-ages wait sets the score's delay term, Fdelay = 0.0401 ln(all-ages wait), and the wait grade (lib/
+   walk_comfort.py, THE WAIT GRADE). The panel prints the wait at 3.5 ft/s on its own row, with Fdelay at that wait,
+   and the Older residents row carries the 65+ wait and the points the all-ages wait adds over it, so the rows still
+   add to the score. The same fold as at a signal: there, older walkers who can't finish rate the crossing F; here they
+   wait for their own longer gap, each weighted by the share of residents nearby who are 65+. HCM 2010's own
+   pedestrian walking speed rule for sidewalks (4.4 ft/s, or 3.3 ft/s where more than 20% of walkers are elderly, as
+   McTrans summarises it, https://mctrans.ce.ufl.edu/?p=8572 [secondary — read 2026-12-14]) moves the whole crowd's
+   speed by the same kind of age mix; it is for walking along a street, not crossing, so we don't use its numbers.
 """
 import collections
 import json
@@ -481,14 +513,17 @@ def senior_shares(points, blocks, bg_share, radius_ft=SENIOR_RADIUS_FT):
 
 
 GAP_WALK_FPS, GAP_START_S = 3.5, 3.0   # Sp and ts of the HCM's gap wait (docstring, 7; NCHRP 562 Table A-2, pp. 68-69)
+# Sp for walkers 65 and over (docstring, 9): Asher et al.'s mean speed for each sex, ft/s
+SENIOR_GAP_FPS = {sex: mean * M_TO_FT for sex, (mean, _u) in ASHER.items()}
 
 
-def gap_delay_s(width_ft, vph, lanes=1, yield_rate=0.0):
+def gap_delay_s(width_ft, vph, lanes=1, yield_rate=0.0, fps=GAP_WALK_FPS):
     """The HCM's mean pedestrian wait for a gap, seconds, crossing a street width_ft wide carrying vph two-way vehicles
     an hour with no signal (docstring, 7 and 8): tc = L / Sp + ts and, with no driver yielding, dp = dg = (1 / v)(e^(v
-    tc) - v tc - 1); with yield_rate My of drivers yielding across `lanes` through lanes, yield_delay_s()."""
+    tc) - v tc - 1); with yield_rate My of drivers yielding across `lanes` through lanes, yield_delay_s(). fps: Sp, the
+    walker's speed, 3.5 ft/s by default (docstring, 9 for older walkers)."""
     import calm
-    tc = width_ft / GAP_WALK_FPS + GAP_START_S
+    tc = width_ft / fps + GAP_START_S
     if yield_rate <= 0:
         return calm.hcm_delay(vph, tc)
     return yield_delay_s(vph, tc, lanes, yield_rate)
@@ -543,20 +578,31 @@ YIELD_RRFB = 0.80          # rectangular rapid flashing beacon
 CONTINENTAL_MAX_MPH = 30
 
 
-def gap_wait_s(width_ft, vph, lanes, marked):
+def gap_wait_s(width_ft, vph, lanes, marked, fps=GAP_WALK_FPS):
     """The wait for a gap at a crossing with no signal and no stop sign (docstring, 8). marked: [(weight, My)], each
     part of the crossing's legs with its own drivers' yield rate, the waits averaged by weight; a number is the share
     of legs with a plain marked crosswalk, YIELD_MARKED there and YIELD_UNMARKED on the rest; None, no driver yields
-    (the HCM's dg)."""
+    (the HCM's dg). fps: the walker's speed (gap_delay_s())."""
     if marked is None:
-        return gap_delay_s(width_ft, vph)
+        return gap_delay_s(width_ft, vph, fps=fps)
     if not isinstance(marked, (list, tuple)):
         f = min(1.0, max(0.0, marked))
         marked = [(f, YIELD_MARKED), (1 - f, YIELD_UNMARKED)]
     tot = sum(w for w, _ in marked)
     if tot <= 0:
-        return gap_delay_s(width_ft, vph, lanes, YIELD_UNMARKED)
-    return sum(w * gap_delay_s(width_ft, vph, lanes, my) for w, my in marked if w > 0) / tot
+        return gap_delay_s(width_ft, vph, lanes, YIELD_UNMARKED, fps=fps)
+    return sum(w * gap_delay_s(width_ft, vph, lanes, my, fps=fps) for w, my in marked if w > 0) / tot
+
+
+def senior_gap_wait_s(width_ft, vph, lanes, marked):
+    """The wait for a gap of walkers 65 and over (docstring, 9) [inference — mine]: gap_wait_s() at each sex's mean
+    speed (SENIOR_GAP_FPS), averaged by SF's 65+ men and women."""
+    return sum(SEX_WEIGHT[sex] * gap_wait_s(width_ft, vph, lanes, marked, fps) for sex, fps in SENIOR_GAP_FPS.items())
+
+
+def all_ages_wait_s(wait_s, senior_wait_s, share):
+    """The HCM's average delay per pedestrian over walkers of whom `share` are 65+ (docstring, 9) [inference — mine]."""
+    return (1.0 - share) * wait_s + share * senior_wait_s
 
 
 def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, delay_s=None, ror_share=ROR_SHARE, left_share=1.0,
@@ -568,20 +614,29 @@ def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, delay_s=None, ror_s
     field_s: Bryan's timing of this crossing, if any. senior_share: the 65+ share of residents nearby
     (local_senior_share(); SF's by default). all_way: the same crossing at an all-way stop (docstring, 6): no
     signal wait in the HCM score and no seniors' term. gap: a crossing with no signal or all-way stop (docstring, 7):
-    the HCM's wait for a gap in place of the signal wait, and no seniors' term. marked: with gap, the drivers' yield
+    the HCM's wait for a gap in place of the signal wait, and in place of the seniors' term the older walkers' wait
+    (docstring, 9: "senior_wait_s", "wait_all_s", the all-ages wait setting the score). marked: with gap, the drivers' yield
     rates over the crossing's legs, gap_wait_s()'s [(weight, My)] or a share marked (docstring, 8)."""
     if gap:
         delay_s = gap_wait_s(width_ft, major_vph, lanes, marked)
     elif delay_s is None:
         delay_s = street_wait_s(width_ft)
     timed = not (all_way or gap)   # only a signal has a walk and clearance time
-    t = hcm_terms(lanes, major_vph, s85_mph, turning_vph(major_vph, minor_vph, ror_share, left_share),
-                  0.0 if all_way else delay_s)
+    turn = turning_vph(major_vph, minor_vph, ror_share, left_share)
+    t = hcm_terms(lanes, major_vph, s85_mph, turn, 0.0 if all_way else delay_s)
     ws, wsrc = walk_time_s(width_ft, field_s) if timed else (None, None)
     cant = senior_cant_finish(width_ft, ws) if timed else 0.0
-    pts = senior_share * cant * max(0.0, F_SCORE - t["score"])
+    extra = {}
+    if gap:   # OLDER WALKERS' WAIT FOR A GAP (docstring, 9): the all-ages wait sets Fdelay; the rise over the 3.5 ft/s
+        # wait is the older residents' points
+        w65 = senior_gap_wait_s(width_ft, major_vph, lanes, marked)
+        wall = all_ages_wait_s(delay_s, w65, senior_share)
+        pts = hcm_terms(lanes, major_vph, s85_mph, turn, wall)["score"] - t["score"]
+        extra = {"senior_wait_s": w65, "wait_all_s": wall}
+    else:
+        pts = senior_share * cant * max(0.0, F_SCORE - t["score"])
     return dict(t, walk_time_s=ws, walk_time_src=wsrc, senior_cant=cant, senior_share=senior_share, senior_pts=pts,
-                graded_score=t["score"] + pts, grade=grade(t["score"] + pts))
+                graded_score=t["score"] + pts, grade=grade(t["score"] + pts), **extra)
 
 
 # ---- on the SF network (docstring, 1 and 3) ----
@@ -608,7 +663,7 @@ def load_senior_inputs(blocks_path=CENSUS_BLOCKS, bg_path=CENSUS_BG_P12):
 
 def local_senior_share(net, p):
     """(65+ share of residents within SENIOR_RADIUS_FT of corner p, "local"), or (SENIOR_SHARE, "citywide") where
-    nobody lives in the radius or the network has no corner points (docstring, 3)."""
+    nobody lives in the radius or the network has no corner points (docstring, 3 and 9)."""
     if getattr(net, "_sig", None) is None:
         net._sig = Inputs(net)
     v = net._sig.senior.get(p)
@@ -617,7 +672,7 @@ def local_senior_share(net, p):
 
 class Inputs:
     """What a ComfortNetwork needs for its signals, read once: curb widths, SF's v85 to limit ratios and each signal
-    corner's local 65+ share (docstring, 3; from net.node_pts, the corners' (lon, lat), which comfort.load() sets)."""
+    corner's local 65+ share (docstring, 3 and 9; from net.node_pts, the corners' (lon, lat), which comfort.load() sets)."""
 
     def __init__(self, net, widths=None, senior_inputs=None):
         if widths is None:
@@ -643,8 +698,9 @@ class Inputs:
         self.senior = {}
         if pts:
             blocks, bg = senior_inputs or load_senior_inputs()
-            sig = sorted(p for p in getattr(net, "signal", ()) if 0 <= p < len(pts))
-            self.senior = dict(zip(sig, senior_shares([pts[p] for p in sig], blocks, bg)))
+            # every corner: a signal's seniors' term (3) and a crossing's older walkers' wait for a gap (9)
+            ix = [p for p in range(len(pts)) if pts[p] is not None]
+            self.senior = dict(zip(ix, senior_shares([pts[p] for p in ix], blocks, bg)))
 
 
 def class_vph(net, i):

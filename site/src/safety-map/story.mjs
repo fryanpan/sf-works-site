@@ -84,8 +84,8 @@ const MAPS = {
   crowding: CROWDING,
   // How We Measure Wait Time: a simulated bus stop in place of a map (src/wait-sim.mjs).
   "wait-sim": WAIT_SIM,
-  // Rush-Hour Traffic on San Francisco Streets (src/traffic-map/).
-  traffic: { attrs: ` data-data="${esc(traffic.DATA_URL)}"`, stage: traffic.STAGE, figures: traffic.figures, read: traffic.read, head: traffic.HEAD, scripts: traffic.scripts },
+  // Rush-Hour Traffic on San Francisco Streets (src/traffic-map/), framed in the scrolling flow format: Part 1.7's story.
+  traffic: traffic.MAP,
 };
 
 // The index just past the "{...}" or "[...]" that opens at i, skipping brackets inside JSON strings, or -1.
@@ -167,6 +167,9 @@ export function beatMarks(html) {
 /** One parsed step's stops, [{ state, after }]: the card, then each beat. */
 export const stopsOf = (step) => beatStops(step.state, step.states, beatMarks(marked.parse(step.md)));
 
+/** A step's links open in a new tab, so a reader checking a source keeps their place in the story. */
+export const newTab = (html) => html.replace(/<a href="([^"]*)"(?![^>]*\btarget=)/g, '<a href="$1" target="_blank" rel="noopener"');
+
 const FIGURE = /\{\{\s*map\.(\w+)(?:\s*-\s*map\.(\w+))?\s*\}\}/g;
 
 /** `md` with each {{ map.<key> }} (or {{ map.<a> - map.<b> }}) replaced by that figure from `figures`, en-US grouped. */
@@ -197,7 +200,7 @@ export function mapStories(text, owner) {
     const steps = parseSteps(inner, owner).map((s, k) => {
       if (!m.flow && Object.keys(s.states || {}).some((key) => key.includes("."))) throw new Error(`${owner}: a <MapStep> states={...} has a timed part ("1.1"), which only a story whose words scroll over its map runs`);
       if (m.check) stopsOf(s).forEach((b) => m.check(b.state, owner));
-      return `<div class="sm-step" data-step="${k}" data-state="${esc(JSON.stringify(s.state))}"${s.states ? ` data-states="${esc(JSON.stringify(s.states))}"` : ""}${s.then ? ` data-then="${s.then}"` : ""}><div class="sm-step-card">${markBeats(marked.parse(fillFigures(s.md, figures, owner)))}</div></div>`;
+      return `<div class="sm-step" data-step="${k}" data-state="${esc(JSON.stringify(s.state))}"${s.states ? ` data-states="${esc(JSON.stringify(s.states))}"` : ""}${s.then ? ` data-then="${s.then}"` : ""}><div class="sm-step-card">${newTab(markBeats(marked.parse(fillFigures(s.md, figures, owner))))}</div></div>`;
     });
     // The first block of each map carries the stage; later blocks an empty frame. A map that frames its own page
     // (eachBlock) gives every block its own stage, since moving a frame reloads it.

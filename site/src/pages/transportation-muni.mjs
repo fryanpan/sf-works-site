@@ -11,11 +11,13 @@
 
 import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { esc } from "../html.mjs";
+import { ATTR_511 } from "../attribution-511.mjs";
 import { codeLink } from "../tool-code.mjs";
 import { data, CSS, both, cite, SRC_RIDERS, SRC_RIDERS_SYS, SRC_SAT, ridersByDayChart, satisfactionChart, PAGES, DRAFT_NOTE, DATA_READ_ISO, span } from "../muni.mjs";
 import {
   ridership, satHead, access, hardestSchool, riders, ridersHead, columns, peopleCol, minutesCol, whyNone, roundK, fmt,
-  SCHOOL_KINDS, COMMUNITY_CSS, areaMaps, areaText, AREA_SWITCH, AREA_JS, DISTRICT_MAPS_JS, riderFlowScript,
+  SCHOOL_KINDS, COMMUNITY_CSS, areaMaps, areaText, areaSwitch, AREA_JS, DISTRICT_MAPS_JS, riderFlowScript,
+  tractsHead, ACCESS_RULE,
 } from "../muni-community.mjs";
 import { crowdedCommutes } from "../muni-crowded-commutes.mjs";
 import * as performance from "./transportation-muni-performance.mjs";
@@ -33,6 +35,13 @@ export const dataUpdated = DATA_READ_ISO;
 const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** "2026-11-09", "2026-12-04" -> "9 November to 4 December 2026". */
+/** "2026-11-09", "2026-12-04" -> "November 9 to December 4, 2026" (the riders sections' subtitles). */
+const usRange = (a, b) => { const d = (x) => `${MONTHS[+x.slice(5, 7) - 1]} ${+x.slice(8, 10)}`; return `${d(a)}${a.slice(0, 4) === b.slice(0, 4) ? "" : `, ${a.slice(0, 4)}`} to ${d(b)}, ${b.slice(0, 4)}`; };
+/** "2025-12..2026-11" -> "December 2025 to November 2026". */
+const monthRange = (m) => m.split("..").map((x) => `${MONTHS[+x.slice(5, 7) - 1]} ${x.slice(0, 4)}`).join(" to ");
+/** The 511 records the riders maps read: the occupancy readings' days and the stop records' (excess wait) months, from
+ * site/data/muni-crowded-commutes.json, so the subtitle moves with the data. */
+const recordsRead = (cc, days = cc.crowd) => `using <a href="https://511.org/open-data/transit">511</a> occupancy records from ${esc(usRange(days.first, days.last))} and stop records from ${esc(monthRange(cc.ewt.months))}`;
 const dayRange = (a, b) => { const d = (x) => `${+x.slice(8, 10)} ${MONTHS[+x.slice(5, 7) - 1]}`; return `${d(a)}${a.slice(0, 4) === b.slice(0, 4) ? "" : ` ${a.slice(0, 4)}`} to ${d(b)} ${b.slice(0, 4)}`; };
 
 /** The performance page's section ids, which were this page's until 2026-12-07: a link to one comes here and goes on. */
@@ -54,6 +63,7 @@ const SRC_CONV = `<a href="${CONV}">SF Works, Safe and Convenient Trips map</a> 
 const SRC_CROWD = `<a href="${CROWD}">SF Works, Who Rides Standing-Room Buses</a>`;
 const SRC_LODES = '<a href="https://lehd.ces.census.gov/data/">Census LODES 2023</a>';
 const SRC_SFUSD = '<a href="https://public.tableau.com/views/SFUSDPublicDataDashboard/Story1">SFUSD enrollment by home ZIP, 2025-26</a>';
+// The maps read 511's occupancy and stop records, so each carries the 511 line under it (src/attribution-511.mjs).
 const SRC_511 = '<a href="https://511.org/open-data/transit">511 occupancy and stop records</a>';
 
 /** Every figure the page prints, from the data, so a test can hold the words to it. */
@@ -61,7 +71,7 @@ export function figures() {
   const cc = crowdedCommutes();
   const acc = access();
   return { ridership: ridership(), acc, commute: riders("commute", cc), school: riders("school", cc),
-    commuteHoods: riders("commute", cc, "hood"), schoolHoods: riders("school", cc, "hood"), cc };
+    commuteHoods: riders("commute", cc, "hood"), schoolHoods: riders("school", cc, "hood"), commuteTracts: riders("commute", cc, "tract"), cc };
 }
 
 export function render() {
@@ -69,11 +79,17 @@ export function render() {
   const R = F.ridership, A = F.acc;
   const cityC = F.commute[0], cityS = F.school[0];
 
-  // the riders measures, the same three for commuters and high schoolers, each one map, by district or neighborhood (src/muni-community.mjs areaMaps)
-  const riderCols = () => [
-    { ...peopleCol("On a standing-room bus", (r) => r.crowded, (r) => r.n), none: (r) => whyNone(r.crowdedWhy), railStar: true },
-    { ...minutesCol("Average wait, a day", (r) => r.wait, undefined, 0), none: (r) => whyNone(r.waitWhy) },
-    { ...minutesCol("Time on Muni, a day", (r) => r.ride), none: () => "Too few routed trips" },
+  // the riders measures, the same three for commuters and high schoolers, each one map, by census tract, neighborhood or
+  // district (src/muni-community.mjs areaMaps); commuters get a fourth, Muni and walking against driving (Bryan,
+  // 2026-12-14: "a by census tract analysis of whether Muni plus walking are competitive with driving, small multiples
+  // style? Hide all traces of biking on that map")
+  const riderCols = (group = "school") => [
+    { ...minutesCol("Average wait, a day", (r) => r.wait, undefined, 0), none: (r) => whyNone(r.waitWhy), k: "wait" },
+    { ...minutesCol("Time on a standing-room bus, a day", (r) => r.crowd, undefined, 0), none: (r) => whyNone(r.crowdWhy), k: "crowd" },
+    // ride minutes on every transit mode there and back, BART and Caltrain legs included, waits not (crowded-commutes.py min[3])
+    { ...minutesCol("Total time on transit, a day", (r) => r.ride), none: (r) => whyNone(r.crowdedWhy === "few" ? "few" : "routed"), k: "ride" },
+    ...(group === "commute" ? [{ ...peopleCol("% Competitive with Driving", (r) => (r.access == null ? null : Math.round(r.accessN * r.access)), (r) => r.accessN),
+      none: (r) => whyNone(r.accessWhy), k: "access", higher: true }] : []),
   ];
 
   const body = `${OLD_LINKS}${CSS}${COMMUNITY_CSS}
@@ -95,18 +111,19 @@ ${cite("Riders", "riders", [SRC_RIDERS_SYS, SRC_RIDERS])}
 ${cite("Satisfaction", "satisfaction", [SRC_SAT])}
 
 <h2 id="key-trips">Key Trips</h2>
-${AREA_SWITCH}
-<h3 class="sec" id="commute">Commutes Within the City</h3>
-<h4 class="sub" id="commute-riders">${areaText({ district: ridersHead(F.commute, "commuters"), hood: ridersHead(F.commuteHoods, "commuters") })}</h4>
-<p>Each transit commuter's 8 AM Muni trip to work and back, against ${SRC_511} from ${esc(dayRange(F.cc.crowd.first, F.cc.crowd.last))}. Standing room means a reading of standing room only or fuller; average wait is the timetable's wait at each boarding plus the time past it.</p>
-${areaMaps({ district: F.commute, hood: F.commuteHoods }, riderCols(), { label: "Transit commuters' Muni trips", who: "transit commuters", group: "commute" })}
-${cite("Commuters' trips", "commute-riders", [SRC_CROWD, SRC_LODES])}
+<h3 class="sec" id="commute">Commutes within the City, by ${areaText({ tract: "Census Tract", hood: "Neighborhood", district: "District" })}</h3>
+<h4 class="sub dek" id="commute-riders">What the average rider from each ${areaText({ tract: "census tract", hood: "neighborhood", district: "district" })} experiences on the daily commute, ${recordsRead(F.cc)}.</h4>
+${areaSwitch("commute")}
+${areaMaps({ tract: F.commuteTracts, district: F.commute, hood: F.commuteHoods }, riderCols("commute"), { label: "Transit commuters' Muni trips", who: "transit commuters", group: "commute" })}
+${cite("Commuters' trips", "commute-riders", [SRC_CROWD, SRC_CONV, SRC_LODES])}
+${ATTR_511}
 
-<h3 class="sec" id="school">Riding to SFUSD High Schools</h3>
-<h4 class="sub" id="school-riders">${areaText({ district: ridersHead(F.school, "high schoolers"), hood: ridersHead(F.schoolHoods, "high schoolers") })}</h4>
-<p>SFUSD high schoolers whose fastest trip to school is on Muni, at the bell times, against ${SRC_511}.</p>
+<h3 class="sec" id="school">Trips to SFUSD High Schools, by ${areaText({ hood: "Neighborhood", district: "District" })}</h3>
+<h4 class="sub dek" id="school-riders">What the average high schooler on Muni from each ${areaText({ hood: "neighborhood", district: "district" })} experiences on the daily trip to school, ${recordsRead(F.cc, F.cc.school?.bell || F.cc.crowd)}.</h4>
+${areaSwitch("school", ["hood", "district"])}
 ${areaMaps({ district: F.school, hood: F.schoolHoods }, riderCols(), { label: "SFUSD high schoolers' Muni trips", who: "high schoolers on Muni", group: "school" })}
 ${cite("Students' trips", "school-riders", [SRC_CROWD, SRC_SFUSD])}
+${ATTR_511}
 ${AREA_JS}
 ${DISTRICT_MAPS_JS}
 ${riderFlowScript(F.cc)}

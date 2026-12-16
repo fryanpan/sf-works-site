@@ -68,13 +68,26 @@ function checkBar(page, text, label) {
 // ---- economic-costs.mdx ----
 {
   const p = "economic-costs.mdx", t = read(p);
-  checkBar(p, t, "Health, if 40% of trips were by car");
-  const row = find(p, t, /\| Health, if 40% of trips were by car\s*\| \$([\d.]+)([MB])\s*\| About (\d+) fewer deaths a year \((\d+) to (\d+)\)/, "the table's Health row");
+  // the health bar: its label names the deaths range, and it carries the dollar range (Bryan's edits, 2026-12-16)
+  const bar = find(p, t, /"k": "Health gain \((\d+) to (\d+) fewer deaths\)", "v": ([\d.]+), "lo": ([\d.]+), "hi": ([\d.]+), "lab": "\$([\d.]+)([MB]) \(\$([\d.]+)([MB]) to \$([\d.]+)([MB])\)"/, "the health bar");
+  if (bar) {
+    check(`${p} chart deaths low`, bar[1], range.deaths.p5);
+    check(`${p} chart deaths high`, bar[2], range.deaths.p95);
+    check(`${p} chart v`, bar[3], r.health, 1e9, 2);
+    check(`${p} chart lo`, bar[4], range.dollars.p5, 1e9);
+    check(`${p} chart hi`, bar[5], range.dollars.p95, 1e9);
+    check(`${p} chart lab`, bar[6], r.health, UNIT[bar[7]], 2);
+    check(`${p} chart lab low`, bar[8], range.dollars.p5, UNIT[bar[9]]);
+    check(`${p} chart lab high`, bar[10], range.dollars.p95, UNIT[bar[11]]);
+  }
+  const row = find(p, t, /\| Health we'd gain at 40% car trips\s*\| \$([\d.]+)([MB]) \(\$([\d.]+)([MB]) to \$([\d.]+)([MB])\)\s*\|[^|\n]*?About (\d+) fewer deaths a year \((\d+) to (\d+)\)/, "the table's Health row");
   if (row) {
     check(`${p} table Health`, row[1], r.health, UNIT[row[2]], 2);
-    check(`${p} table deaths`, row[3], r.deaths_avoided);
-    check(`${p} table deaths low`, row[4], range.deaths.p5);
-    check(`${p} table deaths high`, row[5], range.deaths.p95);
+    check(`${p} table Health low`, row[3], range.dollars.p5, UNIT[row[4]]);
+    check(`${p} table Health high`, row[5], range.dollars.p95, UNIT[row[6]]);
+    check(`${p} table deaths`, row[7], r.deaths_avoided);
+    check(`${p} table deaths low`, row[8], range.deaths.p5);
+    check(`${p} table deaths high`, row[9], range.deaths.p95);
   }
   const tr = find(p, t, /([\d,]+) new walks, ([\d,]+) bike rides and ([\d,]+) transit trips/, "the weekday trips");
   if (tr) {
@@ -84,8 +97,13 @@ function checkBar(page, text, label) {
       if (num(tr[i]) !== expected) failures.push(`${p} ${k} trips: page prints ${tr[i]}, script gives ${expected.toLocaleString("en-US")}`);
     }
   }
-  const s = find(p, t, /That's about \$([\d.]+) (million|billion) a year/, "the \"That's about\" sentence");
-  if (s) check(`${p} "That's about" sentence`, s[1], r.health, UNIT[s[2]], 2);
+  // the summary's health line: the figure and its range
+  const s = find(p, t, /we'd gain about \$([\d.]+) (million|billion) a year in health\*\* \(between \$([\d.]+) (million|billion) and \$([\d.]+) (million|billion)\)/, "the summary's health line");
+  if (s) {
+    check(`${p} summary health`, s[1], r.health, UNIT[s[2]], 2);
+    check(`${p} summary health low`, s[3], range.dollars.p5, UNIT[s[4]]);
+    check(`${p} summary health high`, s[5], range.dollars.p95, UNIT[s[6]]);
+  }
 }
 
 assert.deepEqual(failures, [], `health figures disagree with economic_costs.py:\n  ${failures.join("\n  ")}`);

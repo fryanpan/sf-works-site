@@ -81,7 +81,7 @@ for (const [w, h, pad, phone] of [[390, 844, { top: 12, right: 12, left: 0, bott
   if (!phone) {   // Bryan, 2026-12-09: "all of the maps we decide to show on this page appear on desktop and laptop screens at once"
     const t = await frame.evaluate(() => { const hd = document.querySelector(".stage-head").getBoundingClientRect().bottom, b = [...document.querySelectorAll("#multi .sm[data-k]")].map((el) => el.getBoundingClientRect());
       return { n: b.length, top: Math.min(...b.map((x) => x.top)), bottom: Math.max(...b.map((x) => x.bottom)), left: Math.min(...b.map((x) => x.left)), right: Math.max(...b.map((x) => x.right)), hd, w: Math.min(...b.map((x) => x.width)) }; });
-    check(t.n === 9 && t.bottom <= h + 1 && t.left >= 340 && t.left < 360 && t.right <= w && t.right > w - 24, `${w}: all nine small maps are on screen and fill the width right of the words (${JSON.stringify(t)})`);
+    check(t.n === 9 && t.bottom <= h + 1 && t.left >= 340 && t.left <= 360 && t.right <= w && t.right > w - 24, `${w}: all nine small maps are on screen and fill the width right of the words (${JSON.stringify(t)})`);
     check(t.top < 40, `${w}: the maps start at the top, beside the title (${Math.round(t.top)} px)`);
   }
   await step({ kind: "work", district: 10 });

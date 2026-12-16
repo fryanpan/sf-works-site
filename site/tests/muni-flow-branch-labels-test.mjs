@@ -8,7 +8,7 @@ const js = RIDERS_JS.split("<script>").find((x) => x.includes("window.sfRiders")
 // just enough DOM for svgShow: elements with attributes, children and text
 const mk = (tag) => ({ tag, at: {}, kids: [], textContent: "", setAttribute(k, v) { this.at[k] = String(v); }, getAttribute(k) { return this.at[k]; },
   appendChild(c) { this.kids.push(c); c.parentNode = this; return c; }, removeChild(c) { this.kids = this.kids.filter((x) => x !== c); },
-  querySelector() { return null; } });
+  querySelector() { return null; }, addEventListener() {} });   // the map's hover listens on its line group
 const doc = { createElementNS: (ns, tag) => mk(tag) };
 const w = {};
 new Function("window", "document", js)(w, doc);

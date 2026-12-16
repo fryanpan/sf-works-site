@@ -68,12 +68,12 @@ jobs:
       - name: Python tests (lib/tests, the crash tables' matching, the crash fix map's and the convenience map's)
         run: |
           set -e
-          python3 -m pip install --quiet --break-system-packages duckdb numpy scipy  # test_crowding_levels.py runs crowding_levels.py on DuckDB; test_detour_cap.py runs convenience-map.py on scipy
+          python3 -m pip install --quiet --break-system-packages duckdb numpy scipy  # test_crowding_levels.py runs crowding_levels.py on DuckDB; convenience-map.py runs on scipy
           for t in analysis/economic-costs/tests/test_economic_costs.py lib/tests/test_comfort.py pipeline/crash-augment/tests/test_crash_augment.py pipeline/crash-augment/street/tests/test_crash_street.py pipeline/crash-augment/vehicles/tests/vehicle-fields-test.py \
                    lib/tests/test_walk_sides.py lib/tests/test_corner_waits.py lib/tests/test_comfort_convenience_waits.py lib/tests/test_all_ages.py lib/tests/test_fix_scope.py lib/tests/test_fix_slugs.py lib/tests/test_hin_areas.py lib/tests/test_signal_comfort.py lib/tests/test_walk_comfort.py \
                    lib/tests/test_stop_match.py lib/tests/test_street_roles_calm.py lib/tests/test_volume_refit.py \
                    lib/tests/test_car_free_lanes.py lib/tests/test_champ_speeds.py lib/tests/test_period_factors.py lib/tests/test_period_labels.py lib/tests/test_area_kpis.py analysis/crash-profiles/tests/test_signal_corners.py \
-                   analysis/crash-profiles/tests/test_market_street_result.py tools/travel/tests/test_convenience_map.py tools/travel/tests/test_bike_route_most_comfortable.py tools/travel/tests/test_bike_route_counted.py tools/travel/tests/test_convenience_corpus.py tools/travel/tests/test_comfort_map_injuries.py tools/travel/tests/test_comfort_bike_cap.py tools/travel/tests/test_comfort_detour_cap.py \
+                   analysis/crash-profiles/tests/test_market_street_result.py tools/travel/tests/test_convenience_map.py tools/travel/tests/test_bike_route_most_comfortable.py tools/travel/tests/test_bike_route_counted.py tools/travel/tests/test_convenience_corpus.py tools/travel/tests/test_comfort_map_injuries.py tools/travel/tests/test_comfort_bike_cap.py tools/travel/tests/test_comfort_no_detour_cap.py \
                    tools/travel/tests/test_muni_stay_on.py tools/travel/tests/test_long_routes_count.py tools/travel/tests/test_rail_gtfs.py tools/travel/tests/test_rail_waits.py tools/travel/tests/test_rail_feeds_flag.py tools/muni/tests/test_crowded_commutes.py tools/muni/tests/test_crowding_levels.py tools/muni/tests/test_ontime_month.py \
                    tools/street-safety/tests/test_conservative_scale.py tools/street-safety/tests/test_crash_card_fields.py tools/street-safety/tests/test_program_coverage.py tools/travel/tests/test_city_survey_night.py tools/school-trips/tests/test_no_busy_crossing.py tools/travel/tests/test_convenience_no_walk_comfort.py; do
             echo "== $t"; python3 "$t"
@@ -239,8 +239,12 @@ jobs:
         run: node tests/comfort-photo-dots-browser-test.mjs
         working-directory: site
       - name: Injury layers switch from heat to a person icon zoomed in, 1366 and 390 wide
-        if: matrix.engine == 'chromium'
+        if: matrix.group == 'map-panels'
         run: node tests/injury-layer-browser-test.mjs
+        working-directory: site
+      - name: Injury story's Area control and camera callouts in a browser (all 11 districts in the Area dropdown, District 5 picked; one camera callout per camera step, clear of the words box; at 1366 and 390)
+        if: matrix.group == 'map-panels'
+        run: node tests/injury-story-area-control-browser-test.mjs
         working-directory: site
       - name: Muni's lines, the Fix Explorer and How Residents Travel fit a phone
         if: matrix.group == 'map-panels'
@@ -293,6 +297,10 @@ jobs:
       - name: The crowding story's flow labels every top line, the 14R included, at desktop and phone widths
         if: matrix.group == 'routes-muni'
         run: node tests/muni-flow-line-badges-browser-test.mjs
+        working-directory: site
+      - name: The crowding story's callouts keep off the tract, its key lines and their badges; its work bubbles are proportional, with arrows to the biggest
+        if: matrix.group == 'routes-muni'
+        run: node tests/muni-callout-layout-browser-test.mjs
         working-directory: site
       - name: The Muni planner's line edits citywide, by district and by neighborhood, as sf-works.org and as the board's copy
         if: matrix.group == 'routes-muni'

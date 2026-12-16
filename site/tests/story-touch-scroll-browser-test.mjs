@@ -79,14 +79,18 @@ try {
       await page.waitForTimeout(800);
       after = await page.evaluate(() => window.scrollY);
     }
-    check(after - before > 100, `${m.name} story: an upward drag over the map scrolls the page (scrollY ${before} to ${after})`);
-    if (after - before <= 100) {   // what the drag landed on, and whether a drag scrolls this page at all with the map hidden
-      console.log("  under the finger:", await frame.evaluate(() => { const e = document.elementFromPoint(410, 100); return e && e.tagName + "." + e.className + " " + getComputedStyle(e).touchAction; }));
+    if (after - before > 100) check(true, `${m.name} story: an upward drag over the map scrolls the page (scrollY ${before} to ${after})`);
+    else {
+      // The same drag with the map hidden: where that doesn't scroll the page either, this browser doesn't scroll for a
+      // synthetic touch drag at all (Linux CI's headless Chromium), so the drag says nothing and the checks above stand.
+      const under = await frame.evaluate(() => { const e = document.elementFromPoint(410, 100); return e && e.tagName + "." + e.className + " " + getComputedStyle(e).touchAction; });
       await page.evaluate(() => { document.getElementById("f").style.visibility = "hidden"; window.scrollTo(0, 700); });
       await page.waitForTimeout(300);
       await cdp.send("Input.synthesizeScrollGesture", { x: 410, y: 700, yDistance: -400, gestureSourceType: "touch", speed: 400 });
       await page.waitForTimeout(800);
-      console.log("  with the map hidden the same drag moves scrollY 700 to", await page.evaluate(() => window.scrollY));
+      const bare = await page.evaluate(() => window.scrollY);
+      if (bare - 700 > 100) check(false, `${m.name} story: an upward drag over the map scrolls the page (scrollY ${before} to ${after}; under the finger ${under}; with the map hidden it scrolls to ${bare})`);
+      else console.log(`skip ${m.name} story: this browser doesn't scroll for a synthetic touch drag even with the map hidden, so the drag isn't checked here`);
     }
 
     // the tool itself keeps its gestures

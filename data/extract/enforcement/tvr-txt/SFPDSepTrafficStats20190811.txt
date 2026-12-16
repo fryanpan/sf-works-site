@@ -1,0 +1,50 @@
+                               Citywide Violations Issuance by Division and by Unit - Aug. 2019 vs Sep. 2019
+                      21453 22450a 21950a          22350        21801    23123        12500a         14601a
+                                        Ped                 Failure to                                                                   Other         Total     Focus on Focus on    Non-
+                      Red     Stop                                        Cell     Unlicensed    Suspended        Ped         Bike
+Month       Unit                      Right of   Speeding     Yield                                                                     Traffic      Traffic     the Five the Five  Traffic
+                      Light   Sign                                       Phone       Driver       License       Offenses    Offenses
+                                       Way                  w/Turning                                                                  Violations   Violations    Totals     %     Violations
+ Aug. 19 -Traffic        60     171        29        218          310       125              8              1           1          0         265       1,188         788       66%              0
+  Subtotal - Metro
+                       118     110        83         95          119         27            30             33          26         12         676        1,329         525       40%          435
+     Division
+Aug. Central             26      16         9         15             3         5             2              6          14          9         212         317          69       22%            72
+2019 Southern            39       4        21         40            75         4             6             12           4          0         124         329         179       54%            54
+        Mission          18      76        40         26            33         9            12              3           6          2         184         409         193       47%           202
+        Northern         18      14         2         14             0         7             3              6           2          0          68         134          48       36%            52
+      Tenderloin         17       0        11          0             8         2             7              6           0          1          88         140          36       26%            55
+ Subtotal - Golden
+                        71     332        25        218            25        44            36             24           6          4         556        1,341         671       50%          405
+  Gate Division
+Aug. Bayview              2      37          0         3             2         3             3              3           2          2          96         153          44       29%             7
+2019 Park                11      82          6         6             6         7             5              9           2          0         145         279         111       40%           309
+        Richmond         22      92          8        88             8        12             2              0           0          1         115         348         218       63%            46
+        Ingleside        12      90          2         6             6         2            23              6           2          0          81         230         116       50%            20
+        Taraval          24      31          9       115             3        20             3              6           0          1         119         331         182       55%            23
+Grand Total-Aug.       249     613       137        531          454       196             74             58          33         16       1,497        3,858       1,984     51.4%           840
+ Sep. 19 -Traffic        57     205        28        257          473       146              4              3           4         12         268       1,457        1,020     70%            136
+  Subtotal - Metro
+                       135     107        64        115            90        22            31             25          27          8         467        1,091         511       47%          395
+     Division
+Sep. Central             25      21        10         20             6         4             4              9          19          0         102         220          82       37%            69
+2019 Southern            68       5        22         72            66         5             8              7           4          4         178         439         233       53%            53
+        Mission          16      53        23         14            16         6            11              2           1          2          97         241         122       51%           208
+        Northern         21      28         8          8             1         7             2              6           2          1          63         147          66       45%            42
+      Tenderloin          5       0         1          1             1         0             6              1           1          1          27          44           8       18%            23
+ Subtotal - Golden
+                        77     311        44        227            23        41            35             14          10          5         601        1,388         682       49%          321
+  Gate Division
+Sep. Bayview             16      57         4          4             1         9             8              1           4          0         116         220          82       37%             3
+2019 Park                11      23         4          1             5         8             2              2           3          2         127         188          44       23%           263
+        Richmond         20     128         4        123             3         1             7              3           0          0          98         387         278       72%             0
+        Ingleside         7      71         7          3             4         7            11              7           2          3         118         240          92       38%            41
+        Taraval          23      32        25         96            10        16             7              1           1          0         142         353         186       53%            14
+Grand Total-Sep.       269     623       136        599          586       209             70             42          41         25       1,336        3,936       2,213     56.2%           852
+   Increase /
+                        20      10         (1)       68          132         13            (4)           (16)          8          9        (161)          78         229      4.8%           12
+   Decrease (-)
+
+% Change - Citywide     8%      2%        -1%       13%          29%         7%           -5%           -28%        24%         56%        -11%           2%         12%      9.3%           1%
+                                                                 Source: SFPD Traffic Enforcement Database + eCitation System                                           Prepared by Traffic Company
+

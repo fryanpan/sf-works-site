@@ -1,0 +1,52 @@
+                                     Citywide Violations Issuance by Division and Unit - May 2019 vs June 2019
+                      21453 22450a      21950a      22350      21801    23123        12500a         14601a
+                                                           Failure to                                                                      Other         Total     Focus on    Focus on    Non-
+                      Red     Stop    Ped Right                          Cell     Unlicensed    Suspended        Ped         Bike
+Month       Unit                                  Speeding   Yield                                                                         Traffic      Traffic    the Five    the Five   Traffic
+                      Light   Sign     of Way                           Phone       Driver       License       Offenses    Offenses
+                                                           w/Turning                                                                     Violations   Violations    Totals        %     Violations
+  May 19 -Traffic        54      78          32        42         404      159              8              9           3            0          241       1,030          610        59%              0
+  Subtotal - Metro
+                       159     159          58         35          5        19            30             15          19            12         611        1,122         416         37%          219
+     Division
+ May Central             22      19           8         6           2         3             9              3           9            3          178         262           57        22%            60
+2019 Southern            28       6          17        18           3         3             1              2           0            2          161         241           72        30%             0
+        Mission          43      62          28        11           0         9             6              2           3            4          166         334          144        43%            84
+        Northern         39      65           2         0           0         1             4              2           1            1           54         169          106        63%            17
+      Tenderloin         27       7           3         0           0         3            10              6           6            2           52         116           37        32%            58
+ Subtotal - Golden
+                        58     343          19        252         11        53            34              8           4             2         656        1,440         683         47%          100
+  Gate Division
+ May Bayview              3      69           4          3          0        8              7              1           1             0          75         171           79        46%             0
+2019 Park                 8      54           7         13          0        6              5              3           2             2          72         172           82        48%            97
+        Richmond         29     128           2        147         11       14              4              2           0             0         221         558          317        57%             0
+        Ingleside        11      69           3          2          0        4             12              1           1             0         122         225           85        38%             3
+        Taraval           7      23           3         87          0       21              6              1           0             0         166         314          120        38%             0
+ Grand Total-May       271     580         109        329        420      231             72             32          26            14       1,508        3,592       1,709       47.6%           319
+ June 19 -Traffic        45      69          17         39        404      101              8              8           4             4         187         886          574       65%              0
+ Subtotal - Metro
+                       157     126          87         12          5        14            21             15          35             8         472          952         387         41%          199
+    Division
+June Central             31      34           1          5          1         2             2              5         22             0          133         236           72        31%            61
+2019 Southern            30       8          18          3          1         1             3              1          1             6          143         215           60        28%             0
+        Mission          16      40          62          4          3         9             8              6          4             1          150         303          125        41%            59
+        Northern         50      44           5          0          0         2             4              1          6             1           24         137           99        72%            40
+      Tenderloin         30       0           1          0          0         0             4              2          2             0           22          61           31        51%            39
+ Subtotal - Golden
+                        89     467           8        229         13        30             6              4           2             2         432        1,282         806         63%            54
+  Gate Division
+June Bayview             10      63           0          3          1        0              1              0           1             2          40         121           77        64%             0
+2019 Park                 6      33           0          4          0        6              0              1           0             0          73         123           43        35%            54
+        Richmond         21      93           4        111          5        9              2              3           1             0         192         441          234        53%             0
+        Ingleside        45     238           0          0          0        0              0              0           0             0           0         283          283       100%             0
+        Taraval           7      40           4        111          7       15              3              0           0             0         127         314          169        54%             0
+Grand Total-June       291     662         112        280        422      145             35             27          41            14       1,091        3,120       1,767       56.6%           253
+    Increase /
+                        20      82           3        (49)         2       (86)          (37)            (5)         15        -             (417)        (472)         58         9.1%          (66)
+    Decrease (-)
+% Change - Citywide     7%     14%          3%       -15%         0%     -37%           -51%          -16%         58%             0%        -28%         -13%          3%       19.0%         -21%
+
+
+
+                                                               Source: SFPD Traffic Enforcement Database + eCitation System                                                  Prepared by Traffic Company
+

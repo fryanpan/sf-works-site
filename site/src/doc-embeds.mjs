@@ -3,7 +3,7 @@
 //
 // On the board, `::scratch{block="nhood-vmt"}` frames scratch/embeds/nhood-vmt/
 // index.html, a page one of the embed generators writes (nhood-* from
-// scripts/neighborhood-maps-embed.py, intro-* from scripts/intro-trends-embed.py).
+// scripts/neighborhood-maps-embed.py, intro-* from tools/street-safety/intro-trends-embed.py).
 // scratch/ is gitignored and never reaches the site, so the site keeps its own
 // copy of each figure page here, data/embeds/<name>.html, refreshed from
 // scratch/embeds by `npm run deploy-docs` (scripts/deploy-docs.mjs) before it

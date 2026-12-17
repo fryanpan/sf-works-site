@@ -456,9 +456,13 @@ jobs:
         if: matrix.part == '--timed-only'
         run: node tests/unpublished-pages-test.mjs dist
         working-directory: site
-      - name: Every page says what may be reused, and every link to a tool has its Code link
+      - name: Every page says what may be reused, and every link to a tool has its Open in GitHub button
         if: matrix.part == '--timed-only'
         run: node tests/license-footer-test.mjs dist
+        working-directory: site
+      - name: Every link to our code in the build is the Open in GitHub button (the MIT license link excepted)
+        if: matrix.part == '--timed-only'
+        run: node tests/github-link-test.mjs dist
         working-directory: site
       - name: Restore Playwright's browsers
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4

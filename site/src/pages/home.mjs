@@ -83,7 +83,8 @@ const CSS = `<style>
 .hm-list a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px; color: var(--ink); text-decoration: none; }
 .hm-list li { display: flex; }
 .hm-list li > a:first-child { flex: 1; }
-.hm-list a.code-link { color: var(--muted); }
+.hm-list a.gh-link { align-self: center; min-height: 0; padding: 0 0.5em; margin-right: 6px; }
+.hm-list a.gh-link:hover { background: var(--raised); }
 .hm-list a:hover { background: var(--raised); }
 .hm-list a:focus-visible { outline-offset: -2px; }
 h1.intro { font-size: clamp(1.15rem, 2vw, 1.35rem); line-height: 1.3; margin: 0 0 18px; font-weight: 600; text-wrap: pretty; }

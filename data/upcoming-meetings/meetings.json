@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-16",
+ "generated": "2026-12-17",
  "windowDays": 90,
  "sources": [
   {
@@ -7,7 +7,7 @@
    "name": "SFMTA meetings and events",
    "listing": "https://www.sfmta.com/meetings-events",
    "status": "read",
-   "meetings": 6,
+   "meetings": 5,
    "withAgenda": 0
   },
   {
@@ -54,20 +54,6 @@
   {
    "source": "sfmta",
    "kind": "sfmta-event",
-   "body": "SFMTA ISCOTT",
-   "date": "2026-12-17",
-   "time": "9:00am",
-   "title": "ISCOTT Meeting 1629",
-   "url": "https://www.sfmta.com/calendar/iscott-meeting-1629",
-   "agenda": null,
-   "items": [],
-   "projectPages": [],
-   "id": "sfmta:2026-12-17:iscott-meeting-1629",
-   "agendaPosted": false
-  },
-  {
-   "source": "sfmta",
-   "kind": "sfmta-event",
    "body": "SFMTA Santa's Cable Car",
    "date": "2026-12-19",
    "time": "11:00am",
@@ -89,9 +75,7 @@
    "url": "https://www.sfmta.com/calendar/west-portal-horseshoe-improvement-project-office-hours",
    "agenda": null,
    "items": [],
-   "projectPages": [
-    "https://www.sfmta.com/projects/west-portal-station-safety-and-community-space-improvements"
-   ],
+   "projectPages": [],
    "id": "sfmta:2027-01-11:west-portal-horseshoe-improvement-project-office-hours",
    "agendaPosted": false
   },

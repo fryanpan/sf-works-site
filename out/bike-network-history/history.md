@@ -1,23 +1,23 @@
 # The bike network by year, 2015–2026
 
-Miles of bikeway, the miles that meet the Biking and Rolling Plan's all-ages test, and how many residents, K-12 schools (public and private) and library branches sit within a 0.25-mile walk of an all-ages segment. Generated 2026-12-16 by `tools/bike-network/bike-network-history.py`.
+Miles of bikeway, the miles that meet the Biking and Rolling Plan's all-ages test, and how many residents, K-12 schools (public and private) and library branches sit within a 0.25-mile walk of an all-ages segment. Generated 2026-12-17 by `tools/bike-network/bike-network-history.py`.
 
 Every figure uses the [plan](https://www.sfmta.com/media/41810/download)'s definitions. **Miles are counted per direction row**, as SFMTA's bikeway layer holds them and as the plan's 472 miles (printed p. 20) are counted; a two-way street with a lane each way counts twice. **All-ages** is the plan's high-quality test (printed p. 24; [Appendix G](https://www.sfmta.com/media/41946/download)): Class I, Class IV and Slow Streets; Class II with Bike Comfort Index above 80; Class III with traffic calming and BCI above 80. The calming condition is in no published dataset and is not applied, so Class III rows are admitted on BCI alone; the third column is their size.
 
 | Year | Network miles | All-ages miles | of which Class III by BCI alone | Residents within reach | K-12 schools within reach | Library branches within reach | Rests on |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| 2015 | 440.7 | 130.0 | 5.5 | 63% (532,204 of 840,763) | 84 of 197 (43%) | 12 of 28 (43%) | INSTALL_YR only |
-| 2016 | 443.6 | 135.0 | 6.7 | 66% (563,589 of 850,282) | 91 of 197 (46%) | 12 of 28 (43%) | INSTALL_YR only |
-| 2017 | 447.7 | 145.0 | 8.1 | 68% (587,821 of 864,263) | 103 of 200 (52%) | 13 of 28 (46%) | INSTALL_YR only |
-| 2018 | 448.1 | 154.4 | 10.9 | 70% (605,750 of 870,044) | 105 of 203 (52%) | 14 of 28 (50%) | INSTALL_YR only |
-| 2019 | 454.5 | 162.5 | 11.4 | 72% (631,618 of 874,961) | 111 of 207 (54%) | 15 of 28 (54%) | INSTALL_YR only |
+| 2015 | 440.7 | 130.0 | 5.5 | 63% (532,571 of 840,763) | 84 of 197 (43%) | 12 of 28 (43%) | INSTALL_YR only |
+| 2016 | 443.6 | 135.0 | 6.7 | 66% (563,984 of 850,282) | 91 of 197 (46%) | 12 of 28 (43%) | INSTALL_YR only |
+| 2017 | 447.7 | 145.0 | 8.1 | 68% (588,244 of 864,263) | 103 of 200 (52%) | 13 of 28 (46%) | INSTALL_YR only |
+| 2018 | 448.1 | 154.4 | 10.9 | 70% (606,155 of 870,044) | 105 of 203 (52%) | 14 of 28 (50%) | INSTALL_YR only |
+| 2019 | 454.5 | 162.5 | 11.4 | 72% (632,019 of 874,961) | 111 of 207 (54%) | 15 of 28 (54%) | INSTALL_YR only |
 | 2020 | 456.7 | 210.6 | 12.1 | 81% (704,166 of 873,965) | 147 of 206 (71%) | 20 of 27 (74%) | INSTALL_YR only |
 | 2021 | 463.3 | 224.8 | 12.2 | 82% (705,891 of 865,933) | 150 of 208 (72%) | 21 of 27 (78%) | archived snapshots |
-| 2022 | 460.8 | 204.7 | 11.5 | 78% (659,655 of 851,036) | 138 of 209 (66%) | 19 of 27 (70%) | archived snapshots |
-| 2023 | 463.3 | 216.0 | 13.1 | 79% (664,443 of 836,321) | 144 of 209 (69%) | 20 of 27 (74%) | archived snapshots |
-| 2024 | 472.2 | 226.1 | 13.5 | 80% (667,894 of 830,235) | 151 of 218 (69%) | 21 of 27 (78%) | archived snapshots |
-| 2025 | 471.8 | 228.3 | 14.0 | 80% (667,135 of 830,235) | 152 of 221 (69%) | 20 of 27 (74%) | archived snapshots |
-| 2026 | 473.4 | 232.3 | 14.2 | 80% (664,827 of 830,235) | 153 of 221 (69%) | 20 of 27 (74%) | current |
+| 2022 | 460.8 | 204.7 | 11.5 | 78% (659,641 of 851,036) | 138 of 209 (66%) | 19 of 27 (70%) | archived snapshots |
+| 2023 | 463.3 | 216.0 | 13.1 | 79% (664,283 of 836,321) | 144 of 209 (69%) | 20 of 27 (74%) | archived snapshots |
+| 2024 | 472.2 | 226.1 | 13.5 | 80% (667,779 of 830,235) | 151 of 218 (69%) | 21 of 27 (78%) | archived snapshots |
+| 2025 | 471.8 | 228.3 | 14.0 | 80% (667,020 of 830,235) | 152 of 221 (69%) | 20 of 27 (74%) | archived snapshots |
+| 2026 | 473.4 | 232.3 | 14.2 | 80% (664,713 of 830,235) | 153 of 221 (69%) | 20 of 27 (74%) | current |
 
 Denominators: residents are every census block in San Francisco County; schools are K-12 schools, public ones of the counted types and private ones from DataSF, open on 09-01 of the year; libraries are SFPL branches plus the Main Library open that year.
 
@@ -35,7 +35,7 @@ The table above uses the plan's quarter mile. The population-weighted average Sa
 | 2020 | 81% | 51% | 71% | 75% | 147 of 206 | 61 of 206 | 112 of 206 | 121 of 206 | 20 of 27 | 8 of 27 | 19 of 27 | 19 of 27 |
 | 2021 | 82% | 54% | 72% | 76% | 150 of 208 | 64 of 208 | 116 of 208 | 125 of 208 | 21 of 27 | 8 of 27 | 20 of 27 | 20 of 27 |
 | 2022 | 78% | 49% | 67% | 71% | 138 of 209 | 54 of 209 | 108 of 209 | 118 of 209 | 19 of 27 | 6 of 27 | 19 of 27 | 19 of 27 |
-| 2023 | 79% | 52% | 69% | 73% | 144 of 209 | 59 of 209 | 113 of 209 | 122 of 209 | 20 of 27 | 6 of 27 | 19 of 27 | 19 of 27 |
+| 2023 | 79% | 52% | 69% | 74% | 144 of 209 | 59 of 209 | 113 of 209 | 122 of 209 | 20 of 27 | 6 of 27 | 19 of 27 | 19 of 27 |
 | 2024 | 80% | 52% | 70% | 74% | 151 of 218 | 63 of 218 | 121 of 218 | 130 of 218 | 21 of 27 | 7 of 27 | 20 of 27 | 20 of 27 |
 | 2025 | 80% | 52% | 70% | 74% | 152 of 221 | 64 of 221 | 122 of 221 | 131 of 221 | 20 of 27 | 8 of 27 | 19 of 27 | 19 of 27 |
 | 2026 | 80% | 53% | 70% | 74% | 153 of 221 | 65 of 221 | 123 of 221 | 132 of 221 | 20 of 27 | 8 of 27 | 19 of 27 | 19 of 27 |
@@ -157,10 +157,10 @@ The step from 2023 to 2024, 216.0 to 226.1 all-ages miles, is -0.2 miles of Slow
 - All-ages miles before 2021 carry an uncertainty band of about ±32 miles in 2015, from two opposite errors. 54.5 miles have an unknown class in 2015 because UPDATE_YR is later and there is no earlier capture, and 31.5 of those are all-ages today, so the figure may be low by up to that much. In the other direction, 9.9 miles of CLASS IV are credited to 2015 by an INSTALL_YR of 2013 or earlier, before Caltrans defined Class IV (2014), so on those rows INSTALL_YR dates the street's first bikeway rather than the separated lane, and the figure may be high by up to that much. [inference — mine]
 - Between captures a change is dated by UPDATE_YR when the row carries one; otherwise it is credited to the year before the later capture. The 2022-12-09 to 2024-03-31 and 2024-03-31 to 2025-12-08 gaps are the widest.
 - Population for years other than 2020 is an ACS 5-year block-group estimate spread across blocks by census shares, so it is a five-year average, not a point count, and block-level shares are held at the nearest census. 2025 and 2026 are held at the 2020–2024 ACS, the latest released.
-- The Slow Streets dataset was last loaded 2024-01-18 and carries no removal dates; the pandemic-era Slow Streets that were dropped in 2022 are not in it, and 7 segments (the SoMa streets) carry no install date and are counted from 2022. The dropped corridors are traced from SFMTA's 2020 and 2021 Board reports (lib/slow_corridors.py) and counted in the all-ages miles and the reach from their install year through 2021: 213 blocks, 21.2 all-ages miles in 2021 that no other all-ages line covered, adding 4.2 points of residents within a quarter mile in 2020. The reports give each corridor's extent as approved; where a corridor went in shorter, these years are high by the difference.
+- The Slow Streets dataset was last loaded 2024-01-18 and carries no removal dates; the pandemic-era Slow Streets that were dropped in 2022 are not in it, and 7 segments (the SoMa streets) carry no install date and are counted from 2022. The dropped corridors are traced from SFMTA's 2020 and 2021 Board reports (lib/slow_corridors.py) and counted in the all-ages miles and the reach from their install year through 2021: 213 blocks, 21.2 all-ages miles in 2021 that no other all-ages line covered, adding 4.1 points of residents within a quarter mile in 2020. The reports give each corridor's extent as approved; where a corridor went in shorter, these years are high by the difference.
 - The CDE directory is the 2025-10-05 archive capture, so schools opened or closed after that date are missing. School coordinates are CDE's; most schools closed before 2015 carry none, and the one school open in the window without one (Gateway to College, closed 2016) is left out.
 - Library closures are entered by hand from SFPL's pages; only the Mission Branch's renovation closure is recorded. The system-wide COVID closure of March 2020 to May 2021 is not treated as a closure.
-- The map lights a point in exactly the years it is within reach, so a point reached only through a dropped Slow Street or a removed bikeway goes grey when it went. In 2026, 243 blocks (35,315 residents at the 2020 count) and 3 branches that were within a quarter mile of an all-ages line in an earlier year are not.
+- The map lights a point in exactly the years it is within reach, so a point reached only through a dropped Slow Street or a removed bikeway goes grey when it went. In 2026, 245 blocks (35,429 residents at the 2020 count) and 3 branches that were within a quarter mile of an all-ages line in an earlier year are not.
 
 ## Sources
 

@@ -1,13 +1,14 @@
 {
- "generated": "2026-12-16",
+ "generated": "2026-12-17",
  "view": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=55",
  "since": "2019-01-01",
  "meetings": [
   {
    "date": "2026-12-15",
    "clipId": "53798",
-   "agenda": null,
-   "minutes": null
+   "agenda": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=55&clip_id=53798",
+   "minutes": null,
+   "itemCount": 15
   },
   {
    "date": "2026-12-01",
@@ -2676,6 +2677,15 @@
   }
  ],
  "matches": [
+  {
+   "no": "11",
+   "title": "Presentation and discussion regarding a Residential Traffic Calming Program Update",
+   "date": "2026-12-15",
+   "agenda": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=55&clip_id=53798",
+   "minutes": null,
+   "disposition": null,
+   "parent": null
+  },
   {
    "no": "11",
    "title": "Approving the Cesar Chavez Bikeways Project that improves transportation safety and connectivity, including the establishment of a new Class IV protected two-way bikeway on the south side of Cesar Chavez Street",

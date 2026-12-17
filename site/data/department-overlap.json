@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-16",
+ "generated": "2026-12-17",
  "horizon": "2028-12-31",
  "adopted": "2025-03-04",
  "unit": "miles per direction of travel, the plan's unit",
@@ -8,14 +8,14 @@
   "feed": {
    "dataset": "btxj-k9uh",
    "url": "https://data.sf.gov/d/btxj-k9uh",
-   "queried": "2026-12-16",
+   "queried": "2026-12-17",
    "rows": 7487,
    "jobs": 381
   },
   "sfmtaLayer": {
    "name": "SFMTA project layer, live from its ArcGIS service",
    "url": "https://www.sfmta.com/projects",
-   "generated": "2026-12-16"
+   "generated": "2026-12-17"
   },
   "plan": "[Biking and Rolling Plan, March 2025, Appendix L and North Star map \u2014 read 2026-09-29]",
   "layer": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-02]",
@@ -16059,16 +16059,6 @@
     "none": 0.23
    }
   },
-  "82bfde": {
-   "cnns": [
-    "8665201"
-   ],
-   "overlapMiles": 0.07,
-   "plannedMiles": 0.07,
-   "byCategory": {
-    "met": 0.07
-   }
-  },
   "ea08a4": {
    "cnns": [
     "11119000",
@@ -16162,6 +16152,16 @@
    "plannedMiles": 0.0,
    "byCategory": {
     "short": 0.07
+   }
+  },
+  "82bfde": {
+   "cnns": [
+    "8665201"
+   ],
+   "overlapMiles": 0.07,
+   "plannedMiles": 0.07,
+   "byCategory": {
+    "met": 0.07
    }
   },
   "d82313": {
@@ -19282,16 +19282,6 @@
    "slug": "7ab26d"
   },
   {
-   "name": "8-Inch Ductile Iron Water Main Replacement on Harkness, Goettingen, Brussels, Girard Streets and Various Streets",
-   "department": "Public Works",
-   "kind": "sewer, water and power",
-   "when": "2027",
-   "bikeScope": null,
-   "start": "2027-01-23",
-   "miles": 0.07,
-   "slug": "82bfde"
-  },
-  {
    "name": "Front Street, Sansome Street, 1st Street, and Montgomery Street Pavement Sewer Replacement",
    "department": "Public Works",
    "kind": "repaving",
@@ -19300,6 +19290,16 @@
    "start": "2027-02-06",
    "miles": 0.07,
    "slug": "190d46"
+  },
+  {
+   "name": "8-Inch Ductile Iron Water Main Replacement on Harkness, Goettingen, Brussels, Girard Streets and Various Streets",
+   "department": "Public Works",
+   "kind": "sewer, water and power",
+   "when": "2027",
+   "bikeScope": null,
+   "start": "2027-02-27",
+   "miles": 0.07,
+   "slug": "82bfde"
   },
   {
    "name": "Various Locations Large Diameter Sewer Improvements No 1",

@@ -5920,15 +5920,15 @@
    "url": "https://www.sfmta.com/projects/hyde-street-quick-build"
   },
   "26713": {
-   "asked": "2026-10-01",
-   "candidates": 7,
+   "asked": "2026-12-17",
+   "candidates": 6,
    "conflicts": [],
    "constructionStage": "“Fall 2023” (Final Design Approval and Construction (Completed))",
-   "costUsd": 0.023164,
+   "costUsd": 0.021432,
    "fields": {
     "construction_end": {
-     "answer": "c7",
-     "confidence": 0.75,
+     "answer": "c6",
+     "confidence": 0.85,
      "first": "2024-04-01",
      "inCards": false,
      "iso": "2024-05-31",
@@ -5940,8 +5940,8 @@
      "value": "2024-04"
     },
     "construction_start": {
-     "answer": "c6",
-     "confidence": 0.6,
+     "answer": "c5",
+     "confidence": 0.8,
      "first": "2023-10-01",
      "inCards": false,
      "iso": "2023-10-01",
@@ -5953,8 +5953,8 @@
      "value": "2023-10"
     },
     "consultation": {
-     "answer": "c4",
-     "confidence": 0.7,
+     "answer": "c3",
+     "confidence": 0.8,
      "first": "2023-01-01",
      "inCards": false,
      "iso": "2023-05-31",
@@ -5966,13 +5966,13 @@
      "value": "2023-01"
     }
    },
-   "hash": "012b483026518c8531a314327125a643a032bdee1af91250ac1312a1f58fe7e8",
-   "inputTokens": 3101,
+   "hash": "7d8450ece9c5c16bfa6946f7e77d6ed33248bd4bf70b614954c2cb99a26647fa",
+   "inputTokens": 2928,
    "latestDate": "2024-05-31",
    "latestStageDate": "2024-05-31",
    "model": "claude-opus-5-5",
    "node": "26713",
-   "outputTokens": 538,
+   "outputTokens": 486,
    "predictedCompletion": null,
    "projectStatus": [
     "Project Evaluation",
@@ -17907,11 +17907,11 @@
    "url": "https://www.sfmta.com/projects/rail-work"
   },
   "slug:residential-parking-permit-evaluation-reform-project": {
-   "asked": "2026-12-03",
+   "asked": "2026-12-17",
    "candidates": 13,
    "conflicts": [],
    "constructionStage": "“2017” (Legislation & Implementation (Pending))",
-   "costUsd": 0.021428,
+   "costUsd": 0.020224,
    "fields": {
     "construction_end": {
      "answer": "c7",
@@ -17941,7 +17941,7 @@
     },
     "consultation": {
      "answer": "c1",
-     "confidence": 0.85,
+     "confidence": 0.8,
      "first": "2018-05-03",
      "inCards": false,
      "iso": "2018-05-03",
@@ -17952,13 +17952,13 @@
      "value": "2018-05-03"
     }
    },
-   "hash": "49fe53cf9ed278ae2eb809f074534cb1d1edd9195ae9c3df0a04eeaeb11e4977",
-   "inputTokens": 3822,
+   "hash": "54afd60b6ee600437ee142433e222f25401631cc9da697eb22c7a26d9389e5cb",
+   "inputTokens": 3796,
    "latestDate": "2040-12-31",
    "latestStageDate": "2018-12-31",
    "model": "claude-opus-5-5",
    "node": "slug:residential-parking-permit-evaluation-reform-project",
-   "outputTokens": 307,
+   "outputTokens": 252,
    "predictedCompletion": null,
    "projectStatus": [
     "Completed"
@@ -20517,13 +20517,13 @@
    "consultation": 210
   },
   "confirmed": 4,
-  "costUsd": 8.140528,
+  "costUsd": 8.137592,
   "flagged": 112,
-  "inputTokens": 1312672,
+  "inputTokens": 1312473,
   "noDatesOnPage": 19,
   "notAsked": 0,
   "otherModel": 0,
-  "outputTokens": 144492,
+  "outputTokens": 144385,
   "pages": 418,
   "withAnyDate": 319
  }

@@ -67,7 +67,7 @@
    "page": "https://www.sfmta.com/node/28582"
   }
  ],
- "generated": "2026-12-16",
+ "generated": "2026-12-17",
  "years": [
   2015,
   2016,
@@ -88,7 +88,7 @@
  "baseline": {
   "miles": 134.5,
   "segments": 512,
-  "residents": 553170,
+  "residents": 553489,
   "schools": 100,
   "libraries": 12
  },
@@ -146,7 +146,7 @@
     ]
    ]
   },
-  "residents": 104303,
+  "residents": 103984,
   "schools": 40,
   "libraries": 7
  },
@@ -4335,7 +4335,7 @@
  "sources": {
   "project_geometry": {
    "name": "SFMTA project layer, live from its ArcGIS service, matched to blocks by tools/projects/project-blocks.py",
-   "generated": "2026-12-16",
+   "generated": "2026-12-17",
    "tolerances_m": {
     "point": 25.0,
     "line": 15.0,

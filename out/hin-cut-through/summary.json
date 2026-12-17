@@ -662,9 +662,9 @@
     "telraam_check": {
      "blocks": 6,
      "error_after": 1.58,
-     "error_before": 1.93,
-     "median_after": 1.028,
-     "median_before": 0.521
+     "error_before": 1.915,
+     "median_after": 1.035,
+     "median_before": 0.524
     }
    },
    "scale_by_model_volume": [
@@ -996,13 +996,13 @@
     "cnn": "2031000",
     "from": "SANTIAGO ST",
     "group": "SFMTA count",
-    "ratio": 0.89,
+    "ratio": 0.9,
     "sfmta_pandemic": 0,
     "sfmta_value": 198,
     "sfmta_year": 2015,
     "street": "46TH AVE",
     "telraam": "9000005311",
-    "telraam_value": 177,
+    "telraam_value": 178,
     "to": "TARAVAL ST",
     "unit": "peak hour",
     "uses": "telraam"
@@ -1010,7 +1010,7 @@
   ],
   "override_gate": {
    "min_season_days": 20,
-   "read": "2026-12-07"
+   "read": "2026-12-17"
   },
   "residential_blocks": 29,
   "segments_joined": 38,
@@ -1021,11 +1021,11 @@
    },
    {
     "segment": "9000005230",
-    "why": "19% of days dead; 13 valid days"
+    "why": "0 valid days"
    },
    {
     "segment": "9000005347",
-    "why": "18% of days dead"
+    "why": "17% of days dead"
    },
    {
     "segment": "9000005517",
@@ -1033,11 +1033,7 @@
    },
    {
     "segment": "9000006818",
-    "why": "13 valid days"
-   },
-   {
-    "segment": "9000009959",
-    "why": "4 valid days"
+    "why": "9 valid days"
    },
    {
     "segment": "9000010509",
@@ -1049,7 +1045,7 @@
    },
    {
     "segment": "9000012395",
-    "why": "one season; 15 valid days"
+    "why": "19 valid days"
    }
   ],
   "source": "data/extract/telraam/segments.json (tools/street-safety/telraam-sf.py)",
@@ -1129,12 +1125,12 @@
    {
     "cnn": "2031000",
     "group": "SFMTA count",
-    "ratio": 0.89,
+    "ratio": 0.9,
     "sfmta_pandemic": 0,
     "sfmta_value": 198,
     "sfmta_year": 2015,
     "telraam": "9000005311",
-    "telraam_value": 177,
+    "telraam_value": 178,
     "unit": "peak hour",
     "uses": "telraam"
    },

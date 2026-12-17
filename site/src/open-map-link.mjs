@@ -93,6 +93,10 @@ export const OPEN_MAP_JS = `<script>
     }
     var t = table(box), k = typeof state === "string" ? state : JSON.stringify(state);
     if (!(k in t)) return;
+    // the same stop again (the story resends a state on a resize or as it settles, with no new drawing to report)
+    // keeps the address the map gave for it
+    if (a.sfStop === k) return;
+    a.sfStop = k;
     a.setAttribute("data-live", "0");
     if (t[k][1] == null) { a.hidden = true; a.removeAttribute("data-path"); return; }
     a.href = (a.getAttribute("data-base") || "") + t[k][1];

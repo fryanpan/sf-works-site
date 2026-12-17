@@ -82,18 +82,22 @@ function px(a, b, z) {
 // under is stopped at again, as a reader would scroll back to it.
 async function goTo(page, si, i) {
   for (let tries = 0; tries < 2; tries++) {
-    const live = await page.evaluate(([si, i, tries]) => {
+    const live = await page.evaluate(([si, i]) => {
       const all = [...document.querySelectorAll(".sm-story")], box = all[si], a = box.querySelector("a.open-map");
+      // the button's data-live goes to "0" as the story moves to a new stop (a.sfStop, the stop's state) and to "1"
+      // once the map has drawn it
       if (a && a.getAttribute("data-live") === "1" && box.sfAt === i) return true;
-      if (a && !tries) a.setAttribute("data-live", "0");
       const inline = (b) => !b.querySelector("iframe") && !b.querySelector(".fl-panel");
       const at = inline(box) ? all.slice(0, si).filter(inline).reduce((n, b) => n + b.querySelectorAll(".sm-step").length, 0) + i : i;
+      box.sfWas = a ? a.sfStop : null;
       box.sfAt = i;
       box.sfStep(at);
       return false;
-    }, [si, i, tries]);
+    }, [si, i]);
     if (live) break;
-    // the first step waits on the map's first load as well
+    // the story moves to the step's stop (none to move to when it is already there), then the map draws it; the first
+    // step waits on the map's first load as well
+    await page.waitForFunction((si) => { const b = document.querySelectorAll(".sm-story")[si], a = b.querySelector("a.open-map"); return !a || a.sfStop !== b.sfWas; }, si, { timeout: 3000 }).catch(() => {});
     await page.waitForFunction((si) => { const a = document.querySelectorAll(".sm-story")[si].querySelector("a.open-map"); return !a || a.hidden || a.getAttribute("data-live") === "1"; }, si, { timeout: i ? 15000 : 40000 }).catch(() => {});
   }
   await page.waitForTimeout(600);

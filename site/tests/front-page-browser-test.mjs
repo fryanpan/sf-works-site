@@ -63,7 +63,8 @@ try {
     check(Math.max(...plain) - Math.min(...plain) < 12, `${w}: the header is one row`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `front-${w}.png`), fullPage: true });
 
-    for (const name of ["Dashboards", "Topics"]) {
+    const names = await page.$$eval("header.masthead .hm-btn", (xs) => xs.map((b) => b.textContent.trim()));
+    for (const name of names) {
       const btn = page.getByRole("button", { name, exact: true });
       const list = page.locator(`#menu-${name.toLowerCase()}`);
       const state = async () => [await btn.getAttribute("aria-expanded"), await list.isVisible()].join();
@@ -87,9 +88,11 @@ try {
       await page.mouse.click(w - 4, h - 4);
       check(await state() === "false,false", `${w}: a click elsewhere closes ${name}`);
     }
-    await page.getByRole("button", { name: "Dashboards" }).click();
-    await page.getByRole("button", { name: "Topics" }).click();
-    check(await page.locator("#menu-topics").isVisible() && await page.locator("#menu-dashboards").isHidden(), `${w}: opening one menu closes the other`);
+    if (names.includes("Topics")) {
+      await page.getByRole("button", { name: "Dashboards" }).click();
+      await page.getByRole("button", { name: "Topics" }).click();
+      check(await page.locator("#menu-topics").isVisible() && await page.locator("#menu-dashboards").isHidden(), `${w}: opening one menu closes the other`);
+    }
 
     if (!PAGE_ONLY) {
       const hrefs = [...new Set(await page.$$eval(".hm-list a:not(.code-link), .card", (xs) => xs.map((a) => a.getAttribute("href"))))];

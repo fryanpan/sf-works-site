@@ -26,7 +26,12 @@ export const HIDDEN_TOOLS = ["housing", "permits", "grand-juries", "daily-trips"
 // /transportation/through-streets: the tools behind Part 2 of the safer streets white paper, taken off
 // sf-works.org with it. Bryan, 2026-12-07: "Please unpublish any part 2 tools also from sf-works."
 // tests/unpublished-pages-test.mjs checks they stay off.
-export const HIDDEN_PAGES = ["/embed/injuries", "/transportation/fix-explorer", "/transportation/through-streets"];
+//
+// /deliberation (the Proposition Review Meeting) and its app and briefs: SF Works has one topic, transportation. Bryan,
+// 2026-12-16: "take off the topics from the SF Works site. We only have one topic at the moment, it's transportation."
+//
+// /transportation/how-residents-travel and its About page: Bryan, 2026-12-16: "should not be released yet. It's a mess."
+export const HIDDEN_PAGES = ["/embed/injuries", "/transportation/fix-explorer", "/transportation/through-streets", "/transportation/how-residents-travel", "/deliberation"];
 
 // Pages taken off the site for good, staging included, each with where its
 // address now sends the reader. Their source stays in the repo (src/pages) so
@@ -45,6 +50,9 @@ export const ARCHIVED_PAGES = {
 };
 
 const showAll = process.env.SITE_SHOW_HIDDEN === "1";
+
+/** True on staging and the dev server, which show what production hides. */
+export const SHOW_HIDDEN = showAll;
 
 // The tool a site path belongs to: "/housing/about" → "housing".
 const toolOf = (p) => String(p).split("/").filter(Boolean)[0] || "";

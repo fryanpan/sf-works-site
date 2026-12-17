@@ -8,7 +8,8 @@
 //
 // Bryan, 2026-12-07, on the safer streets white paper's Part 2: "Unpublish part 2. It's not ready to go." And the
 // same day: "Please unpublish any part 2 tools also from sf-works." And 2026-12-16, on the speed camera post: "Unpublish
-// it. And remove any links from the whitepaper for now."
+// it. And remove any links from the whitepaper for now." And 2026-12-16, on How Residents Travel: "should not be
+// released yet. It's a mess."
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -24,6 +25,10 @@ const UNPUBLISHED = [
   { address: "/transportation/fix-explorer", source: "src/pages/transportation-fix-explorer.mjs" },
   { address: "/transportation/through-streets", source: "src/pages/transportation-through-streets.mjs" },
   { address: "/transportation/speed-cameras", source: "content/transportation/speed-cameras/page.mdx" },
+  // How Residents Travel and its About page (src/pages/neighborhood-travel-about.mjs, under the same address).
+  { address: "/transportation/how-residents-travel", source: "src/pages/neighborhood-travel.mjs" },
+  // The Proposition Review Meeting: transportation is the site's only topic (Bryan, 2026-12-16).
+  { address: "/deliberation", source: "src/pages/deliberation.mjs" },
 ];
 const { HIDDEN_PAGES } = await import(path.join(SITE, "src", "features.mjs"));
 
@@ -72,6 +77,22 @@ const toIndex = /(?:href|value)=["'](?:https?:\/\/(?:www\.)?sf-works\.org)?\/tra
 for (const f of files(DIST)) {
   const hit = fs.readFileSync(f, "utf8").match(toIndex);
   if (hit) problems.push(`${path.relative(DIST, f)} links to /transportation: ${hit[0]}`);
+}
+// Transportation is the only topic. Bryan, 2026-12-16: "take off the topics from the SF Works site. We only have one
+// topic at the moment, it's transportation." So the front page has no Topics menu, and no page, sitemap or feed links
+// to a section outside transportation. Besides it, only the front page, the transportation maps framed in board docs
+// (/embed), the street safety public comment (/comments), the bike post's old address (/posts) and files (images,
+// scripts, data) may be linked.
+const home = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
+if (/id="menu-topics"|>Topics</.test(home)) problems.push("the front page has a Topics menu");
+const SECTIONS = new Set(["transportation", "embed", "comments", "posts"]);
+const siteLink = /(?:href|src|value)=["'](?:https?:\/\/(?:www\.)?sf-works\.org)?\/([^"'/?#]+)|<loc>https?:\/\/[^/<]+\/([^/<]+)/g;
+for (const f of files(DIST)) {
+  for (const m of fs.readFileSync(f, "utf8").matchAll(siteLink)) {
+    const top = m[1] ?? m[2];
+    if (top.includes(".") || SECTIONS.has(top) || ["front", "photos", "content", "_astro", "fonts", "data", "static"].includes(top)) continue;
+    problems.push(`${path.relative(DIST, f)} links to /${top}, a topic other than transportation`);
+  }
 }
 assert.deepEqual(problems, [], `unpublished pages reached the built site:\n  ${problems.join("\n  ")}`);
 console.log(`unpublished-pages-test: ${UNPUBLISHED.length} address(es) absent from ${path.relative(process.cwd(), DIST) || DIST}`);

@@ -8,6 +8,7 @@
 import { pathShown } from "./features.mjs";
 import { esc } from "./html.mjs";
 import { REPO } from "./tool-code.mjs";
+import { GITHUB_LINK_CSS, githubLink, githubLinks } from "./github-link.mjs";
 
 export const SITE = "SF Works";
 
@@ -294,6 +295,8 @@ th[scope="rowgroup"] {
   white-space: nowrap;
 }
 ${EARLY_PREVIEW_CSS}
+/* A link to our code: the standard "Open in GitHub" button (src/github-link.mjs). */
+${GITHUB_LINK_CSS}
 /* A pass, for a two-way verdict rather than a rung on the three-step scale. */
 .tag-ok { background: var(--ok-soft); color: var(--ok); }
 
@@ -381,8 +384,8 @@ blockquote p { margin: 0; font-size: 1.02rem; }
 .dir h2 { margin-top: 40px; }
 .dir-list { list-style: none; padding: 0; margin: 0 0 16px; }
 .dir-list li { margin: 0 0 12px; }
-.dir-list > li > a { font-weight: 600; color: var(--accent); text-decoration: none; }
-.dir-list > li > a:hover { text-decoration: underline; }
+.dir-list > li > a:not(.gh-link) { font-weight: 600; color: var(--accent); text-decoration: none; }
+.dir-list > li > a:not(.gh-link):hover { text-decoration: underline; }
 .dir-line { display: block; color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
 /* When the page's data was read, or the page last changed (src/page-dates.mjs). */
 .dir-date { display: block; color: var(--muted); font-size: 0.8rem; line-height: 1.45; }
@@ -391,13 +394,11 @@ blockquote p { margin: 0; font-size: 1.02rem; }
 .dir-list .dir-list li { margin-bottom: 8px; }
 /* On the home page a section's list sits under the report it belongs to. */
 .dir-under { margin: -4px 0 24px; padding-left: 14px; border-left: 2px solid var(--rule); }
-.dir-under > .dir-list > li > a { color: var(--ink); text-decoration: underline; }
-.dir-list .dir-list a { font-weight: 600; color: var(--ink); text-decoration: underline; }
+.dir-under > .dir-list > li > a:not(.gh-link) { color: var(--ink); text-decoration: underline; }
+.dir-list .dir-list a:not(.gh-link) { font-weight: 600; color: var(--ink); text-decoration: underline; }
 .site-license { margin: 36px 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.45; }
-.site-license a { color: inherit; }
-a.code-link, .dir-list a.code-link { color: var(--muted); font-size: 0.82rem; font-weight: 400; text-decoration: underline; }
-.code-note { color: var(--muted); font-size: 0.82rem; font-weight: 400; white-space: nowrap; }
-.code-note a.code-link { font-size: inherit; }
+.site-license a:not(.gh-link) { color: inherit; }
+.code-note { white-space: nowrap; }
 .tool-code { margin: 6px 0 16px; line-height: 1.3; }
 .about-link { margin: 28px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.92rem; }
 
@@ -983,7 +984,7 @@ export const siteScripts = () => `${widget()}\n${errorTracking()}\n${analytics()
 
 /** What may be reused, on every page (Bryan's wording, 2026-12-10): page() below puts it at the foot of the page, and a
  *  full-screen map beside its own About link. tests/license-footer-test.mjs checks every built page has it. */
-export const licenseLine = () => `<footer class="site-license">Pages and charts free to reuse or remix with credit under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> and <a href="${REPO}">code</a> is free to use under <a href="${REPO}/blob/main/LICENSE">MIT license</a></footer>`;
+export const licenseLine = () => `<footer class="site-license">Pages and charts free to reuse or remix with credit under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> and code is free to use under <a href="${REPO}/blob/main/LICENSE">MIT license</a> ${githubLink(REPO)}</footer>`;
 
 export function page({
   title,
@@ -1054,7 +1055,8 @@ export function page({
     const h1 = html.indexOf("</h1>");
     return h1 === -1 ? line + html : html.slice(0, h1 + 5) + "\n" + line + html.slice(h1 + 5);
   };
-  const notes = gatherNotes(withUpdated(withBand(anchorHeadings(body))));
+  // Every link to our code is the standard "Open in GitHub" button (src/github-link.mjs).
+  const notes = gatherNotes(withUpdated(withBand(anchorHeadings(githubLinks(body)))));
   const own = sources.map((s) => ({ ...s, fors: s.backs ? [s.backs] : [] }));
   const cites = notes.cites.filter((c) => {
     const s = own.find((o) => o.href && normKey(o.href) === c.key);

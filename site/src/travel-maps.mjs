@@ -15,6 +15,7 @@ import nodePath from "node:path";
 import { MAP_HEAD } from "./maplibre.mjs";
 import { mapCreditScript } from "./data-credits.mjs";
 import { EARLY_PREVIEW_CSS, FONTS, MASTHEAD_CSS, licenseLine, masthead, siteScripts } from "./layout.mjs";
+import { GITHUB_LINK_CSS } from "./github-link.mjs";
 
 const SRC = import.meta.dirname;
 export const DATA = nodePath.join(SRC, "..", "data");
@@ -57,7 +58,9 @@ body[data-site-tool] .share-pop code { background: var(--raised, #f4f6f8); }
 body[data-site-tool] #share { display: none; }
 /* The license line: a map keeps it beside its About link (mapPage), any other page at its foot. */
 body[data-site-tool] .site-license { margin: 10px 0 0; font-size: 11px; line-height: 1.4; color: var(--muted, #59626f); }
-body[data-site-tool] .site-license a { color: inherit; }
+body[data-site-tool] .site-license a:not(.gh-link) { color: inherit; }
+/* the license line's link to our code, the standard Open in GitHub button (src/github-link.mjs) */
+${GITHUB_LINK_CSS}
 body[data-site-tool] > .site-license { margin: 0; padding: 6px 16px; }
 html.story .masthead, html.cm-story .masthead, html.story .site-license, html.cm-story .site-license { display: none; }
 @media (min-width: 761px) {

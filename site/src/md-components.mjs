@@ -46,6 +46,7 @@ import { Plot } from "./plot.mjs";
 import { buildPlot, PLOT_DEFAULT_WIDTH } from "./plot-chart/plot-spec.mjs";
 import { esc } from "./html.mjs";
 import { codeHref, codeLine, codeLink, FRAME_TOOLS } from "./tool-code.mjs";
+import { githubLink } from "./github-link.mjs";
 import { embedPath } from "./doc-embeds.mjs";
 import { mapStories } from "./safety-map/story.mjs";
 
@@ -329,7 +330,7 @@ export const GALLERY_SCRIPT = `<link rel="stylesheet" href="${GLIGHTBOX}/css/gli
 .glightbox-mobile .glightbox-container .desc-top .gslide-media { order: 1 !important; flex: 1 1 auto !important; min-height: 0; }
 .glightbox-mobile .glightbox-container .gslide-title, .glightbox-mobile .glightbox-container .gslide-desc { color: #15181c !important; font-size: 14px; }
 .glightbox-mobile .glightbox-container .gslide-title { font-size: 16px; margin-bottom: 4px; }
-.glightbox-mobile .glightbox-container .gslide-desc a { color: #2b59c3 !important; }
+.glightbox-mobile .glightbox-container .gslide-desc a:not(.gh-link) { color: #2b59c3 !important; }
 .glightbox-mobile .glightbox-container .gnext, .glightbox-mobile .glightbox-container .gprev { display: flex; top: auto !important; bottom: 12px !important; }
 </style>
 <script src="${GLIGHTBOX}/js/glightbox.min.js" integrity="${GLIGHTBOX_JS_SRI}" crossorigin="anonymous"></script>
@@ -337,12 +338,14 @@ export const GALLERY_SCRIPT = `<link rel="stylesheet" href="${GLIGHTBOX}/css/gli
 (function () {
   if (typeof GLightbox !== "function") return;
   function esc(t) { var d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
+  // the site's Open in GitHub button (src/github-link.mjs), its href filled per tool
+  var GH = ${JSON.stringify(githubLink("__HREF__"))};
   document.querySelectorAll("ul.tool-gallery").forEach(function (ul) {
     var links = [].slice.call(ul.querySelectorAll("a.tg-thumb"));
     var lb = GLightbox({
       elements: links.map(function (a) {
         var cap = a.dataset.caption ? "<p>" + esc(a.dataset.caption) + "</p>" : "";
-        var desc = cap + '<p><a class="tg-open" href="' + esc(a.href) + '">Open the tool</a>' + (a.dataset.code ? ' &nbsp; <a class="code-link" href="' + esc(a.dataset.code) + '">Code</a>' : '') + '</p>';
+        var desc = cap + '<p><a class="tg-open" href="' + esc(a.href) + '">Open the tool</a>' + (a.dataset.code ? ' &nbsp; ' + GH.replace("__HREF__", esc(a.dataset.code)) : '') + '</p>';
         if (a.dataset.frame) return { href: a.dataset.frame, type: "external", width: "min(1100px, 94vw)", height: "84vh", title: a.dataset.label, description: desc, descPosition: "top" };
         return { href: a.querySelector("img").currentSrc || a.querySelector("img").src, type: "image", title: a.dataset.label, description: desc, descPosition: "top" };
       }),

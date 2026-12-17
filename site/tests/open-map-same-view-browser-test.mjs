@@ -55,11 +55,11 @@ function keys(href) {
   }
   return out;
 }
-// The camera of the biggest map on screen in a document (sfMap.create puts it on its element as sfMapGL).
+// The camera of the biggest map on screen in a document (sfMap.create puts it on its element as sfGL).
 const CAMERA_OF = () => {
-  const els = [...document.querySelectorAll(".maplibregl-map")].filter((e) => e.sfMapGL && e.offsetWidth > 0)
+  const els = [...document.querySelectorAll(".maplibregl-map")].filter((e) => e.sfGL && e.offsetWidth > 0)
     .sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight);
-  const m = els[0] && els[0].sfMapGL;
+  const m = els[0] && els[0].sfGL;
   if (!m) return null;
   const c = m.getCenter();
   return { lng: c.lng, lat: c.lat, z: m.getZoom(), moving: m.isMoving(), loaded: m.loaded() };

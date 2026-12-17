@@ -89,6 +89,8 @@ export function stepProgress(top, bottom, T, H) {
  *   messages   { state, ready, idle }: the map's message names
  *   origin     where messages to the map may go
  *   onMessage  anything else the map's frame says
+ *   onState    each state the map is sent; onView: the view string an idle message carries (the full map's address
+ *              for what the frame drew), both for the page's Open Interactive Map button
  *   scroller   the element the page scrolls in; nothing for the window
  *   fill       true where the box isn't already as wide as the screen: it is laid out to fill the scroller
  *   photos     every photo its steps show ({ label, mapillary or img, by, license, href }), loaded in the background
@@ -500,6 +502,7 @@ export function flowStory(o) {
   on(window, "message", function (e) {
     if (!frame || e.source !== frame.contentWindow || !e.data) return;
     if (e.data.type === o.messages.ready) { ready = true; send(0); arm(); }
+    if (e.data.type === o.messages.idle && o.onView && typeof e.data.view === "string") o.onView(e.data.view);   // the map's own address for what it drew
     if (e.data.type === o.messages.idle) { box.sfShown = e.data.n; window.__ready = 2; busy = false; clearTimeout(busyT); arm(); if (!mapDrawn) { mapDrawn = true; preload(held); held = []; } }
     if (e.data.type === "sfworks:story-photos" && Array.isArray(e.data.photos)) drawPhotos(collapsed ? [] : e.data.photos);
     if (e.data.type === "sfworks:story-preload" && Array.isArray(e.data.photos)) preload(e.data.photos);

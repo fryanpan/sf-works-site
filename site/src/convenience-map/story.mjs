@@ -278,8 +278,16 @@ export const STORY_HOOK = `  if (STORY_MODE) (function () {
     var root = document.documentElement, seq = 0;
     var post = function (m) { if (window.parent !== window) window.parent.postMessage(m, "*"); };
     function idle(n) {
-      var done = function () { if (n === seq) post({ type: "sfworks:cm-idle", n: n }); };
+      var done = function () { if (n === seq) post({ type: "sfworks:cm-idle", n: n, view: view() }); };
       if (map && !$("app").classList.contains("multi")) { map.once("idle", done); map.triggerRepaint(); } else requestAnimationFrame(function () { requestAnimationFrame(done); });
+    }
+    // The full map's address for the view on screen, for the story's Open Interactive Map button (src/open-map-link.mjs):
+    // the map's own keys for its state, as its address bar writes them, with the camera as it is now.
+    function view() {
+      var st = getViewState();
+      if (map) { var c = map.getCenter(); st.camera = { center: [+c.lng.toFixed(5), +c.lat.toFixed(5)], zoom: +map.getZoom().toFixed(2) }; }
+      var s = queryFromState(st, new URLSearchParams()).toString().replace(/%2C/g, ",");
+      return s ? "?" + s : "";
     }
     function autoBlock(d) {
       var best = -1; D.pop.forEach(function (p, i) { if ((!d || C.DIST[i] === d) && (best < 0 || p > D.pop[best])) best = i; });

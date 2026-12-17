@@ -470,9 +470,16 @@ ${CALLOUT_JS}
       [].forEach.call(root.querySelectorAll(".sst-mark"), function (e) { e.classList.remove("sst-mark"); });
       if (marked === "factor") mark(n, 40);
       if (city) map.fitBounds(sfMap.CITY, { padding: 4, duration: ms, bearing: 0 });
-      map.once("idle", function () { if (n === seq) post({ type: "sfworks:sm-idle", n: n }); });
+      map.once("idle", function () { if (n === seq) post({ type: "sfworks:sm-idle", n: n, view: view() }); });
       map.triggerRepaint();
     });
+  }
+  // The full Street Safety map's address for the step on screen (its state as the map writes its own fragment, with the
+  // camera the map has drawn), for the story's Open Interactive Map button (src/open-map-link.mjs)
+  function view() {
+    var map = ctl.map(), s = ctl.getState(), c = map.getCenter();
+    s.camera = { center: [+c.lng.toFixed(5), +c.lat.toFixed(5)], zoom: +map.getZoom().toFixed(2), bearing: Math.round(map.getBearing()) };
+    return SafetyMapState.toHash(s);
   }
   window.addEventListener("message", function (e) {
     var m = e.data;

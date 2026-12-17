@@ -186,6 +186,8 @@ jobs:
           - { group: stories-2, engine: chromium, args: "" }
           - { group: stories-3, engine: chromium, args: "" }
           - { group: stories-4, engine: chromium, args: "" }
+          - { group: open-map, engine: chromium, args: "--shard 1/2" }
+          - { group: open-map, engine: chromium, args: "--shard 2/2" }
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -353,6 +355,14 @@ jobs:
       - name: A scroll story's wordless step never hides the next step's words (Next skips it, the counter counts steps with words, site and board, at 1366 and 390)
         if: matrix.group == 'stories-2'
         run: node tests/story-wordless-step-browser-test.mjs
+        working-directory: site
+      - name: A story map's Open Interactive Map button opens the full map on exactly the step's map (its layer, filters, selection and camera), for every page with the button
+        if: matrix.group == 'open-map'
+        run: node tests/open-map-same-view-browser-test.mjs ${{ matrix.args }}
+        working-directory: site
+      - name: The Open Interactive Map button sits top left of a story's map at 1366 and 390, follows the step, and its addresses open their tools
+        if: matrix.group == 'open-map' && matrix.args == '--shard 1/2'
+        run: node tests/open-map-link-browser-test.mjs
         working-directory: site
       - name: Part 1 scroll stories keep their step boxes clear (on a phone no step box covers its slide, figure, score table or small maps; Skip to End covers no legend or step box; labels have leader lines and arrive once the whole box is on screen; no numbered badges, at 1366 and 390)
         if: matrix.group == 'stories-3'

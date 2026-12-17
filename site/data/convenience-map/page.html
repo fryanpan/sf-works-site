@@ -2176,13 +2176,15 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     if (S.sel != null) st.block = D.geoid[S.sel].slice(5);
     if (S.sel != null && S.spSel != null && SPREAD[S.kind]) st.dest = S.spSel;
     if (S.sel != null && S.rm && S.kind !== "all" && S.kind !== "work") st.route = S.rm;
+    if (C.under) st.under = Math.round(C.under * 100);   // the grid's blocks under a share kept in colour, the rest faded
+    if (C.over) st.over = Math.round(C.over * 100);      // or those at or over one
     if (map && map.sfMoved) { var c = map.getCenter(); st.camera = { center: [+c.lng.toFixed(5), +c.lat.toFixed(5)], zoom: +map.getZoom().toFixed(2) }; }
     return st;
   }
   // The link for a state, in the order the page has always written it; u's other keys (the board's) are kept.
   function queryFromState(st, u) {
     u = u || new URLSearchParams();
-    ["overview", "kind", "mode", "block", "dest", "route", "district", "modes", "cut", "car", "adv", "time", "lat", "lng", "z"].forEach(function (k) { u.delete(k); });
+    ["overview", "kind", "mode", "block", "dest", "route", "district", "modes", "cut", "car", "adv", "time", "under", "over", "lat", "lng", "z"].forEach(function (k) { u.delete(k); });
     var cam = st.camera;
     if (cam && cam.center) { u.set("lat", (+cam.center[1]).toFixed(5)); u.set("lng", (+cam.center[0]).toFixed(5)); u.set("z", (+cam.zoom).toFixed(2)); }
     if (st.district) u.set("district", st.district);
@@ -2194,6 +2196,8 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     if (st.block != null) u.set("block", st.block);
     if (st.block != null && st.dest != null) u.set("dest", st.dest);
     if (st.block != null && st.route) u.set("route", st.route);
+    if (st.under) u.set("under", st.under);
+    else if (st.over) u.set("over", st.over);
     return u;
   }
   function stateFromQuery(q) {
@@ -2203,6 +2207,8 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     if (q.get("overview")) st.overview = q.get("overview");
     ["mode", "modes", "car", "block", "dest", "route"].forEach(function (n) { if (q.get(n)) st[n] = q.get(n); });
     if (q.get("district")) st.district = C.parseDistrict(q.get("district"));
+    if (+q.get("under") > 0 && +q.get("under") < 100) st.under = +q.get("under");
+    else if (+q.get("over") > 0 && +q.get("over") < 100) st.over = +q.get("over");
     var v = sfMap.viewFrom(q); if (v) st.camera = v;
     return st;
   }
@@ -2227,6 +2233,9 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     S.kind = kind && LABEL[kind] ? kind : "all";
     S.overview = st.overview === "count" ? "count" : "multiples";
     S.mode = st.mode || "best";
+    // a link's under= or over= keeps the grid's blocks under (or at and over) that share in colour and fades the rest,
+    // as a story step does (a story's frame sets these itself, src/convenience-map/story.mjs)
+    if (!STORY_MODE) { C.under = st.under ? st.under / 100 : 0; C.over = !st.under && st.over ? st.over / 100 : 0; }
     var d = C.parseDistrict(String(st.district || "")), moved = d !== S.district;
     // the counts are recounted over every block only when the area or the modes change, not on a tap that picks a block
     // a new region takes a full second to zoom to (Bryan, 2026-12-09: "so you don't lose track of where things are")

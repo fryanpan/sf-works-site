@@ -204,9 +204,6 @@ export const frameScripts = () => `${inlineData()}\n${INJURY_LAYER_JS}\n${SEQ_KE
 export const FRAME_PATH = "/embed/side-street-traffic/story/";
 export const MESSAGES = { state: "sfworks:tm-state", ready: "sfworks:tm-ready", idle: "sfworks:tm-idle" };
 
-// A sources step's blocks as the full map's Traffic Counts boxes (its ?show=, GKEY in side-street-traffic.py's page):
-// the three count sources, then SF-CHAMP, then our two estimates.
-const SHOW = { counts: "sfmta,slow,telraam", champ: "sfmta,slow,telraam,champ", ours: "sfmta,slow,telraam,champ,along,model" };
 /**
  * The full map's address for a story step's state (the Open Interactive Map button, src/open-map-link.mjs), in the
  * keys the full map reads from its address (side-street-traffic.py's page, writeUrl()): min (the lowest class shown:
@@ -217,6 +214,18 @@ const SHOW = { counts: "sfmta,slow,telraam", champ: "sfmta,slow,telraam,champ", 
  * street, labels).
  */
 export function trafficHref(st) {
+  return DASHBOARD + trafficQuery(st, st.camera);
+}
+
+/**
+ * trafficHref's query ("?..." or ""), with the camera `cam` ({ center: [lng, lat], zoom }): also run in the story's
+ * frame (src/pages/embed-side-street-traffic-story.mjs), which sends it with the camera the map has drawn, so the
+ * button opens the full map on exactly that view. Self-contained, as the frame takes its source.
+ */
+export function trafficQuery(st, cam) {
+  // A sources step's blocks as the full map's Traffic Counts boxes (its ?show=, GKEY in side-street-traffic.py's
+  // page): the three count sources, then SF-CHAMP, then our two estimates.
+  const SHOW = { counts: "sfmta,slow,telraam", champ: "sfmta,slow,telraam,champ", ours: "sfmta,slow,telraam,champ,along,model" };
   const q = [];
   if (st.focus === "over15") q.push(["min", "1.5"]);
   if (Array.isArray(st.types) && st.types.length < 4) q.push(["type", st.types.join(",") || "none"]);
@@ -226,9 +235,9 @@ export function trafficHref(st) {
   else if (st.area) q.push(["hood", String(st.area).replace(/ /g, "_")]);
   if (!st.requests) q.push(["req", "none"]);
   if (st.injuries) q.push(["inj", "1"]);
-  if (st.camera && st.camera.center) q.push(["v", `${(+st.camera.center[0]).toFixed(4)},${(+st.camera.center[1]).toFixed(4)},${(+st.camera.zoom).toFixed(2)}`]);
-  const qs = q.map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%2C/g, ",")}`).join("&");
-  return DASHBOARD + (qs ? "?" + qs : "");
+  if (cam && cam.center) q.push(["v", (+cam.center[0]).toFixed(4) + "," + (+cam.center[1]).toFixed(4) + "," + (+cam.zoom).toFixed(2)]);
+  const qs = q.map(([k, v]) => k + "=" + encodeURIComponent(v).replace(/%2C/g, ",")).join("&");
+  return qs ? "?" + qs : "";
 }
 
 export const MAP = {

@@ -341,7 +341,17 @@ const STORY_SCRIPT = `${WHOLE_BOX_JS}<script>
       dock(i);
       steps.forEach(function (s, k) { s.classList.toggle("is-active", k === i); });
       ctl.setState(stateOf(steps[i]), { duration: 1400, replace: true });
-      if (window.sfOpenMap) window.sfOpenMap(boxes[boxOf[i]], steps[i].getAttribute("data-state"));
+      if (window.sfOpenMap) {
+        window.sfOpenMap(boxes[boxOf[i]], steps[i].getAttribute("data-state"));
+        // once the map has drawn the step, the full map's address for exactly what it shows: its state and its camera
+        var m = ctl.map(), at = i;
+        if (m) m.once("idle", function () {
+          if (active !== at) return;
+          var s = ctl.getState(), c = m.getCenter();
+          s.camera = { center: [+c.lng.toFixed(5), +c.lat.toFixed(5)], zoom: +m.getZoom().toFixed(2), bearing: Math.round(m.getBearing()) };
+          window.sfOpenMap(boxes[boxOf[at]], null, SafetyMapState.toHash(s));
+        });
+      }
       // In a card the chart is short and scrolls, so it opens on the bar the step picked.
       if (chartBox.parentNode !== stage) setTimeout(function () {
         var on = chartBox.querySelector(".sm-hit.on");

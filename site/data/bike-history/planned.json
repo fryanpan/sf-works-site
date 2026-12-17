@@ -1,9 +1,9 @@
 {
- "generated": "2026-12-10",
+ "generated": "2026-12-16",
  "source": "SFMTA project pages and project layer, as mirrored in out/sfmta-projects",
  "centerlines": {
   "dataset": "https://data.sf.gov/d/3psu-pn9h",
-  "queried": "2026-12-09"
+  "queried": "2026-12-16"
  },
  "projects": [
   {
@@ -1725,8 +1725,8 @@
    "node": "43636",
    "name": "Brotherhood-Alemany Quick-Build Project",
    "page": "https://www.sfmta.com/node/43636",
-   "year": 2026,
-   "quote": "2026 Implementation Pending",
+   "year": 2027,
+   "quote": "Late 2026/Early 2027 Implementation Pending",
    "why": "no bikeway type named"
   },
   {

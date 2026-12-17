@@ -1,7 +1,7 @@
 {
  "source": "sfmta-board",
  "key": "since-2019-01-01",
- "fetched_on": "2026-12-12",
+ "fetched_on": "2026-12-16",
  "meta": {
   "site": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=55",
   "since": "2019-01-01"
@@ -9,6 +9,12 @@
  "records": [
   {
    "meetings": [
+    {
+     "date": "2026-12-15",
+     "clipId": "53798",
+     "agenda": null,
+     "minutes": null
+    },
     {
      "date": "2026-12-01",
      "clipId": "53671",
@@ -5225,8 +5231,8 @@
    "failed": [],
    "unparsed": [],
    "minutesIndex": {
-    "2026-12-01": "https://www.sfmta.com/node/46136",
     "2026-11-17": "https://www.sfmta.com/node/46094",
+    "2026-12-01": "https://www.sfmta.com/node/46136",
     "2018-12-18": "https://www.sfmta.com/node/18171",
     "2019-01-15": "https://www.sfmta.com/node/18300",
     "2019-01-29": "https://www.sfmta.com/node/18301",

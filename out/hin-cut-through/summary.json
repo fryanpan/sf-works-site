@@ -7,7 +7,7 @@
   "median": 0.1137,
   "modal_class_guess": 210,
   "note": "counted residential block's daily / its parallel main block's daily (counted or modelled)",
-  "p25": 0.0459,
+  "p25": 0.0457,
   "p75": 0.2706
  },
  "carried_validation": {
@@ -74,7 +74,7 @@
   {
    "carried": {
     "blocks": 0,
-    "blocks_after_residents": 35,
+    "blocks_after_residents": 36,
     "miles": 0.0,
     "people": 0
    },
@@ -105,7 +105,7 @@
   },
   {
    "carried": {
-    "blocks": 360,
+    "blocks": 361,
     "blocks_after_residents": 349,
     "miles": 25.4,
     "people": 6
@@ -121,9 +121,9 @@
    },
    "label": "1.5 to 3 a minute",
    "measured": {
-    "blocks": 306,
-    "blocks_after_residents": 297,
-    "miles": 29.9,
+    "blocks": 307,
+    "blocks_after_residents": 298,
+    "miles": 30.0,
     "people": 10
    },
    "modelled": {
@@ -137,9 +137,9 @@
   },
   {
    "carried": {
-    "blocks": 409,
-    "blocks_after_residents": 394,
-    "miles": 25.8,
+    "blocks": 407,
+    "blocks_after_residents": 392,
+    "miles": 25.7,
     "people": 6
    },
    "class": 2,
@@ -153,9 +153,9 @@
    },
    "label": "3 to 6 a minute",
    "measured": {
-    "blocks": 327,
-    "blocks_after_residents": 293,
-    "miles": 29.3,
+    "blocks": 326,
+    "blocks_after_residents": 292,
+    "miles": 29.2,
     "people": 17
    },
    "modelled": {
@@ -436,7 +436,7 @@
  },
  "coverage": {
   "carried": {
-   "blocks": 923,
+   "blocks": 922,
    "miles": 60.1
   },
   "estimated": {
@@ -456,8 +456,8 @@
    "miles": 59.5
   },
   "none": {
-   "blocks": 4382,
-   "miles": 319.0
+   "blocks": 4383,
+   "miles": 319.1
   }
  },
  "estimated_range": {
@@ -845,16 +845,16 @@
  "measured_from_slow_streets": 49,
  "measured_one_dir_doubled": 17,
  "measured_paired": 6,
- "measured_pandemic_only": 173,
+ "measured_pandemic_only": 175,
  "measured_years": {
   "2014": 30,
-  "2015": 164,
+  "2015": 163,
   "2016": 52,
-  "2017": 239,
+  "2017": 238,
   "2018": 90,
   "2019": 112,
   "2020": 99,
-  "2021": 164,
+  "2021": 166,
   "2022": 201,
   "2023": 76,
   "2026": 28
@@ -883,7 +883,7 @@
   "Arlington Mateo-Richland"
  ],
  "sources": {
-  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-12-10]",
+  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-12-16]",
   "champ": "https://api.sfcta.org/api/hwynet_weekday",
   "counts": "SFMTA Corridor Counts CSV, https://www.sfmta.com/media/40635",
   "housing": "data/extract/census-blocks/2020.json",

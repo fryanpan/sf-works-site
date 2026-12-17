@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-10",
+ "generated": "2026-12-16",
  "source": "https://www.sfpuc.gov/sitemap.xml (every construction-project page, under /construction-contracts/construction-projects/ or at the site root)",
  "method": "status from each page's Project Phase line (Completed, or in progress); blocks from the corridors between the limits its text names, else from the feed jobs matched to it",
  "records": [
@@ -102,7 +102,7 @@
   },
   {
    "id": "sfpuc-page:missionsoma",
-   "name": "Mission SoMa Improvement and Pavement Restoration Project",
+   "name": "Mission SoMa Improvements and Pavement Renovation Project",
    "url": "https://www.sfpuc.gov/construction-contracts/construction-projects/MissionSOMA",
    "phase": "Planning",
    "status": "In progress",
@@ -133,7 +133,7 @@
    ],
    "cnnsBasis": "the corridors between the limits its text names",
    "feedJobs": [],
-   "description": "In coordination with San Francisco Public Works (SFPW), the SFPUC will construct transit, safety and sewer improvements along Mission Streets. The project will include paving street segments, restoring concrete bases, installing curb ramps, replacing curb and gutter, constructing new bus pads and transit bulb-out extension, mortar and line existing sewer, and upgrading traffic signals. Project Status: The project team has completed design plans, with construction activities anticipated to begin in early 2027. Public notice will be sent out prior to beginning construction. For questions or conc"
+   "description": "In coordination with San Francisco Public Works (SFPW) and San Francisco Municipal Transportation Agency (SFMTA), the San Francisco Public Utilities Commission (SFPUC) will construct transit, safety and sewer improvements along Mission Streets. The project will include paving street segments, restoring concrete bases, installing curb ramps, replacing curbs and gutters, constructing new bus pads and transit bulb-out extensions, mortar and line existing sewers, and upgrading traffic signals. Project Status: The project team has completed design plans, with construction activities anticipated to "
   },
   {
    "id": "sfpuc-page:mountain_tunnel_south_fork",
@@ -334,7 +334,7 @@
    "status": "In progress",
    "constructionStart": "June 2025",
    "constructionEnd": "November 2026",
-   "location": "San Bruno Avenue between Campbell Avenue and Dwight; San Bruno Avenue between Paul and Campbell",
+   "location": "San Bruno Avenue between Campbell Avenue and Dwight",
    "cnns": [
     "11381000",
     "11382000",
@@ -353,7 +353,7 @@
    ],
    "cnnsBasis": "the corridors between the limits its text names",
    "feedJobs": [],
-   "description": "Critical upgrades to our aging water infrastructure are planned for: San Bruno Avenue between Campbell Avenue and Dwight Street Blanken Avenue between Bayshore Boulevard and Candlestick Cove Way This project will include the installation of 8\" and 16\" ductile iron water mains, construction of new curb ramps, and pavement restoration. To learn more about what to expect during a water main installation project, visit sfpuc.gov/NewWaterMains Construction Look Ahead* Week of December 7 Final paving - San Bruno Avenue between Paul and Campbell avenues Concrete street restoration - Intersection of E"
+   "description": "Critical upgrades to our aging water infrastructure are planned for: San Bruno Avenue between Campbell Avenue and Dwight Street Blanken Avenue between Bayshore Boulevard and Candlestick Cove Way This project will include the installation of 8\" and 16\" ductile iron water mains, construction of new curb ramps, and pavement restoration. To learn more about what to expect during a water main installation project, visit sfpuc.gov/NewWaterMains Construction Look Ahead* Week of December 14 Concrete street restoration - Intersection of Executive Park Boulevard and Candlestick Cove Way IMPORTANT TO KNO"
   },
   {
    "id": "sfpuc-page:southern-skyline-boulevard-ridge-trail-extension",
@@ -404,7 +404,7 @@
    "phase": "Construction",
    "status": "In progress",
    "constructionStart": "Fall 2024",
-   "constructionEnd": "Winter 2026",
+   "constructionEnd": "Spring 2027",
    "location": "Cesar Chavez from Evans Avenue to Indiana",
    "cnns": [
     "2471000",
@@ -416,7 +416,7 @@
    ],
    "cnnsBasis": "the corridors between the limits its text names",
    "feedJobs": [],
-   "description": "The San Francisco Public Utilities Commission is extending the Bay Corridor Transmission & Distribution electrical system, upgrading aging low-pressure water infrastructure, and expanding the high-pressure Emergency Firefighting Water System to better serve the needs of existing and future customers in San Francisco’s Bayview neighborhood. UPDATE: OCTOBER 2026 Our contractor is currently installing a new water main on Cesar Chavez from Evans Avenue to Indiana Street. This work is expected to last through the end of 2026. For information on what to expect during construction visit sfpuc.gov/New"
+   "description": "The San Francisco Public Utilities Commission is extending the Bay Corridor Transmission & Distribution electrical system, upgrading aging low-pressure water infrastructure, and expanding the high-pressure Emergency Firefighting Water System to better serve the needs of existing and future customers in San Francisco’s Bayview neighborhood. Latest Updates December 2026 All final work for this project, including street paving, is anticipated to be completed by February 2027. October 2026 Our contractor is currently installing a new water main on Cesar Chavez from Evans Avenue to Indiana Street. "
   },
   {
    "id": "sfpuc-page:bioregional-habitat-restoration",
@@ -439,7 +439,7 @@
    "phase": "Construction",
    "status": "In progress",
    "constructionStart": "August 2019",
-   "constructionEnd": "Summer 2028",
+   "constructionEnd": "Summer 2029",
    "location": null,
    "cnns": [],
    "cnnsBasis": null,
@@ -895,7 +895,7 @@
    "phase": "Construction",
    "status": "In progress",
    "constructionStart": "TBD",
-   "constructionEnd": "August 2026",
+   "constructionEnd": "Fall 2027",
    "location": null,
    "cnns": [],
    "cnnsBasis": null,
@@ -1065,7 +1065,7 @@
    "status": "In progress",
    "constructionStart": "June 2026",
    "constructionEnd": "June 2028",
-   "location": "Palou Avenue between 3rd Street and Griffith; Quesada Avenue between 3rd Street and Griffith; Revere Avenue between 3rd Street and Griffith; Keith Street between Palou and Revere; Jennings Street between Palou and Revere; Ingalls Street between Palou and Revere; Hawes Street between Palou and Revere; Jennings Street from Quesada Avenue to Palou; Keith Street from Quesada Avenue to Palou; Quesada Avenue from Keith Street to Jennings; Palou Avenue between 3rd and Jennings; Quesada Avenue between Lane and Jennings; Quesada Avenue between 3rd and Lane",
+   "location": "Palou Avenue between 3rd Street and Griffith; Quesada Avenue between 3rd Street and Griffith; Revere Avenue between 3rd Street and Griffith; Keith Street between Palou and Revere; Jennings Street between Palou and Revere; Ingalls Street between Palou and Revere; Hawes Street between Palou and Revere; Jennings Street from Quesada Avenue to Palou; Keith Street from Quesada Avenue to Palou; Quesada Avenue from Keith Street to Jennings; Palou Avenue between 3rd and Jennings; Quesada Avenue between 3rd and Lane",
    "cnns": [
     "10216000",
     "10217000",
@@ -1212,7 +1212,7 @@
    "status": "In progress",
    "constructionStart": "July 2026",
    "constructionEnd": "October 2027",
-   "location": "Bacon Street between Bowdoin Street and Bayshore; Phelps Street between Egbert Avenue and Vesta; Williams Avenue between Vesta and Neptune; Neptune Street between Williams and Thornton; Thornton Avenue between Neptune and 3rd; Phelps Street between Egbert and Williams; Bacon Street between Hamilton and Holyoke",
+   "location": "Bacon Street between Bowdoin Street and Bayshore; Phelps Street between Egbert Avenue and Vesta; Williams Avenue between Vesta and Neptune; Neptune Street between Williams and Thornton; Thornton Avenue between Neptune and 3rd; Bacon Street between Hamilton and Holyoke",
    "cnns": [
     "10408000",
     "10409000",

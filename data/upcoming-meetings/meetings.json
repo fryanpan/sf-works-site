@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-15",
+ "generated": "2026-12-16",
  "windowDays": 90,
  "sources": [
   {
@@ -7,7 +7,7 @@
    "name": "SFMTA meetings and events",
    "listing": "https://www.sfmta.com/meetings-events",
    "status": "read",
-   "meetings": 5,
+   "meetings": 6,
    "withAgenda": 0
   },
   {
@@ -77,6 +77,22 @@
    "items": [],
    "projectPages": [],
    "id": "sfmta:2026-12-19:santas-cable-car-1",
+   "agendaPosted": false
+  },
+  {
+   "source": "sfmta",
+   "kind": "sfmta-event",
+   "body": "SFMTA West Portal Horseshoe Improvement Project - Office Hours",
+   "date": "2027-01-11",
+   "time": "11:00am",
+   "title": "West Portal Horseshoe Improvement Project - Office Hours",
+   "url": "https://www.sfmta.com/calendar/west-portal-horseshoe-improvement-project-office-hours",
+   "agenda": null,
+   "items": [],
+   "projectPages": [
+    "https://www.sfmta.com/projects/west-portal-station-safety-and-community-space-improvements"
+   ],
+   "id": "sfmta:2027-01-11:west-portal-horseshoe-improvement-project-office-hours",
    "agendaPosted": false
   },
   {

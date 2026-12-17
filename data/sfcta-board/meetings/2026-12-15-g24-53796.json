@@ -1,0 +1,87 @@
+{
+ "committee": "Transportation Authority Full Board",
+ "date": "2026-12-15",
+ "id": "g24-53796",
+ "status": "draft",
+ "sources": {
+  "agenda": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=24&clip_id=53796",
+  "listing": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=24"
+ },
+ "fetched": "2026-12-16",
+ "form": "html",
+ "items": [
+  {
+   "no": "1",
+   "title": "Roll Call"
+  },
+  {
+   "no": "2",
+   "title": "Chair’s Report"
+  },
+  {
+   "no": "3",
+   "title": "Executive Director’s Report"
+  },
+  {
+   "no": "4",
+   "title": "Approve the Minutes of the December 8, 2026 Meeting"
+  },
+  {
+   "no": "5",
+   "title": "[Final Approval] Appoint Anthony Moor as the District 8 Representative to the Community Advisory Committee"
+  },
+  {
+   "no": "6",
+   "title": "[Final Approval] Amend the Agreements and Release Reserves"
+  },
+  {
+   "no": "7",
+   "title": "[Final Approval] Allocate $3,850,000 in Prop L Funds, with Conditions, for Four Requests"
+  },
+  {
+   "no": "8",
+   "title": "[Final Approval] Adopt the San Francisco Transportation Plan 2050+"
+  },
+  {
+   "no": "9",
+   "title": "[Final Approval] Adopt the Bayview Caltrain Station Location Study Final Report"
+  },
+  {
+   "no": "10",
+   "title": "[Final Approval] Accept the Audit Report for the Fiscal Year Ended June 30, 2026"
+  },
+  {
+   "no": "11",
+   "title": "[Final Approval] Execute Master Agreements, Program Supplemental Agreements, Cooperative Agreements, Fund Transfer Agreements and Any Amendments Thereto with the California Department of Transportation"
+  },
+  {
+   "no": "12",
+   "title": "Autonomous Vehicle Policy Update"
+  },
+  {
+   "no": "13",
+   "title": "Internal Accounting Report, Investment Report, and Debt Expenditure Report for the Three Months Ending September 30, 2026"
+  },
+  {
+   "no": "14",
+   "title": "[CLOSED SESSION] [Final Approval] Evaluate Public Employee Performance and Approve the Executive Director’s Performance Objectives for 2027"
+  },
+  {
+   "no": "15",
+   "title": "[Final Approval] Amend the Existing Employment Agreement and Set the Annual Compensation for the Executive Director for 2027"
+  },
+  {
+   "no": "16",
+   "title": "Introduction of New Items"
+  },
+  {
+   "no": "17",
+   "title": "Public Comment"
+  },
+  {
+   "no": "18",
+   "title": "Adjournment"
+  }
+ ],
+ "body": "sfcta-board"
+}

@@ -46,7 +46,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isM
 const TIMED = [
   "/", "/transportation/convenience-map/?kind=grocery", "/transportation/comfort-map/",
   "/transportation/street-safety/", "/transportation/street-roles/", "/transportation/bike/", "/transportation/muni/",
-  "/transportation/how-residents-travel/", "/transportation/safer-streets-whitepaper/", "/transportation/repaving/",
+  "/transportation/safer-streets-whitepaper/", "/transportation/repaving/",
   "/posts/sf-bike-network/",
 ];
 const TAPPED = { "/transportation/convenience-map/?kind=grocery": "block", "/transportation/comfort-map/": "map" };

@@ -13,6 +13,7 @@ import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { esc } from "../html.mjs";
 import { codeLink } from "../tool-code.mjs";
+import { pathShown, SHOW_HIDDEN } from "../features.mjs";
 
 export const path = "/";
 export const file = "index.html";
@@ -35,7 +36,8 @@ export const CARDS = [
     alt: "Eight small maps of San Francisco showing the share of people with a competitive option to driving for each kind of trip" },
 ];
 
-// The header's menus. Dashboards are the tools, each with a Code link to its folder in the repo (src/tool-code.mjs); a topic opens its main article.
+// The header's menus. Production shows only Dashboards, since transportation is the only topic (Bryan, 2026-12-16:
+// "take off the topics from the SF Works site"); staging keeps Topics. Dashboards are the tools, each with a Code link to its folder in the repo (src/tool-code.mjs); a topic opens its main article.
 export const MENUS = [
   ["Dashboards", [
     ["Street Safety", `${T}/street-safety/`],
@@ -59,7 +61,7 @@ export const MENUS = [
 const menu = ([label, links]) => {
   const id = `menu-${label.toLowerCase()}`;
   return `<div class="hm"><button type="button" class="hm-btn" aria-expanded="false" aria-controls="${id}">${label}</button><ul class="hm-list" id="${id}" hidden>${links
-    .map(([t, href]) => `<li><a href="${href}">${esc(t)}</a>${label === "Dashboards" ? codeLink(href) : ""}</li>`).join("")}</ul></div>`;
+    .filter(([, href]) => pathShown(href)).map(([t, href]) => `<li><a href="${href}">${esc(t)}</a>${label === "Dashboards" ? codeLink(href) : ""}</li>`).join("")}</ul></div>`;
 };
 
 const shortDate = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -152,7 +154,7 @@ export function render() {
     title: HEADLINE,
     description: "We use San Francisco's public data to show how well the city works and what could make it better.",
     path,
-    nav: MENUS.map(menu).join(""),
+    nav: MENUS.filter(([label]) => label !== "Topics" || SHOW_HIDDEN).map(menu).join(""),
     directory: false,
     body: `${CSS}
 <h1 class="intro">${HEADLINE}</h1>

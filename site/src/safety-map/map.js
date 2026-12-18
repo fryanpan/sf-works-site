@@ -592,12 +592,19 @@
         // (on a laptop the frame takes in the East Bay's shore on purpose, so sfMap's city fit leaves it as asked)
         map.fitBounds(fromBox(), { padding: (narrow() && pad) || 4, duration: ms, bearing: 0, sfExact: !narrow() }); return;
       }
-      if (!c) { if (cur.filter.area && !cur.filter.area.polygon && area()) fitArea(ms); else map.fitBounds(D.bounds, { padding: 4, duration: ms, bearing: 0 }); return; }
+      if (!c) { if (cur.filter.area && !cur.filter.area.polygon && area()) fitArea(ms); else map.fitBounds(D.bounds, { padding: cityPadding(), duration: ms, bearing: 0 }); return; }
       var target = { center: c.center, zoom: c.zoom, bearing: c.bearing || 0, essential: false };
       if (!ms) map.jumpTo(target);
       else if (Math.abs(map.getZoom() - c.zoom) > 1.5 || map.project(c.center).x < 0 || map.project(c.center).x > mapEl.clientWidth) map.flyTo(Object.assign(target, { duration: ms, curve: 1.3 }));
       else map.easeTo(Object.assign(target, { duration: ms }));
     }
+    // What the page's own boxes take from the map's edges when the whole city is framed, `opts.cityPadding()`, or 4 px.
+    function cityPadding() { return (opts.cityPadding && opts.cityPadding()) || 4; }
+    // Frame the area or the city again after the page changes the map's size, unless the reader has moved the map.
+    ctl.frame = function (ms) {
+      if (!map || !D || cur.camera || (cur.filter.area && cur.filter.area.polygon)) return;
+      moveCamera(ms || 0);
+    };
     // The where-from view's frame: the city, where the neighborhoods' bubbles are, and on a laptop the near shore of
     // the East Bay and the top of the Peninsula too. A region whose bubble is off the frame is drawn at its edge.
     function fromBox() {
@@ -1809,7 +1816,7 @@
         if (!p.mi) { var k = p.s.join(","); (bySpot[k] = bySpot[k] || []).push(i); }
         prepPerson(p);
       });
-      map = B.create(mapEl, { resetLabel: opts.resetLabel, bounds: D.bounds, padding: function () { return 4; }, cooperative: opts.cooperative, interactive: opts.interactive !== false,
+      map = B.create(mapEl, { resetLabel: opts.resetLabel, bounds: D.bounds, padding: cityPadding, cooperative: opts.cooperative, interactive: opts.interactive !== false,
         onReset: function () { ctl.setState({ camera: null }, { duration: 400 }); } });
       if (!map) { rejectReady(new Error("no WebGL")); return; }
       // In a story on a phone the step cards and the crash card fill the lower part, so every step's camera centres

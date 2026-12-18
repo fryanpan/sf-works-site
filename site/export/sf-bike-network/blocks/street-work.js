@@ -6,7 +6,7 @@
 //   el.innerHTML = <blocks/street-work.html>; el.classList.add("sfw");
 //   await mount(el, <data/street-work.json>);
 
-const MAPLIBRE = { js: "https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js", jsSri: "sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp", css: "https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css", cssSri: "sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" };
+const MAPLIBRE = { js: "https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js", jsSri: "sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF", css: "https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css", cssSri: "sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" };
 
 function loadMapLibre() {
   if (window.maplibregl) return Promise.resolve();

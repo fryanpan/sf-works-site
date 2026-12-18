@@ -511,10 +511,10 @@ p.cc-sub { font-size: 0.92rem; color: var(--muted); margin: 0 0 8px; }
     if (window.maplibregl) return Promise.resolve();
     return new Promise(function (ok, no) {
       if (!document.querySelector('link[href$="maplibre-gl.css"]')) {
-        var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css"; l.integrity = "sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK"; l.crossOrigin = "anonymous"; document.head.appendChild(l);
+        var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css"; l.integrity = "sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK"; l.crossOrigin = "anonymous"; document.head.appendChild(l);
       }
       var s = document.querySelector('script[src$="maplibre-gl.js"]');
-      if (!s) { s = document.createElement("script"); s.src = "https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"; s.integrity = "sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp"; s.crossOrigin = "anonymous"; document.head.appendChild(s); }
+      if (!s) { s = document.createElement("script"); s.src = "https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"; s.integrity = "sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF"; s.crossOrigin = "anonymous"; document.head.appendChild(s); }
       s.addEventListener("load", function () { ok(); });
       s.addEventListener("error", no);
       var t = setInterval(function () { if (window.maplibregl) { clearInterval(t); ok(); } }, 200);

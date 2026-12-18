@@ -737,6 +737,9 @@ ${CREDIT_CSS}
 .map-title .map-hint { display: none; }
 .map-title .early-preview, .map-title button, .map-title a, .map-title .share-wrap { pointer-events: auto; }
 .map-title .share-wrap { position: relative; display: flex; gap: 8px; }
+/* The open Share popover is inside the title, so while it's open the title rises over the map's boxes (z-index 5 at
+   most) and stays under a popup the reader opened on the map (7). */
+.map-title:has(.share-pop:not([hidden])) { z-index: 6; }
 .map-share { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border: 1px solid var(--grey-dark, #4a4f57); border-radius: 6px; background: var(--paper, #fff); color: var(--ink, #1d232b); cursor: pointer; }
 .map-share:focus-visible { outline: 3px solid var(--seq-3, #2f7d76); outline-offset: 2px; }
 @media (max-width: 760px) {

@@ -946,9 +946,19 @@ document.querySelector(".crumbs").addEventListener("sl-select", function (e) {
     return ${JSON.stringify(ORIGIN)} + p + s + location.hash;
   }
   function close() { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+  // The popover lines up with the right end of its row of buttons. Where that end is far from the screen's right edge (a
+  // map tool's title on a phone), it slides right by what would have run off the left.
+  function keepOnScreen() {
+    if (pop.hidden) return;
+    pop.style.right = "";
+    var left = pop.getBoundingClientRect().left;
+    if (left < 8) pop.style.right = (left - 8) + "px";
+  }
+  window.addEventListener("resize", keepOnScreen);
   function open() {
     code.textContent = current();
     pop.hidden = false;
+    keepOnScreen();
     btn.setAttribute("aria-expanded", "true");
     status.textContent = "Link to this page";
     delete status.dataset.done;

@@ -38,12 +38,15 @@ const params = (href) => Object.fromEntries(new URL(href, ORIGIN).searchParams);
 const browser = await chromium.launch();
 try {
   // ---- the button on a story ----
+  // This test's own server renders each page on request, and the first one, with its images, has taken over a minute on a
+  // cold machine. Nothing here measures load speed, so page loads get three minutes and every check below still runs.
+  const LOAD_MS = 180000;
   for (const vp of [{ w: 1366, h: 768 }, { w: 390, h: 844, touch: true }]) {
     const ctx = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, hasTouch: !!vp.touch, isMobile: !!vp.touch });
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto(`${ORIGIN}/transportation/safer-streets-whitepaper/part-1/transit/`, { waitUntil: "load" });
+    await page.goto(`${ORIGIN}/transportation/safer-streets-whitepaper/part-1/transit/`, { waitUntil: "load", timeout: LOAD_MS });
     await page.evaluate(() => { const s = document.querySelector(".sm-story"); window.scrollTo(0, s.getBoundingClientRect().top + scrollY + 10); });
     const at = () => page.evaluate(() => {
       const a = document.querySelector(".sm-story .open-map"), r = a.getBoundingClientRect(), x = document.querySelector(".sm-story .fl-exit");
@@ -87,7 +90,7 @@ try {
   const corner = story.find((r) => JSON.parse(r[0]).corner && JSON.parse(r[0]).panel);
   check(!!corner, "the comfort story has a corner step with an address");
   if (corner) {
-    await page.goto(ORIGIN + corner[1], { waitUntil: "load" });
+    await page.goto(ORIGIN + corner[1], { waitUntil: "load", timeout: LOAD_MS });
     await page.waitForFunction(() => window.comfortMap && window.__ready >= 2, null, { timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(2500);
     const v = await page.evaluate(() => ({ st: window.comfortMap.getViewState(), panel: (document.getElementById("panel") || {}).innerText || "" }));
@@ -100,7 +103,7 @@ try {
   // a camera framed by bounds
   {
     const u = "/transportation/comfort-map/?min=70&streets=17th%20St&bounds=-122.41260,37.76340,-122.39370,37.76600";
-    await page.goto(ORIGIN + u, { waitUntil: "load" });
+    await page.goto(ORIGIN + u, { waitUntil: "load", timeout: LOAD_MS });
     await page.waitForFunction(() => window.comfortMap && window.__ready >= 2, null, { timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(2500);
     const st = await page.evaluate(() => window.comfortMap.getViewState());
@@ -111,7 +114,7 @@ try {
   }
   // the crowded trips map on a tract's key lines
   {
-    await page.goto(`${ORIGIN}/transportation/muni/crowded-trips/?layer=lines&tract=06075023400`, { waitUntil: "load" });
+    await page.goto(`${ORIGIN}/transportation/muni/crowded-trips/?layer=lines&tract=06075023400`, { waitUntil: "load", timeout: LOAD_MS });
     await page.waitForFunction(() => document.querySelector("figure.cct[data-layer]"), null, { timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(3000);
     const v = await page.evaluate(() => ({ layer: document.querySelector("figure.cct").getAttribute("data-layer"), key: document.querySelector(".cct-key").innerText }));

@@ -1519,4 +1519,22 @@ test("the street safety page dates its data by the newest crash, not the read da
   assert.ok(ssPage.render().includes(`UPDATED = ${JSON.stringify(newest)}`) && ssPage.render().includes('injuries through " + new Date(UPDATED'), "the downloaded image's source line gives the same date");
 });
 
+// The About page once gave 922 people from 2022 to 2024 while the map opened on 1,755 from 2021, and said every death
+// after 2024 was left out of the counts. Its figures are the map's own count of the state it opens in.
+test("the street safety About page counts the people the map opens on, through the same date", () => {
+  const D = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/street-safety/map.json"), "utf8"));
+  const L = D.light, day = (dd) => new Date(Date.parse(L.d0 + "T00:00:00Z") + dd * 864e5).toISOString().slice(0, 10);
+  const people = [...D.people.map((p) => ({ ...p, sv: p.k ? 0 : 1 })), ...L.sv.map((sv, i) => ({ sv, k: sv === 0 ? 1 : 0, d: day(L.dd[i]) }))];
+  const opens = S.shownTest({}), shown = people.filter((p) => !p.lg && opens(p)), killed = shown.filter((p) => p.k).length;
+  const c = (v) => v.toLocaleString("en-US"), about = ssPage.pages().find((p) => p.path === ssPage.ABOUT).html;
+  const long = new Date(D.meta.injuries_through + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const want = `${c(shown.length)} people from ${S.INLINE_FROM} to ${long}: ${c(shown.length - killed)} injured and ${c(killed)} killed`;
+  assert.ok(about.includes(want), `the About page should say "${want}"`);
+  // the map page's description, which search results and shared links show, gives the same span
+  assert.ok(ssPage.render().includes(`on San Francisco streets from ${S.INLINE_FROM} to ${long}, with`), "the map page's description gives the span the map opens on");
+  // deaths after 2024 are in the counts, all but those with no police report
+  assert.ok(shown.some((p) => p.k && p.d > "2024-12-31"), "the map counts deaths after 2024");
+  assert.ok(about.includes(`the ${people.filter((p) => p.lg).length} deaths with no police report we can match yet are drawn but left out`));
+});
+
 console.log(`safety-map-test: ${n} passed`);

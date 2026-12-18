@@ -26,4 +26,6 @@ const hit = await page.evaluate(() => {
 });
 await browser.close(); server.close();
 console.log(hit.length ? "FAIL the badge overlaps the count: " + hit.join("; ") : "ok: the badge clears the count");
-process.exit(hit.length ? 1 : 0);
+if (hit.length) process.exit(1);
+// The site's Share popover, which this map's title holds: whole on screen and on top, here and on the other map tools.
+await import("./share-popover-browser-test.mjs");

@@ -34,6 +34,15 @@
   ],
   "listed": false
  },
+ "0577cd": {
+  "id": "sfmta-program:speed-safety-cameras",
+  "type": "program",
+  "name": "Speed Safety Camera Program",
+  "pages": [
+   "https://www.sfmta.com/projects/speed-safety-cameras"
+  ],
+  "checked": "2026-12-18"
+ },
  "066525": {
   "id": "dotmaps:67352",
   "name": "Fell & Octavia Improvement Project",
@@ -1098,6 +1107,15 @@
   ],
   "listed": true
  },
+ "788401": {
+  "id": "sfmta-program:red-light-cameras",
+  "type": "program",
+  "name": "Red Light Camera Enforcement",
+  "pages": [
+   "https://www.sfmta.com/getting-around/drive-park/red-light-camera-and-other-automated-enforcement"
+  ],
+  "checked": "2026-12-18"
+ },
  "791074": {
   "id": "sfmta:434",
   "name": "Muni Subway Expansion Project",
@@ -1144,6 +1162,15 @@
    "https://www.sfmta.com/node/823"
   ],
   "listed": false
+ },
+ "7fd45a": {
+  "id": "sfmta-program:quick-build",
+  "type": "program",
+  "name": "Quick-Build Program",
+  "pages": [
+   "https://www.sfmta.com/quick-build-program"
+  ],
+  "checked": "2026-12-18"
  },
  "7feb73": {
   "id": "sfmta:29729",
@@ -1229,6 +1256,15 @@
    "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4486"
   ],
   "listed": true
+ },
+ "89b5aa": {
+  "id": "sfmta-program:slow-streets",
+  "type": "program",
+  "name": "Slow Streets Program",
+  "pages": [
+   "https://www.sfmta.com/projects/slow-streets-program"
+  ],
+  "checked": "2026-12-18"
  },
  "8a04d6": {
   "id": "dotmaps:8985",
@@ -1508,6 +1544,15 @@
   ],
   "listed": false
  },
+ "a3c55a": {
+  "id": "sfmta-program:speed-management",
+  "type": "program",
+  "name": "Speed Management",
+  "pages": [
+   "https://www.sfmta.com/getting-around/walk/speed-management"
+  ],
+  "checked": "2026-12-18"
+ },
  "a435c3": {
   "id": "sfmta:28565",
   "name": "Oak Street Quick-Build Project",
@@ -1705,6 +1750,15 @@
   "alias": "e306e6",
   "name": "As Needed Citywide Pavement Preservation Contract 5 (General As-Needed Contract G23)"
  },
+ "b0cd8d": {
+  "id": "sfmta-program:daylighting",
+  "type": "program",
+  "name": "Daylighting",
+  "pages": [
+   "https://www.sfmta.com/getting-around/walk/pedestrian-improvements-toolkit/daylighting"
+  ],
+  "checked": "2026-12-18"
+ },
  "b29df4": {
   "id": "dotmaps:8153",
   "name": "Various Locations Pavement Renovation No 82",
@@ -1740,6 +1794,15 @@
   "name": "7th St, 8th St and Folsom St Pavement Renovation",
   "pages": [],
   "listed": true
+ },
+ "b475cc": {
+  "id": "sfmta-program:residential-traffic-calming",
+  "type": "program",
+  "name": "Residential Traffic Calming Program",
+  "pages": [
+   "https://www.sfmta.com/getting-around/walk/residential-traffic-calming-program"
+  ],
+  "checked": "2026-12-18"
  },
  "b4faf2": {
   "id": "dotmaps:42062",
@@ -1966,6 +2029,15 @@
   "name": "Cesar Chavez St from Hampshire St to Guerrero St Pavement Renovation",
   "pages": [],
   "listed": true
+ },
+ "c557db": {
+  "id": "sfmta-program:muni-forward",
+  "type": "program",
+  "name": "Muni Forward",
+  "pages": [
+   "https://www.sfmta.com/projects/muni-forward"
+  ],
+  "checked": "2026-12-18"
  },
  "c63d44": {
   "id": "sfmta:27467",
@@ -2308,6 +2380,15 @@
   "name": "Broadway, Pacific Ave and Vallejo St Pavement Renovation",
   "pages": [],
   "listed": true
+ },
+ "e90284": {
+  "id": "sfmta-program:safety-zones",
+  "type": "program",
+  "name": "Safety Zone Program",
+  "pages": [
+   "https://www.sfmta.com/projects/safety-zone-program"
+  ],
+  "checked": "2026-12-18"
  },
  "e9b3aa": {
   "id": "sfmta:17994",

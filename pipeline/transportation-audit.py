@@ -4234,7 +4234,8 @@ def s1(ctx, res):
             problems.append((sl, old.get("name", ""), "alias moved from %s to %s" % (old["alias"], now.get("alias"))))
         if "id" in old and "id" in now and now["id"] != old["id"] and old["id"] not in now.get("formerIds", ()):
             problems.append((sl, old.get("name", ""), "points at %s, was %s, with no formerIds entry" % (now["id"], old["id"])))
-        if sl not in listed and sl not in retired:
+        # A program keeps its id here but never had a project page to lose.
+        if now.get("type") != "program" and sl not in listed and sl not in retired:
             problems.append((sl, old.get("name", ""), "no page: neither listed nor retired in coordination.json"))
     for sl, p in listed.items():
         e = reg.get(sl)

@@ -43,6 +43,7 @@ import fnmatch
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -333,7 +334,7 @@ def checks_verdict(checks):
 
 def read_checks(url):
     """The PR's checks as a list, or None when gh could not read them (counted as still pending)."""
-    p = subprocess.run(["gh", "pr", "checks", url, "--json", "name,bucket,state"], cwd=ROOT, capture_output=True,
+    p = subprocess.run(["gh", "pr", "checks", url, "--json", "name,bucket,state,link"], cwd=ROOT, capture_output=True,
                        text=True)
     # gh exits 8 while checks are pending and 1 when one failed; the JSON is printed either way.
     try:
@@ -342,20 +343,51 @@ def read_checks(url):
         return None
 
 
+def rerun_failed(checks):
+    """Rerun the failed jobs of each workflow run behind these checks. True when GitHub accepted every rerun."""
+    runs = set()
+    for c in checks:
+        if c.get("bucket") in ("fail", "cancel"):
+            m = re.search(r"github\.com/([^/]+/[^/]+)/actions/runs/(\d+)", c.get("link") or "")
+            if not m:
+                return False  # not a workflow check, so there is nothing to rerun
+            runs.add(m.groups())
+    return bool(runs) and all([sh("gh", "run", "rerun", run, "--failed", "-R", repo, check=False)[0] == 0
+                               for repo, run in sorted(runs)])
+
+
 def wait_for_checks(url, read=read_checks, sleep=time.sleep, clock=time.monotonic,
-                    timeout=CHECKS_TIMEOUT, poll=CHECKS_POLL, appear=CHECKS_APPEAR):
-    """Block until every check on the PR has passed. Raises ChecksNotPassed when one fails, when none has appeared
-    after `appear` seconds, or when some are still running after `timeout` seconds."""
-    start = clock()
+                    timeout=CHECKS_TIMEOUT, poll=CHECKS_POLL, appear=CHECKS_APPEAR, rerun=rerun_failed):
+    """Block until every check on the PR has passed. Raises ChecksNotPassed when one fails twice, when none has
+    appeared after `appear` seconds, or when some are still running after `timeout` seconds.
+
+    The first failure reruns the failed jobs once, after every other check has finished: refresh PRs on 2026-12-17 and
+    2026-12-18 were each left open by one browser or timing check that passed on the next run. A real fault fails
+    the rerun too."""
+    start, rerun_at, restarted = clock(), None, False
     while True:
         checks = read(url)
         verdict, names = checks_verdict(checks or [])
         if verdict == "pass":
             say("every check passed on %s: %s" % (url, ", ".join(sorted(c.get("name") for c in checks))))
             return checks
-        if verdict == "fail":
-            raise ChecksNotPassed("checks failed on %s: %s" % (url, ", ".join(names)))
         waited = clock() - start
+        running = any(c.get("bucket") not in ("pass", "skipping", "fail", "cancel") for c in checks or [])
+        if rerun_at is not None and running:
+            restarted = True
+        if verdict == "fail":
+            failed = "checks failed on %s: %s" % (url, ", ".join(names))
+            if rerun_at is None:
+                # GitHub reruns a workflow run only once all of it has finished.
+                if not running:
+                    if not rerun(checks):
+                        raise ChecksNotPassed(failed)
+                    say(failed + "; rerunning them once")
+                    start = rerun_at = clock()
+                    waited = 0
+            elif restarted or clock() - rerun_at >= appear:
+                # Until the rerun shows as running, the checks still read as the first run's failure.
+                raise ChecksNotPassed(failed + ", and again on a rerun")
         if not checks and waited >= appear:
             raise ChecksNotPassed("no checks appeared on %s in %d minutes" % (url, appear // 60))
         if waited >= timeout:

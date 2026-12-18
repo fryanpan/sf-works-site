@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-16",
+ "generated": "2026-12-17",
  "pages": [
   {
    "department": "Public Works",
@@ -4507,7 +4507,7 @@
    "department": "SFMTA",
    "url": "https://www.sfmta.com/projects/clarendon-quick-build",
    "title": "Clarendon Quick-Build",
-   "status": null,
+   "status": "Waiting for sewer repairs ahead of paving 12/2026",
    "location": null,
    "listed": true,
    "kind": "project"

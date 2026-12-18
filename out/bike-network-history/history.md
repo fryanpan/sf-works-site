@@ -1,6 +1,6 @@
 # The bike network by year, 2015–2026
 
-Miles of bikeway, the miles that meet the Biking and Rolling Plan's all-ages test, and how many residents, K-12 schools (public and private) and library branches sit within a 0.25-mile walk of an all-ages segment. Generated 2026-12-17 by `tools/bike-network/bike-network-history.py`.
+Miles of bikeway, the miles that meet the Biking and Rolling Plan's all-ages test, and how many residents, K-12 schools (public and private) and library branches sit within a 0.25-mile walk of an all-ages segment. Generated 2026-12-18 by `tools/bike-network/bike-network-history.py`.
 
 Every figure uses the [plan](https://www.sfmta.com/media/41810/download)'s definitions. **Miles are counted per direction row**, as SFMTA's bikeway layer holds them and as the plan's 472 miles (printed p. 20) are counted; a two-way street with a lane each way counts twice. **All-ages** is the plan's high-quality test (printed p. 24; [Appendix G](https://www.sfmta.com/media/41946/download)): Class I, Class IV and Slow Streets; Class II with Bike Comfort Index above 80; Class III with traffic calming and BCI above 80. The calming condition is in no published dataset and is not applied, so Class III rows are admitted on BCI alone; the third column is their size.
 
@@ -13,11 +13,11 @@ Every figure uses the [plan](https://www.sfmta.com/media/41810/download)'s defin
 | 2019 | 454.5 | 162.5 | 11.4 | 72% (632,019 of 874,961) | 111 of 207 (54%) | 15 of 28 (54%) | INSTALL_YR only |
 | 2020 | 456.7 | 210.6 | 12.1 | 81% (704,166 of 873,965) | 147 of 206 (71%) | 20 of 27 (74%) | INSTALL_YR only |
 | 2021 | 463.3 | 224.8 | 12.2 | 82% (705,891 of 865,933) | 150 of 208 (72%) | 21 of 27 (78%) | archived snapshots |
-| 2022 | 460.8 | 204.7 | 11.5 | 78% (659,641 of 851,036) | 138 of 209 (66%) | 19 of 27 (70%) | archived snapshots |
-| 2023 | 463.3 | 216.0 | 13.1 | 79% (664,283 of 836,321) | 144 of 209 (69%) | 20 of 27 (74%) | archived snapshots |
-| 2024 | 472.2 | 226.1 | 13.5 | 80% (667,779 of 830,235) | 151 of 218 (69%) | 21 of 27 (78%) | archived snapshots |
-| 2025 | 471.8 | 228.3 | 14.0 | 80% (667,020 of 830,235) | 152 of 221 (69%) | 20 of 27 (74%) | archived snapshots |
-| 2026 | 473.4 | 232.3 | 14.2 | 80% (664,713 of 830,235) | 153 of 221 (69%) | 20 of 27 (74%) | current |
+| 2022 | 460.8 | 204.7 | 11.5 | 78% (659,951 of 851,036) | 138 of 209 (66%) | 19 of 27 (70%) | archived snapshots |
+| 2023 | 463.3 | 216.0 | 13.1 | 79% (664,622 of 836,321) | 144 of 209 (69%) | 20 of 27 (74%) | archived snapshots |
+| 2024 | 472.2 | 226.1 | 13.5 | 80% (668,076 of 830,235) | 151 of 218 (69%) | 21 of 27 (78%) | archived snapshots |
+| 2025 | 471.8 | 228.3 | 14.0 | 80% (667,318 of 830,235) | 152 of 221 (69%) | 20 of 27 (74%) | archived snapshots |
+| 2026 | 473.4 | 232.3 | 14.2 | 80% (665,010 of 830,235) | 153 of 221 (69%) | 20 of 27 (74%) | current |
 
 Denominators: residents are every census block in San Francisco County; schools are K-12 schools, public ones of the counted types and private ones from DataSF, open on 09-01 of the year; libraries are SFPL branches plus the Main Library open that year.
 
@@ -160,7 +160,7 @@ The step from 2023 to 2024, 216.0 to 226.1 all-ages miles, is -0.2 miles of Slow
 - The Slow Streets dataset was last loaded 2024-01-18 and carries no removal dates; the pandemic-era Slow Streets that were dropped in 2022 are not in it, and 7 segments (the SoMa streets) carry no install date and are counted from 2022. The dropped corridors are traced from SFMTA's 2020 and 2021 Board reports (lib/slow_corridors.py) and counted in the all-ages miles and the reach from their install year through 2021: 213 blocks, 21.2 all-ages miles in 2021 that no other all-ages line covered, adding 4.1 points of residents within a quarter mile in 2020. The reports give each corridor's extent as approved; where a corridor went in shorter, these years are high by the difference.
 - The CDE directory is the 2025-10-05 archive capture, so schools opened or closed after that date are missing. School coordinates are CDE's; most schools closed before 2015 carry none, and the one school open in the window without one (Gateway to College, closed 2016) is left out.
 - Library closures are entered by hand from SFPL's pages; only the Mission Branch's renovation closure is recorded. The system-wide COVID closure of March 2020 to May 2021 is not treated as a closure.
-- The map lights a point in exactly the years it is within reach, so a point reached only through a dropped Slow Street or a removed bikeway goes grey when it went. In 2026, 245 blocks (35,429 residents at the 2020 count) and 3 branches that were within a quarter mile of an all-ages line in an earlier year are not.
+- The map lights a point in exactly the years it is within reach, so a point reached only through a dropped Slow Street or a removed bikeway goes grey when it went. In 2026, 242 blocks (35,152 residents at the 2020 count) and 3 branches that were within a quarter mile of an all-ages line in an earlier year are not.
 
 ## Sources
 

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-17",
+ "generated": "2026-12-18",
  "since": "2010-01-01",
  "windows": {
   "engineering order": "since 2010-01-01",
@@ -12,7 +12,7 @@
   "SFPUC Commission (every item, by name)": "2019-01-22 to 2026-12-08",
   "Public Works Commission (every item, by name)": "2022-07-28 to 2026-12-10",
   "SFCTA Board (every item, by name)": "2019-01-29 to 2026-12-15",
-  "Recreation and Park Commission (every item, by name)": "2019-01-17 to 2026-12-10"
+  "Recreation and Park Commission (every item, by name)": "2019-01-17 to 2026-12-17"
  },
  "means": {
   "concerns a street this project will open": "concerns a street this project will open",
@@ -26,7 +26,7 @@
  "counts": {
   "records": 640,
   "unmatched": 125,
-  "jobsWithRecord": 76
+  "jobsWithRecord": 77
  },
  "byDotmapsId": {
   "31716": [
@@ -1126,6 +1126,22 @@
      "named as \u201cjapantown buchanan mall\u201d"
     ],
     "means": "the Public Works Commission acted on this project by name"
+   }
+  ],
+  "67348": [
+   {
+    "date": "2026-12-17",
+    "kind": "recpark",
+    "item": "8",
+    "title": "EMBARCADERO PARK RENOVATION PROJECT CM/GC - CONTRACT AWARD",
+    "url": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=91&clip_id=53827",
+    "decision": null,
+    "grade": "exact",
+    "matchedOn": [
+     "Embarcadero Park",
+     "named as \u201cembarcadero park\u201d"
+    ],
+    "means": "the Recreation and Park Commission acted on this project by name"
    }
   ],
   "22964": [

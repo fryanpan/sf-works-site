@@ -7464,28 +7464,27 @@
    "url": "https://www.sfmta.com/projects/beach-street-quick-build-project"
   },
   "29082": {
-   "asked": "2026-10-01",
-   "candidates": 24,
+   "asked": "2026-12-18",
+   "candidates": 26,
    "conflicts": [],
    "constructionStage": "“Spring/Summer 2027” (Installation (after completion of utility and paving work) (Completed))",
-   "costUsd": 0.025312,
+   "costUsd": 0.024096,
    "fields": {
     "construction_end": {
-     "answer": "c8",
-     "confidence": 0.75,
-     "first": "2027-04-01",
+     "answer": "c10",
+     "confidence": 0.85,
+     "first": "2027-09-01",
      "inCards": false,
-     "iso": "2027-08-31",
-     "label": "timeline stage: Installation (after completion of utility and paving work) (Completed)",
-     "last": "2027-08-31",
-     "line": "Spring/Summer 2027",
-     "span": "Spring/Summer 2027",
-     "stage": "Spring/Summer 2027",
-     "value": "2027-04"
+     "iso": "2027-12-31",
+     "label": "line above: Predicted Completion / line below: Project Success",
+     "last": "2027-12-31",
+     "line": "Late 2027",
+     "span": "Late 2027",
+     "value": "2027"
     },
     "construction_start": {
      "answer": "c8",
-     "confidence": 0.72,
+     "confidence": 0.75,
      "first": "2027-04-01",
      "inCards": false,
      "iso": "2027-04-01",
@@ -7498,7 +7497,7 @@
     },
     "consultation": {
      "answer": "c4",
-     "confidence": 0.8,
+     "confidence": 0.75,
      "first": "2024-01-01",
      "inCards": false,
      "iso": "2024-12-31",
@@ -7510,14 +7509,14 @@
      "value": "2024"
     }
    },
-   "hash": "39a23dd0a3b8a42ae0e0f014525115d497dc57e330b0e072133815d6359dab79",
-   "inputTokens": 4393,
-   "latestDate": "2027-08-31",
-   "latestStageDate": "2027-08-31",
+   "hash": "64b55badd8dada217704af332ed8b0abe39e511184254094a439a65181a43945",
+   "inputTokens": 4509,
+   "latestDate": "2027-12-31",
+   "latestStageDate": "2027-12-31",
    "model": "claude-opus-5-5",
    "node": "29082",
-   "outputTokens": 387,
-   "predictedCompletion": null,
+   "outputTokens": 303,
+   "predictedCompletion": "Late 2027",
    "projectStatus": [
     "Detailed Design",
     "Legislated"
@@ -17364,32 +17363,32 @@
    "url": "https://www.sfmta.com/projects/paying-your-fares-keeps-us-moving"
   },
   "slug:planning-and-engineering-internship-program": {
-   "asked": "2026-12-03",
+   "asked": "2026-12-18",
    "candidates": 8,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.01872,
+   "costUsd": 0.018172,
    "fields": {
     "construction_end": {
      "answer": "none",
-     "confidence": 0.8
+     "confidence": 0.7
     },
     "construction_start": {
      "answer": "none",
-     "confidence": 0.8
+     "confidence": 0.7
     },
     "consultation": {
      "answer": "none",
-     "confidence": 0.93
+     "confidence": 0.9
     }
    },
-   "hash": "555eb55da8d7184aaf562e888cafff7599717eecacef2ebf52d1758ea9401468",
-   "inputTokens": 3390,
+   "hash": "bdd1fe17804bf9d6ae2fccd551d061961b6016a7815331c13d691f446af3717d",
+   "inputTokens": 3388,
    "latestDate": "2027-12-31",
    "latestStageDate": "2027-09-30",
    "model": "claude-opus-5-5",
    "node": "slug:planning-and-engineering-internship-program",
-   "outputTokens": 258,
+   "outputTokens": 231,
    "predictedCompletion": null,
    "projectStatus": [],
    "status": "answered",
@@ -20517,13 +20516,13 @@
    "consultation": 210
   },
   "confirmed": 4,
-  "costUsd": 8.137592,
+  "costUsd": 8.135828,
   "flagged": 112,
-  "inputTokens": 1312473,
+  "inputTokens": 1312587,
   "noDatesOnPage": 19,
   "notAsked": 0,
   "otherModel": 0,
-  "outputTokens": 144385,
+  "outputTokens": 144274,
   "pages": 418,
   "withAnyDate": 319
  }

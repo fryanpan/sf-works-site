@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-17",
+ "generated": "2026-12-18",
  "windowDays": 90,
  "sources": [
   {
@@ -75,7 +75,9 @@
    "url": "https://www.sfmta.com/calendar/west-portal-horseshoe-improvement-project-office-hours",
    "agenda": null,
    "items": [],
-   "projectPages": [],
+   "projectPages": [
+    "https://www.sfmta.com/projects/west-portal-station-safety-and-community-space-improvements"
+   ],
    "id": "sfmta:2027-01-11:west-portal-horseshoe-improvement-project-office-hours",
    "agendaPosted": false
   },

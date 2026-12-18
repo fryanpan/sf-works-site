@@ -1530,6 +1530,8 @@ test("the street safety About page counts the people the map opens on, through t
   const long = new Date(D.meta.injuries_through + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const want = `${c(shown.length)} people from ${S.INLINE_FROM} to ${long}: ${c(shown.length - killed)} injured and ${c(killed)} killed`;
   assert.ok(about.includes(want), `the About page should say "${want}"`);
+  // the map page's description, which search results and shared links show, gives the same span
+  assert.ok(ssPage.render().includes(`on San Francisco streets from ${S.INLINE_FROM} to ${long}, with`), "the map page's description gives the span the map opens on");
   // deaths after 2024 are in the counts, all but those with no police report
   assert.ok(shown.some((p) => p.k && p.d > "2024-12-31"), "the map counts deaths after 2024");
   assert.ok(about.includes(`the ${people.filter((p) => p.lg).length} deaths with no police report we can match yet are drawn but left out`));

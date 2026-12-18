@@ -24,10 +24,10 @@ import { CREDIT_CSS } from "./data-credits.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
-/** MapLibre GL JS, pinned. The hashes are of the files at these addresses (unpkg, 2026-09-30). */
-const VERSION = "5.24.0";
+/** MapLibre GL JS, pinned. The hashes are of the files at these addresses (unpkg, 2026-12-18; the script also matches the npm package). */
+const VERSION = "5.24.2";
 export const CDN = `https://unpkg.com/maplibre-gl@${VERSION}/dist`;
-export const JS_SRI = "sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp";
+export const JS_SRI = "sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF";
 export const CSS_SRI = "sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK";
 
 /**

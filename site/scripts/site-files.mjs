@@ -29,6 +29,7 @@ import { redirectPage } from "../src/redirect.mjs";
 import { fillDirectory, fillCrumbs, draftTitle } from "../src/directory.mjs";
 import { mdPageFiles, mdPages, mdListings, recentChanges, RECENT_MARK } from "../src/md-pages.mjs";
 import { EMBEDS, embedHTML, isRendered } from "../src/doc-embeds.mjs";
+import { familyInThread } from "./lib/page-family.mjs";
 import { resolveDate, checkDates, fillDates, sourceFiles, gitDate, readFallback } from "../src/page-dates.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -250,8 +251,14 @@ export async function renderFile(file) {
   return null;
 }
 
+// The page modules with the most drawing to do, whose pages() runs in a thread of its own from the start of the build
+// (the Muni lines' charts were a third of it). Such a module's pages() may use only its own imports and data, as any
+// page module's does; the list of pages under it, the crumbs and the dates are filled in here, as for every page.
+export const OWN_THREAD = ["transportation-muni-line.mjs", "transportation-projects.mjs"];
+
 async function render() {
   const modules = moduleNames();
+  const ahead = new Map(OWN_THREAD.map((name) => [name, familyInThread(pathToFileURL(path.join(PAGES, name)).href)]));
 
   const files = [];
   const paths = [];
@@ -260,7 +267,7 @@ async function render() {
   currentMods = all;
   const listed = listingsOf(all);
 
-  for (const mod of all) {
+  for (const [i, mod] of all.entries()) {
     // A tool not yet released (src/features.mjs) is not built at all, so none
     // of its pages can be reached, linked or listed.
     if (!pathShown(mod.path)) {
@@ -285,7 +292,7 @@ async function render() {
     // land). A Buffer is a file published as it is, such as a photo a page
     // loads lazily rather than inlining (the bike overview's explorer cards).
     if (typeof mod.pages === "function") {
-      for (const p of mod.pages()) {
+      for (const p of await (ahead.get(modules[i]) ?? mod.pages())) {
         files.push({ file: p.file, body: Buffer.isBuffer(p.html) ? p.html : finish(p.html, p.path, listed) });
         if (p.sitemap !== false && mod.sitemap !== false) paths.push(p.path);
       }

@@ -82,6 +82,7 @@ export const PALETTES = [
   { map: "Street Safety map: injury levels, page theme", get: () => ["--sm-killed", "--sm-severe"].map((k) => prop("site/src/safety-map/theme.css", k)) },
   { map: "Street Safety map: High Injury Network lines", get: () => ["--sm-hin", "--sm-hin-2022", "--sm-hin-2017", "--sm-highlight"].map((k) => key(SAFETY, k)) },
   { map: "Street Safety map: low-stress network LTS 3 and 4", get: () => ["--sm-lts3", "--sm-lts4"].map((k) => prop("site/src/safety-map/theme.css", k)), ordered: true },
+  { map: "Street Safety map: ring on the tapped crash", get: () => [key(SAFETY, "--sm-ring")] },
   { map: "Street Safety map: crime groups", get: () => grab(SAFETY, /var CG = (\[[^\]]*\])/) },
   { map: "Street Safety map: cars an hour (grey first = quiet)", get: () => grab(SAFETY, /var RT = (\[[^\]]*\])/), calm: [0], ordered: true },
   { map: "Street Safety map: on and off the HIN", get: () => grab(SAFETY, /var HINC = (\[\[[\s\S]*?\]\])/) },

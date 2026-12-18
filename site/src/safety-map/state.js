@@ -602,6 +602,25 @@
     return t;
   }
 
+  // The point halfway along a run by length: tools/street-safety/street-safety-map.py midpoint(), the same rule, so a
+  // drawn area counts the blocks a neighborhood would.
+  function mid(run) {
+    var k = Math.cos(37.76 * Math.PI / 180), seg = [], tot = 0, i;
+    for (i = 0; i + 1 < run.length; i++) { seg.push(Math.hypot((run[i + 1][0] - run[i][0]) * k, run[i + 1][1] - run[i][1])); tot += seg[i]; }
+    var half = tot / 2, t0 = 0;
+    for (i = 0; i < seg.length; i++) {
+      if (seg[i] && t0 + seg[i] >= half) { var t = (half - t0) / seg[i]; return [run[i][0] + (run[i + 1][0] - run[i][0]) * t, run[i][1] + (run[i + 1][1] - run[i][1]) * t]; }
+      t0 += seg[i];
+    }
+    return run[0];
+  }
+  // A run's length in miles, on the same flat-earth scale as mid() (69.05 miles a degree of latitude).
+  function runMiles(run) {
+    var k = Math.cos(37.76 * Math.PI / 180), d = 0;
+    for (var i = 0; i + 1 < run.length; i++) d += Math.hypot((run[i + 1][0] - run[i][0]) * k, run[i + 1][1] - run[i][1]);
+    return d * 69.05;
+  }
+
   // The area-based network is a prototype behind a flag (Bryan, 2026-12-04: "Leave it in a separate prototype or behind
   // a feature flag"). The page calls this unless its address carries ?flags=area-hin: the editions and the charts drop
   // it in place, so an old #hin=areas link opens with no network and the chart menu never lists it.
@@ -612,6 +631,6 @@
 
   root.SafetyMapState = { hideAreas: hideAreas, NEARS: NEARS, ENDS: ENDS, hinEdition: hinEdition, groupKey: groupKey, NEWEST_YEAR: NEWEST_YEAR, INLINE_FROM: INLINE_FROM, SEVERITIES: SEVERITIES, RANKS: RANKS, WORST_YEARS: WORST_YEARS, sevLevel: sevLevel, VIEWS: VIEWS, HINS: HINS, USERS: USERS, OTHERS: OTHERS, YEARS: YEARS, CRIME_YEARS: CRIME_YEARS, CRIME_KINDS: CRIME_KINDS, TIMES: TIMES, DAYS: DAYS, WEEK: WEEK, FILTERS: FILTERS, whenLabel: whenLabel, DAY_GROUPING: DAY_GROUPING, CHARTS: CHARTS, DEFAULTS: DEFAULTS, FILTER_VALUES: FILTER_VALUES,
     normalize: normalize, merge: merge, toHash: toHash, fromHash: fromHash, chartFor: chartFor, layersFor: layersFor, plan: plan,
-    inside: inside, areaGeom: areaGeom, areaSqMi: areaSqMi, hourIn: hourIn, dayIn: dayIn, weekdays: weekdays, yearList: yearList, timeOf: timeOf, timesOf: timesOf, timeExpr: timeExpr,
+    inside: inside, mid: mid, runMiles: runMiles, areaGeom: areaGeom, areaSqMi: areaSqMi, hourIn: hourIn, dayIn: dayIn, weekdays: weekdays, yearList: yearList, timeOf: timeOf, timesOf: timesOf, timeExpr: timeExpr,
     causeExpr: causeExpr, causeIn: causeIn, whenFilter: whenFilter, peopleFilter: peopleFilter, personShown: personShown, shownTest: shownTest, title: title, sortRows: sortRows };
 })(this);

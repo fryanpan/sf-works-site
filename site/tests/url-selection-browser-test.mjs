@@ -236,4 +236,12 @@ await tool("safety", async () => {
 await browser.close();
 server.close();
 console.log(failed ? `url-selection: ${failed} failed` : "url-selection: every pick reopens from its link");
-process.exit(failed ? 1 : 0);
+if (failed) process.exit(1);
+// The Street Safety map's own two suites go with its links, in the checks' job with the room for them.
+if (!process.argv.slice(2).length || process.argv.includes("safety")) {
+  // A tapped crash clear of the card, the date by layer, the count under a hovered bar, the chart's label, the Area list.
+  await import("./street-safety-map-agrees-browser-test.mjs");
+  // Each layer's folded chart and filters, headline and key, the cards, the ring on a tapped crash, the card clear of Share.
+  await import("./street-safety-clear-layers-browser-test.mjs");
+}
+process.exit(0);

@@ -42,6 +42,16 @@ function* files(dir) {
   }
 }
 
+// The build is over 700 MB in some 11,000 files, nearly all of it map data with no link in it, so each file is read once,
+// and only a file holding one of these strings is kept for the link patterns below. Every match of every pattern
+// contains one of them: an unpublished address contains its top folder, and any other link its attribute or <loc>.
+const CLUES = [...new Set([...UNPUBLISHED.map((u) => `/${u.address.split("/")[1]}`), "href=", "src=", "value=", "<loc>"])];
+const pages = []; // [{ f, text }], in the order files() gives
+for (const f of files(DIST)) {
+  const bytes = fs.readFileSync(f);
+  if (CLUES.some((c) => bytes.includes(c))) pages.push({ f, text: bytes.toString("utf8") });
+}
+
 const problems = [];
 for (const { address, source } of UNPUBLISHED) {
   // The source is kept, as a draft, so the board can keep editing it.
@@ -63,8 +73,7 @@ for (const { address, source } of UNPUBLISHED) {
   const base = path.posix.basename(address).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const relLink = new RegExp(`href=["'](?:\\./)?${base}(?:/|\\.html|\\.mdx?)?["'#?]`);
   const folder = path.join(DIST, path.posix.dirname(rel));
-  for (const f of files(DIST)) {
-    const text = fs.readFileSync(f, "utf8");
+  for (const { f, text } of pages) {
     if (link.test(text) || (f.startsWith(folder + path.sep) && relLink.test(text))) problems.push(`${path.relative(DIST, f)} links to ${address}`);
   }
 }
@@ -74,8 +83,8 @@ for (const { address, source } of UNPUBLISHED) {
 const index = path.join(DIST, "transportation", "index.html");
 if (!fs.existsSync(index) || !/http-equiv="refresh" content="0; url=\/"/.test(fs.readFileSync(index, "utf8"))) problems.push("/transportation should redirect to /");
 const toIndex = /(?:href|value)=["'](?:https?:\/\/(?:www\.)?sf-works\.org)?\/transportation\/?(?:[?#][^"']*)?["']|<loc>[^<]*\/transportation\/?<\/loc>/;
-for (const f of files(DIST)) {
-  const hit = fs.readFileSync(f, "utf8").match(toIndex);
+for (const { f, text } of pages) {
+  const hit = text.match(toIndex);
   if (hit) problems.push(`${path.relative(DIST, f)} links to /transportation: ${hit[0]}`);
 }
 // Transportation is the only topic. Bryan, 2026-12-16: "take off the topics from the SF Works site. We only have one
@@ -87,8 +96,8 @@ const home = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
 if (/id="menu-topics"|>Topics</.test(home)) problems.push("the front page has a Topics menu");
 const SECTIONS = new Set(["transportation", "embed", "comments", "posts"]);
 const siteLink = /(?:href|src|value)=["'](?:https?:\/\/(?:www\.)?sf-works\.org)?\/([^"'/?#]+)|<loc>https?:\/\/[^/<]+\/([^/<]+)/g;
-for (const f of files(DIST)) {
-  for (const m of fs.readFileSync(f, "utf8").matchAll(siteLink)) {
+for (const { f, text } of pages) {
+  for (const m of text.matchAll(siteLink)) {
     const top = m[1] ?? m[2];
     if (top.includes(".") || SECTIONS.has(top) || ["front", "photos", "content", "_astro", "fonts", "data", "static"].includes(top)) continue;
     problems.push(`${path.relative(DIST, f)} links to /${top}, a topic other than transportation`);

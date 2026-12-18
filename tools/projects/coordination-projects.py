@@ -1413,7 +1413,8 @@ def retired(registry, status_notes=None):
     """
     status_notes = status_notes or {}
     out = []
-    for slug, e in sorted(registry.items()):
+    # A program (Slow Streets, Quick-Build) holds an id here but never had a project page.
+    for slug, e in sorted(project_ids.project_rows(registry).items()):
         if e.get("listed"):
             continue
         pid = e.get("id")

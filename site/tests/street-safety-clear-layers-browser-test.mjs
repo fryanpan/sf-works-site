@@ -8,10 +8,16 @@
 //   5. The crash whose card is open has a ring around it on the map, and no crash has one once the card closes.
 //   6. The crash card covers none of About the data, Feedback and Share.
 //   7. On a phone the same traffic layer opens with the filters folded, and says where to pick an area.
+// And from the recheck after it:
+//   8. On a phone an open crash card hides the map's buttons it would cover, Reset view among them.
+//   9. Through traffic says what passing through means once, in the key.
+//  10. A where-from circle's card opens on one main figure and the split by mode, with the rest folded and nothing said twice.
+//  11. A traffic stress block's card gives its volume once, in the key's cars a minute, under an ordinary street name.
 // SHOTS=<folder> keeps a screenshot of each.
 //
 // Run: node tests/street-safety-clear-layers-browser-test.mjs. Needs Playwright's Chromium and the network.
-// street-safety-phone-title-browser-test.mjs runs it, so the site's checks do too.
+// url-selection-browser-test.mjs runs it, so the site's checks do too. One laptop page and one phone page are loaded and
+// taken through every layer and size; a fresh load is kept only where the check is of how the map opens.
 import fs from "node:fs";
 import http from "node:http";
 import { chromium } from "playwright";
@@ -44,6 +50,11 @@ const open = async (w, h, hash = "") => {
   await p.waitForTimeout(1200);
   return p;
 };
+// Another layer or area in a page already open, as a reader's own choices leave it.
+const go = async (p, patch) => {
+  await p.evaluate((s) => window.__ctl.setState({ crash: null, card: null, pin: null, chart: null, camera: null, filter: { area: null, crimeYears: null }, ...s }), patch);
+  await p.waitForFunction(SETTLED, null, { timeout: 60000 }); await p.waitForTimeout(900);
+};
 const headline = (p) => p.evaluate(() => document.querySelector("[data-headline]").innerText.replace(/\s+/g, " ").trim());
 
 // ---- 1 and 7. Where traffic comes and goes, on a phone ----
@@ -64,6 +75,7 @@ const traffic = (p) => p.evaluate(() => {
   return { n: all.length, bad, bars: !!slot && slot.height > 0, hits: [...document.querySelectorAll("[data-chart] .sm-hit")].filter((e) => e.getClientRects().length).length,
     word: fold.textContent, expanded: fold.getAttribute("aria-expanded"), chart: ch ? Math.round(ch.height) : 0, filters: !!body && body.height > 0, scroll: document.documentElement.scrollHeight > innerHeight + 120, vh: innerHeight };
 });
+let phone = null;
 for (const [w, h] of [[390, 844], [360, 740]]) {
   const L = `${w}x${h}`, p = await open(w, h, "#view=from");
   const a = await traffic(p); await shot(p, `${L}-from-open`);
@@ -97,8 +109,9 @@ for (const [w, h] of [[390, 844], [360, 740]]) {
   const png = (await p.screenshot({ clip: { x: card.x - 8, y: card.y - 8, width: 16, height: 16 } })).toString("base64");
   const blue = await p.evaluate(async (b) => { const i = new Image(); i.src = "data:image/png;base64," + b; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k + 2] - d[k] > 40) n++; return n / (d.length / 4); }, png);
   check(card.open && card.y < card.top && blue > 0.3, `${L}: a tapped circle shows above its card (circle at ${card.y}, card from ${card.top}, ${Math.round(100 * blue)}% of its middle is drawn)`);
-  await p.close();
+  if (w === 390) phone = p; else await p.close();
 }
+const laptop = await open(1366, 768, "#district=6"), PAGES = [[laptop, 1366, 768], [phone, 390, 844]];
 
 // ---- 2. A picked district's headline, and the About page's figures ----
 const about = await browser.newPage({ viewport: { width: 1366, height: 768 } });
@@ -110,8 +123,9 @@ for (const w of [1366, 390]) {
   if (process.env.SHOTS && rows.length) { await about.locator("#injuries-by-area").scrollIntoViewIfNeeded(); await shot(about, `about-${w}`); }
 }
 await about.close();
-for (const [w, h] of [[1366, 768], [390, 844]]) {
-  const L = `${w}x${h}`, p = await open(w, h, "#district=6");
+for (const [p, w, h] of PAGES) {
+  const L = `${w}x${h}`;
+  await go(p, { view: "injuries", filter: { area: { district: 6 } } });
   const said = await headline(p); await shot(p, `${L}-district-6`);
   check(/^Showing [\d,]+ people injured, [\d,]+ killed$/.test(said), `${L}: with District 6 picked the headline is the count alone ("${said}")`);
   if (w > 1000) {
@@ -127,22 +141,83 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
     }
     check(rows.length === 52 && !off.length, `the About page gives 11 districts and 41 neighborhoods the map's own figures (${rows.length} rows; ${off.slice(0, 3).join(" / ") || "all agree"}; ${(rows[5] || []).join(", ")})`);
   }
-  await p.close();
 }
 
 // ---- 3 and 4. Bike comfort and crime ----
 const CRIME_TO = new Date(JSON.parse(fs.readFileSync(new URL("../data/street-safety/crime.json", import.meta.url), "utf8")).to + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-for (const [w, h] of [[1366, 768], [390, 844]]) {
-  const L = `${w}x${h}`, p = await open(w, h, "#view=bike");
+for (const [p, w, h] of PAGES) {
+  const L = `${w}x${h}`;
+  await go(p, { view: "bike" });
   const t = await p.evaluate(() => ({ chart: document.querySelector("[data-chart]").innerText, key: document.querySelector(".sm-legend [data-key]").innerText })), said = await headline(p); await shot(p, `${L}-bike`);
   check(/^[\d,]+ of [\d,]+ blocks score 80 or under on SFMTA's Bike Comfort Index$/.test(said), `${L}: the bike comfort headline ends at the index's name ("${said}")`);
   check(!/all ages/i.test(t.chart) && /Over 80/.test(t.key) && /all ages line/.test(t.key), `${L}: the key says what 80 means and the chart doesn't`);
-  await p.evaluate(() => window.__ctl.setState({ view: "crime", chart: null })); await p.waitForFunction(SETTLED, null, { timeout: 60000 }); await p.waitForTimeout(900);
+  await go(p, { view: "crime" });
   const c = await headline(p), title = await p.locator("[data-title]").textContent(); await shot(p, `${L}-crime`);
   check(new RegExp(`^[\\d,]+ SFPD reports through ${CRIME_TO}$`).test(c) && /\(2018–2026\)/.test(title), `${L}: the crime headline is the count and the last day ("${c}"; "${title}")`);
   await p.evaluate(() => window.__ctl.setState({ filter: { crimeYears: [2020, 2021] } })); await p.waitForTimeout(500);
   check(/^[\d,]+ SFPD reports$/.test(await headline(p)), `${L}: with 2020 to 2021 picked, the title's years are the only ones ("${await headline(p)}")`);
-  await p.close();
+}
+
+// ---- 9. What passing through means ----
+for (const [p, w, h] of PAGES) {
+  const L = `${w}x${h}`;
+  for (const [near, words] of [["half", "half a mile"], ["one", "a mile"]]) {
+    const id = await p.evaluate((x) => window.SafetyMapState.NEARS.find((n) => n[2] === x)[0], words);
+    await go(p, { view: "through", near: id }); await shot(p, `${L}-through-${near}`);
+    const t = await p.evaluate(() => [document.querySelector(".ss-near").label, document.querySelector("[data-headline]").innerText, document.querySelector(".sm-legend [data-key]").innerText]);
+    check(t.filter((x) => /neither|within/i.test(x)).length === 1 && new RegExp(`^Through trips: neither end within ${words}`).test(t[2]), `${L}: through traffic is defined once, in the key, at ${words} (${JSON.stringify(t.map((x) => x.split("\n")[0]))})`);
+  }
+  await go(p, { view: "through", near: await p.evaluate(() => window.SafetyMapState.DEFAULTS.near) });
+}
+
+// ---- 10. A where-from circle's card ----
+const figuresIn = (t) => t.match(/<?\d[\d,.]*%?/g) || [];
+const cardBox = (p) => p.evaluate(() => {
+  const e = [...document.querySelectorAll(".maplibregl-popup-content, [data-sheet]")].find((e) => e.getClientRects().length), r = e.getBoundingClientRect(), m = document.querySelector(".ss-map").getBoundingClientRect(), more = e.querySelector("details");
+  return { text: e.innerText.replace(/\s+/g, " "), main: [...e.querySelectorAll(".pop-main b")].map((b) => b.innerText), big: parseFloat(getComputedStyle(e.querySelector(".pop-main b") || e).fontSize), rest: Math.max(...[...e.querySelectorAll(".wfm-key b, .wfm-t, .g")].map((b) => parseFloat(getComputedStyle(b).fontSize)), 0), open: !!more && more.open, inside: r.top >= m.top - 1 && r.bottom <= Math.min(m.bottom, innerHeight) + 1 };
+});
+for (const [p, w, h] of PAGES) {
+  const L = `${w}x${h}`;
+  await go(p, { view: "from", filter: { area: { hood: "Mission" } } });
+  await p.evaluate(() => window.__ctl.setState({ card: "Potrero Hill" })); await p.waitForFunction(() => /How people travel/.test(document.querySelector(".ss").innerText), null, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(900);
+  const a = await cardBox(p), want = await p.evaluate(() => window.__ctl.fromBubbles().find((b) => b.name === "Potrero Hill").n); await shot(p, `${L}-from-place`);
+  check(a.main.length === 1 && a.main[0] === want && a.big > a.rest && figuresIn(a.text).length <= 5, `${L}: Potrero Hill's card leads with its cars, ${want}, and has the four modes' shares besides (${a.text})`);
+  const more = p.locator(".wfm-more summary:visible");
+  if (await more.count()) { await more.click(); await p.waitForTimeout(600); }
+  const b = await cardBox(p); await shot(p, `${L}-from-place-more`);
+  check(b.open && b.inside && /Car \d+ min/.test(b.text) && /Bike ride of 3 miles or less/.test(b.text) && !/Already by/.test(b.text) && (b.text.match(/Bike <?\d+%|bike: <?\d+%/g) || []).length === 1, `${L}: the trip times and the two tests unfold inside the map, and no mode's share is said twice (${b.text})`);
+}
+
+// ---- 11. A block's card on Traffic stress ----
+for (const [p, w, h] of PAGES) {
+  const L = `${w}x${h}`;
+  await go(p, { view: "stress", camera: { center: [-122.4136, 37.7619], zoom: 16, bearing: 0 } });
+  // 18th St, Treat Ave to Folsom St, then one block of each other source on the map, by the card a tap opens
+  const blocks = await p.evaluate(() => {
+    const T = window.__ctl.data().traffic, out = [], seen = new Set(), at = T.names.findIndex((n) => /^18th St, Treat Ave to Folsom St$/i.test(n));
+    out.push(T.p.findIndex((x) => x[8] === at));
+    T.p.forEach((x, i) => { const k = x[7] + "|" + (x[18] || 0); if (x[7] >= 0 && !seen.has(k)) { seen.add(k); out.push(i); } });
+    (T.cav || []).forEach((c) => { if (!seen.has(c[1])) { seen.add(c[1]); out.push(c[0]); } });
+    return out;
+  });
+  const cards = await p.evaluate((is) => is.map((i) => { const d = document.createElement("div"); d.innerHTML = window.__ctl.stressCard(i); return d.textContent; }), blocks).catch(() => []);
+  const said = (t) => (t.match(/an hour|\d a day|cars a day/g) || []).length, f = await p.evaluate(() => { const el = document.querySelector(".maplibregl-map"), q = el.sfGL.project([-122.4136, 37.7619]), r = el.getBoundingClientRect(); return { x: q.x + r.left, y: q.y + r.top, c: [-122.4136, 37.7619] }; });
+  const hit = await p.evaluate(() => {
+    const el = document.querySelector(".maplibregl-map"), m = el.sfGL, r = el.getBoundingClientRect(), T = window.__ctl.data().traffic;
+    for (const x of m.queryRenderedFeatures({ layers: ["stress-meas", "stress-mod", "stress-est"] })) {
+      if (!/^18th St, Treat Ave to Folsom St$/i.test(T.names[T.p[x.properties.i][8]])) continue;
+      const c = x.geometry.type === "MultiLineString" ? x.geometry.coordinates[0] : x.geometry.coordinates, k = Math.floor((c.length - 1) / 2), mid = [(c[k][0] + c[k + 1][0]) / 2, (c[k][1] + c[k + 1][1]) / 2], q = m.project(mid);
+      return { x: q.x + r.left, y: q.y + r.top, c: mid };
+    }
+  });
+  if (w < 1000) await p.touchscreen.tap((hit || f).x, (hit || f).y); else await p.mouse.click((hit || f).x, (hit || f).y);
+  await p.waitForTimeout(900); await shot(p, `${L}-stress-card`);
+  const t = await p.evaluate(() => [...document.querySelectorAll(".maplibregl-popup-content, [data-sheet]")].filter((e) => e.getClientRects().length).map((e) => e.innerText.replace(/\s+/g, " ")).join(""));
+  const off = await p.evaluate((h) => { const el = document.querySelector(".maplibregl-map"), r = el.getBoundingClientRect(), q = el.sfGL.project(h.c); return Math.round(Math.hypot(q.x + r.left - h.x, q.y + r.top - h.y)); }, hit || f);
+  check(off < 60, `${L}: the map stays at the tapped block, not at the circle whose card was open before (${off} px)`);
+  check(/18th St, Treat Ave to Folsom St/.test(t), `${L}: the block's name is written as people write it (${t.slice(0, 60)})`);
+  check((t.match(/\d[\d,.]* (cars )?(an hour|a minute|a day)/g) || []).length === 1 && /\d cars a minute at the busiest hour/.test(t) && !said(t), `${L}: and its volume is given once, in cars a minute (${t})`);
+  check(cards.length > 6 && !cards.some((c) => said(c) || /NaN|undefined|Infinity/.test(c)), `${L}: so do the cards of every other kind of count and caveat (${cards.length} cards; ${cards.filter((c) => said(c) || /NaN|undefined|Infinity/.test(c)).slice(0, 2).join(" / ") || "all do"})`);
 }
 
 // ---- 5 and 6. The tapped crash and its card ----
@@ -153,8 +228,11 @@ const ring = (p) => p.evaluate(() => {
   return { n: f.length, color: m.getPaintProperty("crash-ring", "circle-stroke-color"), halo: m.getPaintProperty("crash-ring-halo", "circle-stroke-color"), at: q && [Math.round(q.x), Math.round(q.y)] };
 });
 const cardOpen = (p) => p.waitForFunction(() => document.querySelector("#cc-panel .cc"), null, { timeout: 20000 }).then(() => p.waitForTimeout(1300));
-for (const [w, h] of [[1366, 768], [390, 844], [1920, 1080], [1024, 768], [820, 1180]]) {
-  const L = `${w}x${h}`, p = await open(w, h, "#at=-122.43500,37.77003,15.59");
+const WALLER = { center: [-122.435, 37.77003], zoom: 15.59, bearing: 0 };
+for (const [p, w, h] of [...PAGES, [laptop, 1920, 1080], [laptop, 1024, 768], [phone, 820, 1180]]) {
+  const L = `${w}x${h}`;
+  await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(500);
+  await go(p, { view: "injuries", camera: WALLER });
   check((await ring(p)).n === 0, `${L}: no crash has a ring before one is tapped`);
   // an icon in clear map
   const f = await p.evaluate(() => {
@@ -193,9 +271,14 @@ for (const [w, h] of [[1366, 768], [390, 844], [1920, 1080], [1024, 768], [820, 
     check(b.seen.some((t) => /Feedback/.test(t)) && b.seen.some((t) => /Share/.test(t)) && !b.out.length, `${L}: the card covers none of ${b.seen.join(", ")} (${b.out.join(", ") || "clear"}; card ${b.card})`);
     check(!b.words && b.card[3] <= b.vh, `${L}: nor the title or the count, and it ends on screen`);
   }
+  // the map's buttons: each whole and on top, or gone, while the card is open, and back once it closes
+  const buttons = () => p.evaluate(() => ["Reset view", "zoom in", "zoom out"].map((n, i) => [n, document.querySelector([".sf-reset button", ".maplibregl-ctrl-zoom-in", ".maplibregl-ctrl-zoom-out"][i])]).filter((b) => b[1].getClientRects().length).map(([n, e]) => {
+    const r = e.getBoundingClientRect(), at = (x, y) => e.contains(document.elementFromPoint(x, y)); return { n, clear: at(r.left + 3, r.top + 8) && at(r.right - 3, r.bottom - 8) && at((r.left + r.right) / 2, (r.top + r.bottom) / 2) };
+  }));
+  if (w === 390) { const b = await buttons(); check(b.every((x) => x.clear), `${L}: the open card covers none of the map's buttons (${b.filter((x) => !x.clear).map((x) => x.n).join(", ") || (b.length ? "clear" : "hidden until it closes")})`); }
   await p.evaluate(() => document.querySelector("#cc-panel .cc-x").click()); await p.waitForTimeout(500);
   check((await ring(p)).n === 0, `${L}: closing the card takes the ring away`);
-  await p.close();
+  if (w === 390) { const b = await buttons(); await shot(p, `${L}-crash-closed`); check(b.length === 3 && b.every((x) => x.clear), `${L}: and the map's buttons are back once it closes (${b.map((x) => x.n).join(", ")})`); }
 }
 await browser.close(); server.close();
 if (fail) { console.log(`${fail} failed`); process.exit(1); }

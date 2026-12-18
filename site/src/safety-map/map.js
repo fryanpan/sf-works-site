@@ -331,7 +331,7 @@
       }
     }
     var popBusy = false;
-    function clearPop() { cardKey = ""; if (!cur.crash) setRing(null); if (pop) { popBusy = true; pop.remove(); popBusy = false; } if (opts.sheetHost) opts.sheetHost.hidden = true; }
+    function clearPop() { cardKey = ""; if (!cur.crash) { unwatchCard(); setRing(null); } if (pop) { popBusy = true; pop.remove(); popBusy = false; } if (opts.sheetHost) opts.sheetHost.hidden = true; }
     // A popup taller than the room above and below its point is set where it fits inside the map.
     function fitPop(lngLat) {
       if (!pop || !pop.isOpen()) return;
@@ -342,10 +342,12 @@
         popBusy = true; pop.setLngLat(map.unproject([q.x, q.y + dy])); popBusy = false;
       }
     }
+    // A card that unfolds grows past the map's edge, so it is set again where it fits ("toggle" doesn't bubble).
+    el.addEventListener("toggle", function () { fitPop(); }, true);
     // The where-from view's open card, kept in the state (`card`: a bubble's name, or "own") so a link reopens it.
     var cardKey = "", fromCardHtml = null;   // build() sets fromCardHtml
     function closeFromCard() {
-      cardKey = ""; setFromHl("pin", null); setRing(null);
+      cardKey = ""; unwatchCard(); setFromHl("pin", null); setRing(null);   // a closed card's place is let go, or the next card would pull the map back to it
       if (cur.card || cur.pin) { cur = S.merge(cur, { card: null, pin: null }); emit("card"); }
     }
     // A tapped street's or corner's card, kept in the state by its point (`pin`) so a link reopens it. It opens after
@@ -737,7 +739,7 @@
       // (Bryan, 2026-12-09, docs/decisions/site.md); each block's card names its source.
       if (s.view === "stress") return '<span class="sm-key-h">Cars a minute, busiest hour</span><span class="sm-blocks">' +
         RT.map(function (c, i) { return '<span title="' + esc(RT_LAB[i]) + '"><b style="background:' + c + '"></b>' + esc(RT_SHORT[i]) + "</span>"; }).join("") + "</span>";
-      if (s.view === "through") return '<span class="sm-key-h">Car trips with neither end within ' + nearPhrase() + "</span>" +
+      if (s.view === "through") return '<span class="sm-key-h">Through trips: neither end within ' + nearPhrase() + "</span>" +
         TT.map(function (c, i) { return '<span><i class="ln" style="background:' + c + '"></i>' + TT_LAB[i] + "</span>"; }).join("") +
         '<span><i class="ln dash" style="background:repeating-linear-gradient(90deg,' + TT[2] + ' 0 7px,transparent 7px 10px)"></i>Rough figure</span>' +
         '<span><i class="ln" style="background:' + TT[3] + ';height:5px"></i>Main street</span><span><i class="ln" style="background:' + TT[3] + ';height:2px"></i>Residential</span>';
@@ -2166,19 +2168,19 @@
         if (!b || !sm.ready) return "";
         var name = a.hood ? esc(a.hood) : a.district ? "District " + a.district : "the drawn area";
         var verb = cur.ends === "from" ? "start" : cur.ends === "to" ? "end" : "start or end";
-        var of = sm.thru ? (cur.ends === "both" ? "trip ends of the cars passing through " + name : "the cars passing through " + name) :
-          sm.hood ? (cur.ends === "both" ? "trip ends of the cars on " + name + "'s streets" : "the cars on " + name + "'s streets") : "the cars crossing " + name + "'s edge";
+        var both = cur.ends === "both", of = sm.thru ? (both ? "trip ends a weekday of the cars passing through " + name : "cars a weekday passing through " + name) :
+          sm.hood ? (both ? "trip ends a weekday of the cars on " + name + "'s streets" : "cars a weekday on " + name + "'s streets") : "cars a weekday crossing " + name + "'s edge";
+        if (both) verb = "are";
         var reg = b.region ? U.regions[b.g - (U.groups.length - U.regions.length)] : null;
         var h = '<div class="pop"><b>' + (b.own ? "Inside " + name : esc(b.name)) + "</b>" + (reg ? '<br><span class="g">' + esc(reg.places.join(", ")) + "</span>" : "") +
-          "";
-        // The bubble and its bar already give the share and the count, so the card goes straight to how people
-        // travel. Where there is nothing to say on that (a drawn area, or while the file loads) it gives the share.
+          // The card leads with the circle's own figure, its cars: a phone's small circles print no number.
+          '<div class="pop-main"><b>' + b.n + "</b> " + of + " " + verb + " here</div>";
         // A through car's trip isn't between here and the area, so the travel figures for that pair don't apply.
-        var mh = sm.thru ? "" : modesHtml(fromModes(p.g), b.own, name);
-        return h + (mh || "<br><b>" + b.t1 + "</b> of " + of + " " + verb + " here") + "</div>";
+        return h + (sm.thru ? "" : modesHtml(fromModes(p.g), b.own, name)) + "</div>";
       }
-      // The card's second half: how people make the trip between the unit and the area today, and what the typical
-      // morning trip takes by car, transit and bike. Shares lead; the trip count is said once.
+      // The card's second half: how people make the trip between the unit and the area today. What the typical morning
+      // trip takes by car, transit and bike, and the trips by car that pass the two tests, are folded under it, so the
+      // card opens on one main figure.
       function modesHtml(m, own, name) {
         if (!m) return "";
         var where = own ? "within " + name : cur.ends === "from" ? "from here to " + name : cur.ends === "to" ? "from " + name + " to here" : "between here and " + name;
@@ -2188,7 +2190,6 @@
         // Whole percents: the model simulates one trip in two, so a decimal would claim more than it has.
         var whole = function (v) { var q = 100 * v / m.n; return !v ? "0%" : q < 0.5 ? "<1%" : Math.round(q) + "%"; };
         h += '<div class="wfm-key">' + m.share.map(function (x, i) { return x[1] ? '<span><i style="background:' + WF_MODES[i] + '"></i>' + x[0] + " <b>" + whole(x[1]) + "</b></span>" : ""; }).join("") + "</div>";
-        h += '<span class="g">Of ' + n2(m.n) + " trips a weekday by all ways of travelling, a model estimate.</span>";
         var mins = function (v) { return Math.round(v) + " min"; }, miles = function (v) { return (v >= 10 ? Math.round(v) : v.toFixed(1)) + " mi"; }, rows = [];
         // The times rest on the car trips alone, so they need enough of those; and a mode most of these trips have
         // no path for says so, without a time for the few that do.
@@ -2200,24 +2201,24 @@
         if (!enough) rows = [];
         else if (m.bike.min != null && m.bike.none < 50) rows.push(["Bike", mins(m.bike.min) + ", " + miles(m.bike.mi) + (m.bike.none ? "; no bike route under 75 miles for " + m.bike.none + "% of these trips" : "")]);
         else if (m.bike.none != null) rows.push(["Bike", "no bike route under 75 miles for " + m.bike.none + "% of these trips"]);
+        h += '<details class="wfm-more"><summary>Trip times and short trips</summary><span class="g">Of ' + n2(m.n) + " trips a weekday by all ways of travelling, a model estimate.</span>";
         if (rows.length) h += '<div class="wfm-t"><span class="g">For the trips people now drive, the typical trip door to door at the morning rush:</span>' + rows.map(function (r) { return "<div><b>" + r[0] + "</b> " + r[1] + "</div>"; }).join("") + "</div>";
         if (rows.length) h += eligHtml(m.elig);
-        return h + "</div>";
+        return h + "</details></div>";
       }
       // Bryan's eligibility line (2026-11-20): person trips by car that pass each test,
-      // the count as the main figure, its share of trips by car smaller, and today's share of the tested mode on all
-      // trips between the same places. Under WF_ELIG_MIN a count is "Fewer than 20", with no share. Method on About.
+      // the count as the main figure and its share of trips by car smaller. Today's share by transit and by bike is in the
+      // bar above. Under WF_ELIG_MIN a count is "Fewer than 20", with no share. Method on About.
       function eligHtml(e) {
         if (!e || !e.of) return "";
-        var line = function (t, test, mode, j, tail) {
-          var today = t[0] + t[1] + t[2] + t[3], q = today ? 100 * t[j] / today : 0, few = t[0] < WF_ELIG_MIN;
+        var line = function (t, test) {
+          var few = t[0] < WF_ELIG_MIN;
           return "<div><b>" + test + ": " + (few ? "Fewer than " + WF_ELIG_MIN : n2(t[0])) + "</b>" +
-            (few ? "" : '<small class="g">, ' + pct(t[0], e.of) + " of trips by car here." +
-              (today >= WF_MODE_MIN ? " Already by " + mode + ": " + (q < 0.5 ? "<1" : Math.round(q)) + "%" + tail + "." : "") + "</small>") + "</div>";
+            (few ? "" : '<small class="g">, ' + pct(t[0], e.of) + " of trips by car here.</small>") + "</div>";
         };
         return '<div class="wfm-t wfm-e"><span class="g">Trips by car a weekday that pass a simple test. Not a forecast.</span>' +
-          line(e.transit, "Transit with a walk to the stop, at most 1.5 times the drive", "transit", 1, " of all trips between these places") +
-          line(e.bike, "Bike ride of 3 miles or less", "bike", 2, "") + "</div>";
+          line(e.transit, "Transit with a walk to the stop, at most 1.5 times the drive") +
+          line(e.bike, "Bike ride of 3 miles or less") + "</div>";
       }
       function throughCard(r, j) {
         var X = throughX(), p = TR.p[r], pct = Math.round(X.s[j] / 10);
@@ -2228,35 +2229,41 @@
           '<a href="https://api.sfcta.org/api/" target="_blank" rel="noopener">SF-CHAMP</a>\'s network' +
           (X.l[j] ? ". A rough figure: small changes in travel time move trips on or off this block" : "") + ".</span></div>";
       }
+      ctl.stressCard = function (i) { return stressCard(TR.p[i], i); };   // for the tests: any block's card
       function stressCard(p, i) {
-        var perMin = function (v) { return (Math.round(v / 6) / 10).toString(); };
-        // A Slow Streets figure is a day count; its busiest hour is worked out from the day, so the card leads with the day.
+        // Every volume on the card is in the key's unit, cars a minute at the busiest hour, to a tenth, and never rounded up
+        // into the next class: 89 an hour is 1.4 a minute, under the 1.5 line.
+        var perMin = function (v) {
+          var m = v / 60, r = Math.round(m * 10) / 10;
+          if ([1.5, 3, 6, 12, 24, 48].some(function (b) { return m < b && r >= b; })) r = Math.round(r * 10 - 1) / 10;
+          return r || !v ? r.toString() : "under 0.1";
+        };
+        // A Slow Streets figure is a day count; its busiest hour is worked out from the day.
         var slow = p[7] === 1 || (p[7] === 6 && p[18] === 1), sfDaily = p[7] === 5 && p[18] === 1;
         var est = p[7] === 3 || p[7] === 4, h = '<div class="pop">' + (TR.names[p[8]] ? "<b>" + esc(TR.names[p[8]]) + "</b><br>" : "") + (p[10] ? "Main street" : "Residential street") + "<br>";
-        if (slow) h += "About " + n0(p[3]) + " cars a day. About " + n0(p[2]) + " at the busiest hour (" + perMin(p[2]) + " a minute), worked out from the day count";
-        else h += (est || p[7] === 2 ? "About " : "") + n0(p[2]) + " cars an hour at the busiest hour (" + perMin(p[2]) + " a minute)" + (p[3] ? ", about " + n0(p[3]) + " a day" : "");
-        if (est) h += ", range " + n0(p[5]) + " to " + n0(p[6]) + " an hour";
+        h += (slow || est || p[7] === 2 ? "About " : "") + "<b>" + perMin(p[2]) + "</b> cars a minute at the busiest hour" + (slow ? ", worked out from a day count" : "");
+        if (est) h += ", range " + perMin(p[5]) + " to " + perMin(p[6]);
         var tel = function (i) { return '<a href="https://telraam.net/en/location/' + esc(p[i]) + '" target="_blank" rel="noopener">Telraam counter</a>'; };
         var span = function () { return "the median of " + esc(p[12]) + " Tuesday to Thursday rush hours, " + esc(p[13]) + " to " + esc(p[14]); };
-        var SLOW = '<a href="https://www.sfmta.com/media/35298/download?inline" target="_blank" rel="noopener">SFMTA Slow Streets evaluation</a>, 2023, a day count';
+        var SLOW = '<a href="https://www.sfmta.com/media/35298/download?inline" target="_blank" rel="noopener">SFMTA Slow Streets evaluation</a>, 2023';
         var g = { 0: '<a href="https://www.sfmta.com/TrafficCounts" target="_blank" rel="noopener">SFMTA traffic count</a>, ' + esc(p[4]) + (p[9] ? ", during the pandemic" : ""),
           1: SLOW,
           2: '<a href="https://api.sfcta.org/api/" target="_blank" rel="noopener">SF-CHAMP</a>, undated run of 2019 or earlier, scaled to the counts',
           3: "Estimated from a " + esc(p[4]) + " count further along the street, less cars parked by homes in between",
           4: Math.round(TR.spill.central * 100) + "% of the parallel main street's traffic, a rough guess for the area",
           // A block with both counts uses the one hin-cut-through.py's COUNT_RULE picks (map.json traffic.rule); the
-          // card gives the other beside it. Where SFMTA's side is the Slow Streets day count, the two are compared by the day.
+          // card gives the other beside it.
           6: (slow ? SLOW : '<a href="https://www.sfmta.com/TrafficCounts" target="_blank" rel="noopener">SFMTA traffic count</a>, ' + esc(p[4]) + (p[9] ? ", during the pandemic" : "")) +
-            ". A resident's " + tel(11) + " here reads " + (slow && p[17] ? "about " + n0(p[16]) + " a day and " : "") + n0(p[15]) + " an hour at the busiest hour, " + span(),
+            ". A resident's " + tel(11) + " here reads " + perMin(p[15]) + " a minute, " + span(),
           5: tel(11) + " in a resident's window, " + span() +
-            (sfDaily ? ". SFMTA's Slow Streets evaluation counted about " + n0(p[19]) + " a day here in 2023" : p[15] ? ". SFMTA counted about " + n0(p[15]) + " an hour here in " + esc(p[16]) : "") }[p[7]];
+            (p[15] ? (sfDaily ? ". SFMTA's 2023 Slow Streets evaluation works out to about " + perMin(p[15]) + " a minute here" : ". SFMTA counted about " + perMin(p[15]) + " a minute here in " + esc(p[16])) : "") }[p[7]];
         // Caveats hin-cut-through.py's caveats() sets on the block (map.json traffic.cav).
         var CAV = { tel_main: function () { var ms = TR.telMainSfmta || [], m = ms[0];
             return (!ms.length ? "No Telraam counter on a main street has been checked against an SFMTA count yet"
-              : ms.length === 1 ? "One Telraam counter on a main street has an SFMTA count to check it against: on " + esc(m[0]) + " it reads " + n0(m[1]) + " an hour where SFMTA counted " + n0(m[2]) + " in " + esc(m[3])
+              : ms.length === 1 ? "One Telraam counter on a main street has an SFMTA count to check it against: on " + esc(m[0]) + " it reads " + perMin(m[1]) + " a minute where SFMTA counted " + perMin(m[2]) + " in " + esc(m[3])
               : ms.length + " Telraam counters on main streets have an SFMTA count to check them against") + (TR.telMain && TR.telMain[0] ? ". On main streets they read a median " + Math.round(TR.telMain[0] * 100) + "% of the modelled figure on the next blocks" : ""); },
           tel_winter: function () { return "This counter only has days from November to February, so its evening rush may be counted in the dark"; },
-          counts_disagree: function (c) { return "SFMTA's counts here disagree, from about " + n0(c[2]) + " to " + n0(c[3]) + " cars a day, so the map doesn't use them"; } };
+          counts_disagree: function (c) { return "SFMTA's counts here disagree, the highest " + (c[3] / c[2]).toFixed(1) + " times the lowest, so the map doesn't use them"; } };
         var cav = (TR.cav || []).filter(function (c) { return c[0] === i && CAV[c[1]]; }).map(function (c) { return CAV[c[1]](c); });
         return h + '<br><span class="g">' + g + (cav.length ? ". " + cav.join(". ") : "") + "</span></div>";
       }

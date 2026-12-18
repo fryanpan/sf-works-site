@@ -10,7 +10,7 @@
 // SHOTS=<folder> keeps a screenshot of each.
 //
 // Run: node tests/street-safety-map-agrees-browser-test.mjs. Needs Playwright's Chromium and the network.
-// street-safety-phone-title-browser-test.mjs runs it, so the site's checks do too.
+// url-selection-browser-test.mjs runs it, so the site's checks do too.
 import http from "node:http";
 import { chromium } from "playwright";
 

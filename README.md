@@ -24,6 +24,8 @@ Just want to read? Go to [sf-works.org](https://sf-works.org). Found a mistake? 
 | `analysis/` | Analyses that read the pipeline's outputs and write a results file, one folder each, e.g. [`analysis/crash-profiles/`](analysis/crash-profiles/README.md). |
 | `lib/` | Python modules two or more folders import, and `paths.py`, which finds the repo root and any script by file name. |
 | `data/`, `out/` | Fetched source data and generated outputs, one folder per source or tool. Most come from DataSF, SFMTA and other public sources; each script's docstring names its source. Files of 1 MB or more are in Git LFS. |
+| `docs/` | The guides above. |
+| `scripts/` | One script that doesn't sit in a tool's folder. |
 | `research/` | The research notes and source descriptions that published pages cite, one folder per thread. |
 
 Each top folder and most tools have a README that says what they hold and which command runs them.

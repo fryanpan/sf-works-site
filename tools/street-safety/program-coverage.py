@@ -648,8 +648,8 @@ def compute():
 
 
 # The figures the Injuries page's programs table prints today (site/content/transportation/safer-streets-whitepaper/
-# part-1/injuries.mdx, read 2026-12-14). --check fails if the pipeline stops producing them.
-PAGE = {("speedCameras", "block", "codedCause", "ksiPct"): 1.2, ("speedCameras", "block", "allCauses", "ksiPct"): 8.7,
+# part-1/injuries.mdx, read 2026-12-18). --check fails if the pipeline stops producing them.
+PAGE = {("speedCameras", "block", "speedRelated", "ksiPct"): 1.7, ("speedCameras", "block", "allCauses", "ksiPct"): 8.7,
         ("redLightCameras", "codedCause", "ksiPct"): 0.4, ("redLightCameras", "allCauses", "ksiPct"): 1.4,
         ("noRightTurnOnRed", "ksiPct"): 1.6, ("daylighting", "ksiPct"): 12.6}
 

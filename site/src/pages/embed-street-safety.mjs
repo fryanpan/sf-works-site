@@ -269,7 +269,7 @@ ${CALLOUT_JS}
   var ctl = SafetyMap.create(root.querySelector(".sst-map"), { lib: maplibregl, basemap: sfMap, cards: CrashCards, state: SafetyMapState, routes: window.muniRoutes, districts: ${JSON.stringify(districtsData())}, cardHost: root.querySelector("[data-card]"),
     dataUrl: ${JSON.stringify(DATA_URL)}, crashesUrl: ${JSON.stringify(CRASHES_URL)}, story: true, interactive: false,
     fitPadding: function () { return 8; } });
-  SafetyOverlay.attach(ctl, { key: root.querySelector("[data-key]"), headline: root.querySelector("[data-headline]"), chart: root.querySelector("[data-chart]"), picker: true, chartLabel: "Summary Chart", noAreaShare: true, hoverCount: true });
+  SafetyOverlay.attach(ctl, { key: root.querySelector("[data-key]"), headline: root.querySelector("[data-headline]"), chart: root.querySelector("[data-chart]"), picker: true, chartLabel: "Summary Chart", noAreaShare: true });
   // What the controls a step shows say: the state the map is in. The Area control's value is the full map's: "all",
   // "district:<n>" or the neighborhood's name with spaces as "_".
   var areaPick = areaPicker(function () {}), areaPop = root.querySelector(".ss-area-pop");

@@ -441,11 +441,6 @@
         }
         clearPop();
         cardFor = key;
-        // On a phone the card covers the lower half of the map, so the crash is moved into the upper part.
-        if (narrow() && !opts.story) {
-          var pt = map.project(people[i].c), want = mapEl.clientHeight * 0.25;
-          if (Math.abs(pt.y - want) > 20) map.panBy([pt.x - mapEl.clientWidth / 2, pt.y - want], { duration: 400 });
-        }
         CC.open(items, start, mapEl, { deathCard: deathCard, host: opts.cardHost || null, noScroll: !!opts.story,
           // paging to another crash here puts that one in the address
           onShow: function (i) {
@@ -454,16 +449,41 @@
             key = cardFor = ks[0]; cur = S.merge(cur, { crash: key }); emit("card");
           },
           onClose: function () { if (cardFor === key && cur.crash === key) { cardFor = null; cur = S.merge(cur, { crash: null }); emit("card"); } } });
+        reveal(people[i].c);
       }).catch(function (e) {   // no cards to show: say so in the console and let the figures back
         if (window.console) console.warn("safety map: crash cards unavailable", e && e.message);
         if (cur.crash === key) { cur = S.merge(cur, { crash: null }); emit("card"); }
       });
     }
+    // On a phone the card lies over the foot of the map and the page's controls over its top, so a crash under either
+    // moves to the middle of the map left clear between them (`opts.clearRoom()`: that part's edges, in px from the
+    // map's top left corner, or null where the card sits beside the map). The card takes its height after it opens, so the
+    // place is worked out again each time that height changes, until the reader moves the map or the card closes.
+    var cardWatch = null, heeds = false, EDGE = 30;   // EDGE: an icon and a little map around it
+    function unwatchCard() { if (cardWatch) { cardWatch.disconnect(); cardWatch = null; } }
+    function reveal(c) {
+      unwatchCard();
+      if (opts.story || !opts.clearRoom) return;
+      var moved = false;
+      var place = function () {
+        var r = opts.clearRoom(); if (!r || r.bottom <= r.top || r.right <= r.left) return;
+        var pt = map.project(c), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+        if (!moved && Math.abs(pt.x - x) <= Math.max(0, x - r.left - EDGE) && Math.abs(pt.y - y) <= Math.max(0, y - r.top - EDGE)) return;
+        moved = true;
+        map.easeTo({ center: c, offset: [x - mapEl.clientWidth / 2, y - mapEl.clientHeight / 2], duration: 400 });
+      };
+      place();
+      if (!window.ResizeObserver) return;
+      if (!heeds) { heeds = true; map.on("movestart", function (e) { if (e.originalEvent) unwatchCard(); }); }
+      cardWatch = new ResizeObserver(place);
+      [opts.cardHost, opts.sheetHost].forEach(function (h) { if (h) cardWatch.observe(h); });
+    }
     function minorPop(p, lngLat) {   // a dot whose crash isn't in DataSF's crash table, so it has no card
       show(lngLat, '<div class="pop"><b>' + esc(S.SEVERITIES.filter(function (x) { return x[2] === p.sv; })[0][1]) + "</b><br>" + esc(p.u) + ", " + esc(p.d) +
         '<br><span class="g">No crash card: the crash isn\'t in DataSF\'s crash table.</span></div>');
+      reveal(lngLat);
     }
-    function closeCard() { if (cardFor !== null) { cardFor = null; CC.close(); } }
+    function closeCard() { unwatchCard(); if (cardFor !== null) { cardFor = null; CC.close(); } }
 
     // ---- State to map ----
     function area() { return S.areaGeom(cur, D && D.hoods, D && D.districts); }
@@ -796,9 +816,11 @@
         rows: shown };
     };
     // A picked or drawn area's size and the city's count under the same filters, for the headline's share and density.
-    ctl.areaFigures = function () {
+    // `hovered` narrows the city's count as figures() narrows the area's.
+    ctl.areaFigures = function (hovered) {
       if (!D || !cur.filter.area) return null;
       var g = area(), city = shownFor(Object.assign({}, cur, { filter: Object.assign({}, cur.filter, { area: null }) }), null);
+      if (hovered && hover.test) city = city.filter(hover.test);
       // A district's outline runs out into the bay and the ocean (District 4's covers about 100 square miles of it), so a
       // district takes its land from the area-based network's build, which measures it on land.
       var dn = cur.filter.area.district, land = dn && D.hinAreas ? D.hinAreas.districts.filter(function (r) { return r.district === dn; })[0] : null;
@@ -989,11 +1011,7 @@
       if (!CR || !map.getSource("crime")) return;
       // Off the crime view the source waits: setState fills it when the view opens.
       if (cur.view !== "crime") { crimeKey = ""; return; }
-      var sel = crimeSel({ kinds: true }), gs = crimeSel().gs;
-      if (hover.days) sel.wd = (sel.wd || [0, 1, 2, 3, 4, 5, 6]).filter(function (d) { return hover.days.indexOf(d) >= 0; });
-      if (hover.per != null) sel.per = !sel.per || sel.per.indexOf(hover.per) >= 0 ? [hover.per] : [];
-      if (hover.year != null) sel.ys = !sel.ys || (hover.year >= sel.ys[0] && hover.year <= sel.ys[1]) ? [hover.year, hover.year] : [1, 0];
-      if (hover.kind != null) gs = !gs || gs.indexOf(hover.kind) >= 0 ? [hover.kind] : [];
+      var now = crimeShown(), sel = now.sel, gs = now.gs;
       var key = JSON.stringify([sel, gs]);
       if (key === crimeKey) return;
       crimeKey = key;
@@ -1003,6 +1021,15 @@
         for (var j = 0; j < G; j++) if (!gs || gs.indexOf(j) >= 0) { n += g[j]; if (gs || j < G - 1) w += g[j]; }
         crimeSW[i] = w;
         return { type: "Feature", properties: { i: i, s: n, sw: w }, geometry: { type: "Point", coordinates: pt } }; })));
+    }
+    // The reports the map shows now: the filters but the kind (`sel`) and the kinds (`gs`), narrowed by a hovered bar.
+    function crimeShown() {
+      var sel = crimeSel({ kinds: true }), gs = crimeSel().gs;
+      if (hover.days) sel.wd = (sel.wd || [0, 1, 2, 3, 4, 5, 6]).filter(function (d) { return hover.days.indexOf(d) >= 0; });
+      if (hover.per != null) sel.per = !sel.per || sel.per.indexOf(hover.per) >= 0 ? [hover.per] : [];
+      if (hover.year != null) sel.ys = !sel.ys || (hover.year >= sel.ys[0] && hover.year <= sel.ys[1]) ? [hover.year, hover.year] : [1, 0];
+      if (hover.kind != null) gs = !gs || gs.indexOf(hover.kind) >= 0 ? [hover.kind] : [];
+      return { sel: sel, gs: gs };
     }
     function crimePlaces() { if (!CR) return []; var m = members(); return m ? m.crime : CR.pts.map(function (c, i) { return i; }); }
     // Reports the selection keeps in the area, summed by one dimension: "g" kind, "y" year, "d" weekday (Sunday 0) or
@@ -1019,19 +1046,21 @@
       });
       return out;
     }
-    // The headline's count, and every kind's under the other filters (the kinds chart lifts its own filter).
-    function crimeMix() {
+    // The headline's count (with `hovered`, of the hovered bar's reports, the ones the map shows), and every kind's
+    // under the other filters (the kinds chart lifts its own filter).
+    function crimeMix(hovered) {
       if (!CR) return { n: 0, groups: S.CRIME_KINDS.map(function () { return 0; }), loading: true };
       var all = crimeBy(crimeSel({ kinds: true }), "g"), gs = crimeSel().gs, n = 0;
       all.forEach(function (v, j) { if (!gs || gs.indexOf(j) >= 0) n += v; });
+      if (hovered) { var now = crimeShown(); n = crimeBy(now.sel, "g").reduce(function (a, v, j) { return !now.gs || now.gs.indexOf(j) >= 0 ? a + v : a; }, 0); }
       return { n: n, groups: all };
     }
     function crimeByWeekday(everyDay) { return crimeBy(crimeSel({ days: everyDay }), "d"); }
     function crimeByPeriod(everyTime) { return crimeBy(crimeSel({ time: everyTime }), "q"); }
     // The crime years the filter keeps, for the headline and a place's card: "2018 to 2026 (through Nov 16)", "2024".
     ctl.crimeSpan = crimeSpan;
-    function crimeSpan() {
-      var y = cur.filter.crimeYears, Y = S.CRIME_YEARS, a = y ? y[0] : Y[0], b = y ? y[1] : Y[Y.length - 1];
+    function crimeSpan(hovered) {
+      var Y = S.CRIME_YEARS, y = hovered && hover.year != null ? [Y[0] + hover.year, Y[0] + hover.year] : cur.filter.crimeYears, a = y ? y[0] : Y[0], b = y ? y[1] : Y[Y.length - 1];
       var out = a === b ? String(a) : a + " to " + b;
       if (CR && b === Y[Y.length - 1]) out += " (through " + new Date(CR.to + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) + ")";
       return out;
@@ -1326,7 +1355,7 @@
         options: { height: Math.max(200, nrows * 30 + 4 - 44), marginTop: 18, marginBottom: 46, marginLeft: 46, marginRight: 2, fx: { domain: sm.bins.map(function (b) { return WF_TIMES[b.id]; }), label: null, padding: 0.12 },
           x: { axis: null, domain: S2 }, y: { label: null, grid: true, ticks: 4 }, color: { domain: S2, range: WF_SERIES.slice(0, S2.length), legend: true } } };
     }
-    ctl.mixes = function () { return D ? { stress: stressMix(), through: throughMix(), bci: bciMix(), crime: crimeMix(), from: cur.view === "from" ? fromSummary() : null } : null; };
+    ctl.mixes = function (hovered) { return D ? { stress: stressMix(), through: throughMix(), bci: bciMix(), crime: crimeMix(hovered), from: cur.view === "from" ? fromSummary() : null } : null; };
 
     // The corner chart for the current state, as PlotChart props (src/plot-chart/plot-chart.ts): a title and a
     // barsH preset over rows of { label, value }, every figure from the map's own data under the current filters, so

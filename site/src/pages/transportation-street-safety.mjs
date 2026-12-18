@@ -137,6 +137,8 @@ html:has(.ss) { overflow-x: clip; }
 .ss .ss-maptitle h1 { margin: 0; font-size: 1.4rem; line-height: 1.25; display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--wa-space-xs); }
 .ss .ss-maptitle .early-preview { margin-left: 0; }
 .ss .ss-maptitle .data-updated { margin: 2px 0 0; font-size: var(--wa-font-size-xs); color: var(--sm-muted); }
+/* The date is the injuries' own, so it shows on that layer only. */
+.ss[data-view]:not([data-view="injuries"]) .ss-maptitle .data-updated { display: none; }
 .ss .ss-maptitle .ss-count { margin: 3px 0 0; font-size: 0.92rem; font-weight: 500; line-height: 1.3; color: var(--sm-ink); }
 .ss .ss-maptitle .ss-count:empty { display: none; }
 .ss .ss-maptitle .ss-count b { font: inherit; font-weight: 700; }
@@ -158,9 +160,8 @@ html:has(.ss) { overflow-x: clip; }
 .ss-panel .ss-area-row { display: flex; align-items: center; gap: var(--wa-space-2xs); }
 .ss-panel .ss-area-row .ss-field-open { flex: 1; min-width: 0; }
 .ss-panel .ss-field-open > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* The filter box stays at the top of its dropdown while the list under it scrolls; --ss-pop-max keeps the dropdown above
-   a phone's on-screen keyboard (set from the visual viewport while it is open). */
-.ss-find-pop::part(body) { padding-top: 0; max-height: min(var(--ss-pop-max, 60vh), 440px); }
+/* The filter box stays at the top of its dropdown while the list under it scrolls. */
+.ss-find-pop::part(body) { padding-top: 0; }
 .ss-find { position: sticky; top: 0; z-index: 1; display: block; width: 100%; box-sizing: border-box; margin: 0 0 var(--wa-space-2xs); padding: 6px 8px; font: inherit; font-size: 16px; border: 1px solid var(--wa-form-control-border-color, #c2c7cf); border-radius: var(--wa-form-control-border-radius, 6px); background: #fff; box-shadow: 0 calc(-1 * var(--wa-space-s)) 0 #fff; }
 .ss-find:focus { outline: 2px solid var(--wa-color-focus, #0071ec); outline-offset: -1px; }
 @media (min-width: 760px) { .ss-find { font-size: var(--wa-font-size-s); } }
@@ -201,6 +202,9 @@ html:has(.ss) { overflow-x: clip; }
 .ss .ss-layer .ss-toggles wa-button::part(base) { padding-inline: var(--wa-space-2xs); font-size: var(--wa-font-size-xs); }
 .ss-panel .ss-field-open { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--wa-space-2xs); font: inherit; font-size: var(--wa-font-size-s); color: var(--sm-ink); text-align: left; min-height: var(--wa-form-control-height-s, 32px); padding: 3px 8px 3px 10px; border: 1px solid var(--wa-form-control-border-color, #c2c7cf); border-radius: var(--wa-form-control-border-radius, 6px); background: #fff; cursor: pointer; }
 .ss-pop::part(body) { width: min(320px, calc(100vw - 24px)); max-height: min(60vh, 440px); overflow-y: auto; overscroll-behavior: contain; padding: var(--wa-space-s); }
+/* --ss-pop-max is the room on screen for a searched list, above a phone's on-screen keyboard (fitPop()). Two classes, so it
+   wins over the rule above. */
+.ss-pop.ss-find-pop::part(body) { max-height: min(var(--ss-pop-max, 60vh), 440px); }
 .ss-pop { --max-width: min(340px, calc(100vw - 24px)); }
 /* The cause filter is a field (Bryan, 2026-11-19: "Make this a dropdown that shows little chips in
    multiselect form if I select things -- but opening up the dropdown lets me dig into the hierarchy"): one removable
@@ -264,6 +268,8 @@ html:has(.ss) { overflow-x: clip; }
   /* The Early preview label sits in the corner beside the data date, so it adds no line over the map. */
   .ss .ss-maptitle .early-preview { position: absolute; right: 8px; bottom: 1px; font-size: 0.6rem; }
   .ss .ss-maptitle .data-updated { padding-right: 84px; }
+  /* Without the date line the label keeps that line to itself, clear of the count. */
+  .ss[data-view]:not([data-view="injuries"]) .ss-maptitle { padding-bottom: 20px; }
   .ss .ss-maptitle .ss-count { margin: 1px 0 0; font-size: 0.8rem; }
   .ss .ss-maptitle .ss-only { margin: 0; font-size: 0.7rem; }
   .ss .ss-layer { left: 6px; width: auto; padding: 2px 8px; }
@@ -424,9 +430,20 @@ const scriptPage = (preset) => `<script>
     var mp = root.querySelector(".ss-map").getBoundingClientRect(), lay = root.querySelector("[data-layer]").getBoundingClientRect(), leg = root.querySelector(".sm-legend").getBoundingClientRect();
     return { top: Math.max(4, lay.bottom - mp.top), bottom: Math.max(16, leg.height ? mp.bottom - leg.top : 0), left: 4, right: 4 };
   }
+  // The part of a phone's map clear of the controls at its top and the open card at its foot, in px from the map's own
+  // corner. On a phone on its side nothing is left between them, so it is the part right of the layer and filter boxes.
+  // Null where the card sits beside the map (over 760 px wide).
+  function clearRoom() {
+    if (root.getBoundingClientRect().width > 760) return null;
+    var mp = root.querySelector(".ss-map").getBoundingClientRect(), box = function (q) { var e = root.querySelector(q); return e && e.offsetHeight ? e.getBoundingClientRect() : null; };
+    var card = box("[data-card]") || box("[data-sheet]"); if (!card) return null;
+    var foot = Math.min(mp.bottom, card.top) - mp.top, ttl = box("[data-maptitle]").bottom - mp.top, side = [box("[data-layer]"), box("[data-panel]")].filter(Boolean);
+    var under = Math.max.apply(null, [ttl].concat(side.map(function (b) { return b.bottom - mp.top; }))), beside = Math.max.apply(null, [0].concat(side.map(function (b) { return b.right - mp.left; })));
+    return foot - under >= 48 ? { left: 0, right: mp.width, top: under, bottom: foot } : { left: beside, right: mp.width, top: ttl, bottom: foot };
+  }
   var BCI_LABELS = ${JSON.stringify(BCI.labels.map((l) => l.replace(" - ", " to ")))}, CAUSES = ${JSON.stringify(CAUSE_LABELS)}, USER_LABEL = ${JSON.stringify(USER_LABEL)}, SUBS = ${JSON.stringify(SUB_SHORT)}, TREE = ${JSON.stringify(causeTree().map((c) => ({ key: c.key, label: c.label })))};
   function folded() { return $("[data-panel]").classList.contains("collapsed"); }
-  var askedArea = false;
+  var askedArea = false, cardCrash = null;
   // The area-based network is a prototype behind ?flags=area-hin (Bryan, 2026-12-04: "Leave it in a separate prototype or
   // behind a feature flag"). Without the flag the menu, the chart list, the key and the map never see it.
   var AREA_HIN = (new URLSearchParams(location.search).get("flags") || "").split(",").indexOf("area-hin") >= 0;
@@ -436,10 +453,12 @@ const scriptPage = (preset) => `<script>
   // The map's own Reset button moves the camera only (to the chosen area, or all of SF); on this page it says so.
   var ctl = SafetyMap.create(root.querySelector(".ss-map"), { resetLabel: ["Reset view", "Reset the view to the chosen area"], lib: maplibregl, basemap: sfMap, cards: CrashCards, state: SafetyMapState, routes: window.muniRoutes, districts: ${JSON.stringify(districtsData())}, hinAreas: AREA_HIN ? ${JSON.stringify(hinAreasData())} : null,
     dataUrl: ${JSON.stringify(DATA_URL)}, crashesUrl: ${JSON.stringify(CRASHES_URL)}, hash: true,
-    cardHost: $("[data-card]"), sheetHost: $("[data-sheet]"), onChange: sync, fitPadding: fitPadding, cityPadding: cityPadding,
+    cardHost: $("[data-card]"), sheetHost: $("[data-sheet]"), onChange: sync, fitPadding: fitPadding, cityPadding: cityPadding, clearRoom: clearRoom,
     keyBox: function () { var e = root.querySelector(".sm-legend"); return e && !e.hidden && e.offsetWidth ? e.getBoundingClientRect() : null; } });
   var overlay = SafetyOverlay.attach(ctl, { key: $(".sm-legend [data-key]"), headline: $("[data-headline]"), chart: $("[data-chart]"), picker: true, chartLabel: "Summary Chart",
-    noWhere: function (s) { return !!s.filter.area; } });
+    noWhere: function (s) { return !!s.filter.area; },
+    // The two charts whose bars aren't people: miles of each year's worst streets, and a share of each district's land.
+    counts: function (s, id) { return s.view !== "injuries" || id === "worst-overlap" || id === "hin-areas" ? "" : s.filter.severity === "killed" ? "People killed" : "People injured or killed"; } });
   // On a phone the corner chart opens folded to its title row, and its button opens it (the CSS shows the button under
   // 760px only). On a phone held upright it opens as a box under the map, and the city is framed again in the map's
   // smaller room, unless the reader has moved the map.
@@ -536,6 +555,9 @@ const scriptPage = (preset) => `<script>
     syncing = false;
     retitle(s);
     placeChart();
+    // On an upright phone the open filters and a crash's card leave no map between them, so a card folds the filters.
+    if (s.crash && s.crash !== cardCrash && upright.matches && !folded()) showPanel(false);
+    cardCrash = s.crash;
     window.dispatchEvent(new CustomEvent("sfworks:state", { detail: S.toHash(s) }));
   }
   // The cause field's chips: one per picked cause or subcause, as the state holds them (a group picked whole is its
@@ -742,12 +764,13 @@ const scriptPage = (preset) => `<script>
     pop.addEventListener("wa-after-show", function () { if (!phone) input.focus(); });
     input.addEventListener("focus", function () { setTimeout(function () { fitPop(pop); }, 300); });
   }
-  // The dropdown ends above the on-screen keyboard: the visual viewport shrinks when it opens.
+  // The dropdown is as tall as the room under its field, or over it where under is too short for a list, so it is
+  // always whole on screen. The visual viewport shrinks when the on-screen keyboard opens.
   function fitPop(pop) {
-    var vv = window.visualViewport, body = pop.shadowRoot && pop.shadowRoot.querySelector('[part~="body"]');
-    if (!vv || !body || !pop.open) return;
-    var top = body.getBoundingClientRect().top;
-    pop.style.setProperty("--ss-pop-max", Math.max(140, vv.offsetTop + vv.height - top - 8) + "px");
+    var vv = window.visualViewport, btn = document.getElementById(pop.getAttribute("for"));
+    if (!vv || !btn || !pop.open) return;
+    var r = btn.getBoundingClientRect(), gap = 18, under = vv.offsetTop + vv.height - r.bottom - gap, over = r.top - vv.offsetTop - gap;
+    pop.style.setProperty("--ss-pop-max", Math.max(140, under >= 240 ? under : Math.max(under, over)) + "px");
   }
   if (window.visualViewport) window.visualViewport.addEventListener("resize", function () { $$(".ss-find-pop").forEach(fitPop); });
   typeToFilter($(".ss-area-pop"), $("#ss-area-find"), function () { return $$("#ss-area-list .ss-opt"); }, function (q) {
@@ -849,7 +872,7 @@ const scriptPage = (preset) => `<script>
     var s = ctl.getState(), map = ctl.map(), D = ctl.data();
     var sum = summary(s), title = mapTitle(s) + (sum ? " · " + sum : "");
     var head = ($("[data-headline]").textContent || "").replace(/\\s+/g, " ").trim();
-    var src = "SF Works street safety map \u00b7 data: " + (SOURCES[s.view] || "") + " \u00b7 injuries through " + new Date(UPDATED.slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    var src = "SF Works street safety map \u00b7 data: " + (SOURCES[s.view] || "") + (s.view !== "injuries" ? "" : " \u00b7 injuries through " + new Date(UPDATED.slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }));
     var mapShot = new Promise(function (res) { map.once("render", function () { res(map.getCanvas().toDataURL("image/png")); }); map.triggerRepaint(); });
     var svg = root.querySelector("[data-chart]:not([hidden]) .sm-chart-slot svg");
     var chartShot = !svg ? Promise.resolve(null) : new Promise(function (res) {

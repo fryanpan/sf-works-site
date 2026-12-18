@@ -2,7 +2,7 @@
 // and the corner chart (Workspaces' PlotChart, window.SafetyChart from src/plot-chart/entry.mjs). Each follows
 // the map's state; none of them holds any state of its own.
 //
-//   SafetyOverlay.attach(ctl, { key, headline, chart, noWhere, noAreaShare, hoverCount });
+//   SafetyOverlay.attach(ctl, { key, headline, chart, noWhere, noAreaShare, counts });
 //
 // Bryan, 2026-11-19: "overlay one simple chart on top of the map. Somewhere. Off in a corner", and "keep the legends
 // and metrics and so on simpler".
@@ -13,15 +13,15 @@
 
   // The one headline figure for the state, scoped to the area, time and day filters where they apply.
   // `noWhere` leaves the area out, for a page whose title above already names it (one place per fact).
-  // `hovered` counts only the people of the chart bar now hovered (the story, whose steps hold a bar hovered).
-  function headline(ctl, s, noWhere, noArea, hovered) {
+  // While a chart bar is hovered it counts only that bar's people or reports, the ones the map shows.
+  function headline(ctl, s, noWhere, noArea) {
     var D = ctl.data(); if (!D) return "";
     var where = s.filter.area && !noWhere ? (s.filter.area.hood ? " in " + esc(s.filter.area.hood) : s.filter.area.district ? " in District " + s.filter.area.district : " in this area") : "";
     if (s.view === "injuries") {
       // Just the two counts (Bryan, 2026-11-19: "Just say 'Showing <x> people injured, <y>
       // killed'. The date range already shows up elsewhere"): the map's title carries the years and the severity, the
       // drawer the other filters. Injured is everyone shown who wasn't killed, so the two add up to the people shown.
-      var f = ctl.figures(hovered);
+      var f = ctl.figures(true);
       var line = "Showing " + (s.filter.severity === "killed" ? "<b>" + n0(f.killed) + "</b> people killed" : "<b>" + n0(f.people - f.killed) + "</b> people injured, <b>" + n0(f.killed) + "</b> killed") +
         (ctl.olderLoading && ctl.olderLoading() ? '<span class="sm-na">Loading 2005 to 2020</span>' : "");
       // Each year's worst 10 miles (teal) is ranked on that year's severe and fatal injuries alone, so it gets its own line.
@@ -31,7 +31,7 @@
       // A picked or drawn area: its share of the city's people under the same filters, and people per mile of street
       // (Bryan, 2026-12-04: draw an area and see the injuries inside it, per area and as a share of the city). Per mile of
       // street, the High Injury Network's own unit, so a park or the bay inside a drawn shape doesn't thin the figure.
-      var A = ctl.areaFigures && ctl.areaFigures();
+      var A = ctl.areaFigures && ctl.areaFigures(true);
       if (A && A.cityPeople && !noArea) {
         var pct = 100 * f.people / A.cityPeople, dens = A.streetMi >= 0.1 ? f.people / A.streetMi : null;
         line += '<br><span class="sm-na">' + (pct > 0 && pct < 1 ? "Under 1" : Math.round(pct)) + "% of injuries" + (dens != null ? ", " + (dens < 10 ? dens.toFixed(1) : n2(dens)) + " per mile of street" : "") + "</span>";
@@ -55,7 +55,7 @@
     return why ? '<span class="sm-na">' + why + "</span>" : "";
   }
   function other(ctl, s, where) {
-    var m = ctl.mixes();
+    var m = ctl.mixes(true);
     // The street views' blocks load the first time one opens (map.js loadStreets).
     if ((s.view === "stress" || s.view === "through" || s.view === "bike") && ctl.streetsLoading && ctl.streetsLoading()) return "Loading the streets…";
     if (s.view === "stress") {
@@ -98,7 +98,7 @@
     }
     // Crime loads the first time its view opens (map.js loadCrime).
     if (m.crime.loading) return "Loading SFPD reports since 2018";
-    return "<b>" + n0(m.crime.n) + "</b> SFPD reports" + where + ", " + esc(ctl.crimeSpan());
+    return "<b>" + n0(m.crime.n) + "</b> SFPD reports" + where + ", " + esc(ctl.crimeSpan(true));
   }
 
   // The corner chart. With `o.picker` the chart's title is a menu of the view's charts (Bryan, 2026-11-19: "let the
@@ -138,6 +138,13 @@
       head.classList.toggle("one", ids.length < 2);
       upBtn.hidden = !props.up;
       upBtn.textContent = props.up ? "‹ " + props.up : "";
+      // What the bars count, where the page says it (`o.counts(state, chart id)`), under the title.
+      var what = o.counts ? o.counts(s, props.id) : "", line = box.querySelector(".sm-chart-counts");
+      if (!what) { if (line) line.remove(); }
+      else {
+        if (!line) { line = document.createElement("p"); line.className = "sm-chart-counts"; box.insertBefore(line, head.nextSibling); }
+        if (line.textContent !== what) line.textContent = what;
+      }
     }
     // The where-from view marks the bar of a hovered bubble or an open card.
     function markHl() {
@@ -255,7 +262,7 @@
     }
     function sync(s) {
       if (o.key) o.key.innerHTML = ctl.keyHTML();
-      if (o.headline) o.headline.innerHTML = headline(ctl, s, !!(o.noWhere && o.noWhere(s)), !!o.noAreaShare, !!o.hoverCount);
+      if (o.headline) o.headline.innerHTML = headline(ctl, s, !!(o.noWhere && o.noWhere(s)), !!o.noAreaShare);
       chart(s);
       // With a home for it, the headline is the corner chart's title, and moves to its home while the chart is hidden.
       if (o.headline && o.headlineHome && box) {
@@ -267,9 +274,8 @@
       if (hl && hl._slot) { hl.style.top = hl._slot.offsetTop + "px"; hl.style.left = hl._slot.offsetLeft + "px"; }
     }
     ctl.on(function (s) { sync(s); });
-    // With `hoverCount` the headline counts the hovered bar's people, as the map shows only them. Only the
-    // story sets it; the full map's headline doesn't follow a pointer on a bar.
-    if (o.headline && o.hoverCount) ctl.onChartHover = function () { o.headline.innerHTML = headline(ctl, ctl.getState(), !!(o.noWhere && o.noWhere(ctl.getState())), !!o.noAreaShare, true); };
+    // The map shows only the hovered bar's people, so the headline counts them.
+    if (o.headline) ctl.onChartHover = function () { o.headline.innerHTML = headline(ctl, ctl.getState(), !!(o.noWhere && o.noWhere(ctl.getState())), !!o.noAreaShare); };
     // A key entry that filters (a bike comfort class): a click shows only it, the same click again shows every class.
     if (o.key) o.key.addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest("[data-bci]"); if (!b) return;

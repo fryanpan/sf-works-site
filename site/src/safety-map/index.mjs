@@ -196,6 +196,7 @@ export const CSS = `<style>
 .sm-chart-head { display: flex; align-items: center; flex-wrap: wrap; column-gap: 6px; margin: 0 0 2px; }
 .sm-chart-head .sm-chart-label { margin: 0; }
 .sm-chart-head.one .sm-chart-pickwrap, .sm-chart-pickwrap[hidden] { display: none; }
+.sm-chart-counts { margin: 0 0 2px; color: var(--sm-muted); font-size: 0.72rem; line-height: 1.3; }
 .sm-chart-pickwrap { position: relative; flex: 0 1 auto; min-width: 0; margin-right: auto; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--sm-ink); line-height: 1.3; cursor: pointer; }
 .sm-chart-pickwrap::after { content: "\\25BE"; margin-left: 4px; font-size: 1.4em; line-height: 1; vertical-align: -1px; color: var(--sm-ink); }
 .sm-chart-face { font: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }

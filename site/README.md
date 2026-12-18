@@ -1,12 +1,26 @@
 # site
 
-The website at [sf-works.org](https://sf-works.org): Astro pages in `src/pages/`, markdown pages in `content/`, the data they read in `data/`, and the build's checks in `scripts/`. `tests/` holds the site's tests and their fixtures. `src/plot-chart/` is the one copy of the shared chart code (`plot-spec.mjs`).
+The website at [sf-works.org](https://sf-works.org): Astro pages in `src/pages/`, markdown pages in `content/`, the data they read in `data/`, and the build's checks in `scripts/`. `tests/` holds the site's tests and their fixtures. `src/` also holds the code each chart and map shares, one file per tool. Except for `content/` and `data/street-safety/arrangements/`, these folders have no README of their own. `src/plot-chart/` is the one copy of the shared chart code (`plot-spec.mjs`).
 
     cd site && npm ci
     npm run build      # pages land in site/dist/
     npm run check      # every check and test
     npm run dev        # build, then serve locally
     npm run preview:live   # astro dev: each page rendered on request, so an edit shows on the next load
+
+## Data the white paper's Part 1 loads
+
+| In `data/` | For |
+| --- | --- |
+| `city-survey-night.json`, `community-plans/` | 1.1, surveys |
+| `comfort-map/`, `residents-travel.json`, `neighborhood-travel.json` | 1.4, comfort |
+| `muni-crowded-commutes.json`, `muni-peak.json`, `muni-equity-areas.json` | 1.5, transit |
+| `stories/crowding/` | The fixed copy of the Muni data that 1.5's story draws |
+| `convenience-map/` | 1.6, convenience |
+| `side-street-traffic/` | 1.7, through traffic |
+| `street-safety/` | 1.8, injuries |
+
+[`docs/part-1.md`](../docs/part-1.md) says which script writes each one.
 
 ## Live preview
 

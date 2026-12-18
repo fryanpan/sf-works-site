@@ -26,7 +26,7 @@
   var COLOURS = {
     "--sm-ink": "#15181c", "--sm-muted": "#59626f", "--sm-severe": "#b28201", "--sm-killed": "#4269d0", "--sm-visible": "#76b6a5", "--sm-pain": "#afa4c6", "--sm-outline": "#1b1f24",
     "--sm-hin": "#4a4f57", "--sm-hin-2022": "#9c5f3c", "--sm-hin-2017": "#a8892f", "--sm-highlight": "#2f7d76",
-    "--sm-stop": "#1b1f24",
+    "--sm-stop": "#1b1f24", "--sm-ring": "#15181c",
   };
   // Crime groups are unordered, so they take Observable 10's hues (its red left out).
   var CG = ["#a463f2", "#4269d0", "#b28201", "#017028", "#868a92"];
@@ -331,7 +331,7 @@
       }
     }
     var popBusy = false;
-    function clearPop() { cardKey = ""; if (pop) { popBusy = true; pop.remove(); popBusy = false; } if (opts.sheetHost) opts.sheetHost.hidden = true; }
+    function clearPop() { cardKey = ""; if (!cur.crash) setRing(null); if (pop) { popBusy = true; pop.remove(); popBusy = false; } if (opts.sheetHost) opts.sheetHost.hidden = true; }
     // A popup taller than the room above and below its point is set where it fits inside the map.
     function fitPop(lngLat) {
       if (!pop || !pop.isOpen()) return;
@@ -345,7 +345,7 @@
     // The where-from view's open card, kept in the state (`card`: a bubble's name, or "own") so a link reopens it.
     var cardKey = "", fromCardHtml = null;   // build() sets fromCardHtml
     function closeFromCard() {
-      cardKey = ""; setFromHl("pin", null);
+      cardKey = ""; setFromHl("pin", null); setRing(null);
       if (cur.card || cur.pin) { cur = S.merge(cur, { card: null, pin: null }); emit("card"); }
     }
     // A tapped street's or corner's card, kept in the state by its point (`pin`) so a link reopens it. It opens after
@@ -376,7 +376,7 @@
       var f = fromFeats.filter(function (x) { return x.properties.g === b.g; })[0], at = f ? f.geometry.coordinates : b.at;
       var html = fromCardHtml ? fromCardHtml({ g: b.g }) : "", key = want + "|" + narrow() + "|" + html;
       if (!html || key === cardKey) return;
-      show(at, html); fitPop(at);
+      show(at, html); fitPop(at); reveal(at);
       cardKey = key;
       setFromHl("pin", b.own ? null : b.top ? b.g : "rest");
     }
@@ -446,18 +446,19 @@
           onShow: function (i) {
             var ks = (items[i] ? items[i].ps : []).map(keyOf);
             if (opts.story || !ks.length || ks.indexOf(key) >= 0 || cardFor !== key || cur.crash !== key) return;
-            key = cardFor = ks[0]; cur = S.merge(cur, { crash: key }); emit("card");
+            key = cardFor = ks[0]; setRing(items[i].ps[0].c); cur = S.merge(cur, { crash: key }); emit("card");
           },
-          onClose: function () { if (cardFor === key && cur.crash === key) { cardFor = null; cur = S.merge(cur, { crash: null }); emit("card"); } } });
-        reveal(people[i].c);
+          onClose: function () { if (cardFor === key && cur.crash === key) { cardFor = null; setRing(null); cur = S.merge(cur, { crash: null }); emit("card"); } } });
+        setRing(people[i].c); reveal(people[i].c);
       }).catch(function (e) {   // no cards to show: say so in the console and let the figures back
         if (window.console) console.warn("safety map: crash cards unavailable", e && e.message);
         if (cur.crash === key) { cur = S.merge(cur, { crash: null }); emit("card"); }
       });
     }
     // On a phone the card lies over the foot of the map and the page's controls over its top, so a crash under either
-    // moves to the middle of the map left clear between them (`opts.clearRoom()`: that part's edges, in px from the
-    // map's top left corner, or null where the card sits beside the map). The card takes its height after it opens, so the
+    // moves to the middle of the map left clear between them (`opts.clearRoom(pt)`: that part's edges, in px from the
+    // map's top left corner, or null where the crash at `pt` needs no move). On a wider screen only a crash behind the card
+    // moves. The card takes its height after it opens, so the
     // place is worked out again each time that height changes, until the reader moves the map or the card closes.
     var cardWatch = null, heeds = false, EDGE = 30;   // EDGE: an icon and a little map around it
     function unwatchCard() { if (cardWatch) { cardWatch.disconnect(); cardWatch = null; } }
@@ -466,8 +467,8 @@
       if (opts.story || !opts.clearRoom) return;
       var moved = false;
       var place = function () {
-        var r = opts.clearRoom(); if (!r || r.bottom <= r.top || r.right <= r.left) return;
-        var pt = map.project(c), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+        var pt = map.project(c), r = opts.clearRoom(pt); if (!r || r.bottom <= r.top || r.right <= r.left) return;
+        var x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
         if (!moved && Math.abs(pt.x - x) <= Math.max(0, x - r.left - EDGE) && Math.abs(pt.y - y) <= Math.max(0, y - r.top - EDGE)) return;
         moved = true;
         map.easeTo({ center: c, offset: [x - mapEl.clientWidth / 2, y - mapEl.clientHeight / 2], duration: 400 });
@@ -478,12 +479,18 @@
       cardWatch = new ResizeObserver(place);
       [opts.cardHost, opts.sheetHost].forEach(function (h) { if (h) cardWatch.observe(h); });
     }
+    // A ring around the crash whose card is open, so the reader can see which icon it belongs to (Street Safety map's
+    // usability check, 18 December 2026). A story marks its own places with `highlight`.
+    function setRing(c) {
+      if (opts.story || !map.getSource("crash-ring")) return;
+      map.getSource("crash-ring").setData(B.collection(c ? [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: c } }] : []));
+    }
     function minorPop(p, lngLat) {   // a dot whose crash isn't in DataSF's crash table, so it has no card
       show(lngLat, '<div class="pop"><b>' + esc(S.SEVERITIES.filter(function (x) { return x[2] === p.sv; })[0][1]) + "</b><br>" + esc(p.u) + ", " + esc(p.d) +
         '<br><span class="g">No crash card: the crash isn\'t in DataSF\'s crash table.</span></div>');
-      reveal(lngLat);
+      setRing(lngLat); reveal(lngLat);
     }
-    function closeCard() { unwatchCard(); if (cardFor !== null) { cardFor = null; CC.close(); } }
+    function closeCard() { unwatchCard(); setRing(null); if (cardFor !== null) { cardFor = null; CC.close(); } }
 
     // ---- State to map ----
     function area() { return S.areaGeom(cur, D && D.hoods, D && D.districts); }
@@ -605,7 +612,10 @@
           var P = WFD.units.points, bb = P.reduce(function (a, p) { return [Math.min(a[0], p[0]), Math.min(a[1], p[1]), Math.max(a[2], p[0]), Math.max(a[3], p[1])]; }, [180, 90, -180, -90]), rm = narrow() ? 30 : WF_R_NARROW + 26;
           var box = [[bb[0], bb[1]], [bb[2], bb[3]]], pd = { top: pad.top + rm, bottom: pad.bottom + rm + (narrow() ? 52 : 0), left: pad.left + 50, right: pad.right + 50 };
           // Cards that leave no room (a layout not yet settled) fall back to a plain margin, so the frame is still every bubble.
-          if (!map.cameraForBounds(box, { padding: pd })) pd = 30;
+          var cam = map.cameraForBounds(box, { padding: pd });
+          if (!cam) pd = 30;
+          // A phone with its chart open has a short map: let it zoom out far enough to hold every bubble.
+          else if (cam.zoom < map.getMinZoom()) { fromMinZoom = cam.zoom; map.setMinZoom(cam.zoom); }
           map.fitBounds(box, { padding: pd, duration: ms, bearing: 0 });
           return;
         }
@@ -764,24 +774,6 @@
 
     // ---- What the area, time and day filters leave, for the headline and the chart ----
     // The midpoint of each traffic block, for the area test (a block counts when its midpoint is inside).
-    // The point halfway along a run by length: tools/street-safety/street-safety-map.py midpoint(), the same rule, so a drawn area
-    // counts the blocks a neighborhood would.
-    function mid(run) {
-      var k = Math.cos(37.76 * Math.PI / 180), seg = [], tot = 0, i;
-      for (i = 0; i + 1 < run.length; i++) { seg.push(Math.hypot((run[i + 1][0] - run[i][0]) * k, run[i + 1][1] - run[i][1])); tot += seg[i]; }
-      var half = tot / 2, t0 = 0;
-      for (i = 0; i < seg.length; i++) {
-        if (seg[i] && t0 + seg[i] >= half) { var t = (half - t0) / seg[i]; return [run[i][0] + (run[i + 1][0] - run[i][0]) * t, run[i][1] + (run[i + 1][1] - run[i][1]) * t]; }
-        t0 += seg[i];
-      }
-      return run[0];
-    }
-    // A run's length in miles, on the same flat-earth scale as mid() (69.05 miles a degree of latitude).
-    function runMiles(run) {
-      var k = Math.cos(37.76 * Math.PI / 180), d = 0;
-      for (var i = 0; i + 1 < run.length; i++) d += Math.hypot((run[i + 1][0] - run[i][0]) * k, run[i + 1][1] - run[i][1]);
-      return d * 69.05;
-    }
     var trMid = null, bciMid = null, memo = { key: null, val: null };
     // Which traffic blocks, BCI runs and crime places the area holds, as index lists, or null with no area. A
     // neighborhood uses the build's index (the unthinned outlines); a drawn shape tests each block's midpoint and each
@@ -794,8 +786,8 @@
         var pick;
         if (a.hood) { var hi = -1; D.hoods.forEach(function (h, i) { if (h.name === a.hood) hi = i; }); pick = function (h) { return h === hi; }; }
         var g = area(), test = function (pt, h) { return pick ? pick(h) : S.inside(pt, g); };
-        trMid = trMid || trRuns.map(mid);
-        bciMid = bciMid || D.bci.runs.map(function (enc) { return B.decode(enc).map(mid); });
+        trMid = trMid || trRuns.map(S.mid);
+        bciMid = bciMid || D.bci.runs.map(function (enc) { return B.decode(enc).map(S.mid); });
         var keep = function (pts, hoods) { var out = []; for (var i = 0; i < hoods.length; i++) if (test(pts[i], hoods[i])) out.push(i); return out; };
         val = { traffic: keep(trMid, D.traffic.hood), bci: bciMid.map(function (ms, k) { return keep(ms, D.bci.hood[k]); }),
           crime: CR ? keep(CR.pts, CR.hood) : [] };
@@ -828,7 +820,7 @@
       // Street miles: the length of the street blocks whose midpoint the area holds (the same blocks members() counts
       // for traffic), from the map's block layer, which covers about 1,070 miles citywide.
       var m = members(), mi = 0;
-      if (m && trRuns.length) m.traffic.forEach(function (i) { mi += runMiles(trRuns[i]); });
+      if (m && trRuns.length) m.traffic.forEach(function (i) { mi += S.runMiles(trRuns[i]); });
       return { sqmi: land ? land.area_sqmi : dn ? 0 : S.areaSqMi(g), streetMi: mi, cityPeople: city.length, cityKilled: city.filter(function (p) { return p.k; }).length };
     };
     // The residential blocks in the area by class of cars an hour (index 0: under 1.5 a minute; -1: no figure).
@@ -1057,14 +1049,21 @@
     }
     function crimeByWeekday(everyDay) { return crimeBy(crimeSel({ days: everyDay }), "d"); }
     function crimeByPeriod(everyTime) { return crimeBy(crimeSel({ time: everyTime }), "q"); }
-    // The crime years the filter keeps, for the headline and a place's card: "2018 to 2026 (through Nov 16)", "2024".
-    ctl.crimeSpan = crimeSpan;
-    function crimeSpan(hovered) {
-      var Y = S.CRIME_YEARS, y = hovered && hover.year != null ? [Y[0] + hover.year, Y[0] + hover.year] : cur.filter.crimeYears, a = y ? y[0] : Y[0], b = y ? y[1] : Y[Y.length - 1];
+    // The crime years the filter keeps, for a place's card: "2018 to 2026 (through Nov 16)", "2024".
+    function crimeSpan() {
+      var Y = S.CRIME_YEARS, y = cur.filter.crimeYears, a = y ? y[0] : Y[0], b = y ? y[1] : Y[Y.length - 1];
       var out = a === b ? String(a) : a + " to " + b;
       if (CR && b === Y[Y.length - 1]) out += " (through " + new Date(CR.to + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) + ")";
       return out;
     }
+    // What the headline adds to its count of reports. The map's title names the years, so here it is only the last day
+    // the reports run to, where the years shown reach it; a hovered earlier year's bar names that year, which the title doesn't.
+    ctl.crimeThrough = function () {
+      var Y = S.CRIME_YEARS, last = Y[Y.length - 1], f = cur.filter.crimeYears, h = hover.year != null ? Y[0] + hover.year : null;
+      if (h != null && h !== last) return ", " + h;
+      if (!CR || (h == null && f && f[1] !== last)) return "";
+      return " through " + new Date(CR.to + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    };
     // The crime heat map's first scale, from every report but Other's at each place.
     function setCrimeIntensity() {
       if (!CR || !map || !map.getLayer("crime-heat")) return;
@@ -1553,7 +1552,6 @@
       } else if (id === "bci-mix") {
         var bm = bciMix();
         rows = D.bci.labels.map(function (l, i) { return { label: l, value: bm[i], key: String(i), pick: true, on: isOn(id, String(i)) }; });
-        note = "Over " + D.bci.aaa.score + " is SFMTA's all ages and abilities line. Lower is less comfortable.";
       } else if (id === "crime-groups" || id === "crime-by-year") {
         var cm = id === "crime-groups" ? crimeMix().groups : crimeBy(crimeSel({ years: true }), "y");
         rows = B0.map(function (b, i) { return { label: b[1], value: cm[i], key: b[0], pick: true, on: isOn(id, b[0]) }; });
@@ -2148,6 +2146,11 @@
       pinSoon();
       // The bubbles' labels go above every line layer (the chosen area's outline ran over a label's first letter).
       map.moveLayer("from-labels");
+      // The open card's crash: a dark ring over a white one, so it shows on the basemap, the street lines and the heat map.
+      map.addSource("crash-ring", { type: "geojson", data: B.collection([]) });
+      [["crash-ring-halo", 6, "#fff"], ["crash-ring", 3, col("--sm-ring")]].forEach(function (r) {
+        map.addLayer({ id: r[0], type: "circle", source: "crash-ring", paint: { "circle-radius": 17, "circle-opacity": 0, "circle-stroke-width": r[1], "circle-stroke-color": r[2] } });
+      });
       built = true;
       if (opts.hash) window.addEventListener("hashchange", function () { ctl.setState(S.fromHash(location.hash), { duration: 600, replace: true }); });
       emit("load");

@@ -17,7 +17,7 @@ import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { MAP_HEAD, BASEMAP } from "../maplibre.mjs";
 import { areaControl as areaControlHtml, findBox } from "../area-select.mjs";
 import { NAMED_VIEWS, viewTitle } from "../safety-map/views.mjs";
-import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, STATE, districtsData, hinAreasData, causeTree, dataMeta, dataFiles, hoodNames, mapData, throughMeta, whereFromRegions } from "../safety-map/index.mjs";
+import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, STATE, districtsData, openingAreas, hinAreasData, causeTree, dataMeta, dataFiles, hoodNames, mapData, throughMeta, whereFromRegions } from "../safety-map/index.mjs";
 
 export const path = "/transportation/street-safety";
 export const file = "transportation/street-safety/index.html";
@@ -129,8 +129,11 @@ html:has(.ss) { overflow-x: clip; }
 @media (min-width: 761px) {
   .ss .sm-chart { top: var(--ss-chart-top, 10px); bottom: auto; height: min(420px, calc(100% - var(--ss-chart-top, 10px) - 160px)); max-height: none; }
   .ss .glmap .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }
-  .ss .sm-cardslot { right: 10px; }
+  /* The crash card opens under About the data, Feedback and Share where it would reach them (room() sets its top). */
+  .ss .sm-cardslot { right: 10px; top: var(--ss-card-top, 10px); max-height: min(620px, calc(100% - var(--ss-card-top, 10px) - 70px)); }
 }
+/* With the card open the lines under the title wrap short of it. */
+@media (min-width: 1001px) { .ss:has(.sm-cardslot:not(:empty)) :is(.ss-count, .ss-only) { max-width: calc(100vw - var(--ss-panel-w) - 470px); } }
 /* A tablet in portrait has no room for the title beside the chart: the title runs the map's width and the chart
    starts under it (room() sets --ss-chart-top). */
 @media (min-width: 761px) and (max-width: 1000px) { .ss .ss-maptitle { max-width: calc(100% - var(--ss-panel-w) - 30px); } }
@@ -248,11 +251,12 @@ html:has(.ss) { overflow-x: clip; }
 /* A bubble's or a block's popup opens over the layer and filter cards, not under them. */
 .ss .maplibregl-popup { z-index: 7; }
 .ss .sm-legend:has([data-key]:empty) { display: none; }
-/* A phone's card sheet: its close button stays at the top right as the card scrolls. */
+/* A phone's card sheet. Its background is a hair short of solid: under a solid one Chromium skips drawing the map behind
+   the sheet's whole scrolled height, which blanks the map above it. Its close button stays at the top right as the card scrolls. */
 .ss .sm-sheet .sm-x { position: sticky; top: 0; float: right; width: 44px; height: 44px; margin: -6px -8px 0 6px; border: 0; background: #fff; font-size: 24px; line-height: 1; color: var(--sm-ink); cursor: pointer; border-radius: 6px; }
 .ss .ss-map { position: absolute; inset: 0; }
 .ss .ss-map .sm-canvas { height: 100%; border-radius: 0; }
-.ss .sm-sheet { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 6; margin: 0; max-height: 50%; overflow-y: auto; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.18); }
+.ss .sm-sheet { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 6; margin: 0; max-height: 50%; overflow-y: auto; background: rgba(255,255,255,0.99); box-shadow: 0 2px 12px rgba(0,0,0,.18); }
 @media (max-width: 760px) {
   .ss { height: calc(100dvh - 64px); }
   .ss-panel { left: 6px; top: 6px; width: calc(100% - 12px); max-height: calc(100% - 12px); }
@@ -280,24 +284,13 @@ html:has(.ss) { overflow-x: clip; }
   /* The chart folds to its title row on a phone and opens to its full height, so nothing scrolls inside a small box. */
   .ss .sm-chart { max-height: calc(100% - 150px); }
   .ss .sm-chart-fold { display: inline-flex; }
-  .ss:not([data-from-area]) .sm-chart.folded > :not(.sm-chart-head) { display: none; }
+  .ss .sm-chart.folded > :not(.sm-chart-head) { display: none; }
   /* The folded chart sits in the bottom right corner, so the map's buttons stand on top of it rather than under it
      (Bryan, 2026-12-08: it covered Reset view). --ss-chart-h is the chart box's height, kept by the fold script. */
-  .ss:not([data-from-area]):has(.sm-chart.folded) .glmap .maplibregl-ctrl-top-right { bottom: calc(var(--ss-chart-h, 50px) + 12px); }
+  .ss:has(.sm-chart.folded) .glmap .maplibregl-ctrl-top-right { bottom: calc(var(--ss-chart-h, 50px) + 12px); }
   /* The where-from layer's name is the longest: its card runs the map's width so the name isn't cut. */
   .ss[data-view="from"] .ss-layer { right: 6px; }
   .ss[data-view="from"] .ss-layer wa-select { width: 100%; }
-  /* Where traffic comes from, with an area picked: the chart is a full-width card under the map, so its bars can be
-     read and nothing but the title, the layer and the key lies over the map. */
-  /* The map takes the top of the screen and the chart follows it at its own height, so the page scrolls to the
-     chart's last row and nothing scrolls inside the card. */
-  .ss[data-from-area] { height: auto; min-height: calc(100dvh - 64px); overflow: visible; }
-  .ss[data-from-area] .ss-map { position: relative; inset: auto; height: 60dvh; }
-  .ss[data-from-area] .sm-chart { position: static; width: auto; max-height: none; overflow: visible; border-radius: 0; border-width: 1px 0 0; box-shadow: none; }
-  /* The key's one fact, what a circle's area is, is the chart's note there, so the key isn't laid over the map. */
-  .ss[data-from-area] .sm-legend { display: none; }
-  /* A bubble's card opens over the chart, under the map, so the bubble and the toggle stay in view. */
-  .ss[data-from-area] .sm-sheet { top: calc(60dvh + 4px); bottom: auto; max-height: none; }
 }
 /* A phone held upright: the open chart is a box under the map, a quarter of the screen high, so the whole city stays in
    view above it, and the open filters take at most another quarter (room() sets their height). Each scrolls inside
@@ -306,7 +299,7 @@ html:has(.ss) { overflow-x: clip; }
   /* the key and the folded chart stand on the map's credit line (and Google's logo, where Google draws the map), not over it */
   .ss { --ss-credit: ${BASEMAP.kind === "google" ? 26 : 16}px; }
   .ss .sm-legend, .ss .sm-chart { bottom: var(--ss-credit); }
-  .ss:not([data-from-area]):has(.sm-chart.folded) .glmap .maplibregl-ctrl-top-right { bottom: calc(var(--ss-chart-h, 50px) + var(--ss-credit) + 4px); }
+  .ss:has(.sm-chart.folded) .glmap .maplibregl-ctrl-top-right { bottom: calc(var(--ss-chart-h, 50px) + var(--ss-credit) + 4px); }
   /* Reset filters sits beside the title, so it takes no second row from the filters or the map. */
   .ss-panel .ss-top { display: flex; flex-wrap: wrap; gap: 0 var(--wa-space-s); }
   .ss-panel .ss-top [data-reset-filters] { margin-top: 0; }
@@ -315,6 +308,9 @@ html:has(.ss) { overflow-x: clip; }
   .ss[data-chart-open] .sm-chart-head { position: sticky; top: 0; z-index: 2; padding-top: 6px; background: #fff; }
   .ss[data-chart-open] .sm-chart-fold { margin-left: auto; }
   .ss[data-chart-open] .sm-legend { right: 6px; bottom: calc(25dvh + var(--ss-credit)); max-width: none; padding-block: 3px; }
+  /* On the traffic layer the open chart says what a circle's area is, so the key leaves that strip to the circles. */
+  .ss[data-chart-open][data-view="from"] .sm-legend { display: none; }
+  .ss[data-chart-open][data-view="from"] .plot-chart-note { display: block; }
   /* The map's buttons move to the free corner beside the title, clear of the city and the key. */
   .ss[data-chart-open] .glmap .maplibregl-ctrl-top-right { top: 0; bottom: auto; }
 }
@@ -413,7 +409,7 @@ const scriptPage = (preset) => `<script>
   function fitPadding(mode) {
     var r = root.getBoundingClientRect(), box = function (sel) { var e = root.querySelector(sel); return e && !e.hidden && e.offsetWidth ? e.getBoundingClientRect() : null; };
     var pan = box("[data-panel]"), leg = box(".sm-legend"), ch = box("[data-chart]"), ttl = box("[data-maptitle]"), tight = root.hasAttribute("data-chart-open"), m = tight ? 6 : 16;
-    // The map itself can stop above the chart (a phone's where-from view), so the bottom edge is the map's own.
+    // The map itself can stop above the chart (a phone's open chart), so the bottom edge is the map's own.
     var mp = root.querySelector(".ss-map").getBoundingClientRect();
     // The where-from view's frame of every bubble on a tablet: under the filter card, left of the chart, above the key.
     if (mode === "all" && r.width >= 760) return { top: Math.max(pan ? pan.bottom - r.top : 0, ttl ? ttl.bottom - r.top : 0) + m, bottom: (leg ? r.bottom - leg.top : 0) + m, left: m, right: (ch ? r.right - ch.left : 0) + m };
@@ -432,18 +428,23 @@ const scriptPage = (preset) => `<script>
   }
   // The part of a phone's map clear of the controls at its top and the open card at its foot, in px from the map's own
   // corner. On a phone on its side nothing is left between them, so it is the part right of the layer and filter boxes.
-  // Null where the card sits beside the map (over 760 px wide).
-  function clearRoom() {
-    if (root.getBoundingClientRect().width > 760) return null;
+  // Over 760 px wide the card sits at the map's right: null unless it covers the crash at pt, and then the map between the
+  // filters and the card, under the title and above the key.
+  function clearRoom(pt) {
     var mp = root.querySelector(".ss-map").getBoundingClientRect(), box = function (q) { var e = root.querySelector(q); return e && e.offsetHeight ? e.getBoundingClientRect() : null; };
     var card = box("[data-card]") || box("[data-sheet]"); if (!card) return null;
+    if (root.getBoundingClientRect().width > 760) {
+      if (pt.x < card.left - mp.left - 30 || pt.y < card.top - mp.top - 30 || pt.y > card.bottom - mp.top + 30) return null;
+      var pn = box("[data-panel]"), key = box(".sm-legend");
+      return { left: pn ? pn.right - mp.left : 0, right: card.left - mp.left, top: box("[data-maptitle]").bottom - mp.top, bottom: key && key.right > (pn ? pn.right : 0) ? key.top - mp.top : mp.height };
+    }
     var foot = Math.min(mp.bottom, card.top) - mp.top, ttl = box("[data-maptitle]").bottom - mp.top, side = [box("[data-layer]"), box("[data-panel]")].filter(Boolean);
     var under = Math.max.apply(null, [ttl].concat(side.map(function (b) { return b.bottom - mp.top; }))), beside = Math.max.apply(null, [0].concat(side.map(function (b) { return b.right - mp.left; })));
     return foot - under >= 48 ? { left: 0, right: mp.width, top: under, bottom: foot } : { left: beside, right: mp.width, top: ttl, bottom: foot };
   }
   var BCI_LABELS = ${JSON.stringify(BCI.labels.map((l) => l.replace(" - ", " to ")))}, CAUSES = ${JSON.stringify(CAUSE_LABELS)}, USER_LABEL = ${JSON.stringify(USER_LABEL)}, SUBS = ${JSON.stringify(SUB_SHORT)}, TREE = ${JSON.stringify(causeTree().map((c) => ({ key: c.key, label: c.label })))};
   function folded() { return $("[data-panel]").classList.contains("collapsed"); }
-  var askedArea = false, cardCrash = null;
+  var cardCrash = null;
   // The area-based network is a prototype behind ?flags=area-hin (Bryan, 2026-12-04: "Leave it in a separate prototype or
   // behind a feature flag"). Without the flag the menu, the chart list, the key and the map never see it.
   var AREA_HIN = (new URLSearchParams(location.search).get("flags") || "").split(",").indexOf("area-hin") >= 0;
@@ -470,7 +471,7 @@ const scriptPage = (preset) => `<script>
     // whether the chart shows as a box under the map, and the map's frame when that changes
     placeChart = function () {
       var s = ctl.getState(), was = root.hasAttribute("data-chart-open");
-      var now = upright.matches && !box.hidden && !box.classList.contains("folded") && !root.hasAttribute("data-from-area");
+      var now = upright.matches && !box.hidden && !box.classList.contains("folded");
       if (now === was) return;
       root.toggleAttribute("data-chart-open", now);
       if (now) box.scrollTop = 0;
@@ -500,14 +501,7 @@ const scriptPage = (preset) => `<script>
     if (s.hin.length > 1) { var one = [s.hin[0]]; Promise.resolve().then(function () { ctl.setState({ hin: one }); }); }
     syncing = true;
     var f = s.filter;
-    // On a phone the where-from view with an area puts its chart under the map (the CSS reads this attribute).
-    root.toggleAttribute("data-from-area", s.view === "from" && !!f.area);
     root.setAttribute("data-view", s.view);
-    // The view asks for an area, and on a phone the Area control is inside the folded filter card: unfold it once.
-    if (s.view === "from" && !f.area && folded() && root.getBoundingClientRect().width < 760 && !askedArea) { askedArea = true; Promise.resolve().then(function () { showPanel(true); }); }
-    // Once an area is picked the card folds again, so the map under it shows.
-    if (askedArea && s.view === "from" && f.area && !folded() && root.getBoundingClientRect().width < 760) Promise.resolve().then(function () { showPanel(false); });
-    if (s.view !== "from" || f.area) askedArea = false;
     $$(".ss-view").forEach(function (g) { g.value = s.view; });
     // The layer's own setting: the distance slider on Through traffic, the three-way toggle on Where traffic comes from.
     $$("[data-layer-opt]").forEach(function (d) { d.hidden = d.dataset.layerOpt !== s.view; });
@@ -851,6 +845,10 @@ const scriptPage = (preset) => `<script>
     panel.style.top = top + "px"; panel.style.maxHeight = (upright.matches ? Math.min(free, Math.floor(window.innerHeight / 4)) : free) + "px";
     if (ph) return;
     root.style.setProperty("--ss-chart-top", (window.innerWidth <= 1000 ? mt.offsetTop + mt.offsetHeight + gap : 10) + "px");
+    // The crash card, 420 px wide at the right edge, starts under the title's buttons where it would reach them, and on
+    // a tablet under the whole title.
+    var btns = mt.querySelector(".share-wrap"), b = btns && btns.getBoundingClientRect(), r = root.getBoundingClientRect();
+    root.style.setProperty("--ss-card-top", (window.innerWidth <= 1000 ? mt.offsetTop + mt.offsetHeight + gap : b && b.right > r.right - 430 - gap ? b.bottom - r.top + gap : 10) + "px");
     var p = panel.getBoundingClientRect(), l = legend.getBoundingClientRect();
     if (l.left < p.right && l.right > p.left) panel.style.maxHeight = Math.max(160, legend.offsetTop - panel.offsetTop - 8) + "px";
   }
@@ -972,6 +970,8 @@ export function pages() {
     ...NAMED_VIEWS.map((v) => ({ path: `${path}/view/${v[0]}`, file: `${path.slice(1)}/view/${v[0]}/index.html`, html: render(v), sitemap: false }))];
 }
 
+const areaTable = (head, rows) => `<div class="scroll"><table class="area-injuries"><thead><tr><th>${head}</th><th>People injured or killed</th><th>Share of the city's</th><th>Per mile of street</th></tr></thead><tbody>${rows.map((r) =>
+  `<tr><td>${esc(r.name)}</td><td>${n0(r.people)}</td><td>${r.share > 0 && r.share < 1 ? "Under 1" : Math.round(r.share)}%</td><td>${r.perMile == null ? "" : r.perMile < 10 ? r.perMile.toFixed(1) : Math.round(r.perMile)}</td></tr>`).join("")}</tbody></table></div>`;
 function aboutPage() {
   const body = `<h1>About the Street Safety Map</h1>
 <p class="lede">What each view of the <a href="${path}">Street Safety Map</a> counts, where it comes from and how we placed it.</p>
@@ -1010,7 +1010,11 @@ function aboutPage() {
 <h2>Crime</h2>
 <p>Every SFPD incident report of any kind from ${CR.from.slice(0, 4)}, the dataset's first year, to ${CR.to} (<a href="https://data.sfgov.org/d/wg3w-h783">DataSF wg3w-h783</a>), one count per incident, supplements left out, drawn as a heat map; the map opens on every year. Each year's count matches DataSF's own count of distinct incidents with a location. Kind of crime sorts SFPD's categories into five groups: violence and weapons (assault, robbery, homicide, sex offenses, weapons), theft, burglary and fraud (including car theft), vandalism and arson, drugs, and other (warrants, lost property, non-criminal and the rest); a report with categories in several groups goes in the first of them in that order. Reports are filed days to weeks after the incident, so the newest weeks undercount. The heat map leaves out Other unless you pick it. SFPD records a report at the nearest intersection, so tap a spot zoomed in for the count there. Muni stops are every stop in SFMTA's published transit schedule data (GTFS), and the numbered lines, in SFMTA's own color for each line, are ${M.muni.drawn} of Muni's ${M.muni.frequent} frequent lines (the ${M.muni.dropped.join(" and ")} have no route shape in the data), drawn as on the <a href="/transportation/muni/lines">Muni dashboard</a>. The day and time choice counts each report by the weekday of its incident date and the hour of its incident time.</p>
 <h2>Area, Time and Day</h2>
-<p>The area filter is one of SF's 41 Analysis Neighborhoods, one of the 11 <a href="https://data.sfgov.org/d/cqbw-m5m3">Supervisor districts</a> as drawn in 2022, or a shape you draw, and it scopes every view, the headline and the chart. A person counts in the district whose outline holds their point, or, for the few just outside every outline, the nearest one, so the 11 add up to the city. A person counts in the neighborhood their crash report's point falls in, a street block in the one its midpoint falls in, and a crime report in the one its intersection falls in, all against the city's full neighborhood outlines, so each sits in exactly one; ${n0(M.figures.people)} people across the 41 add up to ${n0(M.figures.people)}. A drawn shape counts the same points. With an area picked or drawn, the headline adds its share of the people the same filters show citywide ("% of injuries") and how many that is per mile of street, counting the street blocks whose midpoint the area holds. The day filter is weekdays, weekends or any days you pick, and the time filter any of five times of day: the morning rush, 6 to 9 am; midday, 9 am to 3 pm; the evening rush, 3 to 7 pm; evening, 7 to 10 pm; and night. It reads each crash report's own hour and date, and each crime report's. Night runs from 10 pm to 6 am and the day is the calendar date, so a Saturday 1 am crash counts as a weekend crash and a Friday 11 pm one as a weekday crash. Traffic stress figures are for the busiest weekday hour, so the choice doesn't change that view. The through-traffic model is one weekday: one time of day picked applies, several show the whole day, and a weekend or single day shows weekday traffic. Every chart counts what the map shows under the filters, so its bars add up to the headline; a click on a bar filters the map to it, and a second click clears it. Where people hurt in an area were travelling to and from isn't in the crash reports, so the map can't show it yet.</p>
+<p>The area filter is one of SF's 41 Analysis Neighborhoods, one of the 11 <a href="https://data.sfgov.org/d/cqbw-m5m3">Supervisor districts</a> as drawn in 2022, or a shape you draw, and it scopes every view, the headline and the chart. A person counts in the district whose outline holds their point, or, for the few just outside every outline, the nearest one, so the 11 add up to the city. A person counts in the neighborhood their crash report's point falls in, a street block in the one its midpoint falls in, and a crime report in the one its intersection falls in, all against the city's full neighborhood outlines, so each sits in exactly one; ${n0(M.figures.people)} people across the 41 add up to ${n0(M.figures.people)}. A drawn shape counts the same points. With a shape drawn, the headline adds its share of the people the same filters show citywide ("% of injuries") and how many that is per mile of street, counting the street blocks whose midpoint the shape holds. <a href="#injuries-by-area">Injuries by area</a> below gives both for each district and neighborhood. The day filter is weekdays, weekends or any days you pick, and the time filter any of five times of day: the morning rush, 6 to 9 am; midday, 9 am to 3 pm; the evening rush, 3 to 7 pm; evening, 7 to 10 pm; and night. It reads each crash report's own hour and date, and each crime report's. Night runs from 10 pm to 6 am and the day is the calendar date, so a Saturday 1 am crash counts as a weekend crash and a Friday 11 pm one as a weekday crash. Traffic stress figures are for the busiest weekday hour, so the choice doesn't change that view. The through-traffic model is one weekday: one time of day picked applies, several show the whole day, and a weekend or single day shows weekday traffic. Every chart counts what the map shows under the filters, so its bars add up to the headline; a click on a bar filters the map to it, and a second click clears it. Where people hurt in an area were travelling to and from isn't in the crash reports, so the map can't show it yet.</p>
+<h2 id="injuries-by-area">Injuries by area</h2>
+<p>The people severely injured or killed whom the map opens with, from ${OPEN.from} to ${THROUGH}, in each district and neighborhood: each area's share of the city's ${n0(OPEN.people)}, and how many that is per mile of its streets.</p>
+${areaTable("Supervisor district", openingAreas().districts)}
+<details><summary>The ${openingAreas().hoods.length} neighborhoods</summary>${areaTable("Neighborhood", openingAreas().hoods)}</details>
 <h2>Updates</h2>
 <p>The map shows injuries through ${M.injuries_through}, the newest crash in the data we last read on ${M.read}. The map is a draft and we rebuild it by hand for now; it isn't on the site's daily refresh yet.</p>
 <script>if ((new URLSearchParams(location.search).get("flags") || "").split(",").indexOf("area-hin") >= 0) document.querySelectorAll('[data-flag="area-hin"]').forEach(function (e) { e.hidden = false; });</script>`;

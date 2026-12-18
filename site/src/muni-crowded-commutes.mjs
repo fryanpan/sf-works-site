@@ -70,10 +70,18 @@ function thin(ring, tol) {
 }
 /** The 41 Analysis Neighborhoods' outlines the bubbles count in: the Muni planner's own area files (the same areas
  * tools/muni/crowded-commutes.py assigns each block group to), thinned to about 60 ft so they go inside the page. */
+// The planner's neighborhoods, [{ name, slug, ... }], parsed once for as long as budget.json is the same file: the crowded
+// trips map asks for all 41 outlines by name, and parsing the file for each took seconds of every build. The dev server
+// keeps this module loaded, so a newer budget.json is read again.
+let hoodsRead = null;
+function hoodList() {
+  const f = nodePath.join(AREAS, "budget.json"), at = fs.statSync(f).mtimeMs;
+  if (hoodsRead?.at !== at) hoodsRead = { at, hoods: JSON.parse(fs.readFileSync(f, "utf8")).hoods };
+  return hoodsRead.hoods;
+}
 /** One neighborhood's outline rings by its name, thinned as hoodOutlines() thins them; [] for a name the planner lacks. */
 export function hoodOutline(name) {
-  const B = JSON.parse(fs.readFileSync(nodePath.join(AREAS, "budget.json"), "utf8"));
-  const h = B.hoods.find((x) => x.name === name);
+  const h = hoodList().find((x) => x.name === name);
   return h ? JSON.parse(fs.readFileSync(nodePath.join(AREAS, `${h.slug}.json`), "utf8")).outline
     .map((r) => thin(r, 0.0002).map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)])) : [];
 }

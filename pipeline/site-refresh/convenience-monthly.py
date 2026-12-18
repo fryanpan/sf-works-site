@@ -18,8 +18,8 @@ timetable was read, data.json updated.transit_read) is more than INTERVAL_DAYS +
   would slow both and could run it out of memory (one heavy job at a time). It works in its own clone (CLONE, cloned
   from this one's origin when missing and reset to origin/main each run, so its untracked R5 caches stay), never in
   the daily refresh's clone, and follows docs/rerun.md's convenience map recipe:
-    1. inputs: Muni's, BART's and Caltrain's timetables (transportation-update.py --only muni-gtfs,rail-gtfs, each with
-       its quality checks) and OpenStreetMap's Northern California extract from Geofabrik, cut to the city with osmium;
+    1. inputs: Muni's, BART's and Caltrain's timetables and OpenStreetMap's walking and driving networks, which the
+       clone does not track (transportation-update.py --only INPUT_STEPS, each with its quality checks), and OpenStreetMap's Northern California extract from Geofabrik, cut to the city with osmium;
     2. convenience-map.py --high-schools and --assigned-schools;
     3. tools/travel/convenience-map-rerun.py, every period, Muni's timetable read today;
     4. convenience-map.py --check, then --html --site, then tools/travel/convenience-routes-pack.py --publish (the
@@ -76,6 +76,8 @@ READY = STATE / "ready"
 CLONE = pathlib.Path(os.environ.get("CONV_CLONE") or "~/sf-works-convenience").expanduser()
 R5_PYTHON = os.environ.get("CONV_R5_PYTHON") or os.path.expanduser("~/.venvs/r5/bin/python")
 GEOFABRIK = "https://download.geofabrik.de/north-america/us/california/norcal-latest.osm.pbf"
+# The untracked inputs the rerun reads. The clone starts without them, so each one's step runs first.
+INPUT_STEPS = ("osm-walk-network", "osm-drive-network", "muni-gtfs", "rail-gtfs")
 SF_BBOX = "-122.53,37.69,-122.34,37.84"   # docs/rerun.md's osmium cut
 
 
@@ -192,7 +194,7 @@ def rerun(log):
     py = sys.executable
     env = dict(os.environ, PYTHONHASHSEED="0")
     # 1. inputs
-    log.sh(py, "pipeline/transportation-update.py", "--only", "muni-gtfs,rail-gtfs", cwd=CLONE, env=env)
+    log.sh(py, "pipeline/transportation-update.py", "--only", ",".join(INPUT_STEPS), cwd=CLONE, env=env)
     inp = STATE / "inputs"
     inp.mkdir(parents=True, exist_ok=True)
     log.sh("curl", "-fsSL", "-o", inp / "norcal.osm.pbf.part", GEOFABRIK)

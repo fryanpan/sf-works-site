@@ -48,12 +48,22 @@ function lightTotals(L) {
   for (const [k, n] of Object.entries(L ? L.by_level_year : {})) t[key[Number(k.split("/")[0])]] += n;
   return t;
 }
+// The people the map counts as it opens (state.js DEFAULTS: severe injuries and deaths from INLINE_FROM on), by the rule
+// its headline uses (map.js figures()): the deaths with no police report (`lg`) are drawn but not counted.
+function openingTotals(D) {
+  const first = (Date.parse(`${STATE.INLINE_FROM}-01-01`) - Date.parse(D.light.d0)) / 864e5;
+  const t = { from: STATE.INLINE_FROM, people: 0, killed: 0 };
+  const add = (killed) => { t.people++; if (killed) t.killed++; };
+  for (const p of D.people) if (!p.lg && +p.d.slice(0, 4) >= STATE.INLINE_FROM) add(p.k);
+  D.light.sv.forEach((sv, i) => { if (sv <= 1 && D.light.dd[i] >= first) add(sv === 0); });
+  return t;
+}
 function smallData() {
   if (!small) {
     const D = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "map.json"), "utf8"));
     small = { meta: D.meta, hoods: D.hoods.map((h) => h.name), causes: D.causes, bci: { source: D.bci.source, fetched_on: D.bci.fetched_on, labels: D.bci.labels, aaa: D.bci.aaa },
       through: { minCars: D.through.minCars, minBin: D.through.minBin, runs: D.through.runs, jitter: D.through.jitter, classes: D.through.classes, nears: D.through.nears || ["mile"] },
-      light: lightTotals(D.light), others: D.others, othersUnknownTo2012: D.othersUnknownTo2012 };
+      light: lightTotals(D.light), opening: openingTotals(D), others: D.others, othersUnknownTo2012: D.othersUnknownTo2012 };
     // crime.json's span, without its places: the About page names the years it covers.
     const C = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "crime.json"), "utf8"));
     small.crime = { from: C.from, to: C.to, years: C.years, groups: C.groups };
@@ -308,7 +318,7 @@ export function inlineData() {
 
 /** What the About page says of the bike layer: { bci: { source, fetched_on, labels, aaa } }. */
 export function mapData() {
-  return { bci: smallData().bci, light: smallData().light, crime: smallData().crime, others: smallData().others, othersUnknownTo2012: smallData().othersUnknownTo2012 };
+  return { bci: smallData().bci, light: smallData().light, opening: smallData().opening, crime: smallData().crime, others: smallData().others, othersUnknownTo2012: smallData().othersUnknownTo2012 };
 }
 /** What the About page says of the through-traffic view: { minCars, runs, jitter, classes }. */
 export function throughMeta() {

@@ -778,9 +778,10 @@
     }
     // Counts for the current filter, over the police reports (the deaths with no police report are not in them).
     // `unplaced` and `unplacedKilled` are the people counted whom the map can't draw (`np`: no place in the record).
-    ctl.figures = function () {
+    // `hovered`: only the people of the chart bar now hovered, the ones the map shows while it is.
+    ctl.figures = function (hovered) {
       if (!D) return null;
-      var g = area(), shown = shownFor(cur, g), np = shown.filter(function (p) { return p.np; });
+      var g = area(), all = shownFor(cur, g), shown = hovered && hover.test ? all.filter(hover.test) : all, np = shown.filter(function (p) { return p.np; });
       return { people: shown.length, killed: shown.filter(function (p) { return p.k; }).length,
         unplaced: np.length, unplacedKilled: np.filter(function (p) { return p.k; }).length,
         onHin: shown.filter(function (p) { return p.hy & 4; }).length, atCorner: shown.filter(function (p) { return p.at === 1; }).length,
@@ -1607,12 +1608,12 @@
           x: { axis: null, domain: [0, max] }, color: { domain: dom, range: rng } } };
     }
     // Hovering a bar: everyone outside it dims on the map (the people layers), or the heat map shows only its days.
-    var hover = { expr: null, days: null, per: null, kind: null, year: null };
+    var hover = { expr: null, test: null, days: null, per: null, kind: null, year: null };
     ctl.chartHover = function (key) {
       if (cur.view === "from") { setFromHl("hover", key == null ? null : key); return; }
       var id = S.chartFor(cur), b = key == null ? null : (bars(id) || []).filter(function (x) { return x[0] === key; })[0];
-      var next = { expr: null, days: null, per: null, kind: null, year: null };
-      if (b && cur.view === "injuries" && b[3]) next.expr = b[3];
+      var next = { expr: null, test: null, days: null, per: null, kind: null, year: null };
+      if (b && cur.view === "injuries" && b[3]) { next.expr = b[3]; next.test = b[2]; }
       if (b && id === "crime-by-day") next.days = S.weekdays([key]);
       if (b && id === "crime-by-time" && key) next.per = S.TIMES.map(function (x) { return x[0]; }).indexOf(key);
       if (b && id === "crime-groups") next.kind = KIND_IDS.indexOf(key);
@@ -1624,6 +1625,7 @@
         if (BASE[x[0]]) { BASE[x[0]][x[1]] = dim(x[2]); applyFactor(x[0]); }
       });
       applyFilters();
+      if (ctl.onChartHover) ctl.onChartHover();
     };
     // Picking a bar sets its filter; picking the bar already chosen clears it. `up` leaves a drilled cause.
     ctl.chartPick = function (key) {

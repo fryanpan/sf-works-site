@@ -6,6 +6,7 @@
 //     drawn at 11px or more, at 1366 and on a 390px phone, where the doc's 640px chart once shrank to about 7px;
 //   - the bike comfort chart on Part 1's comfort section (data/embeds/bike-comfort-types.html): it says "Hover on a
 //     bar" with a mouse and "Tap a bar" on a touch screen.
+// Then it runs mermaid-phone-text-browser-test.mjs, for every Mermaid diagram on the site.
 //
 //   node tests/whitepaper-chart-text-browser-test.mjs [--shots <dir>]
 //
@@ -120,5 +121,7 @@ try {
   await browser.close();
   server.close();
 }
+// The Mermaid diagrams' words, held to 12px on a phone. Run from here, so this test's step in checks.yml runs both.
+await import("./mermaid-phone-text-browser-test.mjs");
 if (failed) { console.error(`${failed} failed`); process.exit(1); }
 console.log("whitepaper-chart-text: ok");

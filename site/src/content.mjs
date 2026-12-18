@@ -165,7 +165,7 @@ function list(lines) {
 //   ```
 //
 // The block is passed through as <pre class="mermaid">, and the page loads
-// Mermaid (mermaid.js.org) from a CDN to draw it in the browser. Bryan,
+// Mermaid (mermaid.js.org) from a CDN to draw it in the browser (src/mermaid.mjs). Bryan,
 // 2026-09-30: use the industry-standard library rather than our own boxes.
 // Drawing in the browser keeps the build dependency-free (see the note above).
 function mermaidBlock(body) {

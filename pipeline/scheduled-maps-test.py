@@ -173,6 +173,20 @@ class Monthly(unittest.TestCase):
         only = next(c[c.index("--only") + 1] for c in calls if "--only" in c)
         self.assertEqual(only.split(","), list(CONV.INPUT_STEPS))
 
+    def test_the_rerun_starts_with_the_last_good_streets(self):
+        held, clone = pathlib.Path(tempfile.mkdtemp()), pathlib.Path(tempfile.mkdtemp())
+        for name in CONV.OSM_COPIES:
+            (held / name).parent.mkdir(parents=True, exist_ok=True)
+            (held / name).write_text("held")
+        (clone / CONV.OSM_COPIES[1]).parent.mkdir(parents=True, exist_ok=True)
+        (clone / CONV.OSM_COPIES[1]).write_text("its own")
+        self.assertEqual(CONV.seed_osm(held, clone), [CONV.OSM_COPIES[0]])
+        self.assertEqual((clone / CONV.OSM_COPIES[0]).read_text(), "held")
+        self.assertEqual((clone / CONV.OSM_COPIES[1]).read_text(), "its own")
+        self.assertEqual(CONV.seed_osm(held, clone), [])
+        src = pathlib.Path(CONV.__file__).read_text()
+        self.assertLess(src.index("in seed_osm(ROOT, CLONE)"), src.index('",".join(INPUT_STEPS)'))
+
     def test_collect_installs_a_ready_build_once(self):
         from lib import pipeline_state
         tmp = pathlib.Path(tempfile.mkdtemp())

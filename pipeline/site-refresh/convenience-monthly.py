@@ -77,6 +77,7 @@ CLONE = pathlib.Path(os.environ.get("CONV_CLONE") or "~/sf-works-convenience").e
 R5_PYTHON = os.environ.get("CONV_R5_PYTHON") or os.path.expanduser("~/.venvs/r5/bin/python")
 GEOFABRIK = "https://download.geofabrik.de/north-america/us/california/norcal-latest.osm.pbf"
 # The untracked inputs the rerun reads. The clone starts without them, so each one's step runs first.
+OSM_COPIES = ("data/osm-cache/sf-walk.json", "data/osm-cache/sf-drive.json")
 INPUT_STEPS = ("osm-walk-network", "osm-drive-network", "muni-gtfs", "rail-gtfs")
 SF_BBOX = "-122.53,37.69,-122.34,37.84"   # docs/rerun.md's osmium cut
 
@@ -181,6 +182,21 @@ class Log:
         return subprocess.run([str(c) for c in cmd], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
 
 
+def seed_osm(src, dst):
+    """Copy the street files the clone at `dst` lacks from the refresh clone at `src`, which holds the last good read.
+    Their steps then have a copy to fall back on when Overpass is busy: with none, a 504 stopped the 2026-12-18 rerun."""
+    seeded = []
+    for name in OSM_COPIES:
+        a, b = pathlib.Path(src) / name, pathlib.Path(dst) / name
+        if a.is_file() and not b.exists():
+            b.parent.mkdir(parents=True, exist_ok=True)
+            part = b.with_name(b.name + ".part")
+            shutil.copy2(a, part)
+            os.replace(part, b)
+            seeded.append(name)
+    return seeded
+
+
 def rerun(log):
     """Steps 1 to 5 of --run, in CLONE."""
     origin = log.out("git", "remote", "get-url", "origin", cwd=ROOT)
@@ -194,6 +210,8 @@ def rerun(log):
     py = sys.executable
     env = dict(os.environ, PYTHONHASHSEED="0")
     # 1. inputs
+    for name in seed_osm(ROOT, CLONE):
+        log.say("copied %s from the refresh clone" % name)
     log.sh(py, "pipeline/transportation-update.py", "--only", ",".join(INPUT_STEPS), cwd=CLONE, env=env)
     inp = STATE / "inputs"
     inp.mkdir(parents=True, exist_ok=True)

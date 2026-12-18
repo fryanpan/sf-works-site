@@ -17,6 +17,18 @@ _spec = importlib.util.spec_from_file_location("hin_crash_cards", ROOT / "tools/
 H = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(H)
 
+
+def street_names():
+    """hin-people-map.py's name functions alone: the whole script needs numpy and its data."""
+    import ast
+    import re
+    tree = ast.parse((ROOT / "tools/street-safety/hin-people-map.py").read_text())
+    ns = {"re": re}
+    for f in tree.body:
+        if isinstance(f, ast.FunctionDef) and f.name in ("street_name", "block_name"):
+            exec(compile(ast.Module([f], []), "hin-people-map.py", "exec"), ns)
+    return ns
+
 CRASH = {"case_id_pkey": "1", "collision_datetime": "2023-05-01T09:00:00.000", "collision_time": "09:00:00", "primary_rd": "GRANT AVE",
          "secondary_rd": "BROADWAY", "distance": "0", "direction": "Not Stated", "intersection": "Intersection <= 20ft",
          "ped_action": "Crossing in Crosswalk at Intersection"}
@@ -157,6 +169,12 @@ class Crosswalks(unittest.TestCase):
     def test_unmarked_and_unknown_crossings_are_not_crosswalks(self):
         from lib.crossing_marks import classify
         self.assertEqual([classify("marked", "zebra"), classify("uncontrolled", None), classify("unmarked", "no"), classify("traffic_signals", None)], [1, 1, 0, None])
+
+    def test_block_names_write_ordinals_as_people_do(self):
+        name = street_names()["block_name"]
+        for row, want in [(("18TH ST", "TREAT AVE", "FOLSOM ST"), "18th St, Treat Ave to Folsom St"), (("LAKE ST", "02ND AVE", "03RD AVE"), "Lake St, 2nd Ave to 3rd Ave"),
+                          (("21ST ST", "MCALLISTER ST", "BAY SHORE BLVD"), "21st St, McAllister St to Bayshore Blvd"), (("O'FARRELL ST", "STANYAN ST", "STATES ST"), "O'Farrell St, Stanyan St to States St")]:
+            self.assertEqual(name(dict(zip(("street", "from", "to"), row))), want)
 
 
 if __name__ == "__main__":

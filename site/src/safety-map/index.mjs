@@ -175,6 +175,12 @@ export const CSS = `<style>
 .pop .wfm-key i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 3px; vertical-align: baseline; }
 .pop .wfm-t { margin-top: 5px; }
 .pop .wfm-e small { font-size: 0.9em; }
+.pop .wfm-more { margin: 4px 0 0; border: 0; }
+.pop .wfm-more > summary { padding: 4px 0; border: 0; color: var(--sm-ink); text-decoration: underline; text-underline-offset: 2px; }
+.pop .wfm-more > summary:hover { background: none; }
+/* The card's one main figure. */
+.pop .pop-main { margin-top: 4px; }
+.pop .pop-main b { font-size: 1.35em; line-height: 1.2; }
 /* Overlays on the map: the filter panel, the slim key, the corner chart and the crash card. */
 .sm-stage { position: relative; overflow: hidden; }
 .sm-stage > .sm-mapbox { position: absolute; inset: 0; }

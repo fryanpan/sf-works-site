@@ -67,8 +67,7 @@
     if (s.view === "through") {
       var t = m.through;
       var tm = s.filter.time.length === 1 ? (window.SafetyMapState.TIMES.filter(function (x) { return x[0] === s.filter.time[0]; })[0] || [0, ""])[1].replace(/,.*/, "").toLowerCase() : "";
-      return "On <b>" + n0(t.most) + "</b> of " + n0(t.n) + " blocks the model carries" + where + ", most car trips" + (tm ? " in the " + esc(tm) : "") + " are passing through" +
-        (s.near !== window.SafetyMapState.DEFAULTS.near && ctl.nearPhrase ? ", with neither end within " + ctl.nearPhrase() : "");
+      return "On <b>" + n0(t.most) + "</b> of " + n0(t.n) + " blocks the model carries" + where + ", most car trips" + (tm ? " in the " + esc(tm) : "") + " are passing through";   // the key says what passing through means
     }
     if (s.view === "from") {
       var w = m.from, a = s.filter.area;

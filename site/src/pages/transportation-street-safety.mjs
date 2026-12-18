@@ -14,7 +14,7 @@
 // can be linked.
 
 import { page, EARLY_PREVIEW } from "../layout.mjs";
-import { MAP_HEAD } from "../maplibre.mjs";
+import { MAP_HEAD, BASEMAP } from "../maplibre.mjs";
 import { areaControl as areaControlHtml, findBox } from "../area-select.mjs";
 import { NAMED_VIEWS, viewTitle } from "../safety-map/views.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, STATE, districtsData, hinAreasData, causeTree, dataMeta, dataFiles, hoodNames, mapData, throughMeta, whereFromRegions } from "../safety-map/index.mjs";
@@ -293,6 +293,25 @@ html:has(.ss) { overflow-x: clip; }
   /* A bubble's card opens over the chart, under the map, so the bubble and the toggle stay in view. */
   .ss[data-from-area] .sm-sheet { top: calc(60dvh + 4px); bottom: auto; max-height: none; }
 }
+/* A phone held upright: the open chart is a box under the map, a quarter of the screen high, so the whole city stays in
+   view above it, and the open filters take at most another quarter (room() sets their height). Each scrolls inside
+   itself, and opening one folds the other. [data-chart-open] is set by the page's script while the chart shows. */
+@media (max-width: 760px) and (orientation: portrait) {
+  /* the key and the folded chart stand on the map's credit line (and Google's logo, where Google draws the map), not over it */
+  .ss { --ss-credit: ${BASEMAP.kind === "google" ? 26 : 16}px; }
+  .ss .sm-legend, .ss .sm-chart { bottom: var(--ss-credit); }
+  .ss:not([data-from-area]):has(.sm-chart.folded) .glmap .maplibregl-ctrl-top-right { bottom: calc(var(--ss-chart-h, 50px) + var(--ss-credit) + 4px); }
+  /* Reset filters sits beside the title, so it takes no second row from the filters or the map. */
+  .ss-panel .ss-top { display: flex; flex-wrap: wrap; gap: 0 var(--wa-space-s); }
+  .ss-panel .ss-top [data-reset-filters] { margin-top: 0; }
+  .ss[data-chart-open] .ss-map { bottom: 25dvh; }
+  .ss[data-chart-open] .sm-chart { left: 0; right: 0; bottom: 0; width: auto; height: 25dvh; max-height: none; padding-top: 0; border-width: 1px 0 0; border-radius: 0; box-shadow: none; }
+  .ss[data-chart-open] .sm-chart-head { position: sticky; top: 0; z-index: 2; padding-top: 6px; background: #fff; }
+  .ss[data-chart-open] .sm-chart-fold { margin-left: auto; }
+  .ss[data-chart-open] .sm-legend { right: 6px; bottom: calc(25dvh + var(--ss-credit)); max-width: none; padding-block: 3px; }
+  /* The map's buttons move to the free corner beside the title, clear of the city and the key. */
+  .ss[data-chart-open] .glmap .maplibregl-ctrl-top-right { top: 0; bottom: auto; }
+}
 .share-pop .share-download { display: block; margin-top: 8px; font: inherit; font-size: 0.85rem; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 6px; background: #fff; cursor: pointer; }
 /* Touch screens (Bryan, 2026-11-20: "Make the tap targets bigger on the injuries slider (and in general, make all tap
    targets at least the recommended minimum on tablet)"). The minimum is 44 px each way (Apple's Human Interface
@@ -387,7 +406,7 @@ const scriptPage = (preset) => `<script>
   // part; on a laptop the key along the bottom counts too (District 6 opened under it). On a phone the card folds after a pick, so only its folded bar and the key below count.
   function fitPadding(mode) {
     var r = root.getBoundingClientRect(), box = function (sel) { var e = root.querySelector(sel); return e && !e.hidden && e.offsetWidth ? e.getBoundingClientRect() : null; };
-    var pan = box("[data-panel]"), leg = box(".sm-legend"), ch = box("[data-chart]"), ttl = box("[data-maptitle]"), m = 16;
+    var pan = box("[data-panel]"), leg = box(".sm-legend"), ch = box("[data-chart]"), ttl = box("[data-maptitle]"), tight = root.hasAttribute("data-chart-open"), m = tight ? 6 : 16;
     // The map itself can stop above the chart (a phone's where-from view), so the bottom edge is the map's own.
     var mp = root.querySelector(".ss-map").getBoundingClientRect();
     // The where-from view's frame of every bubble on a tablet: under the filter card, left of the chart, above the key.
@@ -395,8 +414,15 @@ const scriptPage = (preset) => `<script>
     var p = r.width < 760
       ? { top: (pan && folded() ? pan.bottom - r.top : 60) + m, bottom: Math.max(0, leg ? mp.bottom - leg.top : 0, ch ? mp.bottom - ch.top : 0) + m, left: m, right: m }
       : { top: (ttl ? ttl.bottom - r.top : m) + m, bottom: Math.max(m * 2, (leg ? mp.bottom - leg.top : 0) + m), left: (pan ? pan.right - r.left : 0) + m, right: (ch ? r.right - ch.left : 0) + m };
-    // Padding wider than the map leaves nothing to fit into: fall back to a plain margin.
-    return p.left + p.right > r.width - 120 || p.top + p.bottom > mp.height - 120 ? m * 2 : p;
+    // Padding wider than the map leaves nothing to fit into: fall back to a plain margin. A phone's map over its open
+    // chart is short, so there an area may be fitted into 80 px rather than land under the title.
+    return p.left + p.right > r.width - 120 || p.top + p.bottom > mp.height - (tight ? 80 : 120) ? m * 2 : p;
+  }
+  // The room for the whole city with the chart open on an upright phone: under the layer box and above the key.
+  function cityPadding() {
+    if (!root.hasAttribute("data-chart-open")) return null;
+    var mp = root.querySelector(".ss-map").getBoundingClientRect(), lay = root.querySelector("[data-layer]").getBoundingClientRect(), leg = root.querySelector(".sm-legend").getBoundingClientRect();
+    return { top: Math.max(4, lay.bottom - mp.top), bottom: Math.max(16, leg.height ? mp.bottom - leg.top : 0), left: 4, right: 4 };
   }
   var BCI_LABELS = ${JSON.stringify(BCI.labels.map((l) => l.replace(" - ", " to ")))}, CAUSES = ${JSON.stringify(CAUSE_LABELS)}, USER_LABEL = ${JSON.stringify(USER_LABEL)}, SUBS = ${JSON.stringify(SUB_SHORT)}, TREE = ${JSON.stringify(causeTree().map((c) => ({ key: c.key, label: c.label })))};
   function folded() { return $("[data-panel]").classList.contains("collapsed"); }
@@ -410,18 +436,34 @@ const scriptPage = (preset) => `<script>
   // The map's own Reset button moves the camera only (to the chosen area, or all of SF); on this page it says so.
   var ctl = SafetyMap.create(root.querySelector(".ss-map"), { resetLabel: ["Reset view", "Reset the view to the chosen area"], lib: maplibregl, basemap: sfMap, cards: CrashCards, state: SafetyMapState, routes: window.muniRoutes, districts: ${JSON.stringify(districtsData())}, hinAreas: AREA_HIN ? ${JSON.stringify(hinAreasData())} : null,
     dataUrl: ${JSON.stringify(DATA_URL)}, crashesUrl: ${JSON.stringify(CRASHES_URL)}, hash: true,
-    cardHost: $("[data-card]"), sheetHost: $("[data-sheet]"), onChange: sync, fitPadding: fitPadding,
+    cardHost: $("[data-card]"), sheetHost: $("[data-sheet]"), onChange: sync, fitPadding: fitPadding, cityPadding: cityPadding,
     keyBox: function () { var e = root.querySelector(".sm-legend"); return e && !e.hidden && e.offsetWidth ? e.getBoundingClientRect() : null; } });
   var overlay = SafetyOverlay.attach(ctl, { key: $(".sm-legend [data-key]"), headline: $("[data-headline]"), chart: $("[data-chart]"), picker: true, chartLabel: "Summary Chart",
     noWhere: function (s) { return !!s.filter.area; } });
-  // On a phone the corner chart opens folded to its title row; its button opens it to full height (the CSS shows the
-  // button under 760px only), so the chart never scrolls inside a small box over the map.
+  // On a phone the corner chart opens folded to its title row, and its button opens it (the CSS shows the button under
+  // 760px only). On a phone held upright it opens as a box under the map, and the city is framed again in the map's
+  // smaller room, unless the reader has moved the map.
+  var upright = window.matchMedia("(max-width: 760px) and (orientation: portrait)"), foldChart = function () {}, placeChart = function () {};
   (function () {
     var box = $("[data-chart]"), head = box && box.querySelector(".sm-chart-head"); if (!head) return;
     var b = document.createElement("button"); b.type = "button"; b.className = "sm-chart-fold";
     function set(f) { box.classList.toggle("folded", f); b.textContent = f ? "Show" : "Hide"; b.setAttribute("aria-expanded", String(!f)); }
-    b.addEventListener("click", function () { set(!box.classList.contains("folded")); });
+    // whether the chart shows as a box under the map, and the map's frame when that changes
+    placeChart = function () {
+      var s = ctl.getState(), was = root.hasAttribute("data-chart-open");
+      var now = upright.matches && !box.hidden && !box.classList.contains("folded") && !root.hasAttribute("data-from-area");
+      if (now === was) return;
+      root.toggleAttribute("data-chart-open", now);
+      if (now) box.scrollTop = 0;
+      if (!ctl.map() || !ctl.data()) return;
+      overlay.redraw();   // the bars take the box's new width
+      ctl.map().resize();
+      if (!s.crash) ctl.frame(300);
+    };
+    foldChart = function () { if (!box.classList.contains("folded")) { set(true); placeChart(); } };
+    b.addEventListener("click", function () { var open = box.classList.contains("folded"); set(!open); if (open && upright.matches && !folded()) showPanel(false); placeChart(); });
     head.appendChild(b); set(true);
+    window.addEventListener("resize", placeChart);
     // the chart's height, for the CSS that stands the map's buttons on the folded chart
     function h() { root.style.setProperty("--ss-chart-h", box.offsetHeight + "px"); }
     h(); if (window.ResizeObserver) new ResizeObserver(h).observe(box);
@@ -493,6 +535,7 @@ const scriptPage = (preset) => `<script>
     $$("[data-filter]").forEach(function (d) { d.hidden = takes.indexOf(d.dataset.filter) < 0; });
     syncing = false;
     retitle(s);
+    placeChart();
     window.dispatchEvent(new CustomEvent("sfworks:state", { detail: S.toHash(s) }));
   }
   // The cause field's chips: one per picked cause or subcause, as the state holds them (a group picked whole is its
@@ -759,6 +802,7 @@ const scriptPage = (preset) => `<script>
   // Fold and unfold the filters; the summary of what's set and Reset filters stay on screen. A phone starts folded.
   var tog = $("[data-toggle]");
   function showPanel(v) { $("[data-panel]").classList.toggle("collapsed", !v); tog.setAttribute("aria-label", v ? "Hide the filters" : "Show the filters"); tog.setAttribute("aria-expanded", v ? "true" : "false");
+    if (v && upright.matches) foldChart();
     var st = ctl.getState(); retitle(st); if (ctl.data()) overlay.sync(st); room(); }
   tog.addEventListener("click", function () { showPanel($("[data-panel]").classList.contains("collapsed")); });
   // Every filter back to its default; the view (Show), the network editions and the camera stay.
@@ -780,7 +824,8 @@ const scriptPage = (preset) => `<script>
     if (!panel) return;
     var ph = window.innerWidth < 760, gap = ph ? 6 : 8, top = ph ? mt.offsetTop + mt.offsetHeight + gap : 10;
     layer.style.top = top + "px"; top += layer.offsetHeight + gap;
-    panel.style.top = top + "px"; panel.style.maxHeight = (root.clientHeight - top - (ph ? 6 : 10)) + "px";
+    var free = root.clientHeight - top - (ph ? 6 : 10);
+    panel.style.top = top + "px"; panel.style.maxHeight = (upright.matches ? Math.min(free, Math.floor(window.innerHeight / 4)) : free) + "px";
     if (ph) return;
     root.style.setProperty("--ss-chart-top", (window.innerWidth <= 1000 ? mt.offsetTop + mt.offsetHeight + gap : 10) + "px");
     var p = panel.getBoundingClientRect(), l = legend.getBoundingClientRect();

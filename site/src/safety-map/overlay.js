@@ -279,7 +279,7 @@
     ctl.ready.then(function () { sync(ctl.getState()); });
     // The bar buttons sit over the drawing, so a resize that moves the drawing moves them.
     root.addEventListener("resize", function () { lastChart = ""; chart(ctl.getState()); });
-    return { sync: sync };
+    return { sync: sync, redraw: function () { lastChart = ""; chart(ctl.getState()); } };
   }
 
   root.SafetyOverlay = { attach: attach, headline: headline };

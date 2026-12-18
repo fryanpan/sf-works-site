@@ -146,6 +146,33 @@ class Monthly(unittest.TestCase):
         self.assertFalse(CONV.due(today, dt.date(2026, 11, 1), busy=True)[0], "another run is going")
         self.assertLess(CONV.DUE_AFTER_DAYS, CONV.INTERVAL_DAYS + CONV.SLACK_DAYS)
 
+    def test_the_rerun_fetches_every_untracked_input(self):
+        """Its own clone has no data/osm-cache: both December 2026 runs stopped on a missing sf-drive.json."""
+        steps = {s[0]: s for s in TU.STEPS}
+        fetched = [g for n in CONV.INPUT_STEPS for g in steps[n][3]]
+        for rel in ("data/osm-cache/sf-walk.json", "data/osm-cache/sf-drive.json"):
+            self.assertIn(rel, fetched)
+        calls = []
+
+        class Stop(Exception):
+            pass
+
+        class Log:
+            def out(self, *cmd, cwd=None):
+                return "x"
+
+            def say(self, msg):
+                pass
+
+            def sh(self, *cmd, cwd=None, env=None):
+                calls.append([str(c) for c in cmd])
+                if "curl" in cmd:
+                    raise Stop
+        with self.assertRaises(Stop):
+            CONV.rerun(Log())
+        only = next(c[c.index("--only") + 1] for c in calls if "--only" in c)
+        self.assertEqual(only.split(","), list(CONV.INPUT_STEPS))
+
     def test_collect_installs_a_ready_build_once(self):
         from lib import pipeline_state
         tmp = pathlib.Path(tempfile.mkdtemp())

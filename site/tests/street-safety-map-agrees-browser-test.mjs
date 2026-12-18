@@ -3,7 +3,7 @@
 //      wherever on the screen it was tapped, with the filters folded or open.
 //   2. The line "Injuries through <date>" shows on the Injuries layer only, and so does the date on a downloaded image.
 //   3. Resting the pointer on a chart bar changes the map and the count above it together, and leaving it changes both
-//      back: for injuries, for an area's share of the city's injuries, and for crime.
+//      back: for injuries, for an drawn area's share of the city's injuries, and for crime.
 //   4. The injuries charts say what they count, the folded chart on a phone stays one row, and the killed-only map says
 //      so. The bars under the label add up to the count above the map.
 //   5. The Area list opens whole on a phone's screen, with the filters scrolled to any place, before and after Biking.
@@ -175,11 +175,11 @@ const barFigure = async (p, key) => Number(/: ([\d,]+)/.exec(await bar(p, key).g
   check(during !== before && shown === want && want < all, `${L}: with the pointer on Biking the map shows only people biking and the count says so (${shown}; the bar says ${want}, everyone is ${all})`);
   await p.mouse.move(700, 500); await p.waitForTimeout(500);
   check((await onMap(p)) === before && (await total(p)) === all, `${L}: with the pointer off the bar both are back to everyone (${await total(p)})`);
-  // an area's share of the city's injuries is the hovered people's share, not theirs over everyone's
-  await p.evaluate(() => window.__ctl.setState({ filter: { area: { district: 6 }, years: [2021, 2026] }, camera: null })); await p.waitForTimeout(1500);
+  // a drawn area's share of the city's injuries is the hovered people's share, not theirs over everyone's
+  await p.evaluate(() => window.__ctl.setState({ filter: { area: { polygon: [[-122.42, 37.765], [-122.385, 37.765], [-122.385, 37.795], [-122.42, 37.795]] }, years: [2021, 2026] }, camera: null })); await p.waitForTimeout(1500);
   await bar(p, "Biking").hover(); await p.waitForTimeout(500);
   const share = await p.evaluate(() => { const f = window.__ctl.getState().filter, city = window.__ctl.figures().rows; const t = /(\d+)% of injuries/.exec(document.querySelector("[data-headline]").innerText); window.__ctl.chartHover(null); window.__ctl.setState({ filter: { area: null } }); const n = window.__ctl.figures().rows.filter((x) => x.u === "Biking").length; return { said: t && +t[1], want: Math.round((100 * city.filter((x) => x.u === "Biking").length) / n), area: f.area }; });
-  check(share.said === share.want, `${L}: in District 6 the hovered people's share is of the city's people biking (${share.said}%, ${share.want}% by count)`);
+  check(share.said === share.want, `${L}: in a drawn area the hovered people's share is of the city's people biking (${share.said}%, ${share.want}% by count)`);
   // killed only
   await p.evaluate(() => window.__ctl.setState({ filter: { severity: "killed", years: [2021, 2026] } })); await p.waitForTimeout(600);
   check(/^people killed$/i.test(await label()), `${L}: a map of deaths alone has a chart of people killed ("${await label()}")`);

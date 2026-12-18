@@ -10,6 +10,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { transformSync } from "esbuild";
 import { ROUTE_JS } from "../muni-routes.mjs";
+import { areaFigures } from "./area-figures.mjs";
 
 const HERE = import.meta.dirname;
 const SITE = path.resolve(HERE, "../..");
@@ -31,7 +32,8 @@ const read = (f) => fs.readFileSync(path.join(HERE, f), "utf8");
 /** The component, as one classic script: defines SafetyMapState, CrashCards and SafetyMap on window. */
 /** The map's state module, run here too, so a page's controls take their choices (days, road users, years) from the
  *  same definitions the map filters on. */
-export const STATE = (() => { const ctx = {}; vm.createContext(ctx); vm.runInContext(read("state.js"), ctx); return JSON.parse(JSON.stringify(ctx.SafetyMapState)); })();
+const STATE_JS = (() => { const ctx = {}; vm.createContext(ctx); vm.runInContext(read("state.js"), ctx); return ctx.SafetyMapState; })();
+export const STATE = JSON.parse(JSON.stringify(STATE_JS));
 // Served with its whitespace and comments taken out (about 27 KiB less on a phone); the names stay, so an error still
 // reads against the source.
 const COMPONENT = transformSync(`${read("state.js")}\n${read("crash-cards.js")}\nwindow.CrashCards = CrashCards;\n${read("map.js")}\n${read("overlay.js")}`,
@@ -351,6 +353,12 @@ export function hinAreasData() {
   return { years: d.years, share: d.share, grid: d.grid, city: d.city, fetched_on: d.fetched_on, left_out: d.left_out,
     districts: d.districts.map((r) => ({ district: r.district, people: r.people, people_in: r.people_in, killed: r.killed, killed_in: r.killed_in,
       area_sqmi: r.area_sqmi, area_in_sqmi: r.area_in_sqmi, share_area: r.share_area, share_people: r.share_people, cells: r.cells })) };
+}
+/** Each Supervisor district's and neighborhood's injuries as the map opens, for the About page (area-figures.mjs). */
+export function openingAreas() {
+  const s = smallData();
+  s.areas ||= areaFigures(JSON.parse(fs.readFileSync(path.join(DATA_DIR, "map.json"), "utf8")), districtsData(), STATE_JS);
+  return s.areas;
 }
 /** The analysis neighborhoods the area filter offers, in name order. */
 export function hoodNames() {

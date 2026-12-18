@@ -28,10 +28,12 @@
       var W = s.worst && D.worst ? D.worst.summary.filter(function (x) { return x.year === s.worst; })[0] : null;
       if (W) return "<b>" + n0(W.people) + "</b> of the " + n0(W.people_in_year) + " people severely hurt or killed in " + W.year + " were on its worst 10 miles, in teal" +
         (W.complete ? "" : " (" + W.year + " is not yet complete)") + '.<span class="sm-na">' + line.replace(/<\/?b>/g, "") + ".</span>";
-      // A picked or drawn area: its share of the city's people under the same filters, and people per mile of street
+      // A drawn area: its share of the city's people under the same filters, and people per mile of street
       // (Bryan, 2026-12-04: draw an area and see the injuries inside it, per area and as a share of the city). Per mile of
-      // street, the High Injury Network's own unit, so a park or the bay inside a drawn shape doesn't thin the figure.
-      var A = ctl.areaFigures && ctl.areaFigures(true);
+      // street, the High Injury Network's own unit, so a park or the bay inside a drawn shape doesn't thin the figure. A picked
+      // district or neighborhood keeps the count alone here; the About page lists both figures for each
+      // (src/safety-map/area-figures.mjs).
+      var A = s.filter.area && s.filter.area.polygon && ctl.areaFigures ? ctl.areaFigures(true) : null;
       if (A && A.cityPeople && !noArea) {
         var pct = 100 * f.people / A.cityPeople, dens = A.streetMi >= 0.1 ? f.people / A.streetMi : null;
         line += '<br><span class="sm-na">' + (pct > 0 && pct < 1 ? "Under 1" : Math.round(pct)) + "% of injuries" + (dens != null ? ", " + (dens < 10 ? dens.toFixed(1) : n2(dens)) + " per mile of street" : "") + "</span>";
@@ -70,7 +72,8 @@
     }
     if (s.view === "from") {
       var w = m.from, a = s.filter.area;
-      if (!a) return "Pick a neighborhood or draw an area to see where the cars on its streets come from";
+      // A phone's Area control is in its folded filters, so there the line says where to look.
+      if (!a) return (ctl.narrow && ctl.narrow() ? "Open Filters to pick a neighborhood or draw an area, and" : "Pick a neighborhood or draw an area to") + " see where the cars on its streets come from";
       if ((!w || !w.ready) && ctl.fromFailed && ctl.fromFailed()) return "Couldn't load where the traffic" + where + " comes from. Reload the page to try again";
       if (!w || !w.ready) return "Loading where the traffic" + where + " comes from…";
       var name = a.hood ? esc(a.hood) : a.district ? "District " + a.district : "this area";
@@ -88,17 +91,18 @@
       if (s.ends === "both") return "<b>" + Math.round(100 * w.lead) + "%</b> of the trip ends of the " + n2(w.users) + " cars a weekday on " + name + "'s streets are outside it";
       return "<b>" + Math.round(100 * w.lead) + "%</b> of the " + n2(w.users) + " cars a weekday on " + name + "'s streets " + (s.ends === "from" ? "start outside it" : "end outside it");
     }
+    // The key beside the map says what the index's line means, so the headline stops at the index's name.
     if (s.view === "bike") {
       var all = m.bci.reduce(function (a, b) { return a + b; }, 0), A = ctl.data().bci.aaa;
       var pk = s.filter.bci || [];
       // With classes picked (the key or the chart), the blocks in them.
       if (pk.length) return "<b>" + n0(pk.reduce(function (a, k) { return a + m.bci[k]; }, 0)) + "</b> of " + n0(all) + " blocks" + where + " score " +
         pk.map(function (k) { return esc(ctl.data().bci.labels[k].replace(/ - /, " to ")); }).join(" or ") + " on SFMTA's Bike Comfort Index";
-      return "<b>" + n0(m.bci.slice(0, A.below).reduce(function (a, b) { return a + b; }, 0)) + "</b> of " + n0(all) + " blocks" + where + " score " + A.score + " or under on SFMTA's Bike Comfort Index, below its all ages line";
+      return "<b>" + n0(m.bci.slice(0, A.below).reduce(function (a, b) { return a + b; }, 0)) + "</b> of " + n0(all) + " blocks" + where + " score " + A.score + " or under on SFMTA's Bike Comfort Index";
     }
     // Crime loads the first time its view opens (map.js loadCrime).
     if (m.crime.loading) return "Loading SFPD reports since 2018";
-    return "<b>" + n0(m.crime.n) + "</b> SFPD reports" + where + ", " + esc(ctl.crimeSpan(true));
+    return "<b>" + n0(m.crime.n) + "</b> SFPD reports" + where + esc(ctl.crimeThrough());
   }
 
   // The corner chart. With `o.picker` the chart's title is a menu of the view's charts (Bryan, 2026-11-19: "let the

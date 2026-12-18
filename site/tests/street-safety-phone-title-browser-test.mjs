@@ -131,5 +131,7 @@ await browser.close(); server.close();
 if (fail) { console.log(`${fail} failed`); process.exit(1); }
 // A tapped crash clear of the card, the date by layer, the count under a hovered bar, the chart's label, the Area list.
 await import("./street-safety-map-agrees-browser-test.mjs");
+// The traffic layer's folded chart and filters, the shorter headlines, the ring on a tapped crash, the card clear of Share.
+await import("./street-safety-clear-layers-browser-test.mjs");
 // The site's Share popover, which this map's title holds: whole on screen and on top, here and on the other map tools.
 await import("./share-popover-browser-test.mjs");

@@ -88,6 +88,40 @@ raises(lambda: R.wait_for_checks("pr", read=read, sleep=sleep, clock=clock), "st
 assert R.CHECKS_TIMEOUT <= clock() < R.CHECKS_TIMEOUT + R.CHECKS_POLL + 1
 n += 1
 
+# One flaky check (2026-12-18, "pages (--timed-only)"): its jobs rerun once, after the others finish, and the gate
+# passes. The first readings after the rerun can still show the old failure.
+reruns = []
+fail, ok, run = c("pages", "fail", "FAILURE"), c("unit", "pass"), c("unit", "pending")
+read, sleep, clock, t = fake([[fail, run], [fail, ok], [fail, ok], [c("pages", "pending"), ok], [c("pages", "pass"), ok]])
+got = R.wait_for_checks("pr", read=read, sleep=sleep, clock=clock, rerun=lambda ch: reruns.append(ch) or True)
+assert len(reruns) == 1 and reruns[0] == [fail, ok] and t["i"] == 5, (reruns, t)
+n += 1
+
+# A real fault fails the rerun too: the gate raises, having rerun only once.
+reruns = []
+read, sleep, clock, t = fake([[fail, ok], [c("pages", "pending"), ok], [fail, ok]])
+raises(lambda: R.wait_for_checks("pr", read=read, sleep=sleep, clock=clock,
+                                 rerun=lambda ch: reruns.append(ch) or True), "again on a rerun")
+assert len(reruns) == 1, reruns
+n += 1
+
+# GitHub refuses the rerun, or the rerun never starts: the gate raises rather than passing.
+read, sleep, clock, t = fake([[fail, ok]])
+raises(lambda: R.wait_for_checks("pr", read=read, sleep=sleep, clock=clock, rerun=lambda ch: False), "pages (FAILURE)")
+read, sleep, clock, t = fake([[fail, ok]])
+raises(lambda: R.wait_for_checks("pr", read=read, sleep=sleep, clock=clock, rerun=lambda ch: True), "pages (FAILURE)")
+n += 2
+
+# rerun_failed(): one rerun for each workflow run with a failed job, and none for a check with no run behind it.
+ran, real_sh = [], R.sh
+R.sh = lambda *cmd, **kw: (ran.append(cmd), (0, ""))[1]
+link = "https://github.com/o/r/actions/runs/%d/job/%d"
+assert R.rerun_failed([dict(fail, link=link % (7, 1)), dict(fail, link=link % (7, 2)), dict(ok, link=link % (8, 3))])
+assert ran == [("gh", "run", "rerun", "7", "--failed", "-R", "o/r")], ran
+assert not R.rerun_failed([dict(fail, link="https://example.com/status")]) and len(ran) == 1
+R.sh = real_sh
+n += 2
+
 # restage_on_main(): the refresh's branch is cut from the newest origin/main, not the commit the run started on. The
 # 2026-12-05 refresh cut it from a 3.6-hour-old main whose workflow file main had since changed, and GitHub refused
 # the push for want of the token's workflow scope. A file main changed meanwhile keeps main's copy.

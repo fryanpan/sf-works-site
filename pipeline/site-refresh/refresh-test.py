@@ -410,4 +410,11 @@ limit = re.findall(r"^TimeoutStartSec=(\d+)h$", unit, re.M)
 assert len(limit) == 1 and int(limit[0]) >= 72, limit
 n += 1
 
+# The rerun gives way to the daily refresh: sharing the CPU equally, it made the 2026-12-19 refresh hit its time limit.
+def cpu_weight(name):
+    found = re.findall(r"^CPUWeight=(\d+)$", open(os.path.join(HERE, name)).read(), re.M)
+    return int(found[0]) if found else 100  # systemd's default
+assert cpu_weight("sf-works-convenience.service") * 5 <= cpu_weight("sf-works-refresh.service")
+n += 1
+
 print("refresh-test: %d passed" % n)

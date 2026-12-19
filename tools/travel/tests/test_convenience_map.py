@@ -1004,5 +1004,118 @@ class DropIntersectionComfort(unittest.TestCase):
         self.assertEqual(cw["head_start_s"], 0.0)
 
 
+class RoutingErrors(unittest.TestCase):
+    """A transit itinerary that failed is never written down as "no trip": the log is read back by every later run on
+    the same inputs. R5 and the packages only its machine has are stand-ins."""
+
+    JOBS = [("h|1|1", 1.0, 2.0, 3.0, 4.0), ("h|2|1", 5.0, 6.0, 7.0, 8.0)]
+
+    def setUp(self):
+        from lib import r5_fast
+        self.r5_fast = r5_fast
+        fakes = {"geopandas": mock.MagicMock(), "shapely": mock.MagicMock(), "r5py": mock.MagicMock()}
+        fakes.update({"r5py.r5": mock.MagicMock(), "r5py.r5.detailed_itineraries": mock.MagicMock()})
+        fakes["geopandas"].GeoDataFrame = lambda data, **kw: data["id"]   # what the stand-in planner is given
+        for p in (mock.patch.dict(sys.modules, fakes), mock.patch.dict(CM.W, {"net": None, "depart": None}, clear=True),
+                  mock.patch.dict(os.environ), mock.patch.object(r5_fast, "no_jni_check"),
+                  mock.patch.object(r5_fast, "patch"), mock.patch.object(r5_fast, "_ROUTER", None),
+                  mock.patch.object(r5_fast, "FAST_ROUTER", True), mock.patch.object(r5_fast, "THREADS", 2),
+                  mock.patch.object(r5_fast, "STAY_ON", True)):
+            p.start()
+            self.addCleanup(p.stop)
+        for k in ("R5_ORIG", "R5_OWN_ROUTER"):
+            os.environ.pop(k, None)
+
+    def start_worker(self):
+        with mock.patch.object(CM.paths, "load"), mock.patch.object(CM, "same_points", return_value=([0], None)):
+            CM._init("osm", "gtfs", [(1.0, 2.0)], None, [(3.0, 4.0)])
+
+    def route(self, planner):
+        """(route_itins()'s answer or its exit message, what the log then gives back), with planner for R5."""
+        import concurrent.futures
+        import tempfile
+
+        class Now:   # a pool that runs each chunk here
+            def submit(self, fn, *args):
+                f = concurrent.futures.Future()
+                try:
+                    f.set_result(fn(*args))
+                except Exception as e:  # noqa: BLE001
+                    f.set_exception(e)
+                return f
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(self.r5_fast, "median_riding_itineraries", planner):
+            log = pathlib.Path(d) / "itins.jsonl"
+            try:
+                got = CM.route_itins(Now(), self.JOBS, log, "k", 0, step=2)
+            except SystemExit as e:
+                got = str(e)
+            return got, CM.itin_log(log, "k")
+
+    def test_a_worker_without_its_router_does_not_start(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            bad = pathlib.Path(d) / "bad.jar"
+            bad.write_bytes(b"not a jar")
+            for jar in (str(pathlib.Path(d) / "nowhere.jar"), str(bad)):
+                with mock.patch.object(self.r5_fast, "FAST_JAR", jar):
+                    with self.assertRaisesRegex(RuntimeError, "jar .* is missing or damaged"):
+                        self.start_worker()
+
+    def test_a_jar_java_cannot_load_does_not_start(self):
+        jp = mock.MagicMock()
+        version = mock.MagicMock()
+        version.instance.version = "v7.5.1-r5py"
+
+        def jclass(name):
+            if name == self.r5_fast.FAST_CLASS:
+                raise TypeError("Class sfworks.FastMcRaptor is not found")
+            return version
+        jp.JClass = jclass
+        with mock.patch.dict(sys.modules, {"jpype": jp}), self.assertRaisesRegex(RuntimeError, "can't load the transit router"):
+            self.start_worker()
+
+    def test_another_r5_uses_its_own_router(self):
+        jp = mock.MagicMock()
+        for version, fast in (("v7.5.1-r5py", True), ("v7.5.10", False), ("v7.6-r5py", False), ("UNKNOWN", False)):
+            jp.JClass.return_value.instance.version = version
+            with mock.patch.dict(sys.modules, {"jpype": jp}), mock.patch.object(self.r5_fast, "_ROUTER", None), \
+                    mock.patch.object(self.r5_fast, "FAST_ROUTER", True), mock.patch("builtins.print") as said:
+                self.assertEqual(self.r5_fast.fast_router() is not None, fast, version)
+                self.assertEqual(said.called, not fast, version)
+
+    def test_an_unexpected_error_is_not_logged_and_fails_the_step(self):
+        for e in (RuntimeError("a Java error"), ValueError("something else"), KeyError("x")):
+            got, logged = self.route(mock.Mock(side_effect=e))
+            self.assertIn("CHECK FAILED: 1 itinerary chunks failed", got)
+            self.assertEqual(logged, {})
+
+    def test_points_off_the_street_network_are_an_empty_answer(self):
+        for end in ("origin", "destination"):
+            got, logged = self.route(mock.Mock(side_effect=ValueError("After snapping, no valid %s points remain" % end)))
+            self.assertEqual(got, {"h|1|1": None, "h|2|1": None})
+            self.assertEqual(len(logged), 2)
+
+    def test_one_point_off_the_network_leaves_the_other_pairs_routed(self):
+        asked = []
+
+        def planner(net, origins, **kw):
+            asked.append(list(origins))
+            if len(origins) > 1:
+                raise self.r5_fast.Unpaired("one is off")
+            if origins[0].startswith("h|1|"):
+                raise ValueError("After snapping, no valid origin points remain")
+            return []
+        got, logged = self.route(planner)
+        self.assertEqual([len(x) for x in asked], [2, 1, 1])
+        self.assertEqual((got, len(logged)), ({"h|1|1": None, "h|2|1": None}, 2))
+
+    def test_the_timing_check_sets_the_fast_routers_threads(self):
+        check = paths.load("r5-fast-check.py")
+        with mock.patch.object(check, "_cm", return_value=mock.Mock(W={})), mock.patch.object(self.r5_fast, "fast_router") as load:
+            check._init("osm", "gtfs", "2026-12-01T08:00:00", "fast", None, 5)
+        self.assertEqual(self.r5_fast.THREADS, 5)
+        load.assert_called_once()
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

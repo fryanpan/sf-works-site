@@ -26,6 +26,7 @@ import datetime
 import functools
 import os
 import types
+import zipfile
 
 PATCHED = False
 JNI_CHECK = "-Xcheck:jni"
@@ -42,6 +43,8 @@ STATS = {"options": 0, "moved": 0}   # riding options seen and last rides moved 
 _SUPPLIERS = {}
 FAST_ROUTER = not os.environ.get("R5_OWN_ROUTER")   # fast_router(); False: R5's own McRaptor
 FAST_JAR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "r5_java", "fast-mcraptor.jar")
+FAST_CLASS = "sfworks.FastMcRaptor"
+FAST_R5 = "v7.5.1"   # the R5 release FastMcRaptor was written from and checked against
 THREADS = int(os.environ.get("R5_THREADS", "2"))   # pairs routed at once in a process (0: r5py's own, half the cores). Most of
 # what's left is Python, which runs one thread at a time: 8 threads took 45% more CPU than 2, and longer (2026-12-18)
 _ROUTER = None
@@ -188,15 +191,43 @@ def java_list_supplier(minutes):
 
 def fast_router():
     """lib/r5_java/FastMcRaptor.java, R5's McRaptor without the states that can't reach the destination in time, with the
-    same final states in the same order; None with FAST_ROUTER off (R5's own router)."""
-    global _ROUTER
+    same final states in the same order; None for R5's own router, with FAST_ROUTER off or an R5 other than FAST_R5.
+    A worker calls it once as it starts (convenience-map.py _init()), so a jar that can't be loaded stops the run there
+    and no pair is ever routed without it by accident."""
+    global _ROUTER, FAST_ROUTER
     if not FAST_ROUTER:
         return None
     if _ROUTER is None:
+        check_jar()
         import jpype
-        jpype.addClassPath(FAST_JAR)
-        _ROUTER = jpype.JClass("sfworks.FastMcRaptor")
+        version = str(jpype.JClass("com.conveyal.r5.SoftwareVersion").instance.version)
+        if version.split("-")[0] != FAST_R5:
+            print("  lib/r5_java was checked against R5 %s, not %s: routing with R5's own router, many times slower"
+                  % (FAST_R5, version), flush=True)
+            FAST_ROUTER = False
+            return None
+        try:
+            jpype.addClassPath(FAST_JAR)
+            _ROUTER = jpype.JClass(FAST_CLASS)
+        except Exception as e:  # noqa: BLE001  (a Java error may not survive the trip back from a worker)
+            raise RuntimeError("can't load the transit router from %s: %s" % (FAST_JAR, str(e)[:200])) from None
     return _ROUTER
+
+
+def check_jar():
+    """Raises RuntimeError unless FAST_JAR is a readable jar with the router in it (any Python, no JVM)."""
+    if not FAST_ROUTER:
+        return
+    try:
+        with zipfile.ZipFile(FAST_JAR) as z:
+            z.read(FAST_CLASS.replace(".", "/") + ".class")
+    except (OSError, KeyError, zipfile.BadZipFile) as e:
+        raise RuntimeError("the transit router's jar %s is missing or damaged (%s): restore it from git, rebuild it with "
+                           "lib/r5_java/build.sh, or set R5_OWN_ROUTER=1 for R5's own router" % (FAST_JAR, e)) from None
+
+
+class Unpaired(ValueError):
+    """Some, not all, of a chunk's points are off the street network, so r5py would pair the rest up wrongly."""
 
 
 def no_jni_check():
@@ -413,6 +444,17 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
         class MedianRiding(di.DetailedItineraries):
             NUM_THREADS = THREADS or di.DetailedItineraries.NUM_THREADS
 
+            def _prepare_origins_destinations(self):
+                """r5py drops a point it can't snap to a street, then pairs what's left by position."""
+                ids = [list(x.id) for x in (self.origins, self.destinations)]
+                try:
+                    super()._prepare_origins_destinations()
+                except ValueError as e:
+                    if "After snapping, no valid" in str(e) or [len(self.origins), len(self.destinations)] == [len(x) for x in ids]:
+                        raise
+                if [list(self.origins.id), list(self.destinations.id)] != ids:
+                    raise Unpaired("some of the pairs' points are off the street network")
+
             def _travel_details_per_od_pair(self, from_id, to_id):
                 origin = self.origins[self.origins.id == from_id]
                 destination = self.destinations[self.destinations.id == to_id]
@@ -478,7 +520,7 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
                 request._regional_task.toTime = w1
                 times = (self._transit_access_times, self._transit_egress_times)
                 fast = fast_router()
-                if fast is not None and fast.supports(self.transport_network, request, *times):
+                if fast is not None and fast.supports(self.transport_network, request, *times, suboptimal_minutes):
                     router = fast(self.transport_network, request, *times, suboptimal_minutes)
                 else:
                     router = com.conveyal.r5.profile.McRaptorSuboptimalPathProfileRouter(

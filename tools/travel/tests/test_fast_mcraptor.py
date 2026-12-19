@@ -169,6 +169,32 @@ class SameStates(unittest.TestCase):
             len(twice), len(pairs), doubled))
         self.assertGreater(doubled, 0, "no trip was boarded at a stop's two calls, so nothing was tested")
 
+    def test_a_negative_margin_goes_to_r5s_router(self):
+        import r5py
+        from r5py.r5 import trip_planner as tp
+        req = r5py.RegionalTask(self.net, departure=dt.datetime.combine(self.day, dt.time(8)),
+                                transport_modes=[r5py.TransportMode.TRANSIT, r5py.TransportMode.WALK])
+        rt = req._regional_task
+        (rt.fromLon, rt.fromLat), (rt.toLon, rt.toLat) = self.pts[0], self.pts[-1]
+        pl = tp.TripPlanner(self.net, req)
+        args = (self.net, req, pl._transit_access_times, pl._transit_egress_times)
+        Fast = r5_fast.fast_router()
+        self.assertTrue(Fast.supports(*args, 5))
+        self.assertTrue(Fast.supports(*args, 0))
+        self.assertFalse(Fast.supports(*args, -3))
+        rt.suboptimalMinutes = -3
+        self.assertFalse(Fast.supports(*args, 0))
+
+    def test_a_point_off_the_streets_leaves_the_other_pairs_alone(self):
+        """One pair's end in the ocean: its answer is None, and the other pairs' are what they are without it."""
+        p, sea = self.pts, (-122.5295, 37.8395)
+        good = [("a", *p[100], *p[9000]), ("b", *p[4000], *p[700])]
+        want = self.CM._itins(good)
+        self.assertTrue(all(want.values()))
+        for bad in ([("x", *sea, *p[5])], [("x", *p[5], *sea)], [("x", *sea, *p[5]), ("y", *p[6], *sea)]):
+            self.assertEqual(self.CM._itins(good[:1] + bad + good[1:]), dict(want, **{b[0]: None for b in bad}))
+        self.assertEqual(self.CM._itins([("x", *sea, *p[5])]), {"x": None})
+
 
 if __name__ == "__main__":
     unittest.main(argv=sys.argv[:1])

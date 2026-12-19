@@ -160,14 +160,15 @@ public class FastMcRaptor {
 
     /** Whether this search is the case the class covers; otherwise use R5's router. */
     public static boolean supports(TransportNetwork network, ProfileRequest req, Map<LegMode, TIntIntMap> accessTimes,
-                                   Map<LegMode, TIntIntMap> egressTimes) {
-        return accessTimes.size() == 1 && egressTimes.size() == 1 && !req.wheelchair && req.monteCarloDraws != 200
+                                   Map<LegMode, TIntIntMap> egressTimes, int suboptimalMinutes) {
+        // a negative margin prunes trips R5's search would still need to reach the same states
+        return suboptimalMinutes >= 0 && req.suboptimalMinutes >= 0 && accessTimes.size() == 1 && egressTimes.size() == 1 && !req.wheelchair && req.monteCarloDraws != 200
                 && !net(network, req).frequencies;
     }
 
     public FastMcRaptor(TransportNetwork network, ProfileRequest req, Map<LegMode, TIntIntMap> accessTimes,
                         Map<LegMode, TIntIntMap> egressTimes, int suboptimalMinutes) {
-        if (!supports(network, req, accessTimes, egressTimes)) throw new IllegalArgumentException("FastMcRaptor: not a supported request");
+        if (!supports(network, req, accessTimes, egressTimes, suboptimalMinutes)) throw new IllegalArgumentException("FastMcRaptor: not a supported request");
         this.network = network;
         this.req = req;
         this.accessTimes = accessTimes;

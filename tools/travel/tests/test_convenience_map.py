@@ -18,6 +18,7 @@ import unittest  # noqa: E402
 from unittest import mock  # noqa: E402
 
 from lib import paths  # noqa: E402
+from test_fast_mcraptor import Jar  # noqa: E402,F401  (the transit router's jar matches its source; here so CI runs it)
 
 CM = paths.load("convenience-map.py")
 MAP = json.loads((ROOT / "out/convenience-map/map.json").read_text())

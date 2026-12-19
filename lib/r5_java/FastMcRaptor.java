@@ -493,7 +493,12 @@ public class FastMcRaptor {
                 int lo = board(p, k, s.time);
                 if (lo == net.trips[p].length) continue;
                 int trip = net.trips[p][lo];
-                if (net.repeats[p]) {   // R5 keeps one trip and boarding stop per state: a second boarding moves the first
+                // Where a pattern calls at a stop twice (the 36 at Clarendon Ave & Panorama Dr), R5 boards the same state at
+                // both calls and lists its trips twice, both by the second boarding: doOneRound() adds the state to its
+                // list again (states.add) while its trip and boarding stop are maps by state, so the second put replaces
+                // the first (v7.5.1, lines 407 to 409, read back at 353 to 355). Equal states don't dominate each other,
+                // so both stay. The same is done here, or the final states would differ from R5's.
+                if (net.repeats[p]) {
                     for (int i = 0; i < n; i++) {
                         if (aboard[i] == s) {
                             aboardTrip[i] = trip;

@@ -27,6 +27,7 @@ import random  # noqa: E402
 import time  # noqa: E402
 import unittest  # noqa: E402
 import zipfile  # noqa: E402
+from unittest import mock  # noqa: E402
 
 from lib import paths, r5_fast  # noqa: E402
 
@@ -187,12 +188,22 @@ class SameStates(unittest.TestCase):
 
     def test_a_point_off_the_streets_leaves_the_other_pairs_alone(self):
         """One pair's end in the ocean: its answer is None, and the other pairs' are what they are without it."""
-        p, sea = self.pts, (-122.5295, 37.8395)
+        p, sea = self.pts, (-122.70, 37.60)   # 10 miles offshore: nothing to snap to
         good = [("a", *p[100], *p[9000]), ("b", *p[4000], *p[700])]
         want = self.CM._itins(good)
         self.assertTrue(all(want.values()))
         for bad in ([("x", *sea, *p[5])], [("x", *p[5], *sea)], [("x", *sea, *p[5]), ("y", *p[6], *sea)]):
-            self.assertEqual(self.CM._itins(good[:1] + bad + good[1:]), dict(want, **{b[0]: None for b in bad}))
+            raised = []
+
+            class Unpaired(r5_fast.Unpaired):
+                def __init__(self, *a):
+                    raised.append(a)
+                    super().__init__(*a)
+
+            with mock.patch.object(r5_fast, "Unpaired", Unpaired):
+                got = self.CM._itins(good[:1] + bad + good[1:])
+            self.assertEqual(got, dict(want, **{b[0]: None for b in bad}))
+            self.assertEqual(len(raised), 1, "the chunk has to be split")
         self.assertEqual(self.CM._itins([("x", *sea, *p[5])]), {"x": None})
 
 

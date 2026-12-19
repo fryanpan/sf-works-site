@@ -15,13 +15,47 @@
 // Paging needs a stable sort or the pages overlap and skip. `:id` is Socrata's
 // own row identifier and is the only field guaranteed to be present and unique.
 
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+
 const HOST = "https://data.sf.gov";
 const PAGE = 50000;
+const REPO = path.resolve(import.meta.dirname, "..", "..", "..");
+// Waits before each retry. SOCRATA_RETRY_MS (comma-separated) shortens them in a test.
+const WAITS = (process.env.SOCRATA_RETRY_MS ?? "5000,20000,60000").split(",").map(Number);
+const TIMEOUT = 120000;
+
+/** The publisher did not answer (a 403, 429 or 5xx, a timeout or a dropped connection), after every retry. */
+export class UpstreamDown extends Error {}
 
 async function json(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  return res.json();
+  for (let tries = 0; ; tries++) {
+    let why;
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT) });
+      if (res.ok) return JSON.parse(await res.text());
+      why = `HTTP ${res.status}`;
+      // Any other status (a 404, a 400) is an error in the request, which a retry or a held copy would hide.
+      if (![403, 429].includes(res.status) && res.status < 500) throw new Error(`${url}: ${why}`);
+    } catch (e) {
+      // fetch() raises a TypeError when the connection fails, and a TimeoutError when the signal fires.
+      if (!why && !(e instanceof TypeError) && e.name !== "TimeoutError") throw e;
+      if (why && e.message.startsWith(url)) throw e;
+      why = why ?? `${e.name}: ${e.cause?.code ?? e.message}`;
+    }
+    if (tries >= WAITS.length) throw new UpstreamDown(`${url}: ${why}`);
+    await new Promise((r) => setTimeout(r, WAITS[tries]));
+  }
+}
+
+// What the daily refresh reads to name a source that did not answer: lib/pipeline_state.py's record, which also
+// keeps the time of the last good check, so the freshness check ages the source from it. The name is not
+// `socrata:<id>`: pipeline/refresh-socrata.py skips a dataset whose version there matches, and its copy is not this one.
+function recordState(id, status, version, detail) {
+  execFileSync("python3", ["-c",
+    "import sys; sys.path.insert(0, sys.argv[1]); from lib import pipeline_state as p; " +
+    "p.record(sys.argv[2], sys.argv[3], version=sys.argv[4] or None, detail=sys.argv[5] or None)",
+    REPO, `site-socrata:${id}`, status, String(version ?? ""), detail ?? ""], { stdio: "inherit" });
 }
 
 /** How many rows the dataset says it has, right now. */
@@ -77,7 +111,10 @@ export async function fetchAll(id, { minRows = 1 } = {}) {
  * cached ones keep the cached `fetchedOn`, so a figure dated by it only moves
  * when the data does. `cacheDir` is gitignored (`.cache/` at the repo root).
  *
- * Returns { rows, fetchedOn, rowsUpdatedAt, fromCache }.
+ * When DataSF does not answer, after the retries, the cached rows are returned with `upstreamFailed` set and
+ * the source is recorded as failed, as every other source in the pipeline does. With no cached rows it raises.
+ *
+ * Returns { rows, fetchedOn, rowsUpdatedAt, fromCache, upstreamFailed }.
  */
 export async function fetchAllCached(id, { cacheDir, minRows = 1 } = {}) {
   const file = `${cacheDir}/${id}.json`;
@@ -88,16 +125,25 @@ export async function fetchAllCached(id, { cacheDir, minRows = 1 } = {}) {
   } catch {
     cached = null;
   }
-  const meta = await json(`${HOST}/api/views/${id}.json`);
-  const marker = meta?.rowsUpdatedAt ?? null;
-  if (cached && marker !== null && cached.rowsUpdatedAt === marker) {
-    return { rows: cached.rows, fetchedOn: cached.fetchedOn, rowsUpdatedAt: marker, fromCache: true };
+  let marker, rows;
+  try {
+    const meta = await json(`${HOST}/api/views/${id}.json`);
+    marker = meta?.rowsUpdatedAt ?? null;
+    if (cached && marker !== null && cached.rowsUpdatedAt === marker) {
+      recordState(id, "unchanged", marker);
+      return { rows: cached.rows, fetchedOn: cached.fetchedOn, rowsUpdatedAt: marker, fromCache: true };
+    }
+    rows = await fetchAll(id, { minRows });
+  } catch (e) {
+    if (!(e instanceof UpstreamDown) || !cached) throw e;
+    recordState(id, "failed", cached.rowsUpdatedAt, `upstream did not answer (${e.message}); last good copy kept`);
+    return { rows: cached.rows, fetchedOn: cached.fetchedOn, rowsUpdatedAt: cached.rowsUpdatedAt, fromCache: true, upstreamFailed: e.message };
   }
-  const rows = await fetchAll(id, { minRows });
   const same = cached && JSON.stringify(cached.rows) === JSON.stringify(rows);
   const fetchedOn = same ? cached.fetchedOn : new Date().toISOString().slice(0, 10);
   fs.mkdirSync(cacheDir, { recursive: true });
   fs.writeFileSync(file + ".tmp", JSON.stringify({ id, rowsUpdatedAt: marker, fetchedOn, rows }));
   fs.renameSync(file + ".tmp", file);
+  recordState(id, "changed", marker);
   return { rows, fetchedOn, rowsUpdatedAt: marker, fromCache: false };
 }

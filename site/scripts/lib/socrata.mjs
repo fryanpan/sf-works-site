@@ -51,11 +51,12 @@ async function json(url) {
 // What the daily refresh reads to name a source that did not answer: lib/pipeline_state.py's record, which also
 // keeps the time of the last good check, so the freshness check ages the source from it. The name is not
 // `socrata:<id>`: pipeline/refresh-socrata.py skips a dataset whose version there matches, and its copy is not this one.
-function recordState(id, status, version, detail) {
+// `lastGood` stands in when no good check is on record: the day the held rows were read, the latest date known.
+function recordState(id, status, version, detail, lastGood) {
   execFileSync("python3", ["-c",
     "import sys; sys.path.insert(0, sys.argv[1]); from lib import pipeline_state as p; " +
-    "p.record(sys.argv[2], sys.argv[3], version=sys.argv[4] or None, detail=sys.argv[5] or None)",
-    REPO, `site-socrata:${id}`, status, String(version ?? ""), detail ?? ""], { stdio: "inherit" });
+    "p.record(sys.argv[2], sys.argv[3], version=sys.argv[4] or None, detail=sys.argv[5] or None, last_good=sys.argv[6] or None)",
+    REPO, `site-socrata:${id}`, status, String(version ?? ""), detail ?? "", lastGood ?? ""], { stdio: "inherit" });
 }
 
 /** How many rows the dataset says it has, right now. */
@@ -136,7 +137,8 @@ export async function fetchAllCached(id, { cacheDir, minRows = 1 } = {}) {
     rows = await fetchAll(id, { minRows });
   } catch (e) {
     if (!(e instanceof UpstreamDown) || !cached) throw e;
-    recordState(id, "failed", cached.rowsUpdatedAt, `upstream did not answer (${e.message}); last good copy kept`);
+    recordState(id, "failed", cached.rowsUpdatedAt, `upstream did not answer (${e.message}); last good copy kept`,
+      `${cached.fetchedOn}T00:00:00`);
     return { rows: cached.rows, fetchedOn: cached.fetchedOn, rowsUpdatedAt: cached.rowsUpdatedAt, fromCache: true, upstreamFailed: e.message };
   }
   const same = cached && JSON.stringify(cached.rows) === JSON.stringify(rows);

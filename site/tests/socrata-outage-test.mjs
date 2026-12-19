@@ -54,6 +54,10 @@ for (const [name, a] of [
   assert.equal(state().status, "failed", name);
   assert.ok(state().last_good >= good.checked, name);
 }
+// With the record gone (a killed run drops it), the source ages from the day its held rows were read, not from never.
+fs.rmSync(path.join(dir, "state"), { recursive: true });
+answer = down(503);
+assert.equal((await read(), state().last_good), `${JSON.parse(fs.readFileSync(path.join(cacheDir, "abcd-1234.json"), "utf8")).fetchedOn}T00:00:00`);
 // The held copy kept its own marker, so the next good answer is read.
 answer = serve(2, [{ a: 1 }, { a: 2 }, { a: 3 }]);
 assert.equal((await read()).rows.length, 3);

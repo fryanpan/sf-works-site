@@ -1117,5 +1117,21 @@ class RoutingErrors(unittest.TestCase):
         load.assert_called_once()
 
 
+class ShardJobsTest(unittest.TestCase):
+    """--muni-legs --shard: the shards cover every job once, and keys sharing a pair stay in one shard."""
+
+    def test_shards_partition_jobs(self):
+        jobs = [("k%d" % i, -122.4 + i * 1e-4, 37.7, -122.41, 37.75 + (i % 7) * 1e-4) for i in range(500)]
+        jobs.append(("dup", *jobs[3][1:]))   # a second key on job 3's pair
+        parts = [CM.shard_jobs(jobs, "%d/5" % i) for i in range(5)]
+        self.assertEqual(sorted(j[0] for p in parts for j in p), sorted(j[0] for j in jobs))
+        self.assertTrue(all(parts))
+        both = [p for p in parts if any(j[0] == "dup" for j in p)][0]
+        self.assertIn(jobs[3], both)
+        self.assertEqual(sorted(CM.shard_jobs(jobs, "1,3/5")), sorted(parts[1] + parts[3]))
+        with self.assertRaises(SystemExit):
+            CM.shard_jobs(jobs, "5/5")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

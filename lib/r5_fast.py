@@ -32,6 +32,7 @@ PATCHED = False
 JNI_CHECK = "-Xcheck:jni"
 META = {}   # median_riding_itineraries(adjust=...): (from id, to id) -> the medians and coverage of the last call
 WALK_CAP = None   # median_riding_itineraries(walk_cap=...): minutes the walk to and from stops is searched, a test only
+from lib.timed_wait import TIMED_WAIT_MIN  # noqa: E402
 JAVA_SUPPLIER = True   # McRaptor's per-state list supplier in Java (java_list_supplier()); False: r5py's Python callback
 STAY_ON = True   # median_riding_itineraries(): a last ride stays on to its best stop (stay_on()); False: r5py's options as is
 PICK_VERSION = "stay-on-1+fastest-by-minute-2"   # what the option set is built by, for the itinerary cache key (convenience-map.py itin_key())
@@ -378,7 +379,7 @@ def chain_times(state, access_secs, egress_secs):
     return leave, arrive
 
 
-def fastest_trip(cands, minutes):
+def fastest_trip(cands, minutes):  # noqa: C901
     """Bryan, 2026-12-08: "For transit please use the fastest total trip, including walking, using whatever mode
     works." cands [(seconds after midnight the trip leaves home, its door-to-door minutes from then, trip index)],
     minutes every minute of the window (seconds after midnight). Each trip R5 lists leaves home at its own minute and
@@ -387,20 +388,37 @@ def fastest_trip(cands, minutes):
     minute. The trip scored is the median over the minutes (the upper middle of an even
     count), as R5's travel time matrix takes its median; a minute no riding trip leaves after counts as slower than
     every trip. Adding feeds adds trips, which can only lower a minute's fastest, so the median never gets slower.
+    A candidate may carry a fourth element, timed: True for a trip whose rider times their arrival at its first stop
+    (lib/timed_wait.py), whose minutes then already hold its planned wait there, so the wait at home before it isn't
+    counted (timed_cands()).
     (minutes, trip index), or None when the median minute has no riding trip."""
     cs = sorted(cands)
     vals = []
     for d in sorted(set(minutes)):
         best = (float("inf"), -1)
-        for leave, t, i in cs:
+        for c in cs:
+            leave, t, i = c[0], c[1], c[2]
             if leave >= d:
-                best = min(best, ((leave - d) / 60.0 + t, i))
+                best = min(best, ((0.0 if len(c) > 3 and c[3] else (leave - d) / 60.0) + t, i))
         vals.append(best)
     if not vals:
         return None
     vals.sort()
     t, i = vals[len(vals) // 2]
     return None if i < 0 else (t, i)
+
+
+def timed_cands(cands, first, timed_wait_min):
+    """Timed arrival (lib/timed_wait.py; Bryan, 2026-12-14: "switch to timed arrival please for buses that are less
+    frequent than 12 minutes"): cands as fastest_trip() takes them, each trip i whose first ride first[i] = (timed,
+    seconds waited at the first stop) is timed getting that wait replaced by timed_wait_min and the timed flag, so
+    fastest_trip() counts no wait at home before it either. A trip keeps its own leaving time for which minutes can
+    take it, so a minute's timed figure is never more than timed_wait_min over its schedule figure."""
+    out = []
+    for leave, t, i in cands:
+        tm, w0 = first.get(i, (False, 0))
+        out.append((leave, t - w0 / 60.0 + timed_wait_min, i, True) if tm else (leave, t, i))
+    return out
 
 
 def median_riding_itineraries(transport_network, origins, destinations, adjust=None, walk_cap=None, **kw):
@@ -414,7 +432,8 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
 
     With adjust (tools/travel/muni-actual-waits.py's Adjuster), each riding option's minutes also get its rides'
     measured excess waits and crowding, and fastest_trip() runs on schedule + excess wait + crowding at the
-    multiplier. META[(from id, to id)] holds fastest_trip()'s minutes on the schedule ("sched"),
+    multiplier, each option first timed where its first ride's line-hour is (timed_cands(), adjust.timed_first()).
+    META[(from id, to id)] holds fastest_trip()'s minutes on the schedule ("sched"), timed ("timed"),
     plus excess wait ("ewt"), plus crowding at the multiplier ("crowd") and on MTC's bands ("ukdft"), and the kept
     option's coverage counts ("cov"). A pair whose two ends are one point keeps r5py's own pick, with no adjustment
     (cov "same_point").
@@ -469,7 +488,8 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
                     rows = pick_rows(from_id, to_id, planner.trips, self.COLUMNS)
                     if ADJUST is not None and len(rows):
                         t = sum(x.total_seconds() / 60.0 for c in ("travel_time", "wait_time") for x in rows[c])
-                        META[(from_id, to_id)] = {"sched": t, "ewt": t, "crowd": t, "ukdft": t, "cov": {"same_point": 1}}
+                        META[(from_id, to_id)] = {"sched": t, "timed": t, "ewt": t, "crowd": t, "ukdft": t,
+                                                  "cov": {"same_point": 1}}
                     return rows
                 trip, meta = median_trip(planner)
                 if meta is not None:
@@ -537,7 +557,8 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
             egress_secs = {m: dict(zip(*v)) for m, v in self._fast_egress[0].items()}
             transfer_secs = {}
             last_access, last_egress = {}, {}   # stop -> (departure, arrival) as last set on the shared leg
-            trips = []    # (key, travel seconds per leg, wait seconds per leg, riding, final state, rides' numbers)
+            trips = []    # (key, travel seconds per leg, wait seconds per leg, riding, final state, rides' numbers,
+            #               seconds waited at the first stop)
             keys = {}     # key -> the (pattern, board, alight) of each ride, per trip kept with that key
             hop_cache = {}
 
@@ -553,7 +574,7 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
                     state, moved = stay_on(state, patterns, egress_secs)
                     STATS["options"] += 1
                     STATS["moved"] += moved is not None
-                key, travel, wait, riding, rides, nums = [], [], [], False, [], []
+                key, travel, wait, riding, rides, nums, w0 = [], [], [], False, [], [], 0
                 s = state
                 while s:
                     if s.stop == -1:   # egress: the shortest over the egress modes, as r5py's min()
@@ -580,6 +601,8 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
                         route = patterns[s.pattern].routeIndex
                         key.append(("R", route, int(s.back.stop), int(s.stop), board, t, bt))
                         travel.append(t - board); wait.append(board - bt); riding = True
+                        if s.back.back is None:   # the first ride, boarded from the walk to its stop
+                            w0 = board - bt
                         rides.append((int(s.pattern), int(s.boardStopPosition), int(s.alightStopPosition)))
                         nums.append((int(s.pattern), board, t))
                     s = s.back
@@ -600,7 +623,7 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
                     continue
                 keys.setdefault(key, []).append((rides, len(trips)))
                 cands.append((leave, door, len(trips)))
-                trips.append((key, list(reversed(travel)), list(reversed(wait)), riding, state, nums))
+                trips.append((key, list(reversed(travel)), list(reversed(wait)), riding, state, nums, w0))
             if not cands:
                 return None, None
             minutes = scored_minutes(t_from, t_to, cands, single)
@@ -612,18 +635,23 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
                 pick = got[1]
                 meta = {"sched": got[0]}
             else:
-                adj = {}
+                adj, first = {}, {}
                 for i in {i for _d, _t, i in cands}:
-                    adj[i] = ADJUST.rides(ride_numbers(self, trips[i][5]))
-                med = {}
-                for name, f in (("sched", lambda i: 0.0), ("ewt", lambda i: adj[i][0]),
+                    rn = ride_numbers(self, trips[i][5])
+                    adj[i] = ADJUST.rides(rn)
+                    r0 = rn[-1]   # nums run from the last ride back, so the first ride is the last
+                    first[i] = (ADJUST.timed_first(r0[0], r0[1], r0[3]), trips[i][6])
+                med = {"sched": fastest_trip(cands, minutes)}
+                tc = timed_cands(cands, first, TIMED_WAIT_MIN)
+                for name, f in (("timed", lambda i: 0.0), ("ewt", lambda i: adj[i][0]),
                                 ("crowd", lambda i: adj[i][0] + adj[i][1]), ("ukdft", lambda i: adj[i][0] + adj[i][2])):
-                    med[name] = fastest_trip([(d, t + f(i), i) for d, t, i in cands], minutes)
+                    med[name] = fastest_trip([(c[0], c[1] + f(c[2])) + tuple(c[2:]) for c in tc], minutes)
                 if med["crowd"] is None:
                     return None, None
                 pick = med["crowd"][1]
                 cov = collections.Counter()
                 ADJUST.rides(ride_numbers(self, trips[pick][5]), cov)
+                cov["first_timed" if first[pick][0] else "first_random"] += 1
                 meta = dict({k: (None if v is None else v[0]) for k, v in med.items()}, cov=dict(cov))
             ds = sorted({d for d, _s in final})
             meta["listed"] = [len(ds), ds[0], ds[-1]] if ds else [0, None, None]   # departure minutes R5 listed

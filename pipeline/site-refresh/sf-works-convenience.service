@@ -14,4 +14,6 @@ Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin PYTHONHASHSEED=0
 ExecCondition=/usr/bin/test -f %h/sf-works-site/pipeline/site-refresh/convenience-monthly.py
 ExecStart=%h/.venvs/sf-works-geo/bin/python %h/sf-works-site/pipeline/site-refresh/convenience-monthly.py --run
 Nice=10
-TimeoutStartSec=30h
+# systemd kills a run that reaches this limit, and the next one cuts a new street extract and routes everything again, so
+# it is set well past a slow run: on 2026-12-18 the routing's pace put the finish close to 30 hours, the limit then.
+TimeoutStartSec=72h

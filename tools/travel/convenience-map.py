@@ -2417,7 +2417,9 @@ def _itins(job):
     """r5py detailed itineraries for [(key, origin lon, lat, dest lon, lat)] over the hour's departures: per key the
     fastest riding trip by door-to-door minutes, timed from each departure minute and taken at the median minute
     (lib/r5_fast.py fastest_trip()), with its legs
-    [[mode, route, [lon, lat, ...]], ...]; None where no option rides."""
+    [[mode, route, [lon, lat, ...]], ...]; None where no option rides or a pair's end is off the street network. Any
+    other error fails the whole chunk, so route_itins() logs none of it: an empty answer in the log is read back as
+    "no trip" by every later run."""
     import geopandas
     import r5py
     import shapely
@@ -2441,9 +2443,14 @@ def _itins(job):
             transport_modes=[r5py.TransportMode.TRANSIT, r5py.TransportMode.WALK], speed_walking=R5_WALK_KMH,
             max_time=dt.timedelta(minutes=LIMIT_MIN), snap_to_network=True, force_all_to_all=False,
             **({"max_time_walking": dt.timedelta(minutes=walk_max)} if walk_max else {}), **adj)
-    except Exception as e:  # noqa: BLE001  (a chunk with no routable origin)
-        print("  itinerary chunk failed: %s" % str(e)[:200], flush=True)
-        return res
+    except r5_fast.Unpaired:   # some pairs have an end off the street network: each alone, so the others are routed
+        if len(job) == 1:
+            return res
+        return {k: v for j in job for k, v in _itins([j]).items()}
+    except Exception as e:  # noqa: BLE001  (re-raised; a Java error can't be pickled back to the parent)
+        if isinstance(e, ValueError) and "After snapping, no valid" in str(e):   # no origin, or no destination, is routable
+            return res
+        raise RuntimeError("%s: %s" % (type(e).__name__, str(e)[:300])) from None
     if not len(it):
         return res
     mins = lambda x: 0.0 if x is None or x != x else (x.total_seconds() / 60.0 if hasattr(x, "total_seconds") else float(x))  # noqa: E731
@@ -3328,6 +3335,7 @@ def _init(osm, gtfs, dcoords, depart, coords, crowd_mult=None, walk_cap=None):
     import shapely
     if not os.environ.get("R5_ORIG"):
         r5_fast.patch()
+        r5_fast.fast_router()   # here, not at the first pair: a worker without its router must not start
     W["r5_orig"] = bool(os.environ.get("R5_ORIG"))
     if crowd_mult is not None:
         W["adjust"] = paths.load("muni-actual-waits.py").Adjuster(crowd_mult)
@@ -5358,6 +5366,12 @@ def main():
         return write_json(str(HIGH_SCHOOLS), high_schools(), separators=(",", ":"), sort_keys=True)
     if a.extra_places:
         return write_json(str(EXTRA_PLACES), extra_places(a.osm), separators=(",", ":"), sort_keys=True)
+    if (a.transit_only or a.muni_legs) and not os.environ.get("R5_ORIG"):
+        from lib import r5_fast
+        try:
+            r5_fast.check_jar()   # before hours of routing; each worker also loads it as it starts (_init())
+        except RuntimeError as e:
+            sys.exit("CHECK FAILED: %s" % e)
     if a.transit_only:
         return write_json(str(OUT / "transit-only.json"), transit_only(a), separators=(",", ":"), sort_keys=True)
     if a.high:

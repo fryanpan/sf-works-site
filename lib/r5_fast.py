@@ -7,6 +7,11 @@ reaches most of Muni's stops, so each pair builds a few thousand such legs and u
 the GIL, so each worker process runs at about one core however many threads joblib gives it (2026-12-05, the PM peak's
 transit-only step on a 16-core VM: 12 workers at about 110% CPU each, about 5 itineraries a second in all).
 
+The search itself took most of what was left (2026-12-18: 96% of the time, 5 to 20 CPU seconds a pair with BART and
+Caltrain beside Muni), since R5's McRaptor follows every trip across the city to find those that reach one place.
+r5_java/FastMcRaptor.java is that router without the states that can't reach it in time, with the same final states in
+the same order (fast_router(); tools/travel/tests/test_fast_mcraptor.py compares them state by state).
+
 patch() replaces the four cached properties that build those legs. The router still searches the same streets from
 the same point with the same request and time limit; McRaptor gets each reached stop's time from R5's own StreetPath
 (getDuration(), the number the original rounds out of the Python leg); and a stop's Python leg is built the original
@@ -20,6 +25,8 @@ import copy
 import datetime
 import functools
 import os
+import types
+import zipfile
 
 PATCHED = False
 JNI_CHECK = "-Xcheck:jni"
@@ -34,6 +41,13 @@ SPLIT_S = 600   # median_trip(): the hour is searched in windows this long, each
 # crowding from this itinerary, at about a fifth of the windowed search's cost (option C, 2026-12-08)
 STATS = {"options": 0, "moved": 0}   # riding options seen and last rides moved by stay_on(), in this process
 _SUPPLIERS = {}
+FAST_ROUTER = not os.environ.get("R5_OWN_ROUTER")   # fast_router(); False: R5's own McRaptor
+FAST_JAR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "r5_java", "fast-mcraptor.jar")
+FAST_CLASS = "sfworks.FastMcRaptor"
+FAST_R5 = "v7.5.1"   # the R5 release FastMcRaptor was written from and checked against
+THREADS = int(os.environ.get("R5_THREADS", "2"))   # pairs routed at once in a process (0: r5py's own, half the cores). Most of
+# what's left is Python, which runs one thread at a time: 8 threads took 45% more CPU than 2, and longer (2026-12-18)
+_ROUTER = None
 
 
 class State:
@@ -44,6 +58,60 @@ class State:
         self.back = back
         for f in self.__slots__[1:]:
             setattr(self, f, int(getattr(s, f)))
+
+    @classmethod
+    def of(cls, back, *values):
+        """A state from its numbers, in __slots__'s order (FastMcRaptor.flat())."""
+        s = cls.__new__(cls)
+        (s.back, s.time, s.boardTime, s.pattern, s.trip, s.stop, s.boardStopPosition, s.alightStopPosition) = (back, *values)
+        return s
+
+
+def ints(java_array):
+    """A Java int[] as a list of Python ints, copied in one call."""
+    import numpy as np
+    return np.asarray(java_array).tolist()
+
+
+def flat_states(flat):
+    """[(departure minute, State)] from FastMcRaptor.flat(): every distinct state is made once, and read in one call."""
+    nums, finals = (ints(x) for x in flat)
+    made = []
+    for i in range(0, len(nums), 8):
+        made.append(State.of(made[nums[i]] if nums[i] >= 0 else None, *nums[i + 1:i + 8]))
+    return [(finals[i], made[finals[i + 1]]) for i in range(0, len(finals), 2)]
+
+
+class Pattern:
+    """An R5 trip pattern as stay_on() reads it, in Python, each trip's arrivals read once."""
+
+    class _Trips(dict):
+        def __init__(self, schedules):
+            super().__init__()
+            self._s = schedules
+
+        def __missing__(self, trip):
+            t = self[trip] = types.SimpleNamespace(arrivals=ints(self._s[trip].arrivals))
+            return t
+
+    def __init__(self, p):
+        self.hasFrequencies = bool(p.hasFrequencies)
+        self.stops = ints(p.stops)
+        self.dropoffs = [str(x) for x in p.dropoffs]
+        self.tripSchedules = self._Trips(p.tripSchedules)
+        self.routeIndex = int(p.routeIndex)
+
+
+class Patterns(dict):
+    """pattern index -> Pattern, each made the first time it's read (r5py's trip_patterns behind it)."""
+
+    def __init__(self, trip_patterns):
+        super().__init__()
+        self._p = trip_patterns
+
+    def __missing__(self, i):
+        p = self[i] = Pattern(self._p[i])
+        return p
 
 
 def _copy_chain(state):
@@ -119,6 +187,47 @@ def java_list_supplier(minutes):
         _SUPPLIERS[minutes] = jpype.JClass("java.lang.invoke.MethodHandleProxies").asInterfaceInstance(
             jpype.JClass("java.util.function.IntFunction").class_, mh)
     return _SUPPLIERS[minutes]
+
+
+def fast_router():
+    """lib/r5_java/FastMcRaptor.java, R5's McRaptor without the states that can't reach the destination in time, with the
+    same final states in the same order; None for R5's own router, with FAST_ROUTER off or an R5 other than FAST_R5.
+    A worker calls it once as it starts (convenience-map.py _init()), so a jar that can't be loaded stops the run there
+    and no pair is ever routed without it by accident."""
+    global _ROUTER, FAST_ROUTER
+    if not FAST_ROUTER:
+        return None
+    if _ROUTER is None:
+        check_jar()
+        import jpype
+        version = str(jpype.JClass("com.conveyal.r5.SoftwareVersion").instance.version)
+        if version.split("-")[0] != FAST_R5:
+            print("  lib/r5_java was checked against R5 %s, not %s: routing with R5's own router, many times slower"
+                  % (FAST_R5, version), flush=True)
+            FAST_ROUTER = False
+            return None
+        try:
+            jpype.addClassPath(FAST_JAR)
+            _ROUTER = jpype.JClass(FAST_CLASS)
+        except Exception as e:  # noqa: BLE001  (a Java error may not survive the trip back from a worker)
+            raise RuntimeError("can't load the transit router from %s: %s" % (FAST_JAR, str(e)[:200])) from None
+    return _ROUTER
+
+
+def check_jar():
+    """Raises RuntimeError unless FAST_JAR is a readable jar with the router in it (any Python, no JVM)."""
+    if not FAST_ROUTER:
+        return
+    try:
+        with zipfile.ZipFile(FAST_JAR) as z:
+            z.read(FAST_CLASS.replace(".", "/") + ".class")
+    except (OSError, KeyError, zipfile.BadZipFile) as e:
+        raise RuntimeError("the transit router's jar %s is missing or damaged (%s): restore it from git, rebuild it with "
+                           "lib/r5_java/build.sh, or set R5_OWN_ROUTER=1 for R5's own router" % (FAST_JAR, e)) from None
+
+
+class Unpaired(ValueError):
+    """Some, not all, of a chunk's points are off the street network, so r5py would pair the rest up wrongly."""
 
 
 def no_jni_check():
@@ -333,6 +442,19 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
         StreetRouter = com.conveyal.r5.streets.StreetRouter
 
         class MedianRiding(di.DetailedItineraries):
+            NUM_THREADS = THREADS or di.DetailedItineraries.NUM_THREADS
+
+            def _prepare_origins_destinations(self):
+                """r5py drops a point it can't snap to a street, then pairs what's left by position."""
+                ids = [list(x.id) for x in (self.origins, self.destinations)]
+                try:
+                    super()._prepare_origins_destinations()
+                except ValueError as e:
+                    if "After snapping, no valid" in str(e) or [len(self.origins), len(self.destinations)] == [len(x) for x in ids]:
+                        raise
+                if [list(self.origins.id), list(self.destinations.id)] != ids:
+                    raise Unpaired("some of the pairs' points are off the street network")
+
             def _travel_details_per_od_pair(self, from_id, to_id):
                 origin = self.origins[self.origins.id == from_id]
                 destination = self.destinations[self.destinations.id == to_id]
@@ -376,6 +498,9 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
             midnight = self.request.departure.replace(hour=0, minute=0, second=0, microsecond=0)
             suboptimal_minutes = max(self.request._regional_task.suboptimalMinutes, 0)
             tl = self.transport_network.transit_layer
+            if not net_patterns or net_patterns[0][0] is not self.transport_network:
+                net_patterns[:] = [(self.transport_network, Patterns(tl.trip_patterns))]
+            patterns = net_patterns[0][1]
 
             list_supplier_callback = (java_list_supplier(suboptimal_minutes) if JAVA_SUPPLIER else
                                       lambda departure_time: com.conveyal.r5.profile.SuboptimalDominatingList(
@@ -393,10 +518,17 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
                 request = copy.copy(self.request)
                 request._regional_task.fromTime = w0
                 request._regional_task.toTime = w1
-                router = com.conveyal.r5.profile.McRaptorSuboptimalPathProfileRouter(
-                    self.transport_network, request, self._transit_access_times, self._transit_egress_times,
-                    list_supplier_callback, None, True)
+                times = (self._transit_access_times, self._transit_egress_times)
+                fast = fast_router()
+                if fast is not None and fast.supports(self.transport_network, request, *times, suboptimal_minutes):
+                    router = fast(self.transport_network, request, *times, suboptimal_minutes)
+                else:
+                    router = com.conveyal.r5.profile.McRaptorSuboptimalPathProfileRouter(
+                        self.transport_network, request, *times, list_supplier_callback, None, True)
                 router.route()
+                if fast is not None and isinstance(router, fast):
+                    final += flat_states(router.flat())
+                    continue
                 for departure_time, states in zip(router.finalStatesByDepartureTime.keys(),
                                                   router.finalStatesByDepartureTime.values()):
                     for state in list(states):
@@ -418,7 +550,7 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
             cands = []    # (seconds after midnight it leaves home, door-to-door minutes from then, trip index)
             for dmin, state in final:
                 if STAY_ON:   # a last ride gets off where the same bus gets there soonest
-                    state, moved = stay_on(state, tl.trip_patterns, egress_secs)
+                    state, moved = stay_on(state, patterns, egress_secs)
                     STATS["options"] += 1
                     STATS["moved"] += moved is not None
                 key, travel, wait, riding, rides, nums = [], [], [], False, [], []
@@ -445,7 +577,7 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
                         key.append(("T", a, b, bt, t)); travel.append(secs); wait.append(t - bt - secs + 60)
                     else:   # a ride
                         bt, board, t = int(s.back.time), int(s.boardTime), int(s.time)
-                        route = int(tl.trip_patterns[s.pattern].routeIndex)
+                        route = patterns[s.pattern].routeIndex
                         key.append(("R", route, int(s.back.stop), int(s.stop), board, t, bt))
                         travel.append(t - board); wait.append(board - bt); riding = True
                         rides.append((int(s.pattern), int(s.boardStopPosition), int(s.alightStopPosition)))
@@ -498,6 +630,7 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
             return build_trip(self, trips[pick][4], midnight, last_access, last_egress), meta
 
         route_info = {}
+        net_patterns = []   # [(the last network routed on, its Patterns)]
 
         def ride_numbers(self, nums):
             """[(GTFS route, mode, GTFS direction_id or None, boarding seconds, ride minutes)] for an option's rides."""

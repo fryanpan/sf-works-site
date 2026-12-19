@@ -403,4 +403,11 @@ for path, want in [
 assert R.is_output("x/y.json", declared=("x/*",)) and not R.is_output("x/y.json", declared=())
 n += 1
 
+# The convenience map's rerun gets days, not hours: 30 hours would have killed the 2026-12-18 run before it finished.
+import re  # noqa: E402
+unit = open(os.path.join(HERE, "sf-works-convenience.service")).read()
+limit = re.findall(r"^TimeoutStartSec=(\d+)h$", unit, re.M)
+assert len(limit) == 1 and int(limit[0]) >= 72, limit
+n += 1
+
 print("refresh-test: %d passed" % n)

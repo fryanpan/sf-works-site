@@ -7,6 +7,7 @@ Python modules the scripts import by name, plus a few small tools. Most are impo
 - Part 1's scores: `comfort.py` (biking), `walk_comfort.py` and `signal_comfort.py` (walking grades), `r5_fast.py` (transit trips) and `champ_speeds.py` (car speeds). [`docs/part-1.md`](../docs/part-1.md) says which section uses each.
 - `tests/` holds the tests. Run one with `python3 lib/tests/test_walk_comfort.py`.
 - `trace_io/` is put on `PYTHONPATH` by `pipeline/transportation-update.py` to record the files each build step reads and writes.
+- `r5_java/` holds `FastMcRaptor.java`, the transit search `r5_fast.py` uses, with its built jar; it is adapted from Conveyal's R5 (`r5_java/LICENSE-R5`). After an edit, run `r5_java/build.sh`; `tools/travel/tests/test_fast_mcraptor.py` fails until the jar matches.
 - `rcsp.c` is the C core of `rcsp.py`, compiled with the system C compiler on first use.
 - `school-travel-time.py` is also a refresh step, and a few modules have a command line of their own (`tree_same.py`, for one), which their docstrings show.
 

@@ -36,7 +36,8 @@ timetable was read, data.json updated.transit_read) is more than INTERVAL_DAYS +
   (pipeline/transportation-quality.py), and the daily refresh ships the change through its pull request. With nothing
   ready it changes nothing. READY is cleared by the next --run once main holds its files.
 
-WHERE THE TIME GOES (the 2026-12-15 rerun on continuous-1204, 16 cores, all four periods, logs in its
+WHERE THE TIME GOES (the 2026-12-15 rerun on continuous-1204, 16 cores, all four periods, before lib/r5_java's
+  faster search, which takes a tenth or less of the CPU time per school pair; logs in its
   scratch/runs/timed-rerun*): R5's routing is nearly all of it. transit (the Muni matrix and itineraries, 3 JVMs a
   period) took 56 min for the AM peak's 62,413 new itineraries and 99 min for the PM's 102,048; legs (153,728 school
   and commute itineraries a period, over a 60-minute window) took about 4 h 10 min per quarter of a period when

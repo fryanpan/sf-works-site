@@ -112,7 +112,7 @@ const readDates = [];
 const fetchDataset = async (id) => {
   const r = await fetchAllCached(id, { cacheDir: CACHE });
   readDates.push(r.fetchedOn);
-  console.log(`  ${id}: ${r.rows.length} rows, ${r.fromCache ? "unchanged since" : "read"} ${r.fetchedOn}`);
+  console.log(`  ${id}: ${r.rows.length} rows, ${r.upstreamFailed ? "DataSF did not answer, copy kept from" : r.fromCache ? "unchanged since" : "read"} ${r.fetchedOn}`);
   return r.rows;
 };
 

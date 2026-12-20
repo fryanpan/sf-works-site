@@ -22,7 +22,8 @@ timetable was read, data.json updated.transit_read) is more than INTERVAL_DAYS +
        clone does not track (transportation-update.py --only INPUT_STEPS, each with its quality checks), and OpenStreetMap's Northern California extract from Geofabrik, cut to the city with osmium;
     2. convenience-map.py --high-schools and --assigned-schools;
     3. tools/travel/convenience-map-rerun.py, every period, Muni's timetable read today;
-    4. convenience-map.py --check, then --html --site, then tools/travel/convenience-routes-pack.py --publish (the
+    4. convenience-map.py --check and against_live() (the new map against the one main shows: same method, same people
+       counted, no headline far off), then --html --site, then tools/travel/convenience-routes-pack.py --publish (the
        route files' release asset and site/data/convenience-map/routes.json);
     5. the changed tracked files under OUTPUTS copied to READY with a manifest, and the build's Muni legs, routes and
        high schools to the crowded-commutes routing folder's staging copy (ROUTING_FILES), which --collect installs.
@@ -80,6 +81,10 @@ GEOFABRIK = "https://download.geofabrik.de/north-america/us/california/norcal-la
 # The untracked inputs the rerun reads. The clone starts without them, so each one's step runs first.
 OSM_COPIES = ("data/osm-cache/sf-walk.json", "data/osm-cache/sf-drive.json")
 INPUT_STEPS = ("osm-walk-network", "osm-drive-network", "muni-gtfs", "rail-gtfs")
+# against_live(): how far a month may move each figure from the live map's
+MAP = "out/convenience-map/map.json"
+COUNTS = ("residents", "commuters", "commuters_sf", "commuters_regional", "high_enrolled", "high_students")
+COUNT_DRIFT, JOB_DRIFT, HEADLINE_DRIFT = 0.02, 0.05, 0.10
 SF_BBOX = "-122.53,37.69,-122.34,37.84"   # docs/rerun.md's osmium cut
 
 
@@ -162,6 +167,44 @@ def collect(root=ROOT, routing_dir=None):
     return changed
 
 
+def _lost(old, new, at=""):
+    """The settings in old that new lacks, as paths."""
+    if not isinstance(old, dict):
+        return []
+    if not isinstance(new, dict):
+        return [at]
+    return [p for k in sorted(old) for p in ([at + "/" + k] if k not in new else _lost(old[k], new[k], at + "/" + k))]
+
+
+def against_live(old, new):
+    """What stops the rerun's map.json (new) from replacing the one main holds (old): [] when nothing does.
+
+    The 2026-12-19 rerun finished with every check passed and would have shipped a worse map. Its clone had no
+    regional-work.json, so the build left out all 149,678 commuters who work outside the city, and main lacked the
+    timed arrival and route-every-pair code the live map was built with. A month of new timetables and streets moves
+    these numbers by a few percent. A change of method ships by its own pull request, never through this rerun."""
+    bad = []
+    for k in COUNTS:
+        a, b = old.get(k) or 0, new.get(k) or 0
+        if abs(b - a) > COUNT_DRIFT * a:
+            bad.append("%s is %s, live %s" % (k, format(b, ","), format(a, ",")))
+    ma, mb = old["params"]["muni_waits"]["adjust"], new["params"]["muni_waits"]["adjust"]
+    lost = _lost(old["params"]["transit"]["muni_adjust"], new["params"]["transit"]["muni_adjust"])
+    if lost:
+        bad.append("Muni timing settings missing: %s" % ", ".join(lost))
+    va, vb = (p["params"]["transit"]["muni_adjust"]["params"].get("version", 0) for p in (old, new))
+    if vb < va:
+        bad.append("Muni timing method version %s, live %s" % (vb, va))
+    ja, jb = ma["legs"]["jobs"], mb["legs"]["jobs"]
+    if abs(jb - ja) > JOB_DRIFT * ja:
+        bad.append("%s school and commute pairs routed, live %s" % (format(jb, ","), format(ja, ",")))
+    for k, a in sorted(old["headline"].items()):
+        b = new["headline"].get(k)
+        if b is None or abs(b - a) > HEADLINE_DRIFT * a:
+            bad.append("%s headline is %s, live %s" % (k, "missing" if b is None else format(b, ","), format(a, ",")))
+    return bad
+
+
 class Log:
     def __init__(self):
         (STATE / "logs").mkdir(parents=True, exist_ok=True)
@@ -224,6 +267,7 @@ def rerun(log):
     gtfs_sha = _sha(muni)[:16]
     read = dt.date.today().isoformat()
     # 2. and 3.
+    live = json.load(open(CLONE / MAP))   # what main shows, before the build writes over it
     m = "tools/travel/convenience-map.py"
     log.sh(py, m, "--high-schools", cwd=CLONE, env=env)
     log.sh(py, m, "--assigned-schools", cwd=CLONE, env=env)
@@ -233,6 +277,10 @@ def rerun(log):
            "--logs", STATE / "logs" / ("rerun-" + read), cwd=CLONE, env=env)
     # 4.
     log.sh(py, m, "--check", cwd=CLONE, env=env)
+    bad = against_live(live, json.load(open(CLONE / MAP)))
+    if bad:
+        log.say("CHECK FAILED: the new map does not match the live one's method or people: " + "; ".join(bad))
+        raise SystemExit(1)
     log.sh(py, m, "--html", "--site", cwd=CLONE, env=env)
     log.sh(py, "tools/travel/convenience-routes-pack.py", "--routes", CLONE / "scratch" / "embeds" / "convenience-map" / "routes",
            "--publish", cwd=CLONE, env=env)

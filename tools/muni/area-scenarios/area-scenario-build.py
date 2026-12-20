@@ -245,7 +245,9 @@ class MapMuni:
         if t > LIMIT_MIN:
             return None
         if adj is not None:
-            t = round(t + (adj[0] + adj[1]), 1)          # muni_add(), ewt-crowd, summed first as the map does
+            # muni_add(), ewt-crowd, plus timed arrival (adj[3], lib/timed_wait.py) where the file carries it, summed
+            # first as the map does
+            t = round(t + (adj[0] + adj[1] + (adj[3] if len(adj) > 3 else 0.0)), 1)
         return t if t <= LIMIT_MIN else None
 
     def pair(self, kind, a, b):

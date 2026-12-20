@@ -343,6 +343,8 @@ def build(a):
         spot.append(row)
     out["spot_checks"] = spot
     check(out)
+    # OUT is tracked, and Google's route results stay out of this repo (pipeline/check-google-results.py)
+    (RUN / "spot-checks.json").write_text(json.dumps(out.pop("spot_checks"), indent=1, sort_keys=True), encoding="utf-8")
     OUT.write_text(json.dumps(out, sort_keys=True, separators=(",", ":")), encoding="utf-8")
     n = np.array([p[2] for p in pairs])
     for name in ["car_moving"] + VARIANTS[1:]:
@@ -394,8 +396,9 @@ def check(d):
         bad = sum(1 for x, y in zip(d[fast], d[slow]) if x is not None and y is not None and y < x - 1)
         if bad > 0.01 * len(pairs):
             fail.append("%s faster than %s on %d pairs" % (slow, fast, bad))
-    # the car fit: each named pair within Google's own typical range, allowing two misses
-    miss = [s["name"] for s in d["spot_checks"]
+    # the car fit: each named pair within Google's own typical range, allowing two misses (on a fresh build only: the
+    # tracked file leaves Google's minutes out)
+    miss = [s["name"] for s in d.get("spot_checks", [])
             if s["car"] is None or not s["google_drive_range"][0] - 5 <= s["car"] <= s["google_drive_range"][1] + 5]
     if len(miss) > 2:
         fail.append("car outside Google's typical range on %s" % miss)

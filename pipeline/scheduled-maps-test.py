@@ -19,6 +19,7 @@ import datetime as dt
 import json
 import os
 import pathlib
+import subprocess
 import tempfile
 import unittest
 
@@ -186,6 +187,53 @@ class Monthly(unittest.TestCase):
         self.assertEqual(CONV.seed_osm(held, clone), [])
         src = pathlib.Path(CONV.__file__).read_text()
         self.assertLess(src.index("in seed_osm(ROOT, CLONE)"), src.index('",".join(INPUT_STEPS)'))
+
+    @staticmethod
+    def map_like(**over):
+        """The fields against_live() reads, with the live map's figures of 2026-12-15."""
+        timing = {"key": "a", "params": {"version": 2, "crowd_mult": 1.4, "timed": {"wait_min": 2}}}
+        d = {"residents": 873965, "commuters": 401338, "commuters_sf": 251660, "commuters_regional": 149678,
+             "high_enrolled": 15125, "high_students": 14605, "headline": {"work": 220985, "grocery": 705724},
+             "params": {"transit": {"muni_adjust": timing}, "muni_waits": {"adjust": {"legs": {"jobs": 153728}}}}}
+        d = json.loads(json.dumps(d))
+        for path, v in over.items():
+            at = d
+            *up, last = path.split("__")
+            for k in up:
+                at = at[k]
+            if v is None:
+                del at[last]
+            else:
+                at[last] = v
+        return d
+
+    def test_a_rerun_that_lost_people_or_method_does_not_ship(self):
+        live = self.map_like()
+        self.assertEqual(CONV.against_live(live, self.map_like()), [])
+        self.assertEqual(CONV.against_live(live, self.map_like(headline__grocery=699321, commuters=400900)), [],
+                         "a month's change of a percent or so")
+        m = "params__transit__muni_adjust__params__"
+        for name, over in {
+                "no regional commuters": dict(commuters=251660, commuters_regional=0),
+                "timed arrival gone": {m + "timed": None},
+                "an older method": {m + "version": 1},
+                "pairs left out": dict(params__muni_waits__adjust__legs__jobs=95332),
+                "a headline a third lower": dict(headline__work=148619),
+                "a trip type gone": dict(headline__grocery=None)}.items():
+            self.assertTrue(CONV.against_live(live, self.map_like(**over)), name)
+
+    def test_the_rerun_compares_with_the_live_map_before_it_publishes(self):
+        src = pathlib.Path(CONV.__file__).read_text()
+        src = src[src.index("def rerun("):]
+        order = [src.index(s) for s in ("live = json.load", "convenience-map-rerun.py", "bad = against_live(live",
+                                        '"--html", "--site"', '"--publish"', "os.replace(tmp, READY)")]
+        self.assertEqual(order, sorted(order))
+
+    def test_the_regional_commutes_are_tracked(self):
+        """The rerun's clone holds only what git tracks, and the build skips a missing regional-work.json in silence."""
+        p = subprocess.run(["git", "ls-files", "--error-unmatch", "out/convenience-map/regional-work.json"],
+                           cwd=paths.ROOT, capture_output=True)
+        self.assertEqual(p.returncode, 0)
 
     def test_collect_installs_a_ready_build_once(self):
         from lib import pipeline_state

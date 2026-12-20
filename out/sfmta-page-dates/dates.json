@@ -18631,11 +18631,11 @@
    "url": "https://www.sfmta.com/projects/shared-rides-pilot"
   },
   "slug:shared-spaces": {
-   "asked": "2026-10-01",
-   "candidates": 37,
+   "asked": "2026-12-20",
+   "candidates": 41,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.024556,
+   "costUsd": 0.026316,
    "fields": {
     "construction_end": {
      "answer": "none",
@@ -18650,13 +18650,13 @@
      "confidence": 0.9
     }
    },
-   "hash": "24696fcbab9b64904ae90ce7e17f86c1505640ea75c85629d1fa14336d6395dc",
-   "inputTokens": 5259,
-   "latestDate": "2027-08-05",
+   "hash": "6959216fadbaf80bb78a3329138d25a5d14abb7489688de77f52e2e70e958d0a",
+   "inputTokens": 5574,
+   "latestDate": "2029-12-06",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "slug:shared-spaces",
-   "outputTokens": 176,
+   "outputTokens": 201,
    "predictedCompletion": null,
    "projectStatus": [],
    "status": "answered",
@@ -20516,13 +20516,13 @@
    "consultation": 210
   },
   "confirmed": 4,
-  "costUsd": 8.135828,
+  "costUsd": 8.137588,
   "flagged": 112,
-  "inputTokens": 1312587,
+  "inputTokens": 1312902,
   "noDatesOnPage": 19,
   "notAsked": 0,
   "otherModel": 0,
-  "outputTokens": 144274,
+  "outputTokens": 144299,
   "pages": 418,
   "withAnyDate": 319
  }

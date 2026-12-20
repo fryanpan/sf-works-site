@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-16",
+ "generated": "2026-12-19",
  "mileBasis": "per direction of travel",
  "sources": {
   "pci": {
@@ -38,14 +38,14 @@
    "hasTreatmentTypeColumn": false
   },
   "moratorium": {
-   "tag": "[DataSF 5wbp-dwzt \u2014 queried 2026-12-12]",
-   "queried": "2026-12-12",
-   "rows": 3416,
+   "tag": "[DataSF 5wbp-dwzt \u2014 queried 2026-12-19]",
+   "queried": "2026-12-19",
+   "rows": 3439,
    "window": [
     "2022-01-03",
     "2026-12-04"
    ],
-   "lockedBlocks": 2556,
+   "lockedBlocks": 2571,
    "lockedWithRepaveWithin400Days": 2555,
    "repavedBlocksInWindow": 2824,
    "repavedBlocksInWindowLocked": 2553,
@@ -96,18 +96,18 @@
   },
   "feed": {
    "id": "btxj-k9uh",
-   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-16]",
-   "queried": "2026-12-16",
-   "rows": 7487,
+   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-19]",
+   "queried": "2026-12-19",
+   "rows": 7546,
    "completedRows": 5
   },
   "centerlines": {
    "id": "3psu-pn9h",
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-16]",
-   "queried": "2026-12-16",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-19]",
+   "queried": "2026-12-19",
    "blocks": {
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-16]",
-    "queried": "2026-12-16",
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-19]",
+    "queried": "2026-12-19",
     "all": 17176,
     "active": 16378,
     "accepted": 13190
@@ -137,8 +137,8 @@
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-16]",
-    "queried": "2026-12-16"
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-19]",
+    "queried": "2026-12-19"
    }
   }
  },
@@ -1965,8 +1965,8 @@
   "impliedPlanCycleYears": 33.4,
   "impliedPlanCycleYearsRecent": 44.3,
   "cityBlocks": {
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-16]",
-   "queried": "2026-12-16",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-19]",
+   "queried": "2026-12-19",
    "all": 17176,
    "active": 16378,
    "accepted": 13190
@@ -2059,9 +2059,9 @@
   {
    "year": 2025,
    "agency": "Public Works",
-   "blocks": 45,
-   "miles": 4.17,
-   "milesShort": 1.76,
+   "blocks": 52,
+   "miles": 5.01,
+   "milesShort": 2.02,
    "blocksAlsoRepavedSameOrNextYear": 14
   },
   {
@@ -2075,7 +2075,7 @@
  ],
  "openingAgencies": {
   "SF DPW IDC - Streets & Highways": 139,
-  "SF DPW IDC - Hydraulic": 38,
+  "SF DPW IDC - Hydraulic": 49,
   "SF DPW BDC - Architecture": 8,
   "SF DPW BDC - Building Project Management": 2
  },

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-18",
+ "generated": "2026-12-19",
  "since": "2010-01-01",
  "windows": {
   "engineering order": "since 2010-01-01",
@@ -24,9 +24,9 @@
   "probable": "a contract award on the project's streets for its kind of work, in its dates"
  },
  "counts": {
-  "records": 640,
+  "records": 643,
   "unmatched": 125,
-  "jobsWithRecord": 77
+  "jobsWithRecord": 78
  },
  "byDotmapsId": {
   "31716": [
@@ -871,6 +871,22 @@
     "matchedOn": [
      "PW Various Locations Sewer Replacement No 13",
      "named as \u201cvarious locations sewer replacement no 13\u201d"
+    ],
+    "means": "the SFPUC Commission acted on this project by name"
+   }
+  ],
+  "69184": [
+   {
+    "date": "2025-05-13",
+    "kind": "sfpuc",
+    "item": "7a",
+    "title": "Award Contract No. WW-754, West SOMA, Panhandle, and Inner Sunset Sewer Improvements, to responsible bidder that submitted the lowest responsive bid, Precision Engineering, Inc., in the amount $17,912",
+    "url": "https://www.sfpuc.gov/sites/default/files/about-us/commission/5.13.2025_M.pdf",
+    "decision": "approve the Consent Calendar",
+    "grade": "exact",
+    "matchedOn": [
+     "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+     "named as \u201cww754\u201d"
     ],
     "means": "the SFPUC Commission acted on this project by name"
    }

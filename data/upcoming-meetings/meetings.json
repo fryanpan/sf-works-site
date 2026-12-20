@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-18",
+ "generated": "2026-12-19",
  "windowDays": 90,
  "sources": [
   {
@@ -54,15 +54,15 @@
   {
    "source": "sfmta",
    "kind": "sfmta-event",
-   "body": "SFMTA Santa's Cable Car",
-   "date": "2026-12-19",
-   "time": "11:00am",
-   "title": "Santa's Cable Car",
-   "url": "https://www.sfmta.com/calendar/santas-cable-car-1",
+   "body": "SFMTA Taxi Customer Service Window Closure",
+   "date": "2026-12-24",
+   "time": "9:00am",
+   "title": "Taxi Customer Service Window Closure",
+   "url": "https://www.sfmta.com/calendar/taxi-customer-service-window-closure-5",
    "agenda": null,
    "items": [],
    "projectPages": [],
-   "id": "sfmta:2026-12-19:santas-cable-car-1",
+   "id": "sfmta:2026-12-24:taxi-customer-service-window-closure-5",
    "agendaPosted": false
   },
   {

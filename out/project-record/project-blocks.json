@@ -1,54 +1,11 @@
 {
- "generated": "2026-12-18",
+ "generated": "2026-12-19",
  "tolerancesM": {
   "point": 25.0,
   "line": 15.0,
   "ring": 10.0
  },
  "projects": {
-  "1089": {
-   "name": "Muni Elevators Modernization",
-   "cnns": [
-    "12015101",
-    "12015201",
-    "13143101",
-    "13143201",
-    "7990101",
-    "7990201",
-    "8754102",
-    "8754201",
-    "8755101",
-    "8755201"
-   ],
-   "streets": [
-    "lagunahondablvd",
-    "marketst",
-    "southvannessave",
-    "vannessave"
-   ],
-   "methods": [
-    "point"
-   ]
-  },
-  "855": {
-   "name": "Sloat and Skyline Intersection Improvement",
-   "cnns": [
-    "11938000",
-    "11959105",
-    "11959204",
-    "11960101",
-    "11960201",
-    "1883000"
-   ],
-   "streets": [
-    "39thave",
-    "skylineblvd",
-    "sloatblvd"
-   ],
-   "methods": [
-    "point"
-   ]
-  },
   "363": {
    "name": "Operator Convenience Facility Project",
    "cnns": [
@@ -117,89 +74,6 @@
     "winstondr"
    ],
    "methods": [
-    "point"
-   ]
-  },
-  "30045": {
-   "name": "West Portal Station Safety and Community Space Improvements",
-   "cnns": [
-    "12784000",
-    "12785000",
-    "13577101",
-    "13577201"
-   ],
-   "streets": [
-    "ulloast",
-    "westportalave"
-   ],
-   "methods": [
-    "point"
-   ]
-  },
-  "29748": {
-   "name": "Vision Zero Signal Retiming",
-   "cnns": [
-    "10826000",
-    "1181000",
-    "1182000",
-    "1255000",
-    "1256000",
-    "1332000",
-    "1333000",
-    "1335000",
-    "1339000",
-    "1340000",
-    "1630000",
-    "1631000",
-    "1648000",
-    "3311000",
-    "3312000",
-    "3313000",
-    "3314000",
-    "3532000",
-    "3533000",
-    "3534000",
-    "3783000",
-    "3784000",
-    "4887101",
-    "4887201",
-    "4888101",
-    "4888201",
-    "489000",
-    "490000",
-    "5698000",
-    "5699000",
-    "600000",
-    "601000",
-    "6391000",
-    "6392000",
-    "6735000",
-    "6736000",
-    "8367101",
-    "8367201",
-    "8368101",
-    "8368201"
-   ],
-   "streets": [
-    "10thst",
-    "14thst",
-    "22ndst",
-    "23rdst",
-    "24thst",
-    "29thst",
-    "30thave",
-    "bryantst",
-    "californiast",
-    "castrost",
-    "doloresst",
-    "folsomst",
-    "grantave",
-    "harrisonst",
-    "lincolnway",
-    "quincyst"
-   ],
-   "methods": [
-    "line",
     "point"
    ]
   },
@@ -313,23 +187,70 @@
     "point"
    ]
   },
-  "15961": {
-   "name": "UCSF Mission Bay Platform Upgrade",
+  "29748": {
+   "name": "Vision Zero Signal Retiming",
    "cnns": [
-    "15032000",
-    "185000",
-    "185104",
-    "185105",
-    "185205",
-    "185207",
-    "185208"
+    "10826000",
+    "1181000",
+    "1182000",
+    "1255000",
+    "1256000",
+    "1332000",
+    "1333000",
+    "1335000",
+    "1339000",
+    "1340000",
+    "1630000",
+    "1631000",
+    "1648000",
+    "3311000",
+    "3312000",
+    "3313000",
+    "3314000",
+    "3532000",
+    "3533000",
+    "3534000",
+    "3783000",
+    "3784000",
+    "4887101",
+    "4887201",
+    "4888101",
+    "4888201",
+    "489000",
+    "490000",
+    "5698000",
+    "5699000",
+    "600000",
+    "601000",
+    "6391000",
+    "6392000",
+    "6735000",
+    "6736000",
+    "8367101",
+    "8367201",
+    "8368101",
+    "8368201"
    ],
    "streets": [
-    "3rd",
-    "3rdst",
-    "warriorsway"
+    "10thst",
+    "14thst",
+    "22ndst",
+    "23rdst",
+    "24thst",
+    "29thst",
+    "30thave",
+    "bryantst",
+    "californiast",
+    "castrost",
+    "doloresst",
+    "folsomst",
+    "grantave",
+    "harrisonst",
+    "lincolnway",
+    "quincyst"
    ],
    "methods": [
+    "line",
     "point"
    ]
   },
@@ -531,34 +452,46 @@
     "point"
    ]
   },
-  "28389": {
-   "name": "Brotherhood/Alemany Safety Improvements Project",
+  "888": {
+   "name": "Inner Sunset Streetscape Improvement Project",
    "cnns": [
-    "11284000",
-    "2181101",
-    "2181201",
-    "2181202",
-    "3239201"
+    "12094000",
+    "12095000",
+    "2433000",
+    "2434000",
+    "285000",
+    "286000",
+    "3694000",
+    "3695000",
+    "3696000",
+    "3697000",
+    "3699000",
+    "4242000",
+    "4243000",
+    "431000",
+    "432000",
+    "433000",
+    "7278000",
+    "7281000",
+    "7282000",
+    "7285000",
+    "7286000",
+    "7643000",
+    "7644101",
+    "7644201"
    ],
    "streets": [
-    "alemanyblvd",
-    "brotherhoodway",
-    "sagamorest"
+    "5thave",
+    "9thave",
+    "arguelloblvd",
+    "carlst",
+    "colest",
+    "irvingst",
+    "judahst",
+    "stanyanst"
    ],
    "methods": [
-    "point"
-   ]
-  },
-  "29724": {
-   "name": "Great Highway Traffic Signal Upgrades",
-   "cnns": [
-    "6436101",
-    "6436201"
-   ],
-   "streets": [
-    "greathwy"
-   ],
-   "methods": [
+    "line",
     "point"
    ]
   },
@@ -732,46 +665,113 @@
     "point"
    ]
   },
-  "888": {
-   "name": "Inner Sunset Streetscape Improvement Project",
+  "1089": {
+   "name": "Muni Elevators Modernization",
    "cnns": [
-    "12094000",
-    "12095000",
-    "2433000",
-    "2434000",
-    "285000",
-    "286000",
-    "3694000",
-    "3695000",
-    "3696000",
-    "3697000",
-    "3699000",
-    "4242000",
-    "4243000",
-    "431000",
-    "432000",
-    "433000",
-    "7278000",
-    "7281000",
-    "7282000",
-    "7285000",
-    "7286000",
-    "7643000",
-    "7644101",
-    "7644201"
+    "12015101",
+    "12015201",
+    "13143101",
+    "13143201",
+    "7990101",
+    "7990201",
+    "8754102",
+    "8754201",
+    "8755101",
+    "8755201"
    ],
    "streets": [
-    "5thave",
-    "9thave",
-    "arguelloblvd",
-    "carlst",
-    "colest",
-    "irvingst",
-    "judahst",
-    "stanyanst"
+    "lagunahondablvd",
+    "marketst",
+    "southvannessave",
+    "vannessave"
    ],
    "methods": [
-    "line",
+    "point"
+   ]
+  },
+  "855": {
+   "name": "Sloat and Skyline Intersection Improvement",
+   "cnns": [
+    "11938000",
+    "11959105",
+    "11959204",
+    "11960101",
+    "11960201",
+    "1883000"
+   ],
+   "streets": [
+    "39thave",
+    "skylineblvd",
+    "sloatblvd"
+   ],
+   "methods": [
+    "point"
+   ]
+  },
+  "30045": {
+   "name": "West Portal Station Safety and Community Space Improvements",
+   "cnns": [
+    "12784000",
+    "12785000",
+    "13577101",
+    "13577201"
+   ],
+   "streets": [
+    "ulloast",
+    "westportalave"
+   ],
+   "methods": [
+    "point"
+   ]
+  },
+  "15961": {
+   "name": "UCSF Mission Bay Platform Upgrade",
+   "cnns": [
+    "15032000",
+    "185000",
+    "185104",
+    "185105",
+    "185205",
+    "185207",
+    "185208"
+   ],
+   "streets": [
+    "3rd",
+    "3rdst",
+    "warriorsway"
+   ],
+   "methods": [
+    "point"
+   ]
+  },
+  "28389": {
+   "name": "Brotherhood/Alemany Safety Improvements Project",
+   "cnns": [
+    "11284000",
+    "2181101",
+    "2181201",
+    "2181202",
+    "3239201"
+   ],
+   "streets": [
+    "alemanyblvd",
+    "brotherhoodway",
+    "sagamorest"
+   ],
+   "methods": [
+    "point"
+   ]
+  },
+  "29724": {
+   "name": "Great Highway Traffic Signal Upgrades",
+   "cnns": [
+    "6436101",
+    "6436201"
+   ],
+   "streets": [
+    "greathwy"
+   ],
+   "methods": [
     "point"
    ]
   },
@@ -788,65 +788,6 @@
     "westportalave"
    ],
    "methods": [
-    "point"
-   ]
-  },
-  "1267": {
-   "name": "Laurel Heights/Jordan Park Traffic Calming Project",
-   "cnns": [
-    "10190000",
-    "10191000",
-    "10273000",
-    "10274000",
-    "12063000",
-    "12064000",
-    "15354000",
-    "2420000",
-    "2421000",
-    "4274000",
-    "4275000",
-    "4316000",
-    "4317000",
-    "5288000",
-    "5289000",
-    "5290000",
-    "5291000",
-    "5292000",
-    "5293000",
-    "5294000",
-    "5295000",
-    "5296000",
-    "5297000",
-    "5298000",
-    "5299000",
-    "6868000",
-    "7274000",
-    "7616000",
-    "7617000",
-    "8175000",
-    "8176000",
-    "8677000",
-    "8841000",
-    "8842000"
-   ],
-   "streets": [
-    "arguelloblvd",
-    "collinsst",
-    "commonwealthave",
-    "euclidave",
-    "heatherave",
-    "irisave",
-    "jordanave",
-    "laurelst",
-    "manzanitaave",
-    "masonicave",
-    "palmave",
-    "parkerave",
-    "sprucest",
-    "walnutst"
-   ],
-   "methods": [
-    "line",
     "point"
    ]
   },
@@ -1051,24 +992,62 @@
     "point"
    ]
   },
-  "1307": {
-   "name": "Castro Station Accessibility Improvements Project",
+  "1267": {
+   "name": "Laurel Heights/Jordan Park Traffic Calming Project",
    "cnns": [
-    "3789000",
-    "3790000",
-    "810000",
-    "811000",
-    "8767101",
-    "8767201",
-    "8768101",
-    "8768201"
+    "10190000",
+    "10191000",
+    "10273000",
+    "10274000",
+    "12063000",
+    "12064000",
+    "15354000",
+    "2420000",
+    "2421000",
+    "4274000",
+    "4275000",
+    "4316000",
+    "4317000",
+    "5288000",
+    "5289000",
+    "5290000",
+    "5291000",
+    "5292000",
+    "5293000",
+    "5294000",
+    "5295000",
+    "5296000",
+    "5297000",
+    "5298000",
+    "5299000",
+    "6868000",
+    "7274000",
+    "7616000",
+    "7617000",
+    "8175000",
+    "8176000",
+    "8677000",
+    "8841000",
+    "8842000"
    ],
    "streets": [
-    "17thst",
-    "castrost",
-    "marketst"
+    "arguelloblvd",
+    "collinsst",
+    "commonwealthave",
+    "euclidave",
+    "heatherave",
+    "irisave",
+    "jordanave",
+    "laurelst",
+    "manzanitaave",
+    "masonicave",
+    "palmave",
+    "parkerave",
+    "sprucest",
+    "walnutst"
    ],
    "methods": [
+    "line",
     "point"
    ]
   },
@@ -1087,127 +1066,6 @@
     "genevaave"
    ],
    "methods": [
-    "point"
-   ]
-  },
-  "1141": {
-   "name": "Muni Metro Station Enhancements",
-   "cnns": [
-    "12784000",
-    "12785000",
-    "13577101",
-    "13577201"
-   ],
-   "streets": [
-    "ulloast",
-    "westportalave"
-   ],
-   "methods": [
-    "point"
-   ]
-  },
-  "17284": {
-   "name": "Buena Vista West Neighborhood Parking Plan",
-   "cnns": [
-    "3371000",
-    "3860000",
-    "6615000",
-    "6616000"
-   ],
-   "streets": [
-    "buenavistaave",
-    "centralave",
-    "haightst"
-   ],
-   "methods": [
-    "point"
-   ]
-  },
-  "438": {
-   "name": "M Ocean View Improvements (Rossmoor Drive and Junipero Serra)",
-   "cnns": [
-    "11171000",
-    "927101",
-    "927102",
-    "927201"
-   ],
-   "streets": [
-    "19thave",
-    "rossmoordr"
-   ],
-   "methods": [
-    "point"
-   ]
-  },
-  "1097": {
-   "name": "Geneva-San Jose Intersection Study",
-   "cnns": [
-    "11457000",
-    "11458101",
-    "11458201",
-    "6131101",
-    "6131201",
-    "6132101",
-    "6132201"
-   ],
-   "streets": [
-    "genevaave",
-    "sanjoseave"
-   ],
-   "methods": [
-    "point"
-   ]
-  },
-  "16609": {
-   "name": "Frida Kahlo / Ocean / Geneva (F.O.G) Study",
-   "cnns": [
-    "10390000",
-    "11454000",
-    "11455000",
-    "12378000",
-    "13349000",
-    "19294000",
-    "19295000",
-    "19323000",
-    "19333000",
-    "6127101",
-    "6127201",
-    "6128101",
-    "6128201",
-    "6129101",
-    "6129201",
-    "6130101",
-    "6130201",
-    "7060000",
-    "8500000",
-    "9813101",
-    "9813201",
-    "9814101",
-    "9814201",
-    "9815101",
-    "9815201",
-    "9815202",
-    "9816101",
-    "9816201",
-    "9817101",
-    "9817201",
-    "9818101",
-    "9818201"
-   ],
-   "streets": [
-    "fridakahloway",
-    "genevaave",
-    "howthst",
-    "i280nonramp",
-    "i280sofframp",
-    "i280sonramp",
-    "louisburgst",
-    "oceanave",
-    "sanjoseave",
-    "tarast"
-   ],
-   "methods": [
-    "line",
     "point"
    ]
   },
@@ -1418,6 +1276,27 @@
     "point"
    ]
   },
+  "1307": {
+   "name": "Castro Station Accessibility Improvements Project",
+   "cnns": [
+    "3789000",
+    "3790000",
+    "810000",
+    "811000",
+    "8767101",
+    "8767201",
+    "8768101",
+    "8768201"
+   ],
+   "streets": [
+    "17thst",
+    "castrost",
+    "marketst"
+   ],
+   "methods": [
+    "point"
+   ]
+  },
   "42700": {
    "name": "1200 15th Street Renovation Project",
    "cnns": [
@@ -1439,6 +1318,39 @@
    ],
    "methods": [
     "line",
+    "point"
+   ]
+  },
+  "17284": {
+   "name": "Buena Vista West Neighborhood Parking Plan",
+   "cnns": [
+    "3371000",
+    "3860000",
+    "6615000",
+    "6616000"
+   ],
+   "streets": [
+    "buenavistaave",
+    "centralave",
+    "haightst"
+   ],
+   "methods": [
+    "point"
+   ]
+  },
+  "438": {
+   "name": "M Ocean View Improvements (Rossmoor Drive and Junipero Serra)",
+   "cnns": [
+    "11171000",
+    "927101",
+    "927102",
+    "927201"
+   ],
+   "streets": [
+    "19thave",
+    "rossmoordr"
+   ],
+   "methods": [
     "point"
    ]
   },
@@ -1478,6 +1390,113 @@
     "4thst",
     "harrisonst",
     "i80wonramp"
+   ],
+   "methods": [
+    "point"
+   ]
+  },
+  "1097": {
+   "name": "Geneva-San Jose Intersection Study",
+   "cnns": [
+    "11457000",
+    "11458101",
+    "11458201",
+    "6131101",
+    "6131201",
+    "6132101",
+    "6132201"
+   ],
+   "streets": [
+    "genevaave",
+    "sanjoseave"
+   ],
+   "methods": [
+    "point"
+   ]
+  },
+  "16609": {
+   "name": "Frida Kahlo / Ocean / Geneva (F.O.G) Study",
+   "cnns": [
+    "10390000",
+    "11454000",
+    "11455000",
+    "12378000",
+    "13349000",
+    "19294000",
+    "19295000",
+    "19323000",
+    "19333000",
+    "6127101",
+    "6127201",
+    "6128101",
+    "6128201",
+    "6129101",
+    "6129201",
+    "6130101",
+    "6130201",
+    "7060000",
+    "8500000",
+    "9813101",
+    "9813201",
+    "9814101",
+    "9814201",
+    "9815101",
+    "9815201",
+    "9815202",
+    "9816101",
+    "9816201",
+    "9817101",
+    "9817201",
+    "9818101",
+    "9818201"
+   ],
+   "streets": [
+    "fridakahloway",
+    "genevaave",
+    "howthst",
+    "i280nonramp",
+    "i280sofframp",
+    "i280sonramp",
+    "louisburgst",
+    "oceanave",
+    "sanjoseave",
+    "tarast"
+   ],
+   "methods": [
+    "line",
+    "point"
+   ]
+  },
+  "8053": {
+   "name": "Muni Metro Escalator Rehabilitation Project",
+   "cnns": [
+    "10675000",
+    "10675001",
+    "5057000",
+    "8747201",
+    "8747203"
+   ],
+   "streets": [
+    "eddyst",
+    "market",
+    "marketst",
+    "powellst"
+   ],
+   "methods": [
+    "point"
+   ]
+  },
+  "1141": {
+   "name": "Muni Metro Station Enhancements",
+   "cnns": [
+    "12784000",
+    "12785000",
+    "13577101",
+    "13577201"
+   ],
+   "streets": [
+    "ulloast",
+    "westportalave"
    ],
    "methods": [
     "point"
@@ -5286,25 +5305,6 @@
    ],
    "methods": [
     "line",
-    "point"
-   ]
-  },
-  "8053": {
-   "name": "Muni Metro Escalator Rehabilitation Project",
-   "cnns": [
-    "10675000",
-    "10675001",
-    "5057000",
-    "8747201",
-    "8747203"
-   ],
-   "streets": [
-    "eddyst",
-    "market",
-    "marketst",
-    "powellst"
-   ],
-   "methods": [
     "point"
    ]
   },

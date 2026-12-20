@@ -2350,7 +2350,7 @@
   "pages": [
    "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4529"
   ],
-  "listed": false,
+  "listed": true,
   "formerIds": [
    "dotmaps:7976"
   ]

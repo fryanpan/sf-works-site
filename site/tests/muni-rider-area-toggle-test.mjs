@@ -59,10 +59,12 @@ const unesc = (x) => x.replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const md = (x) => `${MON[+x.slice(5, 7) - 1]} ${+x.slice(8, 10)}`, my = (x) => `${MON[+x.slice(5, 7) - 1]} ${x.slice(0, 4)}`;
 const [e0, e1] = D.ewt.months.split("..");
-const dates = `occupancy records from ${md(D.crowd.first)} to ${md(D.crowd.last)}, ${D.crowd.last.slice(0, 4)} and stop records from ${my(e0)} to ${my(e1)}.`;
+// the high schoolers' figures read school days at the bells, so their dates can start later (Thanksgiving week has none)
+const datesOf = (days) => `occupancy records from ${md(days.first)} to ${md(days.last)}, ${days.last.slice(0, 4)} and stop records from ${my(e0)} to ${my(e1)}.`;
 for (const [id, sec, title, sub, levels] of [
   ["commute-riders", "commute", "Commutes within the City, by ", "What the average rider from each ", { tract: ["Census Tract", "census tract"], hood: ["Neighborhood", "neighborhood"], district: ["District", "district"] }],
   ["school-riders", "school", "Trips to SFUSD High Schools, by ", "What the average high schooler on Muni from each ", { hood: ["Neighborhood", "neighborhood"], district: ["District", "district"] }]]) {
+  const dates = datesOf(sec === "school" ? D.school?.bell || D.crowd : D.crowd);
   const h3 = html.match(new RegExp(`<h3 class="sec" id="${sec}">([\\s\\S]*?)</h3>`))[1], h4 = html.match(new RegExp(`<h4 class="sub dek" id="${id}">([\\s\\S]*?)</h4>`))[1];
   assert.ok(h3.startsWith(title), `${sec}: the title, got ${h3}`);
   assert.ok(h4.startsWith(sub), `${id}: the subtitle, got ${h4}`);

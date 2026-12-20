@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-17",
+ "generated": "2026-12-19",
  "horizon": "2028-12-31",
  "adopted": "2025-03-04",
  "unit": "miles per direction of travel, the plan's unit",
@@ -8,14 +8,14 @@
   "feed": {
    "dataset": "btxj-k9uh",
    "url": "https://data.sf.gov/d/btxj-k9uh",
-   "queried": "2026-12-17",
-   "rows": 7487,
-   "jobs": 381
+   "queried": "2026-12-19",
+   "rows": 7546,
+   "jobs": 383
   },
   "sfmtaLayer": {
    "name": "SFMTA project layer, live from its ArcGIS service",
    "url": "https://www.sfmta.com/projects",
-   "generated": "2026-12-17"
+   "generated": "2026-12-19"
   },
   "plan": "[Biking and Rolling Plan, March 2025, Appendix L and North Star map \u2014 read 2026-09-29]",
   "layer": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-02]",
@@ -74,7 +74,7 @@
    },
    "laterOrUndated": 17.5,
    "endPassed": 0.0,
-   "projects": 100
+   "projects": 101
   },
   "sfmta": {
    "miles": 35.3,
@@ -173,7 +173,7 @@
    "byScope": 0.0,
    "bySfmta": 8.0,
    "byCategory": {
-    "already": 9.85,
+    "already": 10.06,
     "none": 8.83,
     "met": 9.01,
     "short": 10.62
@@ -3337,9 +3337,9 @@
      "street": "07TH AVE",
      "wants": "Shared",
      "has": "painted lane",
-     "job": "Street Resurfacing Program- BBSR Paving FY 26-27",
-     "slug": "cad03a",
-     "start": "2026-07-01",
+     "job": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+     "slug": "e424f2",
+     "start": "2025-08-11",
      "line": [
       [
        -122.46404,
@@ -3357,9 +3357,9 @@
      "street": "07TH AVE",
      "wants": "Separated",
      "has": "painted lane",
-     "job": "Street Resurfacing Program- BBSR Paving FY 26-27",
-     "slug": "cad03a",
-     "start": "2026-07-01",
+     "job": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+     "slug": "e424f2",
+     "start": "2025-08-11",
      "line": [
       [
        -122.46391,
@@ -3536,6 +3536,66 @@
       [
        -122.41316,
        37.77746
+      ]
+     ]
+    },
+    {
+     "cnn": "415000",
+     "cat": "already",
+     "street": "08TH ST",
+     "wants": "Separated",
+     "has": "separated lane",
+     "job": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+     "slug": "e424f2",
+     "start": "2025-08-11",
+     "line": [
+      [
+       -122.40852,
+       37.77376
+      ],
+      [
+       -122.40843,
+       37.77369
+      ]
+     ]
+    },
+    {
+     "cnn": "415001",
+     "cat": "already",
+     "street": "08TH ST",
+     "wants": "Separated",
+     "has": "separated lane",
+     "job": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+     "slug": "e424f2",
+     "start": "2025-08-11",
+     "line": [
+      [
+       -122.40843,
+       37.77369
+      ],
+      [
+       -122.40777,
+       37.77317
+      ]
+     ]
+    },
+    {
+     "cnn": "415002",
+     "cat": "already",
+     "street": "08TH ST",
+     "wants": "Separated",
+     "has": "separated lane",
+     "job": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+     "slug": "e424f2",
+     "start": "2025-08-11",
+     "line": [
+      [
+       -122.40777,
+       37.77317
+      ],
+      [
+       -122.40697,
+       37.77253
       ]
      ]
     },
@@ -4048,6 +4108,26 @@
       [
        -122.38094,
        37.73876
+      ]
+     ]
+    },
+    {
+     "cnn": "5458000",
+     "cat": "already",
+     "street": "FELL ST",
+     "wants": "Separated",
+     "has": "separated lane",
+     "job": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+     "slug": "e424f2",
+     "start": "2025-08-11",
+     "line": [
+      [
+       -122.44914,
+       37.77258
+      ],
+      [
+       -122.45079,
+       37.77237
       ]
      ]
     },
@@ -4781,9 +4861,9 @@
      "street": "HOWARD ST",
      "wants": "Separated",
      "has": "separated lane",
-     "job": "Howard Streetscape Project",
-     "slug": "3eb676",
-     "start": "2026-07",
+     "job": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+     "slug": "e424f2",
+     "start": "2025-08-11",
      "line": [
       [
        -122.41161,
@@ -6790,7 +6870,7 @@
    "byScope": 0.1,
    "bySfmta": 3.2,
    "byCategory": {
-    "already": 13.89,
+    "already": 13.8,
     "none": 14.22,
     "short": 13.85,
     "met": 3.49
@@ -12681,26 +12761,6 @@
      ]
     },
     {
-     "cnn": "5458000",
-     "cat": "already",
-     "street": "FELL ST",
-     "wants": "Separated",
-     "has": "separated lane",
-     "job": "Hayes St, Fell St and Van Ness Ave Pavement Renovation",
-     "slug": "d1285a",
-     "start": "2028-02-21",
-     "line": [
-      [
-       -122.44914,
-       37.77258
-      ],
-      [
-       -122.45079,
-       37.77237
-      ]
-     ]
-    },
-    {
      "cnn": "5459000",
      "cat": "already",
      "street": "FELL ST",
@@ -15487,6 +15547,27 @@
    "byCategory": {
     "met": 0.32,
     "already": 0.43
+   }
+  },
+  "e424f2": {
+   "cnns": [
+    "361000",
+    "362000",
+    "404000",
+    "405000",
+    "407000",
+    "408000",
+    "415000",
+    "415001",
+    "415002",
+    "5458000",
+    "7051000"
+   ],
+   "overlapMiles": 0.26,
+   "plannedMiles": 0.0,
+   "byCategory": {
+    "already": 0.79,
+    "short": 0.26
    }
   },
   "c93036": {
@@ -18810,6 +18891,16 @@
    "start": "2024-02-27",
    "miles": 0.26,
    "slug": "2fe678"
+  },
+  {
+   "name": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+   "department": "Public Works",
+   "kind": "sewer, water and power",
+   "when": "in construction",
+   "bikeScope": null,
+   "start": "2025-08-11",
+   "miles": 0.26,
+   "slug": "e424f2"
   },
   {
    "name": "WW-779 Various Locations Sewer Replacement No. 32",

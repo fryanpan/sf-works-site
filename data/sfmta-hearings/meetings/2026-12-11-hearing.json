@@ -2,105 +2,105 @@
  "committee": "Engineering public hearing",
  "date": "2026-12-11",
  "id": "hearing",
- "status": "draft",
+ "status": "final",
  "sources": {
   "page": "https://www.sfmta.com/calendar/engineering-public-hearing-meeting-december-11-2026",
-  "results": null,
+  "results": "https://www.sfmta.com/media/50682/download?inline",
   "agenda": "https://www.sfmta.com/media/50584/download?inline"
  },
- "order": null,
- "form": "agenda",
- "fetched": "2026-12-12",
+ "order": "7072",
+ "form": "results",
+ "fetched": "2026-12-19",
  "items": [
   {
    "no": "1",
-   "title": "ESTABLISH – STOP SIGN 4th Street, northbound and southbound, at Long Bridge Street (Supervisor District 6) (Approvable by the City Traffic Engineer) Bryant Woo, [staff email removed — see the order]",
+   "title": "ESTABLISH – STOP SIGNS 4th Street, northbound and southbound, at Long Bridge Street (Supervisor District 6) (Approvable by the City Traffic Engineer) Bryant Woo, [staff email removed — see the order]",
    "district": "6",
    "approver": null,
-   "decision": null,
-   "comments": null,
-   "text": "1. ESTABLISH – STOP SIGN\n 4th Street, northbound and southbound, at Long Bridge Street (Supervisor District 6) (Approvable\n by the City Traffic Engineer) Bryant Woo, [staff email removed — see the order]\n\n Proposal to stop the northbound and southbound approaches as an interim traffic control measure\n before a traffic signal is installed.\n\n 11th Street, between Harrison Street and Bryant Street – Parking Meters"
+   "decision": "Approved by the City Traffic Engineer for implementation. #",
+   "comments": "Received emails in support prior to public hearing. Received similar comments in support during public hearing. Concern raised regarding potential traffic congestion following Chase Center events.",
+   "text": "1. ESTABLISH – STOP SIGNS\n4th Street, northbound and southbound, at Long Bridge Street (Supervisor District 6) (Approvable by\nthe City Traffic Engineer) Bryant Woo, [staff email removed — see the order]\n\nProposal to stop the northbound and southbound approaches as an interim traffic control measure\nbefore a traffic signal is installed.\n\nPublic Comments: Received emails in support prior to public hearing. Received similar comments in\nsupport during public hearing. Concern raised regarding potential traffic congestion following Chase\nCenter events.\nDecision: Approved by the City Traffic Engineer for implementation. #"
   },
   {
    "no": "2",
    "title": "RESCIND – 2-HOUR PARKING, 7 AM TO 6 PM ESTABLISH – GENERAL METERED PARKING, 4-HOUR TIME LIMIT, 9 AM TO 6 PM, MONDAY THROUGH SATURDAY 11th Street, west side, from 41 feet to 108 feet north of Bryant Street (Supervisor District 6) (Requires approval by the SFMTA Board) Kenya Wheeler, [staff email removed — see the order]",
    "district": "6",
-   "approver": "Requires approval by the SFMTA Board",
-   "decision": null,
-   "comments": null,
-   "text": "2. RESCIND – 2-HOUR PARKING, 7 AM TO 6 PM\n ESTABLISH – GENERAL METERED PARKING, 4-HOUR TIME LIMIT, 9 AM TO 6 PM,\n MONDAY THROUGH SATURDAY\n 11th Street, west side, from 41 feet to 108 feet north of Bryant Street (Supervisor District 6)\n (Requires approval by the SFMTA Board) Kenya Wheeler, [staff email removed — see the order]\n\n Proposal to convert the existing 2-hour General Parking, from 7 AM to 6 PM to 4-hour General\n Metered Parking, from 9 AM to 6 PM, Monday through Saturday.\n\n Church Street and 19th Street – No Left Turn, Except Bicycles"
+   "approver": null,
+   "decision": "Approved by the City Traffic Engineer to forward to the SFMTA Board for final approval and implementation.",
+   "comments": "Received comment regarding vehicles parking in Costco.",
+   "text": "2. RESCIND – 2-HOUR PARKING, 7 AM TO 6 PM\nESTABLISH – GENERAL METERED PARKING, 4-HOUR TIME LIMIT, 9 AM TO 6 PM, MONDAY\nTHROUGH SATURDAY\n11th Street, west side, from 41 feet to 108 feet north of Bryant Street (Supervisor District 6) (Requires\napproval by the SFMTA Board) Kenya Wheeler, [staff email removed — see the order]\n\nProposal to convert the existing 2-hour General Parking, from 7 AM to 6 PM to 4-hour General\nMetered Parking, from 9 AM to 6 PM, Monday through Saturday.\n\nPublic Comments: Received comment regarding vehicles parking in Costco.\nDecision: Approved by the City Traffic Engineer to forward to the SFMTA Board for final approval and\nimplementation."
   },
   {
    "no": "3",
    "title": "ESTABLISH – NO LEFT TURN, EXCEPT BICYCLES Church Street, northbound, at 19th Street 19th Street, eastbound, at Church Street (Supervisor District 8) (Approvable by the City Traffic Engineer) Amy Chun, [staff email removed — see the order]",
    "district": "8",
-   "approver": null,
-   "decision": null,
-   "comments": null,
-   "text": "3. ESTABLISH – NO LEFT TURN, EXCEPT BICYCLES\n Church Street, northbound, at 19th Street\n 19th Street, eastbound, at Church Street (Supervisor District 8) (Approvable by the City Traffic\n Engineer) Amy Chun, [staff email removed — see the order]\n\n Proposal to modify existing ‘NO LEFT TURN’ restrictions with bicycle exception.\n\n Evans Avenue and Keith Street – No Parking, Any Time"
+   "approver": "Approvable by the City Traffic Engineer",
+   "decision": "Approved by the City Traffic Engineer for implementation.",
+   "comments": "Received comment in support.",
+   "text": "3. ESTABLISH – NO LEFT TURN, EXCEPT BICYCLES\nChurch Street, northbound, at 19th Street\n19th Street, eastbound, at Church Street\n(Supervisor District 8) (Approvable by the City Traffic Engineer) Amy Chun, [staff email removed — see the order]\n\nProposal to modify existing ‘NO LEFT TURN’ restrictions with bicycle exception.\n\nPublic Comments: Received comment in support.\nDecision: Approved by the City Traffic Engineer for implementation."
   },
   {
    "no": "4",
    "title": "ESTABLISH – NO PARKING, ANY TIME Evans Avenue, north side, from 52 feet east of Keith Street east curb line to 52 feet west of Keith Street west curb line (152-foot zone) (Supervisor District 10) (Approvable by the City Traffic Engineer) Juan Hernandez, [staff email removed — see the order]",
    "district": "10",
-   "approver": null,
-   "decision": null,
-   "comments": null,
-   "text": "4. ESTABLISH – NO PARKING, ANY TIME\n Evans Avenue, north side, from 52 feet east of Keith Street east curb line to 52 feet west of Keith\n Street west curb line (152-foot zone) (Supervisor District 10) (Approvable by the City Traffic\n Engineer) Juan Hernandez, [staff email removed — see the order]\n\n Proposal to restrict parking within this T-intersection to provide additional maneuvering space for\n buses and cyclists.\n\n Geary Street at Polk Street – Tow-Away, No Stopping Any Time"
+   "approver": "Approvable by the City Traffic Engineer",
+   "decision": "Approved by the City Traffic Engineer for implementation.",
+   "comments": "No comments.",
+   "text": "4. ESTABLISH – NO PARKING, ANY TIME\n\n\n\nEvans Avenue, north side, from 52 feet east of Keith Street east curb line to 52 feet west of Keith\nStreet west curb line (152-foot zone) (Supervisor District 10) (Approvable by the City Traffic Engineer)\nJuan Hernandez, [staff email removed — see the order]\n\nProposal to restrict parking within this T-intersection to provide additional maneuvering space for\nbuses and cyclists.\n\nPublic Comments: No comments.\nDecision: Approved by the City Traffic Engineer for implementation."
   },
   {
    "no": "5",
    "title": "ESTABLISH – TOW-AWAY, NO STOPPING ANY TIME Geary Street, south side, from Polk Street to 115 feet easterly (Supervisor Districts 3 & 5) (Requires approval by the SFMTA Board) Daniel Mackowski, [staff email removed — see the order]",
    "district": null,
-   "approver": "Requires approval by the SFMTA Board",
-   "decision": null,
-   "comments": null,
-   "text": "5. ESTABLISH – TOW-AWAY, NO STOPPING ANY TIME\n Geary Street, south side, from Polk Street to 115 feet easterly (Supervisor Districts 3 & 5)\n (Requires approval by the SFMTA Board) Daniel Mackowski, [staff email removed — see the order]\n\n Proposal to extend the full-time westbound left-turn lane from Geary Street onto Polk Street to\n better match demand and reduce congestion.\n\n 2\n\n\n\n Laguna Street, from Geary Boulevard to Post Street – Tow-Away, No Stopping Any Time"
+   "approver": null,
+   "decision": "Approved by the City Traffic Engineer to forward to the SFMTA Board for final approval and implementation.",
+   "comments": "Received email in support and email in opposition prior to public hearing. Received comment in support during public hearing to help prevent blocking adjacent through lane. Suggestion made to consider a shorter left turn pocket.",
+   "text": "5. ESTABLISH – TOW-AWAY, NO STOPPING ANY TIME\nGeary Street, south side, from Polk Street to 115 feet easterly (Supervisor Districts 3 & 5) (Requires\napproval by the SFMTA Board) Daniel Mackowski, [staff email removed — see the order]\n\nProposal to extend the full-time westbound left-turn lane from Geary Street onto Polk Street to better\nmatch demand and reduce congestion.\n\nPublic Comments: Received email in support and email in opposition prior to public hearing.\nReceived comment in support during public hearing to help prevent blocking adjacent through lane.\nSuggestion made to consider a shorter left turn pocket.\nDecision: Approved by the City Traffic Engineer to forward to the SFMTA Board for final approval and\nimplementation."
   },
   {
    "no": "6",
-   "title": "ESTABLISH – TOW-AWAY, NO STOPPING ANY TIME Laguna Street, west side, from Geary Boulevard to Post Street (replaces existing 87-foot tow- away lane) (Supervisor Districts 2 & 5) (Requires approval by the SFMTA Board) Daniel Mackowski, [staff email removed — see the order]",
+   "title": "ESTABLISH – TOW-AWAY, NO STOPPING ANY TIME Laguna Street, west side, from Geary Boulevard to Post Street (replaces existing 87-foot tow-away lane) (Supervisor Districts 2 & 5) (Requires approval by the SFMTA Board) Daniel Mackowski, [staff email removed — see the order]",
    "district": null,
    "approver": "Requires approval by the SFMTA Board",
-   "decision": null,
-   "comments": null,
-   "text": "6. ESTABLISH – TOW-AWAY, NO STOPPING ANY TIME\n Laguna Street, west side, from Geary Boulevard to Post Street (replaces existing 87-foot tow-\n away lane) (Supervisor Districts 2 & 5) (Requires approval by the SFMTA Board)\n Daniel Mackowski, [staff email removed — see the order]\n\n Proposal to extend the southbound right-turn lane from Laguna Street onto Geary Boulevard to\n better match demand and reduce congestion.\n\n Pacific Avenue between Powell Street and Columbus Avenue – Commercial Loading\n Zones"
+   "decision": "Approved by the City Traffic Engineer to forward to the SFMTA Board for final approval and implementation.",
+   "comments": "Received email in support prior to public hearing. Received comment in support during public hearing.",
+   "text": "6. ESTABLISH – TOW-AWAY, NO STOPPING ANY TIME\nLaguna Street, west side, from Geary Boulevard to Post Street (replaces existing 87-foot tow-away\nlane) (Supervisor Districts 2 & 5) (Requires approval by the SFMTA Board) Daniel Mackowski,\n[staff email removed — see the order]\n\nProposal to extend the southbound right-turn lane from Laguna Street onto Geary Boulevard to better\nmatch demand and reduce congestion.\n\nPublic Comments: Received email in support prior to public hearing. Received comment in support\nduring public hearing.\nDecision: Approved by the City Traffic Engineer to forward to the SFMTA Board for final approval and\nimplementation."
   },
   {
    "no": "7",
    "title": "RESCIND – YELLOW ZONE, COMMERCIAL LOADING, 30-MINUTE LIMIT, 8AM TO 4PM, MONDAY THOUGH FRIDAY ESTABLISH – YELLOW ZONE, COMMERCIAL LOADING, 30-MINUTE LIMIT, 8AM TO 2PM, MONDAY THOUGH FRIDAY Pacific Avenue, south side, from 3 feet to 25 feet east of Mason Street (22-foot zone) 7(b). RESCIND – METERED YELLOW ZONE, COMMERCIAL LOADING, 30-MINUTE LIMIT, 7AM TO 5PM, MONDAY THOUGH SATURDAY ESTABLISH – METE",
    "district": "3",
    "approver": "Approvable by the City Traffic Engineer",
-   "decision": null,
-   "comments": null,
-   "text": "7(a). RESCIND – YELLOW ZONE, COMMERCIAL LOADING, 30-MINUTE LIMIT, 8AM TO 4PM,\n MONDAY THOUGH FRIDAY\n ESTABLISH – YELLOW ZONE, COMMERCIAL LOADING, 30-MINUTE LIMIT, 8AM TO 2PM,\n MONDAY THOUGH FRIDAY\n Pacific Avenue, south side, from 3 feet to 25 feet east of Mason Street (22-foot zone)\n\n7(b). RESCIND – METERED YELLOW ZONE, COMMERCIAL LOADING, 30-MINUTE LIMIT, 7AM\n TO 5PM, MONDAY THOUGH SATURDAY\n ESTABLISH – METERED YELLOW ZONE, COMMERCIAL LOADING, 30-MINUTE LIMIT,\n 7AM TO 2PM, MONDAY THOUGH FRIDAY\n Pacific Avenue, south side, from 47 feet to 87 feet east of Powell Street at meter stall numbers\n 841 and 843 (40-foot zone)\n\n7(c). RESCIND – METERED YELLOW ZONE, COMMERCIAL LOADING, 30-MINUTE LIMIT, 7AM\n TO 2PM, MONDAY THOUGH SATURDAY\n ESTABLISH – METERED YELLOW ZONE, COMMERCIAL LOADING, 30-MINUTE LIMIT,\n 7AM TO 2PM, MONDAY THOUGH FRIDAY\n Pacific Avenue, south side, from 24 feet to 89 feet west"
+   "decision": "Approved by the City Traffic Engineer for implementation.",
+   "comments": "No comments.",
+   "text": "7(a). RESCIND – YELLOW ZONE, COMMERCIAL LOADING, 30-MINUTE LIMIT, 8AM TO 4PM,\nMONDAY THOUGH FRIDAY\nESTABLISH – YELLOW ZONE, COMMERCIAL LOADING, 30-MINUTE LIMIT, 8AM TO 2PM,\nMONDAY THOUGH FRIDAY\nPacific Avenue, south side, from 3 feet to 25 feet east of Mason Street (22-foot zone)\n\n\n\n7(b). RESCIND – METERED YELLOW ZONE, COMMERCIAL LOADING, 30-MINUTE LIMIT, 7AM\nTO 5PM, MONDAY THOUGH SATURDAY\nESTABLISH – METERED YELLOW ZONE, COMMERCIAL LOADING, 30-MINUTE LIMIT, 7AM TO\n2PM, MONDAY THOUGH FRIDAY\nPacific Avenue, south side, from 47 feet to 87 feet east of Powell Street at meter stall numbers 841\nand 843 (40-foot zone)\n\n7(c). RESCIND – METERED YELLOW ZONE, COMMERCIAL LOADING, 30-MINUTE LIMIT, 7AM\nTO 2PM, MONDAY THOUGH SATURDAY\nESTABLISH – METERED YELLOW ZONE, COMMERCIAL LOADING, 30-MINUTE LIMIT, 7AM TO\n2PM, MONDAY THOUGH FRIDAY\nPacific Avenue, south side, from 24 feet to 89 feet west of Stockto"
   },
   {
    "no": "8",
    "title": "RESCIND – METERED GREEN, 30-MINUTE LIMIT, 9AM TO 6PM, MONDAY THROUGH SATURDAY ESTABLISH – GENERAL LOADING ZONE, 5-MINUTE LIMIT, 9AM TO 7PM, DAILY Faxon Avenue, east side, from 7 feet to 19 feet south of Ocean Avenue, at metered stall number 548 (12-foot zone) 8(b). RESCIND – GENERAL LOADING ZONE, 5-MINUTE LIMIT, 9AM TO 10PM, DAILY ESTABLISH – GENERAL LOADING ZONE, 5-MINUTE LIMIT, 9AM TO 8PM, DAILY",
    "district": null,
    "approver": "Approvable by the City Traffic Engineer",
-   "decision": null,
-   "comments": null,
-   "text": "8(a). RESCIND – METERED GREEN, 30-MINUTE LIMIT, 9AM TO 6PM, MONDAY THROUGH\n SATURDAY\n ESTABLISH – GENERAL LOADING ZONE, 5-MINUTE LIMIT, 9AM TO 7PM, DAILY\n Faxon Avenue, east side, from 7 feet to 19 feet south of Ocean Avenue, at metered stall\n number 548 (12-foot zone)\n\n8(b). RESCIND – GENERAL LOADING ZONE, 5-MINUTE LIMIT, 9AM TO 10PM, DAILY\n ESTABLISH – GENERAL LOADING ZONE, 5-MINUTE LIMIT, 9AM TO 8PM, DAILY\n Ocean Avenue, south side, from 69 feet to 109 feet west of Ashton Avenue (40-foot zone)\n\n8(c). ESTABLISH – GENERAL LOADING ZONE, 5-MINUTE LIMIT, 9AM TO 6PM, DAILY\n Miramar Avenue, west side, from 42 feet to 63 feet north of Ocean Avenue (21-foot zone)\n\n8(d). ESTABLISH – RED ZONE\n Miramar Avenue, west side, from 12 feet to 33 feet north of Ocean Avenue (extends existing\n daylighting red zone with adjacent hydrant red zone, no parking removed)\n\n8(e). ESTABLISH - TOW-AWAY NO STOPPING,"
+   "decision": "Fairfield Way location under Item 8(h) withdrawn by staff. All other items approved by the City Traffic Engineer for implementation.",
+   "comments": "Received comment in support.",
+   "text": "8(a). RESCIND – METERED GREEN, 30-MINUTE LIMIT, 9AM TO 6PM, MONDAY THROUGH\nSATURDAY\nESTABLISH – GENERAL LOADING ZONE, 5-MINUTE LIMIT, 9AM TO 7PM, DAILY\n\n\n\nFaxon Avenue, east side, from 7 feet to 19 feet south of Ocean Avenue, at metered stall number 548\n(12-foot zone)\n\n8(b). RESCIND – GENERAL LOADING ZONE, 5-MINUTE LIMIT, 9AM TO 10PM, DAILY\nESTABLISH – GENERAL LOADING ZONE, 5-MINUTE LIMIT, 9AM TO 8PM, DAILY\nOcean Avenue, south side, from 69 feet to 109 feet west of Ashton Avenue (40-foot zone)\n\n8(c). ESTABLISH – GENERAL LOADING ZONE, 5-MINUTE LIMIT, 9AM TO 6PM, DAILY\nMiramar Avenue, west side, from 42 feet to 63 feet north of Ocean Avenue (21-foot zone)\n\n8(d). ESTABLISH – RED ZONE\nMiramar Avenue, west side, from 12 feet to 33 feet north of Ocean Avenue (extends existing\ndaylighting red zone with adjacent hydrant red zone, no parking removed)\n\n8(e). ESTABLISH – TOW-AWAY NO STOPPING, METER"
   },
   {
    "no": "9",
    "title": "ESTABLISH – NO STOPPING, EXCEPT BICYCLES ESTABLISH – BIKESHARE STATION Vallejo Street, north side, from Sansome Street to 22 feet easterly (in existing red zone) Sansome Street, east side, from Vallejo Street to 21 feet southerly (in existing red zone) (Supervisor District 3) (Approvable by the City Traffic Engineer)",
    "district": "3",
    "approver": "Approvable by the City Traffic Engineer",
-   "decision": null,
-   "comments": null,
-   "text": "9. ESTABLISH – NO STOPPING, EXCEPT BICYCLES\n ESTABLISH – BIKESHARE STATION\n Vallejo Street, north side, from Sansome Street to 22 feet easterly (in existing red zone)\n Sansome Street, east side, from Vallejo Street to 21 feet southerly (in existing red zone)\n (Supervisor District 3) (Approvable by the City Traffic Engineer) \n\n Proposal to install a bikeshare station in two segments in the existing red zones at Vallejo Street\n and Sansome Street.\n\nThe following item is pending environmental clearance by the Planning Department, Western Addition\nArea - Traffic Signal Upgrades (Case 2020-005744ENV):\n\n Sidewalk Widening (Bulb Outs) - Turk Street at Broderick Street"
+   "decision": "Approved by the City Traffic Engineer for implementation.",
+   "comments": "Received email in support prior to public hearing. No comments received during public hearing.",
+   "text": "9. ESTABLISH – NO STOPPING, EXCEPT BICYCLES\nESTABLISH – BIKESHARE STATION\nVallejo Street, north side, from Sansome Street to 22 feet easterly (in existing red zone)\nSansome Street, east side, from Vallejo Street to 21 feet southerly (in existing red zone)\n(Supervisor District 3) (Approvable by the City Traffic Engineer) \n\nProposal to install a bikeshare station in two segments in the existing red zones at Vallejo Street and\nSansome Street.\n\nPublic Comments: Received email in support prior to public hearing. No comments received during\npublic hearing.\nDecision: Approved by the City Traffic Engineer for implementation."
   },
   {
    "no": "10",
-   "title": "RESCIND - BUS ZONE Turk Street, north side, from Broderick Street to 100 feet easterly Turk Street, south side, from Broderick Street to 100 feet westerly 10(b). ESTABLISH – RED ZONE (for Transit Bulb sidewalk widening) Turk Street, north side, from Broderick Street to 45 feet easterly (widening for 6-feet wide bus bulb, northeast corner) Turk Street, south side, from Broderick Street to 45 feet w",
+   "title": "RESCIND – BUS ZONE Turk Street, north side, from Broderick Street to 100 feet easterly Turk Street, south side, from Broderick Street to 100 feet westerly 10(b). ESTABLISH – RED ZONE (for Transit Bulb sidewalk widening) Turk Street, north side, from Broderick Street to 45 feet easterly (widening for 6-feet wide bus bulb, northeast corner) Turk Street, south side, from Broderick Street to 45 feet w",
    "district": null,
-   "approver": null,
-   "decision": null,
-   "comments": null,
-   "text": "10(a). RESCIND - BUS ZONE\n Turk Street, north side, from Broderick Street to 100 feet easterly\n Turk Street, south side, from Broderick Street to 100 feet westerly\n\n10(b). ESTABLISH – RED ZONE (for Transit Bulb sidewalk widening)\n Turk Street, north side, from Broderick Street to 45 feet easterly (widening for 6-feet wide bus\n bulb, northeast corner)\n Turk Street, south side, from Broderick Street to 45 feet westerly (widening for 6-feet wide bus\n bulb, southwest corner)\n\n10(c). ESTABLISH – RED ZONE (for sidewalk widening)\n Turk Street, north side, from Broderick Street to 12 feet westerly (widening for 3-feet wide\n extension, northwest corner)\n Turk Street, south side, from Broderick Street to 16 feet easterly (widening for 3-feet wide\n extension, southeast corner) (Supervisor Districts 2 & 5)\n Corbin Skerrit, [staff email removed — see the order]\n\n 5\n\n\n\n Proposal to widen sidewalks to "
+   "approver": "Approvable by the City Traffic Engineer",
+   "decision": "Clarified approval path. Approved by the City Traffic Engineer for implementation.",
+   "comments": "Received email in support prior to public hearing. No comments received during public hearing.",
+   "text": "10(a). RESCIND – BUS ZONE\nTurk Street, north side, from Broderick Street to 100 feet easterly\nTurk Street, south side, from Broderick Street to 100 feet westerly\n\n10(b). ESTABLISH – RED ZONE (for Transit Bulb sidewalk widening)\nTurk Street, north side, from Broderick Street to 45 feet easterly (widening for 6-feet wide bus bulb,\nnortheast corner)\nTurk Street, south side, from Broderick Street to 45 feet westerly (widening for 6-feet wide bus bulb,\nsouthwest corner)\n\n10(c). ESTABLISH – RED ZONE (for sidewalk widening)\nTurk Street, north side, from Broderick Street to 12 feet westerly (widening for 3-feet wide extension,\nnorthwest corner)\nTurk Street, south side, from Broderick Street to 16 feet easterly (widening for 3-feet wide extension,\nsoutheast corner)\n\n(Supervisor Districts 2 & 5) (Approvable by the City Traffic Engineer) Corbin Skerrit,\n[staff email removed — see the order]\n\nPropos"
   }
  ],
  "body": "sfmta-hearings"

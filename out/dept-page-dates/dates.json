@@ -14683,6 +14683,41 @@
    "title": "Public Toilets",
    "url": "https://sfpublicworks.org/services/public-toilets"
   },
+  "https://sfpublicworks.org/services/standards-specifications-and-plans": {
+   "asked": "2026-12-19",
+   "candidates": 3,
+   "conflicts": [],
+   "constructionStage": null,
+   "costUsd": 0.017564,
+   "department": "Public Works",
+   "fields": {
+    "construction_end": {
+     "answer": "none",
+     "confidence": 0.95
+    },
+    "construction_start": {
+     "answer": "none",
+     "confidence": 0.95
+    },
+    "consultation": {
+     "answer": "none",
+     "confidence": 0.97
+    }
+   },
+   "hash": "9a4621fe712a2702be5f31b409dea471f508b5a146b76f7539f133d2e238ece2",
+   "inputTokens": 4006,
+   "latestDate": "2024-09-23",
+   "latestStageDate": null,
+   "model": "claude-opus-5-5",
+   "node": "https://sfpublicworks.org/services/standards-specifications-and-plans",
+   "outputTokens": 77,
+   "pageStatus": null,
+   "predictedCompletion": null,
+   "projectStatus": [],
+   "status": "answered",
+   "title": "Standards Specifications and Plans",
+   "url": "https://sfpublicworks.org/services/standards-specifications-and-plans"
+  },
   "https://sfpublicworks.org/services/urban-forest-plan": {
    "asked": "2026-12-03",
    "candidates": 1,
@@ -18137,21 +18172,21 @@
  "script": "tools/projects/sfmta-page-dates.py --pages departments",
  "source": "Claude (claude-opus-5-5) reading every Public Works and SFPUC project page in out/department-pages/pages.json",
  "summary": {
-  "answered": 356,
+  "answered": 357,
   "byField": {
    "construction_end": 206,
    "construction_start": 197,
    "consultation": 41
   },
   "confirmed": 0,
-  "costUsd": 5.437312,
+  "costUsd": 5.454876,
   "flagged": 30,
-  "inputTokens": 1033188,
+  "inputTokens": 1037194,
   "noDatesOnPage": 65,
   "notAsked": 0,
   "otherModel": 0,
-  "outputTokens": 65228,
-  "pages": 421,
+  "outputTokens": 65305,
+  "pages": 422,
   "withAnyDate": 256
  }
 }

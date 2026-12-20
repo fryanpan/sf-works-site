@@ -1466,7 +1466,8 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   const p1steps = storyMod.parseSteps(p1.slice(p1.indexOf("<MapStory"), p1.indexOf("</MapStory>")), "comfort.mdx");
   const wcs = p1steps[0];
   assert.ok(wcs && /Walking Comfort Score/.test(wcs.md) && wcs.state.mode === "walk", "Part 1's comfort story opens on its Walking Comfort Score step, a walking step");
-  assert.match(page, /function drawn\(\) \{ return mode === "walk" \? "corners" : "streets"; \}/, "walking draws the corners");
+  assert.match(page, /function drawn\(\) \{ return mode === "walk" \? "corners" : lay; \}/, "walking draws the corners");
+  assert.match(page, /lay = !STORY && \(/, "a story's biking steps draw the streets alone");
   assert.match(page, /setMode\(st\.mode === "walk" \? "walk" : "bike"\)/, "a step's mode is applied");
   // No percent figure for walking (Bryan, 2026-12-08): the story's figures carry no walking or corner share.
   assert.ok(!Object.keys(F).some((k) => /walk|signal|corner/.test(k)), `no walking or corner percent figures (${Object.keys(F).join(", ")})`);

@@ -1,0 +1,43 @@
+{
+ "about": "Corners DataSF bp3t-bd4t (SFMTA corner traffic calming) lists with a pedestrian refuge island, traffic island or median extension. The list gives no depth and leaves out islands built in larger projects.",
+ "source": "https://data.sfgov.org/d/bp3t-bd4t",
+ "read": "2026-12-02",
+ "corners": [
+  {
+   "lon": -122.43668,
+   "lat": 37.73154
+  },
+  {
+   "lon": -122.46584,
+   "lat": 37.73849
+  },
+  {
+   "lon": -122.46831,
+   "lat": 37.73742
+  },
+  {
+   "lon": -122.46538,
+   "lat": 37.76597
+  },
+  {
+   "lon": -122.46752,
+   "lat": 37.76588
+  },
+  {
+   "lon": -122.46965,
+   "lat": 37.76578
+  },
+  {
+   "lon": -122.46109,
+   "lat": 37.76616
+  },
+  {
+   "lon": -122.45663,
+   "lat": 37.78144
+  },
+  {
+   "lon": -122.43499,
+   "lat": 37.7323
+  }
+ ]
+}

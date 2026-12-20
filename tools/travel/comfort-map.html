@@ -6,6 +6,7 @@
 <!-- Written by tools/travel/comfort-map.py in sf-works-site; edit the template there, not this file. -->
 __MAP_HEAD__
 __SEQ_KEY__
+__BIKE_CORNERS__
 __INJURY_LAYER__
 <style>
 __ROOT_TOKENS__
@@ -164,6 +165,9 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
    (display: contents) so their three parts sit in the page's own grid. */
 .app.detail .keys { display: none; }
 .keys.no-cmf #key-title, .keys.no-cmf #scale, .keys.no-cmf #cleg { display: none; }
+/* biking with intersections drawn: their own key, and the streets' scale only when streets are drawn too */
+.keys.bx #cleg, .keys.bx.no-st #key-title, .keys.bx.no-st #scale { display: none; }
+#bxkey[hidden] { display: none; }
 .key li[hidden] { display: none; }
 /* the key's cells under the slider's minimum: the grey the map draws those streets and corners in (CUT_GREY) */
 #scale .sk-c.off, #bscale .sk-c.off { filter: none; opacity: 1; background: #c4c4c4 !important; }
@@ -318,7 +322,8 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
         <button type="button" data-top="traffic" aria-pressed="false">Traffic</button>
         <button type="button" data-top="bci" aria-pressed="false" id="top-bci" hidden>BCI</button>
       </div></div>
-      <label class="dsel when">When <select id="tod"><option value="am">Weekday AM peak (6 to 9 am)</option></select></label>
+      <div class="seg" role="group" aria-label="What the map draws" id="lay"><button type="button" data-lay="streets" aria-pressed="true">Streets</button><button type="button" data-lay="corners" aria-pressed="false">Intersections</button><button type="button" data-lay="both" aria-pressed="false">Both</button></div>
+      <label class="dsel when" id="when">When <select id="tod"><option value="am">Weekday AM peak (6 to 9 am)</option></select></label>
       <p class="todh" id="todh" hidden></p>
       <div class="dsel when area"><span id="dist-lab">Show</span>
         <button type="button" class="area-btn" id="dist" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="dist-lab dist"><span id="dist-name">All of SF</span></button>
@@ -332,6 +337,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       <h2 id="key-title">% of people comfortable</h2>
       <div class="seq-key" id="scale"></div>
       <div id="wscale" hidden><ul class="gkey" id="gkey"></ul></div>
+      <div id="bxkey" hidden></div>
       <h2>Layers</h2>
       <div class="ctx" id="ctx"></div>
       <div id="cleg"><h2>Legend</h2><ul class="key" id="key-corners"></ul></div>
@@ -361,7 +367,8 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   <p>Pick a time and every block and corner is scored on that time's traffic and speed. A block's traffic is its average hour in the period: its day (its peak hour times its own day-to-peak ratio from the traffic layer) times its share of the day in the period, over the period's hours. So a change to the peak-hour figures carries into every period. Weekday periods are SF-CHAMP's: AM 6 to 9 am, midday 9 am to 3:30 pm, PM 3:30 to 6:30 pm, and its 6:30 pm to 3 am evening, which we split at 10 pm by the share the counters see before then (<a href="https://github.com/sfcta/tncsandcongestion/blob/master/docs/tnccong/code.js" target="_blank" rel="noopener">SFCTA's period table</a>). A block on SF-CHAMP's network takes its link's weekday shares (<a href="https://api.sfcta.org/api/" target="_blank" rel="noopener">api.sfcta.org</a> hwynet_weekday, an undated run from mid-2019 or earlier); any other block takes its street class's median. SF-CHAMP puts about a fifth more of the day in the evening and night and an eighth less in the PM peak than the counters see, so its shares are scaled to the counters. Weekends come from <span id="ab-tel">Telraam</span> resident counters: the weekend's average hour in each window over the weekday day, by street class. Only one usable counter is on an arterial, so arterials take the pattern of all the counters. The weekend windows were read off the counters' weekend day: daytime is the hours at 80% or more of the weekend's busiest hour, night roughly the hours at a quarter or less. Blocks with an SFMTA count take their whole shape from the nearest counter on a street of the same class within 1.5 miles whose day is within 2 times theirs; <span id="ab-shaped"></span> Each block's panel names its source. Speed moves by SF-CHAMP's congested speed in the period over its daily mean, which changes arterials and leaves most other streets alone. A camera counts headlights in the dark, which reads higher than its daylight count, so each counter's dark hours are divided by its own winter to summer ratio at 6 pm. Counters whose ratio is far off are left out, and counters that can't be tested take their evening and night from the others. A period's average hour never goes above the block's peak hour.</p>
   <h2>Intersections</h2>
   <p>Walking: each intersection gets a letter grade from A (calmest) to F. Every crossing takes the pedestrian score of the <a href="https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf" target="_blank" rel="noopener">2010 Highway Capacity Manual</a>, fitted to US walkers' ratings of filmed crossings, on one scale whatever the crossing's control, so an A at a signal, an A at a stop sign and an A with no control mean the same. The walking grade hasn't yet been tested against where people are injured or the places residents flag.</p>
-  <p>Biking has no intersection score: an intersection adds waiting time to a bike trip on the <a href="/transportation/convenience-map/">Convenience Map</a> instead. Walking trips there count by time alone too; the walking grades on this map don't change them.</p>
+  <p>Biking has no intersection score in the streets view: an intersection adds waiting time to a bike trip on the <a href="/transportation/convenience-map/">Convenience Map</a> instead. Walking trips there count by time alone too; the walking grades on this map don't change them.</p>
+  <p>Biking's Intersections view is new and uncertain, and nothing else on the site uses it. It holds two measures that can't be compared. Where cross traffic doesn't stop and there's no signal, a crossing gets one of <a href="https://peterfurth.sites.northeastern.edu/crossing-level-of-traffic-stress-criteria/" target="_blank" rel="noopener">Peter Furth's four levels</a>, from the lanes, the cars a day and the speed of the street crossed. A corner shows its hardest crossing, the same at every time of day. At a signal with a fully protected intersection or a mixing zone on a one-way protected lane, it shows the share of people comfortable in a <a href="https://nacto.org/wp-content/uploads/Part-IV-Section-3-Citation-1-3_-Contextual-Guidance-at-Intersections.pdf" target="_blank" rel="noopener">Portland State video survey</a>. SFMTA's <a href="https://data.sfgov.org/d/k6qg-djmi" target="_blank" rel="noopener">list of bike designs</a> says where those are. Other signals and all-way stops aren't scored.</p>
   <p>An intersection's grade is the worst crossing a walk has to make there, going the easier way round the corner. A selected intersection shows one grade for each street crossed: a bar across that street. The score adds up the crossed street's lanes, its traffic times its speed, the cars turning across the crosswalk and the wait to cross, and is graded on the manual's own thresholds. Only the wait changes with the control. At a signal it's the wait for the walk light, and the crossing also takes points for residents 65 and over too slow to finish in the walk time, more on a wider street. A beacon that turns drivers' light red while people cross counts as a signal. Crossing a street whose drivers face a stop sign has no wait. Anywhere else it's the manual's average wait for a gap in traffic long enough to cross at 3.5 feet a second, which grows fast on a busy street (the formula is in <a href="https://onlinepubs.trb.org/onlinepubs/nchrp/nchrp_rpt_562.pdf" target="_blank" rel="noopener">NCHRP Report 562</a>, pages 68 and 69). Drivers who yield shorten that wait, so we use the manual's wait with rates from US field studies: 45 in 100 drivers yield at a plain marked crosswalk (<a href="https://www.fhwa.dot.gov/environment/bicycle_pedestrian/resources/crosswalk_marking_selection_guide.pdf" target="_blank" rel="noopener">FHWA's guide</a> found 40, slow streets in <a href="https://arxiv.org/html/2312.15113v2" target="_blank" rel="noopener">Minnesota</a> 69), 55 in 100 at a continental crosswalk on a street of 30 mph or less, 80 in 100 at a rapid flashing beacon (<a href="https://www.fhwa.dot.gov/publications/research/safety/15044/15044.pdf" target="_blank" rel="noopener">studies</a> ran 34 to 98) and 10 in 100 where a crossing is recorded as unmarked. These come from US studies, not SF counts, and the studies disagree, so the first three are our picks inside their ranges. Where OpenStreetMap doesn't say whether a crossing is marked, we assume 25 in 100 yield. That's our assumption, not a study's: where it does say, about 4 in 10 crossings are marked, so we blend the marked and unmarked rates. They apply only where drivers face no signal or stop sign. A crosswalk counts as marked when OpenStreetMap tags it so, or partly when SFMTA lists a continental crosswalk at the corner. That wait, averaged with older walkers' longer one (below), also gets its own grade on the manual's scale for walkers at a two-way stop (A up to 5 seconds, B to 10, C to 20, D to 30, E to 45, F over 45, as <a href="https://mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/road-and-traffic-engineering/traffic-management/pedestrian-and-cycling-facilities/application-and-technical-guidelines-for-pedestrian-crossing-facilities.pdf" target="_blank" rel="noopener">Main Roads Western Australia</a> prints it from the 2010 manual, page 19), and the crossing takes the worse of that grade and its score's. A flashing beacon stands at a marked crosswalk, so its crossing is graded the same way, at the rapid flashing beacon rate where it's one and the crosswalk's rate otherwise. Traffic is the crossed street's two-way traffic in an average hour of the time of day picked; a street with no traffic figure takes the typical traffic for its kind and lanes. Intersections with no grade appear only once you zoom in.</p>
   <p>Opening a crossing in the panel shows where its grade comes from: each input's points, which add up to the crossing's score, and the grade's band. A lower score is calmer: A up to 2.00, B 2.00 to 2.75, C to 3.50, D to 4.25, E to 5.00, F above. Turning cars are estimated, since SF publishes no turn counts, and the wait for the walk signal assumes a 66 second cycle, the average of six SF signals we timed. The manual's score has no term for a marked crosswalk, so marking doesn't change a grade.</p>
   <p>The older walkers' points are an estimate. SF publishes no signal timings, so a crossing's walk time is the one we timed there if it's one of the six we timed, and otherwise the middle of those six, 32 seconds (longer on a street wide enough that SFMTA's minimum is longer). Walking speeds for people 65 and over come from a <a href="https://www.sciencedaily.com/releases/2012/06/120614082712.htm" target="_blank" rel="noopener">2012 study</a>. Those too slow to finish count as grading the crossing F, weighted by the share of people living within a quarter mile (a 5-minute walk) who are 65 or over, from the <a href="https://data.census.gov/table?id=DECENNIALDHC2020.P12&g=050XX00US06075" target="_blank" rel="noopener">2020 census</a> by block group. Where nobody lives that close, we use SF's 16%. That's a share of residents, since no count says how many people crossing are older. A signal crossing's Older residents row in the panel gives that share and how many in 100 of them can't finish there. Where there's no signal, older walkers need a longer gap in traffic, so we also figure the manual's wait at their average speeds from the same study (2.6 feet a second for women, 3.0 for men). The wait we grade is the average for everyone, with that same share of residents nearby waiting at the slower pace. The study timed a short walk from standing, so if anything this overstates their wait. The Older residents row gives their wait, the share and that average.</p>
@@ -429,7 +436,8 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function wv(g) { return g == null ? -1 : 5 - g; }
   function gradeText(g) { return g == null ? "No grade" : "Grade " + GRADES[g]; }
   function gradeColor(g) { return g == null ? "var(--rule)" : SCALES.walk.COLORS[g]; }
-  var mode = "bike", D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
+  // biking draws its streets, its intersections (the trial layer, bikeCorners) or both; walking draws intersections
+  var mode = "bike", lay = "streets", BX = null, bxLoad = null, D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
   var level = 0;   // the level slider: the lowest class shown, 0 for all
   // walking: the best grade shown, as an index into GRADES; 0 shows all, 3 shows D to F (Bryan, 2026-12-08: "make it
   // still possible to select a range and see only the worst corners")
@@ -755,7 +763,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   }
 
   // the selected corner's bars, on the mode's scale (setMode repaints them)
-  function movesColor() { return ["case", [">=", ["get", "s"], 0], colorExpr("s", "walk"), "#8a9099"]; }
+  function movesColor() { if (bxOn()) return ["match", ["get", "s"], 1, bikeCorners.COLORS[0], 2, bikeCorners.COLORS[1], 3, bikeCorners.COLORS[2], 4, bikeCorners.COLORS[3], "#8a9099"]; return ["case", [">=", ["get", "s"], 0], colorExpr("s", "walk"), "#8a9099"]; }
   function cornerPaint(p) {
     var scored = [">=", ["get", p], 0], sig = ["==", ["get", "st"], 1], V = styleVals();
     // Bryan, 2026-12-03: on the walking map the crossings carry the story, so corners draw about 1.5 times larger than
@@ -787,8 +795,36 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
 
   // What the map draws for the mode: walking draws the corners alone (Bryan, 2026-12-06: "On walking mode, all the
   // streets are basically fine, so they're useless information. Just show intersections and don't show streets"), and
-  // biking the streets alone: corners have no biking score (Bryan, 2026-12-08). An old link's lay= is ignored.
-  function drawn() { return mode === "walk" ? "corners" : "streets"; }
+  // biking what the Streets / Intersections / Both switch picks, opening on streets. Biking's
+  // intersections are a trial layer of their own (bxLayers()), never the walking grades.
+  function drawn() { return mode === "walk" ? "corners" : lay; }
+  function bxOn() { return mode === "bike" && topLay === "comfort" && lay !== "streets"; }
+  // ---- biking's intersections: bike-corners.json, read the first time they're drawn ----
+  var BX_LAYERS = ["bx-none", "bx", "bx-n", "bx-box"];
+  function loadBx() {
+    if (bxLoad) return bxLoad;
+    bxLoad = get("bike-corners.json").then(function (d) {
+      // joined by corner id, so a refresh that renumbers the map's corners can't move a score to another corner
+      var at = {}; d.node.forEach(function (n, i) { at[n] = i; });
+      BX = { d: d, at: D.c.node.map(function (n) { return n in at ? at[n] : -1; }) };
+      bxLayers();
+    });
+    bxLoad.catch(function (e) { bxLoad = null; document.getElementById("mt-hint").textContent = "Couldn't load the intersections: " + e.message; });
+    return bxLoad;
+  }
+  function bxLayers() {
+    if (map.getSource("bx")) return;
+    var at = []; BX.at.forEach(function (i, k) { if (i >= 0) at[i] = k; });
+    bikeCorners.addTo(map, "bx", bikeCorners.features(BX.d, function (i) { return D.cp[at[i]]; }, function (i) { return { k: at[i] }; }), "moves-halo",
+      CORNER_R.bike.map(function (z) { return [z[0], z[1] * STYLES.corners.cs]; }));
+  }
+  // each layer's corners, narrowed to the Advanced streets
+  function bxIs(id) { var kind = bikeCorners.KIND(id.slice(2)), s = streetFilter().corners; return s ? ["all", kind, s] : kind; }
+  function bxShow() {
+    var on = bxOn();
+    if (on && !BX) loadBx().then(function () { setMode(mode); }).catch(function () {});
+    BX_LAYERS.forEach(function (id) { if (map.getLayer(id)) { map.setLayoutProperty(id, "visibility", on ? "visible" : "none"); map.setFilter(id, bxIs(id)); } });
+  }
   function setMode(m) {
     if (m === "walk" && topLay === "bci") topLay = "comfort";   // the BCI is for biking; walking falls back to comfort
     // the slider keeps its minimum when the new mode's scale has that edge, and shows all otherwise
@@ -803,7 +839,10 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     var streets = drawn() !== "corners" && topLay === "comfort";
     map.setLayoutProperty("walk", "visibility", m === "walk" && streets ? "visible" : "none");
     map.setLayoutProperty("bike", "visibility", m === "bike" && streets ? "visible" : "none");
-    map.setLayoutProperty("corners", "visibility", drawn() !== "streets" && topLay === "comfort" ? "visible" : "none");
+    map.setLayoutProperty("corners", "visibility", m === "walk" && topLay === "comfort" ? "visible" : "none");
+    document.getElementById("lay").hidden = m === "walk" || topLay !== "comfort";
+    [].forEach.call(document.querySelectorAll("#lay button"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-lay") === lay ? "true" : "false"); });
+    bxShow();
     injuryMode();
     CTX.forEach(function (c) { if (c.bike) document.getElementById("lb-" + c.id).style.display = m === "bike" ? "" : "none"; });
     map.setLayoutProperty("bci", "visibility", m === "bike" && topLay === "bci" ? "visible" : "none");
@@ -926,7 +965,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   }
 
   // ---- the view: one state object for everything the map shows, and one way to set it ----
-  // A view state: { mode: "walk" or "bike", t: a time of day from meta.json's periods, d: 0 for all of SF, a district's
+  // A view state: { mode: "walk" or "bike", crossings: "corners" or "both" to draw biking's intersections, t: a time of day from meta.json's periods, d: 0 for all of SF, a district's
   // number or a neighborhood's name, min: the lowest % comfortable shown on biking (0 for all), bcimin: a BCI class label, ctx: [layer ids], top: "comfort", "traffic" or "bci", camera: { center, zoom } or
   // { bounds }, block: a block's index, corner: a corner's index or a [lng, lat] point (the corner nearest it), img }.
   // The URL is this state written out (queryFromState) and read back (stateFromQuery). The page's own controls, its
@@ -937,6 +976,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function getViewState() {
     var st = { mode: mode, t: tod, d: dist || 0, min: level ? BREAKS[level - 1] / 10 : 0, bcimin: bciLevel ? BCI_LABELS[bciLevel] : "", ctx: ctxOn(), top: topLay };
     if (wlevel) st.wmin = GRADES[wlevel];
+    if (mode === "bike" && lay !== "streets") st.crossings = lay;
     if (streets.length) st.streets = streets.slice();
     if (picked) st[picked.kind] = picked.kind === "block" ? picked.i : picked.k;
     if (picked && imgPicked) st.img = imgPicked;
@@ -951,6 +991,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     if (st.mode === "walk") q.set("mode", "walk");   // biking is the default
     if (st.t && D.meta && st.t !== D.meta.period_default) q.set("t", st.t);
     if (st.d) q.set("d", typeof st.d === "number" ? st.d : String(st.d).replace(/ /g, "_"));
+    if (st.crossings) q.set("crossings", st.crossings);
     if (st.min) q.set("min", st.min);
     if (st.wmin && st.wmin !== "A") q.set("wmin", st.wmin);
     if (st.bcimin) q.set("bcimin", st.bcimin);
@@ -969,7 +1010,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function stateFromQuery(q) {
     var st = { mode: q.get("mode") === "walk" ? "walk" : "bike", ctx: [] };
     if (q.get("t")) st.t = q.get("t");
-    // an old link's lay= and ctx=only are ignored: walking draws intersections, biking streets (drawn())
+    if (q.get("crossings") === "corners" || q.get("crossings") === "both") st.crossings = q.get("crossings");   // an old link's lay= and ctx=only are ignored
     if (q.get("bcimin")) st.bcimin = q.get("bcimin");
     // min=70: show only the classes from 70% up
     if (q.get("min") && isFinite(+q.get("min"))) st.min = +q.get("min");
@@ -1006,6 +1047,8 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     var dur = o.animate === false ? 0 : o.duration == null ? 1400 : o.duration, cam = st.camera;
     var choose = !o.merge || "block" in patch || "corner" in patch, pick = st.block != null || st.corner != null;
     if (choose && picked) { picked = null; imgPicked = null; map.getSource("pick").setData(sfMap.collection([])); drawMoves(0, null); }
+    // a story never draws the trial layer
+    lay = !STORY && (st.crossings === "corners" || st.crossings === "both") ? st.crossings : "streets";
     setMode(st.mode === "walk" ? "walk" : "bike");
     // A story step that narrows to some streets narrows once its flight lands, so the network shows on the way rather
     // than a near-empty city (Bryan, 2026-12-07: no blank map between steps); a widening applies at once.
@@ -1110,7 +1153,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   window.comfortMap = { setViewState: setViewState, getViewState: getViewState, stateFromQuery: stateFromQuery, queryFromState: queryFromState };
 
   // ---- the URL: rewritten in place as the view changes, keeping keys this page doesn't own (cw-frame) ----
-  var OWN = ["mode", "t", "d", "lay", "min", "wmin", "bcimin", "ctx", "top", "cst", "cs", "co", "f0", "f1", "cw", "sw", "block", "corner", "img", "at", "x", "z", "lat", "lng"], urlT = null;
+  var OWN = ["mode", "t", "d", "lay", "crossings", "min", "wmin", "bcimin", "ctx", "top", "cst", "cs", "co", "f0", "f1", "cw", "sw", "block", "corner", "img", "at", "x", "z", "lat", "lng"], urlT = null;
   function writeUrl() { clearTimeout(urlT); urlT = setTimeout(writeUrlNow, 300); }
   function writeUrlNow() {
     if (!restored) return;
@@ -1147,10 +1190,10 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     // Advanced shows whenever the comfort scores do (Bryan, 2026-12-07: "in the advanced options make it possible to
     // highlight a specific list of streets"), its corner sliders only when the map draws corners
     document.getElementById("cstyle").hidden = topLay !== "comfort";
-    var noCorners = drawn() === "streets";
+    var noCorners = mode === "bike";
     ["cs", "co", "f0", "f1", "cw"].forEach(function (k) { var e = document.getElementById("adv-" + k); if (e && e.closest) e.closest("label").hidden = noCorners; });
-    document.getElementById("key-title").textContent = mode === "walk" ? "Grade A (calmest) to F (highest stress)" : "% of People Comfortable";   // the page title names the mode
-    var hint = document.getElementById("mt-hint"); if (hint && !/^Couldn/.test(hint.textContent)) hint.textContent = mode === "walk" ? "Tap an intersection for its grade and why." : "Tap a block for its scores and why.";
+    document.getElementById("key-title").textContent = mode === "walk" ? "Grade A (calmest) to F (highest stress)" : bxOn() ? "Streets: % of People Comfortable" : "% of People Comfortable";   // the page title names the mode
+    var hint = document.getElementById("mt-hint"); if (hint && !/^Couldn/.test(hint.textContent)) hint.textContent = mode === "walk" ? "Tap an intersection for its grade and why." : lay === "corners" && bxOn() ? "Tap an intersection for what we know." : "Tap a block for its scores and why.";
     var mtm = document.getElementById("mt-mode"); if (mtm) mtm.textContent = mode === "walk" ? "Walking" : "Biking"; else document.querySelector("#maptitle h1").textContent = (mode === "walk" ? "Walking" : "Biking") + " Comfort Map";
     scaleLegend();
     // A Legend after Layers with one item per kind of mark drawn (Bryan, 2026-12-06: "Move this to a Legend item below
@@ -1161,6 +1204,11 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       '<li id="leg-int"' + (d === "streets" ? " hidden" : "") + '><span class="dot" style="background:' + g + '"></span>Intersection</li>' +
       '<li id="leg-st"' + (d === "corners" ? " hidden" : "") + '><span class="ln" style="background:' + g + '"></span>Street</li>';
     document.getElementById("cleg").hidden = topLay !== "comfort";
+    var bk = document.getElementById("bxkey"), kc = document.querySelector(".keys").classList;
+    if (bxOn() && !bk.innerHTML) bk.innerHTML = bikeCorners.legendHtml();
+    bk.hidden = !bxOn();
+    document.getElementById("when").hidden = bxOn() && lay === "corners";   // a corner's result is for the whole day
+    kc.toggle("bx", bxOn()); kc.toggle("no-st", lay === "corners");
   }
 
   // The scale (Bryan, 2026-12-06: "Show the whole scale horizontally with a range slider. To be more compact."): the
@@ -1217,6 +1265,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     });
     map.setFilter("corners", streetFilter().corners);
     applyCornerStyle();
+    bxShow();
   }
   // ---- only these streets (Advanced): the blocks of the named streets and the corners at their ends (Bryan,
   // 2026-12-07: "add an advanced filter that only shows specified streets"). Names as the data writes them ("17TH ST"),
@@ -1541,7 +1590,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       var t = sfMap.near(map, pt, [topLay === "traffic" ? "vph" : "bci"]);
       return t.length ? { kind: "block", i: t[0].properties.i } : null;
     }
-    var c = drawn() === "streets" ? [] : sfMap.near(map, pt, ["corners"]);
+    var c = drawn() === "streets" ? [] : sfMap.near(map, pt, mode === "walk" ? ["corners"] : BX_LAYERS.filter(function (id) { return map.getLayer(id); }));
     if (c.length) return { kind: "corner", k: c[0].properties.k };
     var f = drawn() === "corners" ? [] : sfMap.near(map, pt, [mode]);
     if (f.length) return { kind: "block", i: f[0].properties.i };
@@ -1662,12 +1711,14 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       // roadway"): a bar on each of its legs, at the worst walking grade of the crossings walks are charged there, as
       // the scale's value (wv(): higher calmer, -1 none).
       var by = {};
-      cd.r.forEach(function (r) {
+      if (bxOn()) ((BX && BX.at[k] >= 0 && BX.d.x[BX.at[k]]) || []).forEach(function (r) { by[BX.d.names[r[0]]] = r[1]; });
+      else cd.r.forEach(function (r) {
         if (r[6] !== 2) return;
         var v = wv(r[7]), x = S.s[r[1]];
         if (!(x in by) || (v >= 0 && (by[x] < 0 || v < by[x]))) by[x] = v;
       });
-      var lo = Math.min.apply(null, Object.keys(by).map(function (x) { return by[x] >= 0 ? by[x] : Infinity; }));
+      var vals = Object.keys(by).map(function (x) { return by[x]; }).filter(function (v) { return v >= 0; });
+      var lo = (bxOn() ? Math.max : Math.min).apply(null, vals.length ? vals : [Infinity]);   // the hardest: the lowest grade, or the highest level
       legsAt(k).forEach(function (i) {
         var x = bname(i);
         if (!(x in by)) return;
@@ -1728,7 +1779,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     } else {
       var k = h.k, pt = D.cp[k];
       map.getSource("pick").setData(sfMap.collection([{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: pt } }]));
-      tile(D.b.tiles[D.c.ct[k]]).then(function (t) { if (picked === h) { var cd = t.c[String(D.c.node[k])]; drawMoves(k, cd); cornerPanel(k, cd, pt); } });
+      tile(D.b.tiles[D.c.ct[k]]).then(function (t) { if (picked !== h) return; var cd = t.c[String(D.c.node[k])], bike = bxOn(); (bike ? loadBx() : Promise.resolve()).then(function () { if (picked !== h) return; drawMoves(k, cd); if (bike) bikeCornerPanel(k, cd, pt); else cornerPanel(k, cd, pt); }); });
     }
   }
 
@@ -1922,6 +1973,17 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     document.getElementById("panel").innerHTML = dv(head, img, h);
     wireMly(); wireBack(); wireCrossings();
   }
+  // Biking's intersection panel (the trial layer): which method, the result, what it rests on and what we don't know,
+  // in the words every map shares (site/src/bike-corners.mjs).
+  function bikeCornerPanel(k, cd, pt) {
+    var i = BX.at[k], P = document.getElementById("panel");
+    if (i < 0) { P.innerHTML = dv(backBtn() + "<h3>Intersection</h3><p class='meta'>We don't have this one yet.</p>", mly(pt, cd.m, "this corner"), ""); wireMly(); return wireBack(); }
+    var p = bikeCorners.panel(BX.d, i, title);
+    var head = backBtn() + "<h3>" + p.streets.join(" & ") + "</h3><p class='meta'>" + esc(p.control) + ' <span class="bc-new">New and uncertain</span></p>' +
+      '<div class="big"><div style="border-color:' + p.color + '"><b>' + esc(p.big) + "</b><span>" + esc(p.sub) + "</span></div></div>";
+    P.innerHTML = dv(head, mly(pt, cd.m, "this corner"), '<div class="bc-body">' + p.html + "</div>");
+    wireMly(); wireBack(); wireCrossings();
+  }
   // Hovering a crossing row highlights it on the map; an open row keeps its highlight when the pointer leaves.
   function wireCrossings() {
     var rows = document.querySelectorAll("#panel details.xing");
@@ -2006,7 +2068,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function empty() {
     if (map && map.getSource("moves")) drawMoves(0, null);
     curIms = null; if (map) drawViews(null);
-    document.getElementById("panel").innerHTML = '<div class="empty"><h3>' + (mode === "walk" ? "Tap an intersection" : "Tap a block") + '</h3></div>';
+    document.getElementById("panel").innerHTML = '<div class="empty"><h3>' + (drawn() === "corners" ? "Tap an intersection" : "Tap a block") + '</h3></div>';
   }
 
   document.getElementById("about-open").addEventListener("click", function (e) {
@@ -2018,6 +2080,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   document.getElementById("m-walk").addEventListener("click", function () { setViewState({ mode: "walk" }, { merge: true }); });
   document.getElementById("m-bike").addEventListener("click", function () { setViewState({ mode: "bike" }, { merge: true }); });
   [].forEach.call(document.querySelectorAll("#top button"), function (b) { b.addEventListener("click", function () { setViewState({ top: b.getAttribute("data-top") }, { merge: true }); }); });
+  [].forEach.call(document.querySelectorAll("#lay button"), function (b) { b.addEventListener("click", function () { setViewState({ crossings: b.getAttribute("data-lay") }, { merge: true }); }); });
   areaPicker();
   document.getElementById("tod").addEventListener("change", function (e) { setViewState({ t: e.target.value }, { merge: true }); });
   // Share the view: the URL already carries mode, time, district, layers, the selection, the photo and the map view.

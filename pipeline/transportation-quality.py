@@ -2799,6 +2799,32 @@ def comfort_map_checks(root):
     ]
 
 
+def bike_corners_checks(root):
+    """tools/travel/bike-corners.py: the Comfort Map's trial layer for biking through corners, which runs its own checks
+    (checks()) before it writes. Here: at least 2,000 corners with a level, down by no more than a tenth, and one row
+    for each corner in comfort-map's own list."""
+    rel = "site/data/comfort-map/bike-corners.json"
+
+    def whole(r):
+        d = read_json(r, rel)
+        return None if d is None else [d]
+
+    def levels(r):
+        d = read_json(r, rel)
+        return None if d is None else [{"i": n} for n, x in zip(d["node"], d["r"]) if d["results"][x] in ("1", "2", "3", "4")]
+
+    def same_corners(d):
+        c = read_json(root, "site/data/comfort-map/corners.json")
+        if c is None or d["node"] != c["node"]:
+            return "its corners aren't corners.json's"
+        return None
+
+    return [
+        Table("bike-corners/levels", levels, floor=2000, max_drop=0.1, key="i"),
+        Each("bike-corners/same-corners", whole, same_corners, "one row for each corner of the Comfort Map, in its order"),
+    ]
+
+
 def convenience_map_checks(root):
     """pipeline/site-refresh/convenience-monthly.py --collect: the Convenience Map's page data from the monthly rerun,
     which ran convenience-map.py --check before it was handed over. Here: at least 5,000 blocks, down by no more than
@@ -3016,6 +3042,9 @@ SPECS = {
     "comfort-map": Spec(["site/data/comfort-map/**"], comfort_map_checks,
                         "none: a build step, run when its inputs change", "nothing fetched",
                         "pipeline/venv-step.py tools/travel/comfort-map.py --site"),
+    "bike-corners": Spec(["site/data/comfort-map/bike-corners.json"], bike_corners_checks,
+                         "none: a build step, run when its inputs change", "nothing fetched",
+                         "pipeline/venv-step.py tools/travel/bike-corners.py"),
     "muni-crowded-commutes": Spec(["site/data/muni-crowded-commutes.json", "site/data/muni-rider-flows.json",
                                    "site/data/muni-school-flows.json"], muni_crowded_commutes_checks,
                                   "none: a build step, run when its inputs change", "nothing fetched",

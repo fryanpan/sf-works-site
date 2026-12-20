@@ -14,7 +14,7 @@ change methods"), so its page is held to 30 days plus 5 of slack, not a week: on
 """
 import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
-from lib import paths  # noqa: E402
+from lib import paths, quality  # noqa: E402
 import datetime as dt
 import json
 import os
@@ -45,6 +45,30 @@ class Steps(unittest.TestCase):
         names = [s[0] for s in TU.STEPS]
         for up in TU.AFTER["comfort-map"]:
             self.assertLess(names.index(up), names.index("comfort-map"), "%s runs before comfort-map" % up)
+
+    def test_biking_corners_follow_the_comfort_map(self):
+        # the trial layer is keyed to comfort-map's corners, so a refresh that moves those must rebuild it
+        names = [s[0] for s in TU.STEPS]
+        self.assertIn("bike-corners", names)
+        self.assertEqual(TU.STEPS[names.index("bike-corners")][3], ["site/data/comfort-map/bike-corners.json"])
+        self.assertLess(names.index("comfort-map"), names.index("bike-corners"))
+        self.assertIn("comfort-map", TU.AFTER["bike-corners"])
+        self.assertIn("bike-corners", TU.LEAF)
+        self.assertLessEqual(TU.interval_days("bike-corners"), WEEK)
+
+    def test_biking_corners_checks_pass_and_fail(self):
+        real = pathlib.Path(__file__).resolve().parent.parent / "site/data/comfort-map"
+        d, c = (json.loads((real / f).read_text(encoding="utf-8")) for f in ("bike-corners.json", "corners.json"))
+
+        def failed(d):
+            root = pathlib.Path(tempfile.mkdtemp())
+            (root / "site/data/comfort-map").mkdir(parents=True)
+            for f, x in (("bike-corners.json", d), ("corners.json", {"node": c["node"]})):
+                (root / "site/data/comfort-map" / f).write_text(json.dumps(x), encoding="utf-8")
+            return [str(r) for r in quality.run(TU.QUALITY.SPECS["bike-corners"].checks(str(root)), str(root)) if not r.ok]
+        self.assertEqual(failed(d), [])
+        self.assertTrue(failed(dict(d, node=d["node"][1:] + d["node"][:1])), "corners in another order")
+        self.assertTrue(failed(dict(d, r=[0] * len(d["r"]))), "no corner with a level")
 
     def test_crowded_commutes_is_daily(self):
         self.assertEqual(TU.interval_days("muni-crowded-commutes"), 1)

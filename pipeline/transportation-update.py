@@ -590,6 +590,9 @@ STEPS = [
     # those sources was read (comfort-map.py data_updated()), which pipeline/refresh-freshness.py checks. In LEAF and
     # AFTER. Interval: daily (the default), with the scheduled run.
     ("comfort-map", "build", venv("comfort-map.py", "--site"), ["site/data/comfort-map/**"], [], 0),
+    # The Comfort Map's trial layer for biking through corners, on the corners comfort-map just wrote (its --check
+    # refuses any other list). Fetches nothing; its checks exit 1 and keep the last file. In LEAF and AFTER.
+    ("bike-corners", "build", venv("bike-corners.py"), ["site/data/comfort-map/bike-corners.json"], [], 0),
     # The site's own collectors are node and fast; they run every time and
     # write only when their output changes.
     ("collect-transportation", "node", node("collect-transportation.mjs"), ["site/data/transportation.json"], [], 0),
@@ -673,12 +676,13 @@ AFTER = {
     "residential-traffic-map": ("hin-cut-through",),
     "comfort-map": ("street-safety-crashes", "street-safety-light", "street-safety-map", "telraam", "crossing-markings",
                     "walk-inputs", "calm-inputs", "supervisor-districts", "census-seniors"),
+    "bike-corners": ("comfort-map", "hin-cut-through", "walk-inputs", "calm-inputs"),
 }
 
 # Builds no later step reads. One that fails, or fails its quality checks, has its last good files put back and is named
 # under REFRESH FAILED, and the rest of the run goes on and ships, as Bryan ruled for a source past its interval
 # ("Ship the others", 2026-12-09). The freshness check alerts once it has had no good run for two of its intervals.
-LEAF = {"city-survey-night", "muni-crowded-commutes", "comfort-map"}
+LEAF = {"city-survey-night", "muni-crowded-commutes", "comfort-map", "bike-corners"}
 
 _named = (LEAF | set(MANUAL) | set(INTERVAL_DAYS) | set(AFTER) | {u for v in AFTER.values() for u in v}) - {s[0] for s in STEPS}
 assert not _named, "LEAF, MANUAL, INTERVAL_DAYS or AFTER names a step not in STEPS: %s" % ", ".join(sorted(_named))

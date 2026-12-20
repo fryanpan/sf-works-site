@@ -66,7 +66,9 @@ export const PALETTES = [
   // fill, which is the land grey (TOO_FEW). Each arm runs in lightness order away from SF.
   { map: "Muni dashboard rider maps, diverging palette (better arm)", get: () => grab("site/src/muni-community.mjs", /export const DIVERGING = (\[[^\]]*\])/).slice(0, 3), ordered: "dark-first", distinct: { from: 0, to: 2, min: 12 } },
   { map: "Muni dashboard rider maps, diverging palette (worse arm)", get: () => grab("site/src/muni-community.mjs", /export const DIVERGING = (\[[^\]]*\])/).slice(3), ordered: true, distinct: { from: 0, to: 2, min: 12 } },
-  { map: "Biking corners, trial layer (levels 1 to 4)", get: () => grab("site/src/bike-corners.mjs", /var COLORS = (\[[^\]]*\])/), calm: [0], ordered: true, distinct: { from: 0, to: 3, min: 12 } },
+  { map: "Biking corners, trial layer (levels 1 to 4)", get: () => grab("site/src/bike-corners.mjs", /var COLORS = (\[[^\]]*\])/), ordered: true, distinct: { from: 0, to: 3, min: 12 } },
+  // a corner with no score is half the layer, so its dot must be seen, and not read as a level
+  { map: "Biking corners, trial layer (level 1, then not scored)", get: () => grab("site/src/bike-corners.mjs", /var COLORS = \[("#[0-9a-f]{6}")/).concat(grab("site/src/bike-corners.mjs", /var NONE = ("#[0-9a-f]{6}")/)), distinct: { from: 0, to: 1, min: 12 } },
   { map: "Muni story, split colours", get: () => grab("site/src/muni-story.mjs", /var SPLIT = (\[[^\]]*\])/) },
   { map: "Map layer: seniors per tract (fill)", get: () => grab(DEFS, /old: \{[\s\S]*?colors: (\[[^\]]*\])/), calm: [0], ordered: true, op: [DEFS, /old: \{[\s\S]*?"fill-opacity": ([0-9.]+)/] },
   { map: "Map layer: senior housing, Bay Wheels, garages", get: () => [/snr: \{[\s\S]*?color: ("#[0-9a-f]{6}")/, /bw: \{[\s\S]*?color: ("#[0-9a-f]{6}")/, /gar: \{[\s\S]*?color: ("#[0-9a-f]{6}")/].flatMap((re) => grab(DEFS, re)) },

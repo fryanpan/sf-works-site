@@ -5,7 +5,7 @@
 // reader does, opens the address it leaves in a fresh page, and checks the same thing is picked there. Pages come from
 // the dev server's renderer (scripts/dev-render.mjs).
 //
-// Run: node tests/url-selection-browser-test.mjs [convenience|comfort|side|roles|muni|crowded|safety ...]
+// Run: node tests/url-selection-browser-test.mjs [convenience|comfort|side|roles|muni|crowded|safety|safety-suites ...]
 // Needs Playwright's Chromium and the network (MapLibre and the basemap).
 import fs from "node:fs";
 import http from "node:http";
@@ -237,8 +237,8 @@ await browser.close();
 server.close();
 console.log(failed ? `url-selection: ${failed} failed` : "url-selection: every pick reopens from its link");
 if (failed) process.exit(1);
-// The Street Safety map's own two suites go with its links, in the checks' job with the room for them.
-if (!process.argv.slice(2).length || process.argv.includes("safety")) {
+// The Street Safety map's own two suites, about five minutes, in a CI job of their own.
+if (!RUN.length || RUN.includes("safety-suites")) {
   // A tapped crash clear of the card, the date by layer, the count under a hovered bar, the chart's label, the Area list.
   await import("./street-safety-map-agrees-browser-test.mjs");
   // Each layer's folded chart and filters, headline and key, the cards, the ring on a tapped crash, the card clear of Share.

@@ -250,12 +250,13 @@ export function greedyPlan(areas, price, { maxSteps = 100000, log = null, trip =
     let gain = 0, carless = 0;
     const per = [];
     for (const { ai, pairs } of lines[nm].per) {
-      const A = areas[ai], D = A.D, lim = D.cuts[trip];
+      const A = areas[ai], D = A.D;
       const by = new Map();   // district -> [people, carless]
       for (const k of pairs) {
         const p = D.pairs[k];
         if (!(p[2] > 0)) continue;
-        const f = freeShare(pairMinutes(D, A.M, groupsFor(A, k, [nm, n[nm] + j]), k), p[7], lim * p[2], p[8]);
+        let f = A.free[k];
+        for (const [at, , fj] of stepsOf(nm, ai, k)) { if (at > j) break; f = fj; }
         if (f !== A.free[k]) {
           const dd = D.odist ? D.odist[p[6]] : "", x = by.get(dd) || [0, 0];
           x[0] += p[1] * (f - A.free[k]); x[1] += p[1] * p[5] * (f - A.free[k]); by.set(dd, x);
@@ -282,33 +283,39 @@ export function greedyPlan(areas, price, { maxSteps = 100000, log = null, trip =
     }
     return true;
   }
-  // the gain of every bundle size at once: a pair's minutes only fall as buses are added, so its share steps up at a
-  // few bus counts, found by halving the range between counts where it differs (a pair that doesn't move at the
-  // line's top costs one look)
+  // where one pair's free share changes as the line gains buses: [[buses added, people gained there, the share from
+  // there on]], in order. A pair's minutes only fall as buses are added, so its share steps up at a few bus counts,
+  // found by halving the range between counts where it differs (a pair that doesn't move at the line's top costs one look)
+  function steps(nm, ai, k) {
+    const A = areas[ai], D = A.D, p = D.pairs[k], R = maxN[nm] - n[nm], out = [], f0 = A.free[k];
+    const f = (j) => freeShare(pairMinutes(D, A.M, groupsFor(A, k, [nm, n[nm] + j]), k), p[7], D.cuts[trip] * p[2], p[8]);
+    if (!monotone(A, nm, k)) {   // R5 timed this pair slower at the higher level: every count, one by one
+      let prev = f0;
+      for (let j = 1; j <= R; j++) { const fj = f(j); if (fj !== prev) out.push([j, p[1] * (fj - prev), fj]); prev = fj; }
+      return out;
+    }
+    const walk = (lo, flo, hi, fhi) => {
+      if (fhi === flo) return;
+      if (hi - lo === 1) { out.push([hi, p[1] * (fhi - flo), fhi]); return; }
+      const mid = (lo + hi) >> 1, fm = f(mid);
+      walk(lo, flo, mid, fm); walk(mid, fm, hi, fhi);
+    };
+    walk(0, f0, R, f(R));
+    return out;
+  }
+  // A purchase moves only the pairs its line touches, so every other pair's steps are kept from the look before.
+  const kept = Object.fromEntries(names.map((x) => [x, areas.map(() => new Map())]));
+  function stepsOf(nm, ai, k) {
+    const m = kept[nm][ai];
+    let s = m.get(k);
+    if (!s) m.set(k, (s = steps(nm, ai, k)));
+    return s;
+  }
+  // the gain of every bundle size at once
   function curve(nm) {
     const R = maxN[nm] - n[nm], G = new Float64Array(R + 1);
-    for (const { ai, pairs } of lines[nm].per) {
-      const A = areas[ai], D = A.D, lim = D.cuts[trip];
-      for (const k of pairs) {
-        const p = D.pairs[k];
-        if (!(p[2] > 0)) continue;
-        const f = (j) => freeShare(pairMinutes(D, A.M, groupsFor(A, k, [nm, n[nm] + j]), k), p[7], lim * p[2], p[8]);
-        const f0 = A.free[k];
-        if (!monotone(A, nm, k)) {   // R5 timed this pair slower at the higher level: every count, one by one
-          let prev = f0;
-          for (let j = 1; j <= R; j++) { const fj = f(j); G[j] += p[1] * (fj - prev); prev = fj; }
-          continue;
-        }
-        const fR = f(R);
-        if (fR === f0) continue;
-        const walk = (lo, flo, hi, fhi) => {
-          if (fhi === flo) return;
-          if (hi - lo === 1) { G[hi] += p[1] * (fhi - flo); return; }
-          const mid = (lo + hi) >> 1, fm = f(mid);
-          walk(lo, flo, mid, fm); walk(mid, fm, hi, fhi);
-        };
-        walk(0, f0, R, fR);
-      }
+    for (const { ai, pairs } of lines[nm].per) for (const k of pairs) {
+      if (areas[ai].D.pairs[k][2] > 0) for (const [j, people] of stepsOf(nm, ai, k)) G[j] += people;
     }
     for (let j = 1; j <= R; j++) G[j] += G[j - 1];
     return G;
@@ -334,7 +341,11 @@ export function greedyPlan(areas, price, { maxSteps = 100000, log = null, trip =
     n[top.nm] += top.j;
     for (const { ai, pairs } of lines[top.nm].per) {   // the new state of the pairs it moved
       const A = areas[ai], D = A.D, lim = D.cuts[trip];
-      for (const k of pairs) { const p = D.pairs[k]; if (p[2] > 0) A.free[k] = freeShare(pairMinutes(D, A.M, groupsFor(A, k), k), p[7], lim * p[2], p[8]); }
+      for (const k of pairs) {
+        const p = D.pairs[k];
+        if (p[2] > 0) A.free[k] = freeShare(pairMinutes(D, A.M, groupsFor(A, k), k), p[7], lim * p[2], p[8]);
+        for (const { name } of A.touch.get(k)) kept[name][ai].delete(k);
+      }
     }
     buys.push({ line: top.nm, buses: top.j, cost: top.j * price[top.nm].cost, gain: top.gain, carless: top.carless, areas: top.per });
     for (const x of nbr[top.nm]) cache[x] = best(x);

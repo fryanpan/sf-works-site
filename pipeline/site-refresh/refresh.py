@@ -127,10 +127,36 @@ def gh_alert(*args):
     return ("gh", *args, *(("-R", ALERT_REPO) if ALERT_REPO else ()))
 
 
-def alert(title, body):
-    """Open the data-refresh issue, or comment on the open one, so one outage is one issue."""
+REMIND_DAYS = 7  # a source that stays blocked is reported again this often
+
+
+def stale_names(report):
+    """The steps and sources a refresh-freshness.py report lists as past their interval, sorted."""
+    return sorted(re.findall(r"^  (\S+)\s+interval ", report, re.M))
+
+
+def stale_marker(names):
+    return "<!-- stale: %s -->" % " ".join(names) if names else ""
+
+
+def already_told(marker, issue, now):
+    """Whether the open issue's body or a comment from the last REMIND_DAYS already carries this marker."""
+    if not marker:
+        return False
+    for post in [issue, *(issue.get("comments") or [])]:
+        if marker not in (post.get("body") or ""):
+            continue
+        when = dt.datetime.fromisoformat(post["createdAt"].replace("Z", "+00:00"))
+        if now - when < dt.timedelta(days=REMIND_DAYS):
+            return True
+    return False
+
+
+def alert(title, body, marker=""):
+    """Open the data-refresh issue, or comment on the open one, so one outage is one issue. With a marker, the comment is
+    skipped when the issue already carries the same one from the last REMIND_DAYS."""
     say("ALERT: " + title)
-    text = "%s\n\nFrom the scheduled site refresh (pipeline/site-refresh/refresh.py).\n\n```\n%s\n```" % (title, body[-6000:])
+    text = "%s\n\nFrom the scheduled site refresh (pipeline/site-refresh/refresh.py).\n\n```\n%s\n```" % (title, body[-6000:]) + ("\n\n" + marker if marker else "")
     if not gh_ok():
         say("gh is not authenticated on this VM, so the alert stays in the run log only")
         return
@@ -142,6 +168,15 @@ def alert(title, body):
         open_issue = (json.loads(out) or [{}])[0].get("number")
     except ValueError:
         open_issue = None
+    if open_issue and marker:
+        code, out = sh(*gh_alert("issue", "view", str(open_issue), "--json", "body,createdAt,comments"), check=False, quiet=True)
+        try:
+            told = code == 0 and already_told(marker, json.loads(out), dt.datetime.now(dt.timezone.utc))
+        except (ValueError, KeyError):
+            told = False  # can't tell, so say it again
+        if told:
+            say("issue #%s already lists these from the last %d days: no new comment" % (open_issue, REMIND_DAYS))
+            return
     if open_issue:
         sh(*gh_alert("issue", "comment", str(open_issue), "--body", text), check=False)
     else:
@@ -586,7 +621,8 @@ def run(a, lock, killed):
     if fp.returncode:
         stale = fp.stdout.strip()
         alert("freshness check failed",
-              "%s\n\nThese keep their last good copy; every other source's new data still ships." % stale)
+              "%s\n\nThese keep their last good copy; every other source's new data still ships." % stale,
+              stale_marker(stale_names(stale)))
 
     files = changed_files()
     stray = [f for f in files if not is_output(f) and not (f == ATTRS and lfs_lines_only(attrs_diff()))]

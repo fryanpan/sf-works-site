@@ -196,6 +196,7 @@ const finish = (html, pagePath, listed) => inlineStory(inlineFrames(withBase(fil
 // tests/dev-render-memory-test.mjs checks it.
 const familyFiles = new Map();
 let lastFamily = null;
+const mdAssets = new Map(); // the images and figure pages of the markdown pages drawn so far, by file
 export const devRenderStats = { familiesRendered: 0, familiesHeld: () => (lastFamily ? 1 : 0) };
 function familyPages(name, mod) {
   if (lastFamily?.name === name) return lastFamily.pages;
@@ -234,9 +235,19 @@ export async function renderFile(file) {
   // A markdown page or its revision history, rendered alone (the build renders the same page the same way).
   const own = mdPages().find((p) => p.file === file || (p.versions?.length && `${p.file.replace(/index\.html$/, "")}v/index.html` === file));
   if (own) {
-    const hit = mdPageFiles([own], {}).find((x) => x.file === file);
+    const drawn = mdPageFiles([own], {});
+    for (const x of drawn) if (Buffer.isBuffer(x.html)) mdAssets.set(x.file, x);
+    const hit = drawn.find((x) => x.file === file);
     if (hit) return { file, body: Buffer.isBuffer(hit.html) ? hit.html : finish(hit.html, hit.path, listed) };
   }
+  // An image or figure page of a markdown page already drawn. No family renders one, and looking for it there first
+  // built every family: about 40 seconds before a white paper page's first image, and past a browser test's 30-second
+  // page load on a busy machine.
+  if (mdAssets.has(file)) return { file, body: mdAssets.get(file).html };
+  // The family at the nearest address above the file first: it nearly always owns the file, and any family tried before
+  // it is built for nothing (the Street Safety map's data waited 27 seconds on the families before it in the list).
+  const above = (mod) => (file.startsWith(`${mod.path.slice(1)}/`) ? mod.path.length : 0);
+  mods.sort((a, b) => above(b[1]) - above(a[1]));
   for (const [name, mod] of mods) {
     if (familyFiles.has(name) && !familyFiles.get(name).has(file)) continue;
     const pages = familyPages(name, mod);

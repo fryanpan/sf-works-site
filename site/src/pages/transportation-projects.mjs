@@ -1016,6 +1016,10 @@ export function render() {
   });
 }
 
+/** Every address pages() below publishes, as [{path, file}] in its order, without drawing the pages. */
+const addressOf = (slug) => ({ path: `${path}/${slug}/`, file: `transportation/bike/projects/${slug}/index.html` });
+export const projectAddresses = () => [...(D.retired || []), ...P].map((p) => addressOf(p.slug));
+
 /**
  * One page per project, at /transportation/bike/projects/<slug>/, and one for every
  * address a project has ever had (data/project-ids.json): a redirect where the
@@ -1026,8 +1030,7 @@ export function pages() {
   const retired = (D.retired || []).map((r) => {
     const to = r.redirect ? `${path}/${r.redirect}/` : null;
     return {
-      path: `${path}/${r.slug}/`,
-      file: `transportation/bike/projects/${r.slug}/index.html`,
+      ...addressOf(r.slug),
       sitemap: false,
       html: to
         ? redirectPage(to, esc(r.name))
@@ -1043,8 +1046,7 @@ export function pages() {
     };
   });
   return retired.concat(P.map((p) => ({
-    path: projectPath(p),
-    file: `transportation/bike/projects/${p.slug}/index.html`,
+    ...addressOf(p.slug),
     html: page({
       title: `${p.name} · Current Repaving Projects`,
       description: `${p.name}: ${dept(p)}, ${p.phase || "phase not published"}. ${

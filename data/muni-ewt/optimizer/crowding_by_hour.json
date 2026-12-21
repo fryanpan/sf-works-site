@@ -1,6 +1,5 @@
 {
  "complete_days": [
-  "20261122",
   "20261123",
   "20261124",
   "20261125",
@@ -26,7 +25,8 @@
   "20261216",
   "20261217",
   "20261218",
-  "20261219"
+  "20261219",
+  "20261220"
  ],
  "days_by_type": {
   "weekday": 19,
@@ -279,31 +279,31 @@
    "0": {
     "motor": {
      "max": 86,
-     "mean": 37.3
+     "mean": 40.5
     },
     "trolley": {
      "max": 35,
-     "mean": 18.8
+     "mean": 20.3
     }
    },
    "1": {
     "motor": {
      "max": 37,
-     "mean": 21.8
+     "mean": 23.2
     },
     "trolley": {
      "max": 24,
-     "mean": 20.2
+     "mean": 20.3
     }
    },
    "10": {
     "motor": {
      "max": 277,
-     "mean": 272.6
+     "mean": 272.4
     },
     "trolley": {
      "max": 83,
-     "mean": 81.3
+     "mean": 81.5
     }
    },
    "11": {
@@ -313,13 +313,13 @@
     },
     "trolley": {
      "max": 83,
-     "mean": 80.7
+     "mean": 80.8
     }
    },
    "12": {
     "motor": {
-     "max": 281,
-     "mean": 275.1
+     "max": 280,
+     "mean": 275.0
     },
     "trolley": {
      "max": 84,
@@ -328,52 +328,52 @@
    },
    "13": {
     "motor": {
-     "max": 281,
-     "mean": 275.2
-    },
-    "trolley": {
-     "max": 84,
-     "mean": 81.7
-    }
-   },
-   "14": {
-    "motor": {
-     "max": 282,
-     "mean": 277.0
+     "max": 280,
+     "mean": 275.3
     },
     "trolley": {
      "max": 84,
      "mean": 81.9
     }
    },
-   "15": {
+   "14": {
     "motor": {
-     "max": 284,
-     "mean": 276.8
+     "max": 282,
+     "mean": 276.9
     },
     "trolley": {
      "max": 84,
-     "mean": 81.4
+     "mean": 81.8
+    }
+   },
+   "15": {
+    "motor": {
+     "max": 284,
+     "mean": 277.1
+    },
+    "trolley": {
+     "max": 84,
+     "mean": 81.2
     }
    },
    "16": {
     "motor": {
-     "max": 281,
-     "mean": 275.5
+     "max": 282,
+     "mean": 275.8
     },
     "trolley": {
      "max": 84,
-     "mean": 80.7
+     "mean": 80.5
     }
    },
    "17": {
     "motor": {
      "max": 277,
-     "mean": 271.8
+     "mean": 272.0
     },
     "trolley": {
      "max": 84,
-     "mean": 81.2
+     "mean": 81.0
     }
    },
    "18": {
@@ -383,23 +383,23 @@
     },
     "trolley": {
      "max": 84,
-     "mean": 79.6
+     "mean": 79.5
     }
    },
    "19": {
     "motor": {
-     "max": 255,
-     "mean": 236.2
+     "max": 254,
+     "mean": 236.1
     },
     "trolley": {
      "max": 78,
-     "mean": 68.4
+     "mean": 68.5
     }
    },
    "2": {
     "motor": {
      "max": 30,
-     "mean": 28.3
+     "mean": 28.4
     },
     "trolley": {
      "max": 20,
@@ -409,47 +409,47 @@
    "20": {
     "motor": {
      "max": 223,
-     "mean": 211.1
+     "mean": 210.8
     },
     "trolley": {
      "max": 69,
-     "mean": 64.7
+     "mean": 64.8
     }
    },
    "21": {
     "motor": {
      "max": 200,
-     "mean": 177.7
+     "mean": 177.4
     },
     "trolley": {
      "max": 70,
-     "mean": 62.6
+     "mean": 62.8
     }
    },
    "22": {
     "motor": {
      "max": 161,
-     "mean": 104.8
+     "mean": 105.1
     },
     "trolley": {
      "max": 57,
-     "mean": 45.4
+     "mean": 45.5
     }
    },
    "23": {
     "motor": {
      "max": 97,
-     "mean": 56.7
+     "mean": 61.5
     },
     "trolley": {
      "max": 40,
-     "mean": 29.6
+     "mean": 30.0
     }
    },
    "3": {
     "motor": {
      "max": 30,
-     "mean": 23.5
+     "mean": 23.6
     },
     "trolley": {
      "max": 21,
@@ -463,57 +463,57 @@
     },
     "trolley": {
      "max": 46,
-     "mean": 29.2
+     "mean": 29.5
     }
    },
    "5": {
     "motor": {
      "max": 172,
-     "mean": 88.3
+     "mean": 89.3
     },
     "trolley": {
      "max": 49,
-     "mean": 44.3
+     "mean": 44.6
     }
    },
    "6": {
     "motor": {
      "max": 205,
-     "mean": 124.9
+     "mean": 125.6
     },
     "trolley": {
      "max": 58,
-     "mean": 49.9
+     "mean": 50.2
     }
    },
    "7": {
     "motor": {
      "max": 235,
-     "mean": 190.9
+     "mean": 191.2
     },
     "trolley": {
      "max": 69,
-     "mean": 63.2
+     "mean": 63.5
     }
    },
    "8": {
     "motor": {
      "max": 257,
-     "mean": 243.9
+     "mean": 244.2
     },
     "trolley": {
      "max": 78,
-     "mean": 71.2
+     "mean": 71.6
     }
    },
    "9": {
     "motor": {
      "max": 275,
-     "mean": 266.3
+     "mean": 266.4
     },
     "trolley": {
      "max": 83,
-     "mean": 78.2
+     "mean": 78.4
     }
    }
   }
@@ -1710,6 +1710,6 @@
    "peak_window": "am_peak"
   }
  ],
- "no_counter_vehicles": 75,
+ "no_counter_vehicles": 76,
  "short_hours": {}
 }

@@ -18,24 +18,24 @@
    "trunk_link": 40,
    "unclassified": 25
   },
-  "osm_base": "2026-12-20T13:35:45Z"
+  "osm_base": "2026-12-21T19:41:51Z"
  },
  "walk_network": {
-  "n/a": 1670.1,
-  "LTS 1": 678.4,
-  "LTS 2": 53.8,
-  "LTS 3": 48.3,
+  "n/a": 1698.3,
+  "LTS 1": 674.8,
+  "LTS 2": 53.6,
+  "LTS 3": 48.0,
   "LTS 4": 16.9
  },
  "all_ages": {
-  "n/a": 96.7,
+  "n/a": 96.8,
   "LTS 1": 55.2,
   "LTS 2": 1.3,
   "LTS 3": 5.5,
   "LTS 4": 1.6
  },
  "explorer": {
-  "n/a": 146.3,
+  "n/a": 146.4,
   "LTS 1": 57.7,
   "LTS 2": 3.9,
   "LTS 3": 10.8,
@@ -43,9 +43,9 @@
  },
  "all_ages_miles": 160.3,
  "lts1_not_all_ages_by_class": {
-  "residential": 353.5,
+  "residential": 349.6,
   "service": 212.4,
-  "unclassified": 17.1,
+  "unclassified": 17.5,
   "footway": 15.2,
   "cycleway": 12.4,
   "path": 5.9,
@@ -59,8 +59,8 @@
   "primary_link": 0.0,
   "secondary_link": 0.0
  },
- "lts1_miles": 678.4,
- "lts1_share_in_all_ages": 8.1,
+ "lts1_miles": 674.8,
+ "lts1_share_in_all_ages": 8.2,
  "all_ages_share_lts1": 34.4,
  "all_ages_rated_share_lts1": 86.8,
  "all_ages_lts3plus_by_street": {

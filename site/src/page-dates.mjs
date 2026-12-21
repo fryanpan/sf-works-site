@@ -51,14 +51,27 @@ const git = (args, cwd) => {
   }
 };
 
+// A folder's answer, asked of git once a process: a build dates about a hundred pages, and neither answer changes under
+// it. No answer, or a shallow clone's, is asked again.
+const once = (ask, keep) => {
+  const known = new Map();
+  return (cwd = SITE) => {
+    if (known.has(cwd)) return known.get(cwd);
+    const v = ask(cwd);
+    if (keep(v)) known.set(cwd, v);
+    return v;
+  };
+};
+
 /** The repo's first commit (the import), or "" with no repository. */
-export const importCommit = (cwd = SITE) => git(["rev-list", "--max-parents=0", "HEAD"], cwd).split("\n")[0] || "";
+export const importCommit = once((cwd) => git(["rev-list", "--max-parents=0", "HEAD"], cwd).split("\n")[0] || "", Boolean);
+const wholeHistory = once((cwd) => git(["rev-parse", "--is-shallow-repository"], cwd) === "false", Boolean);
 
 /** The date of the last commit to any of `files` (paths under `cwd`), or "" where git can't say: no repository,
  *  no commit for the files yet, a shallow clone, whose one commit would date every page alike, or a newest
  *  commit that is the import commit, whose date is the import's. */
 export function gitDate(files, cwd = SITE) {
-  if (git(["rev-parse", "--is-shallow-repository"], cwd) !== "false") return "";
+  if (!wholeHistory(cwd)) return "";
   const [hash, date] = git(["log", "-1", "--format=%H %cs", "--", ...files], cwd).split(" ");
   if (!hash || hash === importCommit(cwd)) return "";
   return date || "";

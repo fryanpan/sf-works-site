@@ -254,14 +254,27 @@ export async function renderFile(file) {
 // The page modules with the most drawing to do, whose pages() runs in a thread of its own from the start of the build
 // (the Muni lines' charts were a third of it). Such a module's pages() may use only its own imports and data, as any
 // page module's does; the list of pages under it, the crumbs and the dates are filled in here, as for every page.
-export const OWN_THREAD = ["transportation-muni-line.mjs", "transportation-projects.mjs"];
+// Each is given with the number of threads that share it, by pages(part, of). The markdown pages have a thread too.
+export const OWN_THREAD = { "transportation-muni-line.mjs": 2, "transportation-projects.mjs": 1 };
+const inThreads = (name, of) =>
+  Promise.all(Array.from({ length: of }, (_, part) => familyInThread(pathToFileURL(path.join(PAGES, name)).href, { args: [part, of] }))).then((parts) => parts.flat());
 
 async function render() {
   const modules = moduleNames();
-  const ahead = new Map(OWN_THREAD.map((name) => [name, familyInThread(pathToFileURL(path.join(PAGES, name)).href)]));
+  const ahead = new Map(Object.entries(OWN_THREAD).map(([name, of]) => [name, inThreads(name, of)]));
+  for (const p of ahead.values()) p.catch(() => {}); // awaited below, where a failure stops the build
+  const markdown = familyInThread(pathToFileURL(path.join(ROOT, "src", "md-pages.mjs")).href, { fn: "mdPageFiles" });
 
   const files = [];
   const paths = [];
+  // A family drawn in threads is waited for only after every other page is drawn, then put in its own place in the order.
+  const drawn = (mod, pages) => {
+    for (const p of pages) {
+      files.push({ file: p.file, body: Buffer.isBuffer(p.html) ? p.html : finish(p.html, p.path, listed) });
+      if (p.sitemap !== false && mod.sitemap !== false) paths.push(p.path);
+    }
+  };
+  const waiting = [];
 
   const all = await allModules();
   currentMods = all;
@@ -292,17 +305,23 @@ async function render() {
     // land). A Buffer is a file published as it is, such as a photo a page
     // loads lazily rather than inlining (the bike overview's explorer cards).
     if (typeof mod.pages === "function") {
-      for (const p of await (ahead.get(modules[i]) ?? mod.pages())) {
-        files.push({ file: p.file, body: Buffer.isBuffer(p.html) ? p.html : finish(p.html, p.path, listed) });
-        if (p.sitemap !== false && mod.sitemap !== false) paths.push(p.path);
-      }
+      const inThread = ahead.get(modules[i]);
+      if (inThread) waiting.push({ mod, inThread, file: files.length, path: paths.length });
+      else drawn(mod, mod.pages());
     }
+  }
+  // The last first, so each family's place in the order still holds.
+  for (const w of waiting.reverse()) {
+    const after = files.splice(w.file), pathsAfter = paths.splice(w.path);
+    drawn(w.mod, await w.inThread);
+    for (const f of after) files.push(f);
+    for (const p of pathsAfter) paths.push(p);
   }
 
   // The markdown pages under content/ (src/md-pages.mjs): a page with front
   // matter is published at its own address, drafts only where hidden pages
   // are shown, with the figure pages and images it uses. Their front matter is checked here, so a bad page stops the build.
-  for (const p of mdPageFiles()) {
+  for (const p of await markdown) {
     // A Buffer is a figure page or image a page uses (src/md-pages.mjs),
     // published as it is and kept out of the sitemap.
     files.push({ file: p.file, body: Buffer.isBuffer(p.html) ? p.html : finish(p.html, p.path, listed) });

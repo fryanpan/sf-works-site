@@ -38,6 +38,28 @@ const FIXTURE = path.resolve(content ?? path.join(ROOT, "site", "tests", "fixtur
 const fixture = args.includes("--fixture") || Boolean(content);
 const distDir = path.resolve(flag("--dist") ?? path.join(SITE, "dist"));
 
+// Chrome starts first: it takes seconds on a busy runner, and the pages' own modules load meanwhile. A run that ends
+// early, such as one with no build to check, stops it on the way out.
+const began = Date.now();
+function chromePath() {
+  if (process.env.CHROME) return process.env.CHROME;
+  const mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+  if (fs.existsSync(mac)) return mac;
+  for (const name of ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"]) {
+    try { return execFileSync("which", [name], { encoding: "utf8" }).trim(); } catch {}
+  }
+  throw new Error("check-rendered-docs: no Chrome found; set CHROME");
+}
+
+const port = 9400 + Math.floor(Math.random() * 500);
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), "check-rendered-docs-chrome-"));
+// Pages are checked side by side in their own tabs, so a tab must not be slowed for being in the background.
+const chrome = spawn(chromePath(), ["--headless=new", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check",
+  "--hide-scrollbars", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
+  "--disable-features=IntensiveWakeUpThrottling",
+  `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
+process.on("exit", () => { try { chrome.kill(); } catch {} try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }); } catch {} });
+
 const { loadPages, mdPageFiles } = await import(path.join(SITE, "src", "md-pages.mjs"));
 
 // The pages to check, as [{path, src, html file under root}], and the folder to serve.
@@ -87,26 +109,6 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const origin = `http://127.0.0.1:${server.address().port}`;
-
-function chromePath() {
-  if (process.env.CHROME) return process.env.CHROME;
-  const mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-  if (fs.existsSync(mac)) return mac;
-  for (const name of ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"]) {
-    try { return execFileSync("which", [name], { encoding: "utf8" }).trim(); } catch {}
-  }
-  throw new Error("check-rendered-docs: no Chrome found; set CHROME");
-}
-
-const port = 9400 + Math.floor(Math.random() * 500);
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), "check-rendered-docs-chrome-"));
-// Pages are checked side by side in their own tabs, so a tab must not be slowed for being in the background.
-const chrome = spawn(chromePath(), ["--headless=new", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check",
-  "--hide-scrollbars", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
-  "--disable-features=IntensiveWakeUpThrottling",
-  `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
-const cleanup = () => { try { chrome.kill(); } catch {} server.close(); };
-process.on("exit", () => { cleanup(); try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }); } catch {} });
 
 let up = false;
 for (let i = 0; i < 300 && !up; i++) { // 60 s: a busy GitHub runner may need more than 15
@@ -285,6 +287,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
 for (const p of pages) p.html = fs.readFileSync(path.join(root, p.file), "utf8");
 const views = pages.flatMap((p) => [checkWide, checkPhone].map((check) => ({ p, check, weight: check === checkWide ? viewWeight(p.html) : 0 })));
 const started = Date.now();
+console.log(`check-rendered-docs: Chrome and ${pages.length} pages ready after ${((started - began) / 1000).toFixed(1)} s`);
 const checked = await runViews(views, {
   lanes: TABS,
   open: openTab,

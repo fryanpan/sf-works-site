@@ -34,7 +34,7 @@ Keep that checkout on its own branch and don't switch it: switching would rewrit
 
 ## Deploying
 
-A merge to `main` deploys sf-works.org (`.github/workflows/deploy.yml`, about 7 minutes). To deploy again without a new commit:
+A merge to `main` deploys sf-works.org (`.github/workflows/deploy.yml`, live within about a minute and a half). To deploy again without a new commit:
 
     gh workflow run deploy.yml -R fryanpan/sf-works-site --ref main
 

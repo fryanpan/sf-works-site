@@ -294,6 +294,6 @@ jobs:
           # Userback's widget token: public by design, it ships in every page.
       - name: tune
         run: |
-          for r in 1 2; do for c in "1 8" "2 8" "3 8" "4 8" "5 8" "4 6" "5 5"; do set -- $c
+          for r in 1 2 3; do for c in "1 8" "1 11" "1 14"; do set -- $c
             echo "## browsers=$1 tabs=$2"; CHECK_RENDERED_BROWSERS=$1 CHECK_RENDERED_TABS=$2 node site/scripts/check-rendered-docs.mjs | grep -E "ready|passed|failed|injur|transit|comfort:|FAIL"
           done; done

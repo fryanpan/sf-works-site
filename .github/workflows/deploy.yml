@@ -22,15 +22,24 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          # Every commit, but only this commit's file contents: the page dates
+          # need the history, not the old versions of the files.
+          filter: blob:none
       - name: List the LFS files this commit needs
         run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-assets-id
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .git/lfs
-          key: lfs-${{ hashFiles('.lfs-assets-id') }}
-          restore-keys: lfs-
+          key: lfs-exact-${{ hashFiles('.lfs-assets-id') }}
+          restore-keys: |
+            lfs-exact-
+            lfs-
       - name: Fetch the LFS files the cache lacks
         run: git lfs pull
+      # Old versions would otherwise pile up in the cache and be downloaded on
+      # every deploy.
+      - name: Drop the LFS files this commit doesn't need from the cache
+        run: find .git/lfs/objects -type f | awk -F/ 'NR==FNR { need[$1]; next } !($NF in need)' .lfs-assets-id - | xargs -r rm -f
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
@@ -155,15 +164,24 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          # Every commit, but only this commit's file contents: the page dates
+          # need the history, not the old versions of the files.
+          filter: blob:none
       - name: List the LFS files this commit needs
         run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-assets-id
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .git/lfs
-          key: lfs-${{ hashFiles('.lfs-assets-id') }}
-          restore-keys: lfs-
+          key: lfs-exact-${{ hashFiles('.lfs-assets-id') }}
+          restore-keys: |
+            lfs-exact-
+            lfs-
       - name: Fetch the LFS files the cache lacks
         run: git lfs pull
+      # Old versions would otherwise pile up in the cache and be downloaded on
+      # every deploy.
+      - name: Drop the LFS files this commit doesn't need from the cache
+        run: find .git/lfs/objects -type f | awk -F/ 'NR==FNR { need[$1]; next } !($NF in need)' .lfs-assets-id - | xargs -r rm -f
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"

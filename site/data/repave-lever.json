@@ -1,15 +1,15 @@
 {
- "generated": "2026-12-19",
+ "generated": "2026-12-21",
  "mileBasis": "per direction of travel",
  "sources": {
   "pci": {
    "id": "78va-8dhi",
-   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-09]",
-   "queried": "2026-12-09",
-   "rows": 307661,
+   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-21]",
+   "queried": "2026-12-21",
+   "rows": 307684,
    "blocks": 18416,
-   "repaveEvents": 24873,
-   "repavedBlocks": 16249,
+   "repaveEvents": 24888,
+   "repavedBlocks": 16252,
    "lightEvents": 3743,
    "undatedTreatments": 70,
    "widenedEventsAdded": 1172,
@@ -46,7 +46,7 @@
     "2026-12-04"
    ],
    "lockedBlocks": 2571,
-   "lockedWithRepaveWithin400Days": 2555,
+   "lockedWithRepaveWithin400Days": 2570,
    "repavedBlocksInWindow": 2824,
    "repavedBlocksInWindowLocked": 2553,
    "lightTreatedBlocksInWindow": 554,
@@ -103,11 +103,11 @@
   },
   "centerlines": {
    "id": "3psu-pn9h",
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-19]",
-   "queried": "2026-12-19",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-21]",
+   "queried": "2026-12-21",
    "blocks": {
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-19]",
-    "queried": "2026-12-19",
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-21]",
+    "queried": "2026-12-21",
     "all": 17176,
     "active": 16378,
     "accepted": 13190
@@ -137,8 +137,8 @@
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-19]",
-    "queried": "2026-12-19"
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-21]",
+    "queried": "2026-12-21"
    }
   }
  },
@@ -1731,23 +1731,23 @@
   },
   {
    "year": 2026,
-   "blocks": 74,
-   "miles": 8.44,
-   "milesShort": 2.28,
+   "blocks": 84,
+   "miles": 9.27,
+   "milesShort": 3.06,
    "milesReceived": 0.94,
-   "milesAlready": 5.22,
+   "milesAlready": 5.26,
    "milesUndated": 0.0,
    "milesLater": 0.0,
    "blocks_by_grade": {
-    "short": 25,
-    "already": 45,
+    "short": 34,
+    "already": 46,
     "received": 4
    },
    "receivedStreets": [
     "Folsom St",
     "Winston Dr"
    ],
-   "snapshotAgree": 70,
+   "snapshotAgree": 80,
    "snapshotDisagree": 4,
    "snapshotReceived": 0,
    "layerReceivedWhereSnapshotsExist": 4
@@ -1851,7 +1851,7 @@
  "intervals": {
   "recordSpan": [
    "1947-11-01",
-   "2026-12-07"
+   "2026-12-17"
   ],
   "cuts": {
    "plan blocks, accepted streets, 2010\u20132025": {
@@ -1936,37 +1936,37 @@
    }
   },
   "gapAllBlocks": {
-   "gaps": 8375,
+   "gaps": 8387,
    "droppedUnderOneYear": 249,
    "medianYears": 26.1,
    "p25": 19.6,
-   "p75": 34.8
+   "p75": 34.7
   },
   "gapPlanBlocks": {
-   "gaps": 1667,
+   "gaps": 1674,
    "droppedUnderOneYear": 31,
-   "medianYears": 26.0,
+   "medianYears": 26.1,
    "p25": 19.3,
    "p75": 33.6
   },
   "gapPlanBlocksSince1990": {
-   "gaps": 592,
+   "gaps": 599,
    "droppedUnderOneYear": 30,
-   "medianYears": 21.1,
+   "medianYears": 21.2,
    "p25": 14.8,
    "p75": 26.0
   },
   "planBlocks": 3077,
-  "planBlocksEverRepaved": 2438,
-  "planBlocksRepavedSince2000": 2003,
-  "planBlocksRepavedSince2010": 1515,
+  "planBlocksEverRepaved": 2441,
+  "planBlocksRepavedSince2000": 2011,
+  "planBlocksRepavedSince2010": 1523,
   "planBlocksRepavedPerYear2010to2025": 92.1,
   "planBlocksRepavedPerYear2021to2025": 69.4,
   "impliedPlanCycleYears": 33.4,
   "impliedPlanCycleYearsRecent": 44.3,
   "cityBlocks": {
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-19]",
-   "queried": "2026-12-19",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-21]",
+   "queried": "2026-12-21",
    "all": 17176,
    "active": 16378,
    "accepted": 13190
@@ -2007,7 +2007,7 @@
    "2023": 45,
    "2024": 90,
    "2025": 92,
-   "2026": 91
+   "2026": 101
   },
   "cityBlocksByYear": {
    "2000": 360,
@@ -2036,7 +2036,7 @@
    "2023": 382,
    "2024": 470,
    "2025": 454,
-   "2026": 391
+   "2026": 401
   }
  },
  "openings": [
@@ -2062,7 +2062,7 @@
    "blocks": 52,
    "miles": 5.01,
    "milesShort": 2.02,
-   "blocksAlsoRepavedSameOrNextYear": 14
+   "blocksAlsoRepavedSameOrNextYear": 24
   },
   {
    "year": 2026,
@@ -3521,6 +3521,86 @@
     "facility": "Separated",
     "miles": 0.0425,
     "grade": "already"
+   },
+   {
+    "cnn": "4978101",
+    "date": "2026-12-17",
+    "street": "Duboce Ave",
+    "facility": "Separated",
+    "miles": 0.0559,
+    "grade": "short"
+   },
+   {
+    "cnn": "4978102",
+    "date": "2026-12-17",
+    "street": "Duboce Ave",
+    "facility": "Separated",
+    "miles": 0.0354,
+    "grade": "short"
+   },
+   {
+    "cnn": "4978201",
+    "date": "2026-12-17",
+    "street": "Duboce Ave",
+    "facility": "Separated",
+    "miles": 0.0882,
+    "grade": "short"
+   },
+   {
+    "cnn": "4979000",
+    "date": "2026-12-17",
+    "street": "Duboce Ave",
+    "facility": "Separated",
+    "miles": 0.0859,
+    "grade": "short"
+   },
+   {
+    "cnn": "549203",
+    "date": "2026-12-17",
+    "street": "13th St",
+    "facility": "Separated",
+    "miles": 0.0414,
+    "grade": "already"
+   },
+   {
+    "cnn": "550101",
+    "date": "2026-12-17",
+    "street": "13th St",
+    "facility": "Separated",
+    "miles": 0.1215,
+    "grade": "short"
+   },
+   {
+    "cnn": "550201",
+    "date": "2026-12-17",
+    "street": "13th St",
+    "facility": "Separated",
+    "miles": 0.1202,
+    "grade": "short"
+   },
+   {
+    "cnn": "551101",
+    "date": "2026-12-17",
+    "street": "13th St",
+    "facility": "Separated",
+    "miles": 0.0423,
+    "grade": "short"
+   },
+   {
+    "cnn": "551102",
+    "date": "2026-12-17",
+    "street": "13th St",
+    "facility": "Separated",
+    "miles": 0.1051,
+    "grade": "short"
+   },
+   {
+    "cnn": "551201",
+    "date": "2026-12-17",
+    "street": "13th St",
+    "facility": "Separated",
+    "miles": 0.1293,
+    "grade": "short"
    }
   ]
  }

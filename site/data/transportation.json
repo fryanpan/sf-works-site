@@ -24,7 +24,7 @@
   "statedFrequency": "Quarterly",
   "cadenceDays": 90
  },
- "repavedSinceAdoption": 180,
+ "repavedSinceAdoption": 190,
  "planSegments": 3077,
  "registration": {
   "medianMetres": 6.2,
@@ -35,27 +35,27 @@
   "namedOnMap": 2403
  },
  "totals": {
-  "onPlan": 157,
-  "none": 41,
+  "onPlan": 167,
+  "none": 50,
   "short": 39,
-  "meets": 77,
-  "shortfall": 80,
-  "shortfallMetres": 13620,
-  "shortfallOnSeparated": 32,
+  "meets": 78,
+  "shortfall": 89,
+  "shortfallMetres": 14881,
+  "shortfallOnSeparated": 41,
   "shortfallOnCalmed": 47,
-  "separatedGapSegments": 32,
-  "separatedGapMetres": 5551,
+  "separatedGapSegments": 41,
+  "separatedGapMetres": 6812,
   "marginalOverlap": 0,
   "installedSinceAdoption": 1,
   "checkable": 157,
   "checkableShortfall": 80,
   "checkableShortfallMetres": 13620,
-  "unverifiable": 0,
-  "unverifiableShortfall": 0
+  "unverifiable": 10,
+  "unverifiableShortfall": 9
  },
  "scopeOfWork": {
-  "includedBikeWork": 11,
-  "includedBikeWorkShortfall": 6,
+  "includedBikeWork": 21,
+  "includedBikeWorkShortfall": 15,
   "documentedNoBike": 45,
   "documentedNoBikeShortfall": 10,
   "unknown": 101,
@@ -63,7 +63,7 @@
   "citywide": {
    "segmentsWithBikeProject": 673,
    "alsoOnPlan": 293,
-   "alsoRepavedSinceAdoption": 11
+   "alsoRepavedSinceAdoption": 21
   }
  },
  "undecided": {
@@ -8360,53 +8360,53 @@
  "overlapSensitivity": [
   {
    "minOverlap": 0,
-   "segments": 157,
-   "shortfall": 80,
-   "shortfallPct": 51
+   "segments": 167,
+   "shortfall": 89,
+   "shortfallPct": 53
   },
   {
    "minOverlap": 0.6,
-   "segments": 157,
-   "shortfall": 80,
-   "shortfallPct": 51
+   "segments": 167,
+   "shortfall": 89,
+   "shortfallPct": 53
   },
   {
    "minOverlap": 0.7,
-   "segments": 156,
-   "shortfall": 79,
-   "shortfallPct": 51
+   "segments": 166,
+   "shortfall": 88,
+   "shortfallPct": 53
   },
   {
    "minOverlap": 0.8,
-   "segments": 156,
-   "shortfall": 79,
-   "shortfallPct": 51
+   "segments": 166,
+   "shortfall": 88,
+   "shortfallPct": 53
   },
   {
    "minOverlap": 0.9,
-   "segments": 155,
-   "shortfall": 78,
-   "shortfallPct": 50
+   "segments": 165,
+   "shortfall": 87,
+   "shortfallPct": 53
   },
   {
    "minOverlap": 1,
-   "segments": 155,
-   "shortfall": 78,
-   "shortfallPct": 50
+   "segments": 165,
+   "shortfall": 87,
+   "shortfallPct": 53
   }
  ],
  "byClass": [
   {
    "facility": "Separated",
-   "segments": 83,
-   "metres": 16546,
-   "shortfall": 32,
+   "segments": 93,
+   "metres": 17874,
+   "shortfall": 41,
    "states": [
     {
      "state": "none",
      "label": "Nothing",
-     "segments": 7,
-     "metres": 1318,
+     "segments": 16,
+     "metres": 2579,
      "meets": false
     },
     {
@@ -8419,8 +8419,8 @@
     {
      "state": "meets",
      "label": "Separated lane or path",
-     "segments": 51,
-     "metres": 10995,
+     "segments": 52,
+     "metres": 11062,
      "meets": true
     }
    ]
@@ -8688,6 +8688,131 @@
    "scope": "documented-no-bike",
    "agencies": [
     "SF DPW IDC - Hydraulic",
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "549203",
+   "street": "13TH ST",
+   "limits": "ISIS ST to FOLSOM ST (70 - 98) -- NORTH --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [
+    "separated lane"
+   ],
+   "installedYears": [
+    2015
+   ],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 67,
+   "status": "meets",
+   "grade": "already",
+   "planNew": false,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways",
+    "SF MTA SS - Livable Streets"
+   ]
+  },
+  {
+   "cnn": "550101",
+   "street": "13TH ST",
+   "limits": "FOLSOM ST to SOUTH VAN NESS AVE (101 - 199) -- SOUTH --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 196,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "550201",
+   "street": "13TH ST",
+   "limits": "FOLSOM ST to SOUTH VAN NESS AVE (100 - 198) -- NORTH --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 193,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "551101",
+   "street": "13TH ST",
+   "limits": "SOUTH VAN NESS AVE to HWY 101 S ON RAMP (201 - 249) -- WEST --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 68,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "551102",
+   "street": "13TH ST",
+   "limits": "HWY 101 S ON RAMP to DUBOCE AVE \\ HWY 101 NORTHBOUND RAMP \\ MISSION ST \\ OTIS ST (251 - 299) -- SOUTH --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 169,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "551201",
+   "street": "13TH ST",
+   "limits": "SOUTH VAN NESS AVE to DUBOCE AVE \\ HWY 101 NORTHBOUND RAMP \\ MISSION ST \\ OTIS ST (200 - 298) -- NORTH --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 208,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
     "SF DPW IDC - Streets & Highways"
    ]
   },
@@ -9393,6 +9518,86 @@
    "planUpgrade": false,
    "scope": "unknown",
    "agencies": []
+  },
+  {
+   "cnn": "4978101",
+   "street": "DUBOCE AVE",
+   "limits": "13TH ST \\ HWY 101 NORTHBOUND RAMP \\ MISSION ST \\ OTIS ST to WOODWARD ST (1 - 43) -- SOUTH --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 90,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "4978102",
+   "street": "DUBOCE AVE",
+   "limits": "WOODWARD ST to STEVENSON ST (45 - 63) -- SOUTH --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 57,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "4978201",
+   "street": "DUBOCE AVE",
+   "limits": "13TH ST \\ HWY 101 NORTHBOUND RAMP \\ MISSION ST \\ OTIS ST to STEVENSON ST (2 - 64) -- NORTH --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 142,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "4979000",
+   "street": "DUBOCE AVE",
+   "limits": "STEVENSON ST to VALENCIA ST (65 - 99)",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 138,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways"
+   ]
   },
   {
    "cnn": "4997000",

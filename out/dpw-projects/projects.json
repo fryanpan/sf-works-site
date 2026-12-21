@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-16",
+ "generated": "2026-12-21",
  "source": "https://sfpublicworks.org/projects",
  "projects": [
   {
@@ -8824,7 +8824,7 @@
    "node": "35204",
    "url": "https://sfpublicworks.org/FolsomSOMA",
    "name": "Folsom Streetscape/SOMA",
-   "status": "In progress",
+   "status": "Completed",
    "districts": [
     6
    ],
@@ -11181,7 +11181,7 @@
    "node": "35193",
    "url": "https://sfpublicworks.org/Innes_Avenue_Sidewalk",
    "name": "Innes Avenue Sidewalk Improvement Project",
-   "status": "In progress",
+   "status": "Completed",
    "districts": [
     10
    ],
@@ -23909,7 +23909,7 @@
    "node": "35220",
    "url": "https://sfpublicworks.org/index.php/VL17",
    "name": "Various Locations Curb Ramps #17",
-   "status": "In progress",
+   "status": "Completed",
    "districts": [
     2,
     4,
@@ -24197,7 +24197,7 @@
    "node": "35213",
    "url": "https://sfpublicworks.org/index.php/VL67",
    "name": "Various Locations Pavement Renovation #67A",
-   "status": "In progress",
+   "status": "Completed",
    "districts": [
     1,
     2,
@@ -24707,7 +24707,7 @@
    "node": "35222",
    "url": "https://sfpublicworks.org/index.php/VL74",
    "name": "Various Locations Pavement Renovation and Sewer Replacement No. 74",
-   "status": "In progress",
+   "status": "Completed",
    "districts": [
     8,
     9,
@@ -24996,7 +24996,7 @@
    "node": "35219",
    "url": "https://sfpublicworks.org/index.php/VL68",
    "name": "Various Locations Pavement Renovation Project #68",
-   "status": "In progress",
+   "status": "Completed",
    "districts": [
     1,
     5,

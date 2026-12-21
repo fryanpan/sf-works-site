@@ -4,6 +4,11 @@ on:
     branches: [deploy-minute]
 jobs:
   production:
+    strategy:
+      fail-fast: false
+      matrix:
+        nice: [0, 19]
+        run: [1, 2, 3]
     runs-on: ubuntu-latest
     steps:
       # Steps marked `background` run beside the ones after them, and the job
@@ -117,12 +122,12 @@ jobs:
       - name: Check every published version is built and unchanged
         id: versions
         background: true
-        run: node scripts/check-versions.mjs --dist dist
+        run: nice -n ${{ matrix.nice }} node scripts/check-versions.mjs --dist dist
         working-directory: site
       - name: Pages taken off the site have no page and no links in the build
         id: unpublished
         background: true
-        run: node tests/unpublished-pages-test.mjs dist
+        run: nice -n ${{ matrix.nice }} node tests/unpublished-pages-test.mjs dist
         working-directory: site
       - wait: [versions, unpublished]
       - name: Upload the build as an unreleased version
@@ -132,7 +137,7 @@ jobs:
           REHEARSAL: "1"
         run: |
           set -o pipefail
-          npx wrangler versions upload --dry-run --env="" --message "${GITHUB_SHA::12}" 2>&1 | tee "$RUNNER_TEMP/upload.log"
+          nice -n ${{ matrix.nice }} npx wrangler versions upload --dry-run --env="" --message "${GITHUB_SHA::12}" 2>&1 | tee "$RUNNER_TEMP/upload.log"
       - wait: [rendered]
       - name: Release the checked version to sf-works.org
         working-directory: site
@@ -191,109 +196,3 @@ jobs:
           path: .git
           key: ${{ steps.day.outputs.key }}
 
-  tune:
-    runs-on: ubuntu-latest
-    steps:
-      # Steps marked `background` run beside the ones after them, and the job
-      # goes no further than the `wait` that names them until they pass: a
-      # failed one fails its `wait`, and with it the job.
-      #
-      # The first Chrome start on a new runner reads it from a cold disk, which
-      # takes seconds. This one warms it for the rendered-page check.
-      - name: Warm up Chrome
-        background: true
-        continue-on-error: true
-        run: timeout 60 google-chrome --headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --user-data-dir="$RUNNER_TEMP/warm" --dump-dom about:blank > /dev/null 2>&1
-      - id: setup-node
-        background: true
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: "22"
-      # The repository as a recent deploy left it (the `history` job below), so
-      # the checkout fetches only what has changed since. Git names every
-      # object by its content, so an old copy can only be added to. Without
-      # one, the checkout fetches everything.
-      - name: Restore the repository's history
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: .git
-          key: git-history-latest
-          restore-keys: git-history-
-      # Full history: a page with no `updated` in its front matter is dated by
-      # its file's last commit, or by site/data/page-dates.json while the import
-      # commit is its only one (site/src/page-dates.mjs).
-      # The repo-wide checks (private content, relative links, files of 1 MB or
-      # more in LFS) run on every pull request in checks.yml, which main
-      # requires before a merge, so they are not repeated here.
-      # The data files of 1 MB or more are in Git LFS (.gitattributes), and the
-      # build reads them. They are restored from the cache and only what is
-      # missing is downloaded, to stay inside the free LFS bandwidth (ADR 0002).
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 0
-          # Every commit, but only this commit's file contents: the page dates
-          # need the history, not the old versions of the files.
-          filter: blob:none
-      - name: List the LFS files this commit needs
-        run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-assets-id
-      - id: lfs
-        background: true
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: .git/lfs
-          key: lfs-exact-${{ hashFiles('.lfs-assets-id') }}
-          restore-keys: |
-            lfs-exact-
-            lfs-
-      # node_modules is restored whole while package-lock.json is unchanged;
-      # it includes wrangler, so the deploy steps install nothing.
-      - name: Restore the installed dependencies
-        id: node-modules
-        background: true
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: site/node_modules
-          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('site/package-lock.json') }}
-      - name: Cache the convenience map's route archive (a release asset; routes.json names it)
-        id: routes
-        background: true
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: site/.cache/convenience-routes
-          key: convenience-routes-${{ hashFiles('site/data/convenience-map/routes.json') }}
-      - wait: [setup-node, lfs, node-modules, routes]
-      # Without the key the build still passes and every map silently draws
-      # over OpenFreeMap's Positron, so production refuses to build without it.
-      - name: Fetch the LFS files the cache lacks
-        run: git lfs pull
-      # Old versions would otherwise pile up in the cache and be downloaded on
-      # every deploy.
-      - name: Drop the LFS files this commit doesn't need from the cache
-        run: find .git/lfs/objects -type f | awk -F/ 'NR==FNR { need[$1]; next } !($NF in need)' .lfs-assets-id - | xargs -r rm -f
-      - name: Install the build's dependencies
-        if: steps.node-modules.outputs.cache-hit != 'true'
-        run: npm ci
-        working-directory: site
-      - name: Check nothing outside the repo reached the site
-        id: public
-        background: true
-        run: node site/scripts/check-public.mjs
-      - name: Render the white paper's thumbnails from the live tools they open (fails on a blank or broken page)
-        run: node site/scripts/thumbnails.mjs
-        timeout-minutes: 10
-      - wait: [public]
-      - name: Build
-        run: npm run build
-        working-directory: site
-        env:
-          REHEARSAL: "1"
-          # A browser key restricted to sf-works.org; the step above fails the
-          # deploy when it is missing.
-          # Plausible pageview script for sf-works.org.
-          # Public by Sentry's design; set as a repo variable, not a secret.
-          # Userback's widget token: public by design, it ships in every page.
-      - name: tune
-        run: |
-          for r in 1 2 3; do for c in "1 8" "1 11" "1 14"; do set -- $c
-            echo "## browsers=$1 tabs=$2"; CHECK_RENDERED_BROWSERS=$1 CHECK_RENDERED_TABS=$2 node site/scripts/check-rendered-docs.mjs | grep -E "ready|passed|failed|injur|transit|comfort:|FAIL"
-          done; done

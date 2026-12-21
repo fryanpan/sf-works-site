@@ -1,0 +1,657 @@
+{
+ "cameras": "https://data.sfgov.org/d/d5uh-bk84",
+ "files": [
+  {
+   "path": "d5uh-monthly.json",
+   "sha256": "988ab7443ea124fe05b8ee0430f09dab83ea1dcb7b6c1894e40022c94fa82693"
+  },
+  {
+   "path": "safetrec-fig7.json",
+   "sha256": "6aa3a1e45d190fbaec48b50a28df61c7eaa47e003f96f9d02e168789a1f4d62b"
+  },
+  {
+   "path": "tvr-listing-read.json",
+   "sha256": "886b62c271867955914c2cb6d9e22e94670093ee69f5f5918a195484eba1935d"
+  },
+  {
+   "path": "tvr-monthly.json",
+   "sha256": "429558d8da1ebf9e6f88f3615a7c21a1d4b4a57d5db64cce41ada097a982ed17"
+  }
+ ],
+ "note": "Inputs to tools/street-safety/intro-trends-embed.py. tvr-monthly.json holds the monthly numbers parse-tvr.py read from SFPD's Traffic Violation Report PDFs, each listed in sfpdPdfs with its checksum (SFPD posts them at sfpdList). tvr-html-monthly.json holds the numbers read from SFPD's department-wide web pages, with each page's address and checksum. SFPD's PDFs, pages and report text are not in this repo. d5uh-monthly.json is the monthly speed camera citation count from DataSF d5uh-bk84. safetrec-fig7.json is Figure 7 of SFMTA's 18-month speed camera report digitized by --redigitize. Files read 2026-10-22 (PDFs, text, listing) and 2026-11-12 (HTML pages, camera months, Figure 7).",
+ "report": "https://www.sfmta.com/media/50300/download",
+ "sfpdList": "https://www.sanfranciscopolice.org/stay-safe/crime-data/traffic-violation-reports",
+ "sfpdPage": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and-{n}",
+ "sfpdPdfs": [
+  {
+   "bytes": 69177,
+   "name": "01-2014 vs 01-2015 by Stations - 1.pdf",
+   "sha256": "32a21e32c212acf41fcdc4b14b333da9e9760acf7f356e6951bb68f041b64250"
+  },
+  {
+   "bytes": 98453,
+   "name": "01-2015.pdf",
+   "sha256": "3accc32f0b8a1dbdfadb4d584e79d666f9d0c64997846be2d6adfa2617002a0d"
+  },
+  {
+   "bytes": 118168,
+   "name": "01-2019 vs 02-2019 by Division & by Unit (1).pdf",
+   "sha256": "b3dc8a3fff89cbaf984ba3d46e134eb549cda60b07da5ad2120c05a8b3c76ba2"
+  },
+  {
+   "bytes": 118064,
+   "name": "02-2019 vs 03-2019 by Division+by Unit (1).pdf",
+   "sha256": "5df1b769631f3cf2b3b6266bb7f892af98fa11190c9e3ac17baf31fc340186a3"
+  },
+  {
+   "bytes": 263713,
+   "name": "03-2017 vs 03-2018 by Station.pdf",
+   "sha256": "3e4fbf26e1d7274c22b268170b5da3e7f1e57da1183e7e41e9302b0d8c1035ba"
+  },
+  {
+   "bytes": 264102,
+   "name": "04-2017 vs 04-2018 by Station.pdf",
+   "sha256": "ebd6f5c07b15e671de0c5da21941db8a4115d4bdafeacf2c66cc557a0b5ea5f8"
+  },
+  {
+   "bytes": 244816,
+   "name": "05-2017 vs 05-2018 by Station.pdf",
+   "sha256": "1d02ce42ae5372f3151c6b57873d670de6f05055537ba7ddda03879761e75fb2"
+  },
+  {
+   "bytes": 443771,
+   "name": "06-2017 vs 06-2018 by Station.pdf",
+   "sha256": "eddf7a4d7f1c23344d3ea308b29042906d32403650ab10564a8336987b5d7621"
+  },
+  {
+   "bytes": 99837,
+   "name": "10-2015 vs 10-2016 by Station - 1.pdf",
+   "sha256": "78cfd97beda0ed3f15ed35efba211d9dccb188f64146465a9a3771bd251dd5d7"
+  },
+  {
+   "bytes": 264712,
+   "name": "11-2016 vs 11-2017 by Station.pdf",
+   "sha256": "8a84c7193a2a130ee73c80490584cecca4811dc3ecaa5f6f18a210a82e4eeb55"
+  },
+  {
+   "bytes": 99973,
+   "name": "12-2015 vs 12-2016 by Station - 1.pdf",
+   "sha256": "b943b885396c6f12a398fb1480cad64e718c624449bf58641cc4b154cde1bef7"
+  },
+  {
+   "bytes": 263967,
+   "name": "12-2016 vs 12-2017 by Station.pdf",
+   "sha256": "b966f8acf49dcf98b78a8c2eac49bc9c71cda8e19628a8c9fd0cf36ffa8ac75b"
+  },
+  {
+   "bytes": 117981,
+   "name": "12-2018 vs 01-2019 by Division & by Unit (1).pdf",
+   "sha256": "b43351c56ec2fdcd1e6ec2c665aa163976280d16cbe61259da52c00ef98f3e3e"
+  },
+  {
+   "bytes": 291168,
+   "name": "27448-Feb 2015 - Traffic Stat.pdf",
+   "sha256": "53b6444d4d97a1891cfcee45036dc2eb8afc4fe129a0cf54116fa9b528ed2839"
+  },
+  {
+   "bytes": 69225,
+   "name": "27457-03-2014 vs 03-2015 by Stations - Details.pdf",
+   "sha256": "9e1612fe7b3b67315eb0cc582e3d7f2f0cd35ed9b13180a564ef69d62cf54e12"
+  },
+  {
+   "bytes": 72089,
+   "name": "27527-08-2014 vs 08-2015 by Stations - 1.pdf",
+   "sha256": "836a478dfcb6cd5b3e80d283cf9a8504fe12e584b6cf2f4786a363b9c16618cc"
+  },
+  {
+   "bytes": 71804,
+   "name": "27528-07-2014 vs 07-2015 by Stations - 1.pdf",
+   "sha256": "0a06a0670c02d9fa1cec4f5a9747ca0f6ed026a49dc46240ea0522afbcc4f43a"
+  },
+  {
+   "bytes": 71914,
+   "name": "27529-06-2014 vs 06-2015 by Stations - 1.pdf",
+   "sha256": "900307df50f08561496cf5ab7bd96c57f5aeacc1248a0ceeec213056ca6f09c1"
+  },
+  {
+   "bytes": 70706,
+   "name": "27530-05-2014 vs 05-2015 by Stations - 1.pdf",
+   "sha256": "c42c2195ced7f35c9939b35a9afb0f66f5ec21680bc3db33f53e50ed6864560e"
+  },
+  {
+   "bytes": 68980,
+   "name": "27531-04-2014 vs 04-2015 by Stations - 1.pdf",
+   "sha256": "04a8b85bb254c0f21e1390a44161691ea3d31cc19a5c8290da1c9dd29af49a37"
+  },
+  {
+   "bytes": 98637,
+   "name": "27557-09-2014 vs 09-2015 by Stations - 1.pdf",
+   "sha256": "1741d1123c6647eb1146350f0edbb0cbfeff5a2e5d7e02445b46c268f93f70f7"
+  },
+  {
+   "bytes": 98517,
+   "name": "27665-10-2014 vs 10-2015 by Stations - 1.pdf",
+   "sha256": "d7507a795f839257e965dfbdc85c2773ac44a39c69afa80a34f5231b841e1eb4"
+  },
+  {
+   "bytes": 98817,
+   "name": "27703-11-2014 vs 11-2015 by Stations - 1.pdf",
+   "sha256": "a3d0673301dcef05e6b2d6efefd313fd808c166eb7ac760e2a9530852c430867"
+  },
+  {
+   "bytes": 98200,
+   "name": "27787-12-2014 vs 12-2015 by Stations - 1.pdf",
+   "sha256": "bf0876a4649c8344b60a7ba91b34ac124686e0a64b3a8918ef2586efeb58c74e"
+  },
+  {
+   "bytes": 50587,
+   "name": "AugTrafficStats20201028.pdf",
+   "sha256": "a8a9d3ccdb3000470adb840c68def831c2a7d4ffdd2a3180a48c56e52978f61c"
+  },
+  {
+   "bytes": 98556,
+   "name": "August 2016 Citation Report_0.pdf",
+   "sha256": "a5d5473fa9b49b84255b340cda5783d5816214610005d738a12b82d806957cae"
+  },
+  {
+   "bytes": 50894,
+   "name": "December2019TrafficStats_20200117.pdf",
+   "sha256": "4dfc5298b82c1a33c77e68cb7122bdee5f8a42a8ecad9a07b30c8c333e30a34d"
+  },
+  {
+   "bytes": 50969,
+   "name": "November2019TrafficStats_20200117.pdf",
+   "sha256": "d6945e5ae27472b1546d05794b96f465c521d25273b3f53fcf942765383dc30d"
+  },
+  {
+   "bytes": 51005,
+   "name": "October2019TrafficStats_20200117.pdf",
+   "sha256": "4676ca3b5a227e2eec7f8a9b22f1455c2037659aac9f3907e579adefe7a7eccf"
+  },
+  {
+   "bytes": 264994,
+   "name": "SFPD April 2017 Traffic Stats.pdf",
+   "sha256": "9f9ae6ef79d5b5cb5119b422849f4ec7ed9eb33f742117d68a4604cd3e86dc69"
+  },
+  {
+   "bytes": 51001,
+   "name": "SFPD Feb Traffic Stats.pdf",
+   "sha256": "f21374697e0cb8573451e7d33d99bf18bda57016f21595e6042100b9d2c4b8c4"
+  },
+  {
+   "bytes": 248766,
+   "name": "SFPD February 2017 Traffic Stats.pdf",
+   "sha256": "77b341afdcf2ba340a34bc1f45d587a52d23f37395279db8b525d22a2ecb8468"
+  },
+  {
+   "bytes": 98201,
+   "name": "SFPD July 2016 Traffic Stats.pdf",
+   "sha256": "017df5645fe3efa9432f91e4ce1666040d57a08524c656e16c309b1959d65ffd"
+  },
+  {
+   "bytes": 50946,
+   "name": "SFPD Mar Traffic Stats.pdf",
+   "sha256": "9eaa299024609fa0d573c3b764ecf7d1d4c214b2fc145443edd511f1df1277a5"
+  },
+  {
+   "bytes": 265121,
+   "name": "SFPD March 2017 Traffic Stats_0.pdf",
+   "sha256": "7e84779db3a296a6f5752fa757a54ad4abc036ea96575acbb7e5d548a3bec2f5"
+  },
+  {
+   "bytes": 264823,
+   "name": "SFPD May 2017 Traffic Stats.pdf",
+   "sha256": "e704339bd2235d648733654750c4b315fb4b770bf26305ed2065b67759e4a065"
+  },
+  {
+   "bytes": 100100,
+   "name": "SFPD September 2016 Traffic Stats.pdf",
+   "sha256": "199d5675b08707ad1fddcb6ed97ea01906f126c9c588bd488e9b05bdc2367e9a"
+  },
+  {
+   "bytes": 264079,
+   "name": "SFPD September 2017 Traffic Stats.pdf",
+   "sha256": "20bfcd7dc756d6fdf909d72b1811f5de2d49a0fc79c8926bf1e03869a24b29e4"
+  },
+  {
+   "bytes": 263245,
+   "name": "SFPD-April-2016-TrafficStats.pdf",
+   "sha256": "0c483f96aed6a8e0d7127bbe1be3403f3d8a86c4a7619f9709fc16eccf6ec7db"
+  },
+  {
+   "bytes": 263234,
+   "name": "SFPD-February-2016-Traffic-Stats.pdf",
+   "sha256": "71c0293d242926993e0d9acb12e56968856047fbdd2217d4be6d6a93cef1e281"
+  },
+  {
+   "bytes": 99209,
+   "name": "SFPD-January-2018-Traffic-Stats.pdf",
+   "sha256": "6fbd36c457b5fb18fc437a3376d8849e47b0ab249e4741b6cd9e23a5b4b5a2ad"
+  },
+  {
+   "bytes": 442980,
+   "name": "SFPD-July-2018-traffic-stats.pdf",
+   "sha256": "90a2a37b6e10f24fd795e7e1119a2117ce5c1d62f06837d63aabe8ae687e6f9e"
+  },
+  {
+   "bytes": 263023,
+   "name": "SFPD-June-2016-TrafficStats.pdf",
+   "sha256": "db1a5247745bbaaa3978717b525aaf4b47ff089cbad0bf77e33990beb743f098"
+  },
+  {
+   "bytes": 265391,
+   "name": "SFPD-June-2017-Traffic-Stats.pdf",
+   "sha256": "a23bde2e3a4c38ea9b66c43df810fe8e865363ae1fac6606e1365d8afc3cfc6a"
+  },
+  {
+   "bytes": 262687,
+   "name": "SFPD-March-2016-Traffic-Stats.pdf",
+   "sha256": "85350c5db1dd1ba95bd772a458ba8f36f010952bf222da147de6f6f396449171"
+  },
+  {
+   "bytes": 264818,
+   "name": "SFPD-October-2017-Traffic-Stats.pdf",
+   "sha256": "9dc168df5acb261e62487a05824cb57b21c6127be42307308b773acf4cd56742"
+  },
+  {
+   "bytes": 54351,
+   "name": "SFPD.TrafficViolationReport.November.20210203.pdf",
+   "sha256": "62b427ce56b1657d0cafad738f4a760a515276811f04295c6bf7a0f1dda2c2d6"
+  },
+  {
+   "bytes": 55347,
+   "name": "SFPD.TrafficViolationReport.October.20210203.pdf",
+   "sha256": "e839aad4abe5d8cbe49adcd13aca70f18c87243e21bf78b9bbcfe973db6c47a7"
+  },
+  {
+   "bytes": 54310,
+   "name": "SFPD.TrafficViolationReports.December.20210203.pdf",
+   "sha256": "e5c15709ea394d34c66f948a5f597a3b7b35ef3dc5f1e157e6da2beed6771438"
+  },
+  {
+   "bytes": 200446,
+   "name": "SFPDAprilTrafficReport.20210526.pdf",
+   "sha256": "8f1d0aef7be1d812a43a59b40aab2f09ac43140078de645f0c20dd8fc3582a10"
+  },
+  {
+   "bytes": 50698,
+   "name": "SFPDAprilTrafficStats20200520.pdf",
+   "sha256": "9d3f14df7f1fcc71cd0c69e7ef73d5423017563070a1bca37bb1e54ed6d7aa3c"
+  },
+  {
+   "bytes": 199869,
+   "name": "SFPDJuly2021TrafficViolationReport20210913.pdf",
+   "sha256": "aa8b81a3fb9f794d2a925288a37158ec2b86bebd9e0428f0ebed22203d7727bc"
+  },
+  {
+   "bytes": 31447,
+   "name": "SFPDJulyTrafficStats.Revised.20200922.pdf",
+   "sha256": "ae9c44d2d7be4d5f1eb0b20ed3a53b5e954d42abc9b5de9cb319bb26468f1736"
+  },
+  {
+   "bytes": 55803,
+   "name": "SFPDJune2021TrafficViolationreport-20210720.pdf",
+   "sha256": "023aedf330c9e3642035e8e0b0e4e3350997a492d9a60e40be7e62f6736382ea"
+  },
+  {
+   "bytes": 31454,
+   "name": "SFPDJuneTrafficStats.Revised.20200922.pdf",
+   "sha256": "4897315d7a09546eee0d73259a102e6a5afa287684a51076548aafa0f89e774c"
+  },
+  {
+   "bytes": 200104,
+   "name": "SFPDMarchTrafficReport.20210526.pdf",
+   "sha256": "60a7c04ccd1e321124ca42330949e6fb48310efc6979ecb3106f839f9f916624"
+  },
+  {
+   "bytes": 31327,
+   "name": "SFPDMayTrafficStats-Revised.20200922.pdf",
+   "sha256": "e3d64a174c617d0a7cedd172ad1efae21312f30a8c5853a2c5918a328d406368"
+  },
+  {
+   "bytes": 50938,
+   "name": "SFPDSepTrafficStats20190811.pdf",
+   "sha256": "da0ce3ffeb2c82743d3cf614af351c1ae33a10f46adcaea842b873d93e5c78b8"
+  },
+  {
+   "bytes": 54243,
+   "name": "SFPDTrafficStats.20210121.pdf",
+   "sha256": "0cd5da3107828282b5db5a76a25a8174fa0b8442072a7a5fee2f152d9179e38e"
+  },
+  {
+   "bytes": 444482,
+   "name": "SFPDTrafficStats20180901.pdf",
+   "sha256": "9a6504be775b4b77c3e035310c5239710204df591c01d939698abee8b7bfcaf1"
+  },
+  {
+   "bytes": 443998,
+   "name": "SFPDTrafficStats20181001.pdf",
+   "sha256": "0f0c52256b3c3e37dfc4ea02fc75f9dd8d864f0a2f6367873e3021ae1659a0ed"
+  },
+  {
+   "bytes": 443638,
+   "name": "SFPDTrafficStats20181101.pdf",
+   "sha256": "5666d41abefcb6d9813d5b7a724e6d8f80e83cffbda950a26ab8381004a3864c"
+  },
+  {
+   "bytes": 443203,
+   "name": "SFPDTrafficStats20181201.pdf",
+   "sha256": "5df731cf4b142976ed95cb8d45a6abc378bcfb2d1a9b3a91ab971d610aefcc8c"
+  },
+  {
+   "bytes": 50773,
+   "name": "SFPDTrafficStats20190601.pdf",
+   "sha256": "210a0498ef49f7c4345de8b95a28299fe08a0836f87535aac2afbc114a7660df"
+  },
+  {
+   "bytes": 51647,
+   "name": "SFPDTrafficStats20190701.pdf",
+   "sha256": "c448acf49aefe715b38fc2a22ce1ee0762f3f61fde625a7e4e91f4b5bdfe4971"
+  },
+  {
+   "bytes": 51715,
+   "name": "SFPDTrafficStats20190801.pdf",
+   "sha256": "aae55a1137053f7c28d0e6784b82407cb0321205f05441abdf8d099944839efd"
+  },
+  {
+   "bytes": 50890,
+   "name": "SFPDTrafficStatsJan20200309.pdf",
+   "sha256": "948d7dbdf7ba980b4ef974539f50f74744f9d2f44a17ca14700ebaa4471c3d95"
+  },
+  {
+   "bytes": 200494,
+   "name": "SFPDTrafficViolationReport-Aug2021-20211029.pdf",
+   "sha256": "451a7ccf7a1ed31088f3dd6029c87b4b9cb0908a1575f5956142d9ba7df0153c"
+  },
+  {
+   "bytes": 198640,
+   "name": "SFPDTrafficViolationReport-August-2022-20220927.pdf",
+   "sha256": "d54dea7167a9a334f2c68ad60424ea342659982f4efe658124d6c8683ea5124a"
+  },
+  {
+   "bytes": 198267,
+   "name": "SFPDTrafficViolationReport-Dec2022-20230112.pdf",
+   "sha256": "59c86c2d703308047a82fbd3de67cc3d355e0b88723a5e679b1bbd275bc44a7e"
+  },
+  {
+   "bytes": 198945,
+   "name": "SFPDTrafficViolationReport-Feb2022-20220321.pdf",
+   "sha256": "4c65fa60819c34ba435ee90bda3a7d62382d68b8c323f24e3aaf4858387c9024"
+  },
+  {
+   "bytes": 197719,
+   "name": "SFPDTrafficViolationReport-Jan2023-20230216.pdf",
+   "sha256": "b2a61777fb82147c481955a298c728d2c5aac52a35b1ccf4e6db83c9afc6aa91"
+  },
+  {
+   "bytes": 198481,
+   "name": "SFPDTrafficViolationReport-July2022-20220824.pdf",
+   "sha256": "9ec38994d7074eaa10cbc220f49c173a068499b2996147d131b1abed7b078068"
+  },
+  {
+   "bytes": 203063,
+   "name": "SFPDTrafficViolationReport-June2022-20220824.pdf",
+   "sha256": "fd7ba40b67cdf4720640e312da74b89a13d990a3ea88b39ffb2e6dd6df00f326"
+  },
+  {
+   "bytes": 200249,
+   "name": "SFPDTrafficViolationReport-May2021-20210701.pdf",
+   "sha256": "70afd74c7ffeabed4b8c0192cd4333dabe0695826360e89e8d4ab8fba1dd3bf9"
+  },
+  {
+   "bytes": 198809,
+   "name": "SFPDTrafficViolationReport-Nov2021-20220106.pdf",
+   "sha256": "bff2666d11370398516999412b8d2626f9cfc8c3373be2011bd95829acb8cb93"
+  },
+  {
+   "bytes": 199468,
+   "name": "SFPDTrafficViolationReport-Oct2021-20211210.pdf",
+   "sha256": "24f5c290ad9006df4eab7a0eb929fc694b662e742f2d3708d4bca3fb49cb9262"
+  },
+  {
+   "bytes": 200240,
+   "name": "SFPDTrafficViolationReport-Sept2021-20211029.pdf",
+   "sha256": "28b7e016a1acd32eceae245493d3b4beb033c5af564086368089b1be3e0dbed2"
+  },
+  {
+   "bytes": 198691,
+   "name": "SFPDTrafficViolationReportAugust2023_20230914.pdf",
+   "sha256": "180fde24af8bc95d6584c3ae5a86e9f510a04e86568ec32520e6861b3904caee"
+  },
+  {
+   "bytes": 202719,
+   "name": "SFPDTrafficViolationReportDec2021-20220304.pdf",
+   "sha256": "3d3677219a55019af8618a2a73a2b857885f55b4a015af8a06891b1446428bc8"
+  },
+  {
+   "bytes": 198703,
+   "name": "SFPDTrafficViolationReportFeb2023-20230315.pdf",
+   "sha256": "0e8bbe65e69a0147d2a0d4368d59fbb949789110fe124c3f8933856b01bed48d"
+  },
+  {
+   "bytes": 202132,
+   "name": "SFPDTrafficViolationReportJan2022-20220304.pdf",
+   "sha256": "119cac28f42aa726f442afaf4819d4dfa0eca658d65e3338c9be13b707e952d6"
+  },
+  {
+   "bytes": 198659,
+   "name": "SFPDTrafficViolationReportJan2024_20240221.pdf",
+   "sha256": "2a6ec4f263be1ee06723954ae596edbbdc94dcdc3ccee12f914eb33c4ce1f298"
+  },
+  {
+   "bytes": 198017,
+   "name": "SFPDTrafficViolationReportMarch2023-20230412.pdf",
+   "sha256": "cca521c48898e7fa4fc274906dabdfaa80743021a80dd232d9afcc9d4aa43c8b"
+  },
+  {
+   "bytes": 198628,
+   "name": "SFPDTrafficViolationReportMay2022-20220601.pdf",
+   "sha256": "00eca48478ec23625cf17c633449d859245701ccb5b005309cd403760de091ef"
+  },
+  {
+   "bytes": 198594,
+   "name": "SFPDTrafficViolationReportMay2022-20220714.pdf",
+   "sha256": "7f295932532c4bf6fb730dc6c776003d9ac257e17899e23fbd5cc9a126aa976b"
+  },
+  {
+   "bytes": 198388,
+   "name": "SFPDTrafficViolationReportMay2023_20230615.pdf",
+   "sha256": "86c2a9a8f8cc2cd4003e61b65b7fa7f31d4939480119920796a58872067a9b66"
+  },
+  {
+   "bytes": 197899,
+   "name": "SFPDTrafficViolationReportNov2022-20221212.pdf",
+   "sha256": "a41975286bfbf148d48b2b4679ed8fd77780bab8ff6aa08a49f7da172859d2be"
+  },
+  {
+   "bytes": 202559,
+   "name": "SFPDTrafficViolationReportNov2023_20231211.pdf",
+   "sha256": "5de01dcf089a687556ee5fb9b427aba15bfa686de102121a58d85ce685281881"
+  },
+  {
+   "bytes": 202208,
+   "name": "SFPDTrafficViolationReportOctober2022-20221116.pdf",
+   "sha256": "5a5811b896c3a8e1eb3805a6d5b539d319e036b86e983d55210ce21911fa2c8a"
+  },
+  {
+   "bytes": 202741,
+   "name": "SFPDTrafficViolationReport_April2023_20230517.pdf",
+   "sha256": "1dc598e08db5aa535cbe1d41cfaed899594ec368e1c62a5e8015932e945eaef4"
+  },
+  {
+   "bytes": 199720,
+   "name": "SFPDTrafficViolationReport_April2024_20240522.pdf",
+   "sha256": "b334398d91102ceb98767168b45fa03115e3a7cc65f8478979a6d6f8df6ccc89"
+  },
+  {
+   "bytes": 197851,
+   "name": "SFPDTrafficViolationReport_December2023_20230112.pdf",
+   "sha256": "77602848406e2c4a1fc3fbd2c607fa73690ac42852c318c90e3309bec2508ddf"
+  },
+  {
+   "bytes": 199239,
+   "name": "SFPDTrafficViolationReport_Feb2024_20240318.pdf",
+   "sha256": "060adab55c91e7508189c759a0f15762d4205151f7f7228df934affdbc341b5c"
+  },
+  {
+   "bytes": 198925,
+   "name": "SFPDTrafficViolationReport_July2023_20230829.pdf",
+   "sha256": "c5f3d47ee784d40930c720e93f6a3f25e35d7adaae8425301dc4e723469c23f5"
+  },
+  {
+   "bytes": 198308,
+   "name": "SFPDTrafficViolationReport_June2023_20230717.pdf",
+   "sha256": "4d1dac24ebce28df0117420cec1de454d736aaded1b05c04db9f4a36ef515ad9"
+  },
+  {
+   "bytes": 198737,
+   "name": "SFPDTrafficViolationReport_Mar2024_20240516.pdf",
+   "sha256": "5d9e1a68b2cef27632b01819769e323ab26e2f444309aa66e17f98b8b58d0763"
+  },
+  {
+   "bytes": 203234,
+   "name": "SFPDTrafficViolationReport_May2024_20240618.pdf",
+   "sha256": "131ba068289b19c5e6646b278f5dd294c6a1e73b1eeeeaf23f564f41d8d3372e"
+  },
+  {
+   "bytes": 198356,
+   "name": "SFPDTrafficViolationReport_Oct2023_20231116.pdf",
+   "sha256": "3517bc2d4e990db48cb0615a4f796f963199552854e99526c749542c526ebc3b"
+  },
+  {
+   "bytes": 202515,
+   "name": "SFPDTrafficViolationReports-September2022-20221014.pdf",
+   "sha256": "cf12a60eb5594f3242a13a48ca1fc1181889ae5b21e60f00ef0e454571c5dd51"
+  },
+  {
+   "bytes": 197868,
+   "name": "SFPDTrafficViolationReportsMarch2022-20220504.pdf",
+   "sha256": "f82bb73219a686cc080e27c8e5e77d0be7ae0f3f547799c3726dd89d22f3e330"
+  },
+  {
+   "bytes": 198758,
+   "name": "SFPDTrafficViolationsReport_Sep2023_20231013.pdf",
+   "sha256": "90385ab5b73eb4387720150be163aceb3450a5ce4956da55b7ee9f8b9ac478dd"
+  },
+  {
+   "bytes": 54409,
+   "name": "SFPDTrafficviolationReports.Feb_.20210329.pdf",
+   "sha256": "220c721caa4f18a35434da374304985b77ca22f2e362daf112be306ab5c78fdb"
+  },
+  {
+   "bytes": 199502,
+   "name": "SFPD_TrafficViolationReport_Aug2024_20240925.pdf",
+   "sha256": "477f1fe2dc064105a1e31cc79c9f76ebe0040e30003552cbbf31cd2d735b1ccb"
+  },
+  {
+   "bytes": 198702,
+   "name": "SFPD_TrafficViolationReport_December2024_20250116.pdf",
+   "sha256": "baac2db36190152b3ea23fc4e732e64630685ea3566dc15760b2ece1ec49d3a9"
+  },
+  {
+   "bytes": 199422,
+   "name": "SFPD_TrafficViolationReport_February2025_20250324.pdf",
+   "sha256": "15cb1f7459673bdc1390f3d968a1ad3426346fc939594a94ff329dc6e0e3b545"
+  },
+  {
+   "bytes": 199018,
+   "name": "SFPD_TrafficViolationReport_January2025_20250225.pdf",
+   "sha256": "783782c52d2db26100c23394f9a4912246a5819494956198ae910c3b2e8df1f8"
+  },
+  {
+   "bytes": 202799,
+   "name": "SFPD_TrafficViolationReport_July2024_20240816.pdf",
+   "sha256": "ef354ecad2032e0b973db58cff573e826079e83f966793a4d9f20dffe34432a7"
+  },
+  {
+   "bytes": 199806,
+   "name": "SFPD_TrafficViolationReport_June2024_20240717.pdf",
+   "sha256": "bce6e4c7fe884421b362d946e9f9b2f36c67e4306aa1f152014eca915a4918fb"
+  },
+  {
+   "bytes": 198724,
+   "name": "SFPD_TrafficViolationReport_November2024_20241218.pdf",
+   "sha256": "cd793c9822fa1a402adb3f94387651956be590f78885ee7d8e757a6725233943"
+  },
+  {
+   "bytes": 199165,
+   "name": "SFPD_TrafficViolationReport_October2024_20241217.pdf",
+   "sha256": "e96aef263a22c4c9aa1ee8b254679a3887b88885dc67d0a7cc3ed36b94c2a268"
+  },
+  {
+   "bytes": 199201,
+   "name": "SFPD_TrafficViolationReport_Sept2024_20241015.pdf",
+   "sha256": "32ea52751a30d91001a105609350075c778f6a1f2ccf5cbe2808d829dfb3c216"
+  },
+  {
+   "bytes": 199430,
+   "name": "SFPD_TrafficViolationsReport_April2025_20250521.pdf",
+   "sha256": "e8b494ab824a556c03f46ad672435886dcc12053eed62fe59f646c8f336fad38"
+  },
+  {
+   "bytes": 198809,
+   "name": "SFPD_TrafficViolationsReport_March2025_20250424.pdf",
+   "sha256": "f158fb11280086ac958ef00e63287b65dcc1995ba9d65dea33ad4164bf0b0eae"
+  },
+  {
+   "bytes": 199441,
+   "name": "SFPD_TrafficViolationsReport_May2025_20250724.pdf",
+   "sha256": "e3c54dd198b683a7eae2edc9bfd9af8e4585d61e98f2c3d558a284754f7e1ae3"
+  },
+  {
+   "bytes": 50548,
+   "name": "SeptTrafficStats20201028.pdf",
+   "sha256": "88055ee342eb85a9198fc58e42afcee8a29283b75c45f83b2a191cecf32ed840"
+  },
+  {
+   "bytes": 31755,
+   "name": "SfpdApril2019TrafficStats.pdf",
+   "sha256": "c3066a3a3000bc9442335c4a2a80f95c14e3be7c33b09cd771ffc219674f6ccb"
+  },
+  {
+   "bytes": 50891,
+   "name": "SfpdMay2019TrafficStats.pdf",
+   "sha256": "1a423fead2d77b2d9ee3f52d1ab0d7c11c102839a1f30cc8b3596baaed974200"
+  },
+  {
+   "bytes": 264593,
+   "name": "SfpdTrafficStats02-2017vs02-2018byStation.pdf",
+   "sha256": "4eae81954da1cc9ed11b38e4a6022c174486a80b6154968682580b19773ff6c1"
+  },
+  {
+   "bytes": 442980,
+   "name": "SfpdTrafficStats07-2017vs07-2018byStation.pdf",
+   "sha256": "90a2a37b6e10f24fd795e7e1119a2117ce5c1d62f06837d63aabe8ae687e6f9e"
+  },
+  {
+   "bytes": 445014,
+   "name": "SfpdTrafficStats08-2017vs08-2018byUnit- Rev_.pdf",
+   "sha256": "d0b725fa3a5335938ff9ac9437ee203cb3d02ca2ab5f32ce40dc84efda415f0b"
+  },
+  {
+   "bytes": 265479,
+   "name": "_SFPD August 2017 Traffic Stats.pdf",
+   "sha256": "5fabb06758612a4603ae6fac813c59c5b7358747baca56271635e447923db0e9"
+  },
+  {
+   "bytes": 266006,
+   "name": "sfpd-01-2016-vs-01-2017-by-Station-updated_0.pdf",
+   "sha256": "f8e75eb92f98cb7eae985b506727172bf5c939535b452a9e258d50e982047dc5"
+  },
+  {
+   "bytes": 266550,
+   "name": "sfpd-11-2015-vs-11-2016 by-Station-Updated.pdf",
+   "sha256": "6139f8001be31458b3c814b64b935ca353754372673a5359379f388d018c5198"
+  },
+  {
+   "bytes": 263356,
+   "name": "sfpd-may-2016-trafficstats.pdf",
+   "sha256": "f01b3fbfd1a64cb6a042d4a5c0b6cc66588d9f0ec3946f96f05dbc0f0442f69c"
+  },
+  {
+   "bytes": 9248,
+   "name": "urls.txt",
+   "sha256": "a117d2ca15e90f3f2338ae92f3839c76593c56082f690571e8845a145a8cc512"
+  }
+ ]
+}

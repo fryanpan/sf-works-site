@@ -267,6 +267,14 @@ async function render() {
 
   const files = [];
   const paths = [];
+  // A family drawn in threads is waited for only after every other page is drawn, then put in its own place in the order.
+  const drawn = (mod, pages) => {
+    for (const p of pages) {
+      files.push({ file: p.file, body: Buffer.isBuffer(p.html) ? p.html : finish(p.html, p.path, listed) });
+      if (p.sitemap !== false && mod.sitemap !== false) paths.push(p.path);
+    }
+  };
+  const waiting = [];
 
   const all = await allModules();
   currentMods = all;
@@ -297,11 +305,17 @@ async function render() {
     // land). A Buffer is a file published as it is, such as a photo a page
     // loads lazily rather than inlining (the bike overview's explorer cards).
     if (typeof mod.pages === "function") {
-      for (const p of await (ahead.get(modules[i]) ?? mod.pages())) {
-        files.push({ file: p.file, body: Buffer.isBuffer(p.html) ? p.html : finish(p.html, p.path, listed) });
-        if (p.sitemap !== false && mod.sitemap !== false) paths.push(p.path);
-      }
+      const inThread = ahead.get(modules[i]);
+      if (inThread) waiting.push({ mod, inThread, file: files.length, path: paths.length });
+      else drawn(mod, mod.pages());
     }
+  }
+  // The last first, so each family's place in the order still holds.
+  for (const w of waiting.reverse()) {
+    const after = files.splice(w.file), pathsAfter = paths.splice(w.path);
+    drawn(w.mod, await w.inThread);
+    for (const f of after) files.push(f);
+    for (const p of pathsAfter) paths.push(p);
   }
 
   // The markdown pages under content/ (src/md-pages.mjs): a page with front

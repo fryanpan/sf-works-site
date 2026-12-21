@@ -40,6 +40,10 @@ const distDir = path.resolve(flag("--dist") ?? path.join(SITE, "dist"));
 
 // Chrome starts first: it takes seconds on a busy runner, and the pages' own modules load meanwhile. A run that ends
 // early, such as one with no build to check, stops it on the way out.
+//
+// BROWSERS of them, since one Chrome draws the maps of all its tabs in a single process, so the map stories wait on each
+// other; the tabs are dealt out among them, and the longest pages, which start first, each land in a different one.
+const BROWSERS = Number(process.env.CHECK_RENDERED_BROWSERS) || 4;
 const began = Date.now();
 function chromePath() {
   if (process.env.CHROME) return process.env.CHROME;
@@ -51,14 +55,21 @@ function chromePath() {
   throw new Error("check-rendered-docs: no Chrome found; set CHROME");
 }
 
-const port = 9400 + Math.floor(Math.random() * 500);
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), "check-rendered-docs-chrome-"));
+const firstPort = 9400 + Math.floor(Math.random() * 500);
 // Pages are checked side by side in their own tabs, so a tab must not be slowed for being in the background.
-const chrome = spawn(chromePath(), ["--headless=new", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check",
-  "--hide-scrollbars", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
-  "--disable-features=IntensiveWakeUpThrottling",
-  `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
-process.on("exit", () => { try { chrome.kill(); } catch {} try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }); } catch {} });
+const browsers = Array.from({ length: BROWSERS }, (_, i) => {
+  const port = firstPort + i;
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "check-rendered-docs-chrome-"));
+  const chrome = spawn(chromePath(), ["--headless=new", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check",
+    "--hide-scrollbars", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
+    "--disable-features=IntensiveWakeUpThrottling",
+    `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
+  return { port, profile, chrome };
+});
+process.on("exit", () => {
+  for (const { chrome } of browsers) try { chrome.kill(); } catch {}
+  for (const { profile } of browsers) try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }); } catch {}
+});
 
 const { loadPages, mdPageFiles } = await import(path.join(SITE, "src", "md-pages.mjs"));
 
@@ -110,16 +121,19 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
-let up = false;
-for (let i = 0; i < 300 && !up; i++) { // 60 s: a busy GitHub runner may need more than 15
-  await sleep(200);
-  try { up = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).some((t) => t.type === "page"); } catch {}
-}
-if (!up) { console.error("check-rendered-docs: Chrome did not start"); process.exit(2); }
+const answers = async (port) => {
+  for (let i = 0; i < 300; i++) { // 60 s: a busy GitHub runner may need more than 15
+    await sleep(200);
+    try { if ((await (await fetch(`http://127.0.0.1:${port}/json`)).json()).some((t) => t.type === "page")) return true; } catch {}
+  }
+  return false;
+};
+if ((await Promise.all(browsers.map((b) => answers(b.port)))).includes(false)) { console.error("check-rendered-docs: Chrome did not start"); process.exit(2); }
 
 // A new tab with its own DevTools connection. tab.problems collects every console error, uncaught exception and
 // failed same-site request, from the page and its same-site frames.
-async function openTab() {
+async function openTab(lane) {
+  const { port } = browsers[lane % browsers.length];
   const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
@@ -300,5 +314,5 @@ for (const res of results) {
   for (const line of res.lines) console.log(line);
   if (res.failed) failed++;
 }
-console.log(failed ? `check-rendered-docs: ${failed} of ${pages.length} page(s) failed` : `check-rendered-docs: ${pages.length} page(s) passed in ${((Date.now() - started) / 1000).toFixed(1)} s, ${Math.min(TABS, views.length)} views at once`);
+console.log(failed ? `check-rendered-docs: ${failed} of ${pages.length} page(s) failed` : `check-rendered-docs: ${pages.length} page(s) passed in ${((Date.now() - started) / 1000).toFixed(1)} s, ${Math.min(TABS, views.length)} views at once in ${BROWSERS} browsers`);
 process.exit(failed ? 1 : 0);

@@ -460,11 +460,12 @@ def sid(s):
 
 def compact(rows):
     """Rows as [label id, value, kind id, source id], or the source text itself where it is the block's own (a traffic
-    figure's count or model link), which the string table would only carry once."""
+    figure's count or model link, a corrected lane count's OpenStreetMap way), which the string table would only carry
+    once."""
     return [[sid(lab), val, KINDS.index(kind), src if src.startswith(OWN_SRC) else sid(src)] for lab, val, kind, src in rows]
 
 
-OWN_SRC = "Traffic layer"
+OWN_SRC = ("Traffic layer", "OpenStreetMap way")
 
 
 WHY = ["stop", "no_traffic", "all_way", "signal_paths", "go_round", "paths"]

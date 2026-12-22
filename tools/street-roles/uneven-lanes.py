@@ -13,13 +13,14 @@ uneven-lanes.json:
   blocks   the two sources agree on the busier direction: at 3 or more of 5 points along the block, the nearest
            OpenStreetMap way of the same name within 50 ft is one two-way road whose lanes:forward and lanes:backward
            differ, add up (with lanes:both_ways) to its lanes tag, and have LANES_OP as the larger.
-  settled  the two disagree, and a third source sides with OpenStreetMap (settle()):
+  settled  the two disagree, and a third source sides with OpenStreetMap (settle()). No score reads these yet, since
+           they move the quiet streets the bike score is anchored on (lib/comfort.py SHARED_A):
              an SFMTA project page that states the lanes a finished project left (PAGES), or
              INRIX's lanes a direction (SFCTA's sf_xd_2101, the first 2021 release), both directions within XD_TOL of a
              whole number (a segment's figure is an average along it) and adding up to OpenStreetMap's total, on a
              block with no transit lane, since the sources differ on counting those.
 lane-disagreements.csv: every block where the two disagree, settled or not, with each source's count and the reason.
-An unresolved block keeps its count. INRIX siding with SFMTA settles nothing: it dates from 2021, so both can predate a
+Every block here keeps its count. INRIX siding with SFMTA settles nothing: it dates from 2021, so both can predate a
 restriping OpenStreetMap has (South Van Ness and Brannan, where SFMTA's own pages say so).
 """
 import argparse, collections, csv, io, json, math, pathlib, re, sys, time, urllib.parse, urllib.request  # noqa: E401
@@ -327,7 +328,7 @@ def main():
         d = {"about": "Two-way blocks whose lanes aren't twice the busier direction's, as streets.json counts them. lanes: the "
                       "whole road's, from OpenStreetMap; lanes_op: SFMTA's busier direction. blocks: both sources agree on the "
                       "busier direction. settled: they don't, and a third source sides with OpenStreetMap (busier: its busier "
-                      "direction). tools/street-roles/uneven-lanes.py",
+                      "direction); no score reads these yet. tools/street-roles/uneven-lanes.py",
              "source": "OpenStreetMap ways via Overpass (https://www.openstreetmap.org/way/<osm_way>); SFMTA MTA.CTA_trafficlanes "
                        "LANES_OP; INRIX XD lanes, SFCTA sf_xd_2101; SFMTA project pages",
              "read": osm["osm3s"]["timestamp_osm_base"][:10],

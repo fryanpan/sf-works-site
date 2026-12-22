@@ -89,7 +89,7 @@ class UnevenLanes(unittest.TestCase):
             p = CM.block_rows(i, self.new, C, {}, {})
             row = next(x for x in p["s"] if CM.STR[x[0]] == "Drive lanes")
             self.assertEqual((p["i"]["lanes"], row[1].split(":")[0]), (r["lanes"], str(r["lanes"])))
-            self.assertIn("OpenStreetMap way %d" % r["osm_way"], CM.STR[row[3]])
+            self.assertIn("OpenStreetMap way %d" % r["osm_way"], row[3])
         row = CM.block_rows(self.new.ix["100000"], self.new, C, {}, {})["s"][-1]
         self.assertEqual((CM.STR[row[0]], CM.STR[row[3]][:6]), ("Drive lanes", "DataSF"))
 

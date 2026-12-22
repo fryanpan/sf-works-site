@@ -1,5 +1,5 @@
 {
- "about": "Two-way blocks whose lanes aren't twice the busier direction's, as streets.json counts them. lanes: the whole road's, from OpenStreetMap; lanes_op: SFMTA's busier direction. blocks: both sources agree on the busier direction. settled: they don't, and a third source sides with OpenStreetMap (busier: its busier direction). tools/street-roles/uneven-lanes.py",
+ "about": "Two-way blocks whose lanes aren't twice the busier direction's, as streets.json counts them. lanes: the whole road's, from OpenStreetMap; lanes_op: SFMTA's busier direction. blocks: both sources agree on the busier direction. settled: they don't, and a third source sides with OpenStreetMap (busier: its busier direction); no score reads these yet. tools/street-roles/uneven-lanes.py",
  "source": "OpenStreetMap ways via Overpass (https://www.openstreetmap.org/way/<osm_way>); SFMTA MTA.CTA_trafficlanes LANES_OP; INRIX XD lanes, SFCTA sf_xd_2101; SFMTA project pages",
  "read": "2026-12-22",
  "disagree": {

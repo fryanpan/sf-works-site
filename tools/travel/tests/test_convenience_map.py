@@ -851,6 +851,7 @@ class BikeRealism(unittest.TestCase):
 
             def mot(self, i):
                 return 800 if i < 4 else cross_vph if i == 6 else 100
+        C_.B = B
         return S_(), {"blocks": B}, C_()
 
     def test_stop_waits_only_where_cross_traffic_is_heavy(self):
@@ -920,6 +921,7 @@ class BikeRealism(unittest.TestCase):
                 return 800 if B["name"][i] == "MAIN ST" else 100
         C_.signal = {0} if signal else set()
         C_.stopped = set() if signal else {(1, 0), (3, 0)}
+        C_.B = B
         return S_(), {"blocks": B}, C_()
 
     def test_walker_crosses_the_street_between_its_corners(self):

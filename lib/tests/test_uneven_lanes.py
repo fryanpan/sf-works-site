@@ -233,6 +233,8 @@ class Published(unittest.TestCase):
         shown = {r["i"]["cnn"]: r["i"]["lanes"] for f in tiles for r in jload(f)["b"].values()}
         for cnn, r in ROWS.items():
             self.assertEqual(shown[cnn], r["lanes"], cnn)
+        for r in csv.DictReader(UL.CSV.read_text().splitlines()):     # every other listed block keeps SFMTA's
+            self.assertEqual(shown[r["cnn"]], int(r["sfmta_lanes_doubled"]), r["cnn"])
 
 
 if __name__ == "__main__":

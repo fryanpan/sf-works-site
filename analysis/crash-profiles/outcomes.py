@@ -298,6 +298,12 @@ NOT_SIZED = {
 }
 
 
+def diet_block(B, i):
+    """A road diet's block: a main street with two lanes a direction to take one from (FHWA's four lanes to three). A
+    block lib/comfort.py uneven_lanes() corrects from 4 lanes to 3 has one lane one way already, so none to take."""
+    return B["cls"][i] in (2, 3, 4) and B["dir"][i] == 2 and B["cnn"][i] not in CF.uneven_lanes()
+
+
 def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None, per_block=None, joint=None):
     """(today {mode: share}, {fix: points}, {fix: blocks a filter brings under}, {fix: low and high}). uses: {mode:
     per-block trips}. walk_speed True holds walking to the speed test too (the sensitivity; Bryan's rule, 2026-11-29,
@@ -403,7 +409,7 @@ def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None, per_bl
         return bk_raw[i], wk_raw[i]
 
     def diet_blocks(i):
-        return main_(i) and B["dir"][i] == 2
+        return diet_block(B, i)
 
     def diet(i):
         if not diet_blocks(i):
@@ -883,7 +889,7 @@ def comfort_fixes(C, uses, turns, only=None, dist=None, per_block=None):
     sr = local_mains.load()
     lm_par = [j for j in local_mains.parallel(sr, lm_idx, dist or local_mains.districts(sr)) if B["cnn"][j] not in lm_set]
     slow_new = blocks(lambda i: B["cnn"][i] in cells and B["cnn"][i] not in slow and B["dir"][i] < 2 and B["mph"][i] <= 25)
-    diet_idx = blocks(lambda i: main_(i) and B["dir"][i] == 2)
+    diet_idx = blocks(lambda i: diet_block(B, i))
     res25 = lambda i: B["mph"][i] == 25 and B["cls"][i] == 5  # noqa: E731
     res_all = lambda i: B["cls"][i] == 5  # noqa: E731
     hin_fast = lambda i: B["cnn"][i] in hin and B["cnn"][i] not in lim20 and B["mph"][i] > 25  # noqa: E731

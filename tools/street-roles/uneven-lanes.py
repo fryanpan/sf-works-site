@@ -12,18 +12,22 @@ network the walking score, the bike score and the Comfort Map's block panel all 
 uneven-lanes.json:
   blocks   the two sources agree on the busier direction: at 3 or more of 5 points along the block, the nearest
            OpenStreetMap way of the same name within 50 ft is one two-way road whose lanes:forward and lanes:backward
-           differ, add up (with lanes:both_ways) to its lanes tag, and have LANES_OP as the larger.
+           differ, add up (with lanes:both_ways) to its lanes tag, and have LANES_OP as the larger. A block whose
+           lane tags are under FRESH_DAYS old on the read date (the way's own history) is held back, so one new
+           OpenStreetMap edit can't change a score by itself, unless INRIX counts the same total or an SFMTA page
+           states it (BLOCK_PAGES). tags_since: when the way took its lane tags; backed: the other source that agrees.
   settled  the two disagree, and a third source sides with OpenStreetMap (settle()). No score reads these yet, since
            they move the quiet streets the bike score is anchored on (lib/comfort.py SHARED_A):
              an SFMTA project page that states the lanes a finished project left (PAGES), or
              INRIX's lanes a direction (SFCTA's sf_xd_2101, the first 2021 release), both directions within XD_TOL of a
              whole number (a segment's figure is an average along it) and adding up to OpenStreetMap's total, on a
              block with no transit lane, since the sources differ on counting those.
-lane-disagreements.csv: every block where the two disagree, settled or not, with each source's count and the reason.
-Every block here keeps its count. INRIX siding with SFMTA settles nothing: it dates from 2021, so both can predate a
+lane-disagreements.csv: every block where the two disagree, settled or not, and every block held back, with each
+source's count and the reason. conditions_met, on a settled block: its lane tags are FRESH_DAYS old or more and its
+total holds no turn-only lane. Every block here keeps its count. INRIX siding with SFMTA settles nothing: it dates from 2021, so both can predate a
 restriping OpenStreetMap has (South Van Ness and Brannan, where SFMTA's own pages say so).
 """
-import argparse, collections, csv, io, json, math, pathlib, re, sys, time, urllib.parse, urllib.request  # noqa: E401
+import argparse, collections, csv, datetime, io, json, math, pathlib, re, sys, time, urllib.parse, urllib.request  # noqa: E401
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())
 OUT = ROOT / "tools" / "street-roles" / "uneven-lanes.json"
 CSV = ROOT / "tools" / "street-roles" / "lane-disagreements.csv"
@@ -33,8 +37,11 @@ QUERY = ('[out:json][timeout:150];way["highway"~"^(trunk|primary|secondary|terti
          '["name"](37.70,-122.52,37.835,-122.35);out tags geom;')
 FT_LAT, FT_LON = 364000.0, 364000.0 * math.cos(math.radians(37.76))
 NEAR_FT, CELL, SPOTS, NEED = 50.0, 50.0, (.1, .3, .5, .7, .9), 3
-FLOOR, CEILING = 100, 200     # blocks: 2026-12-22 found 157
+FLOOR, CEILING = 100, 200     # blocks: 2026-12-22 found 130, and 27 held back
+FRESH_DAYS = 90               # an OpenStreetMap lane edit younger than this needs a second source
+LANE_TAGS = ("lanes", "lanes:forward", "lanes:backward", "lanes:both_ways")
 OSM_WAYS = "https://api.openstreetmap.org/api/0.6/ways.json?ways="
+OSM_HISTORY = "https://api.openstreetmap.org/api/0.6/way/%d/history.json"
 XD = "https://api.sfcta.org/api/sf_xd_2101"
 TRANSIT = ("https://services.sfmta.com/arcgis/rest/services/DataSF/master/MapServer/10/query?where=1%3D1&outFields=ST_NAME,"
            "STATUS&outSR=4326&f=geojson")
@@ -50,6 +57,11 @@ PAGES = {
     "BAY ST": (3, 1, "https://www.sfmta.com/node/874",
                "two lanes each way to one, the center turn lane kept, Fillmore St to Laguna St"),
 }
+# For the blocks both sources agree on: {cnn: (lanes, page)}, read 2026-12-22. "a roadway reconfiguration from four lanes to
+# three was implemented", California St from Arguello Blvd to Park Presidio Blvd, "one lane in each direction, with a
+# flexible center turn lane".
+BLOCK_PAGES = {c: (3, "https://www.sfmta.com/projects/california-street-safety-project")
+               for c in ("3579000", "3580000", "3583000", "3584000", "3585000", "3587000")}
 SHORT = {"STREET": "ST", "AVENUE": "AVE", "BOULEVARD": "BLVD", "ALLEY": "ALY", "PLACE": "PL", "LANE": "LN", "DRIVE": "DR",
          "ROAD": "RD", "TERRACE": "TER", "COURT": "CT", "TUNNEL": "TUNL", "HIGHWAY": "HWY", "CIRCLE": "CIR", "DOCTOR": "DR"}
 
@@ -174,8 +186,7 @@ def settle(r, tags, xd, transit):
         why = "SFMTA's project page says %s: %s" % (page[3], page[2])
         return dict(row, busier=page[1], basis="SFMTA page", why=why), why
     turns, bus = not_through(tags)
-    whole = xd and all(abs(v - round(v)) <= XD_TOL for v in xd)
-    tot = sum(round(v) for v in xd) if whole else None
+    tot = total(xd)
     if transit or bus:
         return None, "a transit lane, which the sources don't all count"
     if tot == r["osm"]:
@@ -192,6 +203,40 @@ def settle(r, tags, xd, transit):
     if r["osm"] == 1:
         return None, "one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
     return None, "no INRIX count for both directions"
+
+
+def tags_since(versions):
+    """The day a way took the lane tags it has now, from [[day, *LANE_TAGS], ...], oldest version first: a way split off
+    another counts from the split, since its own history starts there."""
+    now = versions[-1][1:]
+    since = versions[-1][0]
+    for v in reversed(versions):
+        if v[1:] != now:
+            break
+        since = v[0]
+    return since
+
+
+def fresh(day, read):
+    return (datetime.date.fromisoformat(read) - datetime.date.fromisoformat(day)).days < FRESH_DAYS
+
+
+def total(xd):
+    """INRIX's lanes both ways, or None where a direction isn't near a whole number."""
+    return sum(round(v) for v in xd) if xd and all(abs(v - round(v)) <= XD_TOL for v in xd) else None
+
+
+def hold(rows, history, xd, read):
+    """(the blocks to correct, the ones held back) of build()'s agreed blocks: a row whose lane tags are fresh()
+    needs INRIX's total or an SFMTA page. xd: {cnn: [lanes one way, the other] or None}."""
+    keep, held = [], []
+    for r in rows:
+        v, page = history[r["osm_way"]], BLOCK_PAGES.get(r["cnn"])
+        backed = "SFMTA page" if page and page[0] == r["lanes"] else "INRIX" if total(xd[r["cnn"]]) == r["lanes"] else None
+        r = dict(r, tags_since=tags_since(v), **({"backed": backed} if backed else {}))
+        same = v[-1][1] == str(r["lanes"])   # the way still has the count build() read
+        (keep if same and (backed or not fresh(r["tags_since"], read)) else held).append(r)
+    return keep, held
 
 
 def build(osm, S):
@@ -231,9 +276,14 @@ def build(osm, S):
     return rows, other
 
 
+def table_row(r, lanes, xd, edited, by, why, since="", turns="", ok=""):
+    return [r["cnn"], r["street"], lanes[0], lanes[1], "%g and %g" % (xd[1], xd[0]) if xd else "",
+            "https://www.openstreetmap.org/way/%d" % r["osm_way"], edited, since, turns, by, ok, why]
+
+
 def third_source(other, ways, xd, transit):
-    """(the "settled" rows, lane-disagreements.csv's rows) from build()'s disagreeing blocks."""
-    segs, runs = inrix(xd)
+    """(the "settled" rows, lane-disagreements.csv's rows) from build()'s disagreeing blocks. xd: inrix()'s pair."""
+    segs, runs = xd
     lanes = points([(feet(part), "", 1) for f in transit["features"] if f["geometry"] and
                     not f["properties"]["STATUS"].startswith("Future") for part in
                     ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "LineString" else f["geometry"]["coordinates"])])
@@ -246,17 +296,29 @@ def third_source(other, ways, xd, transit):
         if row and num(w["tags"], "lanes") != r["osm"]:
             row, why = None, "OpenStreetMap's count changed between the two reads"
         settled += [row] if row else []
-        table.append([r["cnn"], r["street"], r["sfmta"], r["osm"], "%g and %g" % (x[1], x[0]) if x else "",
-                      "https://www.openstreetmap.org/way/%d" % r["osm_way"], w["timestamp"][:10],
-                      row["basis"] if row else "unresolved", why])
+        table.append(table_row(r, (r["sfmta"], r["osm"]), x, w["timestamp"][:10], row["basis"] if row else "unresolved", why))
     return settled, table
+
+
+COLUMNS = ["cnn", "street", "sfmta_lanes_doubled", "osm_lanes", "inrix_lanes_each_way", "osm_way", "osm_way_last_edited",
+           "lane_tags_since", "turn_only_lanes", "settled_by", "conditions_met", "reason"]
+SINCE, TURNS, BY, MET = (COLUMNS.index(c) for c in ("lane_tags_since", "turn_only_lanes", "settled_by", "conditions_met"))
+
+
+def conditions(settled, table, ways, history, read):
+    """Fill in each settled block's lane-tag date, turn-only lanes and whether both let it through."""
+    way = {r["cnn"]: r["osm_way"] for r in settled}
+    for t in table:
+        if t[0] in way:
+            w = way[t[0]]
+            t[SINCE], t[TURNS] = tags_since(history[w]), not_through(ways[w]["tags"])[0]
+            t[MET] = "no" if t[TURNS] or fresh(t[SINCE], read) else "yes"
 
 
 def table_text(table):
     f = io.StringIO()
     out = csv.writer(f, lineterminator="\n")
-    out.writerow(["cnn", "street", "sfmta_lanes_doubled", "osm_lanes", "inrix_lanes_each_way", "osm_way",
-                  "osm_way_last_edited", "settled_by", "reason"])
+    out.writerow(COLUMNS)
     out.writerows(table)
     return f.getvalue()
 
@@ -279,9 +341,13 @@ def checks(d, S, table):
         if i is None or not (B["dir"][i] == r["lanes_op"] and r["lanes"] != 2 * r["lanes_op"] and
                              r["lanes"] / 2 - .5 <= r["busier"] < r["lanes"]):
             bad.append("%s %s: %s lanes don't fit" % (r["cnn"], r["street"], r["lanes"]))
-    if {t[0] for t in table if t[7] != "unresolved"} != {r["cnn"] for r in d["settled"]}:
+    bad += ["%s %s: one OpenStreetMap edit of %s and no second source" % (r["cnn"], r["street"], r["tags_since"])
+            for r in d["blocks"] if not r.get("backed") and fresh(r["tags_since"], d["read"])]
+    if {t[0] for t in table if t[BY] not in ("unresolved", "held back")} != {r["cnn"] for r in d["settled"]}:
         bad.append("lane-disagreements.csv and the settled blocks differ")
-    if len(table) != sum(d["disagree"].values()) or {t[0] for t in table} & {r["cnn"] for r in d["blocks"]}:
+    if sum(t[BY] == "held back" for t in table) != d["held"]:
+        bad.append("lane-disagreements.csv doesn't list the %d blocks held back" % d["held"])
+    if len(table) != sum(d["disagree"].values()) + d["held"] or {t[0] for t in table} & {r["cnn"] for r in d["blocks"]}:
         bad.append("lane-disagreements.csv has %d blocks" % len(table))
     return bad
 
@@ -292,7 +358,7 @@ def fetch(url, data=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cache", type=pathlib.Path, help="a folder of the sources' replies: osm, inrix, transit and ways .json")
+    ap.add_argument("--cache", type=pathlib.Path, help="a folder of the sources' replies: osm, inrix, transit, ways and history .json")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
     S = json.loads(STREETS.read_text())
@@ -324,24 +390,48 @@ def main():
             return out
         ways = {w["id"]: w for w in read("ways", get_ways)}
         more = sum(r["osm"] > r["sfmta"] for r in other)
-        settled, table = third_source(other, ways, xd, transit)
+        segs, runs = inrix(xd)
+        settled, table = third_source(other, ways, (segs, runs), transit)
+        need = sorted({r["osm_way"] for r in rows + settled})
+
+        def get_history():   # each version's day and lane tags, no mapper's name
+            out = {}
+            for w in need:
+                out[w] = [[v["timestamp"][:10]] + [v.get("tags", {}).get(k) for k in LANE_TAGS]
+                          for v in fetch(OSM_HISTORY % w)["elements"]]
+                time.sleep(1)
+            return out
+        history = {int(w): v for w, v in read("history", get_history).items()}
+        day = osm["osm3s"]["timestamp_osm_base"][:10]
+        ix, run = {c: i for i, c in enumerate(S["blocks"]["cnn"])}, lines(S)
+        xl = {r["cnn"]: inrix_lanes(run[ix[r["cnn"]]], norm(r["street"]), segs, runs) for r in rows}
+        rows, held = hold(rows, history, xl, day)
+        conditions(settled, table, ways, history, day)
+        edited = {w["id"]: w["timestamp"][:10] for w in osm["elements"] if w.get("timestamp")}
+        table += [table_row(r, (2 * r["lanes_op"], r["lanes"]), xl[r["cnn"]], edited.get(r["osm_way"], history[r["osm_way"]][-1][0]),
+                            "held back", "both sources agree on %d in the busier direction, but OpenStreetMap's lane tags date "
+                            "from %s, under %d days before the read, and neither INRIX nor an SFMTA page has %d lanes"
+                            % (r["lanes_op"], r["tags_since"], FRESH_DAYS, r["lanes"]), r["tags_since"]) for r in held]
+        table.sort(key=lambda t: int(t[0]))
         d = {"about": "Two-way blocks whose lanes aren't twice the busier direction's, as streets.json counts them. lanes: the "
                       "whole road's, from OpenStreetMap; lanes_op: SFMTA's busier direction. blocks: both sources agree on the "
-                      "busier direction. settled: they don't, and a third source sides with OpenStreetMap (busier: its busier "
+                      "busier direction (tags_since: when OpenStreetMap took the count; backed: a third source has it "
+                      "too). held: blocks left out because that edit is new and nothing backs it. settled: they don't, and a third source sides with OpenStreetMap (busier: its busier "
                       "direction); no score reads these yet. tools/street-roles/uneven-lanes.py",
              "source": "OpenStreetMap ways via Overpass (https://www.openstreetmap.org/way/<osm_way>); SFMTA MTA.CTA_trafficlanes "
                        "LANES_OP; INRIX XD lanes, SFCTA sf_xd_2101; SFMTA project pages",
-             "read": osm["osm3s"]["timestamp_osm_base"][:10],
+             "read": day,
              "disagree": {"OpenStreetMap has fewer lanes": len(other) - more, "OpenStreetMap has more lanes": more},
-             "blocks": rows, "settled": settled}
+             "held": len(held), "blocks": rows, "settled": settled}
     bad = checks(d, S, table)
     if bad:
         sys.exit("CHECK FAILED: " + "; ".join(bad[:5]))
     if not a.check:
         OUT.write_text(json.dumps(d, indent=1) + "\n")
         CSV.write_text(table_text(table))
-    print("%d uneven two-way blocks; %d more disagree, %d settled by a third source: %s" % (
-        len(d["blocks"]), len(table), len(d["settled"]), dict(collections.Counter(t[7] for t in table))))
+    print("%d uneven two-way blocks, %d held back; %d more disagree, %d settled by a third source, %d of them meeting the "
+          "conditions: %s" % (len(d["blocks"]), d["held"], len(table) - d["held"], len(d["settled"]),
+                              sum(t[MET] == "yes" for t in table), dict(collections.Counter(t[BY] for t in table))))
 
 
 if __name__ == "__main__":

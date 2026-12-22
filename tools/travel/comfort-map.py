@@ -979,8 +979,11 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, tod=None):
                        "tools/street-roles/car-free.json; the centerlines (DataSF 3psu-pn9h) still record %d"
                        % (B["lanes"][i] + (B["lanes"][pair] if pair is not None else 0))])
     else:
-        shared.append(["Drive lanes", "%d%s%s" % (lanes, " (both carriageways)" if pair is not None else "",
-                                                  ": four or more counts against" if lanes >= 4 else ""),
+        # walking's corner grade falls with each lane crossed; four or more raises biking in a bikeway, and does nothing
+        # for riders sharing a lane (lib/comfort.py bike_segment_utility())
+        wide = "" if lanes < 4 else ": more to cross on foot" + (
+            ", but cars pass farther from the bikeway" if any(f for _w, f in cnet.facilities(i)) else "")
+        shared.append(["Drive lanes", "%d%s%s" % (lanes, " (both carriageways)" if pair is not None else "", wide),
                        "measured", lane_source(comfort, cnn, B["cnn"][pair] if pair is not None else None)])
     # biking
     bike = None

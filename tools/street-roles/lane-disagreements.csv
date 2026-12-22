@@ -1,459 +1,486 @@
-cnn,street,sfmta_lanes_doubled,osm_lanes,inrix_lanes_each_way,osm_way,osm_way_last_edited,settled_by,reason
-133000,02ND ST,4,2,1.712 and 1.622,https://www.openstreetmap.org/way/1578377044,2026-11-13,unresolved,INRIX averages 1.7 and 1.6 lanes a direction along a longer segment
-135000,02ND ST,4,2,2 and 2,https://www.openstreetmap.org/way/1426767839,2026-12-14,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-136000,02ND ST,4,2,2 and 2,https://www.openstreetmap.org/way/1426767839,2026-12-14,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-138000,02ND ST,4,2,2 and 2,https://www.openstreetmap.org/way/225518512,2026-05-21,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-139000,02ND ST,4,2,2 and 2,https://www.openstreetmap.org/way/225518512,2026-05-21,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-141000,02ND ST,4,5,3 and 2,https://www.openstreetmap.org/way/417396753,2026-05-21,INRIX,"INRIX counts 3 and 2 lanes a direction, the same total"
-143000,02ND ST,4,2,2 and 2,https://www.openstreetmap.org/way/88559680,2026-12-21,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-144000,02ND ST,4,2,2 and 2,https://www.openstreetmap.org/way/88559680,2026-12-21,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-145000,02ND ST,4,2,2 and 2,https://www.openstreetmap.org/way/88559680,2026-12-21,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-147000,02ND ST,4,2,2 and 2,https://www.openstreetmap.org/way/682515406,2026-12-21,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-148000,02ND ST,4,2,1.37 and 1,https://www.openstreetmap.org/way/397097607,2026-12-21,unresolved,INRIX averages 1.4 and 1.0 lanes a direction along a longer segment
-183000,03RD ST,4,2,2.152 and 2.141,https://www.openstreetmap.org/way/1006830791,2026-02-11,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-184002,03RD ST,2,5,2.2 and 2.16,https://www.openstreetmap.org/way/1322486273,2026-12-19,unresolved,"INRIX has a third total, 4"
-184003,03RD ST,2,4,2.2 and 2.16,https://www.openstreetmap.org/way/513707474,2026-02-11,INRIX,"INRIX counts 2 and 2 lanes a direction, the same total"
-289000,05TH ST,4,3,1 and 1,https://www.openstreetmap.org/way/85789166,2026-11-15,unresolved,"INRIX has a third total, 2"
-294000,05TH ST,4,5,2.176 and 2,https://www.openstreetmap.org/way/1068493279,2026-11-17,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-295000,05TH ST,4,3,2.176 and 2,https://www.openstreetmap.org/way/417396816,2026-11-17,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-301000,05TH ST,4,5,2 and 2,https://www.openstreetmap.org/way/1111763683,2026-05-23,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-326000,06TH ST,4,3,3 and 2,https://www.openstreetmap.org/way/111547662,2026-11-17,unresolved,"INRIX has a third total, 5"
-327000,06TH ST,4,3,3 and 2,https://www.openstreetmap.org/way/111547662,2026-11-17,unresolved,"INRIX has a third total, 5"
-337000,06TH ST,4,5,3 and 3,https://www.openstreetmap.org/way/607903509,2025-06-24,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-338000,06TH ST,4,5,2 and 2,https://www.openstreetmap.org/way/254305050,2025-12-17,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-358000,07TH AVE,2,3,2 and 1.7,https://www.openstreetmap.org/way/417384946,2022-11-18,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-359000,07TH AVE,2,3,2 and 1.7,https://www.openstreetmap.org/way/133856371,2024-11-30,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-360000,07TH AVE,2,3,1.862 and 1.856,https://www.openstreetmap.org/way/418530178,2024-11-30,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-363000,07TH AVE,4,2,1.075 and 1.074,https://www.openstreetmap.org/way/254982315,2026-06-29,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-364000,07TH AVE,4,2,1.075 and 1.074,https://www.openstreetmap.org/way/254982315,2026-06-29,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-377000,07TH ST,2,3,1.048 and 1.048,https://www.openstreetmap.org/way/28518571,2022-08-26,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-378000,07TH ST,2,3,1.048 and 1.048,https://www.openstreetmap.org/way/28518571,2022-08-26,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-379000,07TH ST,2,3,1.048 and 1.048,https://www.openstreetmap.org/way/417392966,2021-06-20,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-380001,07TH ST,2,4,1.048 and 1.048,https://www.openstreetmap.org/way/417392962,2025-05-06,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-380002,07TH ST,2,4,1.241 and 1,https://www.openstreetmap.org/way/513699413,2025-06-24,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-430000,09TH AVE,2,3,1.809 and 1,https://www.openstreetmap.org/way/8916484,2023-07-19,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-512000,11TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/1349027900,2026-05-26,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-513000,11TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/1349027900,2026-05-26,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-514000,11TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/417087265,2026-05-26,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-516000,11TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/27029204,2026-12-16,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-517000,BRYANT ST,2,3,1 and 1,https://www.openstreetmap.org/way/155373685,2026-12-12,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-544000,12TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/1593561360,2026-12-12,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-595000,14TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/676714186,2025-06-26,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-596000,14TH ST,2,3,2 and 1,https://www.openstreetmap.org/way/8917085,2024-12-26,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-597000,14TH ST,2,3,2 and 1,https://www.openstreetmap.org/way/8917085,2024-12-26,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-598000,14TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/45566316,2024-12-26,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-599000,14TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/45566316,2024-12-26,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-600000,14TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/34129168,2024-12-26,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-696000,16TH ST,2,4,1.44 and 1.44,https://www.openstreetmap.org/way/133735887,2025-12-17,unresolved,INRIX averages 1.4 and 1.4 lanes a direction along a longer segment
-697000,16TH ST,4,5,2.43 and 2.36,https://www.openstreetmap.org/way/417392943,2026-10-01,unresolved,"a transit lane, which the sources don't all count"
-698000,16TH ST,4,5,2.433 and 2.373,https://www.openstreetmap.org/way/396960685,2025-10-15,unresolved,"a transit lane, which the sources don't all count"
-701001,16TH ST,2,5,1.273 and 1.112,https://www.openstreetmap.org/way/28518582,2026-12-21,unresolved,"a transit lane, which the sources don't all count"
-701002,16TH ST,2,4,1.273 and 1.112,https://www.openstreetmap.org/way/1497209774,2026-12-21,unresolved,"a transit lane, which the sources don't all count"
-702000,16TH ST,2,4,1.273 and 1.112,https://www.openstreetmap.org/way/285977963,2026-12-21,unresolved,"a transit lane, which the sources don't all count"
-703000,16TH ST,2,4,1.273 and 1.112,https://www.openstreetmap.org/way/933703365,2026-12-21,unresolved,"a transit lane, which the sources don't all count"
-704000,16TH ST,2,4,1.273 and 1.112,https://www.openstreetmap.org/way/1005788205,2026-12-21,unresolved,"a transit lane, which the sources don't all count"
-705000,16TH ST,2,4,1.273 and 1.112,https://www.openstreetmap.org/way/414164637,2026-12-21,unresolved,"a transit lane, which the sources don't all count"
-706000,16TH ST,2,4,1.273 and 1.112,https://www.openstreetmap.org/way/437959607,2026-12-21,unresolved,"a transit lane, which the sources don't all count"
-722000,16TH ST,4,3,2 and 2,https://www.openstreetmap.org/way/996695182,2026-12-14,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-724000,16TH ST,2,4,2 and 2,https://www.openstreetmap.org/way/1596483751,2026-12-21,INRIX,"INRIX counts 2 and 2 lanes a direction, the same total"
-727000,16TH ST,2,3,2 and 1,https://www.openstreetmap.org/way/254750818,2026-12-21,unresolved,"a transit lane, which the sources don't all count"
-729000,16TH ST,2,3,2 and 1,https://www.openstreetmap.org/way/1594189609,2026-12-14,unresolved,"a transit lane, which the sources don't all count"
-730000,16TH ST,4,3,2 and 1,https://www.openstreetmap.org/way/1594189609,2026-12-14,unresolved,"a transit lane, which the sources don't all count"
-731000,16TH ST,2,3,2 and 1,https://www.openstreetmap.org/way/530592670,2026-12-14,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-732000,16TH ST,4,3,2 and 1,https://www.openstreetmap.org/way/1188700484,2026-12-14,unresolved,"a transit lane, which the sources don't all count"
-734000,16TH ST,2,3,2 and 1,https://www.openstreetmap.org/way/1594189039,2026-12-21,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-820000,17TH ST,2,4,2 and 2,https://www.openstreetmap.org/way/32929423,2025-11-25,INRIX,"INRIX counts 2 and 2 lanes a direction, the same total"
-821000,17TH ST,2,4,2 and 2,https://www.openstreetmap.org/way/32929423,2025-11-25,INRIX,"INRIX counts 2 and 2 lanes a direction, the same total"
-852000,18TH ST,2,4,1.74 and 1.74,https://www.openstreetmap.org/way/28843660,2026-09-29,unresolved,the same through lanes: OpenStreetMap also counts 2 turn lanes
-852001,18TH ST,2,3,2 and 1,https://www.openstreetmap.org/way/183198859,2026-09-29,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-1374000,25TH AVE,4,3,1.86 and 1.85,https://www.openstreetmap.org/way/417387767,2026-12-11,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-1375000,25TH AVE,4,3,1.79 and 1.733,https://www.openstreetmap.org/way/513986492,2026-12-11,unresolved,INRIX averages 1.8 and 1.7 lanes a direction along a longer segment
-1376000,25TH AVE,4,3,1.865 and 1.859,https://www.openstreetmap.org/way/417387776,2026-12-11,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-1377000,25TH AVE,4,3,1.86 and 1.86,https://www.openstreetmap.org/way/417386923,2026-12-11,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-1378000,25TH AVE,4,3,1.869 and 1.86,https://www.openstreetmap.org/way/417386909,2025-05-06,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-1379000,25TH AVE,4,3,1.9 and 1.77,https://www.openstreetmap.org/way/396954103,2025-05-06,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-1646000,30TH AVE,2,1,1 and 1,https://www.openstreetmap.org/way/30904440,2026-09-13,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-1647000,30TH AVE,2,1,1 and 1,https://www.openstreetmap.org/way/30904440,2026-09-13,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-2141000,ALANA WAY,2,3,1.881 and 1.262,https://www.openstreetmap.org/way/397110343,2026-11-25,unresolved,INRIX averages 1.9 and 1.3 lanes a direction along a longer segment
-2142000,ALANA WAY,2,3,1.881 and 1.262,https://www.openstreetmap.org/way/255178039,2025-06-26,unresolved,INRIX averages 1.9 and 1.3 lanes a direction along a longer segment
-2307000,ANZA ST,4,2,1 and 1,https://www.openstreetmap.org/way/1029250491,2026-12-03,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-2312000,ANZA ST,4,3,2 and 2,https://www.openstreetmap.org/way/8917026,2026-12-15,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-2317000,ANZA ST,4,3,2 and 2,https://www.openstreetmap.org/way/396966241,2026-12-18,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-2329000,ANZA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331259,2026-12-14,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-2330000,ANZA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331259,2026-12-14,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-2416000,ARGUELLO BLVD,2,3,1.223 and 1,https://www.openstreetmap.org/way/396963213,2026-11-23,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-2418000,ARGUELLO BLVD,2,3,1.396 and 1,https://www.openstreetmap.org/way/166624528,2026-12-19,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-2419000,ARGUELLO BLVD,2,4,1.275 and 1.206,https://www.openstreetmap.org/way/396963214,2026-11-12,unresolved,INRIX averages 1.3 and 1.2 lanes a direction along a longer segment
-2421000,ARGUELLO BLVD,2,3,1 and 1,https://www.openstreetmap.org/way/1594465597,2026-12-14,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-2423000,ARGUELLO BLVD,2,3,1.343 and 1.196,https://www.openstreetmap.org/way/396964587,2025-06-25,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-2425000,ARGUELLO BLVD,2,4,1.409 and 1.211,https://www.openstreetmap.org/way/531530728,2025-11-25,unresolved,INRIX averages 1.4 and 1.2 lanes a direction along a longer segment
-2429000,ARGUELLO BLVD,2,3,1.365 and 1.232,https://www.openstreetmap.org/way/417108541,2025-05-20,unresolved,INRIX averages 1.4 and 1.2 lanes a direction along a longer segment
-2465000,CESAR CHAVEZ ST,2,3,2 and 1,https://www.openstreetmap.org/way/8919908,2026-04-07,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-2466000,CESAR CHAVEZ ST,2,3,2 and 1,https://www.openstreetmap.org/way/8919908,2026-04-07,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-2491000,CESAR CHAVEZ ST,4,2,1.503 and 1.318,https://www.openstreetmap.org/way/26943537,2026-12-09,unresolved,INRIX averages 1.5 and 1.3 lanes a direction along a longer segment
-2606000,BAKER ST,2,3,1 and 1,https://www.openstreetmap.org/way/1441838676,2026-11-17,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-2659000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331230,2026-12-04,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-2660000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331230,2026-12-04,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-2661000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331230,2026-12-04,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-2662000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331230,2026-12-04,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-2663000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331230,2026-12-04,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-2664000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331230,2026-12-04,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-2665000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331230,2026-12-04,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-2666000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/514600198,2026-12-04,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-2667000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/514600199,2026-12-04,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-2668000,BALBOA ST,4,2,1.501 and 1,https://www.openstreetmap.org/way/514600199,2026-12-04,unresolved,INRIX averages 1.5 and 1.0 lanes a direction along a longer segment
-2789000,BAY ST,4,3,2.797 and 2.797,https://www.openstreetmap.org/way/26938702,2026-11-29,SFMTA page,"SFMTA's project page says two lanes each way to one, the center turn lane kept, Fillmore St to Laguna St: https://www.sfmta.com/node/874"
-2790000,BAY ST,4,3,3 and 3,https://www.openstreetmap.org/way/417103305,2026-11-16,SFMTA page,"SFMTA's project page says two lanes each way to one, the center turn lane kept, Fillmore St to Laguna St: https://www.sfmta.com/node/874"
-2791000,BAY ST,4,3,2.591 and 2.183,https://www.openstreetmap.org/way/396983321,2026-11-16,SFMTA page,"SFMTA's project page says two lanes each way to one, the center turn lane kept, Fillmore St to Laguna St: https://www.sfmta.com/node/874"
-2843000,BEACH ST,2,3,1 and 1,https://www.openstreetmap.org/way/27570786,2026-02-25,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-2844000,BEACH ST,2,3,1 and 1,https://www.openstreetmap.org/way/1193764511,2026-02-25,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-2845000,BEACH ST,2,3,1 and 1,https://www.openstreetmap.org/way/1193764509,2026-02-25,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-2846000,BEACH ST,4,2,1 and 1,https://www.openstreetmap.org/way/91185847,2025-12-17,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-2866000,BEALE ST,6,2,1.073 and 1,https://www.openstreetmap.org/way/27398032,2024-12-27,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-2867000,BEALE ST,4,2,1.073 and 1,https://www.openstreetmap.org/way/27398032,2024-12-27,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-3072000,BRANNAN ST,4,2,1 and 1,https://www.openstreetmap.org/way/533779280,2026-12-01,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-3073000,BRANNAN ST,4,3,2 and 2,https://www.openstreetmap.org/way/682524826,2026-12-21,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
-3075000,BRANNAN ST,4,3,2 and 2,https://www.openstreetmap.org/way/769783926,2025-12-17,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
-3078000,BRANNAN ST,4,3,2 and 2,https://www.openstreetmap.org/way/769990214,2025-12-17,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
-3079000,BRANNAN ST,4,3,2 and 2,https://www.openstreetmap.org/way/769990214,2025-12-17,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
-3080000,BRANNAN ST,4,3,2.105 and 2,https://www.openstreetmap.org/way/396951397,2025-11-20,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
-3083000,BRANNAN ST,4,3,2 and 2,https://www.openstreetmap.org/way/247966218,2026-04-14,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
-3084000,BRANNAN ST,4,3,2 and 2,https://www.openstreetmap.org/way/247966218,2026-04-14,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
-3085000,BRANNAN ST,4,3,2 and 2,https://www.openstreetmap.org/way/247966218,2026-04-14,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
-3086000,BRANNAN ST,4,3,2 and 2,https://www.openstreetmap.org/way/247966218,2026-04-14,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
-3088001,BRANNAN ST,2,4,3 and 1,https://www.openstreetmap.org/way/417400701,2026-11-10,INRIX,"INRIX counts 3 and 1 lanes a direction, the same total"
-3089000,BRANNAN ST,4,2,2 and 2,https://www.openstreetmap.org/way/26943758,2026-12-01,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-3152000,BROADWAY,4,5,2.335 and 2,https://www.openstreetmap.org/way/406580281,2026-02-25,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-3153000,BROADWAY,4,5,1.729 and 1.69,https://www.openstreetmap.org/way/87376682,2026-02-25,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-3155001,BROADWAY,2,4,2 and 2,https://www.openstreetmap.org/way/87376660,2026-05-20,INRIX,"INRIX counts 2 and 2 lanes a direction, the same total"
-3155002,BROADWAY,2,4,2 and 2,https://www.openstreetmap.org/way/514671063,2026-05-20,INRIX,"INRIX counts 2 and 2 lanes a direction, the same total"
-3313000,BRYANT ST,2,3,1 and 1,https://www.openstreetmap.org/way/1592509560,2026-12-10,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-3392000,BURNETT AVE,4,2,1 and 1,https://www.openstreetmap.org/way/148899305,2026-07-22,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-3479000,CABRILLO ST,2,3,1 and 1,https://www.openstreetmap.org/way/133856219,2024-04-16,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-3480000,CABRILLO ST,2,3,1 and 1,https://www.openstreetmap.org/way/86331246,2026-07-11,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-3523000,CALHOUN TER,2,1,1 and 1,https://www.openstreetmap.org/way/8916453,2021-07-24,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-3525000,CALIFORNIA ST,2,3,1 and 1,https://www.openstreetmap.org/way/417099330,2026-12-15,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-3526000,CALIFORNIA ST,2,3,1 and 1,https://www.openstreetmap.org/way/254466686,2026-12-15,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-3527000,CALIFORNIA ST,2,3,1 and 1,https://www.openstreetmap.org/way/1126161509,2026-12-15,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-3528000,CALIFORNIA ST,2,4,1 and 1,https://www.openstreetmap.org/way/254396709,2026-11-24,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-3529000,CALIFORNIA ST,2,4,1 and 1,https://www.openstreetmap.org/way/254396709,2026-11-24,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-3536000,CALIFORNIA ST,4,2,1 and 1,https://www.openstreetmap.org/way/91181759,2024-12-27,unresolved,"a transit lane, which the sources don't all count"
-3537000,CALIFORNIA ST,4,2,1 and 1,https://www.openstreetmap.org/way/91181759,2024-12-27,unresolved,"a transit lane, which the sources don't all count"
-3538000,CALIFORNIA ST,4,2,1 and 1,https://www.openstreetmap.org/way/1201621437,2024-12-27,unresolved,"a transit lane, which the sources don't all count"
-3539000,CALIFORNIA ST,4,2,1 and 1,https://www.openstreetmap.org/way/1201621437,2024-12-27,unresolved,"a transit lane, which the sources don't all count"
-3543000,CALIFORNIA ST,4,2,1 and 1,https://www.openstreetmap.org/way/100400941,2025-02-24,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-3544000,CALIFORNIA ST,4,2,1 and 1,https://www.openstreetmap.org/way/100400941,2025-02-24,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-3565000,CALIFORNIA ST,4,3,2 and 2,https://www.openstreetmap.org/way/1452750202,2026-11-23,unresolved,"a transit lane, which the sources don't all count"
-3578000,CALIFORNIA ST,4,3,2 and 2,https://www.openstreetmap.org/way/1289063517,2026-11-19,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-3586000,CALIFORNIA ST,4,3,2 and 2,https://www.openstreetmap.org/way/1578816314,2026-11-19,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-3589000,CALIFORNIA ST,4,5,2.533 and 1.767,https://www.openstreetmap.org/way/396960303,2026-11-19,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-3590000,CALIFORNIA ST,4,2,1 and 1,https://www.openstreetmap.org/way/26940502,2026-12-10,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-3741000,CARROLL AVE,2,3,,https://www.openstreetmap.org/way/8920968,2026-12-08,unresolved,no INRIX count for both directions
-3742000,CARROLL AVE,2,3,,https://www.openstreetmap.org/way/8920968,2026-12-08,unresolved,no INRIX count for both directions
-3784000,CASTRO ST,2,3,1.275 and 1,https://www.openstreetmap.org/way/417315289,2025-05-20,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-3788000,CASTRO ST,4,2,1 and 1,https://www.openstreetmap.org/way/112470382,2025-05-20,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-3789000,CASTRO ST,2,3,1 and 1,https://www.openstreetmap.org/way/415491128,2025-08-01,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-4015000,CHURCH ST,4,2,1.013 and 1.013,https://www.openstreetmap.org/way/217323244,2024-07-02,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-4024000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/160268082,2024-12-24,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-4025000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/160268082,2024-12-24,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-4027000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/133434960,2026-07-11,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-4028000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/133434960,2026-07-11,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-4029000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/133434960,2026-07-11,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-4030000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/133434960,2026-07-11,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-4031000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/133434960,2026-07-11,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-4032000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/566870076,2026-02-19,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-4033000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/566870076,2026-02-19,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-4034000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/566870076,2026-02-19,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-4035000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/566870076,2026-02-19,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-4036000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/566870076,2026-02-19,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-4037000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/566870076,2026-02-19,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-4038000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/142947251,2024-12-24,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-4137000,CLAYTON ST,2,3,1 and 1,https://www.openstreetmap.org/way/32929419,2026-12-14,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-4163000,CLEMENT ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331267,2026-12-09,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-4217000,CLIPPER ST,4,3,2 and 1.896,https://www.openstreetmap.org/way/192164068,2025-04-25,SFMTA page,"SFMTA's project page says four lanes to three with a center turn lane in 2008, Douglass St to Diamond Heights Blvd: https://www.sfmta.com/node/2082"
-4501000,CRESCENT AVE,2,3,1 and 1,https://www.openstreetmap.org/way/397127434,2025-06-25,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-4567000,CYPRESS ST,2,1,,https://www.openstreetmap.org/way/8920040,2026-05-26,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-4568000,CYPRESS ST,2,1,,https://www.openstreetmap.org/way/8920040,2026-05-26,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-4772000,DIAMOND ST,2,3,1 and 1,https://www.openstreetmap.org/way/975907727,2023-09-16,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-4843000,DIVISION ST,2,3,1 and 1,https://www.openstreetmap.org/way/221434102,2025-05-21,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-4989000,DUBOCE AVE,2,4,1 and 1,https://www.openstreetmap.org/way/24335448,2026-12-11,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-4992000,DUBOCE AVE,2,3,1 and 1,https://www.openstreetmap.org/way/1577572878,2026-11-10,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-5015000,DUNNES ALY,2,1,,https://www.openstreetmap.org/way/8919596,2019-06-01,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-5063000,EDDY ST,6,2,1 and 1,https://www.openstreetmap.org/way/30832489,2026-12-14,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-5177000,ELLIS ST,6,2,1 and 1,https://www.openstreetmap.org/way/254758120,2026-12-14,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-5178000,ELLIS ST,6,2,1 and 1,https://www.openstreetmap.org/way/254758120,2026-12-14,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-5288000,EUCLID AVE,2,4,1.559 and 1,https://www.openstreetmap.org/way/8917335,2025-06-26,unresolved,INRIX averages 1.6 and 1.0 lanes a direction along a longer segment
-5289000,EUCLID AVE,2,3,1 and 1,https://www.openstreetmap.org/way/1309965528,2026-11-13,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-5329000,EVANS AVE,4,2,2.24 and 2,https://www.openstreetmap.org/way/8918078,2026-09-09,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-5335000,EVANS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1592419564,2026-12-09,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-5336000,EVANS AVE,4,2,2 and 2,https://www.openstreetmap.org/way/30516559,2026-12-09,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-5337000,EVANS AVE,4,2,2 and 2,https://www.openstreetmap.org/way/1105662563,2026-12-21,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-5338000,EVANS AVE,4,2,2 and 2,https://www.openstreetmap.org/way/1105662563,2026-12-21,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-5566000,FILLMORE ST,2,3,1.402 and 1,https://www.openstreetmap.org/way/417103313,2026-12-09,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-5567000,FILLMORE ST,2,3,1 and 1,https://www.openstreetmap.org/way/24203860,2026-12-18,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-5650000,FOLSOM ST,6,2,3 and 1,https://www.openstreetmap.org/way/673985340,2026-02-25,unresolved,"INRIX has a third total, 4"
-5683000,FOLSOM ST,2,3,2.226 and 1,https://www.openstreetmap.org/way/617990572,2025-05-21,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-5684000,FOLSOM ST,2,3,2.226 and 1,https://www.openstreetmap.org/way/191296172,2025-05-21,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-5685000,FOLSOM ST,2,3,2.334 and 1.328,https://www.openstreetmap.org/way/397093082,2025-06-26,unresolved,INRIX averages 2.3 and 1.3 lanes a direction along a longer segment
-5689000,FOLSOM ST,4,3,2 and 1.846,https://www.openstreetmap.org/way/406720012,2026-11-20,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-5690000,FOLSOM ST,4,3,2 and 1.59,https://www.openstreetmap.org/way/406720011,2022-11-13,unresolved,INRIX averages 2.0 and 1.6 lanes a direction along a longer segment
-5691000,FOLSOM ST,4,3,2 and 1.77,https://www.openstreetmap.org/way/406720011,2022-11-13,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-5692000,FOLSOM ST,4,3,1.86 and 1.855,https://www.openstreetmap.org/way/254759922,2024-03-24,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-5693000,FOLSOM ST,4,3,1.141 and 1.135,https://www.openstreetmap.org/way/417391860,2025-12-16,unresolved,"INRIX has a third total, 2"
-5694000,FOLSOM ST,4,2,1 and 1,https://www.openstreetmap.org/way/223916565,2025-12-16,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-5695000,FOLSOM ST,4,2,1 and 1,https://www.openstreetmap.org/way/223916565,2025-12-16,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-5696000,FOLSOM ST,4,2,1 and 1,https://www.openstreetmap.org/way/223916565,2025-12-16,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-5697000,FOLSOM ST,4,2,1 and 1,https://www.openstreetmap.org/way/223916565,2025-12-16,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-5698000,FOLSOM ST,4,2,1 and 1,https://www.openstreetmap.org/way/223916565,2025-12-16,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-5699000,FOLSOM ST,4,2,1 and 1,https://www.openstreetmap.org/way/391858941,2025-12-16,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-5700000,FOLSOM ST,4,2,1 and 1,https://www.openstreetmap.org/way/391858941,2025-12-16,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-5701002,FOLSOM ST,6,3,1 and 1,https://www.openstreetmap.org/way/155373676,2025-11-25,unresolved,"INRIX has a third total, 2"
-5779000,FRANCISCO ST,2,3,1.752 and 1,https://www.openstreetmap.org/way/85562607,2025-12-17,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-5839000,FRANKLIN ST,2,3,1.186 and 1,https://www.openstreetmap.org/way/1576217985,2026-11-24,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-5840000,FRANKLIN ST,2,4,1 and 1,https://www.openstreetmap.org/way/26198325,2026-11-12,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-5841000,FRANKLIN ST,2,4,1 and 1,https://www.openstreetmap.org/way/26198325,2026-11-12,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-5864000,FREMONT ST,6,3,2 and 1.13,https://www.openstreetmap.org/way/682743470,2025-12-17,unresolved,"a transit lane, which the sources don't all count"
-5893000,FULTON ST,2,3,2 and 1,https://www.openstreetmap.org/way/32121432,2026-11-23,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-5894000,FULTON ST,2,3,2 and 1,https://www.openstreetmap.org/way/32121432,2026-11-23,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-5895000,FULTON ST,2,3,2 and 2,https://www.openstreetmap.org/way/1594356852,2026-12-14,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-5898000,FULTON ST,4,3,2 and 2,https://www.openstreetmap.org/way/86331264,2026-12-13,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-5901000,FULTON ST,4,2,2 and 2,https://www.openstreetmap.org/way/1332132856,2026-12-13,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-6148203,GENEVA AVE,4,5,3 and 2.939,https://www.openstreetmap.org/way/8918118,2025-05-21,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-6148204,GENEVA AVE,4,5,3 and 2.75,https://www.openstreetmap.org/way/8918118,2025-05-21,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-6164000,GERKE ALY,2,1,,https://www.openstreetmap.org/way/1354584280,2025-01-27,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-6171000,GIANTS DR,2,3,,https://www.openstreetmap.org/way/8917701,2026-05-21,unresolved,no INRIX count for both directions
-6184000,GILMAN AVE,2,3,,https://www.openstreetmap.org/way/8916883,2025-05-21,unresolved,no INRIX count for both directions
-6185000,GILMAN AVE,2,3,2 and 1.391,https://www.openstreetmap.org/way/683203817,2025-05-21,unresolved,INRIX averages 2.0 and 1.4 lanes a direction along a longer segment
-6186000,GILMAN AVE,2,3,2 and 1.391,https://www.openstreetmap.org/way/30757889,2025-04-25,unresolved,INRIX averages 2.0 and 1.4 lanes a direction along a longer segment
-6187000,GILMAN AVE,2,3,2 and 1.391,https://www.openstreetmap.org/way/678748550,2025-04-25,unresolved,INRIX averages 2.0 and 1.4 lanes a direction along a longer segment
-6189000,GILMAN AVE,2,3,2.32 and 1,https://www.openstreetmap.org/way/254968942,2026-12-21,unresolved,INRIX averages 2.3 and 1.0 lanes a direction along a longer segment
-6190000,GILMAN AVE,2,4,3 and 1,https://www.openstreetmap.org/way/286141909,2026-12-21,INRIX,"INRIX counts 3 and 1 lanes a direction, the same total"
-6191000,GILMAN AVE,2,4,3 and 1.33,https://www.openstreetmap.org/way/417351216,2025-04-25,unresolved,INRIX averages 3.0 and 1.3 lanes a direction along a longer segment
-6281000,GOLDEN GATE AVE,2,3,1 and 1,https://www.openstreetmap.org/way/306338106,2026-12-14,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-6604000,HAIGHT ST,2,3,1 and 1,https://www.openstreetmap.org/way/521514785,2026-12-21,unresolved,"a transit lane, which the sources don't all count"
-6605000,HAIGHT ST,2,3,1 and 1,https://www.openstreetmap.org/way/44670365,2026-12-12,unresolved,"a transit lane, which the sources don't all count"
-6617000,HAIGHT ST,4,2,1 and 1,https://www.openstreetmap.org/way/930588346,2026-12-11,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-6690000,HARNEY WAY,4,3,1.62 and 1.222,https://www.openstreetmap.org/way/8921247,2025-10-10,unresolved,INRIX averages 1.6 and 1.2 lanes a direction along a longer segment
-6692000,HARNEY WAY,2,3,,https://www.openstreetmap.org/way/655981674,2025-06-26,unresolved,no INRIX count for both directions
-6709000,HARRISON ST,2,4,3 and 1,https://www.openstreetmap.org/way/99231468,2025-05-21,INRIX,"INRIX counts 3 and 1 lanes a direction, the same total"
-6711000,HARRISON ST,2,4,3 and 1,https://www.openstreetmap.org/way/406582226,2026-12-14,INRIX,"INRIX counts 3 and 1 lanes a direction, the same total"
-6713000,HARRISON ST,4,5,2.648 and 2.352,https://www.openstreetmap.org/way/397104884,2025-05-21,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-6716000,HARRISON ST,4,5,2 and 2,https://www.openstreetmap.org/way/850242477,2026-12-21,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-6741000,HARRISON ST,2,3,1 and 1,https://www.openstreetmap.org/way/110365012,2025-11-24,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-6742000,HARRISON ST,2,3,1 and 1,https://www.openstreetmap.org/way/110365012,2025-11-24,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-6743000,HARRISON ST,2,3,1 and 1,https://www.openstreetmap.org/way/110365012,2025-11-24,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-6744000,HARRISON ST,2,3,1 and 1,https://www.openstreetmap.org/way/110365012,2025-11-24,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-6814000,HAYES ST,6,3,2 and 1.901,https://www.openstreetmap.org/way/1333235912,2026-07-08,unresolved,"INRIX has a third total, 4"
-6815000,HAYES ST,6,3,1 and 1,https://www.openstreetmap.org/way/1559829889,2026-11-18,unresolved,"INRIX has a third total, 2"
-6991000,HOLLOWAY AVE,2,4,1 and 1,https://www.openstreetmap.org/way/133856235,2026-12-09,unresolved,the same through lanes: OpenStreetMap also counts 2 turn lanes
-6992000,HOLLOWAY AVE,2,3,1.931 and 1.923,https://www.openstreetmap.org/way/572348898,2026-12-09,unresolved,"INRIX has a third total, 4"
-7024000,HORACE ST,2,1,,https://www.openstreetmap.org/way/8921302,2024-08-28,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-7030000,HOWARD ST,4,5,2.47 and 2.237,https://www.openstreetmap.org/way/99231475,2025-12-17,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-7058000,HOWARD ST,2,3,2 and 1,https://www.openstreetmap.org/way/24310636,2025-07-30,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-7059000,HOWARD ST,2,3,1.549 and 1.543,https://www.openstreetmap.org/way/417087395,2025-07-30,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-7088000,HULBERT ALY,2,1,,https://www.openstreetmap.org/way/8921506,2023-07-03,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-7093000,HUNTERS POINT BLVD,4,2,2 and 2,https://www.openstreetmap.org/way/1105662568,2026-02-23,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-7094000,HUNTERS POINT BLVD,4,2,2 and 2,https://www.openstreetmap.org/way/1105662568,2026-02-23,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-7095000,HUNTERS POINT BLVD,4,2,2 and 2,https://www.openstreetmap.org/way/8919969,2026-09-09,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-7152000,HYDE ST,4,2,1 and 1,https://www.openstreetmap.org/way/417233181,2025-06-25,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-7245000,INGERSON AVE,2,3,,https://www.openstreetmap.org/way/8916993,2025-04-26,unresolved,no INRIX count for both directions
-7246000,INGERSON AVE,2,3,,https://www.openstreetmap.org/way/8916993,2025-04-26,unresolved,no INRIX count for both directions
-7425000,JAMESTOWN AVE,2,3,1.83 and 1,https://www.openstreetmap.org/way/397113801,2025-04-26,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-7426000,JAMESTOWN AVE,4,2,1 and 1,https://www.openstreetmap.org/way/678739768,2025-04-26,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-7427000,JAMESTOWN AVE,4,2,1 and 1,https://www.openstreetmap.org/way/397113798,2025-04-26,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-7429000,JAMESTOWN AVE,6,2,1 and 1,https://www.openstreetmap.org/way/397113800,2026-12-21,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-7434000,JAMESTOWN AVE,2,3,1.162 and 1,https://www.openstreetmap.org/way/417351224,2019-11-22,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-7498000,JERROLD AVE,2,3,1.813 and 1.813,https://www.openstreetmap.org/way/680914226,2026-10-21,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-7503000,JERROLD AVE,2,3,1 and 1,https://www.openstreetmap.org/way/488986595,2023-08-27,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-7658000,JUDAH ST,2,4,1 and 1,https://www.openstreetmap.org/way/437559563,2026-12-10,unresolved,"a transit lane, which the sources don't all count"
-7659000,JUDAH ST,2,3,1 and 1,https://www.openstreetmap.org/way/437559492,2026-12-10,unresolved,"a transit lane, which the sources don't all count"
-7664000,JUDAH ST,2,4,1 and 1,https://www.openstreetmap.org/way/437557842,2026-12-10,unresolved,"a transit lane, which the sources don't all count"
-7667000,JUDAH ST,2,4,1 and 1,https://www.openstreetmap.org/way/437555701,2026-12-10,unresolved,"a transit lane, which the sources don't all count"
-7668000,JUDAH ST,2,3,1 and 1,https://www.openstreetmap.org/way/437555044,2026-12-10,unresolved,"a transit lane, which the sources don't all count"
-7669000,JUDAH ST,2,3,1 and 1,https://www.openstreetmap.org/way/437551082,2026-12-10,unresolved,"a transit lane, which the sources don't all count"
-7670000,JUDAH ST,2,4,1 and 1,https://www.openstreetmap.org/way/437541661,2026-12-10,unresolved,"a transit lane, which the sources don't all count"
-7671000,JUDAH ST,2,3,1 and 1,https://www.openstreetmap.org/way/1592512081,2026-12-10,unresolved,"a transit lane, which the sources don't all count"
-7675000,JUDAH ST,2,4,1 and 1,https://www.openstreetmap.org/way/437538405,2026-12-10,unresolved,"a transit lane, which the sources don't all count"
-7677000,JUDAH ST,2,4,1 and 1,https://www.openstreetmap.org/way/437538009,2026-12-10,unresolved,"a transit lane, which the sources don't all count"
-7678000,JUDAH ST,2,4,1 and 1,https://www.openstreetmap.org/way/437537689,2026-12-10,unresolved,"a transit lane, which the sources don't all count"
-7689000,JUDSON AVE,2,3,1 and 1,https://www.openstreetmap.org/way/247329522,2026-04-15,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-7856000,KIRKHAM ST,2,3,1 and 1,https://www.openstreetmap.org/way/237300285,2026-12-14,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-7876000,KIRKHAM ST,2,3,,https://www.openstreetmap.org/way/286265326,2026-12-16,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-7908000,KRAMER PL,2,1,,https://www.openstreetmap.org/way/8916311,2026-05-13,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-7909000,KRAMER PL,2,1,,https://www.openstreetmap.org/way/8916311,2026-05-13,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-7946002,LAGUNA ST,8,2,1 and 1,https://www.openstreetmap.org/way/44670366,2026-12-13,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-7947000,LAGUNA ST,8,2,1 and 1,https://www.openstreetmap.org/way/44670366,2026-12-13,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-7948000,LAGUNA ST,4,2,1 and 1,https://www.openstreetmap.org/way/44670366,2026-12-13,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-8009000,LAKE ST,2,3,1 and 1,https://www.openstreetmap.org/way/1194859619,2026-11-19,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-8216000,LAWTON ST,2,3,1 and 1,https://www.openstreetmap.org/way/1592498839,2026-12-17,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-8530000,LUCKY ST,2,1,,https://www.openstreetmap.org/way/24487966,2026-05-26,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-8579000,LYON ST,2,3,1 and 1,https://www.openstreetmap.org/way/254756523,2025-12-17,unresolved,"a transit lane, which the sources don't all count"
-8631000,MAIN ST,2,3,2 and 1.19,https://www.openstreetmap.org/way/674001041,2025-12-17,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-8712000,MARIPOSA ST,2,5,2 and 1,https://www.openstreetmap.org/way/396965551,2026-11-04,unresolved,"INRIX has a third total, 3"
-8713000,MARIPOSA ST,4,5,2.41 and 2.303,https://www.openstreetmap.org/way/397250671,2025-09-08,unresolved,INRIX averages 2.4 and 2.3 lanes a direction along a longer segment
-8714000,MARIPOSA ST,4,5,2.41 and 2.303,https://www.openstreetmap.org/way/681494253,2026-10-01,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-8715000,MARIPOSA ST,4,5,2.352 and 2,https://www.openstreetmap.org/way/489670144,2026-11-05,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-8716000,MARIPOSA ST,4,5,2.352 and 2,https://www.openstreetmap.org/way/27239381,2025-07-08,unresolved,INRIX averages 2.4 and 2.0 lanes a direction along a longer segment
-8716001,MARIPOSA ST,4,5,2.87 and 2,https://www.openstreetmap.org/way/544431983,2026-11-04,INRIX,"INRIX counts 3 and 2 lanes a direction, the same total"
-8855000,MASONIC AVE,2,3,1 and 1,https://www.openstreetmap.org/way/44671096,2023-11-22,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-8888000,MCALLISTER ST,6,2,1 and 1,https://www.openstreetmap.org/way/680955161,2026-10-09,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-8889000,MCALLISTER ST,6,3,,https://www.openstreetmap.org/way/263855294,2025-05-21,unresolved,"a transit lane, which the sources don't all count"
-8892000,MCALLISTER ST,2,3,2 and 1,https://www.openstreetmap.org/way/27167270,2024-04-18,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-8894000,MCALLISTER ST,4,5,3 and 2,https://www.openstreetmap.org/way/408600297,2025-01-05,INRIX,"INRIX counts 3 and 2 lanes a direction, the same total"
-8915000,MCCOPPIN ST,6,2,1 and 1,https://www.openstreetmap.org/way/8921779,2025-10-10,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-9083000,MISSION ST,2,3,2 and 1,https://www.openstreetmap.org/way/397153598,2026-02-25,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-9084000,MISSION ST,4,2,1 and 1,https://www.openstreetmap.org/way/680402685,2026-08-18,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-9085000,MISSION ST,2,4,2 and 2,https://www.openstreetmap.org/way/111560682,2026-02-25,unresolved,"a transit lane, which the sources don't all count"
-9086000,MISSION ST,2,4,1 and 1,https://www.openstreetmap.org/way/256400251,2026-12-21,unresolved,"a transit lane, which the sources don't all count"
-9087000,MISSION ST,2,4,1.122 and 1.122,https://www.openstreetmap.org/way/88572970,2026-12-15,unresolved,"a transit lane, which the sources don't all count"
-9088000,MISSION ST,2,3,1 and 1,https://www.openstreetmap.org/way/417101712,2026-02-25,unresolved,"a transit lane, which the sources don't all count"
-9093000,MISSION ST,2,4,2 and 2,https://www.openstreetmap.org/way/1120283629,2026-11-26,unresolved,"a transit lane, which the sources don't all count"
-9094000,MISSION ST,2,5,2 and 2,https://www.openstreetmap.org/way/88572965,2026-11-26,unresolved,"a transit lane, which the sources don't all count"
-9096001,MISSION ST,2,5,1 and 1,https://www.openstreetmap.org/way/111560680,2026-05-22,unresolved,"a transit lane, which the sources don't all count"
-9096003,MISSION ST,2,4,1 and 1,https://www.openstreetmap.org/way/51392400,2026-11-26,unresolved,"a transit lane, which the sources don't all count"
-9097000,MISSION ST,2,3,1 and 1,https://www.openstreetmap.org/way/88572932,2026-12-14,unresolved,"a transit lane, which the sources don't all count"
-9098000,MISSION ST,2,3,1 and 1,https://www.openstreetmap.org/way/88572932,2026-12-14,unresolved,"a transit lane, which the sources don't all count"
-9099000,MISSION ST,2,3,1 and 1,https://www.openstreetmap.org/way/88572932,2026-12-14,unresolved,"a transit lane, which the sources don't all count"
-9100000,MISSION ST,2,4,1 and 1,https://www.openstreetmap.org/way/88572941,2026-12-21,unresolved,"a transit lane, which the sources don't all count"
-9103000,MISSION ST,2,4,1 and 1,https://www.openstreetmap.org/way/88572887,2026-12-21,unresolved,"a transit lane, which the sources don't all count"
-9104000,MISSION ST,2,4,1 and 1,https://www.openstreetmap.org/way/1596285695,2026-12-21,unresolved,"a transit lane, which the sources don't all count"
-9105000,MISSION ST,2,4,2 and 2,https://www.openstreetmap.org/way/88572874,2026-02-25,unresolved,"a transit lane, which the sources don't all count"
-9106000,MISSION ST,2,4,2 and 2,https://www.openstreetmap.org/way/1020490223,2026-11-21,unresolved,"a transit lane, which the sources don't all count"
-9107000,MISSION ST,2,4,2 and 2,https://www.openstreetmap.org/way/1020490223,2026-11-21,unresolved,"a transit lane, which the sources don't all count"
-9108000,MISSION ST,2,4,1 and 1,https://www.openstreetmap.org/way/27029263,2026-12-21,unresolved,"a transit lane, which the sources don't all count"
-9122002,MISSION ST,4,3,2 and 2,https://www.openstreetmap.org/way/514456309,2026-12-21,unresolved,"a transit lane, which the sources don't all count"
-9152201,MISSION ST,2,4,,https://www.openstreetmap.org/way/8921059,2026-02-11,unresolved,no INRIX count for both directions
-9177000,MISSION ST,4,5,2.153 and 2,https://www.openstreetmap.org/way/254968961,2025-11-24,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-9199000,MISSISSIPPI ST,2,3,1 and 1,https://www.openstreetmap.org/way/891375312,2026-12-15,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-9407000,MOULTON ST,2,1,,https://www.openstreetmap.org/way/8919394,2026-11-16,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-9670000,NORIEGA ST,2,3,1.176 and 1,https://www.openstreetmap.org/way/397077795,2026-12-17,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-9671000,NORIEGA ST,2,3,1.175 and 1,https://www.openstreetmap.org/way/397077794,2026-12-08,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-9688000,NORTH POINT ST,4,2,1 and 1,https://www.openstreetmap.org/way/254982299,2025-12-17,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-9689000,NORTH POINT ST,4,2,1 and 1,https://www.openstreetmap.org/way/254299125,2025-12-17,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-9690000,NORTH POINT ST,4,2,1 and 1,https://www.openstreetmap.org/way/255168048,2026-07-20,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-9691000,NORTH POINT ST,4,2,1 and 1,https://www.openstreetmap.org/way/255168048,2026-07-20,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-9693000,NORTH POINT ST,4,2,1 and 1,https://www.openstreetmap.org/way/399163468,2025-06-25,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-9695000,NORTH POINT ST,4,2,1 and 1,https://www.openstreetmap.org/way/417284150,2026-12-15,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-9696000,NORTH POINT ST,4,2,1 and 1,https://www.openstreetmap.org/way/225847527,2026-09-13,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-9697000,NORTH POINT ST,4,2,1 and 1,https://www.openstreetmap.org/way/225847529,2026-12-15,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-9717000,NOTTINGHAM PL,2,1,,https://www.openstreetmap.org/way/8921252,2026-02-06,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-9786000,OAKDALE AVE,4,2,1 and 1,https://www.openstreetmap.org/way/28670706,2025-06-28,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-9795000,OAKDALE AVE,2,3,2.181 and 1.102,https://www.openstreetmap.org/way/225854651,2025-06-25,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-9796000,OAKDALE AVE,2,3,2.181 and 1.102,https://www.openstreetmap.org/way/225854651,2025-06-25,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-9797000,OAKDALE AVE,2,3,2.181 and 1.102,https://www.openstreetmap.org/way/225854651,2025-06-25,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-9806000,OCEAN AVE,2,3,1.266 and 1,https://www.openstreetmap.org/way/397109143,2024-04-04,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-9808201,OCEAN AVE,2,3,2 and 1,https://www.openstreetmap.org/way/397107863,2024-04-05,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-9850000,OCEAN AVE,2,4,2.008 and 1,https://www.openstreetmap.org/way/89812495,2025-12-06,unresolved,"INRIX has a third total, 3"
-9871000,OCEAN AVE,2,4,3 and 1,https://www.openstreetmap.org/way/397161572,2026-08-09,INRIX,"INRIX counts 3 and 1 lanes a direction, the same total"
-10024000,ORTEGA ST,2,3,1 and 1,https://www.openstreetmap.org/way/1193778864,2026-12-17,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-10278000,PARKER AVE,2,3,1 and 1,https://www.openstreetmap.org/way/468000212,2026-12-18,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-10312000,PAUL AVE,4,2,1 and 1,https://www.openstreetmap.org/way/33783051,2026-07-30,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-10417000,PIERCE ST,2,4,,https://www.openstreetmap.org/way/8920523,2026-12-14,unresolved,no INRIX count for both directions
-10535000,GEARY BLVD,2,4,1.729 and 1.711,https://www.openstreetmap.org/way/8919594,2025-06-25,unresolved,INRIX averages 1.7 and 1.7 lanes a direction along a longer segment
-10537000,POINT LOBOS AVE,2,4,1.497 and 1.497,https://www.openstreetmap.org/way/737407560,2025-06-25,unresolved,INRIX averages 1.5 and 1.5 lanes a direction along a longer segment
-10538000,POINT LOBOS AVE,2,4,1.497 and 1.497,https://www.openstreetmap.org/way/399565820,2025-06-25,unresolved,INRIX averages 1.5 and 1.5 lanes a direction along a longer segment
-10539000,POINT LOBOS AVE,2,4,1.497 and 1.497,https://www.openstreetmap.org/way/399565820,2025-06-25,unresolved,INRIX averages 1.5 and 1.5 lanes a direction along a longer segment
-10552000,POLK ST,2,3,2 and 1,https://www.openstreetmap.org/way/446233234,2026-12-14,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-10553000,POLK ST,2,3,2 and 1,https://www.openstreetmap.org/way/1594463293,2026-12-14,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-10554000,POLK ST,2,3,1 and 1,https://www.openstreetmap.org/way/397170089,2026-12-14,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-10559000,POLK ST,2,3,1 and 1,https://www.openstreetmap.org/way/515595963,2026-12-14,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-10560000,POLK ST,2,3,1 and 1,https://www.openstreetmap.org/way/297445459,2026-12-14,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-10643000,POST ST,4,2,2 and 1,https://www.openstreetmap.org/way/224200969,2026-12-14,unresolved,"INRIX has a third total, 3"
-10644000,POST ST,2,3,2 and 1,https://www.openstreetmap.org/way/91181763,2026-11-17,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-10645000,POST ST,2,3,2 and 1,https://www.openstreetmap.org/way/1016783293,2026-11-17,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-10646000,POST ST,2,3,2 and 1,https://www.openstreetmap.org/way/512283895,2026-11-19,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-10647000,POST ST,2,3,2 and 1,https://www.openstreetmap.org/way/112408726,2026-11-19,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-10648000,POST ST,2,3,2 and 1,https://www.openstreetmap.org/way/112408726,2026-11-19,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-10659000,POTRERO AVE,6,4,1.75 and 1.73,https://www.openstreetmap.org/way/254750815,2026-11-17,unresolved,INRIX averages 1.8 and 1.7 lanes a direction along a longer segment
-10662000,POTRERO AVE,4,5,1.77 and 1.739,https://www.openstreetmap.org/way/397130840,2026-12-11,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-10678000,POWELL ST,4,2,1 and 1,https://www.openstreetmap.org/way/84654238,2024-09-10,unresolved,"a transit lane, which the sources don't all count"
-10691000,POWELL ST,2,3,1.16 and 1,https://www.openstreetmap.org/way/397264925,2026-12-15,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-10765000,PRESIDIO AVE,2,3,2 and 1,https://www.openstreetmap.org/way/224200971,2025-11-22,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-10770000,PRESIDIO AVE,2,3,1.33 and 1,https://www.openstreetmap.org/way/133856274,2026-11-11,unresolved,INRIX averages 1.3 and 1.0 lanes a direction along a longer segment
-11086000,RIVOLI ST,2,1,,https://www.openstreetmap.org/way/8916886,2026-11-23,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-11087000,RIVOLI ST,2,1,,https://www.openstreetmap.org/way/8916886,2026-11-23,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-11088000,RIVOLI ST,2,1,,https://www.openstreetmap.org/way/8916886,2026-11-23,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-11137000,ROMOLO PL,2,1,,https://www.openstreetmap.org/way/8921325,2026-05-23,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-11282000,SAGAMORE ST,6,4,2.706 and 1.525,https://www.openstreetmap.org/way/48208467,2025-11-24,unresolved,INRIX averages 2.7 and 1.5 lanes a direction along a longer segment
-11383000,SAN BRUNO AVE,2,3,2 and 1,https://www.openstreetmap.org/way/27041779,2026-08-28,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-11384000,SAN BRUNO AVE,2,3,2 and 1,https://www.openstreetmap.org/way/27041779,2026-08-28,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-11455000,SAN JOSE AVE,4,2,1 and 1,https://www.openstreetmap.org/way/255351729,2025-11-04,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-11456000,SAN JOSE AVE,4,2,1 and 1,https://www.openstreetmap.org/way/678038618,2019-03-20,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-11457000,SAN JOSE AVE,4,2,1 and 1,https://www.openstreetmap.org/way/32007659,2019-04-09,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-11459000,SAN JOSE AVE,4,2,1.77 and 1.77,https://www.openstreetmap.org/way/255351730,2026-11-20,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-11470000,SAN JOSE AVE,6,5,,https://www.openstreetmap.org/way/37573546,2024-09-01,unresolved,no INRIX count for both directions
-11471000,SAN JOSE AVE,6,5,,https://www.openstreetmap.org/way/37573546,2024-09-01,unresolved,no INRIX count for both directions
-11472000,SAN JOSE AVE,6,5,,https://www.openstreetmap.org/way/8940882,2024-09-01,unresolved,no INRIX count for both directions
-11544000,SANSOME ST,2,3,,https://www.openstreetmap.org/way/254971068,2026-05-12,unresolved,"a transit lane, which the sources don't all count"
-11545000,SANSOME ST,2,3,,https://www.openstreetmap.org/way/254396719,2025-12-17,unresolved,"a transit lane, which the sources don't all count"
-11549000,SANSOME ST,2,3,,https://www.openstreetmap.org/way/254971069,2026-05-21,unresolved,"a transit lane, which the sources don't all count"
-11550000,SANSOME ST,2,3,,https://www.openstreetmap.org/way/1517863082,2026-05-21,unresolved,"a transit lane, which the sources don't all count"
-11627000,SANTIAGO ST,2,3,1 and 1,https://www.openstreetmap.org/way/1317806735,2026-12-17,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-11628000,SANTIAGO ST,2,3,1 and 1,https://www.openstreetmap.org/way/1317806736,2026-12-07,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-11866000,SICKLES AVE,2,3,1.337 and 1.119,https://www.openstreetmap.org/way/397099381,2018-02-27,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-11940000,SKYLINE BLVD,4,5,,https://www.openstreetmap.org/way/404847814,2025-08-19,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-12020000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/925052344,2026-06-12,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
-12021000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1422568137,2026-06-12,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
-12023000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/23878997,2026-12-14,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
-12024000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1122268859,2026-07-09,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
-12025000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1122268856,2026-12-20,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
-12026000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1122268852,2026-07-09,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
-12027000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1122268848,2026-06-12,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
-12028000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1122268844,2026-06-12,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
-12029000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1122268840,2026-06-12,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
-12030000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1122268835,2026-07-09,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
-12032000,SOUTH VAN NESS AVE,4,3,1 and 1,https://www.openstreetmap.org/way/1384294562,2026-06-12,SFMTA page,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
-12077000,STANYAN BLVD,4,3,,https://www.openstreetmap.org/way/396967016,2026-11-23,unresolved,no INRIX count for both directions
-12078000,STANYAN BLVD,2,3,,https://www.openstreetmap.org/way/396967016,2026-11-23,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-12083000,STANYAN ST,2,3,1.27 and 1,https://www.openstreetmap.org/way/215848126,2022-11-21,unresolved,INRIX averages 1.3 and 1.0 lanes a direction along a longer segment
-12093000,STANYAN ST,2,4,2 and 2,https://www.openstreetmap.org/way/254759957,2026-12-16,INRIX,"INRIX counts 2 and 2 lanes a direction, the same total"
-12166000,STEVENSON ST,2,1,,https://www.openstreetmap.org/way/47172320,2024-03-21,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-12203000,STOCKTON ST,2,3,,https://www.openstreetmap.org/way/414948594,2024-04-09,unresolved,no INRIX count for both directions
-12205000,STOCKTON ST,2,3,2 and 1.16,https://www.openstreetmap.org/way/28843615,2026-12-15,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-12206000,STOCKTON ST,2,3,2 and 1,https://www.openstreetmap.org/way/397146715,2026-02-25,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-12207000,STOCKTON ST,2,3,2 and 1.15,https://www.openstreetmap.org/way/1459358625,2026-05-20,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-12334000,SUTTER ST,2,3,2 and 1,https://www.openstreetmap.org/way/12247498,2026-11-17,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-12338000,SUTTER ST,2,3,2 and 1,https://www.openstreetmap.org/way/30832342,2025-11-25,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-12657000,TOWNSEND ST,4,3,1.879 and 1.669,https://www.openstreetmap.org/way/111550911,2025-12-17,unresolved,INRIX averages 1.9 and 1.7 lanes a direction along a longer segment
-12658000,TOWNSEND ST,4,3,1.879 and 1.669,https://www.openstreetmap.org/way/111550911,2025-12-17,unresolved,INRIX averages 1.9 and 1.7 lanes a direction along a longer segment
-12660000,TOWNSEND ST,4,2,1.471 and 1.297,https://www.openstreetmap.org/way/682475680,2019-06-27,unresolved,INRIX averages 1.5 and 1.3 lanes a direction along a longer segment
-12663000,TOWNSEND ST,2,3,2.948 and 2.052,https://www.openstreetmap.org/way/681295116,2022-12-11,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-12736000,TURK ST,2,4,1.441 and 1,https://www.openstreetmap.org/way/397079284,2026-12-14,unresolved,INRIX averages 1.4 and 1.0 lanes a direction along a longer segment
-12740000,TURK BLVD,2,4,2.732 and 1.206,https://www.openstreetmap.org/way/396985969,2024-07-01,unresolved,INRIX averages 2.7 and 1.2 lanes a direction along a longer segment
-12750000,TURK BLVD,2,3,2.118 and 1.205,https://www.openstreetmap.org/way/399013790,2026-11-23,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-12863000,UNION ST,2,3,2 and 1,https://www.openstreetmap.org/way/162931993,2026-12-01,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-12975000,MARINA BLVD,2,4,2 and 2,https://www.openstreetmap.org/way/58523643,2025-06-26,INRIX,"INRIX counts 2 and 2 lanes a direction, the same total"
-13054000,VALENCIA ST,2,3,1.64 and 1,https://www.openstreetmap.org/way/397085195,2025-12-16,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-13056000,VALENCIA ST,2,3,2 and 1.41,https://www.openstreetmap.org/way/397085179,2025-12-16,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-13072000,VALENCIA ST,2,3,1.847 and 1.807,https://www.openstreetmap.org/way/417389551,2026-07-09,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-13073000,VALENCIA ST,2,3,2.184 and 1.811,https://www.openstreetmap.org/way/397098947,2026-05-24,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-13074000,VALENCIA ST,2,3,2.195 and 2.161,https://www.openstreetmap.org/way/397098949,2026-05-24,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-13075000,VALENCIA ST,2,4,2 and 2,https://www.openstreetmap.org/way/1088396023,2026-05-24,INRIX,"INRIX counts 2 and 2 lanes a direction, the same total"
-13140000,VAN DYKE AVE,4,2,1 and 1,https://www.openstreetmap.org/way/255178153,2026-11-20,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-13141000,VAN DYKE AVE,4,2,1 and 1,https://www.openstreetmap.org/way/255178153,2026-11-20,INRIX,"INRIX counts 1 and 1 lanes a direction, the same total"
-13142000,VAN DYKE AVE,2,3,1 and 1,https://www.openstreetmap.org/way/1582475936,2026-11-20,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-13244000,VICENTE ST,2,3,2 and 1,https://www.openstreetmap.org/way/89812424,2025-04-27,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-13262000,VICENTE ST,2,3,1.223 and 1,https://www.openstreetmap.org/way/417276706,2026-12-17,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-13263000,VICENTE ST,2,3,1.76 and 1,https://www.openstreetmap.org/way/417276720,2026-12-09,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-13311000,VIRGIL ST,2,1,,https://www.openstreetmap.org/way/155373691,2024-08-28,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-13526000,WEBSTER ST,2,3,2 and 1,https://www.openstreetmap.org/way/397103500,2026-09-24,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-13592000,WETMORE ST,2,1,,https://www.openstreetmap.org/way/1578908004,2026-11-13,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-13593000,WETMORE ST,2,1,,https://www.openstreetmap.org/way/8917351,2026-11-13,unresolved,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
-13652000,WILLIAMS AVE,4,3,3 and 2,https://www.openstreetmap.org/way/682782334,2026-11-20,unresolved,"INRIX has a third total, 5"
-13653000,WILLIAMS AVE,4,3,1 and 1,https://www.openstreetmap.org/way/682782383,2026-11-20,unresolved,"INRIX has a third total, 2"
-14257000,TRADE WINDS AVE,2,3,,https://www.openstreetmap.org/way/1249797946,2026-02-01,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-15031000,WARRIORS WAY,2,3,,https://www.openstreetmap.org/way/27512056,2026-11-20,unresolved,no INRIX count for both directions
-15032000,WARRIORS WAY,2,3,,https://www.openstreetmap.org/way/681496213,2026-01-23,unresolved,no INRIX count for both directions
-15049000,16TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/8919611,2026-11-20,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-19446000,LINCOLN BLVD,2,3,1.081 and 1,https://www.openstreetmap.org/way/397086246,2026-06-01,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-19981001,04TH ST,2,3,1.58 and 1.13,https://www.openstreetmap.org/way/46594526,2026-03-26,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-19981002,04TH ST,2,3,2 and 1,https://www.openstreetmap.org/way/681899376,2026-11-20,INRIX,"INRIX counts 2 and 1 lanes a direction, the same total"
-19985000,04TH ST,2,3,1.54 and 1.37,https://www.openstreetmap.org/way/514606777,2026-02-26,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-19990001,04TH ST,2,3,,https://www.openstreetmap.org/way/620728097,2024-11-12,unresolved,no INRIX count for both directions
-19992000,CHANNEL ST,2,3,,https://www.openstreetmap.org/way/82486634,2026-12-21,unresolved,no INRIX count for both directions
-19993000,CHANNEL ST,2,4,,https://www.openstreetmap.org/way/1582517592,2026-11-21,unresolved,no INRIX count for both directions
-19994000,CHANNEL ST,2,4,,https://www.openstreetmap.org/way/1582517592,2026-11-21,unresolved,no INRIX count for both directions
-19995000,OWENS ST,2,4,2 and 2,https://www.openstreetmap.org/way/283886274,2026-12-12,INRIX,"INRIX counts 2 and 2 lanes a direction, the same total"
-19996000,OWENS ST,2,3,1 and 1,https://www.openstreetmap.org/way/516940743,2025-06-24,unresolved,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
-19997000,OWENS ST,2,3,2.079 and 1.733,https://www.openstreetmap.org/way/681892553,2023-11-03,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
-19998000,OWENS ST,2,3,2.079 and 1.733,https://www.openstreetmap.org/way/681892553,2023-11-03,unresolved,the same through lanes: OpenStreetMap also counts 1 turn lane
+cnn,street,sfmta_lanes_doubled,osm_lanes,inrix_lanes_each_way,osm_way,osm_way_last_edited,lane_tags_since,turn_only_lanes,settled_by,conditions_met,reason
+133000,02ND ST,4,2,1.712 and 1.622,https://www.openstreetmap.org/way/1578377044,2026-11-13,,,unresolved,,INRIX averages 1.7 and 1.6 lanes a direction along a longer segment
+134000,02ND ST,4,3,2 and 2,https://www.openstreetmap.org/way/1349027888,2026-12-14,2026-11-13,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-11-13, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+135000,02ND ST,4,2,2 and 2,https://www.openstreetmap.org/way/1426767839,2026-12-14,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+136000,02ND ST,4,2,2 and 2,https://www.openstreetmap.org/way/1426767839,2026-12-14,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+138000,02ND ST,4,2,2 and 2,https://www.openstreetmap.org/way/225518512,2026-05-21,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+139000,02ND ST,4,2,2 and 2,https://www.openstreetmap.org/way/225518512,2026-05-21,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+141000,02ND ST,4,5,3 and 2,https://www.openstreetmap.org/way/417396753,2026-05-21,2016-05-11,0,INRIX,yes,"INRIX counts 3 and 2 lanes a direction, the same total"
+143000,02ND ST,4,2,2 and 2,https://www.openstreetmap.org/way/88559680,2026-12-21,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+144000,02ND ST,4,2,2 and 2,https://www.openstreetmap.org/way/88559680,2026-12-21,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+145000,02ND ST,4,2,2 and 2,https://www.openstreetmap.org/way/88559680,2026-12-21,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+147000,02ND ST,4,2,2 and 2,https://www.openstreetmap.org/way/682515406,2026-12-21,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+148000,02ND ST,4,2,1.37 and 1,https://www.openstreetmap.org/way/397097607,2026-12-21,,,unresolved,,INRIX averages 1.4 and 1.0 lanes a direction along a longer segment
+183000,03RD ST,4,2,2.152 and 2.141,https://www.openstreetmap.org/way/1006830791,2026-02-11,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+184002,03RD ST,2,5,2.2 and 2.16,https://www.openstreetmap.org/way/1322486273,2026-12-19,,,unresolved,,"INRIX has a third total, 4"
+184003,03RD ST,2,4,2.2 and 2.16,https://www.openstreetmap.org/way/513707474,2026-02-11,2017-08-07,0,INRIX,yes,"INRIX counts 2 and 2 lanes a direction, the same total"
+289000,05TH ST,4,3,1 and 1,https://www.openstreetmap.org/way/85789166,2026-11-15,,,unresolved,,"INRIX has a third total, 2"
+294000,05TH ST,4,5,2.176 and 2,https://www.openstreetmap.org/way/1068493279,2026-11-17,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+295000,05TH ST,4,3,2.176 and 2,https://www.openstreetmap.org/way/417396816,2026-11-17,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+298000,05TH ST,4,3,2 and 2,https://www.openstreetmap.org/way/408591443,2026-11-15,2026-11-11,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-11-11, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+301000,05TH ST,4,5,2 and 2,https://www.openstreetmap.org/way/1111763683,2026-05-23,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+326000,06TH ST,4,3,3 and 2,https://www.openstreetmap.org/way/111547662,2026-11-17,,,unresolved,,"INRIX has a third total, 5"
+327000,06TH ST,4,3,3 and 2,https://www.openstreetmap.org/way/111547662,2026-11-17,,,unresolved,,"INRIX has a third total, 5"
+337000,06TH ST,4,5,3 and 3,https://www.openstreetmap.org/way/607903509,2025-06-24,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+338000,06TH ST,4,5,2 and 2,https://www.openstreetmap.org/way/254305050,2025-12-17,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+358000,07TH AVE,2,3,2 and 1.7,https://www.openstreetmap.org/way/417384946,2022-11-18,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+359000,07TH AVE,2,3,2 and 1.7,https://www.openstreetmap.org/way/133856371,2024-11-30,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+360000,07TH AVE,2,3,1.862 and 1.856,https://www.openstreetmap.org/way/418530178,2024-11-30,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+363000,07TH AVE,4,2,1.075 and 1.074,https://www.openstreetmap.org/way/254982315,2026-06-29,2016-02-09,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+364000,07TH AVE,4,2,1.075 and 1.074,https://www.openstreetmap.org/way/254982315,2026-06-29,2016-02-09,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+377000,07TH ST,2,3,1.048 and 1.048,https://www.openstreetmap.org/way/28518571,2022-08-26,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+378000,07TH ST,2,3,1.048 and 1.048,https://www.openstreetmap.org/way/28518571,2022-08-26,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+379000,07TH ST,2,3,1.048 and 1.048,https://www.openstreetmap.org/way/417392966,2021-06-20,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+380001,07TH ST,2,4,1.048 and 1.048,https://www.openstreetmap.org/way/417392962,2025-05-06,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+380002,07TH ST,2,4,1.241 and 1,https://www.openstreetmap.org/way/513699413,2025-06-24,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+430000,09TH AVE,2,3,1.809 and 1,https://www.openstreetmap.org/way/8916484,2023-07-19,2016-02-10,1,INRIX,no,"INRIX counts 2 and 1 lanes a direction, the same total"
+512000,11TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/1349027900,2026-05-26,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+513000,11TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/1349027900,2026-05-26,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+514000,11TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/417087265,2026-05-26,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+516000,11TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/27029204,2026-12-16,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+517000,BRYANT ST,2,3,1 and 1,https://www.openstreetmap.org/way/155373685,2026-12-12,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+544000,12TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/1593561360,2026-12-12,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+595000,14TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/676714186,2025-06-26,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+596000,14TH ST,2,3,2 and 1,https://www.openstreetmap.org/way/8917085,2024-12-26,2016-02-10,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+597000,14TH ST,2,3,2 and 1,https://www.openstreetmap.org/way/8917085,2024-12-26,2016-02-10,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+598000,14TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/45566316,2024-12-26,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+599000,14TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/45566316,2024-12-26,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+600000,14TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/34129168,2024-12-26,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+696000,16TH ST,2,4,1.44 and 1.44,https://www.openstreetmap.org/way/133735887,2025-12-17,,,unresolved,,INRIX averages 1.4 and 1.4 lanes a direction along a longer segment
+697000,16TH ST,4,5,2.43 and 2.36,https://www.openstreetmap.org/way/417392943,2026-10-01,,,unresolved,,"a transit lane, which the sources don't all count"
+698000,16TH ST,4,5,2.433 and 2.373,https://www.openstreetmap.org/way/396960685,2025-10-15,,,unresolved,,"a transit lane, which the sources don't all count"
+701001,16TH ST,2,5,1.273 and 1.112,https://www.openstreetmap.org/way/28518582,2026-12-21,,,unresolved,,"a transit lane, which the sources don't all count"
+701002,16TH ST,2,4,1.273 and 1.112,https://www.openstreetmap.org/way/1497209774,2026-12-21,,,unresolved,,"a transit lane, which the sources don't all count"
+702000,16TH ST,2,4,1.273 and 1.112,https://www.openstreetmap.org/way/285977963,2026-12-21,,,unresolved,,"a transit lane, which the sources don't all count"
+703000,16TH ST,2,4,1.273 and 1.112,https://www.openstreetmap.org/way/933703365,2026-12-21,,,unresolved,,"a transit lane, which the sources don't all count"
+704000,16TH ST,2,4,1.273 and 1.112,https://www.openstreetmap.org/way/1005788205,2026-12-21,,,unresolved,,"a transit lane, which the sources don't all count"
+705000,16TH ST,2,4,1.273 and 1.112,https://www.openstreetmap.org/way/414164637,2026-12-21,,,unresolved,,"a transit lane, which the sources don't all count"
+706000,16TH ST,2,4,1.273 and 1.112,https://www.openstreetmap.org/way/437959607,2026-12-21,,,unresolved,,"a transit lane, which the sources don't all count"
+710000,16TH ST,4,3,1 and 1,https://www.openstreetmap.org/way/224384041,2026-12-21,2026-12-21,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-12-21, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+713000,16TH ST,4,3,1 and 1,https://www.openstreetmap.org/way/922503884,2026-12-21,2026-12-21,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-12-21, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+720000,16TH ST,4,3,2 and 2,https://www.openstreetmap.org/way/945294690,2026-12-21,2026-12-21,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-12-21, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+721000,16TH ST,4,3,2 and 2,https://www.openstreetmap.org/way/969999007,2026-12-21,2026-12-21,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-12-21, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+722000,16TH ST,4,3,2 and 2,https://www.openstreetmap.org/way/996695182,2026-12-14,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+724000,16TH ST,2,4,2 and 2,https://www.openstreetmap.org/way/1596483751,2026-12-21,2026-12-21,1,INRIX,no,"INRIX counts 2 and 2 lanes a direction, the same total"
+725000,16TH ST,4,3,2 and 2,https://www.openstreetmap.org/way/514488599,2026-12-21,2026-12-21,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-12-21, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+727000,16TH ST,2,3,2 and 1,https://www.openstreetmap.org/way/254750818,2026-12-21,,,unresolved,,"a transit lane, which the sources don't all count"
+729000,16TH ST,2,3,2 and 1,https://www.openstreetmap.org/way/1594189609,2026-12-14,,,unresolved,,"a transit lane, which the sources don't all count"
+730000,16TH ST,4,3,2 and 1,https://www.openstreetmap.org/way/1594189609,2026-12-14,,,unresolved,,"a transit lane, which the sources don't all count"
+731000,16TH ST,2,3,2 and 1,https://www.openstreetmap.org/way/530592670,2026-12-14,2017-10-06,1,INRIX,no,"INRIX counts 2 and 1 lanes a direction, the same total"
+732000,16TH ST,4,3,2 and 1,https://www.openstreetmap.org/way/1188700484,2026-12-14,,,unresolved,,"a transit lane, which the sources don't all count"
+734000,16TH ST,2,3,2 and 1,https://www.openstreetmap.org/way/1594189039,2026-12-21,2026-12-14,1,INRIX,no,"INRIX counts 2 and 1 lanes a direction, the same total"
+820000,17TH ST,2,4,2 and 2,https://www.openstreetmap.org/way/32929423,2025-11-25,2016-07-04,1,INRIX,no,"INRIX counts 2 and 2 lanes a direction, the same total"
+821000,17TH ST,2,4,2 and 2,https://www.openstreetmap.org/way/32929423,2025-11-25,2016-07-04,1,INRIX,no,"INRIX counts 2 and 2 lanes a direction, the same total"
+852000,18TH ST,2,4,1.74 and 1.74,https://www.openstreetmap.org/way/28843660,2026-09-29,,,unresolved,,the same through lanes: OpenStreetMap also counts 2 turn lanes
+852001,18TH ST,2,3,2 and 1,https://www.openstreetmap.org/way/183198859,2026-09-29,2017-10-06,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+1374000,25TH AVE,4,3,1.86 and 1.85,https://www.openstreetmap.org/way/417387767,2026-12-11,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+1375000,25TH AVE,4,3,1.79 and 1.733,https://www.openstreetmap.org/way/513986492,2026-12-11,,,unresolved,,INRIX averages 1.8 and 1.7 lanes a direction along a longer segment
+1376000,25TH AVE,4,3,1.865 and 1.859,https://www.openstreetmap.org/way/417387776,2026-12-11,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+1377000,25TH AVE,4,3,1.86 and 1.86,https://www.openstreetmap.org/way/417386923,2026-12-11,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+1378000,25TH AVE,4,3,1.869 and 1.86,https://www.openstreetmap.org/way/417386909,2025-05-06,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+1379000,25TH AVE,4,3,1.9 and 1.77,https://www.openstreetmap.org/way/396954103,2025-05-06,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+1646000,30TH AVE,2,1,1 and 1,https://www.openstreetmap.org/way/30904440,2026-09-13,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+1647000,30TH AVE,2,1,1 and 1,https://www.openstreetmap.org/way/30904440,2026-09-13,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+2141000,ALANA WAY,2,3,1.881 and 1.262,https://www.openstreetmap.org/way/397110343,2026-11-25,,,unresolved,,INRIX averages 1.9 and 1.3 lanes a direction along a longer segment
+2142000,ALANA WAY,2,3,1.881 and 1.262,https://www.openstreetmap.org/way/255178039,2025-06-26,,,unresolved,,INRIX averages 1.9 and 1.3 lanes a direction along a longer segment
+2307000,ANZA ST,4,2,1 and 1,https://www.openstreetmap.org/way/1029250491,2026-12-03,2022-02-08,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+2312000,ANZA ST,4,3,2 and 2,https://www.openstreetmap.org/way/8917026,2026-12-15,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+2317000,ANZA ST,4,3,2 and 2,https://www.openstreetmap.org/way/396966241,2026-12-18,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+2329000,ANZA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331259,2026-12-14,2024-04-16,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+2330000,ANZA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331259,2026-12-14,2024-04-16,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+2416000,ARGUELLO BLVD,2,3,1.223 and 1,https://www.openstreetmap.org/way/396963213,2026-11-23,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+2418000,ARGUELLO BLVD,2,3,1.396 and 1,https://www.openstreetmap.org/way/166624528,2026-12-19,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+2419000,ARGUELLO BLVD,2,4,1.275 and 1.206,https://www.openstreetmap.org/way/396963214,2026-11-12,,,unresolved,,INRIX averages 1.3 and 1.2 lanes a direction along a longer segment
+2421000,ARGUELLO BLVD,2,3,1 and 1,https://www.openstreetmap.org/way/1594465597,2026-12-14,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+2423000,ARGUELLO BLVD,2,3,1.343 and 1.196,https://www.openstreetmap.org/way/396964587,2025-06-25,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+2425000,ARGUELLO BLVD,2,4,1.409 and 1.211,https://www.openstreetmap.org/way/531530728,2025-11-25,,,unresolved,,INRIX averages 1.4 and 1.2 lanes a direction along a longer segment
+2429000,ARGUELLO BLVD,2,3,1.365 and 1.232,https://www.openstreetmap.org/way/417108541,2025-05-20,,,unresolved,,INRIX averages 1.4 and 1.2 lanes a direction along a longer segment
+2465000,CESAR CHAVEZ ST,2,3,2 and 1,https://www.openstreetmap.org/way/8919908,2026-04-07,2019-03-12,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+2466000,CESAR CHAVEZ ST,2,3,2 and 1,https://www.openstreetmap.org/way/8919908,2026-04-07,2019-03-12,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+2491000,CESAR CHAVEZ ST,4,2,1.503 and 1.318,https://www.openstreetmap.org/way/26943537,2026-12-09,,,unresolved,,INRIX averages 1.5 and 1.3 lanes a direction along a longer segment
+2606000,BAKER ST,2,3,1 and 1,https://www.openstreetmap.org/way/1441838676,2026-11-17,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+2659000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331230,2026-12-04,2016-02-09,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+2660000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331230,2026-12-04,2016-02-09,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+2661000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331230,2026-12-04,2016-02-09,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+2662000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331230,2026-12-04,2016-02-09,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+2663000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331230,2026-12-04,2016-02-09,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+2664000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331230,2026-12-04,2016-02-09,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+2665000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331230,2026-12-04,2016-02-09,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+2666000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/514600198,2026-12-04,2017-08-10,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+2667000,BALBOA ST,4,2,1 and 1,https://www.openstreetmap.org/way/514600199,2026-12-04,2017-08-10,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+2668000,BALBOA ST,4,2,1.501 and 1,https://www.openstreetmap.org/way/514600199,2026-12-04,,,unresolved,,INRIX averages 1.5 and 1.0 lanes a direction along a longer segment
+2789000,BAY ST,4,3,2.797 and 2.797,https://www.openstreetmap.org/way/26938702,2026-11-29,2026-11-16,0,SFMTA page,no,"SFMTA's project page says two lanes each way to one, the center turn lane kept, Fillmore St to Laguna St: https://www.sfmta.com/node/874"
+2790000,BAY ST,4,3,3 and 3,https://www.openstreetmap.org/way/417103305,2026-11-16,2026-11-16,1,SFMTA page,no,"SFMTA's project page says two lanes each way to one, the center turn lane kept, Fillmore St to Laguna St: https://www.sfmta.com/node/874"
+2791000,BAY ST,4,3,2.591 and 2.183,https://www.openstreetmap.org/way/396983321,2026-11-16,2026-11-16,1,SFMTA page,no,"SFMTA's project page says two lanes each way to one, the center turn lane kept, Fillmore St to Laguna St: https://www.sfmta.com/node/874"
+2843000,BEACH ST,2,3,1 and 1,https://www.openstreetmap.org/way/27570786,2026-02-25,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+2844000,BEACH ST,2,3,1 and 1,https://www.openstreetmap.org/way/1193764511,2026-02-25,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+2845000,BEACH ST,2,3,1 and 1,https://www.openstreetmap.org/way/1193764509,2026-02-25,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+2846000,BEACH ST,4,2,1 and 1,https://www.openstreetmap.org/way/91185847,2025-12-17,2025-04-05,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+2866000,BEALE ST,6,2,1.073 and 1,https://www.openstreetmap.org/way/27398032,2024-12-27,2019-03-02,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+2867000,BEALE ST,4,2,1.073 and 1,https://www.openstreetmap.org/way/27398032,2024-12-27,2019-03-02,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+3072000,BRANNAN ST,4,2,1 and 1,https://www.openstreetmap.org/way/533779280,2026-12-01,2019-03-04,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+3073000,BRANNAN ST,4,3,2 and 2,https://www.openstreetmap.org/way/682524826,2026-12-21,2022-12-10,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+3075000,BRANNAN ST,4,3,2 and 2,https://www.openstreetmap.org/way/769783926,2025-12-17,2022-12-10,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+3078000,BRANNAN ST,4,3,2 and 2,https://www.openstreetmap.org/way/769990214,2025-12-17,2022-12-10,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+3079000,BRANNAN ST,4,3,2 and 2,https://www.openstreetmap.org/way/769990214,2025-12-17,2022-12-10,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+3080000,BRANNAN ST,4,3,2.105 and 2,https://www.openstreetmap.org/way/396951397,2025-11-20,2022-12-10,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+3083000,BRANNAN ST,4,3,2 and 2,https://www.openstreetmap.org/way/247966218,2026-04-14,2022-12-10,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+3084000,BRANNAN ST,4,3,2 and 2,https://www.openstreetmap.org/way/247966218,2026-04-14,2022-12-10,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+3085000,BRANNAN ST,4,3,2 and 2,https://www.openstreetmap.org/way/247966218,2026-04-14,2022-12-10,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+3086000,BRANNAN ST,4,3,2 and 2,https://www.openstreetmap.org/way/247966218,2026-04-14,2022-12-10,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+3088001,BRANNAN ST,2,4,3 and 1,https://www.openstreetmap.org/way/417400701,2026-11-10,2022-09-01,2,INRIX,no,"INRIX counts 3 and 1 lanes a direction, the same total"
+3089000,BRANNAN ST,4,2,2 and 2,https://www.openstreetmap.org/way/26943758,2026-12-01,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+3152000,BROADWAY,4,5,2.335 and 2,https://www.openstreetmap.org/way/406580281,2026-02-25,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+3153000,BROADWAY,4,5,1.729 and 1.69,https://www.openstreetmap.org/way/87376682,2026-02-25,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+3155001,BROADWAY,2,4,2 and 2,https://www.openstreetmap.org/way/87376660,2026-05-20,2016-02-10,0,INRIX,yes,"INRIX counts 2 and 2 lanes a direction, the same total"
+3155002,BROADWAY,2,4,2 and 2,https://www.openstreetmap.org/way/514671063,2026-05-20,2017-08-11,0,INRIX,yes,"INRIX counts 2 and 2 lanes a direction, the same total"
+3313000,BRYANT ST,2,3,1 and 1,https://www.openstreetmap.org/way/1592509560,2026-12-10,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+3392000,BURNETT AVE,4,2,1 and 1,https://www.openstreetmap.org/way/148899305,2026-07-22,2026-07-22,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+3479000,CABRILLO ST,2,3,1 and 1,https://www.openstreetmap.org/way/133856219,2024-04-16,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+3480000,CABRILLO ST,2,3,1 and 1,https://www.openstreetmap.org/way/86331246,2026-07-11,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+3523000,CALHOUN TER,2,1,1 and 1,https://www.openstreetmap.org/way/8916453,2021-07-24,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+3525000,CALIFORNIA ST,2,3,1 and 1,https://www.openstreetmap.org/way/417099330,2026-12-15,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+3526000,CALIFORNIA ST,2,3,1 and 1,https://www.openstreetmap.org/way/254466686,2026-12-15,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+3527000,CALIFORNIA ST,2,3,1 and 1,https://www.openstreetmap.org/way/1126161509,2026-12-15,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+3528000,CALIFORNIA ST,2,4,1 and 1,https://www.openstreetmap.org/way/254396709,2026-11-24,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+3529000,CALIFORNIA ST,2,4,1 and 1,https://www.openstreetmap.org/way/254396709,2026-11-24,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+3536000,CALIFORNIA ST,4,2,1 and 1,https://www.openstreetmap.org/way/91181759,2024-12-27,,,unresolved,,"a transit lane, which the sources don't all count"
+3537000,CALIFORNIA ST,4,2,1 and 1,https://www.openstreetmap.org/way/91181759,2024-12-27,,,unresolved,,"a transit lane, which the sources don't all count"
+3538000,CALIFORNIA ST,4,2,1 and 1,https://www.openstreetmap.org/way/1201621437,2024-12-27,,,unresolved,,"a transit lane, which the sources don't all count"
+3539000,CALIFORNIA ST,4,2,1 and 1,https://www.openstreetmap.org/way/1201621437,2024-12-27,,,unresolved,,"a transit lane, which the sources don't all count"
+3543000,CALIFORNIA ST,4,2,1 and 1,https://www.openstreetmap.org/way/100400941,2025-02-24,2023-07-31,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+3544000,CALIFORNIA ST,4,2,1 and 1,https://www.openstreetmap.org/way/100400941,2025-02-24,2023-07-31,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+3565000,CALIFORNIA ST,4,3,2 and 2,https://www.openstreetmap.org/way/1452750202,2026-11-23,,,unresolved,,"a transit lane, which the sources don't all count"
+3578000,CALIFORNIA ST,4,3,2 and 2,https://www.openstreetmap.org/way/1289063517,2026-11-19,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+3586000,CALIFORNIA ST,4,3,2 and 2,https://www.openstreetmap.org/way/1578816314,2026-11-19,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+3589000,CALIFORNIA ST,4,5,2.533 and 1.767,https://www.openstreetmap.org/way/396960303,2026-11-19,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+3590000,CALIFORNIA ST,4,2,1 and 1,https://www.openstreetmap.org/way/26940502,2026-12-10,2022-04-03,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+3741000,CARROLL AVE,2,3,,https://www.openstreetmap.org/way/8920968,2026-12-08,,,unresolved,,no INRIX count for both directions
+3742000,CARROLL AVE,2,3,,https://www.openstreetmap.org/way/8920968,2026-12-08,,,unresolved,,no INRIX count for both directions
+3784000,CASTRO ST,2,3,1.275 and 1,https://www.openstreetmap.org/way/417315289,2025-05-20,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+3788000,CASTRO ST,4,2,1 and 1,https://www.openstreetmap.org/way/112470382,2025-05-20,2023-03-04,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+3789000,CASTRO ST,2,3,1 and 1,https://www.openstreetmap.org/way/415491128,2025-08-01,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+4015000,CHURCH ST,4,2,1.013 and 1.013,https://www.openstreetmap.org/way/217323244,2024-07-02,2024-05-08,1,INRIX,no,"INRIX counts 1 and 1 lanes a direction, the same total"
+4024000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/160268082,2024-12-24,2024-12-24,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+4025000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/160268082,2024-12-24,2024-12-24,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+4027000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/133434960,2026-07-11,2024-12-24,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+4028000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/133434960,2026-07-11,2024-12-24,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+4029000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/133434960,2026-07-11,2024-12-24,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+4030000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/133434960,2026-07-11,2024-12-24,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+4031000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/133434960,2026-07-11,2024-12-24,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+4032000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/566870076,2026-02-19,2024-12-25,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+4033000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/566870076,2026-02-19,2024-12-25,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+4034000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/566870076,2026-02-19,2024-12-25,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+4035000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/566870076,2026-02-19,2024-12-25,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+4036000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/566870076,2026-02-19,2024-12-25,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+4037000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/566870076,2026-02-19,2024-12-25,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+4038000,CHURCH ST,4,2,1 and 1,https://www.openstreetmap.org/way/142947251,2024-12-24,2024-12-24,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+4137000,CLAYTON ST,2,3,1 and 1,https://www.openstreetmap.org/way/32929419,2026-12-14,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+4163000,CLEMENT ST,4,2,1 and 1,https://www.openstreetmap.org/way/86331267,2026-12-09,2022-04-22,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+4217000,CLIPPER ST,4,3,2 and 1.896,https://www.openstreetmap.org/way/192164068,2025-04-25,2016-02-09,1,SFMTA page,no,"SFMTA's project page says four lanes to three with a center turn lane in 2008, Douglass St to Diamond Heights Blvd: https://www.sfmta.com/node/2082"
+4501000,CRESCENT AVE,2,3,1 and 1,https://www.openstreetmap.org/way/397127434,2025-06-25,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+4567000,CYPRESS ST,2,1,,https://www.openstreetmap.org/way/8920040,2026-05-26,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+4568000,CYPRESS ST,2,1,,https://www.openstreetmap.org/way/8920040,2026-05-26,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+4772000,DIAMOND ST,2,3,1 and 1,https://www.openstreetmap.org/way/975907727,2023-09-16,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+4843000,DIVISION ST,2,3,1 and 1,https://www.openstreetmap.org/way/221434102,2025-05-21,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+4989000,DUBOCE AVE,2,4,1 and 1,https://www.openstreetmap.org/way/24335448,2026-12-11,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+4992000,DUBOCE AVE,2,3,1 and 1,https://www.openstreetmap.org/way/1577572878,2026-11-10,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+5015000,DUNNES ALY,2,1,,https://www.openstreetmap.org/way/8919596,2019-06-01,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+5063000,EDDY ST,6,2,1 and 1,https://www.openstreetmap.org/way/30832489,2026-12-14,2026-12-14,0,INRIX,no,"INRIX counts 1 and 1 lanes a direction, the same total"
+5177000,ELLIS ST,6,2,1 and 1,https://www.openstreetmap.org/way/254758120,2026-12-14,2026-12-14,0,INRIX,no,"INRIX counts 1 and 1 lanes a direction, the same total"
+5178000,ELLIS ST,6,2,1 and 1,https://www.openstreetmap.org/way/254758120,2026-12-14,2026-12-14,0,INRIX,no,"INRIX counts 1 and 1 lanes a direction, the same total"
+5288000,EUCLID AVE,2,4,1.559 and 1,https://www.openstreetmap.org/way/8917335,2025-06-26,,,unresolved,,INRIX averages 1.6 and 1.0 lanes a direction along a longer segment
+5289000,EUCLID AVE,2,3,1 and 1,https://www.openstreetmap.org/way/1309965528,2026-11-13,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+5329000,EVANS AVE,4,2,2.24 and 2,https://www.openstreetmap.org/way/8918078,2026-09-09,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+5335000,EVANS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1592419564,2026-12-09,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+5336000,EVANS AVE,4,2,2 and 2,https://www.openstreetmap.org/way/30516559,2026-12-09,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+5337000,EVANS AVE,4,2,2 and 2,https://www.openstreetmap.org/way/1105662563,2026-12-21,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+5338000,EVANS AVE,4,2,2 and 2,https://www.openstreetmap.org/way/1105662563,2026-12-21,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+5566000,FILLMORE ST,2,3,1.402 and 1,https://www.openstreetmap.org/way/417103313,2026-12-09,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+5567000,FILLMORE ST,2,3,1 and 1,https://www.openstreetmap.org/way/24203860,2026-12-18,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+5650000,FOLSOM ST,6,2,3 and 1,https://www.openstreetmap.org/way/673985340,2026-02-25,,,unresolved,,"INRIX has a third total, 4"
+5683000,FOLSOM ST,2,3,2.226 and 1,https://www.openstreetmap.org/way/617990572,2025-05-21,2025-01-06,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+5684000,FOLSOM ST,2,3,2.226 and 1,https://www.openstreetmap.org/way/191296172,2025-05-21,2018-08-19,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+5685000,FOLSOM ST,2,3,2.334 and 1.328,https://www.openstreetmap.org/way/397093082,2025-06-26,,,unresolved,,INRIX averages 2.3 and 1.3 lanes a direction along a longer segment
+5686000,FOLSOM ST,4,3,1 and 1,https://www.openstreetmap.org/way/261517388,2026-12-12,2026-12-12,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-12-12, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+5689000,FOLSOM ST,4,3,2 and 1.846,https://www.openstreetmap.org/way/406720012,2026-11-20,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+5690000,FOLSOM ST,4,3,2 and 1.59,https://www.openstreetmap.org/way/406720011,2022-11-13,,,unresolved,,INRIX averages 2.0 and 1.6 lanes a direction along a longer segment
+5691000,FOLSOM ST,4,3,2 and 1.77,https://www.openstreetmap.org/way/406720011,2022-11-13,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+5692000,FOLSOM ST,4,3,1.86 and 1.855,https://www.openstreetmap.org/way/254759922,2024-03-24,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+5693000,FOLSOM ST,4,3,1.141 and 1.135,https://www.openstreetmap.org/way/417391860,2025-12-16,,,unresolved,,"INRIX has a third total, 2"
+5694000,FOLSOM ST,4,2,1 and 1,https://www.openstreetmap.org/way/223916565,2025-12-16,2017-03-30,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+5695000,FOLSOM ST,4,2,1 and 1,https://www.openstreetmap.org/way/223916565,2025-12-16,2017-03-30,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+5696000,FOLSOM ST,4,2,1 and 1,https://www.openstreetmap.org/way/223916565,2025-12-16,2017-03-30,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+5697000,FOLSOM ST,4,2,1 and 1,https://www.openstreetmap.org/way/223916565,2025-12-16,2017-03-30,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+5698000,FOLSOM ST,4,2,1 and 1,https://www.openstreetmap.org/way/223916565,2025-12-16,2017-03-30,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+5699000,FOLSOM ST,4,2,1 and 1,https://www.openstreetmap.org/way/391858941,2025-12-16,2016-02-10,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+5700000,FOLSOM ST,4,2,1 and 1,https://www.openstreetmap.org/way/391858941,2025-12-16,2016-02-10,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+5701002,FOLSOM ST,6,3,1 and 1,https://www.openstreetmap.org/way/155373676,2025-11-25,,,unresolved,,"INRIX has a third total, 2"
+5779000,FRANCISCO ST,2,3,1.752 and 1,https://www.openstreetmap.org/way/85562607,2025-12-17,2016-08-15,1,INRIX,no,"INRIX counts 2 and 1 lanes a direction, the same total"
+5839000,FRANKLIN ST,2,3,1.186 and 1,https://www.openstreetmap.org/way/1576217985,2026-11-24,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+5840000,FRANKLIN ST,2,4,1 and 1,https://www.openstreetmap.org/way/26198325,2026-11-12,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+5841000,FRANKLIN ST,2,4,1 and 1,https://www.openstreetmap.org/way/26198325,2026-11-12,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+5864000,FREMONT ST,6,3,2 and 1.13,https://www.openstreetmap.org/way/682743470,2025-12-17,,,unresolved,,"a transit lane, which the sources don't all count"
+5893000,FULTON ST,2,3,2 and 1,https://www.openstreetmap.org/way/32121432,2026-11-23,2016-02-09,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+5894000,FULTON ST,2,3,2 and 1,https://www.openstreetmap.org/way/32121432,2026-11-23,2016-02-09,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+5895000,FULTON ST,2,3,2 and 2,https://www.openstreetmap.org/way/1594356852,2026-12-14,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+5896000,FULTON ST,4,3,2 and 2,https://www.openstreetmap.org/way/1328225418,2026-11-23,2026-11-23,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-11-23, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+5897000,FULTON ST,4,3,2 and 2,https://www.openstreetmap.org/way/1583737870,2026-11-23,2026-11-23,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-11-23, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+5898000,FULTON ST,4,3,2 and 2,https://www.openstreetmap.org/way/86331264,2026-12-13,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+5899000,FULTON ST,4,3,2 and 2,https://www.openstreetmap.org/way/1594096811,2026-12-13,2026-12-13,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-12-13, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+5900000,FULTON ST,4,3,2 and 2,https://www.openstreetmap.org/way/1594093784,2026-12-13,2026-12-13,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-12-13, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+5901000,FULTON ST,4,2,2 and 2,https://www.openstreetmap.org/way/1332132856,2026-12-13,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+5903000,FULTON ST,4,3,2 and 2,https://www.openstreetmap.org/way/514412273,2026-11-21,2026-11-21,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-11-21, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+6148203,GENEVA AVE,4,5,3 and 2.939,https://www.openstreetmap.org/way/8918118,2025-05-21,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+6148204,GENEVA AVE,4,5,3 and 2.75,https://www.openstreetmap.org/way/8918118,2025-05-21,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+6164000,GERKE ALY,2,1,,https://www.openstreetmap.org/way/1354584280,2025-01-27,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+6171000,GIANTS DR,2,3,,https://www.openstreetmap.org/way/8917701,2026-05-21,,,unresolved,,no INRIX count for both directions
+6184000,GILMAN AVE,2,3,,https://www.openstreetmap.org/way/8916883,2025-05-21,,,unresolved,,no INRIX count for both directions
+6185000,GILMAN AVE,2,3,2 and 1.391,https://www.openstreetmap.org/way/683203817,2025-05-21,,,unresolved,,INRIX averages 2.0 and 1.4 lanes a direction along a longer segment
+6186000,GILMAN AVE,2,3,2 and 1.391,https://www.openstreetmap.org/way/30757889,2025-04-25,,,unresolved,,INRIX averages 2.0 and 1.4 lanes a direction along a longer segment
+6187000,GILMAN AVE,2,3,2 and 1.391,https://www.openstreetmap.org/way/678748550,2025-04-25,,,unresolved,,INRIX averages 2.0 and 1.4 lanes a direction along a longer segment
+6189000,GILMAN AVE,2,3,2.32 and 1,https://www.openstreetmap.org/way/254968942,2026-12-21,,,unresolved,,INRIX averages 2.3 and 1.0 lanes a direction along a longer segment
+6190000,GILMAN AVE,2,4,3 and 1,https://www.openstreetmap.org/way/286141909,2026-12-21,2019-03-28,0,INRIX,yes,"INRIX counts 3 and 1 lanes a direction, the same total"
+6191000,GILMAN AVE,2,4,3 and 1.33,https://www.openstreetmap.org/way/417351216,2025-04-25,,,unresolved,,INRIX averages 3.0 and 1.3 lanes a direction along a longer segment
+6281000,GOLDEN GATE AVE,2,3,1 and 1,https://www.openstreetmap.org/way/306338106,2026-12-14,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+6604000,HAIGHT ST,2,3,1 and 1,https://www.openstreetmap.org/way/521514785,2026-12-21,,,unresolved,,"a transit lane, which the sources don't all count"
+6605000,HAIGHT ST,2,3,1 and 1,https://www.openstreetmap.org/way/44670365,2026-12-12,,,unresolved,,"a transit lane, which the sources don't all count"
+6617000,HAIGHT ST,4,2,1 and 1,https://www.openstreetmap.org/way/930588346,2026-12-11,2026-12-11,0,INRIX,no,"INRIX counts 1 and 1 lanes a direction, the same total"
+6690000,HARNEY WAY,4,3,1.62 and 1.222,https://www.openstreetmap.org/way/8921247,2025-10-10,,,unresolved,,INRIX averages 1.6 and 1.2 lanes a direction along a longer segment
+6692000,HARNEY WAY,2,3,,https://www.openstreetmap.org/way/655981674,2025-06-26,,,unresolved,,no INRIX count for both directions
+6709000,HARRISON ST,2,4,3 and 1,https://www.openstreetmap.org/way/99231468,2025-05-21,2019-03-04,0,INRIX,yes,"INRIX counts 3 and 1 lanes a direction, the same total"
+6711000,HARRISON ST,2,4,3 and 1,https://www.openstreetmap.org/way/406582226,2026-12-14,2016-06-10,0,INRIX,yes,"INRIX counts 3 and 1 lanes a direction, the same total"
+6713000,HARRISON ST,4,5,2.648 and 2.352,https://www.openstreetmap.org/way/397104884,2025-05-21,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+6716000,HARRISON ST,4,5,2 and 2,https://www.openstreetmap.org/way/850242477,2026-12-21,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+6741000,HARRISON ST,2,3,1 and 1,https://www.openstreetmap.org/way/110365012,2025-11-24,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+6742000,HARRISON ST,2,3,1 and 1,https://www.openstreetmap.org/way/110365012,2025-11-24,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+6743000,HARRISON ST,2,3,1 and 1,https://www.openstreetmap.org/way/110365012,2025-11-24,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+6744000,HARRISON ST,2,3,1 and 1,https://www.openstreetmap.org/way/110365012,2025-11-24,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+6814000,HAYES ST,6,3,2 and 1.901,https://www.openstreetmap.org/way/1333235912,2026-07-08,,,unresolved,,"INRIX has a third total, 4"
+6815000,HAYES ST,6,3,1 and 1,https://www.openstreetmap.org/way/1559829889,2026-11-18,,,unresolved,,"INRIX has a third total, 2"
+6991000,HOLLOWAY AVE,2,4,1 and 1,https://www.openstreetmap.org/way/133856235,2026-12-09,,,unresolved,,the same through lanes: OpenStreetMap also counts 2 turn lanes
+6992000,HOLLOWAY AVE,2,3,1.931 and 1.923,https://www.openstreetmap.org/way/572348898,2026-12-09,,,unresolved,,"INRIX has a third total, 4"
+7024000,HORACE ST,2,1,,https://www.openstreetmap.org/way/8921302,2024-08-28,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+7030000,HOWARD ST,4,5,2.47 and 2.237,https://www.openstreetmap.org/way/99231475,2025-12-17,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+7058000,HOWARD ST,2,3,2 and 1,https://www.openstreetmap.org/way/24310636,2025-07-30,2017-08-08,1,INRIX,no,"INRIX counts 2 and 1 lanes a direction, the same total"
+7059000,HOWARD ST,2,3,1.549 and 1.543,https://www.openstreetmap.org/way/417087395,2025-07-30,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+7088000,HULBERT ALY,2,1,,https://www.openstreetmap.org/way/8921506,2023-07-03,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+7093000,HUNTERS POINT BLVD,4,2,2 and 2,https://www.openstreetmap.org/way/1105662568,2026-02-23,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+7094000,HUNTERS POINT BLVD,4,2,2 and 2,https://www.openstreetmap.org/way/1105662568,2026-02-23,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+7095000,HUNTERS POINT BLVD,4,2,2 and 2,https://www.openstreetmap.org/way/8919969,2026-09-09,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+7152000,HYDE ST,4,2,1 and 1,https://www.openstreetmap.org/way/417233181,2025-06-25,2024-09-02,1,INRIX,no,"INRIX counts 1 and 1 lanes a direction, the same total"
+7245000,INGERSON AVE,2,3,,https://www.openstreetmap.org/way/8916993,2025-04-26,,,unresolved,,no INRIX count for both directions
+7246000,INGERSON AVE,2,3,,https://www.openstreetmap.org/way/8916993,2025-04-26,,,unresolved,,no INRIX count for both directions
+7425000,JAMESTOWN AVE,2,3,1.83 and 1,https://www.openstreetmap.org/way/397113801,2025-04-26,2016-02-10,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+7426000,JAMESTOWN AVE,4,2,1 and 1,https://www.openstreetmap.org/way/678739768,2025-04-26,2022-09-02,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+7427000,JAMESTOWN AVE,4,2,1 and 1,https://www.openstreetmap.org/way/397113798,2025-04-26,2022-09-02,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+7429000,JAMESTOWN AVE,6,2,1 and 1,https://www.openstreetmap.org/way/397113800,2026-12-21,2019-03-28,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+7434000,JAMESTOWN AVE,2,3,1.162 and 1,https://www.openstreetmap.org/way/417351224,2019-11-22,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+7498000,JERROLD AVE,2,3,1.813 and 1.813,https://www.openstreetmap.org/way/680914226,2026-10-21,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+7503000,JERROLD AVE,2,3,1 and 1,https://www.openstreetmap.org/way/488986595,2023-08-27,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+7658000,JUDAH ST,2,4,1 and 1,https://www.openstreetmap.org/way/437559563,2026-12-10,,,unresolved,,"a transit lane, which the sources don't all count"
+7659000,JUDAH ST,2,3,1 and 1,https://www.openstreetmap.org/way/437559492,2026-12-10,,,unresolved,,"a transit lane, which the sources don't all count"
+7664000,JUDAH ST,2,4,1 and 1,https://www.openstreetmap.org/way/437557842,2026-12-10,,,unresolved,,"a transit lane, which the sources don't all count"
+7667000,JUDAH ST,2,4,1 and 1,https://www.openstreetmap.org/way/437555701,2026-12-10,,,unresolved,,"a transit lane, which the sources don't all count"
+7668000,JUDAH ST,2,3,1 and 1,https://www.openstreetmap.org/way/437555044,2026-12-10,,,unresolved,,"a transit lane, which the sources don't all count"
+7669000,JUDAH ST,2,3,1 and 1,https://www.openstreetmap.org/way/437551082,2026-12-10,,,unresolved,,"a transit lane, which the sources don't all count"
+7670000,JUDAH ST,2,4,1 and 1,https://www.openstreetmap.org/way/437541661,2026-12-10,,,unresolved,,"a transit lane, which the sources don't all count"
+7671000,JUDAH ST,2,3,1 and 1,https://www.openstreetmap.org/way/1592512081,2026-12-10,,,unresolved,,"a transit lane, which the sources don't all count"
+7675000,JUDAH ST,2,4,1 and 1,https://www.openstreetmap.org/way/437538405,2026-12-10,,,unresolved,,"a transit lane, which the sources don't all count"
+7677000,JUDAH ST,2,4,1 and 1,https://www.openstreetmap.org/way/437538009,2026-12-10,,,unresolved,,"a transit lane, which the sources don't all count"
+7678000,JUDAH ST,2,4,1 and 1,https://www.openstreetmap.org/way/437537689,2026-12-10,,,unresolved,,"a transit lane, which the sources don't all count"
+7689000,JUDSON AVE,2,3,1 and 1,https://www.openstreetmap.org/way/247329522,2026-04-15,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+7856000,KIRKHAM ST,2,3,1 and 1,https://www.openstreetmap.org/way/237300285,2026-12-14,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+7876000,KIRKHAM ST,2,3,,https://www.openstreetmap.org/way/286265326,2026-12-16,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+7908000,KRAMER PL,2,1,,https://www.openstreetmap.org/way/8916311,2026-05-13,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+7909000,KRAMER PL,2,1,,https://www.openstreetmap.org/way/8916311,2026-05-13,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+7946002,LAGUNA ST,8,2,1 and 1,https://www.openstreetmap.org/way/44670366,2026-12-13,2026-12-13,0,INRIX,no,"INRIX counts 1 and 1 lanes a direction, the same total"
+7947000,LAGUNA ST,8,2,1 and 1,https://www.openstreetmap.org/way/44670366,2026-12-13,2026-12-13,0,INRIX,no,"INRIX counts 1 and 1 lanes a direction, the same total"
+7948000,LAGUNA ST,4,2,1 and 1,https://www.openstreetmap.org/way/44670366,2026-12-13,2026-12-13,0,INRIX,no,"INRIX counts 1 and 1 lanes a direction, the same total"
+8009000,LAKE ST,2,3,1 and 1,https://www.openstreetmap.org/way/1194859619,2026-11-19,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+8121000,LARKIN ST,6,4,,https://www.openstreetmap.org/way/26988030,2026-11-12,2026-11-12,,held back,,"both sources agree on 3 in the busier direction, but OpenStreetMap's lane tags date from 2026-11-12, under 90 days before the read, and neither INRIX nor an SFMTA page has 4 lanes"
+8122000,LARKIN ST,6,4,,https://www.openstreetmap.org/way/1362958115,2026-11-12,2026-11-12,,held back,,"both sources agree on 3 in the busier direction, but OpenStreetMap's lane tags date from 2026-11-12, under 90 days before the read, and neither INRIX nor an SFMTA page has 4 lanes"
+8216000,LAWTON ST,2,3,1 and 1,https://www.openstreetmap.org/way/1592498839,2026-12-17,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+8530000,LUCKY ST,2,1,,https://www.openstreetmap.org/way/24487966,2026-05-26,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+8579000,LYON ST,2,3,1 and 1,https://www.openstreetmap.org/way/254756523,2025-12-17,,,unresolved,,"a transit lane, which the sources don't all count"
+8631000,MAIN ST,2,3,2 and 1.19,https://www.openstreetmap.org/way/674001041,2025-12-17,2019-04-04,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+8712000,MARIPOSA ST,2,5,2 and 1,https://www.openstreetmap.org/way/396965551,2026-11-04,,,unresolved,,"INRIX has a third total, 3"
+8713000,MARIPOSA ST,4,5,2.41 and 2.303,https://www.openstreetmap.org/way/397250671,2025-09-08,,,unresolved,,INRIX averages 2.4 and 2.3 lanes a direction along a longer segment
+8714000,MARIPOSA ST,4,5,2.41 and 2.303,https://www.openstreetmap.org/way/681494253,2026-10-01,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+8715000,MARIPOSA ST,4,5,2.352 and 2,https://www.openstreetmap.org/way/489670144,2026-11-05,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+8716000,MARIPOSA ST,4,5,2.352 and 2,https://www.openstreetmap.org/way/27239381,2025-07-08,,,unresolved,,INRIX averages 2.4 and 2.0 lanes a direction along a longer segment
+8716001,MARIPOSA ST,4,5,2.87 and 2,https://www.openstreetmap.org/way/544431983,2026-11-04,2019-04-04,0,INRIX,yes,"INRIX counts 3 and 2 lanes a direction, the same total"
+8852000,MASONIC AVE,6,5,3 and 3,https://www.openstreetmap.org/way/133856261,2026-12-21,2026-12-21,,held back,,"both sources agree on 3 in the busier direction, but OpenStreetMap's lane tags date from 2026-12-21, under 90 days before the read, and neither INRIX nor an SFMTA page has 5 lanes"
+8855000,MASONIC AVE,2,3,1 and 1,https://www.openstreetmap.org/way/44671096,2023-11-22,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+8888000,MCALLISTER ST,6,2,1 and 1,https://www.openstreetmap.org/way/680955161,2026-10-09,2019-04-01,1,INRIX,no,"INRIX counts 1 and 1 lanes a direction, the same total"
+8889000,MCALLISTER ST,6,3,,https://www.openstreetmap.org/way/263855294,2025-05-21,,,unresolved,,"a transit lane, which the sources don't all count"
+8890000,MCALLISTER ST,4,3,,https://www.openstreetmap.org/way/397145034,2026-11-10,2026-11-10,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-11-10, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+8892000,MCALLISTER ST,2,3,2 and 1,https://www.openstreetmap.org/way/27167270,2024-04-18,2016-02-10,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+8894000,MCALLISTER ST,4,5,3 and 2,https://www.openstreetmap.org/way/408600297,2025-01-05,2016-04-07,1,INRIX,no,"INRIX counts 3 and 2 lanes a direction, the same total"
+8915000,MCCOPPIN ST,6,2,1 and 1,https://www.openstreetmap.org/way/8921779,2025-10-10,2018-05-09,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+9083000,MISSION ST,2,3,2 and 1,https://www.openstreetmap.org/way/397153598,2026-02-25,2019-03-01,1,INRIX,no,"INRIX counts 2 and 1 lanes a direction, the same total"
+9084000,MISSION ST,4,2,1 and 1,https://www.openstreetmap.org/way/680402685,2026-08-18,2026-08-18,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+9085000,MISSION ST,2,4,2 and 2,https://www.openstreetmap.org/way/111560682,2026-02-25,,,unresolved,,"a transit lane, which the sources don't all count"
+9086000,MISSION ST,2,4,1 and 1,https://www.openstreetmap.org/way/256400251,2026-12-21,,,unresolved,,"a transit lane, which the sources don't all count"
+9087000,MISSION ST,2,4,1.122 and 1.122,https://www.openstreetmap.org/way/88572970,2026-12-15,,,unresolved,,"a transit lane, which the sources don't all count"
+9088000,MISSION ST,2,3,1 and 1,https://www.openstreetmap.org/way/417101712,2026-02-25,,,unresolved,,"a transit lane, which the sources don't all count"
+9093000,MISSION ST,2,4,2 and 2,https://www.openstreetmap.org/way/1120283629,2026-11-26,,,unresolved,,"a transit lane, which the sources don't all count"
+9094000,MISSION ST,2,5,2 and 2,https://www.openstreetmap.org/way/88572965,2026-11-26,,,unresolved,,"a transit lane, which the sources don't all count"
+9096001,MISSION ST,2,5,1 and 1,https://www.openstreetmap.org/way/111560680,2026-05-22,,,unresolved,,"a transit lane, which the sources don't all count"
+9096003,MISSION ST,2,4,1 and 1,https://www.openstreetmap.org/way/51392400,2026-11-26,,,unresolved,,"a transit lane, which the sources don't all count"
+9097000,MISSION ST,2,3,1 and 1,https://www.openstreetmap.org/way/88572932,2026-12-14,,,unresolved,,"a transit lane, which the sources don't all count"
+9098000,MISSION ST,2,3,1 and 1,https://www.openstreetmap.org/way/88572932,2026-12-14,,,unresolved,,"a transit lane, which the sources don't all count"
+9099000,MISSION ST,2,3,1 and 1,https://www.openstreetmap.org/way/88572932,2026-12-14,,,unresolved,,"a transit lane, which the sources don't all count"
+9100000,MISSION ST,2,4,1 and 1,https://www.openstreetmap.org/way/88572941,2026-12-21,,,unresolved,,"a transit lane, which the sources don't all count"
+9103000,MISSION ST,2,4,1 and 1,https://www.openstreetmap.org/way/88572887,2026-12-21,,,unresolved,,"a transit lane, which the sources don't all count"
+9104000,MISSION ST,2,4,1 and 1,https://www.openstreetmap.org/way/1596285695,2026-12-21,,,unresolved,,"a transit lane, which the sources don't all count"
+9105000,MISSION ST,2,4,2 and 2,https://www.openstreetmap.org/way/88572874,2026-02-25,,,unresolved,,"a transit lane, which the sources don't all count"
+9106000,MISSION ST,2,4,2 and 2,https://www.openstreetmap.org/way/1020490223,2026-11-21,,,unresolved,,"a transit lane, which the sources don't all count"
+9107000,MISSION ST,2,4,2 and 2,https://www.openstreetmap.org/way/1020490223,2026-11-21,,,unresolved,,"a transit lane, which the sources don't all count"
+9108000,MISSION ST,2,4,1 and 1,https://www.openstreetmap.org/way/27029263,2026-12-21,,,unresolved,,"a transit lane, which the sources don't all count"
+9122002,MISSION ST,4,3,2 and 2,https://www.openstreetmap.org/way/514456309,2026-12-21,,,unresolved,,"a transit lane, which the sources don't all count"
+9126000,MISSION ST,4,3,2 and 2,https://www.openstreetmap.org/way/192552299,2026-12-09,2026-12-09,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-12-09, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+9152201,MISSION ST,2,4,,https://www.openstreetmap.org/way/8921059,2026-02-11,,,unresolved,,no INRIX count for both directions
+9177000,MISSION ST,4,5,2.153 and 2,https://www.openstreetmap.org/way/254968961,2025-11-24,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+9198000,MISSION ROCK ST,4,3,1 and 1,https://www.openstreetmap.org/way/1580759600,2026-11-17,2026-11-17,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-11-17, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+9199000,MISSISSIPPI ST,2,3,1 and 1,https://www.openstreetmap.org/way/891375312,2026-12-15,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+9407000,MOULTON ST,2,1,,https://www.openstreetmap.org/way/8919394,2026-11-16,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+9670000,NORIEGA ST,2,3,1.176 and 1,https://www.openstreetmap.org/way/397077795,2026-12-17,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+9671000,NORIEGA ST,2,3,1.175 and 1,https://www.openstreetmap.org/way/397077794,2026-12-08,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+9688000,NORTH POINT ST,4,2,1 and 1,https://www.openstreetmap.org/way/254982299,2025-12-17,2022-12-31,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+9689000,NORTH POINT ST,4,2,1 and 1,https://www.openstreetmap.org/way/254299125,2025-12-17,2022-12-31,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+9690000,NORTH POINT ST,4,2,1 and 1,https://www.openstreetmap.org/way/255168048,2026-07-20,2022-12-31,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+9691000,NORTH POINT ST,4,2,1 and 1,https://www.openstreetmap.org/way/255168048,2026-07-20,2022-12-31,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+9693000,NORTH POINT ST,4,2,1 and 1,https://www.openstreetmap.org/way/399163468,2025-06-25,2022-12-31,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+9695000,NORTH POINT ST,4,2,1 and 1,https://www.openstreetmap.org/way/417284150,2026-12-15,2026-12-15,0,INRIX,no,"INRIX counts 1 and 1 lanes a direction, the same total"
+9696000,NORTH POINT ST,4,2,1 and 1,https://www.openstreetmap.org/way/225847527,2026-09-13,2016-02-09,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+9697000,NORTH POINT ST,4,2,1 and 1,https://www.openstreetmap.org/way/225847529,2026-12-15,2026-12-15,0,INRIX,no,"INRIX counts 1 and 1 lanes a direction, the same total"
+9717000,NOTTINGHAM PL,2,1,,https://www.openstreetmap.org/way/8921252,2026-02-06,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+9786000,OAKDALE AVE,4,2,1 and 1,https://www.openstreetmap.org/way/28670706,2025-06-28,2019-03-25,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+9795000,OAKDALE AVE,2,3,2.181 and 1.102,https://www.openstreetmap.org/way/225854651,2025-06-25,2016-02-11,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+9796000,OAKDALE AVE,2,3,2.181 and 1.102,https://www.openstreetmap.org/way/225854651,2025-06-25,2016-02-11,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+9797000,OAKDALE AVE,2,3,2.181 and 1.102,https://www.openstreetmap.org/way/225854651,2025-06-25,2016-02-11,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+9806000,OCEAN AVE,2,3,1.266 and 1,https://www.openstreetmap.org/way/397109143,2024-04-04,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+9808201,OCEAN AVE,2,3,2 and 1,https://www.openstreetmap.org/way/397107863,2024-04-05,2016-02-10,1,INRIX,no,"INRIX counts 2 and 1 lanes a direction, the same total"
+9850000,OCEAN AVE,2,4,2.008 and 1,https://www.openstreetmap.org/way/89812495,2025-12-06,,,unresolved,,"INRIX has a third total, 3"
+9871000,OCEAN AVE,2,4,3 and 1,https://www.openstreetmap.org/way/397161572,2026-08-09,2016-02-10,2,INRIX,no,"INRIX counts 3 and 1 lanes a direction, the same total"
+10024000,ORTEGA ST,2,3,1 and 1,https://www.openstreetmap.org/way/1193778864,2026-12-17,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+10278000,PARKER AVE,2,3,1 and 1,https://www.openstreetmap.org/way/468000212,2026-12-18,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+10312000,PAUL AVE,4,2,1 and 1,https://www.openstreetmap.org/way/33783051,2026-07-30,2016-02-10,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+10417000,PIERCE ST,2,4,,https://www.openstreetmap.org/way/8920523,2026-12-14,,,unresolved,,no INRIX count for both directions
+10535000,GEARY BLVD,2,4,1.729 and 1.711,https://www.openstreetmap.org/way/8919594,2025-06-25,,,unresolved,,INRIX averages 1.7 and 1.7 lanes a direction along a longer segment
+10537000,POINT LOBOS AVE,2,4,1.497 and 1.497,https://www.openstreetmap.org/way/737407560,2025-06-25,,,unresolved,,INRIX averages 1.5 and 1.5 lanes a direction along a longer segment
+10538000,POINT LOBOS AVE,2,4,1.497 and 1.497,https://www.openstreetmap.org/way/399565820,2025-06-25,,,unresolved,,INRIX averages 1.5 and 1.5 lanes a direction along a longer segment
+10539000,POINT LOBOS AVE,2,4,1.497 and 1.497,https://www.openstreetmap.org/way/399565820,2025-06-25,,,unresolved,,INRIX averages 1.5 and 1.5 lanes a direction along a longer segment
+10552000,POLK ST,2,3,2 and 1,https://www.openstreetmap.org/way/446233234,2026-12-14,2016-10-07,1,INRIX,no,"INRIX counts 2 and 1 lanes a direction, the same total"
+10553000,POLK ST,2,3,2 and 1,https://www.openstreetmap.org/way/1594463293,2026-12-14,2026-12-14,1,INRIX,no,"INRIX counts 2 and 1 lanes a direction, the same total"
+10554000,POLK ST,2,3,1 and 1,https://www.openstreetmap.org/way/397170089,2026-12-14,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+10559000,POLK ST,2,3,1 and 1,https://www.openstreetmap.org/way/515595963,2026-12-14,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+10560000,POLK ST,2,3,1 and 1,https://www.openstreetmap.org/way/297445459,2026-12-14,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+10643000,POST ST,4,2,2 and 1,https://www.openstreetmap.org/way/224200969,2026-12-14,,,unresolved,,"INRIX has a third total, 3"
+10644000,POST ST,2,3,2 and 1,https://www.openstreetmap.org/way/91181763,2026-11-17,2016-02-10,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+10645000,POST ST,2,3,2 and 1,https://www.openstreetmap.org/way/1016783293,2026-11-17,2021-12-30,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+10646000,POST ST,2,3,2 and 1,https://www.openstreetmap.org/way/512283895,2026-11-19,2017-08-02,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+10647000,POST ST,2,3,2 and 1,https://www.openstreetmap.org/way/112408726,2026-11-19,2016-02-10,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+10648000,POST ST,2,3,2 and 1,https://www.openstreetmap.org/way/112408726,2026-11-19,2016-02-10,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+10659000,POTRERO AVE,6,4,1.75 and 1.73,https://www.openstreetmap.org/way/254750815,2026-11-17,,,unresolved,,INRIX averages 1.8 and 1.7 lanes a direction along a longer segment
+10662000,POTRERO AVE,4,5,1.77 and 1.739,https://www.openstreetmap.org/way/397130840,2026-12-11,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+10678000,POWELL ST,4,2,1 and 1,https://www.openstreetmap.org/way/84654238,2024-09-10,,,unresolved,,"a transit lane, which the sources don't all count"
+10691000,POWELL ST,2,3,1.16 and 1,https://www.openstreetmap.org/way/397264925,2026-12-15,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+10765000,PRESIDIO AVE,2,3,2 and 1,https://www.openstreetmap.org/way/224200971,2025-11-22,2016-02-09,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+10770000,PRESIDIO AVE,2,3,1.33 and 1,https://www.openstreetmap.org/way/133856274,2026-11-11,,,unresolved,,INRIX averages 1.3 and 1.0 lanes a direction along a longer segment
+11086000,RIVOLI ST,2,1,,https://www.openstreetmap.org/way/8916886,2026-11-23,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+11087000,RIVOLI ST,2,1,,https://www.openstreetmap.org/way/8916886,2026-11-23,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+11088000,RIVOLI ST,2,1,,https://www.openstreetmap.org/way/8916886,2026-11-23,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+11137000,ROMOLO PL,2,1,,https://www.openstreetmap.org/way/8921325,2026-05-23,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+11282000,SAGAMORE ST,6,4,2.706 and 1.525,https://www.openstreetmap.org/way/48208467,2025-11-24,,,unresolved,,INRIX averages 2.7 and 1.5 lanes a direction along a longer segment
+11383000,SAN BRUNO AVE,2,3,2 and 1,https://www.openstreetmap.org/way/27041779,2026-08-28,2016-02-10,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+11384000,SAN BRUNO AVE,2,3,2 and 1,https://www.openstreetmap.org/way/27041779,2026-08-28,2016-02-10,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+11384001,SAN BRUNO AVE,4,3,1 and 1,https://www.openstreetmap.org/way/153227162,2026-12-09,2026-12-09,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-12-09, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+11455000,SAN JOSE AVE,4,2,1 and 1,https://www.openstreetmap.org/way/255351729,2025-11-04,2016-02-10,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+11456000,SAN JOSE AVE,4,2,1 and 1,https://www.openstreetmap.org/way/678038618,2019-03-20,2019-03-20,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+11457000,SAN JOSE AVE,4,2,1 and 1,https://www.openstreetmap.org/way/32007659,2019-04-09,2016-02-10,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+11459000,SAN JOSE AVE,4,2,1.77 and 1.77,https://www.openstreetmap.org/way/255351730,2026-11-20,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+11470000,SAN JOSE AVE,6,5,,https://www.openstreetmap.org/way/37573546,2024-09-01,,,unresolved,,no INRIX count for both directions
+11471000,SAN JOSE AVE,6,5,,https://www.openstreetmap.org/way/37573546,2024-09-01,,,unresolved,,no INRIX count for both directions
+11472000,SAN JOSE AVE,6,5,,https://www.openstreetmap.org/way/8940882,2024-09-01,,,unresolved,,no INRIX count for both directions
+11544000,SANSOME ST,2,3,,https://www.openstreetmap.org/way/254971068,2026-05-12,,,unresolved,,"a transit lane, which the sources don't all count"
+11545000,SANSOME ST,2,3,,https://www.openstreetmap.org/way/254396719,2025-12-17,,,unresolved,,"a transit lane, which the sources don't all count"
+11549000,SANSOME ST,2,3,,https://www.openstreetmap.org/way/254971069,2026-05-21,,,unresolved,,"a transit lane, which the sources don't all count"
+11550000,SANSOME ST,2,3,,https://www.openstreetmap.org/way/1517863082,2026-05-21,,,unresolved,,"a transit lane, which the sources don't all count"
+11627000,SANTIAGO ST,2,3,1 and 1,https://www.openstreetmap.org/way/1317806735,2026-12-17,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+11628000,SANTIAGO ST,2,3,1 and 1,https://www.openstreetmap.org/way/1317806736,2026-12-07,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+11866000,SICKLES AVE,2,3,1.337 and 1.119,https://www.openstreetmap.org/way/397099381,2018-02-27,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+11940000,SKYLINE BLVD,4,5,,https://www.openstreetmap.org/way/404847814,2025-08-19,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+12020000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/925052344,2026-06-12,2026-05-31,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+12021000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1422568137,2026-06-12,2025-08-16,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+12023000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/23878997,2026-12-14,2022-12-15,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+12024000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1122268859,2026-07-09,2022-12-15,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+12025000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1122268856,2026-12-20,2022-12-15,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+12026000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1122268852,2026-07-09,2022-12-15,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+12027000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1122268848,2026-06-12,2022-12-15,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+12028000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1122268844,2026-06-12,2022-12-15,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+12029000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1122268840,2026-06-12,2022-12-15,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+12030000,SOUTH VAN NESS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/1122268835,2026-07-09,2022-12-15,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+12032000,SOUTH VAN NESS AVE,4,3,1 and 1,https://www.openstreetmap.org/way/1384294562,2026-06-12,2025-05-07,1,SFMTA page,no,"SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+12077000,STANYAN BLVD,4,3,,https://www.openstreetmap.org/way/396967016,2026-11-23,,,unresolved,,no INRIX count for both directions
+12078000,STANYAN BLVD,2,3,,https://www.openstreetmap.org/way/396967016,2026-11-23,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+12083000,STANYAN ST,2,3,1.27 and 1,https://www.openstreetmap.org/way/215848126,2022-11-21,,,unresolved,,INRIX averages 1.3 and 1.0 lanes a direction along a longer segment
+12093000,STANYAN ST,2,4,2 and 2,https://www.openstreetmap.org/way/254759957,2026-12-16,2016-02-09,0,INRIX,yes,"INRIX counts 2 and 2 lanes a direction, the same total"
+12166000,STEVENSON ST,2,1,,https://www.openstreetmap.org/way/47172320,2024-03-21,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+12203000,STOCKTON ST,2,3,,https://www.openstreetmap.org/way/414948594,2024-04-09,,,unresolved,,no INRIX count for both directions
+12205000,STOCKTON ST,2,3,2 and 1.16,https://www.openstreetmap.org/way/28843615,2026-12-15,2016-02-10,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+12206000,STOCKTON ST,2,3,2 and 1,https://www.openstreetmap.org/way/397146715,2026-02-25,2016-02-10,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+12207000,STOCKTON ST,2,3,2 and 1.15,https://www.openstreetmap.org/way/1459358625,2026-05-20,2025-12-17,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+12209000,STOCKTON ST,4,3,2 and 1.322,https://www.openstreetmap.org/way/397146714,2026-11-24,2026-11-24,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-11-24, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+12334000,SUTTER ST,2,3,2 and 1,https://www.openstreetmap.org/way/12247498,2026-11-17,2016-02-10,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+12338000,SUTTER ST,2,3,2 and 1,https://www.openstreetmap.org/way/30832342,2025-11-25,2019-08-14,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+12657000,TOWNSEND ST,4,3,1.879 and 1.669,https://www.openstreetmap.org/way/111550911,2025-12-17,,,unresolved,,INRIX averages 1.9 and 1.7 lanes a direction along a longer segment
+12658000,TOWNSEND ST,4,3,1.879 and 1.669,https://www.openstreetmap.org/way/111550911,2025-12-17,,,unresolved,,INRIX averages 1.9 and 1.7 lanes a direction along a longer segment
+12660000,TOWNSEND ST,4,2,1.471 and 1.297,https://www.openstreetmap.org/way/682475680,2019-06-27,,,unresolved,,INRIX averages 1.5 and 1.3 lanes a direction along a longer segment
+12663000,TOWNSEND ST,2,3,2.948 and 2.052,https://www.openstreetmap.org/way/681295116,2022-12-11,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+12734000,TURK ST,4,3,1.208 and 1.208,https://www.openstreetmap.org/way/417106092,2026-12-21,2026-11-10,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-11-10, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+12735000,TURK ST,4,3,1.441 and 1,https://www.openstreetmap.org/way/414925283,2026-11-23,2026-11-10,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-11-10, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+12736000,TURK ST,2,4,1.441 and 1,https://www.openstreetmap.org/way/397079284,2026-12-14,,,unresolved,,INRIX averages 1.4 and 1.0 lanes a direction along a longer segment
+12740000,TURK BLVD,2,4,2.732 and 1.206,https://www.openstreetmap.org/way/396985969,2024-07-01,,,unresolved,,INRIX averages 2.7 and 1.2 lanes a direction along a longer segment
+12741000,TURK BLVD,4,3,2.188 and 2.089,https://www.openstreetmap.org/way/101153942,2026-12-18,2026-12-18,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-12-18, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+12742000,TURK BLVD,4,3,2.188 and 2.089,https://www.openstreetmap.org/way/101153942,2026-12-18,2026-12-18,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-12-18, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+12743000,TURK BLVD,4,3,2 and 2,https://www.openstreetmap.org/way/101153942,2026-12-18,2026-12-18,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-12-18, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+12750000,TURK BLVD,2,3,2.118 and 1.205,https://www.openstreetmap.org/way/399013790,2026-11-23,2016-02-21,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+12863000,UNION ST,2,3,2 and 1,https://www.openstreetmap.org/way/162931993,2026-12-01,2016-02-09,1,INRIX,no,"INRIX counts 2 and 1 lanes a direction, the same total"
+12975000,MARINA BLVD,2,4,2 and 2,https://www.openstreetmap.org/way/58523643,2025-06-26,2016-02-09,0,INRIX,yes,"INRIX counts 2 and 2 lanes a direction, the same total"
+13054000,VALENCIA ST,2,3,1.64 and 1,https://www.openstreetmap.org/way/397085195,2025-12-16,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+13056000,VALENCIA ST,2,3,2 and 1.41,https://www.openstreetmap.org/way/397085179,2025-12-16,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+13072000,VALENCIA ST,2,3,1.847 and 1.807,https://www.openstreetmap.org/way/417389551,2026-07-09,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+13073000,VALENCIA ST,2,3,2.184 and 1.811,https://www.openstreetmap.org/way/397098947,2026-05-24,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+13074000,VALENCIA ST,2,3,2.195 and 2.161,https://www.openstreetmap.org/way/397098949,2026-05-24,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+13075000,VALENCIA ST,2,4,2 and 2,https://www.openstreetmap.org/way/1088396023,2026-05-24,2022-08-23,1,INRIX,no,"INRIX counts 2 and 2 lanes a direction, the same total"
+13140000,VAN DYKE AVE,4,2,1 and 1,https://www.openstreetmap.org/way/255178153,2026-11-20,2019-03-25,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+13141000,VAN DYKE AVE,4,2,1 and 1,https://www.openstreetmap.org/way/255178153,2026-11-20,2019-03-25,0,INRIX,yes,"INRIX counts 1 and 1 lanes a direction, the same total"
+13142000,VAN DYKE AVE,2,3,1 and 1,https://www.openstreetmap.org/way/1582475936,2026-11-20,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+13244000,VICENTE ST,2,3,2 and 1,https://www.openstreetmap.org/way/89812424,2025-04-27,2016-02-10,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+13262000,VICENTE ST,2,3,1.223 and 1,https://www.openstreetmap.org/way/417276706,2026-12-17,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+13263000,VICENTE ST,2,3,1.76 and 1,https://www.openstreetmap.org/way/417276720,2026-12-09,2016-07-04,1,INRIX,no,"INRIX counts 2 and 1 lanes a direction, the same total"
+13311000,VIRGIL ST,2,1,,https://www.openstreetmap.org/way/155373691,2024-08-28,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+13526000,WEBSTER ST,2,3,2 and 1,https://www.openstreetmap.org/way/397103500,2026-09-24,2016-02-10,1,INRIX,no,"INRIX counts 2 and 1 lanes a direction, the same total"
+13592000,WETMORE ST,2,1,,https://www.openstreetmap.org/way/1578908004,2026-11-13,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+13593000,WETMORE ST,2,1,,https://www.openstreetmap.org/way/8917351,2026-11-13,,,unresolved,,"one shared lane in OpenStreetMap, one lane each way at SFMTA, and no third source"
+13651000,WILLIAMS AVE,4,3,2 and 2,https://www.openstreetmap.org/way/8918151,2026-12-21,2026-11-20,,held back,,"both sources agree on 2 in the busier direction, but OpenStreetMap's lane tags date from 2026-11-20, under 90 days before the read, and neither INRIX nor an SFMTA page has 3 lanes"
+13652000,WILLIAMS AVE,4,3,3 and 2,https://www.openstreetmap.org/way/682782334,2026-11-20,,,unresolved,,"INRIX has a third total, 5"
+13653000,WILLIAMS AVE,4,3,1 and 1,https://www.openstreetmap.org/way/682782383,2026-11-20,,,unresolved,,"INRIX has a third total, 2"
+14257000,TRADE WINDS AVE,2,3,,https://www.openstreetmap.org/way/1249797946,2026-02-01,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+15031000,WARRIORS WAY,2,3,,https://www.openstreetmap.org/way/27512056,2026-11-20,,,unresolved,,no INRIX count for both directions
+15032000,WARRIORS WAY,2,3,,https://www.openstreetmap.org/way/681496213,2026-01-23,,,unresolved,,no INRIX count for both directions
+15049000,16TH ST,2,3,1 and 1,https://www.openstreetmap.org/way/8919611,2026-11-20,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+19446000,LINCOLN BLVD,2,3,1.081 and 1,https://www.openstreetmap.org/way/397086246,2026-06-01,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+19981001,04TH ST,2,3,1.58 and 1.13,https://www.openstreetmap.org/way/46594526,2026-03-26,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+19981002,04TH ST,2,3,2 and 1,https://www.openstreetmap.org/way/681899376,2026-11-20,2019-04-05,0,INRIX,yes,"INRIX counts 2 and 1 lanes a direction, the same total"
+19985000,04TH ST,2,3,1.54 and 1.37,https://www.openstreetmap.org/way/514606777,2026-02-26,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+19990001,04TH ST,2,3,,https://www.openstreetmap.org/way/620728097,2024-11-12,,,unresolved,,no INRIX count for both directions
+19992000,CHANNEL ST,2,3,,https://www.openstreetmap.org/way/82486634,2026-12-21,,,unresolved,,no INRIX count for both directions
+19993000,CHANNEL ST,2,4,,https://www.openstreetmap.org/way/1582517592,2026-11-21,,,unresolved,,no INRIX count for both directions
+19994000,CHANNEL ST,2,4,,https://www.openstreetmap.org/way/1582517592,2026-11-21,,,unresolved,,no INRIX count for both directions
+19995000,OWENS ST,2,4,2 and 2,https://www.openstreetmap.org/way/283886274,2026-12-12,2026-12-12,0,INRIX,no,"INRIX counts 2 and 2 lanes a direction, the same total"
+19996000,OWENS ST,2,3,1 and 1,https://www.openstreetmap.org/way/516940743,2025-06-24,,,unresolved,,"INRIX (2021) has SFMTA's total, but both could predate a restriping"
+19997000,OWENS ST,2,3,2.079 and 1.733,https://www.openstreetmap.org/way/681892553,2023-11-03,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane
+19998000,OWENS ST,2,3,2.079 and 1.733,https://www.openstreetmap.org/way/681892553,2023-11-03,,,unresolved,,the same through lanes: OpenStreetMap also counts 1 turn lane

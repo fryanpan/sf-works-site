@@ -835,7 +835,7 @@ def graded_volume(c):
 
 # The code the scores come from: commit() names the newest commit that changed one of these.
 SCORE_CODE = ("lib/comfort.py", "lib/calm.py", "lib/walk_comfort.py", "lib/signal_comfort.py", "lib/corner_waits.py",
-              "tools/travel/residents-travel.py")
+              "tools/travel/residents-travel.py", "tools/street-roles/uneven-lanes.json")
 
 
 def data_updated(meta, tel_end, light):
@@ -895,6 +895,17 @@ def crossing_cell(c):
         extra["terms"] = {k: (round(v, 3) if k == "score" else
                               [[n, round(x, 3), val] for n, x, val in v] if k == "pts" else v) for k, v in t.items()}
     return [sid(c["control"]), c.get("grade"), c.get("hcm_wait_s"), extra or 0]
+
+
+def lane_source(comfort, *cnns):
+    """Where the panel's drive lane count comes from: OpenStreetMap on a block tools/street-roles/uneven-lanes.json
+    corrects (comfort.load_uneven_lanes()), else the centerlines' count."""
+    rows = [r for r in map(comfort.uneven_lanes().get, cnns) if r]
+    if not rows:
+        return "DataSF 3psu-pn9h street centerlines (Street Roles streets.json)"
+    r = rows[0]
+    return "OpenStreetMap way %d; %s" % (r["osm_way"], r.get("why") or
+                                         "SFMTA's lane layer agrees on %d in the busier direction" % r["lanes_op"])
 
 
 def block_rows(i, cnet, comfort, layer_row, speed_rows, tod=None):
@@ -969,7 +980,7 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, tod=None):
     else:
         shared.append(["Drive lanes", "%d%s%s" % (lanes, " (both carriageways)" if pair is not None else "",
                                                   ": four or more counts against" if lanes >= 4 else ""),
-                       "measured", "DataSF 3psu-pn9h street centerlines (Street Roles streets.json)"])
+                       "measured", lane_source(comfort, cnn, B["cnn"][pair] if pair is not None else None)])
     # biking
     bike = None
     if cnet.score(i, "bike") is not None:

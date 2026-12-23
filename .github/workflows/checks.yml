@@ -32,6 +32,8 @@ jobs:
         run: python3 pipeline/site-refresh/refresh-test.py
       - name: Legistar not answering keeps the last good copy
         run: python3 pipeline/legistar-outage-test.py
+      - name: A blank SFMTA events listing keeps the last good meetings
+        run: python3 tools/meetings/upcoming-meetings-test.py
       - name: Upgrade a Bus Line's month may lag as long as SFMTA's delivered share, and no longer
         run: python3 pipeline/muni-optimizer-lag-test.py
       - name: The comfort, convenience and crowded-commutes maps are held to an update interval

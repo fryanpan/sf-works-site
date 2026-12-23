@@ -39,4 +39,5 @@ sdate,status,source,read,gtfs,trips_scheduled,trips_with_positions,visits_schedu
 20261217,ok,rt-archive,2026-12-19,20261208,9541,9138,341863,321942,322406,parquet+parquet+parquet+parquet,,0
 20261218,ok,rt-archive,2026-12-20,20261208,9482,8899,341328,314438,314546,parquet+parquet+parquet+parquet,,0
 20261219,ok,rt-archive,2026-12-21,20261208,7861,7349,292801,271765,272117,parquet+parquet+parquet+parquet,,0
-20261220,ok,rt-archive,2026-12-21,20261208,7861,7378,292801,275420,275892,parquet+raw+parquet+raw,,0
+20261220,ok,rt-archive,2026-12-22,20261208,7861,7386,292801,275904,276436,parquet+parquet+parquet+parquet,,0
+20261221,ok,rt-archive,2026-12-22,20261208,9464,8890,340771,313374,313379,parquet+raw+parquet+raw,,0

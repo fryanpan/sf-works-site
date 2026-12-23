@@ -690,8 +690,8 @@ class Inputs:
         self.ratio = {k: _median(v or allr) if (v or allr) else 1.0 for k, v in r.items()}
         per = collections.defaultdict(list)
         for i, v in net.vol.items():   # blocks closed to private cars aren't in comfort's class medians either
-            if not net.walk_role[i] and net.road_lanes(i) and i not in getattr(net, "car_free", ()):
-                per[B["cls"][i]].append(v / net.road_lanes(i))
+            if not net.walk_role[i] and traffic_lanes(net, i) and i not in getattr(net, "car_free", ()):
+                per[B["cls"][i]].append(v / traffic_lanes(net, i))
         # the same medians comfort.ComfortNetwork.mot() gives a block with no figure (comfort.class_per_lane())
         self.per_lane = {c: _median(v) for c, v in per.items()}
         pts = getattr(net, "node_pts", None)
@@ -703,6 +703,11 @@ class Inputs:
             self.senior = dict(zip(ix, senior_shares([pts[p] for p in ix], blocks, bg)))
 
 
+def traffic_lanes(net, i):
+    """The lanes estimated traffic is counted on (comfort.ComfortNetwork.traffic_lanes())."""
+    return net.traffic_lanes(i) if hasattr(net, "traffic_lanes") else net.road_lanes(i)
+
+
 def class_vph(net, i):
     """Two-way vehicles an hour for block i (a divided street's pair together) with no figure of its own: its class's
     median per lane times its lanes, since a class median alone gives a two-lane street a six-lane street's traffic
@@ -711,7 +716,7 @@ def class_vph(net, i):
     if i in net.vol:
         return float(net.vol[i])
     f = net.vol_factor(i) if hasattr(net, "vol_factor") else 1.0
-    return net._sig.per_lane.get(net.B["cls"][i], 0.0) * net.road_lanes(i) * f
+    return net._sig.per_lane.get(net.B["cls"][i], 0.0) * traffic_lanes(net, i) * f
 
 
 def _median(v):
@@ -796,7 +801,9 @@ def score(net, j, p, g, all_way=False, gap=False, marked=None):
     vol_src = "layer"
     if v is None:   # no figure for the crossed street: its class's median per lane, times its lanes
         f = net.vol_factor if hasattr(net, "vol_factor") else (lambda k: 1.0)
-        v, vol_src = max(net._sig.per_lane.get(net.B["cls"][k], 0.0) * f(k) for k in g) * lanes, "class"
+        was = getattr(net, "layer_lanes", {})   # the lanes the medians count on, as traffic_lanes()
+        wide = max(sum(was.get(k, net.B["lanes"][k]) for k in arm) for arm in street_arms(net, g))
+        v, vol_src = max(net._sig.per_lane.get(net.B["cls"][k], 0.0) * f(k) for k in g) * wide, "class"
     sp = [s85(net, k) for k in g]
     speed = sum(x for x, _ in sp) / len(sp)
     # A fix state (analysis/crash-profiles/outcomes.py) can take turning cars out of the walk: an exclusive pedestrian

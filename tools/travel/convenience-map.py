@@ -548,11 +548,13 @@ def crossing_delays(net, S, cnet, mode):
 
 
 def corner_waits_on(S, cnet):
-    """lib/corner_waits.py's Corners on S's blocks with cnet's controls, traffic, divided pairs and one-way blocks:
-    the corner rule crossing_delays() reads, and the one the Comfort Map's walking grade reads for the same corner
+    """lib/corner_waits.py's Corners on cnet's blocks (S's, with the lanes the comfort scores read:
+    lib/comfort.py load_uneven_lanes()), controls, traffic, divided pairs and one-way blocks: the corner rule crossing_delays() reads, and the one the Comfort Map's walking grade reads for the same corner
     (lib/tests/test_comfort_convenience_waits.py)."""
     from lib import corner_waits as CW
-    return CW.Corners(S["blocks"], cnet.signal, cnet.stopped, cnet.mot, getattr(cnet, "pairs", None) or {},
+    if S["blocks"]["cnn"] != cnet.B["cnn"]:
+        raise ValueError("the comfort network's blocks aren't streets.json's")
+    return CW.Corners(cnet.B, cnet.signal, cnet.stopped, cnet.mot, getattr(cnet, "pairs", None) or {},
                       getattr(cnet, "one_way", None))
 
 

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-22",
+ "generated": "2026-12-23",
  "horizon": "2028-12-31",
  "adopted": "2025-03-04",
  "unit": "miles per direction of travel, the plan's unit",
@@ -8,25 +8,25 @@
   "feed": {
    "dataset": "btxj-k9uh",
    "url": "https://data.sf.gov/d/btxj-k9uh",
-   "queried": "2026-12-19",
-   "rows": 7546,
-   "jobs": 383
+   "queried": "2026-12-23",
+   "rows": 7568,
+   "jobs": 384
   },
   "sfmtaLayer": {
    "name": "SFMTA project layer, live from its ArcGIS service",
    "url": "https://www.sfmta.com/projects",
-   "generated": "2026-12-22"
+   "generated": "2026-12-23"
   },
   "plan": "[Biking and Rolling Plan, March 2025, Appendix L and North Star map \u2014 read 2026-09-29]",
   "layer": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-02]",
   "pci": {
    "id": "78va-8dhi",
-   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-21]",
-   "queried": "2026-12-21",
-   "rows": 307684,
+   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-23]",
+   "queried": "2026-12-23",
+   "rows": 307701,
    "blocks": 18416,
-   "repaveEvents": 24888,
-   "repavedBlocks": 16252,
+   "repaveEvents": 24901,
+   "repavedBlocks": 16255,
    "lightEvents": 3743,
    "undatedTreatments": 70,
    "widenedEventsAdded": 1172,
@@ -96,23 +96,23 @@
    "projects": 29
   },
   "spot": {
-   "miles": 4.9,
-   "blocks": 26,
+   "miles": 5.7,
+   "blocks": 28,
    "byFlag": {
-    "other": 1.3,
+    "other": 1.6,
     "new": 1.7,
-    "upgrade": 1.9
+    "upgrade": 2.4
    },
    "byWhen": {
     "in construction": 1.4,
-    "date passed, in design": 1.2,
+    "date passed, in design": 1.9,
     "2026": 0.0,
     "2027": 2.4,
     "2028": 0.0
    },
    "laterOrUndated": 0.0,
    "endPassed": 0.0,
-   "projects": 8
+   "projects": 9
   },
   "othersNotSfmta": 45.8,
   "othersAlsoSfmta": 11.4,
@@ -150,10 +150,10 @@
   {
    "stage": "repaved",
    "from": "2025-04-01",
-   "to": "2026-12-17",
-   "could": 9.7,
+   "to": "2026-12-21",
+   "could": 10.6,
    "got": 0.9,
-   "blocks": 90,
+   "blocks": 96,
    "gotStreets": [
     "Folsom St",
     "Winston Dr"
@@ -167,16 +167,16 @@
     "in construction",
     "date passed, in design"
    ],
-   "could": 27.0,
-   "got": 8.0,
-   "blocks": 203,
+   "could": 26.1,
+   "got": 7.7,
+   "blocks": 197,
    "byScope": 0.0,
-   "bySfmta": 8.0,
+   "bySfmta": 7.7,
    "byCategory": {
     "already": 10.06,
     "none": 8.83,
-    "met": 9.01,
-    "short": 10.62
+    "met": 8.64,
+    "short": 10.08
    },
    "segments": [
     {
@@ -2628,46 +2628,6 @@
       [
        -122.48677,
        37.76314
-      ]
-     ]
-    },
-    {
-     "cnn": "1741000",
-     "cat": "short",
-     "street": "34TH AVE",
-     "wants": "Shared",
-     "has": "sharrow",
-     "job": "Various Locations Pavement Renovation No 78",
-     "slug": "309ca9",
-     "start": "2026-03-30",
-     "line": [
-      [
-       -122.49452,
-       37.78158
-      ],
-      [
-       -122.49438,
-       37.77965
-      ]
-     ]
-    },
-    {
-     "cnn": "1742000",
-     "cat": "short",
-     "street": "34TH AVE",
-     "wants": "Shared",
-     "has": "sharrow",
-     "job": "PW Various Locations Sewer Replacement (JV VL PR No 78)",
-     "slug": "fb8907",
-     "start": "2026-03-30",
-     "line": [
-      [
-       -122.49438,
-       37.77965
-      ],
-      [
-       -122.49424,
-       37.77773
       ]
      ]
     },
@@ -6332,94 +6292,6 @@
       [
        -122.44731,
        37.77188
-      ]
-     ]
-    },
-    {
-     "cnn": "9767000",
-     "cat": "met",
-     "street": "OAK ST",
-     "wants": "Separated",
-     "has": "",
-     "job": "Various Locations Pavement Renovation No 78",
-     "slug": "309ca9",
-     "start": "2026-03-30",
-     "line": [
-      [
-       -122.44731,
-       37.77188
-      ],
-      [
-       -122.44896,
-       37.77167
-      ]
-     ]
-    },
-    {
-     "cnn": "9768000",
-     "cat": "met",
-     "street": "OAK ST",
-     "wants": "Separated",
-     "has": "",
-     "job": "Various Locations Pavement Renovation No 78",
-     "slug": "309ca9",
-     "start": "2026-03-30",
-     "line": [
-      [
-       -122.44896,
-       37.77167
-      ],
-      [
-       -122.4506,
-       37.77146
-      ]
-     ]
-    },
-    {
-     "cnn": "9769000",
-     "cat": "met",
-     "street": "OAK ST",
-     "wants": "Separated",
-     "has": "",
-     "job": "Various Locations Pavement Renovation No 78",
-     "slug": "309ca9",
-     "start": "2026-03-30",
-     "line": [
-      [
-       -122.4506,
-       37.77146
-      ],
-      [
-       -122.45187,
-       37.7713
-      ],
-      [
-       -122.45224,
-       37.77123
-      ]
-     ]
-    },
-    {
-     "cnn": "9770000",
-     "cat": "met",
-     "street": "OAK ST",
-     "wants": "Separated",
-     "has": "",
-     "job": "Various Locations Pavement Renovation No 78",
-     "slug": "309ca9",
-     "start": "2026-03-30",
-     "line": [
-      [
-       -122.45224,
-       37.77123
-      ],
-      [
-       -122.45378,
-       37.77102
-      ],
-      [
-       -122.4539,
-       37.77105
       ]
      ]
     },
@@ -17302,6 +17174,25 @@
    "feedName": null,
    "slug": null
   },
+  "10037893": {
+   "jobOrder": "10037893",
+   "cnns": [
+    "1741000",
+    "1742000",
+    "9767000",
+    "9768000",
+    "9769000",
+    "9770000"
+   ],
+   "streets": [
+    "34th Ave",
+    "Oak St"
+   ],
+   "from": "2026-12-21",
+   "to": "2026-12-21",
+   "feedName": "PW Various Locations Sewer Replacement (JV VL PR No 78)",
+   "slug": "fb8907"
+  },
   "10038028": {
    "jobOrder": "10038028",
    "cnns": [
@@ -18364,6 +18255,16 @@
    "start": "2028-12-14",
    "miles": 0.74,
    "slug": "9cbcf3"
+  },
+  {
+   "name": "PW As Needed Spot Sewer Replacement No 48",
+   "department": "Public Works",
+   "kind": "spot repairs",
+   "when": "date passed, in design",
+   "bikeScope": null,
+   "start": "2026-03-02",
+   "miles": 0.73,
+   "slug": "116857"
   },
   {
    "name": "Potrero Hill Water and Sewer Improvements Project",

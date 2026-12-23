@@ -1,7 +1,7 @@
 {
- "generated": "2026-12-22",
+ "generated": "2026-12-23",
  "coordination": "site/data/coordination.json",
- "coordinationGenerated": "2026-12-22",
+ "coordinationGenerated": "2026-12-23",
  "C1": [
   {
    "body": "SFMTA engineering hearings",
@@ -9,7 +9,7 @@
    "read": true,
    "first": "2019-08-16",
    "last": "2026-12-11",
-   "daysSinceLast": 11,
+   "daysSinceLast": 12,
    "held": 149,
    "missing": 1,
    "missingShare": 0.0067,
@@ -27,7 +27,7 @@
    "read": true,
    "first": "2019-01-15",
    "last": "2026-12-15",
-   "daysSinceLast": 7,
+   "daysSinceLast": 8,
    "held": 188,
    "missing": 1,
    "missingShare": 0.0053,
@@ -45,7 +45,7 @@
    "read": true,
    "first": "2019-01-07",
    "last": "2026-12-10",
-   "daysSinceLast": 12,
+   "daysSinceLast": 13,
    "held": 1674,
    "missing": 11,
    "missingShare": 0.0066,
@@ -63,7 +63,7 @@
    "read": true,
    "first": "2019-01-22",
    "last": "2026-12-08",
-   "daysSinceLast": 14,
+   "daysSinceLast": 15,
    "held": 183,
    "missing": 1,
    "missingShare": 0.0055,
@@ -81,7 +81,7 @@
    "read": true,
    "first": "2022-07-28",
    "last": "2026-12-10",
-   "daysSinceLast": 12,
+   "daysSinceLast": 13,
    "held": 81,
    "missing": 1,
    "missingShare": 0.0123,
@@ -103,7 +103,7 @@
    "read": true,
    "first": "2019-01-29",
    "last": "2026-12-15",
-   "daysSinceLast": 7,
+   "daysSinceLast": 8,
    "held": 175,
    "missing": 1,
    "missingShare": 0.0057,
@@ -122,7 +122,7 @@
    "read": true,
    "first": "2019-01-17",
    "last": "2026-12-17",
-   "daysSinceLast": 5,
+   "daysSinceLast": 6,
    "held": 99,
    "missing": 0,
    "missingShare": 0.0,
@@ -671,13 +671,13 @@
   "pass": false
  },
  "C4": {
-  "withStart": 215,
+  "withStart": 216,
   "withPriorRecord": 61,
-  "share": 0.2837,
+  "share": 0.2824,
   "byDepartment": {
    "Public Works": {
-    "withStart": 122,
-    "without": 94
+    "withStart": 123,
+    "without": 95
    },
    "SFMTA": {
     "withStart": 64,
@@ -743,6 +743,14 @@
     "start": "2025-06-02",
     "phase": "Design",
     "cityRecordsAfterStart": 0,
+    "shouldDecide": "Public Works Commission (contract award)"
+   },
+   {
+    "name": "PW As Needed Spot Sewer Replacement No 48",
+    "department": "Public Works",
+    "start": "2026-03-02",
+    "phase": "Design",
+    "cityRecordsAfterStart": 1,
     "shouldDecide": "Public Works Commission (contract award)"
    },
    {
@@ -1924,9 +1932,9 @@
   ],
   "pass": false,
   "startedByToday": {
-   "withStart": 104,
+   "withStart": 105,
    "withPriorRecord": 51,
-   "share": 0.4904
+   "share": 0.4857
   },
   "notYetStarted": {
    "withStart": 111,

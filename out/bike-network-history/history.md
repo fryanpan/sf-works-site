@@ -1,23 +1,23 @@
 # The bike network by year, 2015–2026
 
-Miles of bikeway, the miles that meet the Biking and Rolling Plan's all-ages test, and how many residents, K-12 schools (public and private) and library branches sit within a 0.25-mile walk of an all-ages segment. Generated 2026-12-21 by `tools/bike-network/bike-network-history.py`.
+Miles of bikeway, the miles that meet the Biking and Rolling Plan's all-ages test, and how many residents, K-12 schools (public and private) and library branches sit within a 0.25-mile walk of an all-ages segment. Generated 2026-12-23 by `tools/bike-network/bike-network-history.py`.
 
 Every figure uses the [plan](https://www.sfmta.com/media/41810/download)'s definitions. **Miles are counted per direction row**, as SFMTA's bikeway layer holds them and as the plan's 472 miles (printed p. 20) are counted; a two-way street with a lane each way counts twice. **All-ages** is the plan's high-quality test (printed p. 24; [Appendix G](https://www.sfmta.com/media/41946/download)): Class I, Class IV and Slow Streets; Class II with Bike Comfort Index above 80; Class III with traffic calming and BCI above 80. The calming condition is in no published dataset and is not applied, so Class III rows are admitted on BCI alone; the third column is their size.
 
 | Year | Network miles | All-ages miles | of which Class III by BCI alone | Residents within reach | K-12 schools within reach | Library branches within reach | Rests on |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| 2015 | 440.7 | 130.0 | 5.5 | 63% (533,174 of 840,763) | 84 of 197 (43%) | 12 of 28 (43%) | INSTALL_YR only |
-| 2016 | 443.6 | 135.0 | 6.7 | 66% (564,692 of 850,282) | 91 of 197 (46%) | 12 of 28 (43%) | INSTALL_YR only |
-| 2017 | 447.7 | 145.0 | 8.1 | 68% (588,767 of 864,263) | 103 of 200 (52%) | 13 of 28 (46%) | INSTALL_YR only |
-| 2018 | 448.1 | 154.4 | 10.9 | 70% (606,882 of 870,044) | 105 of 203 (52%) | 14 of 28 (50%) | INSTALL_YR only |
-| 2019 | 454.5 | 162.5 | 11.4 | 72% (632,816 of 874,961) | 111 of 207 (54%) | 15 of 28 (54%) | INSTALL_YR only |
-| 2020 | 456.7 | 210.6 | 12.1 | 81% (704,742 of 873,965) | 147 of 206 (71%) | 20 of 27 (74%) | INSTALL_YR only |
+| 2015 | 440.7 | 130.0 | 5.5 | 63% (533,147 of 840,763) | 84 of 197 (43%) | 12 of 28 (43%) | INSTALL_YR only |
+| 2016 | 443.6 | 135.0 | 6.7 | 66% (564,664 of 850,282) | 91 of 197 (46%) | 12 of 28 (43%) | INSTALL_YR only |
+| 2017 | 447.7 | 145.0 | 8.1 | 68% (588,742 of 864,263) | 103 of 200 (52%) | 13 of 28 (46%) | INSTALL_YR only |
+| 2018 | 448.1 | 154.4 | 10.9 | 70% (606,865 of 870,044) | 105 of 203 (52%) | 14 of 28 (50%) | INSTALL_YR only |
+| 2019 | 454.5 | 162.5 | 11.4 | 72% (632,796 of 874,961) | 111 of 207 (54%) | 15 of 28 (54%) | INSTALL_YR only |
+| 2020 | 456.7 | 210.6 | 12.1 | 81% (704,704 of 873,965) | 147 of 206 (71%) | 20 of 27 (74%) | INSTALL_YR only |
 | 2021 | 463.3 | 224.8 | 12.2 | 82% (706,670 of 865,933) | 150 of 208 (72%) | 21 of 27 (78%) | archived snapshots |
 | 2022 | 460.8 | 204.7 | 11.5 | 78% (660,763 of 851,036) | 138 of 209 (66%) | 19 of 27 (70%) | archived snapshots |
 | 2023 | 463.3 | 216.0 | 13.1 | 80% (665,360 of 836,321) | 144 of 209 (69%) | 20 of 27 (74%) | archived snapshots |
 | 2024 | 472.2 | 226.1 | 13.5 | 81% (668,701 of 830,235) | 151 of 218 (69%) | 21 of 27 (78%) | archived snapshots |
 | 2025 | 471.8 | 228.3 | 14.0 | 80% (667,942 of 830,235) | 152 of 221 (69%) | 20 of 27 (74%) | archived snapshots |
-| 2026 | 473.4 | 232.3 | 14.2 | 80% (665,635 of 830,235) | 153 of 221 (69%) | 20 of 27 (74%) | current |
+| 2026 | 473.4 | 232.3 | 14.2 | 80% (665,722 of 830,235) | 153 of 221 (69%) | 20 of 27 (74%) | current |
 
 Denominators: residents are every census block in San Francisco County; schools are K-12 schools, public ones of the counted types and private ones from DataSF, open on 09-01 of the year; libraries are SFPL branches plus the Main Library open that year.
 
@@ -32,7 +32,7 @@ The table above uses the plan's quarter mile. The population-weighted average Sa
 | 2017 | 68% | 36% | 55% | 60% | 103 of 200 | 34 of 200 | 73 of 200 | 81 of 200 | 13 of 28 | 1 of 28 | 10 of 28 | 10 of 28 |
 | 2018 | 70% | 38% | 57% | 62% | 105 of 203 | 39 of 203 | 78 of 203 | 84 of 203 | 14 of 28 | 1 of 28 | 11 of 28 | 11 of 28 |
 | 2019 | 72% | 40% | 60% | 65% | 111 of 207 | 42 of 207 | 81 of 207 | 87 of 207 | 15 of 28 | 1 of 28 | 12 of 28 | 12 of 28 |
-| 2020 | 81% | 51% | 70% | 74% | 147 of 206 | 61 of 206 | 112 of 206 | 121 of 206 | 20 of 27 | 8 of 27 | 19 of 27 | 19 of 27 |
+| 2020 | 81% | 51% | 70% | 75% | 147 of 206 | 61 of 206 | 112 of 206 | 121 of 206 | 20 of 27 | 8 of 27 | 19 of 27 | 19 of 27 |
 | 2021 | 82% | 54% | 72% | 76% | 150 of 208 | 64 of 208 | 116 of 208 | 125 of 208 | 21 of 27 | 8 of 27 | 20 of 27 | 20 of 27 |
 | 2022 | 78% | 49% | 67% | 71% | 138 of 209 | 54 of 209 | 108 of 209 | 118 of 209 | 19 of 27 | 6 of 27 | 19 of 27 | 19 of 27 |
 | 2023 | 80% | 52% | 69% | 74% | 144 of 209 | 59 of 209 | 113 of 209 | 122 of 209 | 20 of 27 | 6 of 27 | 19 of 27 | 19 of 27 |
@@ -90,7 +90,7 @@ For a reader who wants the network counted once per block rather than per direct
 | 2023 | bracketed by captures 2022-12-09 and 2024-03-31; changes inside the gap dated by UPDATE_YR where present | ACS 2019–2023 block-group totals, spread over 2020 blocks by their 2020 census shares |
 | 2024 | bracketed by captures 2024-03-31 and 2025-12-08; changes inside the gap dated by UPDATE_YR where present | ACS 2020–2024 block-group totals, spread over 2020 blocks by their 2020 census shares |
 | 2025 | bracketed by captures 2025-12-08 and 2026-02-15; changes inside the gap dated by UPDATE_YR where present | ACS 2020–2024 block-group totals, spread over 2020 blocks by their 2020 census shares; the 2020–2024 ACS is the latest released, so 2025 is held at it |
-| 2026 | live layer as of 2026-12-11 (year to date) | ACS 2020–2024 block-group totals, spread over 2020 blocks by their 2020 census shares; the 2020–2024 ACS is the latest released, so 2026 is held at it |
+| 2026 | live layer as of 2026-12-23 (year to date) | ACS 2020–2024 block-group totals, spread over 2020 blocks by their 2020 census shares; the 2020–2024 ACS is the latest released, so 2026 is held at it |
 
 Per-year notes on the network reconstruction (counts of blocks):
 
@@ -148,7 +148,7 @@ The step from 2023 to 2024, 216.0 to 226.1 all-ages miles, is -0.2 miles of Slow
 
 ## Where sources disagree
 
-- The plan prints [472 miles](https://www.sfmta.com/media/41810/download) (p. 20, read 2026-09-22); SFMTA published [470 miles, 50 of them separated](https://www.sfmta.com/blog/safety-upgrades-make-difference-bike-ridership-rise) on 2026-05-28. Summing every live row's geometry gives 473.4 miles over 5,557 rows; the layer's `LENGTH` column sums to 474.2 and its `LENGTH_FT` column to 470.9, so the layer disagrees with itself by three miles. Counted once per block the network is 244.5 centreline miles over 2,948 blocks. **The table uses row miles from the geometry**, the plan's unit, and prints centreline miles beside them. [SFMTA ArcGIS — queried 2026-12-11]
+- The plan prints [472 miles](https://www.sfmta.com/media/41810/download) (p. 20, read 2026-09-22); SFMTA published [470 miles, 50 of them separated](https://www.sfmta.com/blog/safety-upgrades-make-difference-bike-ridership-rise) on 2026-05-28. Summing every live row's geometry gives 473.4 miles over 5,557 rows; the layer's `LENGTH` column sums to 474.2 and its `LENGTH_FT` column to 470.9, so the layer disagrees with itself by three miles. Counted once per block the network is 244.5 centreline miles over 2,948 blocks. **The table uses row miles from the geometry**, the plan's unit, and prints centreline miles beside them. [SFMTA ArcGIS — queried 2026-12-23]
 - DataSF's [Schools](https://data.sf.gov/d/7e7j-59qk) lists 125 active public schools; the CDE archive gives 221 open on 2026-09-01 of the counted types. The table uses the CDE archive, because it carries closure dates; DataSF's count includes preschools, adult schools and other types the table leaves out. [DataSF 7e7j-59qk — queried 2026-11-05]
 
 ## Where the data no longer supports the analysis
@@ -157,21 +157,21 @@ The step from 2023 to 2024, 216.0 to 226.1 all-ages miles, is -0.2 miles of Slow
 - All-ages miles before 2021 carry an uncertainty band of about ±32 miles in 2015, from two opposite errors. 54.5 miles have an unknown class in 2015 because UPDATE_YR is later and there is no earlier capture, and 31.5 of those are all-ages today, so the figure may be low by up to that much. In the other direction, 9.9 miles of CLASS IV are credited to 2015 by an INSTALL_YR of 2013 or earlier, before Caltrans defined Class IV (2014), so on those rows INSTALL_YR dates the street's first bikeway rather than the separated lane, and the figure may be high by up to that much. [inference — mine]
 - Between captures a change is dated by UPDATE_YR when the row carries one; otherwise it is credited to the year before the later capture. The 2022-12-09 to 2024-03-31 and 2024-03-31 to 2025-12-08 gaps are the widest.
 - Population for years other than 2020 is an ACS 5-year block-group estimate spread across blocks by census shares, so it is a five-year average, not a point count, and block-level shares are held at the nearest census. 2025 and 2026 are held at the 2020–2024 ACS, the latest released.
-- The Slow Streets dataset was last loaded 2024-01-18 and carries no removal dates; the pandemic-era Slow Streets that were dropped in 2022 are not in it, and 7 segments (the SoMa streets) carry no install date and are counted from 2022. The dropped corridors are traced from SFMTA's 2020 and 2021 Board reports (lib/slow_corridors.py) and counted in the all-ages miles and the reach from their install year through 2021: 213 blocks, 21.2 all-ages miles in 2021 that no other all-ages line covered, adding 4.2 points of residents within a quarter mile in 2020. The reports give each corridor's extent as approved; where a corridor went in shorter, these years are high by the difference.
+- The Slow Streets dataset was last loaded 2024-01-18 and carries no removal dates; the pandemic-era Slow Streets that were dropped in 2022 are not in it, and 7 segments (the SoMa streets) carry no install date and are counted from 2022. The dropped corridors are traced from SFMTA's 2020 and 2021 Board reports (lib/slow_corridors.py) and counted in the all-ages miles and the reach from their install year through 2021: 213 blocks, 21.2 all-ages miles in 2021 that no other all-ages line covered, adding 4.1 points of residents within a quarter mile in 2020. The reports give each corridor's extent as approved; where a corridor went in shorter, these years are high by the difference.
 - The CDE directory is the 2025-10-05 archive capture, so schools opened or closed after that date are missing. School coordinates are CDE's; most schools closed before 2015 carry none, and the one school open in the window without one (Gateway to College, closed 2016) is left out.
 - Library closures are entered by hand from SFPL's pages; only the Mission Branch's renovation closure is recorded. The system-wide COVID closure of March 2020 to May 2021 is not treated as a closure.
 - The map lights a point in exactly the years it is within reach, so a point reached only through a dropped Slow Street or a removed bikeway goes grey when it went. In 2026, 242 blocks (35,152 residents at the 2020 count) and 3 branches that were within a quarter mile of an all-ages line in an earlier year are not.
 
 ## Sources
 
-- Network: [SFMTA bikeway layer](https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0), attributes queried 2026-12-11, geometry queried 2026-12-02. Archived copies of [DataSF ygmz-vaxd](https://data.sf.gov/d/ygmz-vaxd) from the Internet Archive:
+- Network: [SFMTA bikeway layer](https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0), attributes queried 2026-12-23, geometry queried 2026-12-02. Archived copies of [DataSF ygmz-vaxd](https://data.sf.gov/d/ygmz-vaxd) from the Internet Archive:
   - [2021-03-25](https://web.archive.org/web/20210325171932id_/https://data.sfgov.org/api/views/ygmz-vaxd/rows.csv?accessType=DOWNLOAD): 2870 blocks, 5,358 rows, 457.0 row miles (239.3 centreline)
   - [2022-12-09](https://web.archive.org/web/20221209021723id_/https://data.sfgov.org/api/views/ygmz-vaxd/rows.csv?accessType=DOWNLOAD): 2920 blocks, 5,454 rows, 463.8 row miles (242.7 centreline)
   - [2024-03-31](https://web.archive.org/web/20240331194201id_/https://data.sfgov.org/api/views/ygmz-vaxd/rows.csv?accessType=DOWNLOAD): 2944 blocks, 5,517 rows, 471.2 row miles (245.0 centreline), release loaded 03/23/2024 10:05:16 AM
   - [2025-12-08](https://web.archive.org/web/20251208144027id_/https://data.sfgov.org/api/views/ygmz-vaxd/rows.csv?accessType=DOWNLOAD): 2937 blocks, 5,511 rows, 471.1 row miles (244.4 centreline), release loaded 06/17/2025 01:45:07 PM
   - [2026-02-15](https://web.archive.org/web/20260215091752id_/https://data.sfgov.org/api/views/ygmz-vaxd/rows.csv?accessType=DOWNLOAD): 2937 blocks, 5,518 rows, 471.8 row miles (244.4 centreline), release loaded 02/14/2026 10:25:54 AM
   - [2026-04-05](https://web.archive.org/web/20260405114850id_/https://data.sfgov.org/api/views/ygmz-vaxd/rows.csv?accessType=DOWNLOAD): 2944 blocks, 5,526 rows, 472.1 row miles (244.7 centreline), release loaded 04/04/2026 10:30:27 AM
-  - [2026-12-11](https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0): 2948 blocks, 5,557 rows, 473.4 row miles (244.5 centreline) (live layer)
+  - [2026-12-23](https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0): 2948 blocks, 5,557 rows, 473.4 row miles (244.5 centreline) (live layer)
 - Slow Streets: [DataSF hkz3-itiu](https://data.sf.gov/d/hkz3-itiu), queried 2026-09-28; 218 implemented segments, 7 of them undated and counted from 2022.
 - Population: 2010 blocks from [TIGERweb](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_Census2010/MapServer/18/query) (7,386 blocks, 805,235 people), queried 2026-09-22; 2020 blocks from [DataSF p2fw-hsrv](https://data.sf.gov/d/p2fw-hsrv) (5,986 blocks, 873,965 people), queried 2026-09-22; ACS 5-year block-group totals 2015–2024 from [data.census.gov](https://data.census.gov/table/ACSDT5Y2024.B01003?g=050XX00US06075$1500000), queried 2026-09-22 (county totals: 2015: 840,763, 2016: 850,282, 2017: 864,263, 2018: 870,044, 2019: 874,961, 2020: 874,784, 2021: 865,933, 2022: 851,036, 2023: 836,321, 2024: 830,235).
 - Schools: [CDE Public Schools and Districts file](https://web.archive.org/web/20251005140551id_/https://www.cde.ca.gov/SchoolDirectory/report?rid=dl1&tp=xlsx&ict=Y), 2025-10-05 capture from the Internet Archive (the [live download](https://www.cde.ca.gov/ds/si/ds/pubschls.asp) answers with a firewall challenge page), read 2026-09-22; 266 San Francisco rows. Counted types: Alternative Schools of Choice, Continuation High Schools, County Community, Elemen Schools In 1 School Dist. (Public), Elementary Schools (Public), High Schools (Public), Intermediate/Middle Schools (Public), Junior High Schools (Public), Juvenile Court Schools, K-12 Schools (Public), Opportunity Schools, Special Education Schools (Public). Left out by type: Adult Education Centers (7), No Data (10), Other County Or District Programs (3), Preschool (12), ROC/ROP (1), Youth Authority Facilities (1). 102 rows of a counted type lack a coordinate or an open date; 1 of those were open in the window and are left out: Gateway to College.

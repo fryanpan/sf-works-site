@@ -356,16 +356,16 @@
    "url": "https://sfpublicworks.org/FernStreet"
   },
   "https://sfpublicworks.org/FolsomSOMA": {
-   "asked": "2026-12-03",
+   "asked": "2026-12-23",
    "candidates": 5,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.014924,
+   "costUsd": 0.017148,
    "department": "Public Works",
    "fields": {
     "construction_end": {
      "answer": "c5",
-     "confidence": 0.85,
+     "confidence": 0.75,
      "first": "2026-10-01",
      "inCards": false,
      "iso": "2026-11-30",
@@ -389,16 +389,16 @@
     },
     "consultation": {
      "answer": "none",
-     "confidence": 0.9
+     "confidence": 0.85
     }
    },
-   "hash": "6533286f883442297e593a717dc11bc4da5348a156116eb2180b5d71b8f7824a",
-   "inputTokens": 2881,
-   "latestDate": "2026-11-30",
-   "latestStageDate": "2026-10-27",
+   "hash": "c4a30585bb2eb0b616fe0664797271ef0a349935f5296303b20620e213b4345e",
+   "inputTokens": 3147,
+   "latestDate": "2026-12-31",
+   "latestStageDate": "2026-12-31",
    "model": "claude-opus-5-5",
    "node": "https://sfpublicworks.org/FolsomSOMA",
-   "outputTokens": 170,
+   "outputTokens": 228,
    "pageStatus": "Completed",
    "predictedCompletion": null,
    "projectStatus": [],
@@ -709,15 +709,15 @@
    "url": "https://sfpublicworks.org/Innes_Avenue_Sidewalk"
   },
   "https://sfpublicworks.org/Islais-Creek-Bridge": {
-   "asked": "2026-10-01",
-   "candidates": 11,
+   "asked": "2026-12-23",
+   "candidates": 12,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.019596,
+   "costUsd": 0.020348,
    "department": "Public Works",
    "fields": {
     "construction_end": {
-     "answer": "c11",
+     "answer": "c12",
      "confidence": 0.85,
      "first": "2030-10-01",
      "inCards": false,
@@ -746,20 +746,20 @@
      "first": "2025-03-18",
      "inCards": false,
      "iso": "2025-03-18",
-     "label": "section: NEPA – Environmental Documents",
+     "label": "its line: A NEPA Public Meeting was held on …, to explain the project and receive additional public comments.",
      "last": "2025-03-18",
-     "line": "A NEPA Public Meeting was held on March 18, 2025, to explain the project and receive additional public comments. A Final EA including a Comment and Response section is currently in review with Caltrans.",
+     "line": "A NEPA Public Meeting was held on March 18, 2025, to explain the project and receive additional public comments.",
      "span": "March 18, 2025",
      "value": "2025-03-18"
     }
    },
-   "hash": "14165fe84a2aa448fd1f5e0e87e05a0defd27a1c3043a0577c922c2eecbd4d2f",
-   "inputTokens": 3469,
+   "hash": "f14f039ecf904725fca8cb5b6e60e7f38d75efab20b9cc0caa1fa3192554763d",
+   "inputTokens": 3722,
    "latestDate": "2030-11-30",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "https://sfpublicworks.org/Islais-Creek-Bridge",
-   "outputTokens": 286,
+   "outputTokens": 273,
    "pageStatus": "In progress",
    "predictedCompletion": null,
    "projectStatus": [],
@@ -2665,16 +2665,16 @@
    "url": "https://sfpublicworks.org/index.php/1251i"
   },
   "https://sfpublicworks.org/index.php/13thStreetSafety": {
-   "asked": "2026-12-16",
+   "asked": "2026-12-23",
    "candidates": 5,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.011272,
+   "costUsd": 0.01128,
    "department": "Public Works",
    "fields": {
     "construction_end": {
      "answer": "c5",
-     "confidence": 0.88,
+     "confidence": 0.87,
      "first": "2027-01-01",
      "inCards": false,
      "iso": "2027-02-28",
@@ -2701,8 +2701,8 @@
      "confidence": 0.93
     }
    },
-   "hash": "46588e3f58b5135433390629c65f809c3bcabd54e7dc186cdc6bfe24a2439834",
-   "inputTokens": 2423,
+   "hash": "b700fa6cfeb2751926e25b9d159a01d8bbbfce0a23698e9b5c5fb10bd8c77535",
+   "inputTokens": 2425,
    "latestDate": "2027-02-28",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
@@ -2847,17 +2847,20 @@
    "url": "https://sfpublicworks.org/index.php/22nd_23rd_Dolores"
   },
   "https://sfpublicworks.org/index.php/2308i": {
-   "asked": "2026-12-03",
-   "candidates": 4,
+   "asked": "2026-12-23",
+   "candidates": 9,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.01436,
+   "costUsd": 0.021684,
    "department": "Public Works",
    "fields": {
     "construction_end": {
-     "answer": "c4",
-     "confidence": 0.8,
+     "answer": "c9",
+     "confidence": 0.5,
      "first": "2026-04-01",
+     "flags": [
+      "the reader's confidence is 0.50"
+     ],
      "inCards": false,
      "iso": "2026-05-31",
      "label": "its line: Spring,",
@@ -2868,20 +2871,20 @@
     },
     "construction_start": {
      "answer": "none",
-     "confidence": 0.8
+     "confidence": 0.6
     },
     "consultation": {
      "answer": "none",
-     "confidence": 0.95
+     "confidence": 0.9
     }
    },
-   "hash": "6e04cc12be0fed978503f9b462675b91c1fbc33e2b720fc9af74b638a21dad4b",
-   "inputTokens": 2635,
-   "latestDate": "2026-11-03",
+   "hash": "8181aa8020769ca4a726fde3133b1b868f05fb15ef65b28a3bb0b88e236dc41d",
+   "inputTokens": 2836,
+   "latestDate": "2026-12-21",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "https://sfpublicworks.org/index.php/2308i",
-   "outputTokens": 191,
+   "outputTokens": 517,
    "pageStatus": "In progress",
    "predictedCompletion": null,
    "projectStatus": [],
@@ -3887,16 +3890,16 @@
    "url": "https://sfpublicworks.org/index.php/Traffic-Signals-36"
   },
   "https://sfpublicworks.org/index.php/TransbayHoward": {
-   "asked": "2026-12-03",
-   "candidates": 6,
+   "asked": "2026-12-23",
+   "candidates": 7,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.016348,
+   "costUsd": 0.013188,
    "department": "Public Works",
    "fields": {
     "construction_end": {
-     "answer": "c6",
-     "confidence": 0.85,
+     "answer": "c7",
+     "confidence": 0.88,
      "first": "2028-10-01",
      "inCards": false,
      "iso": "2028-11-30",
@@ -3907,8 +3910,8 @@
      "value": "2028-10"
     },
     "construction_start": {
-     "answer": "c5",
-     "confidence": 0.8,
+     "answer": "c6",
+     "confidence": 0.85,
      "first": "2026-07-01",
      "inCards": false,
      "iso": "2026-07-01",
@@ -3920,16 +3923,16 @@
     },
     "consultation": {
      "answer": "none",
-     "confidence": 0.9
+     "confidence": 0.93
     }
    },
-   "hash": "0de36da3aa4e2cfc009a3b779ac5952ceb2ba0de8eb960b424b23e8fd7cfa843",
-   "inputTokens": 3192,
+   "hash": "1dc95bead5d5b3ffece1438e3606512532c1ea9651d837c26407ed585c12226d",
+   "inputTokens": 2902,
    "latestDate": "2028-11-30",
-   "latestStageDate": "2026-11-30",
+   "latestStageDate": "2026-12-31",
    "model": "claude-opus-5-5",
    "node": "https://sfpublicworks.org/index.php/TransbayHoward",
-   "outputTokens": 179,
+   "outputTokens": 79,
    "pageStatus": "In progress",
    "predictedCompletion": null,
    "projectStatus": [],
@@ -3989,16 +3992,16 @@
    "url": "https://sfpublicworks.org/index.php/TransitU"
   },
   "https://sfpublicworks.org/index.php/VL17": {
-   "asked": "2026-10-01",
+   "asked": "2026-12-23",
    "candidates": 2,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.009496,
+   "costUsd": 0.009528,
    "department": "Public Works",
    "fields": {
     "construction_end": {
      "answer": "c2",
-     "confidence": 0.88,
+     "confidence": 0.85,
      "first": "2025-10-01",
      "inCards": false,
      "iso": "2025-11-30",
@@ -4010,7 +4013,7 @@
     },
     "construction_start": {
      "answer": "c1",
-     "confidence": 0.88,
+     "confidence": 0.85,
      "first": "2025-01-01",
      "inCards": false,
      "iso": "2025-01-01",
@@ -4025,8 +4028,8 @@
      "confidence": 0.95
     }
    },
-   "hash": "54c8520533d0f10cee2698b029ad5e50da6880dd97759e6cacccdfdb4416d435",
-   "inputTokens": 1979,
+   "hash": "f9e380331f8517dcac3729f026a9a0bd09b1a368803cb3994b252132c856b9e5",
+   "inputTokens": 1987,
    "latestDate": "2025-11-30",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
@@ -4974,16 +4977,16 @@
    "url": "https://sfpublicworks.org/index.php/VL64"
   },
   "https://sfpublicworks.org/index.php/VL67": {
-   "asked": "2026-10-01",
+   "asked": "2026-12-23",
    "candidates": 4,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.011852,
+   "costUsd": 0.012128,
    "department": "Public Works",
    "fields": {
     "construction_end": {
      "answer": "c2",
-     "confidence": 0.75,
+     "confidence": 0.7,
      "first": "2025-01-01",
      "inCards": false,
      "iso": "2025-01-31",
@@ -5010,13 +5013,13 @@
      "confidence": 0.95
     }
    },
-   "hash": "5339c4231797101f60671d9cd08c1d39ffdd1d3cab0fd58cda3845c5af8bd25b",
-   "inputTokens": 2033,
+   "hash": "5e18a4d4dfa4351e44bc9cfb9563c0ef38e7d0c14ee3b25ef54fb56ef144058b",
+   "inputTokens": 2032,
    "latestDate": "2025-02-28",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "https://sfpublicworks.org/index.php/VL67",
-   "outputTokens": 186,
+   "outputTokens": 200,
    "pageStatus": "Completed",
    "predictedCompletion": null,
    "projectStatus": [],
@@ -5068,11 +5071,11 @@
    "url": "https://sfpublicworks.org/index.php/VL67B"
   },
   "https://sfpublicworks.org/index.php/VL68": {
-   "asked": "2026-10-01",
+   "asked": "2026-12-23",
    "candidates": 4,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.0165,
+   "costUsd": 0.015452,
    "department": "Public Works",
    "fields": {
     "construction_end": {
@@ -5089,7 +5092,7 @@
     },
     "construction_start": {
      "answer": "c1",
-     "confidence": 0.8,
+     "confidence": 0.7,
      "first": "2024-11-01",
      "inCards": false,
      "iso": "2024-11-01",
@@ -5101,16 +5104,16 @@
     },
     "consultation": {
      "answer": "none",
-     "confidence": 0.95
+     "confidence": 0.9
     }
    },
-   "hash": "0e352407053889f5b86e6c87a13ee483b0e43b98912bbf50fb21c10ad6e512fb",
-   "inputTokens": 2450,
+   "hash": "62a413ecc7c79a4f6659ab41e247c8191be52993155fdee1969409835959d10e",
+   "inputTokens": 2458,
    "latestDate": "2026-05-31",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "https://sfpublicworks.org/index.php/VL68",
-   "outputTokens": 335,
+   "outputTokens": 281,
    "pageStatus": "Completed",
    "predictedCompletion": null,
    "projectStatus": [],
@@ -5119,20 +5122,20 @@
    "url": "https://sfpublicworks.org/index.php/VL68"
   },
   "https://sfpublicworks.org/index.php/VL74": {
-   "asked": "2026-10-01",
+   "asked": "2026-12-23",
    "candidates": 1,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.012164,
+   "costUsd": 0.01216,
    "department": "Public Works",
    "fields": {
     "construction_end": {
      "answer": "none",
-     "confidence": 0.95
+     "confidence": 0.9
     },
     "construction_start": {
      "answer": "c1",
-     "confidence": 0.95,
+     "confidence": 0.93,
      "first": "2025-01-01",
      "inCards": false,
      "iso": "2025-01-01",
@@ -5147,8 +5150,8 @@
      "confidence": 0.95
     }
    },
-   "hash": "a9122fe87705ba27949cef15b90611142cbd9944ab12cfa42691bbde2214bc66",
-   "inputTokens": 2651,
+   "hash": "38ac8c836f9266707b389b0666ae425ec09309b7b46f42c4ce5ff46a0cdb8340",
+   "inputTokens": 2650,
    "latestDate": "2025-12-31",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
@@ -5213,15 +5216,15 @@
    "url": "https://sfpublicworks.org/index.php/VL8"
   },
   "https://sfpublicworks.org/index.php/VL80": {
-   "asked": "2026-12-16",
-   "candidates": 42,
+   "asked": "2026-12-23",
+   "candidates": 47,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.026632,
+   "costUsd": 0.029112,
    "department": "Public Works",
    "fields": {
     "construction_end": {
-     "answer": "c42",
+     "answer": "c47",
      "confidence": 0.85,
      "first": "2027-07-01",
      "inCards": false,
@@ -5233,7 +5236,7 @@
      "value": "2027-07"
     },
     "construction_start": {
-     "answer": "c41",
+     "answer": "c46",
      "confidence": 0.8,
      "first": "2026-04-01",
      "inCards": false,
@@ -5249,13 +5252,13 @@
      "confidence": 0.9
     }
    },
-   "hash": "5a555258663fc9aa4e8272e4124e408a5f494d06475dfab4fc118acf64cd4644",
-   "inputTokens": 5883,
+   "hash": "5384f967fd93985d1d199d1ded44b492d5a48f97a9239e11d05655817dcfc789",
+   "inputTokens": 6428,
    "latestDate": "2027-08-31",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "https://sfpublicworks.org/index.php/VL80",
-   "outputTokens": 155,
+   "outputTokens": 170,
    "pageStatus": "In progress",
    "predictedCompletion": null,
    "projectStatus": [],
@@ -5264,15 +5267,15 @@
    "url": "https://sfpublicworks.org/index.php/VL80"
   },
   "https://sfpublicworks.org/index.php/VL82": {
-   "asked": "2026-12-03",
-   "candidates": 3,
+   "asked": "2026-12-23",
+   "candidates": 4,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.012592,
+   "costUsd": 0.012976,
    "department": "Public Works",
    "fields": {
     "construction_end": {
-     "answer": "c3",
+     "answer": "c4",
      "confidence": 0.85,
      "first": "2028-04-01",
      "inCards": false,
@@ -5284,8 +5287,8 @@
      "value": "2028-04"
     },
     "construction_start": {
-     "answer": "c1",
-     "confidence": 0.85,
+     "answer": "c2",
+     "confidence": 0.8,
      "first": "2026-11-01",
      "inCards": false,
      "iso": "2026-11-01",
@@ -5300,13 +5303,13 @@
      "confidence": 0.95
     }
    },
-   "hash": "e7792f02bef997d77d5ab3e95ce0a3ce6bd6c069b72a147cca22888cf3862463",
-   "inputTokens": 2148,
+   "hash": "4b37b9b98e7dd43b2133379ad543e6f924cca4f1ddeb3c56ac56efcdecbb9743",
+   "inputTokens": 2199,
    "latestDate": "2028-05-31",
-   "latestStageDate": null,
+   "latestStageDate": "2026-12-31",
    "model": "claude-opus-5-5",
    "node": "https://sfpublicworks.org/index.php/VL82",
-   "outputTokens": 200,
+   "outputTokens": 209,
    "pageStatus": "In progress",
    "predictedCompletion": null,
    "projectStatus": [],
@@ -5315,16 +5318,16 @@
    "url": "https://sfpublicworks.org/index.php/VL82"
   },
   "https://sfpublicworks.org/index.php/VL85": {
-   "asked": "2026-12-03",
-   "candidates": 55,
+   "asked": "2026-12-23",
+   "candidates": 66,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.038756,
+   "costUsd": 0.041684,
    "department": "Public Works",
    "fields": {
     "construction_end": {
-     "answer": "c55",
-     "confidence": 0.85,
+     "answer": "c66",
+     "confidence": 0.75,
      "first": "2027-04-01",
      "inCards": false,
      "iso": "2027-05-31",
@@ -5335,8 +5338,8 @@
      "value": "2027-04"
     },
     "construction_start": {
-     "answer": "c54",
-     "confidence": 0.6,
+     "answer": "c65",
+     "confidence": 0.55,
      "first": "2026-07-01",
      "inCards": false,
      "iso": "2026-07-01",
@@ -5351,13 +5354,13 @@
      "confidence": 0.9
     }
    },
-   "hash": "6d452536a74577c141985be73deb192e0460d224825a0060672604b0114c3da4",
-   "inputTokens": 8054,
+   "hash": "af0048e718129147435b0f1979d4139d27ce3485e813356f3027dea02e8b6e4f",
+   "inputTokens": 8706,
    "latestDate": "2027-05-31",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "https://sfpublicworks.org/index.php/VL85",
-   "outputTokens": 327,
+   "outputTokens": 343,
    "pageStatus": "In progress",
    "predictedCompletion": null,
    "projectStatus": [],
@@ -5366,15 +5369,15 @@
    "url": "https://sfpublicworks.org/index.php/VL85"
   },
   "https://sfpublicworks.org/index.php/VL90": {
-   "asked": "2026-12-03",
-   "candidates": 4,
+   "asked": "2026-12-23",
+   "candidates": 5,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.01314,
+   "costUsd": 0.013364,
    "department": "Public Works",
    "fields": {
     "construction_end": {
-     "answer": "c4",
+     "answer": "c5",
      "confidence": 0.85,
      "first": "2027-10-01",
      "inCards": false,
@@ -5386,8 +5389,8 @@
      "value": "2027-10"
     },
     "construction_start": {
-     "answer": "c2",
-     "confidence": 0.8,
+     "answer": "c3",
+     "confidence": 0.85,
      "first": "2026-08-01",
      "inCards": false,
      "iso": "2026-08-01",
@@ -5402,13 +5405,13 @@
      "confidence": 0.95
     }
    },
-   "hash": "1ae4f7d6c5389600c0c80c6aec529a24aae28acb564f38dc195dc2ee68578a5c",
-   "inputTokens": 2420,
+   "hash": "2cacfaba651de6cdfc1e177b5df0cc88bae20b838c3244b357047b6765bd9938",
+   "inputTokens": 2526,
    "latestDate": "2027-11-30",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "https://sfpublicworks.org/index.php/VL90",
-   "outputTokens": 173,
+   "outputTokens": 163,
    "pageStatus": "In progress",
    "predictedCompletion": null,
    "projectStatus": [],
@@ -10278,35 +10281,34 @@
    "url": "https://sfpublicworks.org/lawton"
   },
   "https://sfpublicworks.org/living-alleys": {
-   "asked": "2026-10-01",
+   "asked": "2026-12-23",
    "candidates": 11,
-   "conflicts": [
-    {
-     "dropped": "Winter,\n 2025",
-     "field": "construction_end",
-     "iso": "2025-02-28",
-     "why": "ends before the start (2025-04-01): the reader is surer of the other (0.60 against 0.45)"
-    }
-   ],
+   "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.02178,
+   "costUsd": 0.01924,
    "department": "Public Works",
    "fields": {
     "construction_end": {
-     "answer": "c11",
-     "confidence": 0.45,
-     "dropped": "ends before the start (2025-04-01): the reader is surer of the other (0.60 against 0.45)",
+     "answer": "c1",
+     "confidence": 0.5,
+     "first": "2026-07-01",
+     "flags": [
+      "the reader's confidence is 0.50"
+     ],
      "inCards": false,
-     "label": "its line: Winter,",
-     "line": "Winter,",
-     "span": "Winter,\n 2025"
+     "iso": "2026-08-31",
+     "label": "section: Project Description",
+     "last": "2026-08-31",
+     "line": "This project was completed in Summer 2026. The Market and Octavia Living Alleys project created a public realm that strengthened the community, created a sense of identity, and made a more useful safe and attractive neighborhood.",
+     "span": "Summer 2026",
+     "value": "2026-07"
     },
     "construction_start": {
      "answer": "c10",
-     "confidence": 0.6,
+     "confidence": 0.45,
      "first": "2025-04-01",
      "flags": [
-      "the page's start and end could not both hold; the other was dropped"
+      "the reader's confidence is 0.45"
      ],
      "inCards": false,
      "iso": "2025-04-01",
@@ -10329,13 +10331,13 @@
      "value": "2021-01"
     }
    },
-   "hash": "6ee61c5136c02bdfc5ce115c01ea3f060987a6b66d9a7f013ffe4fdd1fa4949c",
-   "inputTokens": 2845,
+   "hash": "bc3dfeccea1a658d246d90e05609dc82341d6139bcc84c2694b06ffc32beb3e4",
+   "inputTokens": 2815,
    "latestDate": "2027-11-30",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "https://sfpublicworks.org/living-alleys",
-   "outputTokens": 520,
+   "outputTokens": 399,
    "pageStatus": "In progress",
    "predictedCompletion": null,
    "projectStatus": [],
@@ -18174,18 +18176,18 @@
  "summary": {
   "answered": 357,
   "byField": {
-   "construction_end": 206,
+   "construction_end": 207,
    "construction_start": 197,
    "consultation": 41
   },
   "confirmed": 0,
-  "costUsd": 5.454876,
-  "flagged": 30,
-  "inputTokens": 1037194,
+  "costUsd": 5.464756,
+  "flagged": 32,
+  "inputTokens": 1038964,
   "noDatesOnPage": 65,
   "notAsked": 0,
   "otherModel": 0,
-  "outputTokens": 65305,
+  "outputTokens": 65445,
   "pages": 422,
   "withAnyDate": 256
  }

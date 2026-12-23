@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19",
+ "generated": "2026-12-23",
  "pages": [
   {
    "department": "Public Works",
@@ -7459,6 +7459,15 @@
    "department": "SFPUC",
    "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4531",
    "title": "WW-727R Various Locations Sewer Replacement No.16",
+   "status": "Bid posted",
+   "location": null,
+   "listed": false,
+   "kind": "contract"
+  },
+  {
+   "department": "SFPUC",
+   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4552",
+   "title": "WW-784 As-Needed Spot Sewer Replacement No. 48",
    "status": "Bid posted",
    "location": null,
    "listed": false,

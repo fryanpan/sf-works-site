@@ -1,15 +1,15 @@
 {
- "generated": "2026-12-21",
+ "generated": "2026-12-23",
  "mileBasis": "per direction of travel",
  "sources": {
   "pci": {
    "id": "78va-8dhi",
-   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-21]",
-   "queried": "2026-12-21",
-   "rows": 307684,
+   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-23]",
+   "queried": "2026-12-23",
+   "rows": 307701,
    "blocks": 18416,
-   "repaveEvents": 24888,
-   "repavedBlocks": 16252,
+   "repaveEvents": 24901,
+   "repavedBlocks": 16255,
    "lightEvents": 3743,
    "undatedTreatments": 70,
    "widenedEventsAdded": 1172,
@@ -38,15 +38,15 @@
    "hasTreatmentTypeColumn": false
   },
   "moratorium": {
-   "tag": "[DataSF 5wbp-dwzt \u2014 queried 2026-12-19]",
-   "queried": "2026-12-19",
-   "rows": 3439,
+   "tag": "[DataSF 5wbp-dwzt \u2014 queried 2026-12-23]",
+   "queried": "2026-12-23",
+   "rows": 3455,
    "window": [
     "2022-01-03",
     "2026-12-04"
    ],
-   "lockedBlocks": 2571,
-   "lockedWithRepaveWithin400Days": 2570,
+   "lockedBlocks": 2583,
+   "lockedWithRepaveWithin400Days": 2582,
    "repavedBlocksInWindow": 2824,
    "repavedBlocksInWindowLocked": 2553,
    "lightTreatedBlocksInWindow": 554,
@@ -61,10 +61,10 @@
    ]
   },
   "layer": {
-   "tag": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-11]",
-   "queried": "2026-12-11",
+   "tag": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-23]",
+   "queried": "2026-12-23",
    "rows": 5480,
-   "lastEdited": "2026-12-10"
+   "lastEdited": "2026-12-22"
   },
   "snapshots": {
    "tag": "[web.archive.org captures of DataSF ygmz-vaxd \u2014 read 2026-09-22]",
@@ -96,9 +96,9 @@
   },
   "feed": {
    "id": "btxj-k9uh",
-   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-19]",
-   "queried": "2026-12-19",
-   "rows": 7546,
+   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-23]",
+   "queried": "2026-12-23",
+   "rows": 7568,
    "completedRows": 5
   },
   "centerlines": {
@@ -133,7 +133,7 @@
     "centerline one-way": 614
    },
    "layer": {
-    "queried": "2026-12-11"
+    "queried": "2026-12-23"
    },
    "centerlines": {
     "id": "3psu-pn9h",
@@ -1731,15 +1731,15 @@
   },
   {
    "year": 2026,
-   "blocks": 84,
-   "miles": 9.27,
-   "milesShort": 3.06,
+   "blocks": 90,
+   "miles": 10.16,
+   "milesShort": 3.96,
    "milesReceived": 0.94,
    "milesAlready": 5.26,
    "milesUndated": 0.0,
    "milesLater": 0.0,
    "blocks_by_grade": {
-    "short": 34,
+    "short": 40,
     "already": 46,
     "received": 4
    },
@@ -1747,7 +1747,7 @@
     "Folsom St",
     "Winston Dr"
    ],
-   "snapshotAgree": 80,
+   "snapshotAgree": 86,
    "snapshotDisagree": 4,
    "snapshotReceived": 0,
    "layerReceivedWhereSnapshotsExist": 4
@@ -1851,7 +1851,7 @@
  "intervals": {
   "recordSpan": [
    "1947-11-01",
-   "2026-12-17"
+   "2026-12-22"
   ],
   "cuts": {
    "plan blocks, accepted streets, 2010\u20132025": {
@@ -1936,30 +1936,30 @@
    }
   },
   "gapAllBlocks": {
-   "gaps": 8387,
+   "gaps": 8397,
    "droppedUnderOneYear": 249,
    "medianYears": 26.1,
    "p25": 19.6,
    "p75": 34.7
   },
   "gapPlanBlocks": {
-   "gaps": 1674,
+   "gaps": 1680,
    "droppedUnderOneYear": 31,
-   "medianYears": 26.1,
+   "medianYears": 26.0,
    "p25": 19.3,
    "p75": 33.6
   },
   "gapPlanBlocksSince1990": {
-   "gaps": 599,
+   "gaps": 604,
    "droppedUnderOneYear": 30,
-   "medianYears": 21.2,
+   "medianYears": 21.3,
    "p25": 14.8,
    "p75": 26.0
   },
   "planBlocks": 3077,
   "planBlocksEverRepaved": 2441,
-  "planBlocksRepavedSince2000": 2011,
-  "planBlocksRepavedSince2010": 1523,
+  "planBlocksRepavedSince2000": 2013,
+  "planBlocksRepavedSince2010": 1528,
   "planBlocksRepavedPerYear2010to2025": 92.1,
   "planBlocksRepavedPerYear2021to2025": 69.4,
   "impliedPlanCycleYears": 33.4,
@@ -2007,7 +2007,7 @@
    "2023": 45,
    "2024": 90,
    "2025": 92,
-   "2026": 101
+   "2026": 107
   },
   "cityBlocksByYear": {
    "2000": 360,
@@ -2036,7 +2036,7 @@
    "2023": 382,
    "2024": 470,
    "2025": 454,
-   "2026": 401
+   "2026": 410
   }
  },
  "openings": [
@@ -2070,7 +2070,7 @@
    "blocks": 112,
    "miles": 16.25,
    "milesShort": 11.29,
-   "blocksAlsoRepavedSameOrNextYear": 2
+   "blocksAlsoRepavedSameOrNextYear": 8
   }
  ],
  "openingAgencies": {
@@ -3600,6 +3600,54 @@
     "street": "13th St",
     "facility": "Separated",
     "miles": 0.1293,
+    "grade": "short"
+   },
+   {
+    "cnn": "1741000",
+    "date": "2026-12-21",
+    "street": "34th Ave",
+    "facility": "Shared",
+    "miles": 0.2667,
+    "grade": "short"
+   },
+   {
+    "cnn": "1742000",
+    "date": "2026-12-21",
+    "street": "34th Ave",
+    "facility": "Shared",
+    "miles": 0.2665,
+    "grade": "short"
+   },
+   {
+    "cnn": "9767000",
+    "date": "2026-12-21",
+    "street": "Oak St",
+    "facility": "Separated",
+    "miles": 0.0912,
+    "grade": "short"
+   },
+   {
+    "cnn": "9768000",
+    "date": "2026-12-21",
+    "street": "Oak St",
+    "facility": "Separated",
+    "miles": 0.091,
+    "grade": "short"
+   },
+   {
+    "cnn": "9769000",
+    "date": "2026-12-21",
+    "street": "Oak St",
+    "facility": "Separated",
+    "miles": 0.0912,
+    "grade": "short"
+   },
+   {
+    "cnn": "9770000",
+    "date": "2026-12-21",
+    "street": "Oak St",
+    "facility": "Separated",
+    "miles": 0.0924,
     "grade": "short"
    }
   ]

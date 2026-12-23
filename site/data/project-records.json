@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19",
+ "generated": "2026-12-23",
  "since": "2010-01-01",
  "windows": {
   "engineering order": "since 2010-01-01",
@@ -26,7 +26,7 @@
  "counts": {
   "records": 643,
   "unmatched": 125,
-  "jobsWithRecord": 78
+  "jobsWithRecord": 79
  },
  "byDotmapsId": {
   "31716": [
@@ -681,6 +681,22 @@
      "named as \u201cpowell st safety project\u201d"
     ],
     "means": "the Public Works Commission acted on this project by name"
+   }
+  ],
+  "69940": [
+   {
+    "date": "2026-04-28",
+    "kind": "sfpuc",
+    "item": "7a",
+    "title": "Award Contract No. WW-784 to J. Flores Construction Company, Inc to replace sections of existing sewer pipe throughout the City and County of San Francisco",
+    "url": "https://www.sfpuc.gov/sites/default/files/about-us/commission/4.28.2026_M.pdf",
+    "decision": "approve the Consent Calendar",
+    "grade": "exact",
+    "matchedOn": [
+     "PW As Needed Spot Sewer Replacement No 48",
+     "named as \u201cww784\u201d"
+    ],
+    "means": "the SFPUC Commission acted on this project by name"
    }
   ],
   "8113": [

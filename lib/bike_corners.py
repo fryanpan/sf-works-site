@@ -31,20 +31,17 @@ Analysis does: it rates a crossing low stress at a signal or an all-way stop bef
 [primary, read 2026-12-23]. Oregon DOT's manual ranks the two together, above a two-way stop (APM v2, 14.3.2) [primary,
 read 2026-12-23]. No method we found scores an all-way stop by its lanes.
 
-Not rated: freeway ramps, which have a table of their own that needs each ramp's shape, and corners where the city's stop
-sign list looks incomplete (stops_incomplete()). Off the map: corners with no street a bike has to cross.
+Not rated, a grey dot: freeway ramps, which have a table of their own that needs each ramp's shape; corners where the city's
+stop sign list looks incomplete (stops_incomplete()); and corners with nothing to cross where that list has a sign on a
+street our one-way data says only leads away, since a hard crossing may be hidden there.
+Nothing to cross, a hollow ring: streets meet, and none of them is one a bike has to cross, mostly where a one-way street
+only leads away. No mark: a street that meets only stairs or a path, changes its name or ends.
 """
 import bisect
 
 CITE_LEVEL = "https://peterfurth.sites.northeastern.edu/crossing-level-of-traffic-stress-criteria/"
 CITE_BNA = ("https://github.com/PeopleForBikes/brokenspoke-analyzer/blob/main/packages/lib/src/bna/lib/scripts/sql/"
             "stress/stress_tertiary_ints.sql")
-# Portland State University, Contextual Guidance at Intersections for Protected Bicycle Lanes (NITC-RR-987), Table 5-3,
-# "Maintain separation / straight path", with a turning vehicle [primary, read 2026-12-23]: 277 people rating video of one
-# protected lane at a signal. Printed in a signal's details, and never used to rate a corner.
-CITE_SURVEY = ("https://nacto.org/wp-content/uploads/Part-IV-Section-3-Citation-1-3_-Contextual-Guidance-at-"
-               "Intersections.pdf")
-SURVEY_TURNING = 35
 CITE_POINTS = "https://data.sfgov.org/d/k6qg-djmi"
 
 CLASS = {1: "fine", 2: "fine", 3: "confident", 4: "assertive"}
@@ -111,18 +108,23 @@ def daily_range(adt, kind, main, err, low=None, high=None):
     return min(lo, adt), max(hi, adt)
 
 
-def corner_result(crossings, control, pending=False, stops_missing=False):
+def corner_result(crossings, control, pending=False, stops_missing=False, ramp=False, disagree=False, meet=True):
     """(result, basis) for one corner. crossings: [{"level": 1 to 4 or None, ...}], one per street crossed. control:
     "signal", "all_way", "side_stop" or "uncontrolled". pending: the city's list has a signal planned here.
-    stops_missing: stops_incomplete(). result: a class in RANK, "none" (not rated) or "off" (not drawn). basis: the
-    BASIS code that says why. A signal and an all-way stop are rated even where our streets show no crossing, since a
+    stops_missing: stops_incomplete(). The last three count only where there's no crossing. ramp: a freeway ramp joins
+    here. disagree: the stop sign and one-way lists disagree here. meet: streets_meet(). result: a class in RANK, "none"
+    (not rated), "empty" (nothing to cross) or "off" (not a corner, so no mark). basis: the BASIS code that says why. A signal and an all-way stop are rated even where our streets show no crossing, since a
     rider stops there whatever they cross."""
     if control == "signal":
         return "fine", "signal"
     if control == "all_way":
         return "fine", "all_way"
     if not crossings:
-        return "off", "no_crossing"
+        if ramp:
+            return "none", "ramp"
+        if disagree:
+            return "none", "lists_disagree"
+        return ("empty", "no_crossing") if meet else ("off", "no_corner")
     if pending:
         return "fine", "pending"
     if stops_missing:
@@ -140,4 +142,10 @@ def stops_incomplete(streets):
     return len(s) > 1 and all(a > 0 for a, _n in s) and any(a < n for a, n in s)
 
 
-BASIS = ("signal", "all_way", "pending", "crossing", "stop_missing", "ramp", "no_crossing")
+def streets_meet(legs):
+    """legs: the street name of each block at a corner, stairs and paths left out. True where at least two streets meet;
+    two blocks alone are one street that changes its name."""
+    return len(legs) > 2 and len(set(legs)) > 1
+
+
+BASIS = ("signal", "all_way", "pending", "crossing", "stop_missing", "lists_disagree", "ramp", "no_crossing", "no_corner")

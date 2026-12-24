@@ -2813,7 +2813,7 @@ def bike_corners_checks(root):
 
     def rated(r):
         d = read_json(r, rel)
-        return None if d is None else [{"i": n} for n, x in zip(d["node"], d["r"]) if d["results"][x] not in ("off", "none")]
+        return None if d is None else [{"i": n} for n, x in zip(d["node"], d["r"]) if d["results"][x] not in ("off", "empty", "none")]
 
     def same_corners(d):
         c = read_json(root, "site/data/comfort-map/corners.json")

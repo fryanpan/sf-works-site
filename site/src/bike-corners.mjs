@@ -16,6 +16,7 @@ export function bikeCorners(keyHtml) {
   var CLASSES = ["fine", "confident", "assertive"];
   var WORDS = ["Fine for most adults", "Confident riders only", "Only the most assertive riders"];
   var NONE = "#868c93";
+  var RING_ZOOM = 13;   // the rings start here: across all of SF they'd add marks that say nothing
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function num(n) { return Number(n).toLocaleString("en-US"); }
   function link(u, t) { return '<a href="' + u + '" target="_blank" rel="noopener">' + t + "</a>"; }
@@ -24,19 +25,19 @@ export function bikeCorners(keyHtml) {
   function classOf(level) { return level < 3 ? 0 : level - 2; }
   function levelColor(level) { return COLORS[classOf(level)]; }
 
-  // What the map draws at corner i: { c: a class, "none" (not rated) or "off" (no street to cross, so no mark), v: 1 to 3
-  // from easiest to hardest, or 0 }.
+  // What the map draws at corner i: { c: a class, "none" (not rated), "empty" (nothing to cross) or "off" (not a corner,
+  // so no mark), v: 1 to 3 from easiest to hardest, or 0 }.
   function mark(d, i) {
     var c = d.results[d.r[i]];
     return { c: c, v: CLASSES.indexOf(c) + 1 };
   }
 
-  // The key: a title, the three classes on the site's range key, and the grey dot.
+  // The key: a title, the three classes on the site's range key, the grey dot and the hollow ring.
   function legendHtml() {
     return '<h2 class="bc-h">Biking Across <span class="bc-new">New and uncertain</span></h2>' +
       '<div class="seq-key bc-key" style="--n:3">' + keyHtml({ colors: COLORS, labels: ["", "", "", ""], titles: WORDS, slider: false }) + "</div>" +
       '<ul class="bc-lv">' + WORDS.map(function (w) { return "<li>" + w.replace("assertive riders", "assertive") + "</li>"; }).join("") + "</ul>" +
-      '<p class="bc-none"><span class="bc-dot" style="background:' + NONE + '"></span>Not rated</p>';
+      '<ul class="bc-oth"><li><span class="bc-dot" style="background:' + NONE + '"></span>Not rated</li><li><span class="bc-dot bc-ring" style="border-color:' + NONE + '"></span>Nothing to cross</li></ul>';
   }
 
   // One corner's panel: what its colour means, the street that's hard to cross and why, and what we assumed.
@@ -47,13 +48,14 @@ export function bikeCorners(keyHtml) {
     var out = { control: ["No signal or stop signs on our list", "Stop signs on some streets", "All-way stop", "Signal"][d.control[i]], streets: d.s[i].map(nm), sub: "" };
     var furth = "<p>" + link(M.cite.level, "How the rating works") + "</p>", say = [];
     out.color = m.v ? COLORS[m.v - 1] : NONE;
-    out.big = m.v ? WORDS[m.v - 1] : m.c === "off" ? "Nothing to cross" : "Not rated";
+    out.big = m.v ? WORDS[m.v - 1] : m.c === "empty" || m.c === "off" ? "Nothing to cross" : "Not rated";
     if (why === "signal" || why === "pending") {
-      if (why === "pending") say.push("The city planned a signal here in 2024. We assume it's working now.");
+      out.sub = why === "pending" ? "Assumed, because the city planned a signal here" : "Assumed, because it has a signal";
+      if (why === "pending") say.push("It was planned in 2024. We assume it's working now.");
       else say.push("We assume cars turn right at 22 mph or less. Faster turns would make this corner one for confident riders only.");
-      say.push("In a " + link(M.cite.survey, "Portland State video survey") + ", " + M.survey_turning + "% were comfortable riding straight through when a car was turning across them.");
     } else if (why === "all_way") {
-      say.push("Every car has to stop. We assume that makes it fine for most adults, as " + link(M.cite.all_way, "PeopleForBikes' ratings") + " do. Our method doesn't cover all-way stops.");
+      out.sub = "Assumed, because every car stops";
+      say.push("Our method doesn't cover all-way stops, so we follow " + link(M.cite.all_way, "PeopleForBikes' ratings") + ".");
       furth = "";
     } else if (why === "crossing") {
       var x = d.x[i], top = x[0], st = nm(top[0]);
@@ -74,8 +76,10 @@ export function bikeCorners(keyHtml) {
       }
     } else if (why === "stop_missing") {
       say.push("Every street here has a stop sign on the city's list, but one side is missing. We can't tell who goes first."); furth = "";
+    } else if (why === "lists_disagree") {
+      say.push("The city's stop sign and one-way lists disagree here."); furth = "";
     } else if (why === "ramp") {
-      say.push("It crosses a freeway ramp, which we can't rate yet."); furth = "";
+      say.push("It meets a freeway ramp, which we can't rate yet."); furth = "";
     } else {
       say.push("There's no street here that a bike has to cross."); furth = "";
     }
@@ -84,14 +88,15 @@ export function bikeCorners(keyHtml) {
   }
 
   // ---- the marks, drawn the same on every map: small pale discs where most adults are fine, larger dark ones where they
-  // aren't, on top, and a small grey dot for a corner that isn't rated.
-  var SFX = ["-none", ""];
-  var KIND = function (sfx) { return sfx === "-none" ? ["==", ["get", "v"], 0] : [">", ["get", "v"], 0]; };
-  // features(d, point(i), props(i)): one point per corner with a street to cross. Props ride along.
+  // aren't, on top, a small grey dot for a corner that isn't rated, and a small hollow ring where there's nothing to
+  // cross. The "-off" layer draws nothing: it lets a tap on a spot with no mark open that spot, not a corner next to it.
+  var SFX = ["-off", "-empty", "-none", ""];
+  var KIND = function (sfx) { return sfx ? ["==", ["get", "c"], sfx.slice(1)] : [">", ["get", "v"], 0]; };
+  // features(d, point(i), props(i)): one point per place on our list. Props ride along.
   function features(d, point, props) {
     var F = [];
     d.r.forEach(function (_, i) {
-      var m = mark(d, i), at = m.c === "off" ? null : point(i); if (!at) return;
+      var m = mark(d, i), at = point(i); if (!at) return;
       var q = props ? props(i) : {}; q.c = m.c; q.v = m.v;
       F.push({ type: "Feature", properties: q, geometry: { type: "Point", coordinates: at } });
     });
@@ -102,17 +107,28 @@ export function bikeCorners(keyHtml) {
     map.addSource(src, { type: "geojson", data: data });
     var size = function (f) { return ["interpolate", ["linear"], ["zoom"]].concat(stops.reduce(function (e, z) { return e.concat([z[0], f(z[1])]); }, [])); };
     var ring = ["interpolate", ["linear"], ["zoom"], 11, 0.3, 14, 1, 17, 1.4];
-    map.addLayer({ id: src + "-none", type: "circle", source: src, filter: KIND("-none"), paint: { "circle-radius": size(function (r) { return Math.max(1.2, r * 0.5); }), "circle-color": NONE, "circle-stroke-color": "#ffffff", "circle-stroke-width": ring } }, under);
+    var small = size(function (r) { return Math.max(1.2, r * 0.5); });
+    map.addLayer({ id: src + "-off", type: "circle", source: src, minzoom: RING_ZOOM, filter: KIND("-off"), paint: { "circle-radius": small, "circle-opacity": 0 } }, under);
+    map.addLayer({ id: src + "-empty", type: "circle", source: src, minzoom: RING_ZOOM, filter: KIND("-empty"), paint: { "circle-radius": small, "circle-color": "rgba(255,255,255,0)", "circle-stroke-color": NONE, "circle-stroke-width": 1.5 } }, under);
+    map.addLayer({ id: src + "-none", type: "circle", source: src, filter: KIND("-none"), paint: { "circle-radius": small, "circle-color": NONE, "circle-stroke-color": "#ffffff", "circle-stroke-width": ring } }, under);
     map.addLayer({ id: src, type: "circle", source: src, filter: KIND(""), layout: { "circle-sort-key": ["get", "v"] }, paint: { "circle-radius": size(function (r) { return ["match", ["get", "v"], 1, r * 0.7, 2, r * (r < 5 ? 1.3 : 1), r * (r < 5 ? 1.5 : 1.15)]; }), "circle-color": ["match", ["get", "v"], 1, COLORS[0], 2, COLORS[1], COLORS[2]], "circle-stroke-color": "#ffffff", "circle-stroke-width": ring } }, under);
   }
   return { COLORS: COLORS, NONE: NONE, CLASSES: CLASSES, WORDS: WORDS, SFX: SFX, KIND: KIND, levelColor: levelColor, mark: mark, legendHtml: legendHtml, panel: panel, features: features, addTo: addTo };
+}
+
+/** About's sentences on how many places carry each mark, from the file's own counts (meta.counts). */
+export function countsText({ corners, by_result: r }) {
+  const n = (x) => x.toLocaleString("en-US");
+  return `Of the ${n(corners)} places on our list, ${n(r.fine + r.confident + r.assertive)} have a color, ${n(r.none)} have a grey dot and ${n(r.empty)} have a hollow ring, because there's nothing to cross. The rings show once you zoom in. The other ${n(r.off)} have no mark: there, a street meets only stairs or a path, changes its name or ends.`;
 }
 
 export const BIKE_CORNERS_CSS = `<style>
 .bc-new { display: inline-block; font-size: 10.5px; font-weight: 600; text-transform: none; letter-spacing: 0; color: #444; border: 1px solid #8a9099; border-radius: 9px; padding: 1px 7px; margin-left: 4px; white-space: nowrap; }
 .bc-key .sk-e { display: none; }
 .bc-lv { list-style: none; margin: 4px 0 6px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; font-size: 12px; line-height: 1.25; }
-.bc-none { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; font-size: 12px; }
+.bc-oth { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; padding: 0; font-size: 12px; }
+.bc-oth li { display: flex; align-items: center; gap: 7px; }
+.bc-ring { box-sizing: border-box; width: 9px; height: 9px; border: 1.5px solid; }
 .bc-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
 .bc-body p { margin: 0 0 8px; }
 </style>`;

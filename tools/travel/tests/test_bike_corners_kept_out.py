@@ -24,6 +24,7 @@ ALLOWED = {
     "site/src/bike-corners.mjs", "site/tests/bike-corners-test.mjs",               # the words and marks
     "tools/travel/comfort-map.html", "site/data/comfort-map/page.html",            # the Comfort Map, the one page that draws it
     "tools/travel/comfort-map.py", "site/src/pages/transportation-comfort-map.mjs",
+    "site/src/pages/transportation-comfort-map-about.mjs",                          # its About page prints how many corners carry each mark
     "site/tests/map-contrast-test.mjs", "site/package.json",
     "pipeline/transportation-update.py", "pipeline/transportation-quality.py", "pipeline/scheduled-maps-test.py",   # the daily step
     "tools/travel/tests/test_bike_corners_places.py", "site/tests/bike-corners-browser-test.mjs",

@@ -7,7 +7,9 @@
     ... bike-corners.py --corner "17th St" "Valencia St"                       # print one corner with every input
 
 A trial layer. The method, its sources and its limits are in lib/bike_corners.py; this script finds each corner's inputs.
-Nothing that counts trips may read the output (tools/travel/tests/test_bike_corners_kept_out.py). Fetches nothing.
+Nothing that counts trips may read the output (tools/travel/tests/test_bike_corners_kept_out.py). Fetches nothing of its
+own: it reads the city's stop sign list (DataSF 4542-gpa3) from the copy analysis/crash-profiles/calm-inputs.py holds, and
+asks the city only where there's no copy.
 Run it after tools/travel/comfort-map.py --site: the corners are that map's own list, in its order.
 
 Which crossings a corner has (one per street, its hardest leg):
@@ -33,6 +35,8 @@ Inputs, the Comfort Map's own network (lib/comfort.py, lib/walk_comfort.py, lib/
 Signals: the May 2024 signal list, and a bike signal on DataSF k6qg-djmi (data/extract/bikeway-points/points.json, placed by
 place()), which means there is a signal even where that list has none yet. Every signal and all-way stop is rated without
 its crossings (lib/bike_corners.py corner_result()).
+Nothing to cross: a corner where the city lists a stop sign on a street whose every leg only leads away (lists_disagree())
+isn't rated, since the sign says cars arrive there. Neither is one a ramp joins.
 """
 import pathlib, sys  # noqa: E401
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())
@@ -40,17 +44,20 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "lib"))
 import argparse  # noqa: E402
 import collections  # noqa: E402
+import importlib.util  # noqa: E402
 import json  # noqa: E402
 import math  # noqa: E402
 
 from lib import bike_corners as BC  # noqa: E402
 from lib import signal_comfort as SC  # noqa: E402
+from lib import sfdata  # noqa: E402
 from lib import signal_sets as SS  # noqa: E402
 from lib import walk_comfort as WC  # noqa: E402
 from lib.stable import write_json  # noqa: E402
 
 OUT = ROOT / "site/data/comfort-map/bike-corners.json"
 CORNERS = ROOT / "site/data/comfort-map/corners.json"
+CALM_INPUTS = ROOT / "analysis/crash-profiles/calm-inputs.py"
 STREETS = ROOT / "site/data/street-roles/streets.json"
 TRAFFIC = ROOT / "data/extract/residential-traffic/blocks.json"
 POINTS = ROOT / "data/extract/bikeway-points/points.json"
@@ -61,7 +68,7 @@ KINDS = {"PROTECTED INTERSECTION": "protected", "MIXING ZONE": "mixing", "BIKE S
          "PROTECTED CORNER": "corner"}
 NEAR_FT = 60          # a point this close to a corner is at it
 PLANNED = ("PENDING SIGNAL", "PENDING SIGNAL - FLASHER", "FUTURE SIGNAL")   # the May 2024 signal list's unbuilt rows
-RESULTS = ["off", "none"] + list(BC.RANK)   # the "r" column's codes
+RESULTS = ["off", "empty", "none"] + list(BC.RANK)   # the "r" column's codes
 MAX_UNRATED = 0.03   # of the corners with a street to cross, the most that may have no color
 SRC = {"measured": "count", "modelled": "model", "estimated": "share", "carried": "carried"}
 SOURCES = {"count", "carried", "model", "share", "typical"}
@@ -237,9 +244,33 @@ class Net:
                 out[key] = (sum(1 for k in coming if (k, p) in self.net.stopped), len(coming))
         return out
 
+    def meet(self, p):
+        return BC.streets_meet([self.B["name"][k] for k in self.net.at[p] if not self.net.walk_role[k]])
+
+    def ramp(self, p):
+        return any(self.B["name"][k].endswith(" RAMP") for k in self.net.at[p])
+
+    def lists_disagree(self):
+        """The corners where the city lists a stop sign for traffic our one-way data says never arrives: a sign on a
+        street whose every leg there only leads away, or one calm-inputs.py could only match to such a leg."""
+        sp = importlib.util.spec_from_file_location("calm_inputs", CALM_INPUTS)
+        CI = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(CI)
+        signs = collections.defaultdict(set)   # corner CNN -> the street names on its signs
+        for r in sfdata.fetch("4542-gpa3", select="cnn,street,x_street,st_facing,status", floor=10000).rows:
+            if r.get("status") != "L" and r.get("street"):
+                signs[CI.cnn(r.get("cnn"))].add(r["street"])
+        out = {p for k, p in self.net.stopped & self.net.outbound}
+        for p, c in CI.network(self.B)[0].items():
+            for g in self.net.corner_streets(p).values():
+                if all((k, p) in self.net.outbound for k in g) and any(CI.same_street(s, self.B["name"][g[0]]) for s in signs.get(c, ())):
+                    out.add(p)
+        return out
+
 
 def build():
     N = Net()
+    disagree = N.lists_disagree()
     nodes = read(CORNERS)["node"]
     P = read(POINTS)
     placed = place(P["rows"], N.pts, N.names)
@@ -265,7 +296,8 @@ def build():
         if any(r["kind"] == "bike_signal" for r in designs.get(p, [])):
             control = "signal"
         cr = N.crossings(p, p in isl)
-        r, basis = BC.corner_result(cr, control, p in N.pending, BC.stops_incomplete(N.stops(p).values()))
+        r, basis = BC.corner_result(cr, control, p in N.pending, BC.stops_incomplete(N.stops(p).values()),
+                                    N.ramp(p), p in disagree, N.meet(p))
         full[p] = {"control": control, "result": r, "basis": basis, "crossings": cr}
         res.append(RESULTS.index(r))
         why.append(BC.BASIS.index(basis))
@@ -273,8 +305,7 @@ def build():
         st.append(sorted(nix[s] for s in {N.B["name"][k] for k in N.net.at[p] if N.B["name"][k]}))
     rated = [full[p]["crossings"] for p in nodes if full[p]["basis"] == "crossing"]
     meta = {
-        "survey_turning": BC.SURVEY_TURNING,
-        "cite": {"level": BC.CITE_LEVEL, "survey": BC.CITE_SURVEY, "all_way": BC.CITE_BNA, "points": BC.CITE_POINTS},
+        "cite": {"level": BC.CITE_LEVEL, "all_way": BC.CITE_BNA, "points": BC.CITE_POINTS},
         "read": {"points": P["data_loaded"], "islands": isl_doc["read"], "signals": "2024-05-28"},
         "counts": {"corners": len(nodes), "by_result": {k: sum(1 for x in res if RESULTS[x] == k) for k in RESULTS},
                    "basis": {b: sum(1 for x in why if BC.BASIS[x] == b) for b in BC.BASIS},
@@ -332,7 +363,7 @@ def checks(d):
                 bad.append("corner %d: estimated traffic with no range" % d["node"][i])
             if x[9] and not x[9][0] <= x[1] <= x[9][1]:
                 bad.append("corner %d: a level outside its own range" % d["node"][i])
-    drawn, unrated = sum(1 for r in got if r != "off"), got.count("none")
+    drawn, unrated = sum(1 for r in got if r not in ("off", "empty")), got.count("none")
     if unrated > MAX_UNRATED * drawn:
         bad.append("%d of %d corners with a street to cross have no color" % (unrated, drawn))
     for k, floor in (("fine", 5000), ("confident", 100), ("assertive", 50)):

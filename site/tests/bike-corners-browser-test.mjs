@@ -43,9 +43,10 @@ for (const [w, h, o] of [[1366, 768, {}], [390, 844, { isMobile: true, hasTouch:
 
   await open("crossings=corners");
   const none = await drawn("bx-none"), rated = await drawn("bx");
+  check(await drawn("bx-empty") === 0, `${w}: no rings across all of SF`);
   check(rated > 5000 && none < 0.03 * rated, `${w}: all of SF draws its corners in color (${rated} in color, ${none} grey)`);
-  const key = await page.evaluate(() => { const k = document.getElementById("bxkey"); return { heads: k.querySelectorAll("h2").length, lines: [...k.querySelectorAll("li, .bc-none")].map((x) => x.textContent), bars: [...k.querySelectorAll(".sk-c")].map((c) => c.getBoundingClientRect().width), over: k.scrollWidth - k.clientWidth }; });
-  check(key.heads === 1 && key.lines.length === 4, `${w}: the key is one title, three classes and the grey dot (${key.lines.join(" | ")})`);
+  const key = await page.evaluate(() => { const k = document.getElementById("bxkey"); return { heads: k.querySelectorAll("h2").length, lines: [...k.querySelectorAll("li")].map((x) => x.textContent), bars: [...k.querySelectorAll(".sk-c")].map((c) => c.getBoundingClientRect().width), over: k.scrollWidth - k.clientWidth }; });
+  check(key.heads === 1 && key.lines.length === 5, `${w}: the key is one title, three classes, the grey dot and the ring (${key.lines.join(" | ")})`);
   check(key.bars.length === 3 && key.bars.every((b) => b > 40) && key.over <= 0, `${w}: the classes draw on the range key and fit (${key.bars.map(Math.round)})`);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w}: no sideways scroll`);
   await shot("city");
@@ -63,6 +64,15 @@ for (const [w, h, o] of [[1366, 768, {}], [390, 844, { isMobile: true, hasTouch:
     const p = await page.evaluate(() => { const e = document.getElementById("panel"); return { t: e.textContent.replace(/\s+/g, " "), over: e.scrollWidth - e.clientWidth }; });
     check(want.test(p.t) && p.over <= 0, `${w}: 17th and ${n}: ${(p.t.match(want) || ["missing"])[0]}`);
     await shot(n.split(" ")[0].toLowerCase());
+  }
+  // tapping a corner opens that corner, a ring or a place with no mark included, and names it
+  for (const [a, b, want] of [["14TH ST", "RAMONA AVE", /14th St & Ramona Ave/], ["14TH ST", "WOODWARD ST", /14th St & Woodward St/], ["19TH ST", "CORBETT AVE", /19th St & Corbett Ave|Corbett Ave & 19th St/]]) {
+    const [lng, lat] = D.pt[D.s.findIndex((s) => [a, b].every((x) => s.some((k) => D.names[k] === x)))].map((v) => v / 1e5);
+    await open(`crossings=corners&z=15&lat=${lat}&lng=${lng}`);
+    const at = await page.evaluate(([x, y]) => { const m = document.getElementById("map"), r = m.getBoundingClientRect(), q = m.sfGL.project([x, y]); return [r.left + q.x, r.top + q.y]; }, [lng, lat]);
+    await page.mouse.click(...at); await page.waitForSelector("#panel .bc-body", { timeout: 60000 });
+    const t = await page.evaluate(() => document.querySelector("#panel .dv-head").textContent.replace(/\s+/g, " "));
+    check(want.test(t) && /Nothing to cross/.test(t), `${w}: a tap at ${a} and ${b} opens it (${t})`);
   }
   if (w < 760) {   // a short frame, as when the page sits inside another page's bars
     await page.setViewportSize({ width: w, height: 520 });

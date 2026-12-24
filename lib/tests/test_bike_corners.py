@@ -111,9 +111,21 @@ class Corner(unittest.TestCase):
     def test_a_planned_signal_is_fine(self):
         self.assertEqual(BC.corner_result([{"level": 4}], "side_stop", pending=True), ("fine", "pending"))
 
-    def test_nothing_to_cross_is_off_the_map(self):
-        self.assertEqual(BC.corner_result([], "uncontrolled"), ("off", "no_crossing"))
-        self.assertEqual(BC.corner_result([], "side_stop", pending=True), ("off", "no_crossing"))
+    def test_nothing_to_cross(self):
+        # a ring where streets meet, no mark where one street only changes its name, meets a path or ends
+        self.assertEqual(BC.corner_result([], "uncontrolled"), ("empty", "no_crossing"))
+        self.assertEqual(BC.corner_result([], "side_stop", pending=True), ("empty", "no_crossing"))
+        self.assertEqual(BC.corner_result([], "uncontrolled", meet=False), ("off", "no_corner"))
+        self.assertTrue(BC.streets_meet(["14TH ST", "14TH ST", "WOODWARD ST"]))
+        for legs in (["A ST"], ["A ST", "A ST", "A ST"], ["A ST", "B ST"], []):
+            self.assertFalse(BC.streets_meet(legs), legs)
+
+    def test_nothing_to_cross_is_not_claimed_where_the_lists_disagree_or_at_a_ramp(self):
+        for meet in (True, False):
+            self.assertEqual(BC.corner_result([], "side_stop", disagree=True, meet=meet), ("none", "lists_disagree"))
+            self.assertEqual(BC.corner_result([], "uncontrolled", ramp=True, meet=meet), ("none", "ramp"))
+        # a corner rated on a real crossing keeps its rating
+        self.assertEqual(BC.corner_result([{"level": 1}], "side_stop", ramp=True, disagree=True), ("fine", "crossing"))
 
     def test_a_ramp_is_not_rated(self):
         self.assertEqual(BC.corner_result([{"level": 1}, {"level": None, "why": "ramp"}], "side_stop"), ("none", "ramp"))

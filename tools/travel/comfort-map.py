@@ -1266,11 +1266,16 @@ def write_html():
         ["node", "--input-type=module", "-e",
          "const m = await import(%s); process.stdout.write(m.BIKE_CORNERS_HEAD);" % json.dumps(str(ROOT / "site/src/bike-corners.mjs"))],
         check=True, capture_output=True, text=True).stdout
+    counts = subprocess.run(   # About's count of each mark, from the last bike-corners.py run
+        ["node", "--input-type=module", "-e",
+         "import fs from 'node:fs'; const m = await import(%s); process.stdout.write(m.countsText(JSON.parse(fs.readFileSync(%s)).meta.counts));"
+         % (json.dumps(str(ROOT / "site/src/bike-corners.mjs")), json.dumps(str(SITE_OUT / "bike-corners.json")))],
+        check=True, capture_output=True, text=True).stdout
     injury_layer = subprocess.run(   # the standard injury layer, site/src/map-layers/injuries.js
         ["node", "--input-type=module", "-e",
          "const m = await import(%s); process.stdout.write(m.INJURY_LAYER_JS);" % json.dumps(str(ROOT / "site/src/map-layers/index.mjs"))],
         check=True, capture_output=True, text=True).stdout
-    html = TEMPLATE.read_text().replace("__MAP_HEAD__", map_head).replace("__INJURY_LAYER__", injury_layer).replace("__SEQ_KEY__", seq_key).replace("__BIKE_CORNERS__", bike_corners).replace("__ROOT_TOKENS__", layout_css)
+    html = TEMPLATE.read_text().replace("__MAP_HEAD__", map_head).replace("__INJURY_LAYER__", injury_layer).replace("__SEQ_KEY__", seq_key).replace("__BIKE_CORNERS__", bike_corners).replace("__BIKE_CORNER_COUNTS__", counts).replace("__ROOT_TOKENS__", layout_css)
     (OUT / "index.html").write_text(html)
 
 

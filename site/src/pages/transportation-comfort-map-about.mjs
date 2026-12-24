@@ -10,6 +10,7 @@
 
 import { page } from "../layout.mjs";
 import { draftTitle } from "../directory.mjs";
+import { countsText } from "../bike-corners.mjs";
 import { readJSON, dialogText, asPageText } from "../travel-maps.mjs";
 
 export const path = "/transportation/comfort-map/about";
@@ -26,6 +27,7 @@ function method() {
   const T = META.tod || {}, cov = T.coverage || {};
   const fill = [
     ['<span id="ab-tel">Telraam</span>', T.counters_used ? `${T.counters_used.length} Telraam` : "Telraam"],
+    ["__BIKE_CORNER_COUNTS__", countsText(readJSON("comfort-map", "bike-corners.json").meta.counts)],
     ['<span id="ab-shaped"></span>', cov.counted ? `${n(cov.counted_shaped)} of the ${n(cov.counted)} counted blocks found one.` : ""],
   ];
   let html = dialogText("comfort-map", '<h3 id="about-h">About this data</h3>', '<p class="meta" id="about-commit"></p>');

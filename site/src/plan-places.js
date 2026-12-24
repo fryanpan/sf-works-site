@@ -103,7 +103,7 @@
             map.once("idle", function () {
               if (mine === turn) {
                 var p = opt.fit(); if (typeof p === "number") p = { top: p, right: p, bottom: p, left: p };
-                p = { top: p.top + 60, right: p.right + 16, bottom: p.bottom + 16, left: p.left + 16 };   // the top has the label too
+                p = { top: p.top + 60, right: p.right + 28, bottom: p.bottom + 28, left: p.left + 28 };   // room for the rings, and the label on top
                 var box = map.getContainer(), sx = Math.min(1, (box.clientWidth - 120) / (p.left + p.right)), sy = Math.min(1, (box.clientHeight - 120) / (p.top + p.bottom));   // MapLibre skips a fit with no room left
                 map.fitBounds(b, { padding: { top: p.top * sy, right: p.right * sx, bottom: p.bottom * sy, left: p.left * sx }, maxZoom: 16, duration: 0, sfExact: true });
               }

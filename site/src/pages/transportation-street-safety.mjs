@@ -17,6 +17,7 @@ import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { MAP_HEAD, BASEMAP } from "../maplibre.mjs";
 import { areaControl as areaControlHtml, findBox } from "../area-select.mjs";
 import { NAMED_VIEWS, viewTitle } from "../safety-map/views.mjs";
+import { PLAN_PLACES_CSS, PLAN_PLACES_LOOK } from "../plan-places.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, STATE, districtsData, openingAreas, hinAreasData, causeTree, dataMeta, dataFiles, hoodNames, mapData, throughMeta, whereFromRegions } from "../safety-map/index.mjs";
 
 export const path = "/transportation/street-safety";
@@ -455,7 +456,7 @@ const scriptPage = (preset) => `<script>
   else SafetyMapState.hideAreas();
   // The map's own Reset button moves the camera only (to the chosen area, or all of SF); on this page it says so.
   var ctl = SafetyMap.create(root.querySelector(".ss-map"), { resetLabel: ["Reset view", "Reset the view to the chosen area"], lib: maplibregl, basemap: sfMap, cards: CrashCards, state: SafetyMapState, routes: window.muniRoutes, districts: ${JSON.stringify(districtsData())}, hinAreas: AREA_HIN ? ${JSON.stringify(hinAreasData())} : null,
-    dataUrl: ${JSON.stringify(DATA_URL)}, crashesUrl: ${JSON.stringify(CRASHES_URL)}, hash: true,
+    dataUrl: ${JSON.stringify(DATA_URL)}, crashesUrl: ${JSON.stringify(CRASHES_URL)}, hash: true, plan: ${JSON.stringify(PLAN_PLACES_LOOK)},
     cardHost: $("[data-card]"), sheetHost: $("[data-sheet]"), onChange: sync, fitPadding: fitPadding, cityPadding: cityPadding, clearRoom: clearRoom,
     keyBox: function () { var e = root.querySelector(".sm-legend"); return e && !e.hidden && e.offsetWidth ? e.getBoundingClientRect() : null; } });
   var overlay = SafetyOverlay.attach(ctl, { key: $(".sm-legend [data-key]"), headline: $("[data-headline]"), chart: $("[data-chart]"), picker: true, chartLabel: "Summary Chart",
@@ -940,6 +941,7 @@ if (!(window.__ssInline && __ssInline.data)) (function (u) {
 `;
   const body = `${early}${preset ? presetScript(preset) + EMBED_CSS : ""}${KIT_HEAD}
 ${MAP_CSS}
+${PLAN_PLACES_CSS}
 ${CSS}
 <div class="ss sm-stage" data-ss>
   <div class="ss-map"></div>

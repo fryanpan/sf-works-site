@@ -12,6 +12,8 @@ import { transformSync } from "esbuild";
 import { ROUTE_JS } from "../muni-routes.mjs";
 import { areaFigures } from "./area-figures.mjs";
 
+import { PLAN_PLACES_JS } from "../plan-places.mjs";
+
 const HERE = import.meta.dirname;
 const SITE = path.resolve(HERE, "../..");
 const DATA_DIR = path.join(SITE, "data", "street-safety");
@@ -36,7 +38,7 @@ const STATE_JS = (() => { const ctx = {}; vm.createContext(ctx); vm.runInContext
 export const STATE = JSON.parse(JSON.stringify(STATE_JS));
 // Served with its whitespace and comments taken out (about 27 KiB less on a phone); the names stay, so an error still
 // reads against the source.
-const COMPONENT = transformSync(`${read("state.js")}\n${read("crash-cards.js")}\nwindow.CrashCards = CrashCards;\n${read("map.js")}\n${read("overlay.js")}`,
+const COMPONENT = transformSync(`${PLAN_PLACES_JS}\n${read("state.js")}\n${read("crash-cards.js")}\nwindow.CrashCards = CrashCards;\n${read("map.js")}\n${read("overlay.js")}`,
   { minifyWhitespace: true, legalComments: "none" }).code;
 export const SCRIPT = `${ROUTE_JS}\n<script>\n${COMPONENT.replace(/<\/(script)/gi, "<\\/$1")}\n</script>`;
 
@@ -123,7 +125,7 @@ export function dataFiles() {
   const split = [["map.json", JSON.stringify(core)], ...Object.entries(parts).map(([p, d]) => [core.parts[p], JSON.stringify(d)])].map(([f, body]) => ({
     path: `${DATA_PATH}/${f}`, file: `${DATA_PATH.slice(1)}/${f}`, html: body, sitemap: false,
   }));
-  return split.concat(["people-2005-2020.json", "crime.json", ...cardFiles(), ...wf].map((f) => ({
+  return split.concat(["people-2005-2020.json", "crime.json", "plan-places.json", ...cardFiles(), ...wf].map((f) => ({
     path: `${DATA_PATH}/${f}`, file: `${DATA_PATH.slice(1)}/${f}`, html: fs.readFileSync(path.join(DATA_DIR, f)), sitemap: false,
   }))).concat([{ path: CHART_URL, file: CHART_URL.slice(1), html: CHART_JS, sitemap: false }]);
 }

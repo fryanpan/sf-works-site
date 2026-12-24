@@ -596,6 +596,22 @@
       map.getSource("hl-blocks").setData(B.collection(blocks));
       map.getSource("hl-ring").setData(B.collection(rg));
     }
+    // A street plan named in the address (plan=), outlined over every layer: src/plan-places.js. fit=1 frames it once, and
+    // from then on the address holds the reader's own view.
+    var planOut = null;
+    function applyPlan() {
+      if (!opts.plan || !root.PlanPlaces || (!cur.plan && !planOut)) return;
+      planOut = planOut || root.PlanPlaces.attach(map, { lib: lib, basemap: B, url: String(opts.dataUrl).replace(/[^/]*$/, "plan-places.json"), colour: opts.plan.colour, halo: opts.plan.halo,
+        onClear: function () { ctl.setState({ plan: null }); } });
+      var fit = cur.fitPlan && (opts.fitPadding || function () { return 16; });
+      delete cur.fitPlan;
+      planOut.set(cur.plan || null, { fit: fit }).then(function (found) {
+        if (!found || !fit) return;
+        var c = map.getCenter();
+        cur = S.merge(cur, { camera: { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing() } });
+        emit("camera");
+      });
+    }
     function moveCamera(ms) {
       var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduce) ms = 0;
@@ -690,6 +706,7 @@
       // back to All of san francisco on area, zoom out"), unless the state names its own camera.
       if (areaMoved && prevArea && !cur.filter.area && !cur.camera && !p.camera && o.fit !== false) moveCamera(ms);
       if (p.highlight) applyHighlight();
+      applyPlan();
       applyExtras();
       p.fadeOut.forEach(function (l) { fade(l, 0, ms); });
       p.fadeIn.forEach(function (l) { fade(l, 1, ms); });
@@ -2156,6 +2173,7 @@
         map.addLayer({ id: r[0], type: "circle", source: "crash-ring", paint: { "circle-radius": 17, "circle-opacity": 0, "circle-stroke-width": r[1], "circle-stroke-color": r[2] } });
       });
       built = true;
+      applyPlan();
       if (opts.hash) window.addEventListener("hashchange", function () { ctl.setState(S.fromHash(location.hash), { duration: 600, replace: true }); });
       emit("load");
       // An address or a story step that opens before 2021, or on the crime view, waits for the older years or the

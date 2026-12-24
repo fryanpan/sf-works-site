@@ -285,6 +285,10 @@ jobs:
         if: matrix.group == 'map-panels'
         run: node tests/plan-places-browser-test.mjs
         working-directory: site
+      - name: A link that names a street plan opens with the whole plan in plain sight, at phone sizes and 1366
+        if: matrix.group == 'map-panels'
+        run: node tests/plan-link-framing-browser-test.mjs
+        working-directory: site
       - name: The deploy's thumbnail step fails quickly, naming the page, when a page never finishes loading
         if: matrix.group == 'map-panels'
         run: node tests/thumbnails-timeout-test.mjs

@@ -605,15 +605,14 @@
         // The label counts everyone hurt in the file's years, so it gives its count only while the map shows those people.
         count: function (years) { return cur.view === "injuries" && JSON.stringify(cur.filter) === JSON.stringify(S.normalize({ filter: { years: years, severity: "pain" } }).filter); },
         avoid: opts.planAvoid, onClear: function () { ctl.setState({ plan: null }); } });
-      var fit = cur.fitPlan && (opts.fitPadding || function () { return 16; });
+      var fit = cur.fitPlan;
       delete cur.fitPlan;
       planOut.refresh();
-      planOut.set(cur.plan || null, { fit: fit, onShown: function () { emit("set"); } }).then(function (found) {
-        if (!found || !fit) return;
+      planOut.set(cur.plan || null, { fit: fit, onShown: function () { emit("set"); }, onFit: function () {
         var c = map.getCenter();
         cur = S.merge(cur, { camera: { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing() } });
         emit("camera");
-      });
+      } });
     }
     ctl.planShown = function () { return !!planOut && planOut.shown(); };
     function moveCamera(ms) {

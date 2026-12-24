@@ -930,7 +930,15 @@ const presetScript = ([name, hash]) => `<script>
 
 export function render(preset = null) {
   const vt = preset && viewTitle(preset[1], causeTree());
-  const body = `${preset ? presetScript(preset) + EMBED_CSS : ""}${KIT_HEAD}
+  // The map's data starts loading as the page is read, beside MapLibre rather than after it, as on the comfort map
+  // (window.sfEarly). At low priority, so it doesn't hold up the page's first paint.
+  const early = `<script>window.sfEarly = window.sfEarly || {};
+if (!(window.__ssInline && __ssInline.data)) (function (u) {
+  sfEarly[u] = fetch(u, { priority: "low" }).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); });
+  sfEarly[u].catch(function () {});
+})(${JSON.stringify(DATA_URL)});</script>
+`;
+  const body = `${early}${preset ? presetScript(preset) + EMBED_CSS : ""}${KIT_HEAD}
 ${MAP_CSS}
 ${CSS}
 <div class="ss sm-stage" data-ss>

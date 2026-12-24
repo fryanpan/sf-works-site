@@ -160,13 +160,15 @@ const OBSERVE = () => {
   new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__perf.events.push([e.name, e.startTime, e.duration]))).observe({ type: "event", durationThreshold: 16, buffered: true });
 };
 // the main thread quiet: the end of the last long task before a 2 s gap with none, after first contentful paint (a
-// page that has painted nothing yet is not quiet)
+// page that has painted nothing yet is not quiet) and after its map has loaded: a 2 s gap while the map's data is
+// still on its way is not quiet either. The street safety page passed at 4.9 s on that gap, with its map drawn at 10 s.
 async function tti(page) {
   const start = Date.now();
   for (;;) {
-    const p = await page.evaluate(() => ({ now: performance.now(), long: window.__perf.long, fcp: (performance.getEntriesByName("first-contentful-paint")[0] || {}).startTime || 0 }));
+    const p = await page.evaluate(() => ({ now: performance.now(), long: window.__perf.long, fcp: (performance.getEntriesByName("first-contentful-paint")[0] || {}).startTime || 0,
+      waiting: [...document.querySelectorAll(".maplibregl-map")].some((m) => m.sfGL && !m.sfGL.sfLoaded && !m.sfGL.sfGone) || Boolean(window.sfEarly && Object.keys(sfEarly).length) }));
     const last = p.long.reduce((m, x) => Math.max(m, x[1]), 0);
-    if (p.fcp && p.now - Math.max(last, p.fcp) >= 2000 || Date.now() - start > 45000) return Math.max(last, p.fcp);
+    if (p.fcp && !p.waiting && p.now - Math.max(last, p.fcp) >= 2000 || Date.now() - start > 45000) return Math.max(last, p.fcp);
     await page.waitForTimeout(250);
   }
 }
@@ -199,6 +201,7 @@ async function timeOnce(p, n) {
   ok(r && r.ok(), `${p}: loads`);
   if (!r) { await ctx.close(); return m; }
   m.tti_ms = await tti(page);
+  if (m.tti_ms > (EXC[p.replace(/\?.*$/, "")]?.tti_ms ?? LIMIT.tti_ms)) console.log(`  ${p}: long tasks [start, end] ${(await page.evaluate(() => window.__perf.long)).map((x) => x.map(Math.round).join("-")).join(" ")}`);
   m.lcp_ms = await page.evaluate(() => window.__perf.lcp || (performance.getEntriesByName("first-contentful-paint")[0] || {}).startTime || 0);
   const how = TAPPED[p];
   if (how) {

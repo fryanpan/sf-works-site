@@ -109,11 +109,16 @@ Counting rules (each one is also in the README):
   low and high to the power model's; "check" shows it beside the study effect
   and applies nothing. counting.power_model lists every entry.
 - Overlap: fixes on the same group are not summed in the ranking; each fix is
-  ranked on its own. Stacks count sequentially (TRL PPR844) crash by crash: each
-  crash keeps the fraction of its KSI people and of its other people hurt that
-  the fixes before left, and an added fix removes rho of what is left on every
-  crash it reaches, so fixes reaching the same crashes or nested places are
-  never credited with more people than those crashes hold. What a crash keeps
+  ranked on its own. A stack counts one fix of each kind on each crash
+  (one_per_kind.py): fixes/change-groups.json groups the fixes by what they
+  change, the strongest in each group counts on a crash, and the groups multiply
+  (TRL PPR844), each on what the others left. So two fixes that both slow drivers
+  count once, and no fix is credited with more people than its crashes hold. A
+  step's people avoided are what the stack's total gains when its fix joins, which
+  is nothing where a stronger fix of its kind is already in. Which fixes a stack
+  holds is settled first, by choose(): cheapest first per person avoided with
+  every fix counting, so a fix that helps is in even where a stronger one of its
+  kind counts instead. What a crash keeps
   is never below 0 and has no ceiling, so harm is counted in full. The families include mode not
   stated, so they hold everyone hurt. "all other families" entries are applied
   to each family outside the chart, unless a fix maps that family itself.
@@ -127,8 +132,8 @@ Counting rules (each one is also in the README):
 - reach.json every_family maps a fix whose study measured every injury in its area to every family in its place,
   with the study's effect for each family's road users (every_family_groups); not_computable leaves a fix out with
   its reason.
-- at_budgets: what each of BUDGETS a year buys, the greedy fill skipping a fix that would go over what is left and
-  going on, with its actual spend.
+- at_budgets: what each of BUDGETS a year buys from the stack's own fixes, cheapest first per person avoided on what is
+  left, skipping a fix that adds no one or would go over what is left of the budget and going on, with its actual spend.
 - Each stack's steps carry the cumulative figures with every effect at its low
   and at its high (same order and costs). The optimistic and pessimistic stacks
   replay greedy_by_people_hurt's fixes in its order with every effect at its
@@ -163,6 +168,9 @@ import json
 import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import one_per_kind  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 LANES = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "lanes")
@@ -2471,8 +2479,14 @@ def main():
     year_h, year_k = tot_h / YEARS, tot_k / YEARS
     K, O = crashes.k, crashes.o
 
+    counted = {f["id"]: f for f in out_fixes if f["_factors"]}
+    where = one_per_kind.places()
+    count = one_per_kind.Count(K, O, {i: f["_factors"] for i, f in counted.items()}, {i: f["_added"] for i, f in counted.items()},
+                               [where[c] for c in crashes.case], YEARS)
+
     def apply(f, q, remk, remo):
-        """(people hurt, KSI people) a year the fix avoids on what remK, remO leave, and the new remainders."""
+        """choose()'s count, every fix on its own: (people hurt, KSI people) a year the fix avoids on what remK, remO
+        leave, and the new remainders."""
         ix, fk, fo = f["_factors"][q]
         dk = do = 0.0
         nk, no = [], []
@@ -2512,61 +2526,53 @@ def main():
                 raise SystemExit("fix-map: %s avoids %.3f hurt and %.3f KSI in %s, which holds %s and %s"
                                  % (label, h, k, g, fam[g]["people_hurt"], fam[g]["ksi"]))
 
-    def build_stack(cands, metric, q="mid", cq=None, budget=None):
-        """Greedy: add the fix with the lowest cost per person avoided on what the fixes before it left, crash by crash.
-        With a budget, a fix whose annual cost does not fit in what is left is skipped and the fill goes on."""
-        cq = cq or q
+    def choose(cands, metric):
+        """The fixes a stack holds, before any order: cheapest first per person avoided at the middle, each on what every
+        fix before it left, one from each set of versions or alternatives, until no other helps anyone. Every fix
+        counts here, whatever its kind, so a fix is left out only when it helps no one."""
         remk, remo = [1.0] * crashes.n, [1.0] * crashes.n
-        added, steps = set(), []
-        cum_cost = cum_h = cum_k = 0.0
+        added = set()
         pool = sorted(cands, key=lambda f: f["id"])
         while True:
             best = None
             for f in pool:
                 if f["id"] in added or any((f["id"], a) in CONFLICTS for a in added):
                     continue
-                if budget is not None and cum_cost + f["annual_cost"][cq] > budget + 1e-6:
-                    continue
-                dh, dk, new = apply(f, q, remk, remo)
+                dh, dk, new = apply(f, "mid", remk, remo)
                 gain = dh if metric == "hurt" else dk
                 if gain <= 1e-9:
                     continue
-                c = f["annual_cost"][cq]
-                key = (c / gain, -gain, f["id"])
+                key = (f["annual_cost"]["mid"] / gain, -gain, f["id"])
                 if best is None or key < best[0]:
-                    best = (key, f, dh, dk, new)
+                    best = (key, f, new)
             if best is None:
-                break
-            _, f, dh, dk, (ix, nk, no) = best
+                return added
+            _, f, (ix, nk, no) = best
             for i, x, y in zip(ix, nk, no):
                 remk[i], remo[i] = x, y
             added.add(f["id"])
-            cum_cost += f["annual_cost"][cq]
-            cum_h += dh
-            cum_k += dk
-            steps.append(step_row(len(steps) + 1, f, f["annual_cost"][cq], dh, dk, cum_cost, cum_h, cum_k))
-        check_remaining(remk, remo, "a stack")
-        skipped = sorted(f["id"] for f in pool if f["id"] not in added)
-        return {"steps": steps, "not_added": skipped, "_rem": (remk, remo)}
+
+    def build_stack(cands, metric):
+        """choose()'s fixes, cheapest first per person avoided with one fix of each kind counted on a crash, then any that
+        add no one."""
+        ids = choose(cands, metric)
+        order = count.order(ids, 0 if metric == "hurt" else 1, {i: by_id[i]["annual_cost"]["mid"] for i in ids})
+        return {"steps": replay(order, "mid", "mid"), "not_added": sorted(f["id"] for f in cands if f["id"] not in ids)}
 
     by_id = {f["id"]: f for f in out_fixes}
 
-    def replay(order, q, cq, with_rem=False):
-        """The same fixes in the same order with every effect at q and every cost at cq, harmful effects included.
-        with_rem also returns what each crash keeps at the end."""
-        remk, remo = [1.0] * crashes.n, [1.0] * crashes.n
+    def replay(order, q, cq):
+        """The same fixes in the same order with every effect at q and every cost at cq, harmful effects included."""
         steps, cum_cost, cum_h, cum_k = [], 0.0, 0.0, 0.0
-        for fid in order:
+        rows, left = count.replay(order, q)
+        for fid, (dh, dk) in zip(order, rows):
             f = by_id[fid]
-            dh, dk, (ix, nk, no) = apply(f, q, remk, remo)
-            for i, x, y in zip(ix, nk, no):
-                remk[i], remo[i] = x, y
             cum_cost += f["annual_cost"][cq]
             cum_h += dh
             cum_k += dk
             steps.append(step_row(len(steps) + 1, f, f["annual_cost"][cq], dh, dk, cum_cost, cum_h, cum_k))
-        check_remaining(remk, remo, "a replay")
-        return (steps, remk, remo) if with_rem else steps
+        check_remaining(left.k, left.o, "a stack at %s" % q)
+        return steps
 
     def add_band(st):
         """Each step's cumulative people avoided with every effect at its low and at its high, same order and costs."""
@@ -2589,13 +2595,10 @@ def main():
                 "share_of_people_hurt_avoided": last["share_of_people_hurt_avoided"],
                 "share_of_ksi_avoided": last["share_of_ksi_avoided"]}
 
-    def fill_budgets(cands, metric):
-        """For each budget, the greedy fill that skips a fix that does not fit what is left and goes on."""
-        out = []
-        for b in BUDGETS:
-            st_b = build_stack(cands, metric, budget=b)
-            out.append(dict(budget_row(b, st_b["steps"]), _rem=st_b["_rem"]))
-        return out
+    def fill_budgets(ids, metric):
+        """For each budget, the stack's fixes that fit, cheapest first per person avoided on what is left."""
+        price = {i: by_id[i]["annual_cost"]["mid"] for i in ids}
+        return [budget_row(b, replay(count.order(ids, 0 if metric == "hurt" else 1, price, b), "mid", "mid")) for b in BUDGETS]
 
     def fill_in_order(order, q, cq):
         """For each budget, the fixes of a fixed order that fit, in that order (a fix that does not fit is skipped and
@@ -2633,7 +2636,7 @@ def main():
     ]:
         st = build_stack(cands, metric)
         add_band(st)
-        st.update(summarise(st, fill_budgets(cands, metric)))
+        st.update(summarise(st, fill_budgets([x["id"] for x in st["steps"]], metric)))
         st["ranked_by"] = "cost per %s avoided on what remains, mid" % ("person hurt" if metric == "hurt" else "KSI person")
         st["candidates"] = len(cands)
         stacks[name] = st
@@ -2655,26 +2658,24 @@ def main():
         """greedy_by_people_hurt's order, then the fixes it left out because their middle avoids no one but whose
         high does: added greedily at their high (costs low) on what the order before them leaves, so an optimistic
         stack keeps every fix at its optimistic value rather than dropping it on the middle's sign."""
-        _, remk, remo = replay(order, "high", "low", with_rem=True)
+        _, left = count.replay(order, "high")
         out, added = list(order), set(order)
         while True:
             best = None
             for f in sorted(stackable, key=lambda f: f["id"]):
                 if f["id"] in added or any((f["id"], a) in CONFLICTS for a in added):
                     continue
-                dh, dk, new = apply(f, "high", remk, remo)
+                dh = left.gain(f["id"])[0]
                 if dh <= 1e-9:
                     continue
                 key = (f["annual_cost"]["low"] / dh, -dh, f["id"])
                 if best is None or key < best[0]:
-                    best = (key, f, new)
+                    best = (key, f["id"])
             if best is None:
                 return out
-            _, f, (ix, nk, no) = best
-            for i, x, y in zip(ix, nk, no):
-                remk[i], remo[i] = x, y
-            out.append(f["id"])
-            added.add(f["id"])
+            left.add(best[1])
+            out.append(best[1])
+            added.add(best[1])
 
     for label, eq, cq in (("optimistic", "high", "low"), ("pessimistic", "low", "high")):
         o_ = optimistic_order() if label == "optimistic" else order
@@ -2687,12 +2688,12 @@ def main():
                     + ("; then the fixes it left out whose high avoids people, added greedily at their high"
                        if label == "optimistic" else "")}
     stacks["about"] = (
-        "Sequential counting (TRL PPR844), crash by crash: each added fix acts only on the people the fixes before it "
-        "left in each crash it reaches, so fixes that reach the same crashes, or nested places, are never credited "
-        "with more people than those crashes hold. A crash keeps the fraction of its KSI people and of its other "
+        "One fix of each kind counts on each crash: fixes/change-groups.json groups the fixes by what they change, the "
+        "strongest in each group counts, and the groups multiply (TRL PPR844), each on the people the others left. So "
+        "fixes that do the same thing on the same crashes count once. The low end also keeps every rise a study found. A crash keeps the fraction of its KSI people and of its other "
         "people hurt still there; a fix removes rho of each on every crash it reaches (rho at most %s, so a crash "
         "never drops below none, and a study's rise in crashes is applied in full). The package total sums over the %d mode x family groups, which hold "
-        "everyone hurt. It assumes the fixes' effects are independent. Only fixes with an annual cost and at least one "
+        "everyone hurt. It assumes the groups' effects are independent. Only fixes with an annual cost and at least one "
         "computable family pair are stacked; CONFLICTS keeps one version of a fix, or one of the alternatives at one "
         "place. Each step also carries the cumulative figures with every effect at its low and at its high. Shares are "
         "of %d people hurt and %d KSI people a year (%d-%d over %d). Annual cost mixes dollar years."
@@ -2746,11 +2747,6 @@ def main():
                 step["car_share" + ("" if q in ("mid",) or len(qs) == 1 else "_" + q)] = r0(car_share_after(lever, ms_fixes, ids, q), 3)
         for b in st.get("at_budgets") or []:
             b["car_share"] = r0(car_share_after(lever, ms_fixes, b["ids"], qs[0] if len(qs) == 1 else "mid"), 3)
-    for st in stacks.values():
-        if isinstance(st, dict):
-            st.pop("_rem", None)
-            for b in st.get("at_budgets") or []:
-                b.pop("_rem", None)
 
     # ---------------------------------------------------------------- groups
     fix_by_group = {}
@@ -2863,6 +2859,7 @@ def main():
                         for k in sorted(set(SF_EVIDENCE) | set(SF_MIDDLE))},
         "sf_version": SF_VERSION,
         "counting": {
+            "change_groups": count.group,
             "rho_max": RHO_MAX, "text_fit": TEXT_FIT,
             "text_share_reach_about": "entries whose share of a family (under 1) comes from their target_share text, by the crashes it is spread over",
             "text_share_reach": dict(sorted(collections.Counter(x["reach"] for x in spread_log if x["text_share"]).items())),

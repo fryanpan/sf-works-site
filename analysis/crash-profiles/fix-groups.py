@@ -34,8 +34,9 @@ COUNTING
   to each fix's total, and no crash or group may have more KSI people or other people hurt avoided than it holds
   (harm added has no ceiling), or the run stops.
 
-  Stacks: each stack in STACKS is replayed in fix-map.json's order, crash by crash at mid: a step's people avoided on
-  a crash are its people x what the steps before left on it x (1 - the step's factor). Each step's sum must equal
+  Stacks: each stack in STACKS is replayed in fix-map.json's order, crash by crash at mid, with one fix of each kind
+  counted on a crash (one_per_kind.py): a step's people avoided on a crash are what the stack leaves there before it
+  less what it leaves after, which is nothing where a stronger fix of its kind is already in. Each step's sum must equal
   fix-map.json's marginal at that step, and the same allocation bounds hold for every group at every step.
 
   Fewer car trips: a fix with fix-map.json's mode_shift also multiplies each crash by its road-user groups' factors
@@ -54,7 +55,8 @@ OUTPUT, out/crash-augment/profiles/fix-groups.json
                    left out) and each stack's people avoided there at its end; the explorer's district picker reads it.
                    The same totals and allocation checks run on it.
   orders           each of the explorer's three stacks in one order per count (people hurt, KSI, calm routes),
-                   citywide and in each district, each step's people avoided and its cumulative low and high; see
+                   citywide and in each district, each step's people avoided and its cumulative low and high, and
+                   what the rotating cameras, which rest on one study, add to each count's end citywide; see
                    stack_orders(). Each count picks its own fix from each set of alternatives, so KSI and calm
                    routes may end on a different set than people hurt.
   checks           the per-fix and per-step totals matched, the family totals, and the allocation bounds.
@@ -67,6 +69,9 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import one_per_kind  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(HERE))
 PROFILES = os.path.join(ROOT, "out", "crash-augment", "profiles")
 OUT = os.path.join(PROFILES, "fix-groups.json")
@@ -156,28 +161,44 @@ def near(x, rounded, places):
     return abs(x - rounded) <= 0.5 * 10 ** -places + 1e-9
 
 
+CAMERAS = "rotating-mobile-camera-coverage"
 ORDER_STACKS = ("area_wide_and_corner_corridor", "area_wide_only", "corner_only", "corridor_only", "area_wide_and_corner",
                 "area_wide_and_corridor", "corner_and_corridor_only")  # fix-explorer.py's
 
 
-def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
+def counter(held, factors, added_of, n_years):
+    """(each crash's index, one_per_kind.Count over every crash)"""
+    cases = sorted(held, key=lambda c: (len(c), c))
+    cix = {c: i for i, c in enumerate(cases)}
+    where = one_per_kind.places()
+    fixes = {}
+    for f, v in factors.items():
+        fixes[f] = {}
+        for q in Q:
+            rows = sorted((cix[c], a, b) for c, (a, b) in v[q].items())
+            fixes[f][q] = ([r[0] for r in rows], [r[1] for r in rows], [r[2] for r in rows])
+    return cix, one_per_kind.Count([held[c][1] for c in cases], [held[c][0] - held[c][1] for c in cases], fixes, added_of,
+                                   [where[c] for c in cases], n_years)
+
+
+def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years, count):
     """Each explorer stack's fixes in one order per count, citywide and in each district: {stack: {"SF" or district:
     {"h" | "k" | "c": [[fix, people hurt avoided, KSI avoided (mid, the step's own), cumulative people hurt low, high,
     cumulative KSI low, high, car share after], ...]}}}.
 
     Each count picks its own fix from each set of alternatives (fix-map.json conflicts): the pool is the stack's
-    fixes plus the alternatives it left out, and taking a fix drops its alternatives from the pool. So the people
-    hurt order holds fix-map.json's pick, and KSI and calm routes may end on a different set, each with the
-    alternative that gains most on its own count per dollar; then swap_pass() puts a stronger alternative in place
-    of a cheaper one wherever that raises the count's end total. Each order is fix-map.py's greedy rule keyed on its
-    count: add the fix with the lowest annual cost per unit gained on what the fixes before it left, ties to the
-    bigger gain, then the id. h: people hurt, crash by crash (citywide this is fix-map.json's own order, checked). k: KSI people, the same
-    way. c: calm routes, the mean of the biking and walking points a fix adds on calm-blocks.json's block union, so a
-    block a fix before it already made calm adds nothing. In a district, h and k count only the district's crashes
-    and price each fix at its citywide cost times the district's share of the people hurt in the crashes it reaches
-    (as the explorer prices it), from the citywide set for the count; calm routes are citywide only, so c keeps the
-    citywide order there. A stack fix that gains nothing on the count, and has no alternative already in the order,
-    goes after the rest, in the h order."""
+    fixes plus the alternatives it left out, and taking a fix drops its alternatives from the pool. The picks are
+    fix-map.py's choose() rule keyed on the count: cheapest first per unit gained on what every fix before it left,
+    ties to the bigger gain, then the id. So the people hurt order holds fix-map.json's pick, and KSI and calm routes
+    may end on a different set; swap_pass() then puts a stronger alternative in place of a cheaper one wherever that
+    raises the count's end total. h: people hurt, and k: KSI people, are then counted with one fix of each kind on a
+    crash (one_per_kind.py) and put in order on that count: cheapest first per person avoided on what is left, and the
+    fixes that add no one last. Citywide h is fix-map.json's own order, checked. c: calm routes, the mean of the biking
+    and walking points a fix adds on calm-blocks.json's block union, so a block a fix before it already made calm adds
+    nothing; a stack fix that gains nothing on it, and has no alternative already in the order, goes after the rest, in
+    the h order. In a district, h and k count only the district's crashes and price each fix at its citywide cost times
+    the district's share of the people hurt in the crashes it reaches (as the explorer prices it), from the citywide
+    set for the count; calm routes are citywide only, so c keeps the citywide order there."""
     cb = load("calm-blocks.json")
     fm_by = {f["id"]: f for f in fm["fixes"]}
     cases = sorted(held, key=lambda c: (len(c), c))
@@ -192,6 +213,7 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
     lever = json.load(open(fmap.TRAFFIC_FILE, encoding="utf-8"))
     conf = {(a, b) for a, b in fm["conflicts"]} | {(b, a) for a, b in fm["conflicts"]}
     items = {}
+    counts = {d: count if d is None else count.only(lambda i, d=d: dist[i] == d) for d in [None, "District not stated"] + districts}
 
     def finish(order, left, keep):
         """The order so far, then the stack's own fixes (keep, in its h order) that gained nothing and have no
@@ -202,10 +224,10 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
         order.append(fid)
         left[:] = [f for f in left if f != fid and (f, fid) not in conf]
 
-    def sel(fid, q, d):
-        key = (fid, q, d)
+    def sel(fid, q):
+        key = (fid, q)
         if key not in items:
-            items[key] = [(cix[c], a, b) for c, (a, b) in sorted(factors[fid][q].items()) if d is None or dist[cix[c]] == d]
+            items[key] = [(cix[c], a, b) for c, (a, b) in sorted(factors[fid][q].items())]
         return items[key]
 
     def share_in(fid, d):
@@ -220,14 +242,22 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
             do += (H[i] - K[i]) * (ro - ro * b)
         return (dk + do) / n_years, dk / n_years
 
-    def greedy_crash(ids, j, d, keep=None):
+    def prices(ids, d):
+        return {fid: fm_by[fid]["annual_cost"]["mid"] * (1.0 if d is None else share_in(fid, d)) for fid in ids}
+
+    def in_order(ids, j, d):
+        """A set's order on count j (0 people hurt, 1 KSI), citywide or in a district, one fix of each kind counted."""
+        return counts[d].order(ids, j, prices(ids, d))
+
+    def choose(ids, j, keep):
+        """The fixes a count takes from the pool, with every fix counting (fix-map.py's choose())."""
         remk, remo = [1.0] * n, [1.0] * n
         left, order = list(ids), []
-        price = {fid: fm_by[fid]["annual_cost"]["mid"] * (1.0 if d is None else share_in(fid, d)) for fid in ids}
+        price = prices(ids, None)
         while left:
             best = None
             for fid in left:
-                g = step_gain(sel(fid, "mid", d), remk, remo)[j] - (added_of[fid]["mid"][j] if d is None else 0.0)
+                g = step_gain(sel(fid, "mid"), remk, remo)[j] - added_of[fid]["mid"][j]
                 if g <= 1e-9:
                     continue
                 key = (price[fid] / g, -g, fid)
@@ -236,11 +266,11 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
             if best is None:
                 break
             fid = best[1]
-            for i, a, b in sel(fid, "mid", d):
+            for i, a, b in sel(fid, "mid"):
                 remk[i] *= a
                 remo[i] *= b
             take(fid, order, left)
-        return finish(order, left, ids if keep is None else keep)
+        return finish(order, left, keep)
 
     def greedy_calm(ids, keep):
         best = {"bike": {}, "walk": {}}
@@ -272,9 +302,9 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
         return finish(order, left, keep)
 
     def end_total(ids_, m):
-        """A set's end on count m citywide, which no order changes: KSI people avoided (k) on what every fix leaves on
-        each crash, less new transit riders' KSI, or calm routes points (c), the mean of biking and walking on the
-        block union."""
+        """A set's end on count m citywide, which no order changes: KSI people avoided (k), one fix of each kind on a
+        crash, less new transit riders' KSI, or calm routes points (c), the mean of biking and walking on the block
+        union."""
         if m == "c":
             best = {"bike": {}, "walk": {}}
             for fid in ids_:
@@ -283,11 +313,7 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
                         if dd > best[mo].get(i, 0):
                             best[mo][i] = dd
             return sum(100 * sum(best[mo].values()) / cb["trip_feet"][mo] for mo in ("bike", "walk")) / 2
-        remk = [1.0] * n
-        for fid in ids_:
-            for i, a, _ in sel(fid, "mid", None):
-                remk[i] *= a
-        return sum(K[i] * (1 - remk[i]) for i in range(n)) / n_years - sum(added_of[f]["mid"][1] for f in ids_)
+        return count.total(ids_)[1]
 
     def swap_pass(order, pool, m, keep):
         """Bryan's swap pass (approved on the board, 2026-12-03): after the greedy pick, try each alternative in the
@@ -311,31 +337,19 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
         if not swaps:
             return order, swaps
         ids_ = [f for f in keep if f in cur] + sorted(f for f in cur if f not in keep)
-        return (greedy_crash(ids_, 1, None, ids_) if m == "k" else greedy_calm(ids_, ids_)), swaps
+        return (ids_ if m == "k" else greedy_calm(ids_, ids_)), swaps
 
     def replay(order, d):
-        """Each step's people avoided on what the steps before left, at low, mid and high, citywide (new transit riders'
+        """Each step's people avoided as its fix joins the stack, at low, mid and high, citywide (new transit riders'
         injuries taken off) or on one district's crashes."""
-        rem = {q: ([1.0] * n, [1.0] * n) for q in Q}
+        got = {q: counts[d].replay(order, q)[0] for q in Q}
         cum = {q: [0.0, 0.0] for q in Q}
         rows = []
         for j, fid in enumerate(order):
-            mids = None
             for q in Q:
-                remk, remo = rem[q]
-                s = sel(fid, q, d)
-                gh, gk = step_gain(s, remk, remo)
-                if d is None:
-                    gh -= added_of[fid][q][0]
-                    gk -= added_of[fid][q][1]
-                for i, a, b in s:
-                    remk[i] *= a
-                    remo[i] *= b
-                cum[q][0] += gh
-                cum[q][1] += gk
-                if q == "mid":
-                    mids = (gh, gk)
-            rows.append([fid, round(mids[0], 3), round(mids[1], 4), round(cum["low"][0], 3), round(cum["high"][0], 3),
+                cum[q][0] += got[q][j][0]
+                cum[q][1] += got[q][j][1]
+            rows.append([fid, round(got["mid"][j][0], 3), round(got["mid"][j][1], 4), round(cum["low"][0], 3), round(cum["high"][0], 3),
                          round(cum["low"][1], 4), round(cum["high"][1], 4),
                          round(fmap.car_share_after(lever, ms_fixes, order[:j + 1], "mid"), 3)])
         return rows
@@ -349,11 +363,11 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
                       and not fm_by[y].get("not_stackable") and not fm_by[y].get("merged_into")
                       and any((y, x) in conf for x in ids))
         pool = ids + alts
-        city_h = greedy_crash(ids, 0, None)
-        if city_h != ids or greedy_crash(pool, 0, None, ids) != ids:
+        city_h = in_order(ids, 0, None)
+        if city_h != ids or set(choose(pool, 0, [])) != set(ids):
             raise SystemExit("fix-groups: %s's people hurt order here differs from fix-map.json's: %s against %s"
                              % (sname, city_h[:5], ids[:5]))
-        city = {"h": ids, "k": greedy_crash(pool, 1, None, ids), "c": greedy_calm(pool, ids)}
+        city = {"h": ids, "k": choose(pool, 1, ids), "c": greedy_calm(pool, ids)}
         # people hurt keeps fix-map.json's pick; KSI and calm routes then try a stronger alternative in place of a
         # cheaper one, so neither ends below the greedy pick on its own count
         swaps = {}
@@ -362,6 +376,7 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
             city[m], swaps[m] = swap_pass(city[m], pool, m, ids)
             if end_total(city[m], m) < before - 1e-6:
                 raise SystemExit("fix-groups: %s's %s swap pass lowered its end" % (sname, m))
+        city["k"] = in_order(city["k"], 1, None)
         for m, v in city.items():
             clash = [(a, b) for a in v for b in v if (a, b) in conf]
             if clash or len(set(v)) != len(v) or not set(v) <= set(pool):
@@ -386,7 +401,7 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
             if set(city[m]) == set(ids) and abs(ends[m][0] - ends["h"][0]) + abs(ends[m][1] - ends["h"][1]) > 0.01:
                 raise SystemExit("fix-groups: %s's %s order holds the h fixes and ends off them: %s" % (sname, m, ends))
         for d in districts:
-            o[d] = {"h": replay(greedy_crash(ids, 0, d), d), "k": replay(greedy_crash(city["k"], 1, d), d),
+            o[d] = {"h": replay(in_order(ids, 0, d), d), "k": replay(in_order(city["k"], 1, d), d),
                     "c": replay(city["c"], d)}
         # every district's order, with the crashes whose district isn't stated, adds to the citywide order's people
         # avoided on crashes (the citywide figure less new transit riders' injuries, which are on no crash)
@@ -396,6 +411,11 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
             want = [ends[m][0] + sum(added_of[f]["mid"][0] for f in city[m]), ends[m][1] + sum(added_of[f]["mid"][1] for f in city[m])]
             if abs(tot[0] - want[0]) > 0.05 or abs(tot[1] - want[1]) > 0.005:
                 raise SystemExit("fix-groups: %s's %s order in the districts adds to %s, citywide %s" % (sname, m, tot, want))
+        # what the rotating cameras, whose effect is one study's, add to each count's end
+        o["cameras"] = {}
+        for m, j in (("h", 0), ("k", 1)):
+            if CAMERAS in city[m]:
+                o["cameras"][m] = round(count.total(city[m])[j] - count.total([f for f in city[m] if f != CAMERAS])[j], 4)
         out[sname] = o
         print("%s orders: k swaps in %s, c swaps in %s; swap pass k %s, c %s" % (
             sname, sorted(set(city["k"]) - set(ids)), sorted(set(city["c"]) - set(ids)),
@@ -467,6 +487,7 @@ def crash_factors():
                 if len(idx) != t["crashes_reached"] or any(abs(ro[q] - t["rho_other"][q]) > 1e-8 or abs(rk[q] - t["rho_ksi"][q]) > 1e-8 for q in Q):
                     raise SystemExit("fix-groups: %s in %s reaches %d crashes with rho %s / %s; fix-map.json has %d, %s / %s"
                                      % (fid, gname, len(idx), ro["mid"], rk["mid"], t["crashes_reached"], t["rho_other"]["mid"], t["rho_ksi"]["mid"]))
+                ro, rk = t["rho_other"], t["rho_ksi"]  # the same to 1e-8, so both scripts sort crashes into the same kinds
                 H_ = sum(fam.h)
                 fh_ = sum(fam.h[i] for i in idx) / H_ if H_ else 0.0
                 for i in idx:
@@ -540,20 +561,23 @@ def main():
     # ---- stacks, step by step at mid
     fixes_by_id = {f["id"]: f for f in fixes}
     stack_alloc = {}
+    cix, count = counter(held, factors, added_of, n_years)
+    case_at = {i: c for c, i in cix.items()}
+    if count.group != fm["counting"]["change_groups"]:
+        raise SystemExit("fix-groups: fix-map.json grouped the fixes another way; rerun fix-map.py")
     for sname in STACKS:
         st = fm["stacks"][sname]
-        remk = collections.defaultdict(lambda: 1.0)
-        remo = collections.defaultdict(lambda: 1.0)
+        left = count.start("mid")
         steps = []
         for s in st["steps"]:
-            step = {}
-            for c, (a, b) in sorted(factors[s["id"]]["mid"].items()):
+            step, crash = {}, {}
+            left.add(s["id"], crash)
+            for i, (dk, do) in sorted(crash.items()):
+                c = case_at[i]
                 h, k = held[c]
-                x, y = remk[c] * a, remo[c] * b
-                step[c] = [(k * (remk[c] - x) + (h - k) * (remo[c] - y)) / n_years, k * (remk[c] - x) / n_years]
-                remk[c], remo[c] = x, y
-                within(k * (1 - x), k, "%s step %d on crash %s (KSI)" % (sname, s["step"], c))
-                within((h - k) * (1 - y), h - k, "%s step %d on crash %s (other hurt)" % (sname, s["step"], c))
+                step[c] = [(dk + do) / n_years, dk / n_years]
+                within(k * (1 - left.k[i]), k, "%s step %d on crash %s (KSI)" % (sname, s["step"], c))
+                within((h - k) * (1 - left.o[i]), h - k, "%s step %d on crash %s (other hurt)" % (sname, s["step"], c))
             sh = sum(v[0] for v in step.values()) - added_of[s["id"]]["mid"][0]
             sk = sum(v[1] for v in step.values()) - added_of[s["id"]]["mid"][1]
             if not (near(sh, s["marginal_hurt_avoided"], 2) and near(sk, s["marginal_ksi_avoided"], 3)):
@@ -562,7 +586,7 @@ def main():
             steps.append(step)
         stack_alloc[sname] = steps
 
-    orders = stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years)
+    orders = stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years, count)
 
     # ---- sum by grouping
     def crash_key(gid, key):

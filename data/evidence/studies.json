@@ -410,12 +410,12 @@
    ],
    "use": "Rotating mobile speed cameras: casualty crashes -19.7% (relative risk 0.803, 0.766 to 0.841) at every family outside today's camera corridors, low at no effect; sized at the ACT's 35.0 camera hours per 1,000 residents a year (about 14 units for SF), priced up to the ACT's own AUD 193 per extra camera hour.",
    "kind": "crash",
-   "design": "Quasi-experimental: casualty crashes within 0.5 km of any mobile camera site against crashes farther away, before the program (to September 1999) and in each year after to January 2018, by district and by year (Table 17).",
+   "design": "Before and after, with no comparison area: casualty crashes within 0.5 km of any mobile camera site before the program (January 1994 to September 1999) and in each of the 18 years after (to January 2018), adjusted only for growth in travel across the ACT (sections 4.1 and 4.1.2, Table 17). The authors say the cameras covered too much of the ACT to leave a comparable area.",
    "quality": {
     "sms": null,
     "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
     "cmfStars": "unrated",
-    "cmfWhy": "Not in the Clearinghouse. A government-commissioned evaluation with controls and confidence intervals; regression to the mean is not addressed for sites chosen on crash history."
+    "cmfWhy": "Not in the Clearinghouse. A government-commissioned before and after evaluation with confidence intervals and no comparison area; regression to the mean is not addressed for sites chosen on crash history."
    },
    "indirectness": {
     "population": {
@@ -428,7 +428,7 @@
     },
     "comparison": {
      "rating": "serious",
-     "why": "Over 80% of the ACT's crashes fell within 0.5 km of a site, so the comparison crashes are few and differ from the treated ones."
+     "why": "No comparison area: over 80% of the ACT's crashes fell within 0.5 km of a site. Travel growth is the only adjustment, so 18 years of safer cars, roads and other enforcement count toward the cameras' 19.7%."
     },
     "outcome": {
      "rating": "none",

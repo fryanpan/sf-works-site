@@ -30,6 +30,7 @@ CRASHES = os.path.join(HERE, "..", "..", "out", "crash-augment", "tables", "cras
 Q = ("low", "mid", "high")
 SIG = 4  # significant figures of a cut that tell two kinds of crash apart, and the figures fix-cells.json keeps
 NONE = 1 << 30
+FLOOR = (0.05, 0.005)  # people hurt, KSI: a stack leaves out a fix that would add no more than this many a year
 
 
 def cut(x):
@@ -115,19 +116,21 @@ class Count(object):
         rows, _ = self.replay(sorted(ids), q)
         return sum(r[0] for r in rows), sum(r[1] for r in rows)
 
-    def order(self, ids, j, price, budget=None):
+    def order(self, ids, j, price, budget=None, conflicts=None):
         """ids, cheapest first per person avoided (j 0: hurt, 1: KSI) on what the fixes before it left, at the middle.
-        A fix that adds no one there goes after the rest, the smallest rise first. With a budget, a fix that doesn't
-        fit in what's left of it is skipped, and so is one that adds no one."""
+        A fix that adds no one there goes after the rest, the smallest rise first. With a budget or conflicts, a fix
+        that adds no one is left out. With a budget, so is one that doesn't fit in what's left of it. With conflicts
+        ({(fix, fix)}, both ways round), so is one that conflicts with a fix already in, or adds under FLOOR."""
         left, todo, out, spent = self.start("mid"), sorted(ids), [], 0.0
+        floor = 1e-9 if conflicts is None else FLOOR[j]
         while todo:
             best = None
             for f in todo:
                 if budget is not None and spent + price[f] > budget + 1e-6:
                     continue
                 gain = left.gain(f)[j]
-                key = (0, price[f] / gain, -gain, f) if gain > 1e-9 else (1, -round(gain, 9), price[f], f)
-                if budget is not None and key[0]:
+                key = (0, price[f] / gain, -gain, f) if gain > floor else (1, -round(gain, 9), price[f], f)
+                if key[0] and (budget is not None or conflicts is not None):
                     continue
                 if best is None or key < best:
                     best = key
@@ -135,10 +138,14 @@ class Count(object):
                 break
             f = best[3]
             left.add(f)
-            todo.remove(f)
             out.append(f)
             spent += price[f]
+            todo = [x for x in todo if x != f and not (conflicts and (f, x) in conflicts)]
         return out
+
+    def choose(self, ids, j, price, conflicts):
+        """The fixes a stack takes from ids, in order: every step adds more than FLOOR, so no fix is in for nothing."""
+        return self.order(ids, j, price, None, conflicts)
 
 
 class Left(object):

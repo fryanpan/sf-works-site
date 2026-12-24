@@ -70,8 +70,8 @@ The strongest fix is the one that spares the most people hurt, at the middle, on
 
 The stacks in `fix-map.json`:
 
-- Each stack's `at_budgets` says what $10M, $50M, $100M and $500M a year buy: the stack's own fixes, cheapest first per person avoided on what is left, skipping one that adds no one or would go over what is left and going on to the next, with the package's actual spend. The optimistic and pessimistic stacks fill in their fixed order the same way.
-- `greedy_by_people_hurt`: every fix that helps someone on what the others leave with every fix counting, one from each set of versions. With one fix of each kind counted, they go cheapest first per person hurt avoided on what remains, and any that add no one go last. Each step records the cumulative people hurt and KSI avoided, cumulative annual cost and the share of all SF people hurt and KSI avoided, so a tool can draw share avoided against cumulative cost.
+- Each stack's `at_budgets` says what $10M, $50M, $100M and $500M a year buy: the stack's own fixes, cheapest first per person avoided on what is left, skipping one that adds no one or would go over what is left and going on to the next, with the package's actual spend. The script stops if one avoids more than the whole stack. The optimistic and pessimistic stacks fill in their fixed order the same way.
+- `greedy_by_people_hurt`: one fix from each set of versions, cheapest first per person hurt avoided on what the fixes before it left, with one fix of each kind counted on a crash. A fix that would add no one (under one person in 20 years), or add injuries, stays out, so every step adds someone. Each step records the cumulative people hurt and KSI avoided, cumulative annual cost and the share of all SF people hurt and KSI avoided, so a tool can draw share avoided against cumulative cost.
 - `greedy_by_ksi`: the same, ranked by cost per KSI person avoided.
 - `area_wide_only`, `corner_and_corridor_only`, `area_wide_and_corner_corridor`: the greedy stack within each kind.
 - Every step of these stacks also carries its cumulative people avoided with every effect at its low and at its high, in the same order.

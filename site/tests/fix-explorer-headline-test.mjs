@@ -1,5 +1,6 @@
-// The Fix Explorer's injury headline is the model's, the page counts a reader's own stack the same way, and no page
-// quotes the headline from before one fix of each kind counted on a crash.
+// The Fix Explorer's injury headline is the model's, every step of a stack adds someone, no budget beats its stack, the
+// page counts a reader's own stack the same way, its text shows no internal notes, and no page quotes the headline from
+// before one fix of each kind counted on a crash.
 //
 //     node tests/fix-explorer-headline-test.mjs
 //
@@ -24,7 +25,7 @@ async function open(hash) {
   window.innerWidth = 1366; window.innerHeight = 768; window.location = at;
   const pull = (u) => Promise.resolve({ ok: true, json: () => JSON.parse(fs.readFileSync(path.join(DIR, u), "utf8")) });
   const page = new Function("window", "document", "location", "history", "fetch", "navigator", "CSS",
-    code + "\nreturn { D, S, U, load, render, customSteps, stackEnd: typeof stackEnd === 'function' ? stackEnd : null, canStack, CUTSET, F: () => F };")(
+    code + "\nreturn { D, S, U, load, render, customSteps, stackEnd: typeof stackEnd === 'function' ? stackEnd : null, headline: typeof headline === 'function' ? headline : null, bandNote: typeof bandNote === 'function' ? bandNote : () => '', stepsOf, count: typeof count === 'function' ? count : null, span, canStack, CUTSET, F: () => F };")(
     window, document, at, { replaceState() {} }, pull, {}, { escape: String });
   for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 5));   // the files the view fetches
   return { ...page, document, text: (id) => (document.getElementById(id)?.textContent || "").replace(/\s+/g, " ").trim() };
@@ -35,7 +36,7 @@ const model = JSON.parse(fs.readFileSync(MODEL, "utf8"));
 const end = model.stacks.greedy_by_people_hurt.steps.at(-1);
 const years = model.inputs.years[1] - model.inputs.years[0] + 1, people = model.inputs.people_hurt_total / years;
 const [low, mid, high] = ["_low", "", "_high"].map((q) => end["cumulative_hurt_avoided" + q]);
-const want = `About ${whole(mid)} fewer people hurt a year, of ${whole(people)} (${Math.round((100 * mid) / people)}%). The range is ${whole(low)} to ${whole(high)}.`;
+const want = `About ${whole(mid)} fewer people hurt a year, out of ${whole(people)}. It could be as few as ${whole(low)} or as many as ${whole(high)}.`;
 const p = await open("#v=stack&m=h&s=acr");
 const head = p.text("stackHead");
 ok(head.startsWith(want), `the headline should start "${want}"; the page says "${head || "(no headline)"}"`);
@@ -54,7 +55,7 @@ ok(own && Math.abs(back.h[1] - own.h[1]) < 1e-6, "the order of a stack changes i
 if (own) {
   const cam = "rotating-mobile-camera-coverage";
   const part = own.h[1] - p.customSteps(S.custom.filter((i) => i !== cam), false).at(-1).end.h[1];
-  ok(head.includes(`About ${whole(part)} of them rest on one study, of mobile speed cameras in Canberra`), `the headline should say about ${whole(part)} rest on the Canberra study: "${head}"`);
+  ok(head.endsWith(`Without rotating speed cameras, which rest on one study in Canberra, Australia, it's about ${whole(own.h[1] - part)} fewer.`), `the headline should say it's about ${whole(own.h[1] - part)} without the cameras: "${head}"`);
   let alone = 0;
   for (const id of D.cells.ids) {
     const f = D.fixes[id];
@@ -70,6 +71,56 @@ if (own) {
   const ab = total(["isa-new-vehicles-mandate", cam]), bc = total([cam, "protected-left-turn-phase"]);
   ok(ab < a + b - 0.5 && ab >= Math.max(a, b), `two speed fixes give ${ab}, alone ${a} and ${b}`);
   ok(bc < b + c && bc > Math.max(b, c), `a speed and a turning fix give ${bc}, alone ${b} and ${c}`);
+}
+
+// ---- each stack, in both views: every step adds someone, and a budget reads no more than the stack's own headline
+{
+  const q = await open("#v=stack&m=h&s=acr");
+  let rows = 0;
+  for (const [key, st] of Object.entries(q.D.stacks)) for (const m of ["h", "k"]) {
+    q.S.stack = key; q.S.measure = m; q.S.custom = null;
+    for (const s of st.steps[m]) { rows++; ok(s["d" + m] > 0, `${key}, ${m}: ${s.id} adds ${s["d" + m]}`); }
+    const top = q.stackEnd(m).n[1];
+    for (const b of st.budgets) ok(b[m] <= top + 0.02 && Number(q.count(b[m]).replace(/,/g, "")) <= Number(q.count(top).replace(/,/g, "")), `${key}, ${m}: $${b.b} reads ${q.count(b[m])}, the whole stack ${q.count(top)}`);
+    if (m === "h") ok(st.regroup && st.regroup[0] <= Math.ceil(top) && st.regroup[1] >= Math.floor(top) && q.bandNote(m, st.steps[m]).includes(`other groupings give about ${whole(st.regroup[0])} to ${whole(st.regroup[1])}`), `${key}: the band note should give the range over other groupings`);
+  }
+  ok(rows > 100, `only ${rows} steps were checked`);
+}
+const budget = p.text("budTable");
+for (const b of p.D.stacks.acr.budgets) ok(budget.includes(b.h >= mid - 0.02 ? "Every fix: the end of the line" : p.count(b.h)), `the budget table should read ${p.count(b.h)} at $${b.b}: ${budget}`);
+// a low end below zero: the headline says more, and the note under the chart says the band stops at zero
+{
+  const q = await open("#v=stack&m=h&s=r");
+  const lo = q.stackEnd("h").n[0], txt = q.text("stackHead");
+  ok(lo < 0 && txt.includes(`It could be anywhere from ${q.count(-lo)} more to `), `street only should range from ${q.count(-lo)} more: "${txt}"`);
+  ok(q.document.body.textContent.includes(`It's cut off at zero, but the low goes to ${q.count(-lo)} more people hurt.`), "street only should say its band is cut off at zero");
+}
+// a range wholly below zero says "more" once
+for (const [r, t] of [[[-25, -10, -3.4], "3.4 to 25 more"], [[-25, 5, 40], "between 25 more and 40 fewer"], [[-25, -9, 0], "0 to 25 more"], [[3.4, 10, 25], "3.4 to 25"], [[-3, -3, -3], "3 more"]])
+  ok(p.span({ low: r[0], mid: r[1], high: r[2] }) === t, `a range of ${r} should read "${t}", not "${p.span({ low: r[0], mid: r[1], high: r[2] })}"`);
+// a step far below the fix's effect alone shows both, in the view's own words, and the camera row explains its two figures
+for (const m of ["h", "k"]) {
+  const q = await open(`#v=stack&m=${m}&s=acr`);
+  const list = [...q.document.querySelectorAll(".steps li")].map((e) => e.textContent.replace(/\s+/g, " "));
+  const far = q.D.stacks.acr.steps[m].filter((s) => { const a = q.D.fixes[s.id][m === "h" ? "ah" : "ak"]; return a && a.mid >= 0.05 && s["d" + m] < a.mid / 2; });
+  ok(far.length > 3, `${m}: only ${far.length} steps are far below their fix alone`);
+  for (const s of far) ok(list.some((t) => t.includes(q.D.fixes[s.id].name) && / fewer(?: hurt)? alone/.test(t)), `${m}: ${s.id}'s row should show its effect alone`);
+  ok(!/\bKSI\b/.test(q.text("stackHead") + list.join(" ")), `${m}: the stack says KSI`);
+}
+
+// ---- no text a reader sees cites our own notes or files, or says KSI
+{
+  const NOTES = /\brepo\b|this session|studies\.json|lane research|candidate cells|\b[\w-]+\.(?:py|json|mdx?)\b|sf-works\b(?!\.org)|\bBryan\b|\bKSI\b/i;
+  ok(NOTES.test("a repo script sketches a rotation") && NOTES.test("via candidate cells note"), "the check misses the notes it was written for");
+  const see = (o, at, k) => {
+    if (typeof o === "string") { if (k !== "slug" && k !== "u" && k !== "img" && !/^(?:https?:|data:)/.test(o)) { const got = NOTES.exec(o.replace(/https?:\S+/g, "").replace(/\[[^\]]*\]/g, "")); ok(!got, `${at} shows an internal note: "${got && o.slice(Math.max(0, got.index - 60), got.index + 60)}"`); } return; }
+    if (o && typeof o === "object") for (const [i, v] of Object.entries(o)) see(v, `${at}.${i}`, i);
+  };
+  let files = 0;
+  const each = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) each(f); else if (/^fix(es)?$|details?$/.test(path.basename(d)) && e.name.endsWith(".json")) { files++; see(JSON.parse(fs.readFileSync(f, "utf8")), path.relative(DIR, f), ""); } } };
+  each(DIR);
+  ok(files > 40, `only ${files} fix files were read`);
+  see(p.D.fixes, "fixes", "");
 }
 
 // ---- no page quotes the old headline: 1,812 people (49%), 254 to 2,568

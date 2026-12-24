@@ -228,6 +228,15 @@ def what_ifs(model, order):
     return [(name, m.headline(o, "grouped", g)) for name, m, o, g in cases]
 
 
+def regrouped(model, order, cg):
+    """(lowest, highest) middle headline when a fix moves to another group it could be in, one at a time, or when speed is
+    counted as one group with automatic braking or with traffic volume. The headline's own low and high don't cover this."""
+    groups = [dict(model.group, **{f: g}) for f in order for g in cg["fixes"][f]["could_be"]]
+    groups += [{f: "speed" if x == g else x for f, x in model.group.items()} for g in ("automatic braking", "traffic volume")]
+    mids = [model.headline(order, "grouped", g)["mid"] for g in [None] + groups]
+    return min(mids), max(mids)
+
+
 def severity_bound(model, order):
     """The grouped middle if killed and badly hurt people, and everyone else hurt, each took their own strongest fix."""
     left = {}
@@ -271,7 +280,7 @@ def results():
         "fixes_per_person": {m: fixes_per_person(model, order, m) for m in METHODS},
         "group_alone": {g: model.headline([f for f in order if model.group[f] == g], "grouped") for g in names},
         "group_fixes": {g: [f for f in order if model.group[f] == g] for g in names},
-        "moves": sorted(moves, key=size), "what_ifs": [dict(h, name=n) for n, h in what_ifs(model, order)],
+        "moves": sorted(moves, key=size), "regrouped": regrouped(model, order, cg), "what_ifs": [dict(h, name=n) for n, h in what_ifs(model, order)],
         "checks": {"middle_with_rises": model.prevented(order, model.left(model.counted(order, "grouped"), 1, order), 1),
                    "severity_bound": severity_bound(model, order)},
     }
@@ -308,6 +317,7 @@ def main():
     print("What-ifs for the grouped count, not in the headline:")
     for x in r["what_ifs"]:
         print("  %-42s %s, %s to %s" % (x["name"], show(x["mid"]), show(x["low"]), show(x["high"])))
+    print("Middle under other groupings: %s to %s" % tuple(show(x) for x in r["regrouped"]))
     print("Checks: %s" % json.dumps(rounded(r["checks"])))
     if a.out:
         with open(a.out, "w", encoding="utf-8") as f:

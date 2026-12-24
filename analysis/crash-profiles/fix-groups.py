@@ -186,19 +186,16 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years, count):
     {"h" | "k" | "c": [[fix, people hurt avoided, KSI avoided (mid, the step's own), cumulative people hurt low, high,
     cumulative KSI low, high, car share after], ...]}}}.
 
-    Each count picks its own fix from each set of alternatives (fix-map.json conflicts): the pool is the stack's
-    fixes plus the alternatives it left out, and taking a fix drops its alternatives from the pool. The picks are
-    fix-map.py's choose() rule keyed on the count: cheapest first per unit gained on what every fix before it left,
-    ties to the bigger gain, then the id. So the people hurt order holds fix-map.json's pick, and KSI and calm routes
-    may end on a different set; swap_pass() then puts a stronger alternative in place of a cheaper one wherever that
-    raises the count's end total. h: people hurt, and k: KSI people, are then counted with one fix of each kind on a
-    crash (one_per_kind.py) and put in order on that count: cheapest first per person avoided on what is left, and the
-    fixes that add no one last. Citywide h is fix-map.json's own order, checked. c: calm routes, the mean of the biking
-    and walking points a fix adds on calm-blocks.json's block union, so a block a fix before it already made calm adds
-    nothing; a stack fix that gains nothing on it, and has no alternative already in the order, goes after the rest, in
-    the h order. In a district, h and k count only the district's crashes and price each fix at its citywide cost times
+    Each count picks its own fixes, one from each set of alternatives (fix-map.json conflicts), from the stack's fixes
+    and every one it left out. h, people hurt, and k, KSI people, take one_per_kind.py's choose(): one fix of each kind
+    on a crash, cheapest first per person avoided on what the fixes before it left, until no other adds anyone. So each
+    step adds someone, and h is fix-map.json's own order, checked. For k, swap_pass() then puts a stronger alternative
+    in place of a cheaper one where that raises the end total. c: calm routes, the mean of the biking and walking points
+    a fix adds on calm-blocks.json's block union, so a block a fix before it already made calm adds nothing, with the
+    same swaps; a people hurt stack fix that gains nothing on it, and has no alternative already in the order, goes after
+    the rest, in the h order. In a district, h and k count only the district's crashes and price each fix at its citywide cost times
     the district's share of the people hurt in the crashes it reaches (as the explorer prices it), from the citywide
-    set for the count; calm routes are citywide only, so c keeps the citywide order there."""
+    set for the count, a fix that adds no one there last; calm routes are citywide only, so c keeps the citywide order there."""
     cb = load("calm-blocks.json")
     fm_by = {f["id"]: f for f in fm["fixes"]}
     cases = sorted(held, key=lambda c: (len(c), c))
@@ -212,7 +209,6 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years, count):
     ms_fixes = {f["id"]: f["mode_shift"] for f in fm["fixes"] if f.get("mode_shift")}
     lever = json.load(open(fmap.TRAFFIC_FILE, encoding="utf-8"))
     conf = {(a, b) for a, b in fm["conflicts"]} | {(b, a) for a, b in fm["conflicts"]}
-    items = {}
     counts = {d: count if d is None else count.only(lambda i, d=d: dist[i] == d) for d in [None, "District not stated"] + districts}
 
     def finish(order, left, keep):
@@ -224,23 +220,9 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years, count):
         order.append(fid)
         left[:] = [f for f in left if f != fid and (f, fid) not in conf]
 
-    def sel(fid, q):
-        key = (fid, q)
-        if key not in items:
-            items[key] = [(cix[c], a, b) for c, (a, b) in sorted(factors[fid][q].items())]
-        return items[key]
-
     def share_in(fid, d):
         tot = sum(rec_of[c]["injured"] for c in per_fix[fid])
         return sum(rec_of[c]["injured"] for c in per_fix[fid] if dist[cix[c]] == d) / tot if tot else 0.0
-
-    def step_gain(s, remk, remo):
-        dk = do = 0.0
-        for i, a, b in s:
-            rk, ro = remk[i], remo[i]
-            dk += K[i] * (rk - rk * a)
-            do += (H[i] - K[i]) * (ro - ro * b)
-        return (dk + do) / n_years, dk / n_years
 
     def prices(ids, d):
         return {fid: fm_by[fid]["annual_cost"]["mid"] * (1.0 if d is None else share_in(fid, d)) for fid in ids}
@@ -249,28 +231,20 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years, count):
         """A set's order on count j (0 people hurt, 1 KSI), citywide or in a district, one fix of each kind counted."""
         return counts[d].order(ids, j, prices(ids, d))
 
-    def choose(ids, j, keep):
-        """The fixes a count takes from the pool, with every fix counting (fix-map.py's choose())."""
-        remk, remo = [1.0] * n, [1.0] * n
-        left, order = list(ids), []
-        price = prices(ids, None)
-        while left:
-            best = None
-            for fid in left:
-                g = step_gain(sel(fid, "mid"), remk, remo)[j] - added_of[fid]["mid"][j]
-                if g <= 1e-9:
-                    continue
-                key = (price[fid] / g, -g, fid)
-                if best is None or key < best[0]:
-                    best = (key, fid)
-            if best is None:
-                break
-            fid = best[1]
-            for i, a, b in sel(fid, "mid"):
-                remk[i] *= a
-                remo[i] *= b
-            take(fid, order, left)
-        return finish(order, left, keep)
+    def choose(ids, j):
+        """The fixes a count takes from the pool, citywide, in order (one_per_kind.py choose(), as fix-map.py picks)."""
+        return count.choose(ids, j, prices(ids, None), conf)
+
+    def best_ksi(pool, keep):
+        """The KSI pick, then the swap pass, then a new pick from the swapped set and every fix that conflicts with none
+        of it, until that saves no one more. Each step of the order it returns adds someone."""
+        cur, swaps = choose(pool, 1), []
+        while True:
+            swapped, made = swap_pass(cur, pool, "k", keep)
+            new = choose([f for f in pool if f in swapped or not any((f, x) in conf for x in swapped)], 1)
+            if not made or end_total(new, "k") <= end_total(cur, "k") + 1e-6:
+                return cur, swaps
+            cur, swaps = new, swaps + made
 
     def greedy_calm(ids, keep):
         best = {"bike": {}, "walk": {}}
@@ -358,30 +332,32 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years, count):
     for sname in ORDER_STACKS:
         st = fm["stacks"][sname]
         ids = [x["id"] for x in st["steps"]]
-        # the alternatives the stack left out: each conflicts with a stack fix, is counted crash by crash and priced
+        # every fix the stack left out that is counted crash by crash and priced: one count's spare can be another's best
         alts = sorted(y for y in st["not_added"] if y in factors and y in added_of and fm_by[y].get("annual_cost")
-                      and not fm_by[y].get("not_stackable") and not fm_by[y].get("merged_into")
-                      and any((y, x) in conf for x in ids))
+                      and not fm_by[y].get("not_stackable") and not fm_by[y].get("merged_into"))
         pool = ids + alts
-        city_h = in_order(ids, 0, None)
-        if city_h != ids or set(choose(pool, 0, [])) != set(ids):
+        city_h = choose(pool, 0)
+        if city_h != ids:
             raise SystemExit("fix-groups: %s's people hurt order here differs from fix-map.json's: %s against %s"
                              % (sname, city_h[:5], ids[:5]))
-        city = {"h": ids, "k": choose(pool, 1, ids), "c": greedy_calm(pool, ids)}
+        ksi, ksi_swaps = best_ksi(pool, ids)
+        city = {"h": ids, "k": ksi, "c": greedy_calm(pool, ids)}
         # people hurt keeps fix-map.json's pick; KSI and calm routes then try a stronger alternative in place of a
         # cheaper one, so neither ends below the greedy pick on its own count
-        swaps = {}
-        for m in ("k", "c"):
-            before = end_total(city[m], m)
-            city[m], swaps[m] = swap_pass(city[m], pool, m, ids)
-            if end_total(city[m], m) < before - 1e-6:
-                raise SystemExit("fix-groups: %s's %s swap pass lowered its end" % (sname, m))
-        city["k"] = in_order(city["k"], 1, None)
+        swaps = {"k": ksi_swaps}
+        before = end_total(city["c"], "c")
+        city["c"], swaps["c"] = swap_pass(city["c"], pool, "c", ids)
+        if end_total(city["c"], "c") < before - 1e-6:
+            raise SystemExit("fix-groups: %s's calm swap pass lowered its end" % sname)
         for m, v in city.items():
             clash = [(a, b) for a in v for b in v if (a, b) in conf]
             if clash or len(set(v)) != len(v) or not set(v) <= set(pool):
                 raise SystemExit("fix-groups: %s's %s order holds alternatives together or a fix twice: %s" % (sname, m, clash[:3]))
         o = {"SF": {m: replay(v, None) for m, v in city.items()}}
+        for m, j in (("h", 1), ("k", 2)):
+            idle = [r[0] for r in o["SF"][m] if r[j] <= 0]
+            if idle:
+                raise SystemExit("fix-groups: %s's %s order holds fixes that add no one: %s" % (sname, m, idle))
         # the people hurt order replayed here lands on fix-map.json's steps at low, mid and high
         cum_h = cum_k = 0.0
         for r, s in zip(o["SF"]["h"], st["steps"]):

@@ -115,10 +115,8 @@ Counting rules (each one is also in the README):
   (TRL PPR844), each on what the others left. So two fixes that both slow drivers
   count once, and no fix is credited with more people than its crashes hold. A
   step's people avoided are what the stack's total gains when its fix joins, which
-  is nothing where a stronger fix of its kind is already in. Which fixes a stack
-  holds is settled first, by choose(): cheapest first per person avoided with
-  every fix counting, so a fix that helps is in even where a stronger one of its
-  kind counts instead. What a crash keeps
+  is nothing where a stronger fix of its kind is already in, and a fix that adds
+  no one is left out. What a crash keeps
   is never below 0 and has no ceiling, so harm is counted in full. The families include mode not
   stated, so they hold everyone hurt. "all other families" entries are applied
   to each family outside the chart, unless a fix maps that family itself.
@@ -2484,22 +2482,6 @@ def main():
     count = one_per_kind.Count(K, O, {i: f["_factors"] for i, f in counted.items()}, {i: f["_added"] for i, f in counted.items()},
                                [where[c] for c in crashes.case], YEARS)
 
-    def apply(f, q, remk, remo):
-        """choose()'s count, every fix on its own: (people hurt, KSI people) a year the fix avoids on what remK, remO
-        leave, and the new remainders."""
-        ix, fk, fo = f["_factors"][q]
-        dk = do = 0.0
-        nk, no = [], []
-        for i, a, b in zip(ix, fk, fo):
-            rk, ro = remk[i], remo[i]
-            x, y = rk * a, ro * b
-            dk += K[i] * (rk - x)
-            do += O[i] * (ro - y)
-            nk.append(x)
-            no.append(y)
-        ah, ak = f["_added"][q]
-        return (dk + do) / YEARS - ah, dk / YEARS - ak, (ix, nk, no)
-
     def step_row(n, f, c, dh, dk, cum_cost, cum_h, cum_k):
         return {
             "step": n, "id": f["id"], "scope": f["scope"], "annual_cost": r0(c, 0),
@@ -2526,38 +2508,16 @@ def main():
                 raise SystemExit("fix-map: %s avoids %.3f hurt and %.3f KSI in %s, which holds %s and %s"
                                  % (label, h, k, g, fam[g]["people_hurt"], fam[g]["ksi"]))
 
-    def choose(cands, metric):
-        """The fixes a stack holds, before any order: cheapest first per person avoided at the middle, each on what every
-        fix before it left, one from each set of versions or alternatives, until no other helps anyone. Every fix
-        counts here, whatever its kind, so a fix is left out only when it helps no one."""
-        remk, remo = [1.0] * crashes.n, [1.0] * crashes.n
-        added = set()
-        pool = sorted(cands, key=lambda f: f["id"])
-        while True:
-            best = None
-            for f in pool:
-                if f["id"] in added or any((f["id"], a) in CONFLICTS for a in added):
-                    continue
-                dh, dk, new = apply(f, "mid", remk, remo)
-                gain = dh if metric == "hurt" else dk
-                if gain <= 1e-9:
-                    continue
-                key = (f["annual_cost"]["mid"] / gain, -gain, f["id"])
-                if best is None or key < best[0]:
-                    best = (key, f, new)
-            if best is None:
-                return added
-            _, f, (ix, nk, no) = best
-            for i, x, y in zip(ix, nk, no):
-                remk[i], remo[i] = x, y
-            added.add(f["id"])
-
     def build_stack(cands, metric):
-        """choose()'s fixes, cheapest first per person avoided with one fix of each kind counted on a crash, then any that
-        add no one."""
-        ids = choose(cands, metric)
-        order = count.order(ids, 0 if metric == "hurt" else 1, {i: by_id[i]["annual_cost"]["mid"] for i in ids})
-        return {"steps": replay(order, "mid", "mid"), "not_added": sorted(f["id"] for f in cands if f["id"] not in ids)}
+        """Cheapest first per person avoided, with one fix of each kind counted on a crash and one from each set of versions
+        or alternatives, until no other fix adds anyone (one_per_kind.py choose())."""
+        order = count.choose([f["id"] for f in cands], 0 if metric == "hurt" else 1,
+                             {f["id"]: f["annual_cost"]["mid"] for f in cands}, CONFLICTS)
+        steps = replay(order, "mid", "mid")
+        for x in steps:
+            if x["marginal_hurt_avoided" if metric == "hurt" else "marginal_ksi_avoided"] <= 0:
+                raise SystemExit("fix-map: %s adds no one to its stack" % x["id"])
+        return {"steps": steps, "not_added": sorted(f["id"] for f in cands if f["id"] not in order)}
 
     by_id = {f["id"]: f for f in out_fixes}
 
@@ -2598,7 +2558,12 @@ def main():
     def fill_budgets(ids, metric):
         """For each budget, the stack's fixes that fit, cheapest first per person avoided on what is left."""
         price = {i: by_id[i]["annual_cost"]["mid"] for i in ids}
-        return [budget_row(b, replay(count.order(ids, 0 if metric == "hurt" else 1, price, b), "mid", "mid")) for b in BUDGETS]
+        rows = [budget_row(b, replay(count.order(ids, 0 if metric == "hurt" else 1, price, b), "mid", "mid")) for b in BUDGETS]
+        end = count.total(ids)[0 if metric == "hurt" else 1]
+        for r in rows:
+            if r["hurt_avoided" if metric == "hurt" else "ksi_avoided"] > end + 0.01:
+                raise SystemExit("fix-map: %s a year buys more than the whole stack it's bought from" % r["budget"])
+        return rows
 
     def fill_in_order(order, q, cq):
         """For each budget, the fixes of a fixed order that fit, in that order (a fix that does not fit is skipped and

@@ -7,6 +7,7 @@
 The guards run on the real package and on made-up crashes. The made-up ones also show each guard catching
 a count where every fix multiplies. fix-map.py counts with one_per_kind.py, so the tests hold that to the made-up crashes too."""
 import importlib.util
+import json
 import os
 import re
 import subprocess
@@ -22,6 +23,8 @@ sys.path.insert(0, os.path.dirname(HERE))
 import one_per_kind as O1  # noqa: E402
 METHOD = os.environ.get("STACK_METHOD", "grouped")
 MODEL, ORDER, FIX_MAP, CHANGE = G.read()
+with open(os.path.join(G.PROFILES, "fix-groups.json"), encoding="utf-8") as _f:
+    CITY_ORDERS = {name: places["SF"] for name, places in json.load(_f)["orders"].items()}
 
 # Every counted fix's group, on purpose a second copy: moving a fix or adding a group has to be done here too.
 PINNED = {
@@ -120,6 +123,68 @@ class Printed(unittest.TestCase):
             self.assertEqual(got, [round(by_hand(order, qi)) for qi in (1, 0, 2)], row)
 
 
+def built(m):
+    """one_per_kind.py's count over a made-up model."""
+    real = O1.groups_of
+    O1.groups_of = lambda ids: {f: m.group[f] for f in ids}
+    try:
+        fixes = {f: {q: (sorted(c), [1 - c[i][2 * j] for i in sorted(c)], [1 - c[i][2 * j + 1] for i in sorted(c)])
+                     for j, q in enumerate(G.Q)} for f, c in m.cuts.items()}
+        ksi, hurt = [c[1] for c in m.cells], [c[0] for c in m.cells]
+        return O1.Count(ksi, [h - k for h, k in zip(hurt, ksi)], fixes, {f: {q: (0, 0) for q in G.Q} for f in fixes}, [""] * len(hurt), 1)
+    finally:
+        O1.groups_of = real
+
+
+class Package(unittest.TestCase):
+    """The package is chosen with one fix of each kind counted: every step adds someone, and no budget beats the whole."""
+
+    def test_no_step_adds_nobody(self):
+        for name, st in FIX_MAP["stacks"].items():
+            if not isinstance(st, dict) or not st.get("ranked_by"):
+                continue
+            j = "ksi" if "ksi" in name else "hurt"
+            was = 0.0
+            for x in st["steps"]:
+                now = x["cumulative_%s_avoided" % j]
+                self.assertGreater(now, was, "%s: %s adds no one" % (name, x["id"]))
+                was = now
+        for name, o in CITY_ORDERS.items():
+            for m, j in (("h", 1), ("k", 2)):
+                self.assertEqual([r[0] for r in o[m] if r[j] <= 0], [], "%s, %s: fixes that add no one" % (name, m))
+
+    def test_no_budget_beats_the_whole_package(self):
+        for name, st in FIX_MAP["stacks"].items():
+            if not isinstance(st, dict) or not st.get("ranked_by"):
+                continue
+            j = "ksi_avoided" if "ksi" in name else "hurt_avoided"
+            for b in st["at_budgets"]:
+                self.assertLessEqual(b[j], st["steps"][-1]["cumulative_" + j] + 0.01, "%s at $%d" % (name, b["budget"]))
+
+    def test_no_left_out_fix_would_add_anyone(self):
+        clash = {frozenset(x) for x in FIX_MAP["conflicts"]}
+        end = MODEL.headline(ORDER, "grouped")["mid"]
+        for f in sorted(set(FIX_MAP["stacks"][G.PACKAGE]["not_added"]) & set(MODEL.cuts)):
+            if not any(frozenset((f, x)) in clash for x in ORDER):
+                self.assertLess(MODEL.headline(ORDER + [f], "grouped")["mid"] - end, O1.FLOOR[0] + 0.01, f)
+
+    def test_the_pick_leaves_out_what_adds_nobody(self):
+        m, order = planted()
+        m.cuts["bumps"], m.group["bumps"] = {0: cut(0.0, 0.1, 0.2)}, "speed"          # cameras are stronger on crash 0
+        m.cuts["glare"], m.group["glare"] = {1: cut(-0.2, -0.1, 0.0)}, "visibility"   # adds injuries
+        m.cuts["bans"], m.group["bans"] = {1: cut(0.0, 0.3, 0.4)}, "turning conflicts"
+        price = {"cameras": 1, "humps": 2, "light": 1, "bumps": 9, "glare": 1, "bans": 1}
+        c = built(m)
+        self.assertEqual(c.choose(m.cuts, 0, price, set()), ["cameras", "bans", "light", "humps"])
+        self.assertEqual(c.choose(m.cuts, 0, price, {("bans", "light"), ("light", "bans")}), ["cameras", "bans", "humps"])
+        self.assertEqual(c.order(m.cuts, 0, price)[-2:], ["bumps", "glare"])
+
+    def test_other_groupings_hold_the_headline(self):
+        low, high = G.regrouped(MODEL, ORDER, CHANGE)
+        self.assertLess(low, MODEL.headline(ORDER, "grouped")["mid"])
+        self.assertGreater(high, MODEL.headline(ORDER, "grouped")["mid"])
+
+
 class Counting(unittest.TestCase):
     def test_groups_multiply_and_a_group_does_not(self):
         m, order = planted()
@@ -167,14 +232,7 @@ class Counting(unittest.TestCase):
         """one_per_kind.py, which fix-map.py and fix-groups.py count with, on the made-up crashes, a rise among them."""
         m, order = planted()
         m.cuts["humps"] = {0: cut(-0.1, 0.15, 0.5), 1: cut(-0.1, 0.15, 0.5)}
-        real = O1.groups_of
-        O1.groups_of = lambda ids: {f: m.group[f] for f in ids}
-        try:
-            fixes = {f: {q: (sorted(c), [1 - c[i][2 * j] for i in sorted(c)], [1 - c[i][2 * j + 1] for i in sorted(c)])
-                         for j, q in enumerate(G.Q)} for f, c in m.cuts.items()}
-            count = O1.Count([10, 0], [90, 50], fixes, {f: {q: (0, 0) for q in G.Q} for f in fixes}, ["", ""], 1)
-        finally:
-            O1.groups_of = real
+        count = built(m)
         for ids in (order, order[::-1], ["light", "humps"]):
             for q in G.Q:
                 self.assertAlmostEqual(count.total(ids, q)[0], m.headline(ids, "grouped")[q])

@@ -22,7 +22,7 @@ export const partOne = () => mdPages().filter((p) => p.path.startsWith(`${W}/par
 export const ARTICLES = [
   { href: `${W}/`, title: "Safer Streets Using a Community-wide Approach", date: "2026-12-10",
     line: "Why San Francisco's street safety process has failed, and what to do instead. A white paper in parts.", parts: true },
-  { href: "/transportation/what-people-want/", title: "Survey Results on What People Want", date: "2026-11-30", updated: true,
+  { href: "/transportation/what-people-want/", title: "Survey Results on What People Want", date: "2026-12-10", updated: true,
     line: "What San Franciscans say they need to get around, from surveys and neighborhood plans." },
   { href: "/comments/2026-11-17-street-safety-public-comment/", title: "Public Comment on the Street Safety Initiative", date: "2026-11-16",
     line: "Written comment to the County Transportation Authority Board for its November 17 meeting." },

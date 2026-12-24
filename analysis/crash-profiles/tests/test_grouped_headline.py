@@ -161,7 +161,9 @@ class Package(unittest.TestCase):
             for b in st["at_budgets"]:
                 self.assertLessEqual(b[j], st["steps"][-1]["cumulative_" + j] + 0.01, "%s at $%d" % (name, b["budget"]))
 
-    def test_no_left_out_fix_would_add_anyone(self):
+    def test_nothing_that_fits_beside_the_package_was_left_out(self):
+        """A left-out fix that conflicts with none in the package adds no one on top of it. One that conflicts may still
+        prevent more in place of a cheaper one: swapped() counts that."""
         clash = {frozenset(x) for x in FIX_MAP["conflicts"]}
         end = MODEL.headline(ORDER, "grouped")["mid"]
         for f in sorted(set(FIX_MAP["stacks"][G.PACKAGE]["not_added"]) & set(MODEL.cuts)):
@@ -178,6 +180,13 @@ class Package(unittest.TestCase):
         self.assertEqual(c.choose(m.cuts, 0, price, set()), ["cameras", "bans", "light", "humps"])
         self.assertEqual(c.choose(m.cuts, 0, price, {("bans", "light"), ("light", "bans")}), ["cameras", "bans", "humps"])
         self.assertEqual(c.order(m.cuts, 0, price)[-2:], ["bumps", "glare"])
+
+    def test_swaps_to_other_versions_prevent_more(self):
+        hurt, cost, n = G.swapped(MODEL, ORDER, FIX_MAP)
+        end = FIX_MAP["stacks"][G.PACKAGE]["steps"][-1]
+        self.assertGreater(n, 0)
+        self.assertGreater(hurt, MODEL.headline(ORDER, "grouped")["mid"])
+        self.assertGreater(cost, end["cumulative_annual_cost"])
 
     def test_other_groupings_hold_the_headline(self):
         low, high = G.regrouped(MODEL, ORDER, CHANGE)

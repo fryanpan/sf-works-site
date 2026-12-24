@@ -18,14 +18,14 @@ const ok = (yes, what) => { if (!yes) { bad++; console.error("FAIL " + what); } 
 const whole = (x) => Math.round(x).toLocaleString("en-US");
 
 /** The page at an address's hash, drawn: its document and the functions the checks call. */
-async function open(hash) {
+async function open(hash, wide = 1366) {
   const { document, window } = parseHTML(fs.readFileSync(path.join(DIR, "page.html"), "utf8"));
   const code = [...document.querySelectorAll("script")].map((s) => s.textContent).find((t) => t.includes("const D = JSON.parse"));
   const at = { hash, pathname: "/transportation/fix-explorer/", search: "", href: "http://test/" + hash };
-  window.innerWidth = 1366; window.innerHeight = 768; window.location = at;
+  window.innerWidth = wide; window.innerHeight = 768; window.location = at;
   const pull = (u) => Promise.resolve({ ok: true, json: () => JSON.parse(fs.readFileSync(path.join(DIR, u), "utf8")) });
   const page = new Function("window", "document", "location", "history", "fetch", "navigator", "CSS",
-    code + "\nreturn { D, S, U, load, render, customSteps, stackEnd: typeof stackEnd === 'function' ? stackEnd : null, headline: typeof headline === 'function' ? headline : null, bandNote: typeof bandNote === 'function' ? bandNote : () => '', stepsOf, count: typeof count === 'function' ? count : null, span, canStack, CUTSET, F: () => F };")(
+    code + "\nreturn { D, S, U, load, render, customSteps, stackEnd: typeof stackEnd === 'function' ? stackEnd : null, headline: typeof headline === 'function' ? headline : null, bandNote: typeof bandNote === 'function' ? bandNote : () => '', stepsOf, about, count: typeof count === 'function' ? count : null, span, canStack, CUTSET, F: () => F };")(
     window, document, at, { replaceState() {} }, pull, {}, { escape: String });
   for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 5));   // the files the view fetches
   return { ...page, document, text: (id) => (document.getElementById(id)?.textContent || "").replace(/\s+/g, " ").trim() };
@@ -36,7 +36,7 @@ const model = JSON.parse(fs.readFileSync(MODEL, "utf8"));
 const end = model.stacks.greedy_by_people_hurt.steps.at(-1);
 const years = model.inputs.years[1] - model.inputs.years[0] + 1, people = model.inputs.people_hurt_total / years;
 const [low, mid, high] = ["_low", "", "_high"].map((q) => end["cumulative_hurt_avoided" + q]);
-const want = `About ${whole(mid)} fewer people hurt a year, out of ${whole(people)}. It could be as few as ${whole(low)} or as many as ${whole(high)}.`;
+const want = `About ${whole(mid)} fewer people hurt a year, out of ${whole(people)}, and it could be as few as ${whole(low)} or as many as ${whole(high)}.`;
 const p = await open("#v=stack&m=h&s=acr");
 const head = p.text("stackHead");
 ok(head.startsWith(want), `the headline should start "${want}"; the page says "${head || "(no headline)"}"`);
@@ -87,12 +87,12 @@ if (own) {
   ok(rows > 100, `only ${rows} steps were checked`);
 }
 const budget = p.text("budTable");
-for (const b of p.D.stacks.acr.budgets) ok(budget.includes(b.h >= mid - 0.02 ? "Every fix: the end of the line" : p.count(b.h)), `the budget table should read ${p.count(b.h)} at $${b.b}: ${budget}`);
+for (const b of p.D.stacks.acr.budgets) ok(budget.includes(p.count(b.h) + (b.h >= mid - 0.02 ? ", the whole stack" : "")), `the budget table should read ${p.count(b.h)} at $${b.b}: ${budget}`);
 // a low end below zero: the headline says more, and the note under the chart says the band stops at zero
 {
   const q = await open("#v=stack&m=h&s=r");
   const lo = q.stackEnd("h").n[0], txt = q.text("stackHead");
-  ok(lo < 0 && txt.includes(`It could be anywhere from ${q.count(-lo)} more to `), `street only should range from ${q.count(-lo)} more: "${txt}"`);
+  ok(lo < 0 && txt.includes(`it could be anywhere from ${q.count(-lo)} more to `), `street only should range from ${q.count(-lo)} more: "${txt}"`);
   ok(q.document.body.textContent.includes(`It's cut off at zero, but the low goes to ${q.count(-lo)} more people hurt.`), "street only should say its band is cut off at zero");
 }
 // a range wholly below zero says "more" once
@@ -112,16 +112,66 @@ for (const m of ["h", "k"]) {
   ok(!/\bKSI\b/.test(q.text("stackHead") + list.join(" ")), `${m}: the stack says KSI`);
 }
 
+// the vehicle rules' part of the headline, the six biggest fixes and the overlapping fixes' step numbers
+{
+  const cars = steps.filter((s) => s.id === "isa-new-vehicles-mandate" || s.id === "aeb-fleet-and-mandate").reduce((a, s) => a + s.dh, 0);
+  ok(cars > 0 && head.includes(`About ${p.count(cars)} of those come from speed assistance and automatic braking, which SF can't require on all new cars (a federal rule requires braking from September 2029).`), `the headline should say about ${p.count(cars)} come from the vehicle rules: "${head}"`);
+  ok(head.split(/\. (?=[A-Z])/).length === 3, `the headline should be three sentences: "${head}"`);
+  const six = steps.map((s) => s.dh).sort((a, b) => b - a).slice(0, 6).reduce((a, b) => a + b, 0);
+  ok(p.text("stepTop").startsWith(`Six fixes add ${whole(six)} of the ${whole(mid)}: `), `the list should open with the six biggest: "${p.text("stepTop")}"`);
+  const rows = [...p.document.querySelectorAll("#stepList li")].map((e) => e.textContent.replace(/\s+/g, " ").trim());
+  for (const [by, ids] of Object.entries(p.D.stacks.acr.covered.h)) for (const id of ids)
+    ok(rows.some((t) => t.startsWith(`${p.D.fixes[id].name}. Not added: overlaps step ${steps.findIndex((s) => s.id === by) + 1}`)), `${id} should say which step it overlaps`);
+  ok(!p.document.body.textContent.includes("already counted under"), "a fix left out reads as counted");
+}
+// what the stack holds: the fixes in it, those left out, and what other versions of its fixes would bring
+{
+  p.about();
+  const t = p.document.body.textContent.replace(/\s+/g, " "), [hurt, cost, n] = p.D.about.swaps;
+  ok(hurt > mid && t.includes(`holds ${steps.length} of the ${steps.length + model.stacks.greedy_by_people_hurt.not_added.length} fixes we could count and price`) && t.includes(`${n} swaps would bring it to about ${whole(hurt)} fewer people hurt, at $${Math.round(cost / 1e7) * 10}M a year`), "About should say what the stack holds and leaves out");
+  ok(!/holds every fix|Every fix: the end of the line|finished stack/.test(t), "the page still says the stack holds every fix");
+}
+// the vehicle rules' cost at a step: whole dollars, and whose costs it leaves out
+{
+  const t = p.document.querySelector("#stepList li").textContent;
+  ok(/About \$\d+ per person hurt avoided at this step, leaving out what car buyers pay\./.test(t), `step 1's cost should be whole dollars and say what it leaves out: "${t.slice(0, 300)}"`);
+}
+// a tap on a numbered marker opens that step, at phone and laptop widths and on both charts
+for (const [wide, box] of [[390, 366], [1366, 720]]) for (const m of ["h", "k", "c"]) {
+  const q = await open(`#v=stack&m=${m}&s=acr`, wide), chart = q.document.getElementById("stackChart");
+  Object.defineProperty(chart, "clientWidth", { value: box });
+  const proto = Object.getPrototypeOf(Object.getPrototypeOf(q.document.querySelector("li")));
+  if (!proto.scrollIntoView) proto.scrollIntoView = () => {};
+  q.S.step = 0; q.render();
+  const marks = () => [...chart.innerHTML.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="(?:9|7\.5)"[^>]*\/?>(?:<\/circle>)?<text[^>]*>(\d+)</g)].map((x) => x.slice(1).map(Number));
+  const first = marks();
+  ok(first.length > 4 && (m !== "h" || [4, 8, 29].every((n) => first.some((x) => x[2] === n))), `${m} at ${wide}: the chart has too few numbered markers: ${first.map((x) => x[2])}`);
+  for (const [x, y, n] of first) for (const [dx, dy] of [[0, 0], [6, 0], [-6, 0], [0, 6]]) {
+    q.S.step = 0; q.render();
+    chart.querySelector("svg").getBoundingClientRect = () => ({ left: 0, top: 0 });
+    chart.querySelector(".hit").onclick({ clientX: x + dx, clientY: y + dy });
+    ok(q.S.step === n - 1, `${m} at ${wide}: a tap ${dx},${dy} from marker ${n} opens step ${q.S.step + 1}`);
+  }
+}
+// in a neighborhood, the steps that add no one there share one line
+{
+  const q = await open("#v=stack&m=h&s=acr&d=Mission"), list = [...q.document.querySelectorAll("#stepList li")];
+  const idle = q.stepsOf("acr").filter((s) => Math.abs(s.dh) < 0.005).length;
+  ok(idle > 1 && list.filter((e) => /Adds? no one/.test(e.textContent)).length === 1 && list.filter((e) => e.hasAttribute("data-i")).length === q.stepsOf("acr").length - idle, `Mission's ${idle} steps that add no one should share one line`);
+}
+
 // ---- no text a reader sees cites our own notes or files, or says KSI
 {
-  const NOTES = /\brepo\b|this session|studies\.json|lane research|candidate cells|\b[\w-]+\.(?:py|json|mdx?)\b|sf-works\b(?!\.org)|\bBryan\b|\bKSI\b/i;
+  const NOTES = /\brepo\b|this session|studies\.json|lane research|candidate cells|\b[\w-]+\.(?:py|json|mdx?)\b|sf-works\b(?!\.org)|\bBryan\b|\bKSI\b|applies_to/i;
+  const METRIC = /\bkm\/h\b|\b(?:kilo)?metres?\b|\bkilometers?\b|(?<![$\w.,])\d[\d.]*[ -]?(?:km|m|meters?)(?![\w²³]|\/s)|multiple-threat|\ba lower per se\b/i;
+  ok(METRIC.test("5 metres behind") && METRIC.test("within 0.5 km") && METRIC.test("up to 50 m from") && !METRIC.test("about $4.0M a year") && !METRIC.test("40 miles"), "the metric check is off");
   ok(NOTES.test("a repo script sketches a rotation") && NOTES.test("via candidate cells note"), "the check misses the notes it was written for");
   const see = (o, at, k) => {
-    if (typeof o === "string") { if (k !== "slug" && k !== "u" && k !== "img" && !/^(?:https?:|data:)/.test(o)) { const got = NOTES.exec(o.replace(/https?:\S+/g, "").replace(/\[[^\]]*\]/g, "")); ok(!got, `${at} shows an internal note: "${got && o.slice(Math.max(0, got.index - 60), got.index + 60)}"`); } return; }
+    if (typeof o === "string") { if (k !== "slug" && k !== "u" && k !== "img" && !/^(?:https?:|data:)/.test(o)) { const got = NOTES.exec(o.replace(/https?:\S+/g, "").replace(/\[[^\]]*\]/g, "")); ok(!got, `${at} shows an internal note: "${got && o.slice(Math.max(0, got.index - 60), got.index + 60)}"`); const far = METRIC.exec(o); ok(!far, `${at} is in metres or km, or needs plain words: "${far && o.slice(Math.max(0, far.index - 60), far.index + 60)}"`); } return; }
     if (o && typeof o === "object") for (const [i, v] of Object.entries(o)) see(v, `${at}.${i}`, i);
   };
   let files = 0;
-  const each = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) each(f); else if (/^fix(es)?$|details?$/.test(path.basename(d)) && e.name.endsWith(".json")) { files++; see(JSON.parse(fs.readFileSync(f, "utf8")), path.relative(DIR, f), ""); } } };
+  const each = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) each(f); else if (/^fix(es)?$|details?$|^groups$/.test(path.basename(d)) && e.name.endsWith(".json")) { files++; see(JSON.parse(fs.readFileSync(f, "utf8")), path.relative(DIR, f), ""); } } };
   each(DIR);
   ok(files > 40, `only ${files} fix files were read`);
   see(p.D.fixes, "fixes", "");

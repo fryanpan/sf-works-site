@@ -237,6 +237,30 @@ def regrouped(model, order, cg):
     return min(mids), max(mids)
 
 
+def swapped(model, order, fm):
+    """(people hurt a year at the middle, cost a year, swaps) once each fix left out takes the place of the fixes it
+    can't be combined with, the biggest gain first, until no swap adds anyone. The package itself picks cheapest first
+    and doesn't swap, so this is what other versions of its fixes could prevent."""
+    clash = {frozenset(c) for c in fm["conflicts"]}
+    cost = {f["id"]: f["annual_cost"]["mid"] for f in fm["fixes"] if f.get("annual_cost")}
+    total = lambda ids: model.prevented(ids, model.left(model.counted(ids, "grouped"), 1), 1)  # noqa: E731
+    pool = {f for f in fm["stacks"][PACKAGE]["not_added"] if f in model.cuts} | set(order)
+    cur, now, n = list(order), total(order), 0
+    while True:
+        best = None
+        for f in sorted(pool - set(cur)):
+            out = [x for x in cur if frozenset((x, f)) in clash]
+            if not out:
+                continue
+            new = [x for x in cur if x not in out] + [f]
+            t = total(new)
+            if t > now + 0.05 and (best is None or t > best[0]):
+                best = (t, new)
+        if best is None:
+            return now, sum(cost[f] for f in cur), n
+        now, cur, n = best[0], best[1], n + 1
+
+
 def severity_bound(model, order):
     """The grouped middle if killed and badly hurt people, and everyone else hurt, each took their own strongest fix."""
     left = {}

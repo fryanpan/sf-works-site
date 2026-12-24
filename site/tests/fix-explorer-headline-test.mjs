@@ -55,7 +55,7 @@ ok(own && Math.abs(back.h[1] - own.h[1]) < 1e-6, "the order of a stack changes i
 if (own) {
   const cam = "rotating-mobile-camera-coverage";
   const part = own.h[1] - p.customSteps(S.custom.filter((i) => i !== cam), false).at(-1).end.h[1];
-  ok(head.endsWith(`Without rotating speed cameras, which rest on one study in Canberra, Australia, it's about ${whole(own.h[1] - part)} fewer.`), `the headline should say it's about ${whole(own.h[1] - part)} without the cameras: "${head}"`);
+  ok(head.endsWith(`Without rotating speed cameras (one study, in Canberra, Australia), it's about ${whole(own.h[1] - part)}.`), `the headline should say it's about ${whole(own.h[1] - part)} without the cameras: "${head}"`);
   let alone = 0;
   for (const id of D.cells.ids) {
     const f = D.fixes[id];
@@ -98,6 +98,10 @@ for (const b of p.D.stacks.acr.budgets) ok(budget.includes(b.h >= mid - 0.02 ? "
 // a range wholly below zero says "more" once
 for (const [r, t] of [[[-25, -10, -3.4], "3.4 to 25 more"], [[-25, 5, 40], "between 25 more and 40 fewer"], [[-25, -9, 0], "0 to 25 more"], [[3.4, 10, 25], "3.4 to 25"], [[-3, -3, -3], "3 more"]])
   ok(p.span({ low: r[0], mid: r[1], high: r[2] }) === t, `a range of ${r} should read "${t}", not "${p.span({ low: r[0], mid: r[1], high: r[2] })}"`);
+{
+  const q = await open("#fix=mini-roundabout-traffic-circle"), t = q.document.body.textContent.replace(/\s+/g, " ");
+  ok(/\b61 ?more people hurt a year/.test(t) && !/-\d+ ?fewer/.test(t), "the mini-roundabout's entry should say 61 more people hurt a year");
+}
 // a step far below the fix's effect alone shows both, in the view's own words, and the camera row explains its two figures
 for (const m of ["h", "k"]) {
   const q = await open(`#v=stack&m=${m}&s=acr`);

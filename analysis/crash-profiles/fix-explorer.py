@@ -1889,6 +1889,7 @@ a.kb { display:inline-block; margin-top:4px; }
 @media (max-width: 760px) {
   header { height:auto; flex-wrap:wrap; gap:8px; padding:10px 12px; }
   nav { overflow-x:auto; max-width:100%; }
+  #stackHead { min-height:5.8em; }
   main { display:block; height:auto; }
   #left, #mid, #right { border:0; overflow:visible; padding:10px 12px; }
   #left { padding-bottom:0; }
@@ -2236,7 +2237,7 @@ function headline(m) {
   const { n: [lo, mid, hi], cam } = stackEnd(m), who = m === 'h' ? 'hurt' : 'killed or seriously hurt';
   const range = lo < 0 && hi > 0 ? `anywhere from ${tally(lo)} to ${tally(hi)}` : hi <= 0 ? `as few as ${tally(hi)} or as many as ${tally(lo)}` : `as few as ${count(lo)} or as many as ${count(hi)}`;
   return `<b>About ${count(Math.abs(mid))} ${mid < 0 ? 'more' : 'fewer'} people ${who} a year</b>, out of ${count(people(m))}. It could be ${range}.`
-    + (cam >= 0.05 ? ` Without rotating speed cameras, which rest on one study in Canberra, Australia, it's about ${tally(mid - cam)}.` : '');
+    + (cam >= 0.05 ? ` Without rotating speed cameras (one study, in Canberra, Australia), it's about ${mid < cam ? tally(mid - cam) : count(mid - cam)}.` : '');
 }
 // what the shaded band holds, what it leaves out, and how far below zero it would go
 function bandNote(m, steps) {
@@ -2247,6 +2248,7 @@ function bandNote(m, steps) {
 }
 const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));
 const signed = v => v < 0 ? num(-v) + ' more' : num(v);   // people avoided; a rise says more, never a minus sign
+const fewer = (v, what) => [num(Math.abs(v)), `${v < 0 ? 'more' : 'fewer'} ${what}`];   // a big figure and the words under it
 const more = (v, unit) => v < 0 ? `${num(-v)} more${unit}` : `${num(v)} fewer${unit}`;
 const untag = s => String(s == null ? '' : s).replace(/\s*\[(?:[^\]]*(?:—|verify|inference|queried|read|unretrieved|settled|cite pending))[^\]]*\]/g, '').replace(/,\s*\)/g, ')');
 const esc = s => untag(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -2654,12 +2656,12 @@ function credit(m) {
 function fixDetail(id) {
   const f = F[id], c = D.fixes[id], by = S.by === 'u' || S.by === 'r' ? 'h' : S.by;   // the return sorts show people hurt
   const BIG = {
-    h: f.ah ? [num(f.ah.mid), 'fewer people hurt a year'] : null,
-    k: f.ak ? [num(f.ak.mid), 'fewer killed or seriously hurt a year'] : null,
+    h: f.ah ? fewer(f.ah.mid, 'people hurt a year') : null,
+    k: f.ak ? fewer(f.ak.mid, 'killed or seriously hurt a year') : null,
     c: f.calm && f.calm.m > 0 ? ['+' + num(f.calm.m), `points of comfort over ${S.dist && !isN(S.dist) ? S.dist : 'SF'}'s walking and biking trip length`] : null,
     t: c.ms ? [num(c.ms.trips / 1e6) + 'M', `fewer car trips a year, ${c.ms.cut[1]}% of SF's`] : null,
     x: c.hl ? [num(c.hl.d.mid), 'premature deaths avoided a year from more walking and biking'] : null,
-  }[by] || (f.ah ? [num(f.ah.mid), 'fewer people hurt a year'] : null);
+  }[by] || (f.ah ? fewer(f.ah.mid, 'people hurt a year') : null);
   const rows = [];
   if (by !== 'h' && f.ah) rows.push(['People hurt', `${more(f.ah.mid, '')} a year${rg(f.ah)}`]);
   else if (by === 'h' && f.ah && num(f.ah.low) !== num(f.ah.high)) rows.push(['Range, people hurt', `${span(f.ah)} a year`]);

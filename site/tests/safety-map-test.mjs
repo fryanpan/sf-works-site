@@ -1543,4 +1543,10 @@ test("the street safety About page counts the people the map opens on, through t
   assert.ok(about.includes(`the ${people.filter((p) => p.lg).length} deaths with no police report we can match yet are drawn but left out`));
 });
 
+test("the map's data starts loading before MapLibre, once", () => {
+  const page = ssPage.render(), early = page.indexOf("window.sfEarly"), lib = page.search(/<script[^>]*src="[^"]*maplibre-gl\.js"/);
+  assert.ok(early >= 0 && lib > early, "the early fetch comes before the MapLibre script");
+  assert.match(fs.readFileSync(path.join(ROOT, "site/src/safety-map/map.js"), "utf8"), /: early \|\| fetch\(opts\.dataUrl\)/, "the map takes the early answer instead of fetching again");
+});
+
 console.log(`safety-map-test: ${n} passed`);

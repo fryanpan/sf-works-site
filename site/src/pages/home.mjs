@@ -160,7 +160,7 @@ export function render() {
     title: HEADLINE,
     description: "We use San Francisco's public data to show how well the city works and what could make it better.",
     path,
-    nav: MENUS.filter(([label]) => label !== "Topics" || SHOW_HIDDEN).map(menu).join("") + `<a class="hm-link" href="/articles/">Articles</a>`,
+    nav: MENUS.filter(([label]) => label !== "Topics" || SHOW_HIDDEN).map(menu).join("") + `<a class="hm-link" href="/transportation/articles/">Articles</a>`,
     directory: false,
     body: `${CSS}
 <h1 class="intro">${HEADLINE}</h1>

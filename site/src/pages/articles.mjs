@@ -10,8 +10,9 @@ import { mdPages } from "../md-pages.mjs";
 import { shortDate } from "../page-dates.mjs";
 import { pathShown } from "../features.mjs";
 
-export const path = "/articles";
-export const file = "articles/index.html";
+// Under /transportation, the only topic the site publishes (tests/unpublished-pages-test.mjs).
+export const path = "/transportation/articles";
+export const file = "transportation/articles/index.html";
 
 const W = "/transportation/safer-streets-whitepaper";
 

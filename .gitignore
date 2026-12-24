@@ -83,3 +83,7 @@ a8-google-check/
 google-spot.json
 data/school-case/route-spot-check.json
 site/data/school-case-checks.json
+
+# SFPD's own report pages and text; the numbers read from them are tracked in tvr-monthly.json and tvr-html-monthly.json.
+data/extract/enforcement/tvr-html/
+data/extract/enforcement/tvr-txt/

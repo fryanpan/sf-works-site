@@ -1,6 +1,6 @@
 # The bike network since the plan: how far it has come, how far to the North Star
 
-Bikeway layer [SFMTA ArcGIS Bicycle/bicycle layer 0 — queried 2026-12-11], last edited 2026-12-10; plan network [Biking and Rolling Plan, March 2025, Appendix L and North Star map — read 2026-09-29]. Window: 2025-03 to 2026-11, 21 months. Miles are per direction row, the plan's unit: 438.3 miles of rated plan network, 241.7 once per block (614 blocks by centerline one-way, 1674 blocks by centerline two-way, 3866 blocks by layer rows).
+Bikeway layer [SFMTA ArcGIS Bicycle/bicycle layer 0 — queried 2026-12-23], last edited 2026-12-22; plan network [Biking and Rolling Plan, March 2025, Appendix L and North Star map — read 2026-09-29]. Window: 2025-03 to 2026-11, 21 months. Miles are per direction row, the plan's unit: 438.3 miles of rated plan network, 241.7 once per block (614 blocks by centerline one-way, 1674 blocks by centerline two-way, 3866 blocks by layer rows).
 
 | Series | Segments | Miles in plan | Met at adoption | Added since | Now | Rate |
 |---|---|---|---|---|---|---|

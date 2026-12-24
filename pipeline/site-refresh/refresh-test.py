@@ -299,7 +299,7 @@ def _run_with(fresh_code, write_fresh=True):
                                             "gh_ok")}
         saved_load, saved_record = R.paths.load, R.pipeline_state.record
         R.ROOT = work
-        R.alert = lambda title, body: alerts.append((title, body))
+        R.alert = lambda title, body, marker="": alerts.append((title, body))
         R.ship = lambda files, summary, refresh_failed, stale="": shipped.append((list(files), stale))
         R.heartbeat = lambda: None
         R.previous_pr_open = lambda: None
@@ -416,5 +416,26 @@ def cpu_weight(name):
     return int(found[0]) if found else 100  # systemd's default
 assert cpu_weight("sf-works-convenience.service") * 5 <= cpu_weight("sf-works-refresh.service")
 n += 1
+
+# A source that stays blocked is reported once a week, not on every run: Legistar's refusal put the same comment on the open
+# issue each day from 2026-12-06. A new stale source, an older report or an unreadable report is always reported.
+import datetime as dt  # noqa: E402
+REPORT = """freshness FAILED: 2 step(s) or source(s) past their update interval:
+  legistar:bos-search            interval 1d, last good check 14.6 days ago
+    stale: upstream did not answer (403)
+  legistar:bos-calendar          interval 1d, last good check 14.6 days ago"""
+assert R.stale_names(REPORT) == ["legistar:bos-calendar", "legistar:bos-search"]
+mark, now = R.stale_marker(R.stale_names(REPORT)), dt.datetime(2026, 12, 21, tzinfo=dt.timezone.utc)
+posted = lambda day, body: {"createdAt": "2026-12-%02dT16:00:00Z" % day, "body": body}  # noqa: E731
+issue = lambda *cs: {**posted(1, "first report"), "comments": list(cs)}  # noqa: E731
+for iss, m, want in [
+        (issue(posted(20, "x " + mark)), mark, True),
+        (issue(posted(10, "x " + mark)), mark, False),
+        (issue(posted(20, "x " + mark)), R.stale_marker(["legistar:bos-calendar", "legistar:bos-search", "telraam:segments"]), False),
+        (issue(posted(20, "another failure")), mark, False),
+        ({**posted(20, mark), "comments": []}, mark, True),
+        (issue(posted(20, "x")), "", False)]:
+    assert R.already_told(m, iss, now) is want, (iss, m, want)
+    n += 1
 
 print("refresh-test: %d passed" % n)

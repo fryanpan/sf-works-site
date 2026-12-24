@@ -1,0 +1,2726 @@
+{
+ "about": "Two-way blocks whose lanes aren't twice the busier direction's, as streets.json counts them. lanes: the whole road's, from OpenStreetMap; lanes_op: SFMTA's busier direction. blocks: both sources agree on the busier direction (tags_since: when OpenStreetMap took the count; backed: a third source has it too). held: blocks left out because that edit is new and nothing backs it. settled: they don't, and a third source sides with OpenStreetMap (busier: its busier direction); no score reads these yet. tools/street-roles/uneven-lanes.py",
+ "source": "OpenStreetMap ways via Overpass (https://www.openstreetmap.org/way/<osm_way>); SFMTA MTA.CTA_trafficlanes LANES_OP; INRIX XD lanes, SFCTA sf_xd_2101; SFMTA project pages",
+ "read": "2026-12-22",
+ "disagree": {
+  "OpenStreetMap has fewer lanes": 194,
+  "OpenStreetMap has more lanes": 264
+ },
+ "held": 27,
+ "blocks": [
+  {
+   "cnn": "132000",
+   "street": "02ND ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 633791726,
+   "tags_since": "2019-10-24"
+  },
+  {
+   "cnn": "140000",
+   "street": "02ND ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 88559661,
+   "tags_since": "2022-04-04"
+  },
+  {
+   "cnn": "142000",
+   "street": "02ND ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1122010074,
+   "tags_since": "2022-12-14"
+  },
+  {
+   "cnn": "146000",
+   "street": "02ND ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1122010075,
+   "tags_since": "2022-12-14"
+  },
+  {
+   "cnn": "271000",
+   "street": "04TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 160313264,
+   "tags_since": "2017-10-04"
+  },
+  {
+   "cnn": "290000",
+   "street": "05TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 85789166,
+   "tags_since": "2023-10-15"
+  },
+  {
+   "cnn": "291000",
+   "street": "05TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 721726242,
+   "tags_since": "2023-10-15"
+  },
+  {
+   "cnn": "292000",
+   "street": "05TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 721726242,
+   "tags_since": "2023-10-15"
+  },
+  {
+   "cnn": "293000",
+   "street": "05TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 88572895,
+   "tags_since": "2022-07-25"
+  },
+  {
+   "cnn": "297000",
+   "street": "05TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1120503653,
+   "tags_since": "2022-12-09"
+  },
+  {
+   "cnn": "299000",
+   "street": "05TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1349068286,
+   "tags_since": "2025-01-06"
+  },
+  {
+   "cnn": "304000",
+   "street": "05TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 406946350,
+   "tags_since": "2022-12-11"
+  },
+  {
+   "cnn": "305000",
+   "street": "05TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 162931811,
+   "tags_since": "2022-12-11"
+  },
+  {
+   "cnn": "306000",
+   "street": "05TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 674189179,
+   "tags_since": "2022-12-11"
+  },
+  {
+   "cnn": "307000",
+   "street": "05TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1089572944,
+   "tags_since": "2022-12-11"
+  },
+  {
+   "cnn": "328000",
+   "street": "06TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 449201857,
+   "tags_since": "2022-11-10"
+  },
+  {
+   "cnn": "329000",
+   "street": "06TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1120557723,
+   "tags_since": "2022-12-09"
+  },
+  {
+   "cnn": "330000",
+   "street": "06TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 88572901,
+   "tags_since": "2022-11-10"
+  },
+  {
+   "cnn": "376000",
+   "street": "07TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 157812260,
+   "tags_since": "2020-01-13",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "509000",
+   "street": "11TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 766805264,
+   "tags_since": "2020-01-27"
+  },
+  {
+   "cnn": "510000",
+   "street": "11TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1349027898,
+   "tags_since": "2025-07-30"
+  },
+  {
+   "cnn": "511000",
+   "street": "11TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1349027898,
+   "tags_since": "2025-07-30"
+  },
+  {
+   "cnn": "707000",
+   "street": "16TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 396956336,
+   "tags_since": "2023-09-18"
+  },
+  {
+   "cnn": "714000",
+   "street": "16TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1272158734,
+   "tags_since": "2024-04-13"
+  },
+  {
+   "cnn": "726000",
+   "street": "16TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 254750818,
+   "tags_since": "2026-12-21",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "728000",
+   "street": "16TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 254750818,
+   "tags_since": "2026-12-21",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "733000",
+   "street": "16TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 774686752,
+   "tags_since": "2026-12-21",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "735000",
+   "street": "16TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 26929832,
+   "tags_since": "2016-02-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "736000",
+   "street": "16TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 26929832,
+   "tags_since": "2016-02-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "737000",
+   "street": "16TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1459077043,
+   "tags_since": "2025-12-16",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "738000",
+   "street": "16TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 514580487,
+   "tags_since": "2017-08-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "739000",
+   "street": "16TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 514580482,
+   "tags_since": "2017-08-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "740000",
+   "street": "16TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 29480941,
+   "tags_since": "2016-02-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "741000",
+   "street": "16TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 29480941,
+   "tags_since": "2016-02-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "742000",
+   "street": "16TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 29480941,
+   "tags_since": "2016-02-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "743000",
+   "street": "16TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 391862871,
+   "tags_since": "2026-06-14"
+  },
+  {
+   "cnn": "744000",
+   "street": "16TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 391862871,
+   "tags_since": "2026-06-14"
+  },
+  {
+   "cnn": "745000",
+   "street": "16TH ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 227727488,
+   "tags_since": "2017-08-07"
+  },
+  {
+   "cnn": "2646000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 86331217,
+   "tags_since": "2016-02-09",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "2647000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 86331217,
+   "tags_since": "2016-02-09",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "2648000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 86331217,
+   "tags_since": "2016-02-09",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "2649000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 86331217,
+   "tags_since": "2016-02-09",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "2650000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 86331217,
+   "tags_since": "2016-02-09",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "2651000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 396979100,
+   "tags_since": "2016-02-09",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "2652000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 396979100,
+   "tags_since": "2016-02-09",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "2653000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 396979100,
+   "tags_since": "2016-02-09",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "2654000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 396979100,
+   "tags_since": "2016-02-09",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "2655000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 396979100,
+   "tags_since": "2016-02-09",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "2656000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 396979099,
+   "tags_since": "2016-02-09",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "2657000",
+   "street": "BALBOA ST",
+   "lanes_op": 3,
+   "lanes": 5,
+   "osm_way": 254466685,
+   "tags_since": "2016-02-09"
+  },
+  {
+   "cnn": "2658000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 396954948,
+   "tags_since": "2016-02-09",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "2669000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 396954949,
+   "tags_since": "2016-02-09"
+  },
+  {
+   "cnn": "2788000",
+   "street": "BAY ST",
+   "lanes_op": 3,
+   "lanes": 5,
+   "osm_way": 27041250,
+   "tags_since": "2016-07-04",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "3076000",
+   "street": "BRANNAN ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 397097609,
+   "tags_since": "2022-12-10"
+  },
+  {
+   "cnn": "3077000",
+   "street": "BRANNAN ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1120695894,
+   "tags_since": "2022-12-10"
+  },
+  {
+   "cnn": "3090000",
+   "street": "BRANNAN ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 706548258,
+   "tags_since": "2022-12-07"
+  },
+  {
+   "cnn": "3276000",
+   "street": "BRYANT ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 673985189,
+   "tags_since": "2019-03-01",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "3540000",
+   "street": "CALIFORNIA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 674757876,
+   "tags_since": "2023-05-24"
+  },
+  {
+   "cnn": "3579000",
+   "street": "CALIFORNIA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 619535700,
+   "tags_since": "2026-12-14",
+   "backed": "SFMTA page"
+  },
+  {
+   "cnn": "3580000",
+   "street": "CALIFORNIA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 224200963,
+   "tags_since": "2026-12-14",
+   "backed": "SFMTA page"
+  },
+  {
+   "cnn": "3583000",
+   "street": "CALIFORNIA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 254466687,
+   "tags_since": "2026-11-16",
+   "backed": "SFMTA page"
+  },
+  {
+   "cnn": "3584000",
+   "street": "CALIFORNIA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1577293626,
+   "tags_since": "2026-11-09",
+   "backed": "SFMTA page"
+  },
+  {
+   "cnn": "3585000",
+   "street": "CALIFORNIA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1381918826,
+   "tags_since": "2025-04-28",
+   "backed": "SFMTA page"
+  },
+  {
+   "cnn": "3587000",
+   "street": "CALIFORNIA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1474405373,
+   "tags_since": "2026-02-05",
+   "backed": "SFMTA page"
+  },
+  {
+   "cnn": "4979000",
+   "street": "DUBOCE AVE",
+   "lanes_op": 3,
+   "lanes": 4,
+   "osm_way": 1300547234,
+   "tags_since": "2024-07-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "4980000",
+   "street": "DUBOCE AVE",
+   "lanes_op": 3,
+   "lanes": 4,
+   "osm_way": 341016811,
+   "tags_since": "2016-02-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "4981000",
+   "street": "DUBOCE AVE",
+   "lanes_op": 3,
+   "lanes": 4,
+   "osm_way": 341016811,
+   "tags_since": "2016-02-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "4982000",
+   "street": "DUBOCE AVE",
+   "lanes_op": 3,
+   "lanes": 4,
+   "osm_way": 776881506,
+   "tags_since": "2020-02-28",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "4983000",
+   "street": "DUBOCE AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 397085177,
+   "tags_since": "2022-12-07"
+  },
+  {
+   "cnn": "5339000",
+   "street": "EVANS AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1105662564,
+   "tags_since": "2022-10-21"
+  },
+  {
+   "cnn": "5340000",
+   "street": "EVANS AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 488986464,
+   "tags_since": "2022-10-21"
+  },
+  {
+   "cnn": "5341000",
+   "street": "EVANS AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 283080371,
+   "tags_since": "2022-10-15"
+  },
+  {
+   "cnn": "5687000",
+   "street": "FOLSOM ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 27029219,
+   "tags_since": "2017-08-14",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "5688000",
+   "street": "FOLSOM ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 513968173,
+   "tags_since": "2017-08-08",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "6188000",
+   "street": "GILMAN AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 254968940,
+   "tags_since": "2019-03-22",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "6708000",
+   "street": "HARRISON ST",
+   "lanes_op": 3,
+   "lanes": 4,
+   "osm_way": 88466055,
+   "tags_since": "2019-03-04",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "6710000",
+   "street": "HARRISON ST",
+   "lanes_op": 3,
+   "lanes": 4,
+   "osm_way": 35675861,
+   "tags_since": "2019-04-09",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "6714000",
+   "street": "HARRISON ST",
+   "lanes_op": 3,
+   "lanes": 5,
+   "osm_way": 88559702,
+   "tags_since": "2022-10-30"
+  },
+  {
+   "cnn": "6715000",
+   "street": "HARRISON ST",
+   "lanes_op": 3,
+   "lanes": 5,
+   "osm_way": 850242477,
+   "tags_since": "2022-10-30"
+  },
+  {
+   "cnn": "7028000",
+   "street": "HOWARD ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 397148936,
+   "tags_since": "2019-03-01",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "7029000",
+   "street": "HOWARD ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 254971064,
+   "tags_since": "2025-01-06"
+  },
+  {
+   "cnn": "7031000",
+   "street": "HOWARD ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 225432462,
+   "tags_since": "2022-12-09"
+  },
+  {
+   "cnn": "7057000",
+   "street": "HOWARD ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 24310636,
+   "tags_since": "2017-08-08",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "7456000",
+   "street": "JEFFERSON ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 513889584,
+   "tags_since": "2022-08-20"
+  },
+  {
+   "cnn": "7504000",
+   "street": "JERROLD AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 26378121,
+   "tags_since": "2016-02-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "7763000",
+   "street": "KEARNY ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 681514649,
+   "tags_since": "2019-04-04",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "7764000",
+   "street": "KEARNY ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 29059461,
+   "tags_since": "2016-02-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "8716002",
+   "street": "MARIPOSA ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 396965550,
+   "tags_since": "2017-08-07",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "8891000",
+   "street": "MCALLISTER ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 408591454,
+   "tags_since": "2016-04-07",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "9082000",
+   "street": "MISSION ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 88463831,
+   "tags_since": "2016-02-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "9113000",
+   "street": "MISSION ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 403152783,
+   "tags_since": "2016-06-03",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "9114000",
+   "street": "MISSION ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 422638702,
+   "tags_since": "2016-06-03"
+  },
+  {
+   "cnn": "9115000",
+   "street": "MISSION ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 514488598,
+   "tags_since": "2026-12-21",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "9116000",
+   "street": "MISSION ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 772926388,
+   "tags_since": "2020-02-16"
+  },
+  {
+   "cnn": "9117000",
+   "street": "MISSION ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 254750814,
+   "tags_since": "2016-06-03",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "9118000",
+   "street": "MISSION ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 254750814,
+   "tags_since": "2016-06-03",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "9119000",
+   "street": "MISSION ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 254750814,
+   "tags_since": "2016-06-03",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "9120000",
+   "street": "MISSION ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 286674602,
+   "tags_since": "2016-06-03",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "9121000",
+   "street": "MISSION ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 286674806,
+   "tags_since": "2016-06-03",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "9123000",
+   "street": "MISSION ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 514461305,
+   "tags_since": "2022-10-03"
+  },
+  {
+   "cnn": "10221000",
+   "street": "PALOU AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 27044189,
+   "tags_since": "2019-03-25",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "10222000",
+   "street": "PALOU AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 27044189,
+   "tags_since": "2019-03-25",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "10223000",
+   "street": "PALOU AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 680437116,
+   "tags_since": "2019-03-29"
+  },
+  {
+   "cnn": "10549000",
+   "street": "DR CARLTON B GOODLETT PL",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 706533481,
+   "tags_since": "2019-07-23"
+  },
+  {
+   "cnn": "10551000",
+   "street": "POLK ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 771483453,
+   "tags_since": "2026-11-12",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "10660000",
+   "street": "POTRERO AVE",
+   "lanes_op": 3,
+   "lanes": 5,
+   "osm_way": 397131363,
+   "tags_since": "2017-08-07"
+  },
+  {
+   "cnn": "10661000",
+   "street": "POTRERO AVE",
+   "lanes_op": 3,
+   "lanes": 5,
+   "osm_way": 397130093,
+   "tags_since": "2016-02-10"
+  },
+  {
+   "cnn": "10689000",
+   "street": "POWELL ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 30035647,
+   "tags_since": "2016-02-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "10690000",
+   "street": "POWELL ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 397135720,
+   "tags_since": "2016-02-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "10692000",
+   "street": "POWELL ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 24335486,
+   "tags_since": "2016-02-11",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "11382000",
+   "street": "SAN BRUNO AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 27041779,
+   "tags_since": "2016-02-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "11543000",
+   "street": "SANSOME ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 224316527,
+   "tags_since": "2016-02-10"
+  },
+  {
+   "cnn": "12022000",
+   "street": "SOUTH VAN NESS AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 514581439,
+   "tags_since": "2024-06-10"
+  },
+  {
+   "cnn": "12031000",
+   "street": "SOUTH VAN NESS AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 254299725,
+   "tags_since": "2025-05-07"
+  },
+  {
+   "cnn": "12076000",
+   "street": "STANYAN BLVD",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 396966245,
+   "tags_since": "2016-02-09"
+  },
+  {
+   "cnn": "12204000",
+   "street": "STOCKTON ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 28843615,
+   "tags_since": "2016-02-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "12333000",
+   "street": "SUTTER ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 12247498,
+   "tags_since": "2016-02-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "12335000",
+   "street": "SUTTER ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 224200972,
+   "tags_since": "2016-02-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "12336000",
+   "street": "SUTTER ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 224200972,
+   "tags_since": "2016-02-10",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "12337000",
+   "street": "SUTTER ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 30832342,
+   "tags_since": "2019-08-14",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "12656000",
+   "street": "TOWNSEND ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 681699528,
+   "tags_since": "2019-04-04"
+  },
+  {
+   "cnn": "12659000",
+   "street": "TOWNSEND ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 682475681,
+   "tags_since": "2019-04-08"
+  },
+  {
+   "cnn": "12661000",
+   "street": "TOWNSEND ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 143617589,
+   "tags_since": "2019-04-08"
+  },
+  {
+   "cnn": "12662000",
+   "street": "TOWNSEND ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 143617589,
+   "tags_since": "2019-04-08"
+  },
+  {
+   "cnn": "12737000",
+   "street": "TURK BLVD",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 397079285,
+   "tags_since": "2018-10-01"
+  },
+  {
+   "cnn": "12748000",
+   "street": "TURK BLVD",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 31148622,
+   "tags_since": "2016-02-09",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "12749000",
+   "street": "TURK BLVD",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 31148622,
+   "tags_since": "2016-02-09",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "12751000",
+   "street": "TURK BLVD",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 399013790,
+   "tags_since": "2016-02-21",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "12752000",
+   "street": "TURK BLVD",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 399013790,
+   "tags_since": "2016-02-21",
+   "backed": "INRIX"
+  },
+  {
+   "cnn": "12759000",
+   "street": "TWIN PEAKS BLVD",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 528123633,
+   "tags_since": "2021-09-03"
+  }
+ ],
+ "settled": [
+  {
+   "cnn": "141000",
+   "street": "02ND ST",
+   "lanes_op": 2,
+   "lanes": 5,
+   "osm_way": 417396753,
+   "busier": 3,
+   "basis": "INRIX",
+   "why": "INRIX counts 3 and 2 lanes a direction, the same total"
+  },
+  {
+   "cnn": "184003",
+   "street": "03RD ST",
+   "lanes_op": 1,
+   "lanes": 4,
+   "osm_way": 513707474,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 2 lanes a direction, the same total"
+  },
+  {
+   "cnn": "363000",
+   "street": "07TH AVE",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 254982315,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "364000",
+   "street": "07TH AVE",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 254982315,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "430000",
+   "street": "09TH AVE",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 8916484,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "596000",
+   "street": "14TH ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 8917085,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "597000",
+   "street": "14TH ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 8917085,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "724000",
+   "street": "16TH ST",
+   "lanes_op": 1,
+   "lanes": 4,
+   "osm_way": 1596483751,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 2 lanes a direction, the same total"
+  },
+  {
+   "cnn": "731000",
+   "street": "16TH ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 530592670,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "734000",
+   "street": "16TH ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 1594189039,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "820000",
+   "street": "17TH ST",
+   "lanes_op": 1,
+   "lanes": 4,
+   "osm_way": 32929423,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 2 lanes a direction, the same total"
+  },
+  {
+   "cnn": "821000",
+   "street": "17TH ST",
+   "lanes_op": 1,
+   "lanes": 4,
+   "osm_way": 32929423,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 2 lanes a direction, the same total"
+  },
+  {
+   "cnn": "852001",
+   "street": "18TH ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 183198859,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "2307000",
+   "street": "ANZA ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 1029250491,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "2329000",
+   "street": "ANZA ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 86331259,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "2330000",
+   "street": "ANZA ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 86331259,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "2465000",
+   "street": "CESAR CHAVEZ ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 8919908,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "2466000",
+   "street": "CESAR CHAVEZ ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 8919908,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "2659000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 86331230,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "2660000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 86331230,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "2661000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 86331230,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "2662000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 86331230,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "2663000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 86331230,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "2664000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 86331230,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "2665000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 86331230,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "2666000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 514600198,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "2667000",
+   "street": "BALBOA ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 514600199,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "2789000",
+   "street": "BAY ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 26938702,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says two lanes each way to one, the center turn lane kept, Fillmore St to Laguna St: https://www.sfmta.com/node/874"
+  },
+  {
+   "cnn": "2790000",
+   "street": "BAY ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 417103305,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says two lanes each way to one, the center turn lane kept, Fillmore St to Laguna St: https://www.sfmta.com/node/874"
+  },
+  {
+   "cnn": "2791000",
+   "street": "BAY ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 396983321,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says two lanes each way to one, the center turn lane kept, Fillmore St to Laguna St: https://www.sfmta.com/node/874"
+  },
+  {
+   "cnn": "2846000",
+   "street": "BEACH ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 91185847,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "2866000",
+   "street": "BEALE ST",
+   "lanes_op": 3,
+   "lanes": 2,
+   "osm_way": 27398032,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "2867000",
+   "street": "BEALE ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 27398032,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "3072000",
+   "street": "BRANNAN ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 533779280,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "3073000",
+   "street": "BRANNAN ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 682524826,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+  },
+  {
+   "cnn": "3075000",
+   "street": "BRANNAN ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 769783926,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+  },
+  {
+   "cnn": "3078000",
+   "street": "BRANNAN ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 769990214,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+  },
+  {
+   "cnn": "3079000",
+   "street": "BRANNAN ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 769990214,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+  },
+  {
+   "cnn": "3080000",
+   "street": "BRANNAN ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 396951397,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+  },
+  {
+   "cnn": "3083000",
+   "street": "BRANNAN ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 247966218,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+  },
+  {
+   "cnn": "3084000",
+   "street": "BRANNAN ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 247966218,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+  },
+  {
+   "cnn": "3085000",
+   "street": "BRANNAN ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 247966218,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+  },
+  {
+   "cnn": "3086000",
+   "street": "BRANNAN ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 247966218,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, Division St to The Embarcadero: https://www.sfmta.com/node/1134"
+  },
+  {
+   "cnn": "3088001",
+   "street": "BRANNAN ST",
+   "lanes_op": 1,
+   "lanes": 4,
+   "osm_way": 417400701,
+   "busier": 3,
+   "basis": "INRIX",
+   "why": "INRIX counts 3 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "3155001",
+   "street": "BROADWAY",
+   "lanes_op": 1,
+   "lanes": 4,
+   "osm_way": 87376660,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 2 lanes a direction, the same total"
+  },
+  {
+   "cnn": "3155002",
+   "street": "BROADWAY",
+   "lanes_op": 1,
+   "lanes": 4,
+   "osm_way": 514671063,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 2 lanes a direction, the same total"
+  },
+  {
+   "cnn": "3392000",
+   "street": "BURNETT AVE",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 148899305,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "3543000",
+   "street": "CALIFORNIA ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 100400941,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "3544000",
+   "street": "CALIFORNIA ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 100400941,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "3590000",
+   "street": "CALIFORNIA ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 26940502,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "3788000",
+   "street": "CASTRO ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 112470382,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "4015000",
+   "street": "CHURCH ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 217323244,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "4024000",
+   "street": "CHURCH ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 160268082,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "4025000",
+   "street": "CHURCH ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 160268082,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "4027000",
+   "street": "CHURCH ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 133434960,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "4028000",
+   "street": "CHURCH ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 133434960,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "4029000",
+   "street": "CHURCH ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 133434960,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "4030000",
+   "street": "CHURCH ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 133434960,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "4031000",
+   "street": "CHURCH ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 133434960,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "4032000",
+   "street": "CHURCH ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 566870076,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "4033000",
+   "street": "CHURCH ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 566870076,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "4034000",
+   "street": "CHURCH ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 566870076,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "4035000",
+   "street": "CHURCH ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 566870076,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "4036000",
+   "street": "CHURCH ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 566870076,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "4037000",
+   "street": "CHURCH ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 566870076,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "4038000",
+   "street": "CHURCH ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 142947251,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "4163000",
+   "street": "CLEMENT ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 86331267,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "4217000",
+   "street": "CLIPPER ST",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 192164068,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three with a center turn lane in 2008, Douglass St to Diamond Heights Blvd: https://www.sfmta.com/node/2082"
+  },
+  {
+   "cnn": "5063000",
+   "street": "EDDY ST",
+   "lanes_op": 3,
+   "lanes": 2,
+   "osm_way": 30832489,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "5177000",
+   "street": "ELLIS ST",
+   "lanes_op": 3,
+   "lanes": 2,
+   "osm_way": 254758120,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "5178000",
+   "street": "ELLIS ST",
+   "lanes_op": 3,
+   "lanes": 2,
+   "osm_way": 254758120,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "5683000",
+   "street": "FOLSOM ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 617990572,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "5684000",
+   "street": "FOLSOM ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 191296172,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "5694000",
+   "street": "FOLSOM ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 223916565,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "5695000",
+   "street": "FOLSOM ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 223916565,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "5696000",
+   "street": "FOLSOM ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 223916565,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "5697000",
+   "street": "FOLSOM ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 223916565,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "5698000",
+   "street": "FOLSOM ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 223916565,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "5699000",
+   "street": "FOLSOM ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 391858941,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "5700000",
+   "street": "FOLSOM ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 391858941,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "5779000",
+   "street": "FRANCISCO ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 85562607,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "5893000",
+   "street": "FULTON ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 32121432,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "5894000",
+   "street": "FULTON ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 32121432,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "6190000",
+   "street": "GILMAN AVE",
+   "lanes_op": 1,
+   "lanes": 4,
+   "osm_way": 286141909,
+   "busier": 3,
+   "basis": "INRIX",
+   "why": "INRIX counts 3 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "6617000",
+   "street": "HAIGHT ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 930588346,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "6709000",
+   "street": "HARRISON ST",
+   "lanes_op": 1,
+   "lanes": 4,
+   "osm_way": 99231468,
+   "busier": 3,
+   "basis": "INRIX",
+   "why": "INRIX counts 3 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "6711000",
+   "street": "HARRISON ST",
+   "lanes_op": 1,
+   "lanes": 4,
+   "osm_way": 406582226,
+   "busier": 3,
+   "basis": "INRIX",
+   "why": "INRIX counts 3 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "7058000",
+   "street": "HOWARD ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 24310636,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "7152000",
+   "street": "HYDE ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 417233181,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "7425000",
+   "street": "JAMESTOWN AVE",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 397113801,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "7426000",
+   "street": "JAMESTOWN AVE",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 678739768,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "7427000",
+   "street": "JAMESTOWN AVE",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 397113798,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "7429000",
+   "street": "JAMESTOWN AVE",
+   "lanes_op": 3,
+   "lanes": 2,
+   "osm_way": 397113800,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "7946002",
+   "street": "LAGUNA ST",
+   "lanes_op": 4,
+   "lanes": 2,
+   "osm_way": 44670366,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "7947000",
+   "street": "LAGUNA ST",
+   "lanes_op": 4,
+   "lanes": 2,
+   "osm_way": 44670366,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "7948000",
+   "street": "LAGUNA ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 44670366,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "8631000",
+   "street": "MAIN ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 674001041,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "8716001",
+   "street": "MARIPOSA ST",
+   "lanes_op": 2,
+   "lanes": 5,
+   "osm_way": 544431983,
+   "busier": 3,
+   "basis": "INRIX",
+   "why": "INRIX counts 3 and 2 lanes a direction, the same total"
+  },
+  {
+   "cnn": "8888000",
+   "street": "MCALLISTER ST",
+   "lanes_op": 3,
+   "lanes": 2,
+   "osm_way": 680955161,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "8892000",
+   "street": "MCALLISTER ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 27167270,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "8894000",
+   "street": "MCALLISTER ST",
+   "lanes_op": 2,
+   "lanes": 5,
+   "osm_way": 408600297,
+   "busier": 3,
+   "basis": "INRIX",
+   "why": "INRIX counts 3 and 2 lanes a direction, the same total"
+  },
+  {
+   "cnn": "8915000",
+   "street": "MCCOPPIN ST",
+   "lanes_op": 3,
+   "lanes": 2,
+   "osm_way": 8921779,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "9083000",
+   "street": "MISSION ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 397153598,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "9084000",
+   "street": "MISSION ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 680402685,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "9688000",
+   "street": "NORTH POINT ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 254982299,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "9689000",
+   "street": "NORTH POINT ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 254299125,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "9690000",
+   "street": "NORTH POINT ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 255168048,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "9691000",
+   "street": "NORTH POINT ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 255168048,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "9693000",
+   "street": "NORTH POINT ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 399163468,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "9695000",
+   "street": "NORTH POINT ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 417284150,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "9696000",
+   "street": "NORTH POINT ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 225847527,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "9697000",
+   "street": "NORTH POINT ST",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 225847529,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "9786000",
+   "street": "OAKDALE AVE",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 28670706,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "9795000",
+   "street": "OAKDALE AVE",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 225854651,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "9796000",
+   "street": "OAKDALE AVE",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 225854651,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "9797000",
+   "street": "OAKDALE AVE",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 225854651,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "9808201",
+   "street": "OCEAN AVE",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 397107863,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "9871000",
+   "street": "OCEAN AVE",
+   "lanes_op": 1,
+   "lanes": 4,
+   "osm_way": 397161572,
+   "busier": 3,
+   "basis": "INRIX",
+   "why": "INRIX counts 3 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "10312000",
+   "street": "PAUL AVE",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 33783051,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "10552000",
+   "street": "POLK ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 446233234,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "10553000",
+   "street": "POLK ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 1594463293,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "10644000",
+   "street": "POST ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 91181763,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "10645000",
+   "street": "POST ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 1016783293,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "10646000",
+   "street": "POST ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 512283895,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "10647000",
+   "street": "POST ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 112408726,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "10648000",
+   "street": "POST ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 112408726,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "10765000",
+   "street": "PRESIDIO AVE",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 224200971,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "11383000",
+   "street": "SAN BRUNO AVE",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 27041779,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "11384000",
+   "street": "SAN BRUNO AVE",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 27041779,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "11455000",
+   "street": "SAN JOSE AVE",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 255351729,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "11456000",
+   "street": "SAN JOSE AVE",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 678038618,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "11457000",
+   "street": "SAN JOSE AVE",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 32007659,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "12020000",
+   "street": "SOUTH VAN NESS AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 925052344,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+  },
+  {
+   "cnn": "12021000",
+   "street": "SOUTH VAN NESS AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1422568137,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+  },
+  {
+   "cnn": "12023000",
+   "street": "SOUTH VAN NESS AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 23878997,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+  },
+  {
+   "cnn": "12024000",
+   "street": "SOUTH VAN NESS AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1122268859,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+  },
+  {
+   "cnn": "12025000",
+   "street": "SOUTH VAN NESS AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1122268856,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+  },
+  {
+   "cnn": "12026000",
+   "street": "SOUTH VAN NESS AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1122268852,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+  },
+  {
+   "cnn": "12027000",
+   "street": "SOUTH VAN NESS AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1122268848,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+  },
+  {
+   "cnn": "12028000",
+   "street": "SOUTH VAN NESS AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1122268844,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+  },
+  {
+   "cnn": "12029000",
+   "street": "SOUTH VAN NESS AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1122268840,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+  },
+  {
+   "cnn": "12030000",
+   "street": "SOUTH VAN NESS AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1122268835,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+  },
+  {
+   "cnn": "12032000",
+   "street": "SOUTH VAN NESS AVE",
+   "lanes_op": 2,
+   "lanes": 3,
+   "osm_way": 1384294562,
+   "busier": 1,
+   "basis": "SFMTA page",
+   "why": "SFMTA's project page says four lanes to three, one each way and a center turn lane, 14th St to Cesar Chavez St: https://www.sfmta.com/projects/south-van-ness-avenue-quick-build-project"
+  },
+  {
+   "cnn": "12093000",
+   "street": "STANYAN ST",
+   "lanes_op": 1,
+   "lanes": 4,
+   "osm_way": 254759957,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 2 lanes a direction, the same total"
+  },
+  {
+   "cnn": "12205000",
+   "street": "STOCKTON ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 28843615,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "12206000",
+   "street": "STOCKTON ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 397146715,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "12207000",
+   "street": "STOCKTON ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 1459358625,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "12334000",
+   "street": "SUTTER ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 12247498,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "12338000",
+   "street": "SUTTER ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 30832342,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "12750000",
+   "street": "TURK BLVD",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 399013790,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "12863000",
+   "street": "UNION ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 162931993,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "12975000",
+   "street": "MARINA BLVD",
+   "lanes_op": 1,
+   "lanes": 4,
+   "osm_way": 58523643,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 2 lanes a direction, the same total"
+  },
+  {
+   "cnn": "13075000",
+   "street": "VALENCIA ST",
+   "lanes_op": 1,
+   "lanes": 4,
+   "osm_way": 1088396023,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 2 lanes a direction, the same total"
+  },
+  {
+   "cnn": "13140000",
+   "street": "VAN DYKE AVE",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 255178153,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "13141000",
+   "street": "VAN DYKE AVE",
+   "lanes_op": 2,
+   "lanes": 2,
+   "osm_way": 255178153,
+   "busier": 1,
+   "basis": "INRIX",
+   "why": "INRIX counts 1 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "13244000",
+   "street": "VICENTE ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 89812424,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "13263000",
+   "street": "VICENTE ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 417276720,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "13526000",
+   "street": "WEBSTER ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 397103500,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "19981002",
+   "street": "04TH ST",
+   "lanes_op": 1,
+   "lanes": 3,
+   "osm_way": 681899376,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 1 lanes a direction, the same total"
+  },
+  {
+   "cnn": "19995000",
+   "street": "OWENS ST",
+   "lanes_op": 1,
+   "lanes": 4,
+   "osm_way": 283886274,
+   "busier": 2,
+   "basis": "INRIX",
+   "why": "INRIX counts 2 and 2 lanes a direction, the same total"
+  }
+ ]
+}

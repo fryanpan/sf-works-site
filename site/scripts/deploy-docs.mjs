@@ -63,7 +63,7 @@ for (const b of [...blocks].sort()) {
   else missing.push(b);
 }
 if (missing.length) {
-  console.error(`deploy-docs: no figure page for ${missing.map((b) => `::scratch{block="${b}"}`).join(", ")}; run its generator (scripts/neighborhood-maps-embed.py or scripts/intro-trends-embed.py)`);
+  console.error(`deploy-docs: no figure page for ${missing.map((b) => `::scratch{block="${b}"}`).join(", ")}; run its generator (scripts/neighborhood-maps-embed.py or tools/street-safety/intro-trends-embed.py)`);
   process.exit(1);
 }
 

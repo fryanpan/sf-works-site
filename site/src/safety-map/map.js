@@ -244,7 +244,9 @@
 
     var inl = window.__ssInline || {}; // the board copy carries its data inline (index.mjs, inlineData)
     if (!opts.data && inl.data) opts.data = inl.data;
-    var dataP = opts.data ? Promise.resolve(opts.data) : fetch(opts.dataUrl).then(function (r) { if (!r.ok) throw new Error(opts.dataUrl + " " + r.status); return r.json(); });
+    var early = window.sfEarly && sfEarly[opts.dataUrl]; // a page that started the download in its head (transportation-street-safety.mjs)
+    if (early) delete sfEarly[opts.dataUrl];
+    var dataP = opts.data ? Promise.resolve(opts.data) : early || fetch(opts.dataUrl).then(function (r) { if (!r.ok) throw new Error(opts.dataUrl + " " + r.status); return r.json(); });
     // Crash cards: one file per year and 0.01 degree cell (tools/street-safety/street-safety-cards.py), named from a person's date
     // and point and fetched on the first tap in it. A failed fetch falls back to the board copy's inline cards.
     var inlineCards = opts.crashes || inl.crashes || {}, cardFiles = {};

@@ -2634,15 +2634,15 @@
    "url": "https://www.sfmta.com/projects/two-car-trains-k-and-t-routes"
   },
   "17831": {
-   "asked": "2026-12-03",
+   "asked": "2026-12-23",
    "candidates": 29,
    "conflicts": [],
    "constructionStage": "“2026” (Construction (Pending))",
-   "costUsd": 0.0331,
+   "costUsd": 0.0314,
    "fields": {
     "construction_end": {
      "answer": "c23",
-     "confidence": 0.7,
+     "confidence": 0.75,
      "first": "2030-01-01",
      "inCards": false,
      "iso": "2030-12-31",
@@ -2655,7 +2655,7 @@
     },
     "construction_start": {
      "answer": "c22",
-     "confidence": 0.75,
+     "confidence": 0.8,
      "first": "2026-01-01",
      "inCards": false,
      "iso": "2026-01-01",
@@ -2668,28 +2668,24 @@
     },
     "consultation": {
      "answer": "c26",
-     "confidence": 0.6,
+     "confidence": 0.7,
      "first": "2026-10-21",
      "inCards": true,
      "iso": "2026-10-21",
      "label": "sidebar card",
      "last": "2026-10-21",
      "line": "Meeting on October 21, 2026: Potrero Yard Virtual Community Construction Update",
-     "picked": {
-      "answer": "c2",
-      "span": "October 21"
-     },
      "span": "October 21, 2026",
      "value": "2026-10-21"
     }
    },
-   "hash": "b8c5129295474f846eb6cd546b7d75867f93c83603ed5bb2c0bddd912a7cd16a",
-   "inputTokens": 5885,
+   "hash": "581dcd24eca281f8362acc6d29491330abf95b3124a546915d3cb447bc8a6198",
+   "inputTokens": 5530,
    "latestDate": "2040-12-31",
    "latestStageDate": "2030-12-31",
    "model": "claude-opus-5-5",
    "node": "17831",
-   "outputTokens": 478,
+   "outputTokens": 464,
    "predictedCompletion": null,
    "projectStatus": [],
    "status": "answered",
@@ -7811,47 +7807,47 @@
    "url": "https://www.sfmta.com/projects/contract-35-traffic-signal-modifications-0"
   },
   "29722": {
-   "asked": "2026-10-01",
-   "candidates": 6,
+   "asked": "2026-12-22",
+   "candidates": 5,
    "conflicts": [],
-   "constructionStage": "“Spring 2027” (Construction (Pending))",
-   "costUsd": 0.012044,
+   "constructionStage": "“Late 2027” (Construction (Pending))",
+   "costUsd": 0.01214,
    "fields": {
     "construction_end": {
-     "answer": "c6",
-     "confidence": 0.93,
-     "first": "2029-07-01",
-     "inCards": false,
-     "iso": "2029-08-31",
-     "label": "timeline stage: Construction (Pending)",
-     "last": "2029-08-31",
-     "line": "Spring 2027 - Summer 2029",
-     "span": "Summer 2029",
-     "stage": "Spring 2027 - Summer 2029",
-     "value": "2029-07"
-    },
-    "construction_start": {
      "answer": "c5",
      "confidence": 0.95,
-     "first": "2027-04-01",
+     "first": "2029-01-01",
      "inCards": false,
-     "iso": "2027-04-01",
+     "iso": "2029-04-30",
      "label": "timeline stage: Construction (Pending)",
-     "last": "2027-05-31",
-     "line": "Spring 2027 - Summer 2029",
-     "span": "Spring 2027",
-     "stage": "Spring 2027 - Summer 2029",
-     "value": "2027-04"
+     "last": "2029-04-30",
+     "line": "Late 2027 - Early 2029",
+     "span": "Early 2029",
+     "stage": "Late 2027 - Early 2029",
+     "value": "2029"
+    },
+    "construction_start": {
+     "answer": "c4",
+     "confidence": 0.95,
+     "first": "2027-09-01",
+     "inCards": false,
+     "iso": "2027-09-01",
+     "label": "timeline stage: Construction (Pending)",
+     "last": "2027-12-31",
+     "line": "Late 2027 - Early 2029",
+     "span": "Late 2027",
+     "stage": "Late 2027 - Early 2029",
+     "value": "2027"
     },
     "consultation": {
      "answer": "none",
-     "confidence": 0.93
+     "confidence": 0.9
     }
    },
-   "hash": "24b42382f2ae82c3d4d42089894168a09cf0d267207fd868b660e3986b1e9aa1",
-   "inputTokens": 2381,
-   "latestDate": "2029-08-31",
-   "latestStageDate": "2029-08-31",
+   "hash": "94b75addb196058907d1cf244a2ad03777c3f21254f55a920c10f4523e6198cf",
+   "inputTokens": 2405,
+   "latestDate": "2029-04-30",
+   "latestStageDate": "2029-04-30",
    "model": "claude-opus-5-5",
    "node": "29722",
    "outputTokens": 126,
@@ -9969,15 +9965,15 @@
    "url": "https://www.sfmta.com/projects/monterey-boulevard-pedestrian-safety-improvement-project"
   },
   "45035": {
-   "asked": "2026-12-03",
+   "asked": "2026-12-22",
    "candidates": 3,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.0157,
+   "costUsd": 0.017108,
    "fields": {
     "construction_end": {
      "answer": "c1",
-     "confidence": 0.9,
+     "confidence": 0.88,
      "first": "2026-10-01",
      "inCards": false,
      "iso": "2026-10-31",
@@ -9993,16 +9989,16 @@
     },
     "consultation": {
      "answer": "none",
-     "confidence": 0.85
+     "confidence": 0.88
     }
    },
-   "hash": "19de7e6f3a5a9a82409d2d603260bf0834850ad4452de70136810cfaa6d4c86b",
-   "inputTokens": 2550,
+   "hash": "f328b49c149b7791467786b8dc75bc6d69c94affa3097a40a54ff2156679fa5c",
+   "inputTokens": 2547,
    "latestDate": "2026-10-31",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "45035",
-   "outputTokens": 275,
+   "outputTokens": 346,
    "predictedCompletion": null,
    "projectStatus": [
     "Completed"
@@ -20516,13 +20512,13 @@
    "consultation": 210
   },
   "confirmed": 4,
-  "costUsd": 8.137588,
+  "costUsd": 8.137392,
   "flagged": 112,
-  "inputTokens": 1312902,
+  "inputTokens": 1312568,
   "noDatesOnPage": 19,
   "notAsked": 0,
   "otherModel": 0,
-  "outputTokens": 144299,
+  "outputTokens": 144356,
   "pages": 418,
   "withAnyDate": 319
  }

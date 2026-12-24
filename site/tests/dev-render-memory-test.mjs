@@ -3,7 +3,9 @@
 // On 2026-12-14 the board's staging server sat at its 3 GB heap cap an hour after each restart: a markdown page (the
 // whitepaper) was looked up only after every page family had been built, and every family's HTML was kept, including
 // the Street Safety views and embeds that each inline the map's data. Here:
-//   - a markdown page renders with no page family built, and the same bytes as the build's list;
+//   - a markdown page renders with no page family built, and the same bytes as the build's list, and so does each image
+//     and figure page it shows;
+//   - a family's file builds that family alone, not the ones listed before it;
 //   - a family page keeps at most one family's HTML, and a second family page drops the first;
 //   - a markdown page leaves the heap within a bound, and asking for it again and again holds it there.
 //
@@ -36,6 +38,23 @@ assert.ok(!globalThis.gc || grew < 150, `six renders of ${md.file} held ${grew.t
 const alone = mdPageFiles([md], {}).find((x) => x.file === md.file).html;
 const listed = mdPageFiles().find((x) => x.file === md.file).html;
 assert.equal(String(alone), String(listed), `${md.file} renders alone as it does in the build's list`);
+
+// The images and figure pages that page shows: no family built either (they came after every family, some 40 seconds
+// for the page's first image), and each the same bytes as the build's list.
+const assetsOf = (p) => mdPageFiles([p], {}).filter((x) => Buffer.isBuffer(x.html));
+const illustrated = pages.find((p) => p.file.includes("safer-streets-whitepaper/part-1/") && assetsOf(p).length);
+assert.ok(illustrated, "a white paper page shows an image or a figure page");
+const shows = assetsOf(illustrated);
+await renderFile(illustrated.file);
+for (const x of shows) {
+  const got = await renderFile(x.file);
+  assert.ok(got && Buffer.compare(Buffer.from(got.body), mdPageFiles().find((y) => y.file === x.file).html) === 0, `${x.file} is served as the build publishes it`);
+}
+assert.equal(devRenderStats.familiesRendered, 0, `a markdown page's images build no page family (built ${devRenderStats.familiesRendered})`);
+
+// A family's file builds that family and none listed before it.
+assert.ok(await renderFile("transportation/street-safety/data/map.json"), "the Street Safety map's data renders");
+assert.equal(devRenderStats.familiesRendered, 1, `the Street Safety map's data builds its own family alone (built ${devRenderStats.familiesRendered})`);
 
 // Two family pages from different families: only the last one's HTML is held.
 const a = await renderFile("transportation/street-safety/about/index.html");

@@ -183,7 +183,7 @@ class CarFreePaths(unittest.TestCase):
         self.assertEqual(sorted(rows), sorted(SUNSET_DUNES))
         for c, text in rows.items():
             self.assertIn("none open to cars", text, c)
-            self.assertNotIn("four or more counts against", text, c)
+            self.assertNotIn("more to cross on foot", text, c)
             self.assertNotIn("both carriageways", text, c)
 
     @held_only

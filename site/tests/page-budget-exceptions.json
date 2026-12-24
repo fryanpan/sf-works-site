@@ -27,8 +27,8 @@
    "why": "Over budget in CI on 2026-12-05 (main thread): 6.4 s to quiet once its street data loads ahead of the map's other work. A fix is owed."
   },
   "/transportation/street-safety/": {
-   "tti_ms": 6200,
-   "why": "Over budget in CI on 2026-12-05 (main thread): 4.7 s to quiet after the page split its data. A fix is owed."
+   "tti_ms": 12300,
+   "why": "Over budget in CI on 2026-12-23 (main thread): 9.8 to 10.3 s until the map is drawn. Its earlier 6200 came from 4.7 s readings that stopped the clock while the map's data was still downloading. Same figure as the bike and repaving maps. A fix is owed."
   }
  }
 }

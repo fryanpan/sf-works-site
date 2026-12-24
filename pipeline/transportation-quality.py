@@ -1164,7 +1164,9 @@ def upcoming_checks(root):
         return "%s carries a personal address" % m["id"] if bad else None
 
     return [
-        Table("upcoming/meetings", meetings, floor=5, max_drop=None, key="id",
+        # Three, the SFMTA floor above: every other body lists a meeting only once its agenda posts, about a week
+        # ahead, so over the holidays, or with Legistar refusing us, SFMTA's own events can be the whole list.
+        Table("upcoming/meetings", meetings, floor=3, max_drop=None, key="id",
               required=["id", "source", "kind", "body", "date", "title", "url"],
               dates={"date": ("-1", "+100")}),
         Table("upcoming/sources", sources, floor=4, max_drop=None, key="id", required=["id", "status", "listing"]),

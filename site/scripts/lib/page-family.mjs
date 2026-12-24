@@ -2,10 +2,11 @@
 // (scripts/site-files.mjs, OWN_THREAD; tests/page-family-test.mjs).
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 
-/** The pages of the module at `url` (a file: address), just as its own pages() gives them. Rejects if it throws. */
-export function familyInThread(url) {
+/** The pages of the module at `url` (a file: address), just as its own pages(...args) gives them (or its export `fn`).
+ *  Rejects if it throws. */
+export function familyInThread(url, { fn = "pages", args = [] } = {}) {
   const pages = new Promise((resolve, reject) => {
-    const w = new Worker(new URL(import.meta.url), { workerData: { pageFamily: url } });
+    const w = new Worker(new URL(import.meta.url), { workerData: { pageFamily: url, fn, args } });
     w.once("message", resolve);
     w.once("error", reject);
     w.once("exit", (code) => reject(new Error(`build: the thread drawing ${url} ended with code ${code} and no pages`)));
@@ -17,5 +18,5 @@ export function familyInThread(url) {
 
 if (!isMainThread && workerData?.pageFamily) {
   const mod = await import(workerData.pageFamily);
-  parentPort.postMessage([...mod.pages()]);
+  parentPort.postMessage([...mod[workerData.fn](...workerData.args)]);
 }

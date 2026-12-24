@@ -211,4 +211,27 @@ after = out.splitlines()[out.splitlines().index(line[0]) + 1]
 assert "403 while retrieving https://sfgov.legistar.com/Calendar.aspx" in after, out
 n += 2
 
+# With Legistar out over the holidays, SFMTA's few events are the whole upcoming list: four of them pass (the refresh
+# of 2026-12-21 stopped on that count), and two still fail as a broken read.
+tq = load("pipeline/transportation-quality.py", "transportation_quality")
+
+
+def upcoming_failures(count):
+    root = tempfile.mkdtemp(prefix="upcoming-", dir=TMP)
+    day = (_dt.date.today() + _dt.timedelta(days=20)).isoformat()
+    doc = {"meetings": [{"id": "sfmta:%s:m%d" % (day, i), "source": "sfmta", "kind": "sfmta-event", "body": "SFMTA",
+                         "date": day, "title": "m%d" % i, "url": "https://www.sfmta.com/calendar/m%d" % i,
+                         "items": [], "agendaPosted": False} for i in range(count)],
+           "sources": [{"id": s, "status": "failed" if s == "bos" else "read", "listing": "https://example.org",
+                        "meetings": count if s == "sfmta" else 0} for s in ("sfmta", "bos", "pwc", "sfpuc")]}
+    os.makedirs(os.path.join(root, "data/upcoming-meetings"))
+    with open(os.path.join(root, "data/upcoming-meetings/meetings.json"), "w") as f:
+        json.dump(doc, f)
+    return [r for r in tq.check("upcoming-meetings", root=root) if not r.ok]
+
+
+assert upcoming_failures(4) == [], upcoming_failures(4)
+assert upcoming_failures(2), "two SFMTA meetings in 90 days must still fail"
+n += 2
+
 print("legistar-outage-test: %d passed" % n)

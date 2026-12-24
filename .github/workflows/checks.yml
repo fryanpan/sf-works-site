@@ -32,6 +32,8 @@ jobs:
         run: python3 pipeline/site-refresh/refresh-test.py
       - name: Legistar not answering keeps the last good copy
         run: python3 pipeline/legistar-outage-test.py
+      - name: A blank SFMTA events listing keeps the last good meetings
+        run: python3 tools/meetings/upcoming-meetings-test.py
       - name: Upgrade a Bus Line's month may lag as long as SFMTA's delivered share, and no longer
         run: python3 pipeline/muni-optimizer-lag-test.py
       - name: The comfort, convenience and crowded-commutes maps are held to an update interval
@@ -74,10 +76,10 @@ jobs:
           for t in analysis/economic-costs/tests/test_economic_costs.py lib/tests/test_comfort.py pipeline/crash-augment/tests/test_crash_augment.py pipeline/crash-augment/street/tests/test_crash_street.py pipeline/crash-augment/vehicles/tests/vehicle-fields-test.py \
                    lib/tests/test_walk_sides.py lib/tests/test_corner_waits.py lib/tests/test_comfort_convenience_waits.py lib/tests/test_all_ages.py lib/tests/test_fix_scope.py lib/tests/test_fix_slugs.py lib/tests/test_hin_areas.py lib/tests/test_signal_comfort.py lib/tests/test_walk_comfort.py \
                    lib/tests/test_stop_match.py lib/tests/test_street_roles_calm.py lib/tests/test_volume_refit.py \
-                   lib/tests/test_car_free_lanes.py lib/tests/test_champ_speeds.py lib/tests/test_period_factors.py lib/tests/test_period_labels.py lib/tests/test_area_kpis.py analysis/crash-profiles/tests/test_signal_corners.py \
+                   lib/tests/test_car_free_lanes.py lib/tests/test_uneven_lanes.py lib/tests/test_champ_speeds.py lib/tests/test_period_factors.py lib/tests/test_period_labels.py lib/tests/test_area_kpis.py analysis/crash-profiles/tests/test_signal_corners.py \
                    analysis/crash-profiles/tests/test_market_street_result.py tools/travel/tests/test_convenience_map.py tools/travel/tests/test_bike_route_most_comfortable.py tools/travel/tests/test_bike_route_counted.py tools/travel/tests/test_convenience_corpus.py tools/travel/tests/test_comfort_map_injuries.py tools/travel/tests/test_comfort_bike_cap.py tools/travel/tests/test_comfort_no_detour_cap.py \
                    tools/travel/tests/test_muni_stay_on.py tools/travel/tests/test_long_routes_count.py tools/travel/tests/test_rail_gtfs.py tools/travel/tests/test_rail_waits.py tools/travel/tests/test_rail_feeds_flag.py tools/muni/tests/test_crowded_commutes.py tools/muni/tests/test_crowding_levels.py tools/muni/tests/test_ontime_month.py \
-                   tools/street-safety/tests/test_conservative_scale.py tools/street-safety/tests/test_crash_card_fields.py tools/street-safety/tests/test_program_coverage.py tools/travel/tests/test_city_survey_night.py tools/school-trips/tests/test_no_busy_crossing.py tools/travel/tests/test_convenience_no_walk_comfort.py tools/travel/tests/test_comfort_map_refresh.py; do
+                   tools/street-safety/tests/test_conservative_scale.py tools/street-safety/tests/test_crash_card_fields.py tools/street-safety/tests/test_program_coverage.py tools/street-safety/tests/test_intro_trends.py tools/travel/tests/test_city_survey_night.py tools/school-trips/tests/test_no_busy_crossing.py tools/travel/tests/test_convenience_no_walk_comfort.py tools/travel/tests/test_comfort_map_refresh.py tools/bike-network/tests/test_brp_outputs.py; do
             echo "== $t"; python3 "$t"
           done
       - name: No published page's data date goes back against the branch this merges into
@@ -163,7 +165,7 @@ jobs:
         run: node tests/crash-diagram-audit.mjs
         working-directory: site
 
-  # The pages in a browser, split into groups that run at once, each of about two minutes of tests: Chromium with a
+  # The pages in a browser, split into groups that run at once, each of about four minutes of tests: Chromium with a
   # mouse, and the map pages in WebKit as an iPhone with taps. These tests render the pages from the site's page
   # modules, so they need no build. A new browser test goes in one group here, so it runs once.
   browser:
@@ -180,14 +182,17 @@ jobs:
           - { group: url-state, engine: chromium, args: "--shard 1/3" }
           - { group: url-state, engine: chromium, args: "--shard 2/3" }
           - { group: url-state, engine: chromium, args: "--shard 3/3" }
-          - { group: url-selection, engine: chromium, args: "convenience comfort" }
-          - { group: url-selection, engine: chromium, args: "side roles muni crowded safety" }
-          - { group: stories-1, engine: chromium, args: "" }
+          - { group: url-selection, engine: chromium, args: "convenience comfort side roles muni crowded safety" }
+          - { group: url-selection, engine: chromium, args: "safety-suites" }
+          - { group: stories-1, engine: chromium, args: "--shard 1/2" }
+          - { group: stories-1, engine: chromium, args: "--shard 2/2" }
           - { group: stories-2, engine: chromium, args: "" }
           - { group: stories-3, engine: chromium, args: "" }
           - { group: stories-4, engine: chromium, args: "" }
-          - { group: open-map, engine: chromium, args: "--shard 1/2" }
-          - { group: open-map, engine: chromium, args: "--shard 2/2" }
+          - { group: stories-5, engine: chromium, args: "" }
+          - { group: open-map, engine: chromium, args: "--shard 1/3" }
+          - { group: open-map, engine: chromium, args: "--shard 2/3" }
+          - { group: open-map, engine: chromium, args: "--shard 3/3" }
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -221,6 +226,10 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ matrix.engine }}-${{ hashFiles('site/package-lock.json') }}
+      # Playwright's system libraries come from Ubuntu's own packages. Microsoft's list, which the runner image also carries
+      # and nothing here installs from, answers 403 at times and stops the whole install.
+      - name: Leave Microsoft's package list out of the install
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f
       - name: Install the browser and its system libraries (the download is skipped when the cache has it)
         run: npx playwright install --with-deps ${{ matrix.engine }}
         working-directory: site
@@ -253,11 +262,11 @@ jobs:
         run: node tests/comfort-photo-dots-browser-test.mjs
         working-directory: site
       - name: Injury layers switch from heat to a person icon zoomed in, 1366 and 390 wide
-        if: matrix.group == 'map-panels'
+        if: matrix.group == 'stories-2'
         run: node tests/injury-layer-browser-test.mjs
         working-directory: site
       - name: Injury story's Area control and camera callouts in a browser (all 11 districts in the Area dropdown, District 5 picked; one camera callout per camera step, clear of the words box; at 1366 and 390)
-        if: matrix.group == 'map-panels'
+        if: matrix.group == 'stories-2'
         run: node tests/injury-story-area-control-browser-test.mjs
         working-directory: site
       - name: Muni's lines, the Fix Explorer and How Residents Travel fit a phone
@@ -342,7 +351,7 @@ jobs:
         working-directory: site
       - name: Board scroll story in a browser (each step's words on screen and its map state sent, the map pinned, at 1366 and 390)
         if: matrix.group == 'stories-1'
-        run: node tests/board-map-story-browser-test.mjs
+        run: node tests/board-map-story-browser-test.mjs ${{ matrix.args }}
         working-directory: site
       - name: Leaving a scroll story in a browser (Exit leaves a thumbnail and lands on the takeaways box, from above and below, site and board, at 1366 and 390)
         if: matrix.group == 'stories-2'
@@ -361,7 +370,7 @@ jobs:
         run: node tests/open-map-same-view-browser-test.mjs ${{ matrix.args }}
         working-directory: site
       - name: The Open Interactive Map button sits top left of a story's map at 1366 and 390, follows the step, and its addresses open their tools
-        if: matrix.group == 'open-map' && matrix.args == '--shard 1/2'
+        if: matrix.group == 'open-map' && matrix.args == '--shard 1/3'
         run: node tests/open-map-link-browser-test.mjs
         working-directory: site
       - name: Part 1 scroll stories keep their step boxes clear (on a phone no step box covers its slide, figure, score table or small maps; Skip to End covers no legend or step box; labels have leader lines and arrive once the whole box is on screen; no numbered badges, at 1366 and 390)
@@ -369,7 +378,7 @@ jobs:
         run: node tests/story-steps-clear-browser-test.mjs
         working-directory: site
       - name: Part 1 scroll stories never ask a map to fit into less room than it has (every fitBounds keeps the map some room, no script errors, at 390 and 360 wide)
-        if: matrix.group == 'stories-3'
+        if: matrix.group == 'stories-5'
         run: node tests/story-map-padding-browser-test.mjs
         working-directory: site
       - name: Board convenience story in a browser (the grid, the district zooms, the commute step's panel, no blank frame, at 1366, 1180 and 390)
@@ -469,6 +478,10 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-chromium-${{ hashFiles('site/package-lock.json') }}
+      # Playwright's system libraries come from Ubuntu's own packages. Microsoft's list, which the runner image also carries
+      # and nothing here installs from, answers 403 at times and stops the whole install.
+      - name: Leave Microsoft's package list out of the install
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f
       - name: Install the browser and its system libraries (the download is skipped when the cache has it)
         run: npx playwright install --with-deps chromium
         working-directory: site

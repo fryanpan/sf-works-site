@@ -79,18 +79,24 @@ function hoodList() {
   if (hoodsRead?.at !== at) hoodsRead = { at, hoods: JSON.parse(fs.readFileSync(f, "utf8")).hoods };
   return hoodsRead.hoods;
 }
+// Each area file's outline, read and thinned once for as long as the file is the same (most are 100 KB to 1 MB, and the
+// crowded trips figures ask for all 41 several times a build). Callers get their own copy.
+const outlinesRead = new Map();
+function outlineOf(slug) {
+  const f = nodePath.join(AREAS, `${slug}.json`), at = fs.statSync(f).mtimeMs;
+  if (outlinesRead.get(slug)?.at !== at) {
+    outlinesRead.set(slug, { at, rings: JSON.parse(fs.readFileSync(f, "utf8")).outline
+      .map((r) => thin(r, 0.0002).map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)])) });
+  }
+  return structuredClone(outlinesRead.get(slug).rings);
+}
 /** One neighborhood's outline rings by its name, thinned as hoodOutlines() thins them; [] for a name the planner lacks. */
 export function hoodOutline(name) {
   const h = hoodList().find((x) => x.name === name);
-  return h ? JSON.parse(fs.readFileSync(nodePath.join(AREAS, `${h.slug}.json`), "utf8")).outline
-    .map((r) => thin(r, 0.0002).map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)])) : [];
+  return h ? outlineOf(h.slug) : [];
 }
 
-export function hoodOutlines() {
-  const B = JSON.parse(fs.readFileSync(nodePath.join(AREAS, "budget.json"), "utf8"));
-  return B.hoods.flatMap((h) => JSON.parse(fs.readFileSync(nodePath.join(AREAS, `${h.slug}.json`), "utf8")).outline
-    .map((r) => thin(r, 0.0002).map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)])));
-}
+export const hoodOutlines = () => hoodList().flatMap((h) => outlineOf(h.slug));
 
 const TRACTS = {};
 /** The 241 census tracts (2020) as [{ id: GEOID, polys }], polys a MultiPolygon's coordinates, from the How Residents

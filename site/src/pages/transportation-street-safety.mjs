@@ -458,6 +458,7 @@ const scriptPage = (preset) => `<script>
   var ctl = SafetyMap.create(root.querySelector(".ss-map"), { resetLabel: ["Reset view", "Reset the view to the chosen area"], lib: maplibregl, basemap: sfMap, cards: CrashCards, state: SafetyMapState, routes: window.muniRoutes, districts: ${JSON.stringify(districtsData())}, hinAreas: AREA_HIN ? ${JSON.stringify(hinAreasData())} : null,
     dataUrl: ${JSON.stringify(DATA_URL)}, crashesUrl: ${JSON.stringify(CRASHES_URL)}, hash: true, plan: ${JSON.stringify(PLAN_PLACES_LOOK)},
     cardHost: $("[data-card]"), sheetHost: $("[data-sheet]"), onChange: sync, fitPadding: fitPadding, cityPadding: cityPadding, clearRoom: clearRoom,
+    planAvoid: function () { return root.querySelectorAll("[data-maptitle], [data-layer], [data-panel], .sm-legend, [data-chart], [data-card], [data-sheet], .maplibregl-ctrl"); },
     keyBox: function () { var e = root.querySelector(".sm-legend"); return e && !e.hidden && e.offsetWidth ? e.getBoundingClientRect() : null; } });
   var overlay = SafetyOverlay.attach(ctl, { key: $(".sm-legend [data-key]"), headline: $("[data-headline]"), chart: $("[data-chart]"), picker: true, chartLabel: "Summary Chart",
     noWhere: function (s) { return !!s.filter.area; },

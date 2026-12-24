@@ -260,7 +260,7 @@
     if (out.chart && c.top && c.id === "by-cause" && out.filter.cause.length === 1 && out.filter.cause[0].indexOf("/") < 0) out.chart.top = true;
     // A street plan's corners and blocks to outline, and whether to frame them as the address opens (src/plan-places.js).
     // Only there when an address or a page names one.
-    if (root.PlanPlaces && root.PlanPlaces.parse(s.plan)) { out.plan = s.plan; if (s.fitPlan === true) out.fitPlan = true; }
+    if (root.PlanPlaces && root.PlanPlaces.parse(s.plan)) { out.plan = root.PlanPlaces.places(s.plan); if (s.fitPlan === true) out.fitPlan = true; }
     return out;
   }
 

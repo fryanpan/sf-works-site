@@ -23,6 +23,8 @@
       // drawer the other filters. Injured is everyone shown who wasn't killed, so the two add up to the people shown.
       var f = ctl.figures(true);
       var line = "Showing " + (s.filter.severity === "killed" ? "<b>" + n0(f.killed) + "</b> people killed" : "<b>" + n0(f.people - f.killed) + "</b> people injured, <b>" + n0(f.killed) + "</b> killed") +
+        // With a street plan outlined (src/plan-places.js), the city's total says it is the city's.
+        (!s.filter.area && ctl.planShown && ctl.planShown() ? " in all of SF" : "") +
         (ctl.olderLoading && ctl.olderLoading() ? '<span class="sm-na">Loading 2005 to 2020</span>' : "");
       // Each year's worst 10 miles (teal) is ranked on that year's severe and fatal injuries alone, so it gets its own line.
       var W = s.worst && D.worst ? D.worst.summary.filter(function (x) { return x.year === s.worst; })[0] : null;

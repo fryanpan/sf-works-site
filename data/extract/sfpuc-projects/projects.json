@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-16",
+ "generated": "2026-12-23",
  "source": "https://www.sfpuc.gov/sitemap.xml (every construction-project page, under /construction-contracts/construction-projects/ or at the site root)",
  "method": "status from each page's Project Phase line (Completed, or in progress); blocks from the corridors between the limits its text names, else from the feed jobs matched to it",
  "records": [
@@ -334,7 +334,7 @@
    "status": "In progress",
    "constructionStart": "June 2025",
    "constructionEnd": "November 2026",
-   "location": "San Bruno Avenue between Campbell Avenue and Dwight",
+   "location": "San Bruno Avenue between Campbell Avenue and Dwight; San Bruno Avenue between Paul and Campbell",
    "cnns": [
     "11381000",
     "11382000",
@@ -353,7 +353,7 @@
    ],
    "cnnsBasis": "the corridors between the limits its text names",
    "feedJobs": [],
-   "description": "Critical upgrades to our aging water infrastructure are planned for: San Bruno Avenue between Campbell Avenue and Dwight Street Blanken Avenue between Bayshore Boulevard and Candlestick Cove Way This project will include the installation of 8\" and 16\" ductile iron water mains, construction of new curb ramps, and pavement restoration. To learn more about what to expect during a water main installation project, visit sfpuc.gov/NewWaterMains Construction Look Ahead* Week of December 14 Concrete street restoration - Intersection of Executive Park Boulevard and Candlestick Cove Way IMPORTANT TO KNO"
+   "description": "Critical upgrades to our aging water infrastructure are planned for: San Bruno Avenue between Campbell Avenue and Dwight Street Blanken Avenue between Bayshore Boulevard and Candlestick Cove Way This project will include the installation of 8\" and 16\" ductile iron water mains, construction of new curb ramps, and pavement restoration. To learn more about what to expect during a water main installation project, visit sfpuc.gov/NewWaterMains Construction Look Ahead* Week of December 21 (work on 12/21 - 12/23 only) Concrete street restoration - Intersection of Executive Park Boulevard and Candlest"
   },
   {
    "id": "sfpuc-page:southern-skyline-boulevard-ridge-trail-extension",
@@ -531,7 +531,7 @@
    "cnns": [],
    "cnnsBasis": null,
    "feedJobs": [],
-   "description": "In May 2025, a break on an 8-inch water main near Edgewood Avenue damaged a portion of a hillside near San Francisco Recreation and Parks' Interior Greenbelt Edgewood Trail. As a result of this incident, the Interior Greenbelt Edgewood Trail is closed until further notice for safety reasons. Please obey trail signage. WARNING! As a reminder, the trail is closed to the public. Do not attempt to enter the area, which is extremely dangerous . UPDATE: DECEMBER 8 We have connected customers on Edgewood Avenue to a temporary water main so that our contractor can initiate more substantial excavation "
+   "description": "In May 2025, a break on an 8-inch water main near Edgewood Avenue damaged a portion of a hillside near San Francisco Recreation and Parks' Interior Greenbelt Edgewood Trail. As a result of this incident, the Interior Greenbelt Edgewood Trail is closed until further notice for safety reasons. Please obey trail signage. WARNING! As a reminder, the trail is closed to the public. Do not attempt to enter the area, which is extremely dangerous . UPDATE: DECEMBER 22 We have connected customers on Edgewood Avenue to a temporary water main so that our contractor can initiate more substantial excavation"
   },
   {
    "id": "sfpuc-page:folsom-area-stormwater",
@@ -745,7 +745,7 @@
    "status": "In progress",
    "constructionStart": "September 2, 2026",
    "constructionEnd": "August 2028",
-   "location": "Moraga Street from 8th to 11th; Noriega Street from 8th to 11th; Ortega Street from 8th to 11th; 8th Avenue from Lawton to Pacheco; 9th Avenue from Lawton to Pacheco; 10th Avenue from Lawton to Pacheco; 11th Avenue from Lawton to Pacheco; Pacheco Street from 10th to 11th; Noriega Street from 9th to 10th; 11th Avenue from Noriega to Ortega; Moraga Street from 8th Avenue to 11 th",
+   "location": "Moraga Street from 8th to 11th; Noriega Street from 8th to 11th; Ortega Street from 8th to 11th; 8th Avenue from Lawton to Pacheco; 9th Avenue from Lawton to Pacheco; 10th Avenue from Lawton to Pacheco; 11th Avenue from Lawton to Pacheco; Pacheco Street from 10th to 11th; Noriega Street from 9th to 10th; 11th Avenue from Noriega to Ortega; Moraga Street from 8th Avenue to 11 th; Noriega Street from 10th Avenue to 11 th",
    "cnns": [
     "10084000",
     "10085000",
@@ -1212,7 +1212,7 @@
    "status": "In progress",
    "constructionStart": "July 2026",
    "constructionEnd": "October 2027",
-   "location": "Bacon Street between Bowdoin Street and Bayshore; Phelps Street between Egbert Avenue and Vesta; Williams Avenue between Vesta and Neptune; Neptune Street between Williams and Thornton; Thornton Avenue between Neptune and 3rd; Bacon Street between Hamilton and Holyoke",
+   "location": "Bacon Street between Bowdoin Street and Bayshore; Phelps Street between Egbert Avenue and Vesta; Williams Avenue between Vesta and Neptune; Neptune Street between Williams and Thornton; Thornton Avenue between Neptune and 3rd",
    "cnns": [
     "10408000",
     "10409000",

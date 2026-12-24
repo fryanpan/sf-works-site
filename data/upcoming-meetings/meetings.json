@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19",
+ "generated": "2026-12-24",
  "windowDays": 90,
  "sources": [
   {
@@ -7,7 +7,7 @@
    "name": "SFMTA meetings and events",
    "listing": "https://www.sfmta.com/meetings-events",
    "status": "read",
-   "meetings": 5,
+   "meetings": 4,
    "withAgenda": 0
   },
   {
@@ -51,20 +51,6 @@
   }
  ],
  "meetings": [
-  {
-   "source": "sfmta",
-   "kind": "sfmta-event",
-   "body": "SFMTA Taxi Customer Service Window Closure",
-   "date": "2026-12-24",
-   "time": "9:00am",
-   "title": "Taxi Customer Service Window Closure",
-   "url": "https://www.sfmta.com/calendar/taxi-customer-service-window-closure-5",
-   "agenda": null,
-   "items": [],
-   "projectPages": [],
-   "id": "sfmta:2026-12-24:taxi-customer-service-window-closure-5",
-   "agendaPosted": false
-  },
   {
    "source": "sfmta",
    "kind": "sfmta-event",

@@ -183,6 +183,15 @@
   },
   {
    "department": "Public Works",
+   "url": "https://bidopportunities.apps.sfdpw.org/CaseLoad/Details/2706",
+   "title": "29 Sunset Improvements Project Phase One",
+   "status": "Out to bid",
+   "location": null,
+   "listed": false,
+   "kind": "contract"
+  },
+  {
+   "department": "Public Works",
    "url": "https://sfpublicworks.org/1172I",
    "title": "Golden Gate Avenue and Laguna Street Pavement Renovation and Sewer Replacement",
    "status": "Completed",
@@ -485,17 +494,6 @@
   },
   {
    "department": "Public Works",
-   "url": "https://sfpublicworks.org/VL50",
-   "title": "Various Locations No. 50",
-   "status": null,
-   "location": null,
-   "listed": false,
-   "start": "Summer, 2022",
-   "completion": "Summer, 2023",
-   "kind": "project"
-  },
-  {
-   "department": "Public Works",
    "url": "https://sfpublicworks.org/VL56",
    "title": "Various Locations Pavement Renovation and Sewer Replacement No. 56",
    "status": "In Progress",
@@ -541,7 +539,7 @@
    "department": "Public Works",
    "url": "https://sfpublicworks.org/VL79",
    "title": "Various Locations Pavement Renovation No. 79 and Sewer Replacement.",
-   "status": null,
+   "status": "Completed",
    "location": "Various Locations throughout San Francisco",
    "listed": false,
    "start": "Winter, 2026",
@@ -3414,7 +3412,7 @@
   },
   {
    "department": "Public Works",
-   "url": "https://sfpublicworks.org/project/press-release-volunteers-clean-and-green-mayor%25E2%2580%2599s-day-service-1916",
+   "url": "https://sfpublicworks.org/project/press-release-volunteers-clean-and-green-mayor%E2%80%99s-day-service-1916",
    "title": "PRESS RELEASE: Volunteers Clean and Green on Mayor’s Day of Service - 1/9/16",
    "status": null,
    "location": null,

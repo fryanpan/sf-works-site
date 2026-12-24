@@ -1,7 +1,7 @@
 {
  "mileBasis": "per direction of travel",
  "adopted": "2025-03-04",
- "queriedAt": "2026-12-23",
+ "queriedAt": "2026-12-24",
  "validThrough": {
   "date": "2026-12-22",
   "limitedBy": "Bikeway network layer",
@@ -56,10 +56,10 @@
  "scopeOfWork": {
   "includedBikeWork": 24,
   "includedBikeWorkShortfall": 18,
-  "documentedNoBike": 48,
-  "documentedNoBikeShortfall": 13,
-  "unknown": 101,
-  "unknownShortfall": 64,
+  "documentedNoBike": 49,
+  "documentedNoBikeShortfall": 14,
+  "unknown": 100,
+  "unknownShortfall": 63,
   "citywide": {
    "segmentsWithBikeProject": 673,
    "alsoOnPlan": 293,
@@ -85,16 +85,16 @@
   ]
  },
  "upcoming": {
-  "today": "2026-12-23",
+  "today": "2026-12-24",
   "noticeDays": 120,
-  "totalProjects": 384,
-  "projectRows": 7568,
-  "onPlan": 209,
-  "ask": 185,
+  "totalProjects": 385,
+  "projectRows": 7616,
+  "onPlan": 210,
+  "ask": 186,
   "onPlanNotChangeable": 0,
   "onPlanScopeNamed": 24,
   "soon": 18,
-  "later": 167,
+  "later": 168,
   "soonPhases": {
    "Design": 15,
    "Planning": 2,
@@ -102,15 +102,15 @@
   },
   "medianRunDays": 440,
   "scopeCounts": {
-   "the record does not say": 185,
+   "the record does not say": 186,
    "bike work named": 11,
    "walking or streetscape named": 9,
    "SFMTA street-design unit": 4
   },
   "silentLabel": "the record does not say",
-  "noCnnProjects": 60,
-  "matchedByGeometry": 25,
-  "listShapedRows": 931,
+  "noCnnProjects": 61,
+  "matchedByGeometry": 26,
+  "listShapedRows": 935,
   "byAgency": [
    {
     "agency": "SF DPW IDC - Streets & Highways",
@@ -130,13 +130,13 @@
     "agency": "SF DPW IDC - Hydraulic",
     "utility": true,
     "projects": 60,
-    "blocks": 257,
-    "silentBlocks": 257
+    "blocks": 262,
+    "silentBlocks": 262
    },
    {
     "agency": "SF PUC Water",
     "utility": true,
-    "projects": 20,
+    "projects": 21,
     "blocks": 79,
     "silentBlocks": 79
    },
@@ -226,9 +226,9 @@
    }
   ],
   "utility": {
-   "projects": 92,
-   "blocks": 401,
-   "silentBlocks": 401
+   "projects": 93,
+   "blocks": 405,
+   "silentBlocks": 405
   },
   "projects": [
    {
@@ -259,8 +259,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -300,
-    "daysToEnd": 2,
+    "daysToStart": -301,
+    "daysToEnd": 1,
     "inNoticeWindow": false
    },
    {
@@ -289,8 +289,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -320,8 +320,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -352,8 +352,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -379,8 +379,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -406,8 +406,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -436,8 +436,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -463,8 +463,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -491,8 +491,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -521,8 +521,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -548,8 +548,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -580,8 +580,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -612,8 +612,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -641,8 +641,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -669,8 +669,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -697,8 +697,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -727,8 +727,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -755,8 +755,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -783,8 +783,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -815,8 +815,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 8,
+    "daysToStart": -357,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -866,8 +866,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1362,
-    "daysToEnd": 8,
+    "daysToStart": -1363,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -903,8 +903,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -313,
-    "daysToEnd": 8,
+    "daysToStart": -314,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -942,8 +942,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -1240,
-    "daysToEnd": 8,
+    "daysToStart": -1241,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -972,8 +972,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -266,
-    "daysToEnd": 8,
+    "daysToStart": -267,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -1001,8 +1001,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -371,
-    "daysToEnd": 8,
+    "daysToStart": -372,
+    "daysToEnd": 7,
     "inNoticeWindow": false
    },
    {
@@ -1047,8 +1047,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1092,
-    "daysToEnd": 9,
+    "daysToStart": -1093,
+    "daysToEnd": 8,
     "inNoticeWindow": false
    },
    {
@@ -1078,8 +1078,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -149,
-    "daysToEnd": 15,
+    "daysToStart": -150,
+    "daysToEnd": 14,
     "inNoticeWindow": false
    },
    {
@@ -1123,8 +1123,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -570,
-    "daysToEnd": 28,
+    "daysToStart": -571,
+    "daysToEnd": 27,
     "inNoticeWindow": false
    },
    {
@@ -1163,8 +1163,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -688,
-    "daysToEnd": 37,
+    "daysToStart": -689,
+    "daysToEnd": 36,
     "inNoticeWindow": false
    },
    {
@@ -1194,8 +1194,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -325,
-    "daysToEnd": 39,
+    "daysToStart": -326,
+    "daysToEnd": 38,
     "inNoticeWindow": false
    },
    {
@@ -1233,8 +1233,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -254,
-    "daysToEnd": 45,
+    "daysToStart": -255,
+    "daysToEnd": 44,
     "inNoticeWindow": false
    },
    {
@@ -1267,8 +1267,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -471,
-    "daysToEnd": 48,
+    "daysToStart": -472,
+    "daysToEnd": 47,
     "inNoticeWindow": false
    },
    {
@@ -1304,8 +1304,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -909,
-    "daysToEnd": 62,
+    "daysToStart": -910,
+    "daysToEnd": 61,
     "inNoticeWindow": false
    },
    {
@@ -1342,8 +1342,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -385,
-    "daysToEnd": 64,
+    "daysToStart": -386,
+    "daysToEnd": 63,
     "inNoticeWindow": false
    },
    {
@@ -1369,8 +1369,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -113,
-    "daysToEnd": 67,
+    "daysToStart": -114,
+    "daysToEnd": 66,
     "inNoticeWindow": false
    },
    {
@@ -1407,8 +1407,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -688,
-    "daysToEnd": 68,
+    "daysToStart": -689,
+    "daysToEnd": 67,
     "inNoticeWindow": false
    },
    {
@@ -1447,8 +1447,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -688,
-    "daysToEnd": 68,
+    "daysToStart": -689,
+    "daysToEnd": 67,
     "inNoticeWindow": false
    },
    {
@@ -1482,8 +1482,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1035,
-    "daysToEnd": 99,
+    "daysToStart": -1036,
+    "daysToEnd": 98,
     "inNoticeWindow": false
    },
    {
@@ -1495,19 +1495,26 @@
     "end": "2027-04-05",
     "streets": [
      "14th Ave",
+     "17th St",
      "18th Ave",
      "18th St",
      "19th Ave",
-     "Athens St",
-     "Broadway"
+     "46th Ave"
     ],
-    "segments": 22,
-    "segmentsWithBikeway": 1,
-    "segmentsLocked": 2,
-    "segmentsOnPlan": 2,
+    "segments": 67,
+    "segmentsWithBikeway": 8,
+    "segmentsLocked": 6,
+    "segmentsOnPlan": 9,
     "onPlanCnns": [
+     "806000",
+     "2799205",
      "6148101",
-     "7990201"
+     "6997102",
+     "12971000",
+     "7990201",
+     "9592000",
+     "11867000",
+     "13682000"
     ],
     "plannedFacility": [
      "Separated",
@@ -1518,8 +1525,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -296,
-    "daysToEnd": 103,
+    "daysToStart": -297,
+    "daysToEnd": 102,
     "inNoticeWindow": false
    },
    {
@@ -1547,8 +1554,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -135,
-    "daysToEnd": 106,
+    "daysToStart": -136,
+    "daysToEnd": 105,
     "inNoticeWindow": false
    },
    {
@@ -1583,8 +1590,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1030,
-    "daysToEnd": 111,
+    "daysToStart": -1031,
+    "daysToEnd": 110,
     "inNoticeWindow": false
    },
    {
@@ -1612,8 +1619,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -443,
-    "daysToEnd": 126,
+    "daysToStart": -444,
+    "daysToEnd": 125,
     "inNoticeWindow": false
    },
    {
@@ -1647,8 +1654,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -345,
-    "daysToEnd": 144,
+    "daysToStart": -346,
+    "daysToEnd": 143,
     "inNoticeWindow": false
    },
    {
@@ -1677,8 +1684,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": 26,
-    "daysToEnd": 146,
+    "daysToStart": 25,
+    "daysToEnd": 145,
     "inNoticeWindow": true
    },
    {
@@ -1711,8 +1718,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -170,
-    "daysToEnd": 158,
+    "daysToStart": -171,
+    "daysToEnd": 157,
     "inNoticeWindow": false
    },
    {
@@ -1750,8 +1757,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1401,
-    "daysToEnd": 159,
+    "daysToStart": -1402,
+    "daysToEnd": 158,
     "inNoticeWindow": false
    },
    {
@@ -1795,8 +1802,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -499,
-    "daysToEnd": 159,
+    "daysToStart": -500,
+    "daysToEnd": 158,
     "inNoticeWindow": false
    },
    {
@@ -1832,8 +1839,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -737,
-    "daysToEnd": 160,
+    "daysToStart": -738,
+    "daysToEnd": 159,
     "inNoticeWindow": false
    },
    {
@@ -1866,8 +1873,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -268,
-    "daysToEnd": 171,
+    "daysToStart": -269,
+    "daysToEnd": 170,
     "inNoticeWindow": false
    },
    {
@@ -1914,8 +1921,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -268,
-    "daysToEnd": 171,
+    "daysToStart": -269,
+    "daysToEnd": 170,
     "inNoticeWindow": false
    },
    {
@@ -1965,8 +1972,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -191,
-    "daysToEnd": 173,
+    "daysToStart": -192,
+    "daysToEnd": 172,
     "inNoticeWindow": false
    },
    {
@@ -2001,8 +2008,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -191,
-    "daysToEnd": 173,
+    "daysToStart": -192,
+    "daysToEnd": 172,
     "inNoticeWindow": false
    },
    {
@@ -2112,8 +2119,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -540,
-    "daysToEnd": 189,
+    "daysToStart": -541,
+    "daysToEnd": 188,
     "inNoticeWindow": false
    },
    {
@@ -2159,8 +2166,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -83,
-    "daysToEnd": 189,
+    "daysToStart": -84,
+    "daysToEnd": 188,
     "inNoticeWindow": false
    },
    {
@@ -2188,8 +2195,8 @@
     "scope": "SFMTA street-design unit",
     "changeable": true,
     "ask": false,
-    "daysToStart": -22,
-    "daysToEnd": 189,
+    "daysToStart": -23,
+    "daysToEnd": 188,
     "inNoticeWindow": false
    },
    {
@@ -2209,7 +2216,7 @@
     ],
     "segments": 157,
     "segmentsWithBikeway": 29,
-    "segmentsLocked": 2,
+    "segmentsLocked": 3,
     "segmentsOnPlan": 28,
     "onPlanCnns": [
      "361000",
@@ -2250,8 +2257,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -175,
-    "daysToEnd": 196,
+    "daysToStart": -176,
+    "daysToEnd": 195,
     "inNoticeWindow": false
    },
    {
@@ -2306,8 +2313,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -175,
-    "daysToEnd": 196,
+    "daysToStart": -176,
+    "daysToEnd": 195,
     "inNoticeWindow": false
    },
    {
@@ -2335,8 +2342,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -819,
-    "daysToEnd": 204,
+    "daysToStart": -820,
+    "daysToEnd": 203,
     "inNoticeWindow": false
    },
    {
@@ -2369,8 +2376,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -135,
-    "daysToEnd": 230,
+    "daysToStart": -136,
+    "daysToEnd": 229,
     "inNoticeWindow": false
    },
    {
@@ -2409,8 +2416,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 99,
-    "daysToEnd": 251,
+    "daysToStart": 98,
+    "daysToEnd": 250,
     "inNoticeWindow": true
    },
    {
@@ -2438,8 +2445,8 @@
     "scope": "SFMTA street-design unit",
     "changeable": true,
     "ask": false,
-    "daysToStart": -105,
-    "daysToEnd": 261,
+    "daysToStart": -106,
+    "daysToEnd": 260,
     "inNoticeWindow": false
    },
    {
@@ -2475,8 +2482,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -814,
-    "daysToEnd": 281,
+    "daysToStart": -815,
+    "daysToEnd": 280,
     "inNoticeWindow": false
    },
    {
@@ -2514,8 +2521,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -492,
-    "daysToEnd": 293,
+    "daysToStart": -493,
+    "daysToEnd": 292,
     "inNoticeWindow": false
    },
    {
@@ -2560,8 +2567,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -156,
-    "daysToEnd": 293,
+    "daysToStart": -157,
+    "daysToEnd": 292,
     "inNoticeWindow": false
    },
    {
@@ -2601,8 +2608,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -492,
-    "daysToEnd": 293,
+    "daysToStart": -493,
+    "daysToEnd": 292,
     "inNoticeWindow": false
    },
    {
@@ -2638,8 +2645,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -156,
-    "daysToEnd": 293,
+    "daysToStart": -157,
+    "daysToEnd": 292,
     "inNoticeWindow": false
    },
    {
@@ -2674,8 +2681,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -569,
-    "daysToEnd": 310,
+    "daysToStart": -570,
+    "daysToEnd": 309,
     "inNoticeWindow": false
    },
    {
@@ -2708,44 +2715,9 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 66,
-    "daysToEnd": 316,
+    "daysToStart": 65,
+    "daysToEnd": 315,
     "inNoticeWindow": true
-   },
-   {
-    "id": "26901",
-    "name": "PW Various Locations Sewer Replacement No 20",
-    "agency": "SF DPW IDC - Hydraulic",
-    "phase": "Design",
-    "start": "2026-11-06",
-    "end": "2027-11-06",
-    "streets": [
-     "05th St",
-     "Austin St",
-     "Bay St",
-     "Brady St",
-     "Elm St",
-     "Error"
-    ],
-    "segments": 23,
-    "segmentsWithBikeway": 3,
-    "segmentsLocked": 0,
-    "segmentsOnPlan": 2,
-    "onPlanCnns": [
-     "10553000",
-     "12663000"
-    ],
-    "plannedFacility": [
-     "Separated"
-    ],
-    "planMatch": "centerline",
-    "planMetres": null,
-    "scope": "the record does not say",
-    "changeable": true,
-    "ask": true,
-    "daysToStart": -47,
-    "daysToEnd": 318,
-    "inNoticeWindow": false
    },
    {
     "id": "27422",
@@ -2780,8 +2752,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -44,
-    "daysToEnd": 320,
+    "daysToStart": -45,
+    "daysToEnd": 319,
     "inNoticeWindow": false
    },
    {
@@ -2819,8 +2791,38 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -254,
-    "daysToEnd": 351,
+    "daysToStart": -255,
+    "daysToEnd": 350,
+    "inNoticeWindow": false
+   },
+   {
+    "id": "8811",
+    "name": "WD-2876 16-inch Ductile Iron Water Main Installation and 8-inch Ductile Iron Water Main Replacement on San Bruno Avenue from Campbell Avenue to Mansell Street and on Blanken Avenue from Tunnel Avenue",
+    "agency": "SF PUC Water",
+    "phase": "Design",
+    "start": "2024-01-14",
+    "end": "2027-12-23",
+    "streets": [
+     "BLANKEN AVE",
+     "EXECUTIVE PARK BLVD",
+     "SAN BRUNO AVE",
+     "TUNNEL AVE"
+    ],
+    "segments": 0,
+    "segmentsWithBikeway": 0,
+    "segmentsLocked": 0,
+    "segmentsOnPlan": 1,
+    "onPlanCnns": [],
+    "plannedFacility": [
+     "Shared"
+    ],
+    "planMatch": "geometry",
+    "planMetres": 0,
+    "scope": "the record does not say",
+    "changeable": true,
+    "ask": true,
+    "daysToStart": -1075,
+    "daysToEnd": 364,
     "inNoticeWindow": false
    },
    {
@@ -2856,8 +2858,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -630,
-    "daysToEnd": 369,
+    "daysToStart": -631,
+    "daysToEnd": 368,
     "inNoticeWindow": false
    },
    {
@@ -2886,8 +2888,8 @@
     "scope": "SFMTA street-design unit",
     "changeable": true,
     "ask": false,
-    "daysToStart": -1181,
-    "daysToEnd": 373,
+    "daysToStart": -1182,
+    "daysToEnd": 372,
     "inNoticeWindow": false
    },
    {
@@ -2931,7 +2933,7 @@
     "changeable": true,
     "ask": false,
     "daysToStart": null,
-    "daysToEnd": 373,
+    "daysToEnd": 372,
     "inNoticeWindow": false
    },
    {
@@ -2988,8 +2990,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1002,
-    "daysToEnd": 373,
+    "daysToStart": -1003,
+    "daysToEnd": 372,
     "inNoticeWindow": false
    },
    {
@@ -3021,8 +3023,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 373,
+    "daysToStart": -357,
+    "daysToEnd": 372,
     "inNoticeWindow": false
    },
    {
@@ -3063,8 +3065,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 373,
+    "daysToStart": -357,
+    "daysToEnd": 372,
     "inNoticeWindow": false
    },
    {
@@ -3095,8 +3097,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 9,
-    "daysToEnd": 373,
+    "daysToStart": 8,
+    "daysToEnd": 372,
     "inNoticeWindow": true
    },
    {
@@ -3131,8 +3133,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 9,
-    "daysToEnd": 373,
+    "daysToStart": 8,
+    "daysToEnd": 372,
     "inNoticeWindow": true
    },
    {
@@ -3164,8 +3166,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -113,
-    "daysToEnd": 373,
+    "daysToStart": -114,
+    "daysToEnd": 372,
     "inNoticeWindow": false
    },
    {
@@ -3197,8 +3199,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 9,
-    "daysToEnd": 374,
+    "daysToStart": 8,
+    "daysToEnd": 373,
     "inNoticeWindow": true
    },
    {
@@ -3233,8 +3235,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 36,
-    "daysToEnd": 401,
+    "daysToStart": 35,
+    "daysToEnd": 400,
     "inNoticeWindow": true
    },
    {
@@ -3267,8 +3269,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -706,
-    "daysToEnd": 401,
+    "daysToStart": -707,
+    "daysToEnd": 400,
     "inNoticeWindow": false
    },
    {
@@ -3299,8 +3301,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1744,
-    "daysToEnd": 405,
+    "daysToStart": -1745,
+    "daysToEnd": 404,
     "inNoticeWindow": false
    },
    {
@@ -3341,8 +3343,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -30,
-    "daysToEnd": 409,
+    "daysToStart": -31,
+    "daysToEnd": 408,
     "inNoticeWindow": false
    },
    {
@@ -3376,40 +3378,9 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -30,
-    "daysToEnd": 409,
+    "daysToStart": -31,
+    "daysToEnd": 408,
     "inNoticeWindow": false
-   },
-   {
-    "id": "9107",
-    "name": "12-Inch Cast Iron Water Main Rehabilitation on 45th Ave. from Lincoln Way to Martin Luther King Jr. Dr., on 47th Ave. from John F. Kennedy Dr. to Cabrillo St., and on Various Street Locations",
-    "agency": "SF PUC Water",
-    "phase": "Design",
-    "start": "2027-02-23",
-    "end": "2028-02-25",
-    "streets": [
-     "47TH AVE",
-     "CABRILLO ST",
-     "JOHN F KENNEDY DR"
-    ],
-    "segments": 1,
-    "segmentsWithBikeway": 1,
-    "segmentsLocked": 0,
-    "segmentsOnPlan": 1,
-    "onPlanCnns": [
-     "11997000"
-    ],
-    "plannedFacility": [
-     "Car-free"
-    ],
-    "planMatch": "centerline",
-    "planMetres": null,
-    "scope": "the record does not say",
-    "changeable": true,
-    "ask": true,
-    "daysToStart": 62,
-    "daysToEnd": 429,
-    "inNoticeWindow": true
    },
    {
     "id": "34475",
@@ -3441,8 +3412,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 66,
-    "daysToEnd": 430,
+    "daysToStart": 65,
+    "daysToEnd": 429,
     "inNoticeWindow": true
    },
    {
@@ -3475,8 +3446,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 66,
-    "daysToEnd": 431,
+    "daysToStart": 65,
+    "daysToEnd": 430,
     "inNoticeWindow": true
    },
    {
@@ -3522,8 +3493,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -996,
-    "daysToEnd": 434,
+    "daysToStart": -997,
+    "daysToEnd": 433,
     "inNoticeWindow": false
    },
    {
@@ -3563,8 +3534,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 187,
-    "daysToEnd": 457,
+    "daysToStart": 186,
+    "daysToEnd": 456,
     "inNoticeWindow": false
    },
    {
@@ -3604,8 +3575,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -266,
-    "daysToEnd": 465,
+    "daysToStart": -267,
+    "daysToEnd": 464,
     "inNoticeWindow": false
    },
    {
@@ -3638,8 +3609,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -261,
-    "daysToEnd": 468,
+    "daysToStart": -262,
+    "daysToEnd": 467,
     "inNoticeWindow": false
    },
    {
@@ -3681,8 +3652,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 36,
-    "daysToEnd": 476,
+    "daysToStart": 35,
+    "daysToEnd": 475,
     "inNoticeWindow": true
    },
    {
@@ -3720,8 +3691,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 36,
-    "daysToEnd": 476,
+    "daysToStart": 35,
+    "daysToEnd": 475,
     "inNoticeWindow": true
    },
    {
@@ -3753,8 +3724,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 45,
-    "daysToEnd": 484,
+    "daysToStart": 44,
+    "daysToEnd": 483,
     "inNoticeWindow": true
    },
    {
@@ -3796,8 +3767,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 45,
-    "daysToEnd": 484,
+    "daysToStart": 44,
+    "daysToEnd": 483,
     "inNoticeWindow": true
    },
    {
@@ -3825,8 +3796,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1423,
-    "daysToEnd": 492,
+    "daysToStart": -1424,
+    "daysToEnd": 491,
     "inNoticeWindow": false
    },
    {
@@ -3861,8 +3832,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 143,
-    "daysToEnd": 508,
+    "daysToStart": 142,
+    "daysToEnd": 507,
     "inNoticeWindow": false
    },
    {
@@ -3898,8 +3869,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -205,
-    "daysToEnd": 515,
+    "daysToStart": -206,
+    "daysToEnd": 514,
     "inNoticeWindow": false
    },
    {
@@ -3934,8 +3905,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 80,
-    "daysToEnd": 520,
+    "daysToStart": 79,
+    "daysToEnd": 519,
     "inNoticeWindow": true
    },
    {
@@ -3963,8 +3934,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -429,
-    "daysToEnd": 520,
+    "daysToStart": -430,
+    "daysToEnd": 519,
     "inNoticeWindow": false
    },
    {
@@ -3997,8 +3968,43 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 124,
-    "daysToEnd": 524,
+    "daysToStart": 123,
+    "daysToEnd": 523,
+    "inNoticeWindow": false
+   },
+   {
+    "id": "26901",
+    "name": "PW Various Locations Sewer Replacement No 20",
+    "agency": "SF DPW IDC - Hydraulic",
+    "phase": "Design",
+    "start": "2027-06-04",
+    "end": "2028-06-03",
+    "streets": [
+     "05th St",
+     "Austin St",
+     "Bay St",
+     "Brady St",
+     "Elm St",
+     "Error"
+    ],
+    "segments": 22,
+    "segmentsWithBikeway": 3,
+    "segmentsLocked": 0,
+    "segmentsOnPlan": 2,
+    "onPlanCnns": [
+     "10553000",
+     "12663000"
+    ],
+    "plannedFacility": [
+     "Separated"
+    ],
+    "planMatch": "centerline",
+    "planMetres": null,
+    "scope": "the record does not say",
+    "changeable": true,
+    "ask": true,
+    "daysToStart": 162,
+    "daysToEnd": 527,
     "inNoticeWindow": false
    },
    {
@@ -4037,8 +4043,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 166,
-    "daysToEnd": 534,
+    "daysToStart": 165,
+    "daysToEnd": 533,
     "inNoticeWindow": false
    },
    {
@@ -4075,8 +4081,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 96,
-    "daysToEnd": 536,
+    "daysToStart": 95,
+    "daysToEnd": 535,
     "inNoticeWindow": true
    },
    {
@@ -4117,8 +4123,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 147,
-    "daysToEnd": 541,
+    "daysToStart": 146,
+    "daysToEnd": 540,
     "inNoticeWindow": false
    },
    {
@@ -4154,8 +4160,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1279,
-    "daysToEnd": 545,
+    "daysToStart": -1280,
+    "daysToEnd": 544,
     "inNoticeWindow": false
    },
    {
@@ -4183,8 +4189,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1287,
-    "daysToEnd": 555,
+    "daysToStart": -1288,
+    "daysToEnd": 554,
     "inNoticeWindow": false
    },
    {
@@ -4237,8 +4243,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 190,
-    "daysToEnd": 555,
+    "daysToStart": 189,
+    "daysToEnd": 554,
     "inNoticeWindow": false
    },
    {
@@ -4271,8 +4277,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 190,
-    "daysToEnd": 555,
+    "daysToStart": 189,
+    "daysToEnd": 554,
     "inNoticeWindow": false
    },
    {
@@ -4320,8 +4326,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -996,
-    "daysToEnd": 555,
+    "daysToStart": -997,
+    "daysToEnd": 554,
     "inNoticeWindow": false
    },
    {
@@ -4366,8 +4372,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 341,
-    "daysToEnd": 584,
+    "daysToStart": 340,
+    "daysToEnd": 583,
     "inNoticeWindow": false
    },
    {
@@ -4402,8 +4408,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1054,
-    "daysToEnd": 587,
+    "daysToStart": -1055,
+    "daysToEnd": 586,
     "inNoticeWindow": false
    },
    {
@@ -4440,8 +4446,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 162,
-    "daysToEnd": 587,
+    "daysToStart": 161,
+    "daysToEnd": 586,
     "inNoticeWindow": false
    },
    {
@@ -4493,8 +4499,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 164,
-    "daysToEnd": 604,
+    "daysToStart": 163,
+    "daysToEnd": 603,
     "inNoticeWindow": false
    },
    {
@@ -4526,8 +4532,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 164,
-    "daysToEnd": 604,
+    "daysToStart": 163,
+    "daysToEnd": 603,
     "inNoticeWindow": false
    },
    {
@@ -4560,8 +4566,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 239,
-    "daysToEnd": 606,
+    "daysToStart": 238,
+    "daysToEnd": 605,
     "inNoticeWindow": false
    },
    {
@@ -4594,8 +4600,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 251,
-    "daysToEnd": 616,
+    "daysToStart": 250,
+    "daysToEnd": 615,
     "inNoticeWindow": false
    },
    {
@@ -4635,8 +4641,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 282,
-    "daysToEnd": 644,
+    "daysToStart": 281,
+    "daysToEnd": 643,
     "inNoticeWindow": false
    },
    {
@@ -4671,8 +4677,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -540,
-    "daysToEnd": 647,
+    "daysToStart": -541,
+    "daysToEnd": 646,
     "inNoticeWindow": false
    },
    {
@@ -4703,8 +4709,39 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -286,
-    "daysToEnd": 647,
+    "daysToStart": -287,
+    "daysToEnd": 646,
+    "inNoticeWindow": false
+   },
+   {
+    "id": "9107",
+    "name": "12-Inch Cast Iron Water Main Rehabilitation on 45th Ave. from Lincoln Way to Martin Luther King Jr. Dr., on 47th Ave. from John F. Kennedy Dr. to Cabrillo St., and on Various Street Locations",
+    "agency": "SF PUC Water",
+    "phase": "Design",
+    "start": "2027-08-24",
+    "end": "2028-10-16",
+    "streets": [
+     "47TH AVE",
+     "CABRILLO ST",
+     "JOHN F KENNEDY DR"
+    ],
+    "segments": 1,
+    "segmentsWithBikeway": 1,
+    "segmentsLocked": 0,
+    "segmentsOnPlan": 1,
+    "onPlanCnns": [
+     "11997000"
+    ],
+    "plannedFacility": [
+     "Car-free"
+    ],
+    "planMatch": "centerline",
+    "planMetres": null,
+    "scope": "the record does not say",
+    "changeable": true,
+    "ask": true,
+    "daysToStart": 243,
+    "daysToEnd": 662,
     "inNoticeWindow": false
    },
    {
@@ -4732,8 +4769,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1272,
-    "daysToEnd": 664,
+    "daysToStart": -1273,
+    "daysToEnd": 663,
     "inNoticeWindow": false
    },
    {
@@ -4777,8 +4814,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -434,
-    "daysToEnd": 665,
+    "daysToStart": -435,
+    "daysToEnd": 664,
     "inNoticeWindow": false
    },
    {
@@ -4813,8 +4850,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 203,
-    "daysToEnd": 667,
+    "daysToStart": 202,
+    "daysToEnd": 666,
     "inNoticeWindow": false
    },
    {
@@ -4842,8 +4879,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": 5,
-    "daysToEnd": 675,
+    "daysToStart": 4,
+    "daysToEnd": 674,
     "inNoticeWindow": true
    },
    {
@@ -4885,8 +4922,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 255,
-    "daysToEnd": 694,
+    "daysToStart": 254,
+    "daysToEnd": 693,
     "inNoticeWindow": false
    },
    {
@@ -4919,8 +4956,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 171,
-    "daysToEnd": 721,
+    "daysToStart": 170,
+    "daysToEnd": 720,
     "inNoticeWindow": false
    },
    {
@@ -4950,8 +4987,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -690,
-    "daysToEnd": 739,
+    "daysToStart": -691,
+    "daysToEnd": 738,
     "inNoticeWindow": false
    },
    {
@@ -5013,8 +5050,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 374,
-    "daysToEnd": 739,
+    "daysToStart": 373,
+    "daysToEnd": 738,
     "inNoticeWindow": false
    },
    {
@@ -5042,8 +5079,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -1181,
-    "daysToEnd": 739,
+    "daysToStart": -1182,
+    "daysToEnd": 738,
     "inNoticeWindow": false
    },
    {
@@ -5090,8 +5127,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -113,
-    "daysToEnd": 739,
+    "daysToStart": -114,
+    "daysToEnd": 738,
     "inNoticeWindow": false
    },
    {
@@ -5129,8 +5166,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -113,
-    "daysToEnd": 739,
+    "daysToStart": -114,
+    "daysToEnd": 738,
     "inNoticeWindow": false
    },
    {
@@ -5164,8 +5201,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 740,
+    "daysToStart": -357,
+    "daysToEnd": 739,
     "inNoticeWindow": false
    },
    {
@@ -5204,8 +5241,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 203,
-    "daysToEnd": 742,
+    "daysToStart": 202,
+    "daysToEnd": 741,
     "inNoticeWindow": false
    },
    {
@@ -5239,8 +5276,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 203,
-    "daysToEnd": 758,
+    "daysToStart": 202,
+    "daysToEnd": 757,
     "inNoticeWindow": false
    },
    {
@@ -5280,8 +5317,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 43,
-    "daysToEnd": 774,
+    "daysToStart": 42,
+    "daysToEnd": 773,
     "inNoticeWindow": true
    },
    {
@@ -5319,8 +5356,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -163,
-    "daysToEnd": 786,
+    "daysToStart": -164,
+    "daysToEnd": 785,
     "inNoticeWindow": false
    },
    {
@@ -5357,8 +5394,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 188,
-    "daysToEnd": 800,
+    "daysToStart": 187,
+    "daysToEnd": 799,
     "inNoticeWindow": false
    },
    {
@@ -5414,8 +5451,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 382,
-    "daysToEnd": 821,
+    "daysToStart": 381,
+    "daysToEnd": 820,
     "inNoticeWindow": false
    },
    {
@@ -5448,8 +5485,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 416,
-    "daysToEnd": 843,
+    "daysToStart": 415,
+    "daysToEnd": 842,
     "inNoticeWindow": false
    },
    {
@@ -5479,8 +5516,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 206,
-    "daysToEnd": 848,
+    "daysToStart": 205,
+    "daysToEnd": 847,
     "inNoticeWindow": false
    },
    {
@@ -5513,8 +5550,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 415,
-    "daysToEnd": 854,
+    "daysToStart": 414,
+    "daysToEnd": 853,
     "inNoticeWindow": false
    },
    {
@@ -5565,8 +5602,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 415,
-    "daysToEnd": 854,
+    "daysToStart": 414,
+    "daysToEnd": 853,
     "inNoticeWindow": false
    },
    {
@@ -5611,8 +5648,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 425,
-    "daysToEnd": 864,
+    "daysToStart": 424,
+    "daysToEnd": 863,
     "inNoticeWindow": false
    },
    {
@@ -5672,8 +5709,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 428,
-    "daysToEnd": 868,
+    "daysToStart": 427,
+    "daysToEnd": 867,
     "inNoticeWindow": false
    },
    {
@@ -5701,8 +5738,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 428,
-    "daysToEnd": 868,
+    "daysToStart": 427,
+    "daysToEnd": 867,
     "inNoticeWindow": false
    },
    {
@@ -5743,8 +5780,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 526,
-    "daysToEnd": 890,
+    "daysToStart": 525,
+    "daysToEnd": 889,
     "inNoticeWindow": false
    },
    {
@@ -5781,8 +5818,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 526,
-    "daysToEnd": 890,
+    "daysToStart": 525,
+    "daysToEnd": 889,
     "inNoticeWindow": false
    },
    {
@@ -5818,8 +5855,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 224,
-    "daysToEnd": 955,
+    "daysToStart": 223,
+    "daysToEnd": 954,
     "inNoticeWindow": false
    },
    {
@@ -5853,9 +5890,45 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 590,
-    "daysToEnd": 955,
+    "daysToStart": 589,
+    "daysToEnd": 954,
     "inNoticeWindow": false
+   },
+   {
+    "id": "25065",
+    "name": "WD-2922: 8-inch Ductile Iron Water Main Replacement on Lincoln Way and Irving St from Sunset Blvd to 19th Ave and Various Side Streets",
+    "agency": "SF PUC Water",
+    "phase": "Design",
+    "start": "2027-02-16",
+    "end": "2029-08-17",
+    "streets": [
+     "20TH AVE",
+     "21ST AVE",
+     "22ND AVE",
+     "23RD AVE",
+     "24TH AVE",
+     "25TH AVE"
+    ],
+    "segments": 90,
+    "segmentsWithBikeway": 2,
+    "segmentsLocked": 15,
+    "segmentsOnPlan": 3,
+    "onPlanCnns": [
+     "1005000",
+     "1583000",
+     "1746000"
+    ],
+    "plannedFacility": [
+     "Shared"
+    ],
+    "planMatch": "centerline",
+    "planMetres": null,
+    "scope": "the record does not say",
+    "changeable": true,
+    "ask": true,
+    "daysToStart": 54,
+    "daysToEnd": 967,
+    "inNoticeWindow": true
    },
    {
     "id": "35190",
@@ -5902,8 +5975,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 542,
-    "daysToEnd": 981,
+    "daysToStart": 541,
+    "daysToEnd": 980,
     "inNoticeWindow": false
    },
    {
@@ -5936,8 +6009,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 982,
+    "daysToStart": -357,
+    "daysToEnd": 981,
     "inNoticeWindow": false
    },
    {
@@ -5974,8 +6047,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 446,
-    "daysToEnd": 995,
+    "daysToStart": 445,
+    "daysToEnd": 994,
     "inNoticeWindow": false
    },
    {
@@ -6017,8 +6090,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 649,
-    "daysToEnd": 1013,
+    "daysToStart": 648,
+    "daysToEnd": 1012,
     "inNoticeWindow": false
    },
    {
@@ -6063,8 +6136,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 605,
-    "daysToEnd": 1044,
+    "daysToStart": 604,
+    "daysToEnd": 1043,
     "inNoticeWindow": false
    },
    {
@@ -6098,8 +6171,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 497,
-    "daysToEnd": 1045,
+    "daysToStart": 496,
+    "daysToEnd": 1044,
     "inNoticeWindow": false
    },
    {
@@ -6133,8 +6206,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 550,
-    "daysToEnd": 1049,
+    "daysToStart": 549,
+    "daysToEnd": 1048,
     "inNoticeWindow": false
    },
    {
@@ -6170,8 +6243,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 509,
-    "daysToEnd": 1057,
+    "daysToStart": 508,
+    "daysToEnd": 1056,
     "inNoticeWindow": false
    },
    {
@@ -6212,8 +6285,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 492,
-    "daysToEnd": 1073,
+    "daysToStart": 491,
+    "daysToEnd": 1072,
     "inNoticeWindow": false
    },
    {
@@ -6262,8 +6335,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 635,
-    "daysToEnd": 1074,
+    "daysToStart": 634,
+    "daysToEnd": 1073,
     "inNoticeWindow": false
    },
    {
@@ -6303,8 +6376,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -611,
-    "daysToEnd": 1104,
+    "daysToStart": -612,
+    "daysToEnd": 1103,
     "inNoticeWindow": false
    },
    {
@@ -6335,8 +6408,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 740,
-    "daysToEnd": 1104,
+    "daysToStart": 739,
+    "daysToEnd": 1103,
     "inNoticeWindow": false
    },
    {
@@ -6366,8 +6439,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 740,
-    "daysToEnd": 1104,
+    "daysToStart": 739,
+    "daysToEnd": 1103,
     "inNoticeWindow": false
    },
    {
@@ -6407,8 +6480,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -356,
-    "daysToEnd": 1105,
+    "daysToStart": -357,
+    "daysToEnd": 1104,
     "inNoticeWindow": false
    },
    {
@@ -6442,8 +6515,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 374,
-    "daysToEnd": 1105,
+    "daysToStart": 373,
+    "daysToEnd": 1104,
     "inNoticeWindow": false
    },
    {
@@ -6484,8 +6557,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 665,
-    "daysToEnd": 1105,
+    "daysToStart": 664,
+    "daysToEnd": 1104,
     "inNoticeWindow": false
    },
    {
@@ -6540,8 +6613,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": 571,
-    "daysToEnd": 1120,
+    "daysToStart": 570,
+    "daysToEnd": 1119,
     "inNoticeWindow": false
    },
    {
@@ -6607,8 +6680,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 704,
-    "daysToEnd": 1143,
+    "daysToStart": 703,
+    "daysToEnd": 1142,
     "inNoticeWindow": false
    },
    {
@@ -6646,8 +6719,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 722,
-    "daysToEnd": 1161,
+    "daysToStart": 721,
+    "daysToEnd": 1160,
     "inNoticeWindow": false
    },
    {
@@ -6694,8 +6767,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 763,
-    "daysToEnd": 1202,
+    "daysToStart": 762,
+    "daysToEnd": 1201,
     "inNoticeWindow": false
    },
    {
@@ -6749,8 +6822,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 827,
-    "daysToEnd": 1267,
+    "daysToStart": 826,
+    "daysToEnd": 1266,
     "inNoticeWindow": false
    },
    {
@@ -6785,8 +6858,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 709,
-    "daysToEnd": 1285,
+    "daysToStart": 708,
+    "daysToEnd": 1284,
     "inNoticeWindow": false
    },
    {
@@ -6827,8 +6900,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 513,
-    "daysToEnd": 1319,
+    "daysToStart": 512,
+    "daysToEnd": 1318,
     "inNoticeWindow": false
    },
    {
@@ -6862,44 +6935,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 887,
-    "daysToEnd": 1326,
-    "inNoticeWindow": false
-   },
-   {
-    "id": "25065",
-    "name": "WD-2922: 8-inch Ductile Iron Water Main Replacement on Lincoln Way and Irving St from Sunset Blvd to 19th Ave and Various Side Streets",
-    "agency": "SF PUC Water",
-    "phase": "Design",
-    "start": "2026-08-07",
-    "end": "2030-09-29",
-    "streets": [
-     "20TH AVE",
-     "21ST AVE",
-     "22ND AVE",
-     "23RD AVE",
-     "24TH AVE",
-     "25TH AVE"
-    ],
-    "segments": 90,
-    "segmentsWithBikeway": 2,
-    "segmentsLocked": 15,
-    "segmentsOnPlan": 3,
-    "onPlanCnns": [
-     "1005000",
-     "1583000",
-     "1746000"
-    ],
-    "plannedFacility": [
-     "Shared"
-    ],
-    "planMatch": "centerline",
-    "planMetres": null,
-    "scope": "the record does not say",
-    "changeable": true,
-    "ask": true,
-    "daysToStart": -138,
-    "daysToEnd": 1376,
+    "daysToStart": 886,
+    "daysToEnd": 1325,
     "inNoticeWindow": false
    },
    {
@@ -6929,8 +6966,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 677,
-    "daysToEnd": 1408,
+    "daysToStart": 676,
+    "daysToEnd": 1407,
     "inNoticeWindow": false
    },
    {
@@ -6972,8 +7009,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 647,
-    "daysToEnd": 1408,
+    "daysToStart": 646,
+    "daysToEnd": 1407,
     "inNoticeWindow": false
    },
    {
@@ -7006,8 +7043,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 983,
-    "daysToEnd": 1422,
+    "daysToStart": 982,
+    "daysToEnd": 1421,
     "inNoticeWindow": false
    },
    {
@@ -7038,8 +7075,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 952,
-    "daysToEnd": 1467,
+    "daysToStart": 951,
+    "daysToEnd": 1466,
     "inNoticeWindow": false
    },
    {
@@ -7225,8 +7262,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -2435,
-    "daysToEnd": 1469,
+    "daysToStart": -2436,
+    "daysToEnd": 1468,
     "inNoticeWindow": false
    },
    {
@@ -7257,8 +7294,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1105,
-    "daysToEnd": 1469,
+    "daysToStart": 1104,
+    "daysToEnd": 1468,
     "inNoticeWindow": false
    },
    {
@@ -7306,8 +7343,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": 860,
-    "daysToEnd": 1472,
+    "daysToStart": 859,
+    "daysToEnd": 1471,
     "inNoticeWindow": false
    },
    {
@@ -7342,8 +7379,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1045,
-    "daysToEnd": 1485,
+    "daysToStart": 1044,
+    "daysToEnd": 1484,
     "inNoticeWindow": false
    },
    {
@@ -7373,8 +7410,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1046,
-    "daysToEnd": 1486,
+    "daysToStart": 1045,
+    "daysToEnd": 1485,
     "inNoticeWindow": false
    },
    {
@@ -7437,8 +7474,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1102,
-    "daysToEnd": 1541,
+    "daysToStart": 1101,
+    "daysToEnd": 1540,
     "inNoticeWindow": false
    },
    {
@@ -7487,8 +7524,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": 337,
-    "daysToEnd": 1576,
+    "daysToStart": 336,
+    "daysToEnd": 1575,
     "inNoticeWindow": false
    },
    {
@@ -7519,8 +7556,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 10,
-    "daysToEnd": 1650,
+    "daysToStart": 9,
+    "daysToEnd": 1649,
     "inNoticeWindow": true
    },
    {
@@ -7564,8 +7601,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 68,
-    "daysToEnd": 1805,
+    "daysToStart": 67,
+    "daysToEnd": 1804,
     "inNoticeWindow": true
    },
    {
@@ -7597,8 +7634,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 740,
-    "daysToEnd": 1834,
+    "daysToStart": 739,
+    "daysToEnd": 1833,
     "inNoticeWindow": false
    },
    {
@@ -7632,8 +7669,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -387,
-    "daysToEnd": 1835,
+    "daysToStart": -388,
+    "daysToEnd": 1834,
     "inNoticeWindow": false
    },
    {
@@ -7668,8 +7705,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 648,
-    "daysToEnd": 1835,
+    "daysToStart": 647,
+    "daysToEnd": 1834,
     "inNoticeWindow": false
    },
    {
@@ -7703,8 +7740,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1407,
-    "daysToEnd": 1846,
+    "daysToStart": 1406,
+    "daysToEnd": 1845,
     "inNoticeWindow": false
    },
    {
@@ -7735,8 +7772,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1136,
-    "daysToEnd": 1924,
+    "daysToStart": 1135,
+    "daysToEnd": 1923,
     "inNoticeWindow": false
    },
    {
@@ -7771,8 +7808,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1501,
-    "daysToEnd": 1940,
+    "daysToStart": 1500,
+    "daysToEnd": 1939,
     "inNoticeWindow": false
    },
    {
@@ -7803,8 +7840,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1195,
-    "daysToEnd": 1955,
+    "daysToStart": 1194,
+    "daysToEnd": 1954,
     "inNoticeWindow": false
    },
    {
@@ -7839,8 +7876,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1753,
-    "daysToEnd": 2192,
+    "daysToStart": 1752,
+    "daysToEnd": 2191,
     "inNoticeWindow": false
    },
    {
@@ -7872,8 +7909,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1472,
-    "daysToEnd": 2200,
+    "daysToStart": 1471,
+    "daysToEnd": 2199,
     "inNoticeWindow": false
    },
    {
@@ -7911,8 +7948,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1832,
-    "daysToEnd": 2271,
+    "daysToStart": 1831,
+    "daysToEnd": 2270,
     "inNoticeWindow": false
    },
    {
@@ -7946,8 +7983,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2014,
-    "daysToEnd": 2454,
+    "daysToStart": 2013,
+    "daysToEnd": 2453,
     "inNoticeWindow": false
    },
    {
@@ -8009,8 +8046,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2076,
-    "daysToEnd": 2516,
+    "daysToStart": 2075,
+    "daysToEnd": 2515,
     "inNoticeWindow": false
    },
    {
@@ -8043,8 +8080,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2136,
-    "daysToEnd": 2576,
+    "daysToStart": 2135,
+    "daysToEnd": 2575,
     "inNoticeWindow": false
    },
    {
@@ -8091,8 +8128,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2197,
-    "daysToEnd": 2637,
+    "daysToStart": 2196,
+    "daysToEnd": 2636,
     "inNoticeWindow": false
    },
    {
@@ -8136,8 +8173,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2442,
-    "daysToEnd": 2882,
+    "daysToStart": 2441,
+    "daysToEnd": 2881,
     "inNoticeWindow": false
    },
    {
@@ -8177,8 +8214,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2593,
-    "daysToEnd": 3033,
+    "daysToStart": 2592,
+    "daysToEnd": 3032,
     "inNoticeWindow": false
    },
    {
@@ -8217,8 +8254,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2624,
-    "daysToEnd": 3064,
+    "daysToStart": 2623,
+    "daysToEnd": 3063,
     "inNoticeWindow": false
    },
    {
@@ -8254,8 +8291,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2652,
-    "daysToEnd": 3092,
+    "daysToStart": 2651,
+    "daysToEnd": 3091,
     "inNoticeWindow": false
    },
    {
@@ -8295,8 +8332,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2765,
-    "daysToEnd": 3204,
+    "daysToStart": 2764,
+    "daysToEnd": 3203,
     "inNoticeWindow": false
    },
    {
@@ -8332,8 +8369,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2963,
-    "daysToEnd": 3402,
+    "daysToStart": 2962,
+    "daysToEnd": 3401,
     "inNoticeWindow": false
    },
    {
@@ -12747,8 +12784,10 @@
    "grade": "short",
    "planNew": false,
    "planUpgrade": true,
-   "scope": "unknown",
-   "agencies": []
+   "scope": "documented-no-bike",
+   "agencies": [
+    "SF DPW IDC - Hydraulic"
+   ]
   },
   {
    "cnn": "13683000",

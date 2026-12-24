@@ -160,8 +160,8 @@
    "pavingMap": {
     "contract": "13th St Safety Improvement Project",
     "jo": "10039453",
-    "phase": "Under Construction",
-    "projectedYear": "FY24-25",
+    "phase": "Complete",
+    "projectedYear": "FY26-27",
     "estStart": "Winter 2025",
     "estEnd": "Winter 2027",
     "blocks": 16,
@@ -953,7 +953,7 @@
    "pageStatus": null,
    "method": "series",
    "confidence": "high",
-   "detail": "same contract series pavement No. 78, and the page names ashburyst, colest, oakst",
+   "detail": "same contract series pavement No. 78, and the page names ashburyst, oakst",
    "ownDepartment": true,
    "pageKind": "project",
    "pavingMap": {
@@ -2158,7 +2158,7 @@
    "pageStatus": null,
    "method": "series",
    "confidence": "high",
-   "detail": "same contract series pavement No. 78, and the page names ashburyst, bakerst, broderickst",
+   "detail": "same contract series pavement No. 78, and the page names ashburyst, bakerst, lyonst",
    "ownDepartment": true,
    "pageKind": "project",
    "pavingMap": {
@@ -2339,6 +2339,15 @@
    "department": "Public Works",
    "contracts": [],
    "series": [],
+   "url": "https://bidopportunities.apps.sfdpw.org/CaseLoad/Details/2706",
+   "title": "29 Sunset Improvements Project Phase One",
+   "pageDepartment": "Public Works",
+   "pageStatus": "Out to bid",
+   "method": "name",
+   "confidence": "low",
+   "detail": "names share 2 of 4 distinctive words",
+   "ownDepartment": true,
+   "pageKind": "contract",
    "pavingMap": {
     "contract": "PW 29 Sunset Improvement Project Phase 1",
     "jo": "10040527",
@@ -3874,8 +3883,8 @@
     "projectedYear": "FY27-28",
     "estStart": "Fall 2028",
     "estEnd": "Winter 2030",
-    "blocks": 57,
-    "matchedBy": "PeopleSoft id 10043824, 77% of the job's blocks"
+    "blocks": 56,
+    "matchedBy": "PeopleSoft id 10043824, 76% of the job's blocks"
    },
    "closest": {
     "url": "https://sfpublicworks.org/street-resurfacing",
@@ -5225,7 +5234,23 @@
    "series": [
     "curb ramps 2",
     "pavement 2"
-   ]
+   ],
+   "pavingMap": {
+    "contract": "Various Locations Curb Ramp and Intersection Paving No 2",
+    "jo": null,
+    "phase": "Planning",
+    "projectedYear": "FY26-27",
+    "estStart": "Winter 2027",
+    "estEnd": "Winter 2027",
+    "blocks": 1,
+    "matchedBy": "same contract name"
+   },
+   "closest": {
+    "url": "https://sfpublicworks.org/street-resurfacing",
+    "title": "Public Works paving map",
+    "department": "Public Works",
+    "why": "the map lists this contract as “Various Locations Curb Ramp and Intersection Paving No 2” (Planning, projected for FY26-27)"
+   }
   },
   {
    "id": "dotmaps:69940",

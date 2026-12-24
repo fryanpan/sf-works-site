@@ -68,7 +68,7 @@ export function render() {
       onClear: function () {
         var u = new URL(location.href); u.searchParams.delete("plan");
         history.replaceState(history.state, "", u.pathname + u.search.replace(/%2C/g, ",") + u.hash); fullLink();
-      } }).set(q.get("plan"), { fit: q.get("bounds") && !q.get("z") ? function () { return coverPad().p; } : null });
+      } }).set(q.get("plan"), { fit: !!q.get("bounds") && !q.get("z") });
 `],
       // A story whose panels scroll (src/safety-map/flow-story.mjs, ?story&flow) has its Exit button at the top right: the
       // key and a corner's details leave it room.

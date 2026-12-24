@@ -75,6 +75,20 @@ assert.deepEqual(plain(P.place([60, 300], SIZE, ROOM, BOXES)), [60, 300], "an op
   assert.deepEqual(plain(P.place([60, 300], SIZE, ROOM, BOXES, [[0, 0, 390, 750]])), [60, 300], "over the outline when there is nowhere else"); }
 { const [x, y] = P.place([50, 50], SIZE, ROOM, [[0, 0, 390, 750]]); assert.ok(x >= 0 && y >= 0 && x + SIZE[0] <= 390 && y + SIZE[1] <= 750, "with no open place it is still inside the map"); }
 
+// ---- where the plan is framed: in the largest clear part of the map, whatever the page's boxes leave
+{
+  const CC = [[-122.40206, 37.7494], [-122.38657, 37.75033]];
+  // a 360x640 phone's boxes under the live header, a phone on its side, and a laptop, about where the live page puts them
+  for (const [name, size, boxes] of [["360x640", [360, 544], [[14, 10, 115, 125], [121, 10, 248, 37], [14, 131, 228, 190], [6, 202, 223, 242], [6, 249, 204, 293], [6, 445, 180, 518], [184, 470, 354, 518], [266, 438, 356, 466], [326, 370, 356, 435]]],
+    ["800x390", [800, 419], [[10, 11, 309, 71], [10, 81, 309, 239], [10, 244, 480, 360], [324, 12, 430, 270], [445, 12, 786, 43], [324, 270, 730, 310], [745, 200, 792, 419], [0, 294, 800, 419]]],
+    ["1366x768", [1366, 672], [[10, 11, 310, 662], [324, 12, 706, 130], [815, 13, 1042, 43], [1067, 11, 1356, 430], [320, 588, 660, 646], [1267, 500, 1356, 650]]]]) {
+    const p = P.room(CC, size, boxes); assert.ok(p, `${name}: there is an open part`);
+    const r = [p.left, p.top, size[0] - p.right, size[1] - p.bottom]; assert.ok(r[2] - r[0] >= 40 && r[3] - r[1] >= 10, `${name}: room for the plan`);
+    assert.ok(!boxes.some((b) => r[0] - 20 < b[2] && r[2] + 20 > b[0] && r[1] - 20 < b[3] && r[3] + 20 > b[1]), `${name}: clear of every box, with room for the rings`);
+  }
+  assert.equal(P.room(CC, [360, 544], [[0, 0, 360, 544]]), null, "no open part");
+}
+
 // ---- the Street Safety map's address
 const base = "#at=-122.38773,37.73505,13.55&years=2018-2025&severity=pain";
 assert.equal(S.fromHash(`${base}&plan=${GOOD}`).plan, GOOD); assert.equal(S.toHash(S.fromHash(`${base}&plan=${GOOD}`)), `${base}&plan=${GOOD}`);

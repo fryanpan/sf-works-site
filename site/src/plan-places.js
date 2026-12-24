@@ -13,11 +13,12 @@
 //   PlanPlaces.parse(code)            { corners: [cnn], blocks: [cnn] } or null
 //   PlanPlaces.find(plan, data)       { features, bounds, hurt, missing, ... } from plan-places.json (tools/street-safety/plan-places.py)
 //   PlanPlaces.attach(map, { basemap, url, color, halo, count, avoid, onClear })
-//       .set(code, { fit, onShown })  outline that plan, or clear with null; fit() gives the padding to frame it with
+//       .set(code, { fit, onShown, onFit })  outline that plan, or clear with null; fit: true frames it in the largest open
+//                                     part of the map on screen, and again if the page's boxes change before the reader acts
 //       .refresh()                    write and place the label again
 //       .shown()                      whether an outline is on the map
 //     count(years) says whether the map now shows everyone hurt in those years, the people the label counts. Without it
-//     the label never gives a count. avoid() lists the page's elements the label keeps clear of.
+//     the label never gives a count. avoid() lists the page's elements the label and the framed plan keep clear of.
 //
 // A plain script with no imports, inlined into both pages and run in a vm by site/tests/plan-places-test.mjs.
 (function (root) {
@@ -107,6 +108,28 @@
     return best || (own.length ? place(want, size, room, boxes) : [xs[0], ys[0]]);
   }
 
+  // The padding that frames a plan in the open part of the map: of every clear rectangle between the boxes, the one that
+  // shows the plan largest. `bounds` is the plan's, `size` the map's, `boxes` as in place(). Null where no part is open.
+  var RIM = 26, LABEL = 56;   // room for the rings, and for the label above the plan
+  function room(bounds, size, boxes) {
+    function my(lat) { return Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI) * 512; }
+    var pw = Math.max(1e-9, (bounds[1][0] - bounds[0][0]) / 360 * 512), ph = Math.max(1e-9, my(bounds[1][1]) - my(bounds[0][1])), best = null, bz = -Infinity, ba = 0;
+    var bs = boxes.map(function (b) { return [Math.max(0, b[0]), Math.max(0, b[1]), Math.min(size[0], b[2]), Math.min(size[1], b[3])]; }).filter(function (b) { return b[2] > b[0] && b[3] > b[1]; });
+    function edges(k, end) { return bs.map(function (b) { return b[k]; }).concat(end).filter(function (v, i, l) { return l.indexOf(v) === i; }); }
+    var ls = edges(2, 0), rs = edges(0, size[0]), ts = edges(3, 0), bt = edges(1, size[1]);
+    ls.forEach(function (l) { rs.forEach(function (r) {
+      var w = r - l - 2 * RIM; if (w < 40) return;
+      ts.forEach(function (t) { bt.forEach(function (b) {
+        var h = b - t - 2 * RIM, top = h > LABEL + 40 ? LABEL : 0; if (h < 10) return;
+        var z = Math.min(16, Math.log2(Math.min(w / pw, (h - top) / ph))), area = w * h;
+        if (z < bz - 0.02 || (z < bz + 0.02 && area <= ba)) return;
+        if (bs.some(function (q) { return q[0] < r && q[2] > l && q[1] < b && q[3] > t; })) return;
+        bz = z; ba = area; best = { top: t + RIM + top, right: size[0] - r + RIM, bottom: size[1] - b + RIM, left: l + RIM };
+      }); });
+    }); });
+    return best;
+  }
+
   // Hollow on purpose: an outline along each side of a run of blocks, closed by a round end (a round line cap follows the
   // gap), and a ring around a corner, so the comfort lines and crash dots inside stay in view. A white edge each side keeps
   // the dark line clear of the heat map's dark end, and the line itself is clear of its pale end.
@@ -123,14 +146,37 @@
   }
 
   function attach(map, o) {
-    var el = null, text = null, load = null, now = null, turn = 0, last = null, years = null, watch = null;
+    var el = null, text = null, load = null, now = null, turn = 0, last = null, years = null, watch = null, framing = false, framed = null, onFit = null, timer = null;
     function clear() {
       if (watch) { watch.disconnect(); watch = null; }
+      framing = false; framed = null; clearTimeout(timer);
       if (el) { el.remove(); el = text = null; map.off("render", put); }
       last = null;
       if (map.getSource("plan-places")) map.getSource("plan-places").setData(o.basemap.collection([]));
     }
     function boxes() { return Array.prototype.slice.call(o.avoid ? o.avoid() : []); }
+    // The boxes in px from the map's corner, with any part of the map below or above the screen as one more (a phone on its
+    // side shows only the top of the map), unless hardly any of the map is on screen.
+    function covered(m) {
+      var out = boxes().map(function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.width && r.height; }).map(function (r) { return [r.left - m.left, r.top - m.top, r.right - m.left, r.bottom - m.top]; });
+      var top = Math.max(0, -m.top), foot = Math.min(m.height, window.innerHeight - m.top);
+      if (foot - top >= 120) { if (top > 0) out.push([0, 0, m.width, top]); if (foot < m.height) out.push([0, foot, m.width, m.height]); }
+      return out;
+    }
+    // Frame the plan in the open part of the map. The page's title and buttons can arrive or wrap late and a phone can turn,
+    // so it is framed again when a box or the map changes size, until the reader touches the page or the view is moved.
+    function frame() {
+      if (!framing || !api.shown()) return;
+      var c = map.getCenter(), at = [c.lng, c.lat, map.getZoom()];
+      if (framed && framed.some(function (v, i) { return Math.abs(v - at[i]) > 1e-4; })) { framing = false; return; }
+      var m = map.getContainer().getBoundingClientRect(); if (m.width < 120 || m.height < 120) return;
+      var p = room(last.bounds, [m.width, m.height], covered(m)) || RIM;
+      map.fitBounds(last.bounds, { padding: p, maxZoom: 16, duration: 0, sfExact: true });
+      c = map.getCenter(); framed = [c.lng, c.lat, map.getZoom()];
+      if (onFit) onFit();
+    }
+    ["pointerdown", "wheel", "keydown"].forEach(function (k) { window.addEventListener(k, function () { framing = false; }, { capture: true, passive: true }); });
+    function changed() { put(); if (framing) { clearTimeout(timer); timer = setTimeout(frame, 200); } }   // after MapLibre's own resize
     // The outline on the screen, as small boxes along it.
     function drawn(w, h) {
       var out = [], R = 16;
@@ -149,8 +195,7 @@
       if (!el) return;
       var m = map.getContainer().getBoundingClientRect(), size = [el.offsetWidth, el.offsetHeight], b = last.bounds;
       var a = b ? map.project([(b[0][0] + b[1][0]) / 2, b[1][1]]) : { x: m.width / 2, y: m.height / 2 };
-      var at = place([a.x - size[0] / 2, a.y - 24 - size[1]], size, [m.width, m.height], boxes().map(function (e) { return e.getBoundingClientRect(); })
-        .filter(function (r) { return r.width && r.height; }).map(function (r) { return [r.left - m.left, r.top - m.top, r.right - m.left, r.bottom - m.top]; }), drawn(m.width, m.height));
+      var at = place([a.x - size[0] / 2, a.y - 24 - size[1]], size, [m.width, m.height], covered(m), drawn(m.width, m.height));
       var t = "translate(" + Math.round(at[0]) + "px," + Math.round(at[1]) + "px)";
       if (el.style.transform !== t) el.style.transform = t;
     }
@@ -163,7 +208,7 @@
       el.addEventListener("click", function (e) { e.stopPropagation(); });   // not a tap on the map under it
       el.appendChild(text); el.appendChild(b); map.getCanvasContainer().appendChild(el);
       map.on("render", put);
-      if (window.ResizeObserver) { watch = new ResizeObserver(put); boxes().concat(map.getContainer()).forEach(function (e) { watch.observe(e); }); }
+      if (window.ResizeObserver) { watch = new ResizeObserver(changed); boxes().concat(map.getContainer()).forEach(function (e) { watch.observe(e); }); }
     }
     var api = {
       shown: function () { return !!(last && last.bounds); },
@@ -192,23 +237,16 @@
           }
           map.getSource("plan-places").setData(o.basemap.collection(found.features));
           if (opt && opt.onShown) opt.onShown();
-          if (!opt || !opt.fit) return found;
-          return new Promise(function (ok) {   // once the page's own boxes have settled, so the plan lands clear of them
-            map.once("idle", function () {
-              if (mine === turn) {
-                var p = opt.fit(); if (typeof p === "number") p = { top: p, right: p, bottom: p, left: p };
-                p = { top: p.top + 60, right: p.right + 28, bottom: p.bottom + 28, left: p.left + 28 };   // room for the rings, and the label on top
-                var box = map.getContainer(), sx = Math.min(1, (box.clientWidth - 120) / (p.left + p.right)), sy = Math.min(1, (box.clientHeight - 120) / (p.top + p.bottom));   // MapLibre skips a fit with no room left
-                map.fitBounds(found.bounds, { padding: { top: p.top * sy, right: p.right * sx, bottom: p.bottom * sy, left: p.left * sx }, maxZoom: 16, duration: 0, sfExact: true });
-              }
-              ok(found);
-            });
-            map.triggerRepaint();
-          });
+          if (opt && opt.fit) {   // at once, and again when the map has drawn and the page's own boxes have settled
+            framing = true; onFit = opt.onFit; frame();
+            map.once("idle", function () { if (mine === turn) { framed = null; frame(); } });
+          }
+          map.triggerRepaint();
+          return found;
         }).catch(function (e) { load = null; console.error("plan outline:", e); return null; });
       },
     };
     return api;
   }
-  root.PlanPlaces = { places: places, parse: parse, runs: runs, find: find, words: words, place: place, layers: layers, attach: attach };
+  root.PlanPlaces = { places: places, parse: parse, runs: runs, find: find, words: words, place: place, room: room, layers: layers, attach: attach };
 })(this);

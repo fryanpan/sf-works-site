@@ -581,8 +581,10 @@ STEPS = [
     # checkout's scratch/runs/fix-deployment-2026-12-02); the explorer's Solutions tags read it. --refresh re-reads.
     ("fix-deployment", "build", [PY, os.path.join("analysis", "crash-profiles", "fixes", "deployment.py")],
      ["analysis/crash-profiles/fixes/deployment.json"], [], 0),
-    ("fix-explorer", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-explorer.py")],
-     ["out/crash-augment/profiles/fix-explorer.html", "data/fix-slugs.json"], [], 0),
+    # --site too, so the page on the site never shows figures the model has moved past
+    # (site/tests/fix-explorer-headline-test.mjs)
+    ("fix-explorer", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-explorer.py"), "--site"],
+     ["out/crash-augment/profiles/fix-explorer.html", "data/fix-slugs.json", "site/data/fix-explorer/**"], [], 0),
     # The Walking and Biking Comfort Map's page data (tools/travel/comfort-map.py --site, to site/data/comfort-map/):
     # fetches nothing and reads other steps' outputs, the Street Safety map's injuries, the light injuries, Telraam's
     # counts, the crossing markings, the walking inputs and the calm inputs among them, so it rebuilds when any of

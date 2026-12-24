@@ -245,8 +245,7 @@ FILTERS = {"mph": (0.0, 1.5, 3.5), "src": "Filters alone, on every block inside 
            "about as much, so the low is 0 (haringey-2024-ltn-final-monitoring); Islington's LTNs net of their boundary "
            "roads, -1.3 and -0.9 mph, with diagonal diverters at -1.4 mph in Ewing and Brown's US table, the middle 1.5 "
            "(islington-2023-ltn-final-monitoring, ewing-brown-2009-diverter-speeds); SF's Slow Streets, typical median "
-           "speed down 3.5 mph on the 10 streets with before counts, the high (sfmta-2023-slow-streets-eval). The LTN "
-           "speed effects note of 2026-12-03 in sf-works; Bryan chose this range on 2026-12-03. Graded in "
+           "speed down 3.5 mph on the 10 streets with before counts, the high (sfmta-2023-slow-streets-eval). Graded in "
            "data/evidence/studies.json"}
 NARROW = {"mph": (0.0, 0.0, 0.0), "src":"FHWA's rural traffic calming TechBrief: \"Lane narrowing using just pavement "
           "markings ... was not effective\" (school placemaking evidence note in sf-works)"}

@@ -70,6 +70,7 @@ for (let i = 0; i < N; i++) {
   const assumed = { signal: "Assumed, because it has a signal", all_way: "Assumed, because every car stops", pending: "Assumed, because the city planned a signal here" }[why(i)];
   if (assumed) assert.equal(p.sub, assumed, `corner ${d.node[i]}: an assumed rating that doesn't say so`); else assert.ok(!/Assumed/.test(p.sub));
   assert.ok(!/survey|%/i.test(t), `corner ${d.node[i]}: ${t}`);
+  if (why(i) === "lists_disagree") assert.ok(!/^No /.test(p.control), `corner ${d.node[i]}: "${p.control}" above a stop sign the city lists`);
   if (why(i) === "lists_disagree") assert.equal(t, "The city's stop sign and one-way lists disagree here.");
   // an estimate that could change the color says so, and one that couldn't doesn't
   if (why(i) === "crossing" && d.x[i][0][2] === "gap" && d.x[i][0][5] !== "count") {

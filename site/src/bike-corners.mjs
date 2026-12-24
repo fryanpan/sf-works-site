@@ -77,6 +77,7 @@ export function bikeCorners(keyHtml) {
     } else if (why === "stop_missing") {
       say.push("Every street here has a stop sign on the city's list, but one side is missing. We can't tell who goes first."); furth = "";
     } else if (why === "lists_disagree") {
+      out.control = "Stop sign on the city's list";
       say.push("The city's stop sign and one-way lists disagree here."); furth = "";
     } else if (why === "ramp") {
       say.push("It meets a freeway ramp, which we can't rate yet."); furth = "";

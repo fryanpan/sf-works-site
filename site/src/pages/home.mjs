@@ -1,4 +1,5 @@
-// The front page: four recent articles, each with a graphic, and two menus in the header, Dashboards and Topics.
+// The front page: four recent articles, each with a graphic, and in the header two menus, Dashboards and Topics, and a
+// link to every article (pages/articles.mjs).
 //
 // Bryan, 2026-12-09: "I want to include a key photo or especially engaging chart as the graphic for each article. And
 // have the front page be more of a gallery of ~5 recent articles and have clean navigation access to dashboards and
@@ -76,6 +77,9 @@ const CSS = `<style>
 .masthead nav { gap: 4px; }
 .hm { position: relative; }
 .hm-btn { font: inherit; color: var(--ink); background: none; border: 0; border-radius: 6px; padding: 0 10px; min-height: 44px; cursor: pointer; }
+.hm-link { display: inline-flex; align-items: center; color: var(--ink); text-decoration: none; border-radius: 6px; padding: 0 10px; min-height: 44px; }
+.hm-link:hover { background: var(--raised); }
+.hm-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .hm-btn::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 0 3px 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .hm-btn[aria-expanded="true"]::after { transform: rotate(225deg); margin-bottom: 0; }
 .hm-btn:hover, .hm-btn[aria-expanded="true"] { background: var(--raised); }
@@ -111,6 +115,7 @@ h1.intro { font-size: clamp(1.15rem, 2vw, 1.35rem); line-height: 1.3; margin: 0 
   .masthead nav { gap: 0; flex-wrap: nowrap; }
   .hm { position: static; }
   .hm-btn { padding: 0 5px; font-size: 0.9rem; white-space: nowrap; }
+  .hm-link { padding: 0 5px; font-size: 0.9rem; }
   .hm-list { left: 0; right: 0; min-width: 0; }
   .gallery { grid-template-columns: 1fr; gap: 24px; }
   .card.lead { display: block; }
@@ -155,7 +160,7 @@ export function render() {
     title: HEADLINE,
     description: "We use San Francisco's public data to show how well the city works and what could make it better.",
     path,
-    nav: MENUS.filter(([label]) => label !== "Topics" || SHOW_HIDDEN).map(menu).join(""),
+    nav: MENUS.filter(([label]) => label !== "Topics" || SHOW_HIDDEN).map(menu).join("") + `<a class="hm-link" href="/transportation/articles/">Articles</a>`,
     directory: false,
     body: `${CSS}
 <h1 class="intro">${HEADLINE}</h1>

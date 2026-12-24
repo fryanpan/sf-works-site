@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Furth's 2026 crossing table and Portland State's Table 5-3, as lib/bike_corners.py holds them, read off the sources.
+"""Furth's 2026 crossing table, as lib/bike_corners.py holds it, read off the source, and the three classes a corner gets.
 
     python3 lib/tests/test_bike_corners.py
 """
@@ -66,34 +66,6 @@ class Exhibit2(unittest.TestCase):
         self.assertEqual(BC.trail_level(4, 11000, 30, island=6), 1)
 
 
-class Table53(unittest.TestCase):
-    def test_figures(self):
-        self.assertEqual((BC.SURVEY["protected"]["alone"], BC.SURVEY["protected"]["turning"]), (72, 63))
-        self.assertEqual((BC.SURVEY["mixing"]["alone"], BC.SURVEY["mixing"]["turning"]), (37, 37))
-        self.assertEqual(BC.BIKE_SIGNAL_SHARE, 67)
-
-    def test_no_share_over_the_ceiling(self):
-        self.assertLessEqual(max(max(s["alone"], s["turning"]) for s in BC.SURVEY.values()), 81)
-
-    def test_fit(self):
-        self.assertIsNone(BC.survey_fit(True, True, True))
-        self.assertEqual(BC.survey_fit(False, True, True), "no_signal")
-        self.assertEqual(BC.survey_fit(True, False, True), "no_lane")
-        self.assertEqual(BC.survey_fit(True, True, False), "no_right_turn")
-
-
-class Design(unittest.TestCase):
-    """A share needs a design that's still there and is like the one filmed."""
-    def test_a_row_older_than_the_lane_takes_no_share(self):
-        self.assertEqual(BC.survey_fit(True, True, True, stale=True), "stale")
-        self.assertEqual(BC.corner_result([], "signal", [{"kind": "protected", "why": "stale"}]), {"kind": "none", "why": "stale"})
-
-    def test_paint_and_posts_take_no_share(self):
-        self.assertEqual(BC.survey_fit(True, True, True, curbs=False), "posts")
-        self.assertEqual(BC.survey_fit(True, True, True, curbs=None), "build")
-        self.assertEqual(BC.corner_result([], "signal", [{"kind": "protected", "why": "posts"}])["why"], "posts")
-
-
 class Range(unittest.TestCase):
     ERR = {"main": 1.4, "res": (0.5, 1.6)}
 
@@ -112,44 +84,39 @@ class Range(unittest.TestCase):
 
 
 class Stops(unittest.TestCase):
-    def test_one_missing_sign_is_not_scored(self):
+    def test_one_missing_sign_is_not_rated(self):
         # two streets: both approaches of one stop, and one of the other's two
         self.assertTrue(BC.stops_incomplete([(2, 2), (1, 2)]))
-        self.assertEqual(BC.corner_result([{"level": 1}], "side_stop", stops_incomplete=True), {"kind": "none", "why": "stop_missing"})
+        self.assertEqual(BC.corner_result([{"level": 1}], "side_stop", stops_missing=True), ("none", "stop_missing"))
 
-    def test_a_plain_side_stop_or_none_is_scored(self):
+    def test_a_plain_side_stop_or_none_is_rated(self):
         for s in ([(0, 2), (1, 1)], [(0, 2), (2, 2)], [(0, 2), (0, 1)], [(2, 2), (2, 2)], [(1, 2)]):
             self.assertFalse(BC.stops_incomplete(s), s)
 
 
 class Corner(unittest.TestCase):
+    def test_levels_fold_into_three_classes(self):
+        for level, c in ((1, "fine"), (2, "fine"), (3, "confident"), (4, "assertive")):
+            self.assertEqual(BC.corner_result([{"level": level}], "side_stop"), (c, "crossing"))
+        self.assertEqual(set(BC.CLASS.values()), set(BC.RANK))
+
     def test_the_hardest_crossing_sets_the_corner(self):
-        self.assertEqual(BC.corner_result([{"level": 1}, {"level": 3}], "side_stop"), {"kind": "level", "level": 3})
+        self.assertEqual(BC.corner_result([{"level": 1}, {"level": 3}], "side_stop"), ("confident", "crossing"))
 
-    def test_signals_never_take_a_level(self):
-        self.assertEqual(BC.corner_result([{"level": 3}], "signal"), {"kind": "none", "why": "signal"})
+    def test_signals_and_all_way_stops_are_fine(self):
+        for cr in ([], [{"level": 4}], [{"level": None, "why": "ramp"}]):
+            self.assertEqual(BC.corner_result(cr, "signal"), ("fine", "signal"))
+            self.assertEqual(BC.corner_result(cr, "all_way"), ("fine", "all_way"))
 
-    def test_all_way_stops_arent_scored(self):
-        self.assertEqual(BC.corner_result([{"level": 1}], "all_way"), {"kind": "none", "why": "all_way"})
+    def test_a_planned_signal_is_fine(self):
+        self.assertEqual(BC.corner_result([{"level": 4}], "side_stop", pending=True), ("fine", "pending"))
 
-    def test_a_share_needs_a_signal(self):
-        d = [{"kind": "protected", "why": None}]
-        self.assertEqual(BC.corner_result([], "signal", d)["alone"], 72)
-        self.assertEqual(BC.corner_result([{"level": 2}], "side_stop", d), {"kind": "level", "level": 2})
+    def test_nothing_to_cross_is_off_the_map(self):
+        self.assertEqual(BC.corner_result([], "uncontrolled"), ("off", "no_crossing"))
+        self.assertEqual(BC.corner_result([], "side_stop", pending=True), ("off", "no_crossing"))
 
-    def test_bike_signals_and_protected_corners_take_no_share(self):
-        self.assertEqual(BC.corner_result([], "signal", [{"kind": "bike_signal", "why": None}])["why"], "bike_signal")
-        self.assertEqual(BC.corner_result([], "signal", [{"kind": "corner", "why": None}])["why"], "part")
-        self.assertEqual(BC.corner_result([], "signal", [{"kind": "mixing", "why": "no_lane"}])["why"], "misfit")
-
-    def test_one_measure_at_a_time(self):
-        for c, ctl, d in (([{"level": 2}], "signal", [{"kind": "mixing", "why": None}]), ([{"level": 2}], "side_stop", [])):
-            r = BC.corner_result(c, ctl, d)
-            self.assertFalse("level" in r and "alone" in r)
-
-    def test_every_reason_has_words(self):
-        for why in ("stale", "posts", "build", "stop_missing", "signal", "bike_signal", "part", "misfit", "all_way", "pending", "ramp", "no_crossing"):
-            self.assertTrue(BC.WHY[why])
+    def test_a_ramp_is_not_rated(self):
+        self.assertEqual(BC.corner_result([{"level": 1}, {"level": None, "why": "ramp"}], "side_stop"), ("none", "ramp"))
 
 
 if __name__ == "__main__":

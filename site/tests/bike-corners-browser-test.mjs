@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// The Comfort Map's trial biking layer in a real browser, at 1366x768 and on a 390 px phone: the key as it renders, a
-// dot for every corner with no score when zoomed out, the level or range on each mark, and no street name running under
-// a number or a box. The words and data are checked without a browser in tests/bike-corners-test.mjs.
+// The Comfort Map's trial biking layer in a real browser, at 1366x768 and on a 390 px phone: every corner with a street
+// to cross is drawn, the key renders as three classes and one grey dot, and a corner's details open and fit. The words
+// and data are checked without a browser in tests/bike-corners-test.mjs.
 //
 //   node tests/bike-corners-browser-test.mjs            # needs Playwright's Chromium
 //   SHOTS=/some/folder node tests/bike-corners-browser-test.mjs   # also writes screenshots
@@ -42,32 +42,35 @@ for (const [w, h, o] of [[1366, 768, {}], [390, 844, { isMobile: true, hasTouch:
   const drawn = (id) => page.evaluate((id) => document.getElementById("map").sfGL.queryRenderedFeatures({ layers: [id] }).length, id);
 
   await open("crossings=corners");
-  const none = await drawn("bx-none"), levels = await drawn("bx");
-  check(none > 2000 && levels > 2000, `${w}: all of SF draws its corners with no score too (${none} grey, ${levels} with a level)`);
-  const key = await page.evaluate(() => { const k = document.getElementById("bxkey"), r = k.getBoundingClientRect(); return { heads: [...k.querySelectorAll("h2")].map((x) => x.textContent), text: k.textContent, bars: [...k.querySelectorAll(".sk-c")].map((c) => c.getBoundingClientRect().width), over: k.scrollWidth - k.clientWidth, w: r.width }; });
-  check(key.heads.length === 3 && /Survey/.test(key.heads[1]), `${w}: the survey has its own heading (${key.heads.join(" | ")})`);
-  check(key.bars.length === 4 && key.bars.every((b) => b > 40) && key.over <= 0, `${w}: the four levels draw on the range key and fit (${key.bars.map(Math.round)})`);
-  check(/Half of SF's corners aren't scored/.test(key.text), `${w}: the key says half aren't scored`);
+  const none = await drawn("bx-none"), rated = await drawn("bx");
+  check(rated > 5000 && none < 0.03 * rated, `${w}: all of SF draws its corners in color (${rated} in color, ${none} grey)`);
+  const key = await page.evaluate(() => { const k = document.getElementById("bxkey"); return { heads: k.querySelectorAll("h2").length, lines: [...k.querySelectorAll("li, .bc-none")].map((x) => x.textContent), bars: [...k.querySelectorAll(".sk-c")].map((c) => c.getBoundingClientRect().width), over: k.scrollWidth - k.clientWidth }; });
+  check(key.heads === 1 && key.lines.length === 4, `${w}: the key is one title, three classes and the grey dot (${key.lines.join(" | ")})`);
+  check(key.bars.length === 3 && key.bars.every((b) => b > 40) && key.over <= 0, `${w}: the classes draw on the range key and fit (${key.bars.map(Math.round)})`);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w}: no sideways scroll`);
   await shot("city");
   await page.evaluate(() => document.getElementById("bxkey").scrollIntoView({ block: "center" })); await shot("key");
 
   for (const lay of ["corners", "both"]) {
     await open(`crossings=${lay}&z=15.4&lat=37.76340&lng=-122.42200`);
-    const seen = await page.evaluate(() => {
-      const m = document.getElementById("map").sfGL, ls = m.getStyle().layers.map((l) => l.id), names = ls.filter((id) => /^highway-name-/.test(id));
-      return { labels: m.queryRenderedFeatures({ layers: ["bx-n"] }).map((f) => f.properties.t), under: ["bx-n", "bx-box"].filter((id) => names.some((n) => ls.indexOf(n) > ls.indexOf(id))), names: names.length };
-    });
-    check(seen.labels.includes("1 to 2") && seen.labels.includes("1"), `${w} ${lay}: marks print a level or a range (${[...new Set(seen.labels)].join(", ")})`);
-    check(!seen.under.length, `${w} ${lay}: numbers and boxes are placed before the ${seen.names} street name layers`);
+    const n = await drawn("bx");
+    check(n > 20, `${w} ${lay}: 17th St's corners are drawn (${n})`);
     await shot(lay + "-17th");
   }
-  for (const [n, want, q] of [["HOFF ST", /Crossing 17th St: level 1 to 2/, "z=16&lat=37.7633&lng=-122.4205"], ["SHOTWELL ST", /Not scored/, "z=16&lat=37.7635&lng=-122.4162"], ["MONUMENT WAY", /Crossing 17th St: level 2 to 3/, "z=16&lat=37.7616&lng=-122.4470"], ["VALENCIA ST", /Not scored/, "z=16&lat=37.7633&lng=-122.4217"]]) {
+  for (const [n, want, q] of [["HOFF ST", /Fine for most adults/, "z=16&lat=37.7633&lng=-122.4205"], ["SHOTWELL ST", /Not rated/, "z=16&lat=37.7635&lng=-122.4162"], ["MONUMENT WAY", /Confident riders only/, "z=16&lat=37.7616&lng=-122.4470"], ["VALENCIA ST", /Fine for most adults/, "z=16&lat=37.7633&lng=-122.4217"]]) {
     await open("crossings=corners&" + q + "&corner=" + corner("17TH ST", n));
     await page.waitForSelector("#panel .bc-body", { timeout: 60000 }); await page.waitForTimeout(800);
     const p = await page.evaluate(() => { const e = document.getElementById("panel"); return { t: e.textContent.replace(/\s+/g, " "), over: e.scrollWidth - e.clientWidth }; });
     check(want.test(p.t) && p.over <= 0, `${w}: 17th and ${n}: ${(p.t.match(want) || ["missing"])[0]}`);
     await shot(n.split(" ")[0].toLowerCase());
+  }
+  if (w < 760) {   // a short frame, as when the page sits inside another page's bars
+    await page.setViewportSize({ width: w, height: 520 });
+    await open("crossings=corners&corner=" + corner("17TH ST", "MONUMENT WAY"));
+    await page.waitForSelector("#panel .bc-body", { timeout: 60000 }); await page.waitForTimeout(800);
+    const b = await page.evaluate(() => document.querySelector("#panel .bc-body p").getBoundingClientRect().bottom);
+    check(b <= 520, `${w}x520: why the corner is hard shows without scrolling (${Math.round(b)})`);
+    await shot("short");
   }
   check(!errs.length, `${w}: no script errors ${errs.slice(0, 2)}`);
   await page.close();

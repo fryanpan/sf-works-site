@@ -1,57 +1,54 @@
-"""How comfortable a corner is to ride through: two published measures, kept apart. A trial layer for the Comfort Map and
-corridor maps only. Nothing that counts trips may read it (tools/travel/tests/test_bike_corners_kept_out.py).
+"""Who a corner suits when someone bikes across it: Peter Furth's crossing levels, in three classes. A trial layer for the
+Comfort Map and corridor maps only. Nothing that counts trips may read it (tools/travel/tests/test_bike_corners_kept_out.py).
 Standard library only.
 
-1. LEVEL, 1 to 4: who a crossing suits, where riders cross a street whose traffic doesn't stop and there's no signal.
-   Peter Furth's Crossing Level of Traffic Stress (2026), Exhibit 2,
-   https://peterfurth.sites.northeastern.edu/crossing-level-of-traffic-stress-criteria/ [primary, read 2026-12-20], and
-   the draft paper it comes from, section 4.2 and Figure 2. Its inputs are the crossed street's lanes, its two-way
-   vehicles a day, its 85th percentile speed, and any crossing island. NO_ISLAND and ISLAND are his table.
-   Unit: one crossing of one leg. A corner shows its hardest crossing, as the walking grades do.
-   Edges: Exhibit 2 prints a volume at each step without saying which side it falls on. Exhibit 3 writes "≤ 8,000" for
-   the calmer side, so a volume exactly on a step takes the calmer level here.
-   Priority: "priority approaches (where the cross street has to stop or yield) have no crossing stress (xLTS = 1)".
-   All-way stops: he doesn't name them. Read literally that sentence would make every one level 1, since the cross
-   street has to stop, but there the rider has to stop too and isn't on a priority approach. So they aren't scored.
-   Islands: "A crossing island cannot increase xLTS", so a crossing with one takes the lower of the two columns. An
-   island whose depth nobody has recorded takes the column for under 6 feet, the smaller credit.
-   Paths: his Exhibit 3 covers a path crossing a street with one lane each way. Without a flashing beacon it gives
-   level 1 up to 8,000 a day, which Exhibit 2 already gives to 9,000, so Exhibit 2 serves both. With one it gives
-   level 1 at any volume up to 38 mph (trail_level()). An island helps a path's crossing as it does any other.
-   Traffic nobody counted: each estimate has a range (daily_range()), and a crossing whose range crosses a step shows
-   the levels at both ends, "Level 1 to 2", never the middle one alone.
-   Ramps: freeway ramps have their own table, which needs each ramp's shape. We don't have that, so they aren't scored.
+The method is Furth's Crossing Level of Traffic Stress (2026), levels 1 to 4,
+https://peterfurth.sites.northeastern.edu/crossing-level-of-traffic-stress-criteria/ [primary, read 2026-12-20 and
+2026-12-23], and the draft paper it comes from. CLASS folds the levels into what the map draws: "fine" (1 and 2, his
+"children and all riders" and "most adults"), "confident" (3) and "assertive" (4).
 
-2. SHARE, a percent of people: signals with a design people rated on video. Portland State University,
-   Contextual Guidance at Intersections for Protected Bicycle Lanes (NITC-RR-987), Table 5-3,
-   https://nacto.org/wp-content/uploads/Part-IV-Section-3-Citation-1-3_-Contextual-Guidance-at-Intersections.pdf
-   [primary, read 2026-12-20]: the share of ratings "very or somewhat comfortable", from 277 people who weren't a
-   representative sample. "No interaction" clips could show a turning car up ahead; in "interaction" clips the rider and
-   a turning car had to deal with each other. SURVEY has both.
-   It covers signals, with a one-way protected bike lane and cars turning right: it "did not [include] left-turning
-   traffic, pedestrians, or two-way configurations" (8.1). survey_fit() holds a design to that.
-   A bike signal's 67% is for a bike light with its own green. The city's list doesn't say which have one, so those
-   corners show as unknown.
-   A protected corner isn't a protected intersection: the list records an island at one corner of the crossing, which
-   shields one direction of travel, and nothing about the set-back crossing the filmed design had. So it takes no share.
-   The protected intersection people rated is one site, 300 South and 200 West in Salt Lake City: curbs and planters, a
-   corner island, and the bike lane bent away from traffic (Figure 3-2, Table 3-1). So "protected" needs a record that
-   ours is built with curbs, and Valencia's isn't: SFMTA's are "paint, safe-hit posts, and black and yellow speed bumps"
-   (CITE_VALENCIA, page 13) [primary, read 2026-12-20].
-   A row on the city's list older than the newest change to the bike lane there describes a design that may be gone, so
-   it takes no share (survey_fit()'s "stale").
+No signal, and the cross street's traffic doesn't stop (Exhibit 2): the crossed street's lanes, its two-way vehicles a day,
+its 85th percentile speed and any crossing island. NO_ISLAND and ISLAND are his table. Unit: one crossing of one leg. A
+corner shows its hardest crossing.
+  Edges: Exhibit 2 prints a volume at each step without saying which side it falls on. Exhibit 3 writes "≤ 8,000" for
+  the calmer side, so a volume exactly on a step takes the calmer level here.
+  Priority: "priority approaches (where the cross street has to stop or yield) have no crossing stress (xLTS = 1)".
+  Islands: "A crossing island cannot increase xLTS", so a crossing with one takes the lower of the two columns. An
+  island whose depth nobody has recorded takes the column for under 6 feet, the smaller credit.
+  Paths: his Exhibit 3 covers a path crossing a street with one lane each way. Without a flashing beacon it gives
+  level 1 up to 8,000 a day, which Exhibit 2 already gives to 9,000, so Exhibit 2 serves both. With one it gives
+  level 1 at any volume up to 38 mph (trail_level()). An island helps a path's crossing as it does any other.
+  Traffic nobody counted: the class comes from the estimate itself. Each estimate also has a range (daily_range()), and
+  the corner's details say so where the range reaches another class.
 
-The two never mix: a level is never turned into a percent, and no average is taken across them.
+Signals (Exhibit 1): "By default, xLTS = 1 for all signalized crossings unless a trigger applies". Long crossings, many
+turning cars, right turns over 15 mph and waiting partway raise one to 2. Only right turns over 22 mph (35 km/h) raise one
+to 3, and nothing raises one to 4. We hold no right turn speeds, so every signal is "fine" and its details state the
+assumption. That holds for a planned signal too (the city's May 2024 list), whose details say it was only planned then.
+
+All-way stops: Furth doesn't name them. We treat them as fine, whatever the lanes, as PeopleForBikes' Bicycle Network
+Analysis does: it rates a crossing low stress at a signal or an all-way stop before it looks at lanes (CITE_BNA)
+[primary, read 2026-12-23]. Oregon DOT's manual ranks the two together, above a two-way stop (APM v2, 14.3.2) [primary,
+read 2026-12-23]. No method we found scores an all-way stop by its lanes.
+
+Not rated: freeway ramps, which have a table of their own that needs each ramp's shape, and corners where the city's stop
+sign list looks incomplete (stops_incomplete()). Off the map: corners with no street a bike has to cross.
 """
 import bisect
 
 CITE_LEVEL = "https://peterfurth.sites.northeastern.edu/crossing-level-of-traffic-stress-criteria/"
-CITE_SHARE = ("https://nacto.org/wp-content/uploads/Part-IV-Section-3-Citation-1-3_-Contextual-Guidance-at-"
-              "Intersections.pdf")
+CITE_BNA = ("https://github.com/PeopleForBikes/brokenspoke-analyzer/blob/main/packages/lib/src/bna/lib/scripts/sql/"
+            "stress/stress_tertiary_ints.sql")
+# Portland State University, Contextual Guidance at Intersections for Protected Bicycle Lanes (NITC-RR-987), Table 5-3,
+# "Maintain separation / straight path", with a turning vehicle [primary, read 2026-12-23]: 277 people rating video of one
+# protected lane at a signal. Printed in a signal's details, and never used to rate a corner.
+CITE_SURVEY = ("https://nacto.org/wp-content/uploads/Part-IV-Section-3-Citation-1-3_-Contextual-Guidance-at-"
+               "Intersections.pdf")
+SURVEY_TURNING = 35
 CITE_POINTS = "https://data.sfgov.org/d/k6qg-djmi"
-CITE_VALENCIA = "https://www.sfmta.com/media/41107/download"
 
-LEVELS = {1: "Children", 2: "Most adults", 3: "Confident riders", 4: "Only the most assertive"}
+CLASS = {1: "fine", 2: "fine", 3: "confident", 4: "assertive"}
+RANK = ("fine", "confident", "assertive")   # easiest first
 FAST_MPH = 38        # Exhibit 2 splits at 38 mph, 85th percentile
 DEEP_FT = 6          # an island deep enough to wait on
 FEW_LANES = 3        # 1 to 3 lanes, against 4 or more
@@ -73,13 +70,6 @@ ISLAND = {
     (True, False): (-1, 17000, None),
 }
 TRAIL_MPH = 38       # Exhibit 3: a beacon gives level 1 up to this speed
-
-# Table 5-3, percent "very or somewhat comfortable": without and with a turning car to deal with
-SURVEY = {
-    "protected": {"label": "Protected intersection", "alone": 72, "turning": 63},
-    "mixing": {"label": "Mixing zone", "alone": 37, "turning": 37},
-}
-BIKE_SIGNAL_SHARE = 67   # Table 5-3, "Total" only: bikes and turning cars go at different times, so there's one figure
 
 
 def _level(steps, adt):
@@ -121,57 +111,25 @@ def daily_range(adt, kind, main, err, low=None, high=None):
     return min(lo, adt), max(hi, adt)
 
 
-def survey_fit(signal, one_way_lane, right_turn, stale=False, curbs=True):
-    """None where Table 5-3's ratings cover an approach, else the code of the first reason they don't. stale: the bike
-    lane changed after the city listed the design. curbs: for a protected intersection, True where it's on record as
-    built with curbs, False as paint and posts, None where nothing says."""
-    if stale:
-        return "stale"
-    if curbs is not True:
-        return "posts" if curbs is False else "build"
-    if not signal:
-        return "no_signal"
-    if not one_way_lane:
-        return "no_lane"
-    if not right_turn:
-        return "no_right_turn"
-    return None
-
-
-def corner_result(crossings, control, designs=(), pending=False, stops_incomplete=False):
-    """One corner's result. crossings: [{"level": 1 to 4 or None, ...}], one per street crossed. control: "signal",
-    "all_way", "side_stop" or "uncontrolled". designs: [{"kind": "protected", "mixing", "bike_signal" or "corner",
-    "why": None or survey_fit()'s code}]. pending: the city's list has a signal planned here.
-    stops_incomplete: every street has a stop sign on the city's list, but not on every approach (stops_incomplete()).
-    Returns {"kind": "level", "level": n}, {"kind": "share", "design", "alone", "turning"} or {"kind": "none", "why"}."""
+def corner_result(crossings, control, pending=False, stops_missing=False):
+    """(result, basis) for one corner. crossings: [{"level": 1 to 4 or None, ...}], one per street crossed. control:
+    "signal", "all_way", "side_stop" or "uncontrolled". pending: the city's list has a signal planned here.
+    stops_missing: stops_incomplete(). result: a class in RANK, "none" (not rated) or "off" (not drawn). basis: the
+    BASIS code that says why. A signal and an all-way stop are rated even where our streets show no crossing, since a
+    rider stops there whatever they cross."""
     if control == "signal":
-        rated = sorted((d["kind"] for d in designs if d["kind"] in SURVEY and d["why"] is None),
-                       key=lambda k: (SURVEY[k]["turning"], k))
-        if rated:   # two rated designs: the less comfortable one, as a corner shows its hardest crossing
-            s = SURVEY[rated[0]]
-            return {"kind": "share", "design": rated[0], "alone": s["alone"], "turning": s["turning"]}
-        kinds = {d["kind"] for d in designs}
-        if "bike_signal" in kinds:
-            return {"kind": "none", "why": "bike_signal"}
-        for code in ("stale", "posts", "build"):
-            if any(d["why"] == code for d in designs):
-                return {"kind": "none", "why": code}
-        for kind, why in (("corner", "part"), ("protected", "misfit"), ("mixing", "misfit")):
-            if kind in kinds:
-                return {"kind": "none", "why": why}
-        return {"kind": "none", "why": "signal"}
-    if pending:
-        return {"kind": "none", "why": "pending"}
+        return "fine", "signal"
     if control == "all_way":
-        return {"kind": "none", "why": "all_way"}
-    if stops_incomplete:
-        return {"kind": "none", "why": "stop_missing"}
-    lv = [c["level"] for c in crossings if c.get("level")]
+        return "fine", "all_way"
+    if not crossings:
+        return "off", "no_crossing"
+    if pending:
+        return "fine", "pending"
+    if stops_missing:
+        return "none", "stop_missing"
     if any(c.get("why") == "ramp" for c in crossings):
-        return {"kind": "none", "why": "ramp"}
-    if not lv:
-        return {"kind": "none", "why": "no_crossing"}
-    return {"kind": "level", "level": max(lv)}
+        return "none", "ramp"
+    return CLASS[max(c["level"] for c in crossings)], "crossing"
 
 
 def stops_incomplete(streets):
@@ -182,17 +140,4 @@ def stops_incomplete(streets):
     return len(s) > 1 and all(a > 0 for a, _n in s) and any(a < n for a, n in s)
 
 
-WHY = {
-    "stale": "The city's list predates the latest rebuild here, so we don't know if this design is still there.",
-    "posts": "Its protected corners are paint and plastic posts. The survey rated one built with curbs.",
-    "build": "The survey rated a protected intersection built with curbs. We don't know how this one is built.",
-    "stop_missing": "Every street here has a stop sign on the city's list, but one approach has none. One may be missing, so we can't say who goes first.",
-    "signal": "It has a signal. Scoring one needs counts of turning cars, which we don't have yet.",
-    "bike_signal": "It has a bike signal, but the city's list doesn't say whether bikes get their own green.",
-    "part": "Only some of its corners are protected. The survey rated a fully protected intersection.",
-    "misfit": "The survey only covers one-way protected bike lanes where cars turn right.",
-    "all_way": "Everyone stops here. The method doesn't cover all-way stops.",
-    "pending": "The city's 2024 list had a signal planned here, so we don't know what's there today.",
-    "ramp": "It crosses a freeway ramp, which needs a separate rule.",
-    "no_crossing": "We have no street here that a bike would have to cross.",
-}
+BASIS = ("signal", "all_way", "pending", "crossing", "stop_missing", "ramp", "no_crossing")

@@ -2803,17 +2803,17 @@ def comfort_map_checks(root):
 
 def bike_corners_checks(root):
     """tools/travel/bike-corners.py: the Comfort Map's trial layer for biking through corners, which runs its own checks
-    (checks()) before it writes. Here: at least 2,000 corners with a level, down by no more than a tenth, and one row
-    for each corner in comfort-map's own list."""
+    (checks()) before it writes. Here: at least 6,000 rated corners, down by no more than a tenth, and one row for each
+    corner in comfort-map's own list."""
     rel = "site/data/comfort-map/bike-corners.json"
 
     def whole(r):
         d = read_json(r, rel)
         return None if d is None else [d]
 
-    def levels(r):
+    def rated(r):
         d = read_json(r, rel)
-        return None if d is None else [{"i": n} for n, x in zip(d["node"], d["r"]) if d["results"][x] in ("1", "2", "3", "4")]
+        return None if d is None else [{"i": n} for n, x in zip(d["node"], d["r"]) if d["results"][x] not in ("off", "none")]
 
     def same_corners(d):
         c = read_json(root, "site/data/comfort-map/corners.json")
@@ -2822,7 +2822,7 @@ def bike_corners_checks(root):
         return None
 
     return [
-        Table("bike-corners/levels", levels, floor=2000, max_drop=0.1, key="i"),
+        Table("bike-corners/rated", rated, floor=6000, max_drop=0.1, key="i"),
         Each("bike-corners/same-corners", whole, same_corners, "one row for each corner of the Comfort Map, in its order"),
     ]
 

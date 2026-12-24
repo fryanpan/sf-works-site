@@ -68,7 +68,7 @@ class Steps(unittest.TestCase):
             return [str(r) for r in quality.run(TU.QUALITY.SPECS["bike-corners"].checks(str(root)), str(root)) if not r.ok]
         self.assertEqual(failed(d), [])
         self.assertTrue(failed(dict(d, node=d["node"][1:] + d["node"][:1])), "corners in another order")
-        self.assertTrue(failed(dict(d, r=[0] * len(d["r"]))), "no corner with a level")
+        self.assertTrue(failed(dict(d, r=[0] * len(d["r"]))), "no rated corner")
 
     def test_crowded_commutes_is_daily(self):
         self.assertEqual(TU.interval_days("muni-crowded-commutes"), 1)

@@ -161,12 +161,12 @@ const OBSERVE = () => {
 };
 // the main thread quiet: the end of the last long task before a 2 s gap with none, after first contentful paint (a
 // page that has painted nothing yet is not quiet) and after its map has loaded: a 2 s gap while the map's data is
-// still on its way is not quiet either. The street safety page passed at 4.9 s on that gap, with its map drawn at 10 s.
+// still on its way, or before the map is made, is not quiet either. The street safety page passed at 4.9 s on that gap, with its map drawn at 10 s.
 async function tti(page) {
   const start = Date.now();
   for (;;) {
     const p = await page.evaluate(() => ({ now: performance.now(), long: window.__perf.long, fcp: (performance.getEntriesByName("first-contentful-paint")[0] || {}).startTime || 0,
-      waiting: [...document.querySelectorAll(".maplibregl-map")].some((m) => m.sfGL && !m.sfGL.sfLoaded && !m.sfGL.sfGone) || Boolean(window.sfEarly && Object.keys(sfEarly).length) }));
+      waiting: Boolean(document.querySelector('script[src*="maplibre-gl"]')) && ![...document.querySelectorAll(".maplibregl-map")].some((m) => m.sfGL && m.sfGL.sfLoaded) }));
     const last = p.long.reduce((m, x) => Math.max(m, x[1]), 0);
     if (p.fcp && !p.waiting && p.now - Math.max(last, p.fcp) >= 2000 || Date.now() - start > 45000) return Math.max(last, p.fcp);
     await page.waitForTimeout(250);

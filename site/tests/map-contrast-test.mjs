@@ -141,6 +141,24 @@ for (const p of PALETTES) {
     for (let i = 1; i < L.length; i++) if (dir * (L[i] - L[i - 1]) <= 0) fails.push(`${p.map}: steps ${i - 1} and ${i} out of lightness order`);
   }
 }
+
+// A street plan's outline (src/plan-places.js) lies over the injury heat map, on any step of it. No one colour stands out on
+// both ends, so it is a dark line with a white edge: on every step, one of the two is 3:1 or more, they are 3:1 or more on
+// each other, and each is wide enough to see on a phone.
+{
+  const { PLAN_PLACES_LOOK: LOOK } = await import("../src/plan-places.mjs"), vm = await import("node:vm"), ctx = vm.createContext({});
+  vm.runInContext(read("site/src/plan-places.js"), ctx);
+  const src = read(SAFETY), heat = JSON.parse(src.match(/var HEAT = (\[[^\n]*\]);/)[1]), op = +src.match(/"heatmap-color": HEAT, "heatmap-opacity": ([0-9.]+)/)[1];
+  const stops = []; for (let i = 3; i < heat.length; i += 2) { const c = heat[i + 1], m = c.match(/^rgba\((\d+),(\d+),(\d+),([0-9.]+)\)$/); stops.push(m ? [...m.slice(1, 4).map((v) => v / 255), +m[4]] : [...rgb(c), 1]); }
+  let worst = Infinity, seen = 0;
+  for (let i = 1; i < stops.length; i++) for (let t = 0; t <= 1; t += 0.05) {
+    const c = stops[i].map((v, k) => stops[i - 1][k] * (1 - t) + v * t), on = over(hex(c.slice(0, 3)), c[3] * op), cr = Math.max(contrast(LOOK.color, on), contrast(LOOK.halo, on));
+    worst = Math.min(worst, cr); seen++; if (cr < 3) fails.push(`Plan outline on the injury heat map's ${on}: ${cr.toFixed(2)}:1, needs 3:1`);
+  }
+  const L = ctx.PlanPlaces.layers(LOOK.color, LOOK.halo).filter((l) => l.type === "line"), width = (id) => L.find((l) => l.id === id).paint["line-width"], line = width("plan-places-blocks"), edge = (width("plan-places-halo-blocks") - line) / 2;
+  if (contrast(LOOK.color, LOOK.halo) < 3) fails.push("Plan outline: its line and its edge are too close"); if (line < 3 || edge < 2) fails.push(`Plan outline: a ${line} px line with a ${edge} px edge, needs 3 and 2`);
+  rows.push(`pass  ${worst.toFixed(2)}:1 at worst (needs 3)  plan outline on the injury heat map, ${seen} steps`);
+}
 if (process.argv.includes("-v")) console.log(rows.join("\n"));
 assert.deepEqual(fails, [], `map colours that don't stand out on the basemap:\n  ${fails.join("\n  ")}`);
 console.log(`map-contrast-test: ok (${rows.length} colours in ${PALETTES.length} palettes)`);

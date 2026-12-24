@@ -258,6 +258,9 @@
     var c = s.chart;
     if (c && typeof c.id === "string" && (c.id === "none" || CHARTS[out.view].indexOf(c.id) >= 0)) out.chart = { id: c.id };
     if (out.chart && c.top && c.id === "by-cause" && out.filter.cause.length === 1 && out.filter.cause[0].indexOf("/") < 0) out.chart.top = true;
+    // A street plan's corners and blocks to outline, and whether to frame them as the address opens (src/plan-places.js).
+    // Only there when an address or a page names one.
+    if (root.PlanPlaces && root.PlanPlaces.parse(s.plan)) { out.plan = root.PlanPlaces.places(s.plan); if (s.fitPlan === true) out.fitPlan = true; }
     return out;
   }
 
@@ -301,6 +304,7 @@
     if (h && h.circle) q.push("ring=" + h.circle.center[0].toFixed(5) + "," + h.circle.center[1].toFixed(5) + "," + Math.round(h.circle.feet));
     if (s.crash) q.push("crash=" + encodeURIComponent(s.crash));
     if (s.card) q.push("card=" + encodeURIComponent(s.card));
+    if (s.plan) q.push("plan=" + s.plan);
     if (s.pin) q.push("pin=" + s.pin.map(function (v) { return v.toFixed(5); }).join(","));
     if (top) q.push("pick=" + encodeURIComponent(s.filter.cause[0]));
     else if (s.chart) q.push("chart=" + s.chart.id);
@@ -340,6 +344,7 @@
     else if (kv.ring) { var r = kv.ring.split(",").map(Number); s.highlight = { circle: { center: [r[0], r[1]], feet: r[2] } }; }
     if (kv.crash) s.crash = kv.crash;
     if (kv.card) s.card = kv.card;
+    if (kv.plan) { s.plan = kv.plan; s.fitPlan = kv.fit === "1"; }
     if (kv.pin) s.pin = kv.pin.split(",").map(Number);
     if (kv.chart) s.chart = { id: kv.chart };
     // pick=<cause>: that cause picked on the cause chart's top level (see `chart` above).

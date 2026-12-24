@@ -461,6 +461,9 @@ STEPS = [
     ("hin-areas", "build", py("hin-areas.py"), ["site/data/street-safety/hin-areas.json"], [], 0),
     # Every injured person since 2005 without a card (tools/street-safety/street-safety-light.py): the map's dots. Needs numpy.
     ("street-safety-light", "build", venv("street-safety-light.py"), ["data/extract/street-safety/light-injuries.json"], [], 0),
+    # Every corner and block by its city street number, with the people hurt there from 2018 to 2025
+    # (tools/street-safety/plan-places.py), which the Street Safety and Comfort maps read when a link outlines a plan.
+    ("plan-places", "build", py("plan-places.py"), ["site/data/street-safety/plan-places.json"], [], 0),
     # Cars per minute at rush hour on every block (tools/street-safety/hin-cut-through.py), the map's traffic stress layer, with the
     # Telraam read date the map's test checks against segments.json. After telraam and hin-injuries.
     ("hin-cut-through", "build", py("hin-cut-through.py"), ["data/extract/residential-traffic/blocks.json",

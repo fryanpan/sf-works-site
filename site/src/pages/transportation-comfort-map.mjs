@@ -20,6 +20,7 @@ import { EARLY_PREVIEW, licenseLine } from "../layout.mjs";
 import { SEQ_KEY_HEAD } from "../seq-key.mjs";
 import { INJURY_LAYER_JS } from "../map-layers/index.mjs";
 import { CDN } from "../maplibre.mjs";
+import { PLAN_PLACES_CSS, PLAN_PLACES_JS, PLAN_PLACES_LOOK } from "../plan-places.mjs";
 
 export const path = "/transportation/comfort-map";
 export const file = "transportation/comfort-map/index.html";
@@ -55,6 +56,20 @@ export function render() {
       ['zoom: +q.get("z") };\n', `zoom: +q.get("z") };
     else { var bb = (q.get("bounds") || "").split(",").map(Number); if (bb.length === 4 && bb.every(isFinite)) st.camera = { bounds: [[bb[0], bb[1]], [bb[2], bb[3]]] }; }\n`],
       ['"z", "lat", "lng"], urlT = null;', '"z", "lat", "lng", "bounds"], urlT = null;'],
+      // ?plan=: a street plan's corners and blocks outlined (src/plan-places.js), framed when the link also gives bounds=.
+      ["</head>", `${PLAN_PLACES_CSS}\n<script>${PLAN_PLACES_JS}</script>\n</head>`],
+      ["    restored = true; fullLink();\n", `    restored = true; fullLink();
+    if (q.get("plan") && !STORY && PlanPlaces.places(q.get("plan")) !== q.get("plan")) {   // an old link's name, or a bad value, leaves the address
+      var pu = new URL(location.href), pp = PlanPlaces.places(q.get("plan")); if (pp) pu.searchParams.set("plan", pp); else pu.searchParams.delete("plan");
+      history.replaceState(history.state, "", pu.pathname + pu.search.replace(/%2C/g, ",") + pu.hash);
+    }
+    if (q.get("plan") && !STORY) PlanPlaces.attach(map, { basemap: sfMap, url: "../street-safety/data/plan-places.json", color: "${PLAN_PLACES_LOOK.color}", halo: "${PLAN_PLACES_LOOK.halo}",
+      avoid: function () { return document.querySelectorAll(OVER); },
+      onClear: function () {
+        var u = new URL(location.href); u.searchParams.delete("plan");
+        history.replaceState(history.state, "", u.pathname + u.search.replace(/%2C/g, ",") + u.hash); fullLink();
+      } }).set(q.get("plan"), { fit: q.get("bounds") && !q.get("z") ? function () { return coverPad().p; } : null });
+`],
       // A story whose panels scroll (src/safety-map/flow-story.mjs, ?story&flow) has its Exit button at the top right: the
       // key and a corner's details leave it room.
       ["</head>", `<style>

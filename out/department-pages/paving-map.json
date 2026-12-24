@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-16",
+ "generated": "2026-12-23",
  "source": "https://maps.sfdpw.org/arcgis/rest/services/Capital_Projects/Paving/MapServer",
  "page": "https://sfpublicworks.org/street-resurfacing",
  "contracts": [
@@ -24,8 +24,8 @@
   {
    "contract": "13th St Safety Improvement Project",
    "jo": "10039453",
-   "phase": "Under Construction",
-   "projectedYear": "FY24-25",
+   "phase": "Complete",
+   "projectedYear": "FY26-27",
    "estStart": "Winter 2025",
    "estEnd": "Winter 2027",
    "blocks": 16
@@ -3397,6 +3397,15 @@
    "blocks": 7
   },
   {
+   "contract": "Various Locations Curb Ramp and Intersection Paving No 2",
+   "jo": null,
+   "phase": "Planning",
+   "projectedYear": "FY26-27",
+   "estStart": "Winter 2027",
+   "estEnd": "Winter 2027",
+   "blocks": 1
+  },
+  {
    "contract": "Various Locations Multilayer Micro-surfacing FY 13-14",
    "jo": "2306J",
    "phase": "Complete",
@@ -3511,7 +3520,7 @@
    "projectedYear": "FY27-28",
    "estStart": "Fall 2028",
    "estEnd": "Winter 2030",
-   "blocks": 57
+   "blocks": 56
   },
   {
    "contract": "Various Locations Pavement Renovation No 104",

@@ -14065,50 +14065,50 @@
    "url": "https://www.sfmta.com/projects/embarcadero-connectivity-plan"
   },
   "slug:embarcadero-station-escalator-rehabilitation-project": {
-   "asked": "2026-12-16",
+   "asked": "2026-12-24",
    "candidates": 8,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.018408,
+   "costUsd": 0.018088,
    "fields": {
     "construction_end": {
      "answer": "c8",
      "confidence": 0.9,
-     "first": "2029-04-01",
+     "first": "2029-07-01",
      "inCards": false,
-     "iso": "2029-05-31",
+     "iso": "2029-08-31",
      "label": "timeline stage: Project Completion (Pending)",
-     "last": "2029-05-31",
-     "line": "Spring 2029",
-     "span": "Spring 2029",
-     "stage": "Spring 2029",
-     "value": "2029-04"
+     "last": "2029-08-31",
+     "line": "Summer 2029",
+     "span": "Summer 2029",
+     "stage": "Summer 2029",
+     "value": "2029-07"
     },
     "construction_start": {
      "answer": "c4",
      "confidence": 0.6,
-     "first": "2027-01-01",
+     "first": "2027-04-01",
      "inCards": false,
-     "iso": "2027-01-01",
+     "iso": "2027-04-01",
      "label": "timeline stage: Begin Escalator #1 Upgrade (Pending)",
-     "last": "2027-02-28",
-     "line": "Winter 2027",
-     "span": "Winter 2027",
-     "stage": "Winter 2027",
-     "value": "2027-01"
+     "last": "2027-05-31",
+     "line": "Spring 2027",
+     "span": "Spring 2027",
+     "stage": "Spring 2027",
+     "value": "2027-04"
     },
     "consultation": {
      "answer": "none",
      "confidence": 0.95
     }
    },
-   "hash": "9e94d2ea98477c058cf4b9c6cba3d3013344964be8edae7fb8eda5e58ef6db02",
+   "hash": "c385368ff49936dc399eebebf0302c8fea1aa1c09a1f6bc819a0dc3372fa99b2",
    "inputTokens": 3007,
-   "latestDate": "2029-05-31",
-   "latestStageDate": "2029-05-31",
+   "latestDate": "2029-08-31",
+   "latestStageDate": "2029-08-31",
    "model": "claude-opus-5-5",
    "node": "slug:embarcadero-station-escalator-rehabilitation-project",
-   "outputTokens": 319,
+   "outputTokens": 303,
    "predictedCompletion": null,
    "projectStatus": [],
    "status": "answered",
@@ -14168,23 +14168,23 @@
    "url": "https://www.sfmta.com/projects/eureka-curve-tunnel-work"
   },
   "slug:excelsior-residential-parking-expansion": {
-   "asked": "2026-10-01",
-   "candidates": 9,
+   "asked": "2026-12-24",
+   "candidates": 14,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.019616,
+   "costUsd": 0.023872,
    "fields": {
     "construction_end": {
      "answer": "none",
-     "confidence": 0.93
+     "confidence": 0.9
     },
     "construction_start": {
      "answer": "none",
-     "confidence": 0.93
+     "confidence": 0.9
     },
     "consultation": {
-     "answer": "c9",
-     "confidence": 0.75,
+     "answer": "c14",
+     "confidence": 0.55,
      "first": "2019-11-21",
      "inCards": true,
      "iso": "2019-11-21",
@@ -14195,13 +14195,13 @@
      "value": "2019-11-21"
     }
    },
-   "hash": "816d4cdd9d50a80749f64256f14d9804345e877e151e443d3953d6ab5be04231",
-   "inputTokens": 3689,
-   "latestDate": "2025-12-31",
+   "hash": "af91a89de641de4d7f0a501a2dc87dc7a20efbefeda033d4d6d7c23f1b4105bc",
+   "inputTokens": 4013,
+   "latestDate": "2026-12-31",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "slug:excelsior-residential-parking-expansion",
-   "outputTokens": 243,
+   "outputTokens": 391,
    "predictedCompletion": null,
    "projectStatus": [],
    "status": "answered",
@@ -19820,15 +19820,15 @@
    "url": "https://www.sfmta.com/projects/train-control-upgrade-project"
   },
   "slug:transit-delay-hot-spots-program": {
-   "asked": "2026-12-11",
+   "asked": "2026-12-24",
    "candidates": 2,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.014996,
+   "costUsd": 0.015488,
    "fields": {
     "construction_end": {
      "answer": "c2",
-     "confidence": 0.65,
+     "confidence": 0.6,
      "first": "2024-01-01",
      "inCards": false,
      "iso": "2024-12-31",
@@ -19840,7 +19840,7 @@
     },
     "construction_start": {
      "answer": "c1",
-     "confidence": 0.8,
+     "confidence": 0.75,
      "first": "2021-01-01",
      "inCards": false,
      "iso": "2021-01-01",
@@ -19852,16 +19852,16 @@
     },
     "consultation": {
      "answer": "none",
-     "confidence": 0.95
+     "confidence": 0.9
     }
    },
-   "hash": "4ac26f1891fd89d07a00a59f962bd99a66b6ae90fd87d33a9b413a4ed3cd9721",
-   "inputTokens": 2754,
+   "hash": "61ae567d5846aa7ff6fcffbac9e78c43adb7b9fcb4563401b3073d0f73e61118",
+   "inputTokens": 2792,
    "latestDate": "2024-12-31",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "slug:transit-delay-hot-spots-program",
-   "outputTokens": 199,
+   "outputTokens": 216,
    "predictedCompletion": null,
    "projectStatus": [],
    "status": "answered",
@@ -20512,13 +20512,13 @@
    "consultation": 210
   },
   "confirmed": 4,
-  "costUsd": 8.137392,
+  "costUsd": 8.14182,
   "flagged": 112,
-  "inputTokens": 1312568,
+  "inputTokens": 1312930,
   "noDatesOnPage": 19,
   "notAsked": 0,
   "otherModel": 0,
-  "outputTokens": 144356,
+  "outputTokens": 144505,
   "pages": 418,
   "withAnyDate": 319
  }

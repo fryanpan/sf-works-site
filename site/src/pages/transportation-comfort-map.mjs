@@ -59,7 +59,7 @@ export function render() {
       // ?plan=: a street plan's corners and blocks outlined (src/plan-places.js), framed when the link also gives bounds=.
       ["</head>", `${PLAN_PLACES_CSS}\n<script>${PLAN_PLACES_JS}</script>\n</head>`],
       ["    restored = true; fullLink();\n", `    restored = true; fullLink();
-    if (q.get("plan") && !STORY) PlanPlaces.attach(map, { lib: maplibregl, basemap: sfMap, url: "../street-safety/data/plan-places.json", colour: "${PLAN_PLACES_LOOK.colour}", halo: "${PLAN_PLACES_LOOK.halo}",
+    if (q.get("plan") && !STORY) PlanPlaces.attach(map, { lib: maplibregl, basemap: sfMap, url: "../street-safety/data/plan-places.json", color: "${PLAN_PLACES_LOOK.color}", halo: "${PLAN_PLACES_LOOK.halo}",
       onClear: function () {
         var u = new URL(location.href); u.searchParams.delete("plan");
         history.replaceState(history.state, "", u.pathname + u.search.replace(/%2C/g, ",") + u.hash); fullLink();

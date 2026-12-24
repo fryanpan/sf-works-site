@@ -601,7 +601,7 @@
     var planOut = null;
     function applyPlan() {
       if (!opts.plan || !root.PlanPlaces || (!cur.plan && !planOut)) return;
-      planOut = planOut || root.PlanPlaces.attach(map, { lib: lib, basemap: B, url: String(opts.dataUrl).replace(/[^/]*$/, "plan-places.json"), colour: opts.plan.colour, halo: opts.plan.halo,
+      planOut = planOut || root.PlanPlaces.attach(map, { lib: lib, basemap: B, url: String(opts.dataUrl).replace(/[^/]*$/, "plan-places.json"), color: opts.plan.color, halo: opts.plan.halo,
         onClear: function () { ctl.setState({ plan: null }); } });
       var fit = cur.fitPlan && (opts.fitPadding || function () { return 16; });
       delete cur.fitPlan;

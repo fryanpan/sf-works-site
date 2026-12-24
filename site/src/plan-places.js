@@ -11,7 +11,7 @@
 //
 //   PlanPlaces.parse(code)            { name, corners: [cnn], blocks: [cnn] } or null
 //   PlanPlaces.find(plan, data)       { features, bounds, hurt, missing } from plan-places.json (tools/street-safety/plan-places.py)
-//   PlanPlaces.attach(map, { lib, basemap, url, colour, halo, onClear })
+//   PlanPlaces.attach(map, { lib, basemap, url, color, halo, onClear })
 //       .set(code, { fit })           outline that plan, or clear with null; fit() gives the padding to frame it with
 //
 // A plain script with no imports, inlined into both pages and run in a vm by site/tests/plan-places-test.mjs.
@@ -57,9 +57,9 @@
   // stay in view.
   var GAP = [11, 7, 14, 14, 17, 30], RING = [11, 6, 14, 12, 17, 24];
   function grow(stops, add) { var e = ["interpolate", ["linear"], ["zoom"]]; for (var i = 0; i < stops.length; i += 2) e.push(stops[i], stops[i + 1] + (add || 0)); return e; }
-  function layers(colour, halo) {
+  function layers(color, halo) {
     var line = ["==", ["geometry-type"], "LineString"], dot = ["==", ["geometry-type"], "Point"];
-    return [["halo", halo, 5, -1], ["", colour, 2.5, 0]].reduce(function (out, r) {
+    return [["halo", halo, 5, -1], ["", color, 2.5, 0]].reduce(function (out, r) {
       var id = "plan-places" + (r[0] ? "-" + r[0] : "");
       return out.concat([
         { id: id + "-blocks", type: "line", source: "plan-places", filter: line, layout: { "line-join": "round" }, paint: { "line-color": r[1], "line-width": r[2], "line-gap-width": grow(GAP, r[3]) } },
@@ -93,7 +93,7 @@
           if (mine !== turn || !found.bounds) return null;
           if (!map.getSource("plan-places")) {
             map.addSource("plan-places", { type: "geojson", data: o.basemap.collection([]) });
-            layers(o.colour, o.halo).forEach(function (l) { map.addLayer(l); });
+            layers(o.color, o.halo).forEach(function (l) { map.addLayer(l); });
           }
           map.getSource("plan-places").setData(o.basemap.collection(found.features));
           var b = found.bounds;

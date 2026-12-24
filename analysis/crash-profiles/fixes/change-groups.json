@@ -1,0 +1,483 @@
+{
+ "about": "What each fix changes on the street, by the effect the crash model credits it with. grouped-headline.py counts only the strongest fix in a group on each crash, and multiplies across groups. Every fix the model gives a figure to is here once. could_be lists the other groups a fix would fit; the script shows how the total moves if it goes there instead. analysis/crash-profiles/tests/test_grouped_headline.py pins every fix's group, so a change here needs the same change there.",
+ "fixes": {
+  "aeb-fleet-and-mandate": {
+   "could_be": [
+    "speed"
+   ],
+   "group": "automatic braking",
+   "reason": "The car brakes when it's closing too fast and the driver hasn't."
+  },
+  "alcohol-tax-increase": {
+   "could_be": [],
+   "group": "impairment",
+   "reason": "Higher prices mean fewer people drinking before a trip."
+  },
+  "all-red-clearance": {
+   "could_be": [
+    "turning conflicts"
+   ],
+   "group": "signals and stops",
+   "reason": "Every approach is red for a second or two, so a late driver clears the corner."
+  },
+  "all-way-stop-conversion": {
+   "could_be": [
+    "speed"
+   ],
+   "group": "signals and stops",
+   "reason": "Drivers on every approach have to stop."
+  },
+  "area-cordon-congestion-charge": {
+   "could_be": [],
+   "group": "traffic volume",
+   "reason": "Fewer cars enter the core."
+  },
+  "area-wide-engineered-20mph-zones": {
+   "could_be": [],
+   "group": "speed",
+   "reason": "Humps and narrowings make 20 mph the comfortable speed."
+  },
+  "bac-limit-0-05": {
+   "could_be": [],
+   "group": "impairment",
+   "reason": "Drivers drink less before driving."
+  },
+  "circulation-plan-sectors": {
+   "could_be": [],
+   "group": "traffic volume",
+   "reason": "Through drivers have to use the ring road."
+  },
+  "citywide-daylighting-every-corner": {
+   "could_be": [],
+   "group": "visibility",
+   "reason": "No parked car blocks the view of the crosswalk."
+  },
+  "citywide-default-20mph": {
+   "could_be": [],
+   "group": "speed",
+   "reason": "Lowers the limit drivers follow."
+  },
+  "citywide-per-mile-charge": {
+   "could_be": [],
+   "group": "traffic volume",
+   "reason": "People drive fewer miles."
+  },
+  "citywide-signal-retiming-safe-speed": {
+   "could_be": [],
+   "group": "speed",
+   "reason": "A driver over the limit hits reds."
+  },
+  "citywide-speed-camera-network": {
+   "could_be": [],
+   "group": "speed",
+   "reason": "Drivers slow down because cameras cover the whole network."
+  },
+  "corridor-traffic-calming-through-roads": {
+   "could_be": [],
+   "group": "speed",
+   "reason": "A set of street changes that slows drivers along the whole street."
+  },
+  "countdown-signals": {
+   "could_be": [],
+   "group": "signals and stops",
+   "reason": "People start crossing only when there's time to finish."
+  },
+  "curb-extension-tighter-corner": {
+   "could_be": [
+    "speed",
+    "separation"
+   ],
+   "group": "visibility",
+   "reason": "People wait where drivers can see them, and cross a shorter distance. Right turns also get slower."
+  },
+  "curbed-median": {
+   "could_be": [
+    "separation"
+   ],
+   "group": "turning conflicts",
+   "reason": "A curb stops left turns and U-turns between corners."
+  },
+  "daylighting-hardened": {
+   "could_be": [],
+   "group": "visibility",
+   "reason": "No parked car blocks the view of the crosswalk."
+  },
+  "dilemma-zone-detection": {
+   "could_be": [],
+   "group": "signals and stops",
+   "reason": "The green holds for a driver who can't stop in time."
+  },
+  "dui-checkpoints-and-limits": {
+   "could_be": [],
+   "group": "impairment",
+   "reason": "Fewer people drive after drinking."
+  },
+  "exclusive-pedestrian-phase": {
+   "could_be": [
+    "separation"
+   ],
+   "group": "turning conflicts",
+   "reason": "No driver turns while people cross."
+  },
+  "fixed-speed-cameras": {
+   "could_be": [],
+   "group": "speed",
+   "reason": "Drivers slow down at the camera."
+  },
+  "high-visibility-crosswalk": {
+   "could_be": [],
+   "group": "visibility",
+   "reason": "Drivers notice the crosswalk."
+  },
+  "ignition-interlocks-all-offenders": {
+   "could_be": [],
+   "group": "impairment",
+   "reason": "The car won't start after its driver has been drinking."
+  },
+  "isa-new-vehicles-mandate": {
+   "could_be": [],
+   "group": "speed",
+   "reason": "The car warns or resists when it's driven over the limit."
+  },
+  "lane-narrowing-same-lanes": {
+   "could_be": [],
+   "group": "speed",
+   "reason": "Narrower lanes are meant to slow drivers."
+  },
+  "lane-reduction-road-diet": {
+   "could_be": [
+    "separation",
+    "turning conflicts"
+   ],
+   "group": "speed",
+   "reason": "With one lane each way, drivers can't pass, so the slower ones set the speed. It also ends weaving between lanes and gives left turns or bikes their own lane."
+  },
+  "late-night-transit": {
+   "could_be": [],
+   "group": "impairment",
+   "reason": "People who have been drinking have another way home."
+  },
+  "leading-pedestrian-interval": {
+   "could_be": [
+    "visibility"
+   ],
+   "group": "turning conflicts",
+   "reason": "People start crossing before drivers can turn."
+  },
+  "left-turn-calming-hardened-centerline": {
+   "could_be": [
+    "speed"
+   ],
+   "group": "turning conflicts",
+   "reason": "Bumps force a tighter, slower left turn across the crosswalk."
+  },
+  "left-turn-lane-channelisation": {
+   "could_be": [
+    "separation"
+   ],
+   "group": "turning conflicts",
+   "reason": "Left-turning drivers wait out of the through lane, on a fixed path."
+  },
+  "left-turn-restrictions": {
+   "could_be": [],
+   "group": "turning conflicts",
+   "reason": "Drivers can't turn left there."
+  },
+  "local-access-main-streets": {
+   "could_be": [
+    "turning conflicts"
+   ],
+   "group": "traffic volume",
+   "reason": "Turn rules send through drivers to another street."
+  },
+  "lower-speed-limits": {
+   "could_be": [],
+   "group": "speed",
+   "reason": "Lowers the limit drivers follow."
+  },
+  "ltn-cell-program-citywide": {
+   "could_be": [],
+   "group": "traffic volume",
+   "reason": "Filters keep through traffic off side streets."
+  },
+  "ltn-cells-calmed-bike-corridors": {
+   "could_be": [
+    "speed"
+   ],
+   "group": "traffic volume",
+   "reason": "Filters keep through traffic off side streets."
+  },
+  "mass-media-with-dui-enforcement": {
+   "could_be": [],
+   "group": "impairment",
+   "reason": "Fewer people drive after drinking."
+  },
+  "median-refuge-island": {
+   "could_be": [],
+   "group": "separation",
+   "reason": "People crossing get a protected place to wait halfway."
+  },
+  "mini-roundabout-traffic-circle": {
+   "could_be": [
+    "signals and stops"
+   ],
+   "group": "speed",
+   "reason": "Drivers slow to go around the island."
+  },
+  "muni-corridor-package": {
+   "could_be": [
+    "separation"
+   ],
+   "group": "traffic volume",
+   "reason": "Faster buses, so fewer people drive."
+  },
+  "muni-frequency-10pct": {
+   "could_be": [],
+   "group": "traffic volume",
+   "reason": "More buses, so fewer people drive."
+  },
+  "muni-signal-priority": {
+   "could_be": [],
+   "group": "traffic volume",
+   "reason": "Faster buses, so fewer people drive."
+  },
+  "neighbourhood-signed-20mph-zones": {
+   "could_be": [],
+   "group": "speed",
+   "reason": "Lowers the limit drivers follow."
+  },
+  "new-traffic-signal": {
+   "could_be": [],
+   "group": "signals and stops",
+   "reason": "Crossing streams of traffic get different greens."
+  },
+  "no-turn-on-red": {
+   "could_be": [],
+   "group": "turning conflicts",
+   "reason": "Right-turning drivers no longer move while people cross on the walk signal."
+  },
+  "parking-cash-out-enforced": {
+   "could_be": [],
+   "group": "traffic volume",
+   "reason": "Fewer people drive to work."
+  },
+  "parking-removal-near-junctions-and-on-bike-routes": {
+   "could_be": [
+    "separation"
+   ],
+   "group": "visibility",
+   "reason": "No parked car blocks the view, or opens a door into a person biking."
+  },
+  "pedestrian-hybrid-beacon": {
+   "could_be": [
+    "visibility"
+   ],
+   "group": "signals and stops",
+   "reason": "Drivers get a red light while someone crosses."
+  },
+  "protected-left-turn-phase": {
+   "could_be": [],
+   "group": "turning conflicts",
+   "reason": "Left-turning drivers are held on red while people cross and oncoming traffic moves."
+  },
+  "publicized-sobriety-checkpoints": {
+   "could_be": [],
+   "group": "impairment",
+   "reason": "Fewer people drive after drinking."
+  },
+  "quick-build-separated-lane": {
+   "could_be": [
+    "separation"
+   ],
+   "group": "traffic volume",
+   "reason": "The model credits it only with fewer car trips. Posts also keep drivers out of the bike lane, but no change in crashes from that is counted."
+  },
+  "raised-crosswalk-or-intersection": {
+   "could_be": [
+    "visibility"
+   ],
+   "group": "speed",
+   "reason": "Drivers slow for the raised crossing. It also makes people easier to see."
+  },
+  "raised-side-street-crossing": {
+   "could_be": [
+    "separation",
+    "turning conflicts"
+   ],
+   "group": "speed",
+   "reason": "Turning drivers have to climb onto the sidewalk's level, so they slow and yield."
+  },
+  "random-breath-testing": {
+   "could_be": [],
+   "group": "impairment",
+   "reason": "Fewer people drive after drinking."
+  },
+  "rectangular-rapid-flashing-beacon": {
+   "could_be": [
+    "signals and stops"
+   ],
+   "group": "visibility",
+   "reason": "Drivers notice someone waiting to cross."
+  },
+  "red-light-cameras": {
+   "could_be": [
+    "speed"
+   ],
+   "group": "signals and stops",
+   "reason": "Drivers stop for the red instead of running it."
+  },
+  "red-transit-lanes": {
+   "could_be": [
+    "traffic volume"
+   ],
+   "group": "separation",
+   "reason": "Buses get their own lane, which ends weaving across it. A small part of the effect is fewer car trips."
+  },
+  "ride-hail-and-safe-ride-home": {
+   "could_be": [],
+   "group": "impairment",
+   "reason": "People who have been drinking have another way home."
+  },
+  "rotating-mobile-camera-coverage": {
+   "could_be": [],
+   "group": "speed",
+   "reason": "Drivers slow down because a camera could be anywhere on the network."
+  },
+  "roundabout-conversion": {
+   "could_be": [
+    "turning conflicts",
+    "signals and stops"
+   ],
+   "group": "speed",
+   "reason": "Drivers slow to go around the island. It also ends left turns across traffic."
+  },
+  "school-streets-citywide-program": {
+   "could_be": [],
+   "group": "traffic volume",
+   "reason": "The block by the school closes to cars."
+  },
+  "separated-path-roundabout": {
+   "could_be": [
+    "speed"
+   ],
+   "group": "separation",
+   "reason": "People biking cross on their own path, away from the circle."
+  },
+  "setback-stop-line-and-bike-box": {
+   "could_be": [
+    "separation"
+   ],
+   "group": "visibility",
+   "reason": "A person biking waits where the driver can see them."
+  },
+  "signal-head-visibility": {
+   "could_be": [
+    "visibility"
+   ],
+   "group": "signals and stops",
+   "reason": "More drivers see the red and stop for it."
+  },
+  "single-colored-bike-crossing": {
+   "could_be": [],
+   "group": "visibility",
+   "reason": "Turning drivers notice the bike crossing."
+  },
+  "slow-streets-network": {
+   "could_be": [],
+   "group": "traffic volume",
+   "reason": "Signs and posts keep through drivers off the street."
+  },
+  "speed-feedback-signs": {
+   "could_be": [],
+   "group": "speed",
+   "reason": "Drivers see their own speed and slow down."
+  },
+  "split-phase-bike-signal": {
+   "could_be": [
+    "separation"
+   ],
+   "group": "turning conflicts",
+   "reason": "People biking and turning drivers get different greens."
+  },
+  "stop-as-yield-law": {
+   "could_be": [],
+   "group": "signals and stops",
+   "reason": "Changes what a person biking must do at a stop sign."
+  },
+  "stop-warning-beacons": {
+   "could_be": [
+    "visibility"
+   ],
+   "group": "signals and stops",
+   "reason": "More drivers notice the stop sign and stop."
+  },
+  "street-hierarchy-through-network": {
+   "could_be": [
+    "speed"
+   ],
+   "group": "traffic volume",
+   "reason": "Through traffic moves to the main roads."
+  },
+  "street-lighting-upgrade": {
+   "could_be": [],
+   "group": "visibility",
+   "reason": "People can be seen at night."
+  },
+  "truncated-cycle-track": {
+   "could_be": [
+    "turning conflicts"
+   ],
+   "group": "visibility",
+   "reason": "People biking and right-turning drivers merge before the corner, where they can see each other."
+  },
+  "twenty-mph-every-street-state-law": {
+   "could_be": [],
+   "group": "speed",
+   "reason": "Lowers the limit drivers follow."
+  },
+  "vertical-calming-residential": {
+   "could_be": [],
+   "group": "speed",
+   "reason": "Humps cap how fast a driver can go."
+  },
+  "yellow-change-interval-standard": {
+   "could_be": [],
+   "group": "signals and stops",
+   "reason": "A driver at the limit can stop or clear before the red."
+  }
+ },
+ "groups": {
+  "automatic braking": {
+   "changes": "Whether the car brakes when its driver doesn't",
+   "name": "Automatic braking"
+  },
+  "impairment": {
+   "changes": "Whether someone travels after drinking",
+   "name": "Impairment"
+  },
+  "separation": {
+   "changes": "Whether people walking, biking, on a bus and driving have their own space",
+   "name": "Separation"
+  },
+  "signals and stops": {
+   "changes": "Who has to stop at a corner, and whether they do",
+   "name": "Signals and stops"
+  },
+  "speed": {
+   "changes": "How fast drivers go",
+   "name": "Speed"
+  },
+  "traffic volume": {
+   "changes": "How many cars are on the street",
+   "name": "Traffic volume"
+  },
+  "turning conflicts": {
+   "changes": "Whether a turning driver and someone crossing or going straight share the same moment",
+   "name": "Turning conflicts"
+  },
+  "visibility": {
+   "changes": "Whether people see each other, the crossing or the signal in time",
+   "name": "Visibility"
+  }
+ }
+}

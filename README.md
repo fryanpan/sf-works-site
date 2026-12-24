@@ -34,7 +34,7 @@ Each top folder and most tools have a README that says what they hold and which 
 
 We develop in the open, so some of what's here isn't finished. These aren't on sf-works.org, and their numbers may be wrong:
 
-- Part 2 of the white paper, and its tools (Stacking Fixes and the through streets map)
+- Part 2 of the white paper, and its tools (the Fix Explorer and the through streets map)
 - Housing, Permits, Grand Juries and Daily Trips
 - Safer School Trips, which we took off the site in November 2026
 

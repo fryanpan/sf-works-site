@@ -200,7 +200,7 @@
     "tag": "[secondary — verify] (repo note citing SFCTA [primary — read 2026-11-09 and 2026-10-22]); totals summed from candidates.json today [inference — mine]"
    },
    "life_years": 10,
-   "sf_now": "None built as a cell. Duboce Triangle has an SFCTA-funded study ($250,000, 2025) that stalled on turn-ban objections; Page Street and the Slow Streets are corridor filters. Four trial cells (Duboce, two Bayview, Outer Sunset) are sketched in the repo's LTN designer.",
+   "sf_now": "None built as a cell. Duboce Triangle has an SFCTA-funded study ($250,000, 2025) that stalled on turn-ban objections; Page Street and the Slow Streets are corridor filters.",
    "sf_evidence": "None for a cell. Slow Streets (corridor filters) on 19 streets: injury crashes 0.73 (0.58 to 0.88), 0.88 (0.64 to 1.12) without those with other changes, with traffic at 0.38 of before, so the fall looks like less traffic (2026-11-24-methods-by-intervention.mdx).",
    "who_decides": "City Traffic Engineer and SFMTA Board (Vehicle Code §21101(f) findings, as for Slow Streets); SFFD reviews every filter; Board of Supervisors through SFCTA Prop L allocations.",
    "evidence_grade": "moderate: one large controlled before-and-after study (113 London LTNs, 2012-2024, rest of London as control), with injuries returning when LTNs were removed; but nothing tests SF's hills, and the large-LTN stratum, the size SF's cells fall in, did -22% (-37% to -4%), so the low is its far end.",
@@ -368,7 +368,7 @@
     "tag": null
    },
    "life_years": null,
-   "sf_now": "SF's General Plan classifies streets and the Biking and Rolling Plan picks bikeways, but no plan says which streets may carry through traffic and which may not. The repo's ltc-candidate-cells.py draws the through network as arterials, bus streets and the HIN.",
+   "sf_now": "SF's General Plan classifies streets and the Biking and Rolling Plan picks bikeways, but no plan says which streets may carry through traffic and which may not. We draw the through network as arterials, bus streets and the HIN.",
    "sf_evidence": "None.",
    "who_decides": "Planning (General Plan Transportation Element), SFMTA Board, Board of Supervisors.",
    "evidence_grade": "low: national before-and-after results for a package, figures only through search this session; no city-level controlled study opened.",
@@ -1129,7 +1129,7 @@
   },
   {
    "id": "rotating-mobile-camera-coverage",
-   "name": "Rotating mobile cameras that move weekly among signed sites across the whole HIN and every school zone (Victoria, Australia; SF rotation design)",
+   "name": "Rotating mobile cameras that move weekly among signed sites across the whole HIN and every school zone (sized on Canberra, Australia's program)",
    "lever": "automated enforcement",
    "how_it_works": "A few camera units move every week to a new signed site drawn at random, so within a year every HIN street and school zone has been enforced and drivers cannot learn where cameras are.",
    "groups": [
@@ -1172,10 +1172,10 @@
     "tag": "[secondary — verify]; equality with fixed cost [inference — mine]"
    },
    "life_years": 5,
-   "sf_now": "None; scripts/speed-camera-rotation.py sketches a rotation over the 2022 HIN plus every school zone.",
+   "sf_now": "None. We assume a rotation over the 2022 HIN and every school zone.",
    "sf_evidence": "None.",
    "who_decides": "SFMTA within AB 645; state law for more units.",
-   "evidence_grade": "low: no controlled urban study opened; figures secondhand.",
+   "evidence_grade": "low: one before and after study, in Canberra, Australia, with no comparison area.",
    "notes": "Overlaps the speed lane's mobile-speed-cameras record; this one is the area-coverage design.",
    "sources": [
     {

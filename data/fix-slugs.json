@@ -207,7 +207,7 @@
  },
  "dilemma-zone-detection": {
   "fix": "dilemma-zone-detection",
-  "name": "Traffic-responsive signals with dilemma-zone green extension",
+  "name": "Signals that hold green when drivers can't stop in time",
   "listed": true
  },
  "direct-vision-large-vehicles": {
@@ -767,7 +767,7 @@
  },
  "signal-head-visibility": {
   "fix": "signal-head-visibility",
-  "name": "Retroreflective backplates, larger and extra signal heads, mast arms",
+  "name": "Bigger, brighter traffic signals with reflective borders",
   "listed": true
  },
  "signal-progression-at-safe-speed": {
@@ -884,7 +884,7 @@
  },
  "truncated-cycle-track": {
   "fix": "truncated-cycle-track",
-  "name": "Truncated cycle track before signalized junctions",
+  "name": "Protected bike lanes that merge with cars before signals",
   "listed": true
  },
  "twenty-four-seven-sobriety": {

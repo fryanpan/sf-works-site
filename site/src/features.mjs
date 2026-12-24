@@ -22,7 +22,7 @@ export const HIDDEN_TOOLS = ["housing", "permits", "grand-juries", "daily-trips"
 // works and keep just one mdx file with charts pleases"), and its map embed stays
 // hidden from production.
 //
-// /transportation/fix-explorer (Stacking Fixes for SF Crashes, with its tools-by-source table) and
+// /transportation/fix-explorer (Effects of SF Crash Fixes, with its tools-by-source table) and
 // /transportation/through-streets: the tools behind Part 2 of the safer streets white paper, taken off
 // sf-works.org with it. Bryan, 2026-12-07: "Please unpublish any part 2 tools also from sf-works."
 // tests/unpublished-pages-test.mjs checks they stay off.

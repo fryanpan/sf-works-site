@@ -3626,7 +3626,7 @@
   "Slow Streets": "SF's Slow Streets: on the 11 streets with a typical median speed before the program and in 2023, 20.1 to 16.5 mph on average, 3.6 mph lower (SFMTA 2023 evaluation, Table 4, data/slow-streets/evaluations.csv). A median, not an 85th percentile; the 85th is taken to fall as much [inference -- mine]; the low is half, for the citywide change over the same years. No comparison streets. Graded in data/evidence/studies.json: sfmta-2023-slow-streets-table-4",
   "cameras": "SF's 18-month speed camera report: the two sites without counts passed on a 12% to 14% drop in their 85th percentile speed, before and after with no comparison (speed cameras 18-month report review note in sf-works). Graded in data/evidence/studies.json: sfmta-2026-speed-camera-18-month",
   "circles": "Hamilton, Montana traffic circles: 85th percentile 23 to 20 and 22 to 20 mph at an uncontrolled intersection, 23 to 22 and 24 to 21 midblock, no change at a two-way stop (Madsen and Gleason 2024, traffic circles evidence note in sf-works). Graded in data/evidence/studies.json: madsen-2024-hamilton-circles",
-  "filters": "Filters alone, on every block inside a low-traffic cell: Haringey's three LTNs, internal 85th percentile +0.6, +0.2 and -0.9 mph from November 2021 to November 2023, the boundary roads moving about as much, so the low is 0 (haringey-2024-ltn-final-monitoring); Islington's LTNs net of their boundary roads, -1.3 and -0.9 mph, with diagonal diverters at -1.4 mph in Ewing and Brown's US table, the middle 1.5 (islington-2023-ltn-final-monitoring, ewing-brown-2009-diverter-speeds); SF's Slow Streets, typical median speed down 3.5 mph on the 10 streets with before counts, the high (sfmta-2023-slow-streets-eval). The LTN speed effects note of 2026-12-03 in sf-works; Bryan chose this range on 2026-12-03. Graded in data/evidence/studies.json",
+  "filters": "Filters alone, on every block inside a low-traffic cell: Haringey's three LTNs, internal 85th percentile +0.6, +0.2 and -0.9 mph from November 2021 to November 2023, the boundary roads moving about as much, so the low is 0 (haringey-2024-ltn-final-monitoring); Islington's LTNs net of their boundary roads, -1.3 and -0.9 mph, with diagonal diverters at -1.4 mph in Ewing and Brown's US table, the middle 1.5 (islington-2023-ltn-final-monitoring, ewing-brown-2009-diverter-speeds); SF's Slow Streets, typical median speed down 3.5 mph on the 10 streets with before counts, the high (sfmta-2023-slow-streets-eval). Graded in data/evidence/studies.json",
   "humps": "SF's own before and after counts on 26 blocks that got speed humps: 85th percentile 26.8 to 20.0 mph at the median, a 5.3 mph median drop, our range 3 to 7 (data/evidence/studies.json row sfmta-corridor-counts-hump-speeds, level 2, no comparison blocks). The blocks got humps because neighbours asked, which favours fast blocks, so the drop may run large on a typical block",
   "painted narrowing": "FHWA's rural traffic calming TechBrief: \"Lane narrowing using just pavement markings ... was not effective\" (school placemaking evidence note in sf-works)",
   "raised crossings": "A speed table at Gilbert, Iowa: 85th percentile 34 to 30 and 32 to 27 mph at the device, 4 and 5 mph (FHWA TechBrief, school placemaking evidence note in sf-works); a block with tables at its corners is read at half that midblock, 2 to 2.5 mph [inference -- mine]. Graded in data/evidence/studies.json: fhwa-08067-rural-calming-gilbert-table",
@@ -4324,26 +4324,26 @@
  "calm_stack_check": {
   "area_wide_and_corner": {
    "union": {
-    "bike": 42.934,
-    "walk": 97.131
+    "bike": 42.238,
+    "walk": 97.097
    }
   },
   "area_wide_and_corner_corridor": {
    "union": {
-    "bike": 46.991,
-    "walk": 97.27
+    "bike": 44.052,
+    "walk": 97.228
    }
   },
   "area_wide_and_corridor": {
    "union": {
-    "bike": 46.709,
-    "walk": 97.264
+    "bike": 44.052,
+    "walk": 97.228
    }
   },
   "area_wide_only": {
    "union": {
-    "bike": 42.245,
-    "walk": 97.111
+    "bike": 42.238,
+    "walk": 97.097
    }
   },
   "corner_and_corridor_only": {

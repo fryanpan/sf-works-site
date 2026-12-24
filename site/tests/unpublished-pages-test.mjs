@@ -21,7 +21,7 @@ const DIST = path.resolve(process.argv[2] ?? path.join(SITE, "dist"));
 // Addresses that must not be public, each with the content file that holds its source.
 const UNPUBLISHED = [
   { address: "/transportation/safer-streets-whitepaper/part-2", source: "content/transportation/safer-streets-whitepaper/part-2.mdx" },
-  // Part 2's tools: Stacking Fixes for SF Crashes (with its tools-by-source table) and the through streets map.
+  // Part 2's tools: Effects of SF Crash Fixes (with its tools-by-source table) and the through streets map.
   { address: "/transportation/fix-explorer", source: "src/pages/transportation-fix-explorer.mjs" },
   { address: "/transportation/through-streets", source: "src/pages/transportation-through-streets.mjs" },
   { address: "/transportation/speed-cameras", source: "content/transportation/speed-cameras/page.mdx" },

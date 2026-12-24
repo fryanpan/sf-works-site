@@ -36,7 +36,7 @@ const model = JSON.parse(fs.readFileSync(MODEL, "utf8"));
 const end = model.stacks.greedy_by_people_hurt.steps.at(-1);
 const years = model.inputs.years[1] - model.inputs.years[0] + 1, people = model.inputs.people_hurt_total / years;
 const [low, mid, high] = ["_low", "", "_high"].map((q) => end["cumulative_hurt_avoided" + q]);
-const want = `About ${whole(mid)} fewer people hurt a year, out of ${whole(people)}, and it could be as few as ${whole(low)} or as many as ${whole(high)}.`;
+const want = `About ${whole(mid)} fewer people hurt a year, out of ${whole(people)} (range ${whole(low)} to ${whole(high)}).`;
 const p = await open("#v=stack&m=h&s=acr");
 const head = p.text("stackHead");
 ok(head.startsWith(want), `the headline should start "${want}"; the page says "${head || "(no headline)"}"`);
@@ -55,7 +55,7 @@ ok(own && Math.abs(back.h[1] - own.h[1]) < 1e-6, "the order of a stack changes i
 if (own) {
   const cam = "rotating-mobile-camera-coverage";
   const part = own.h[1] - p.customSteps(S.custom.filter((i) => i !== cam), false).at(-1).end.h[1];
-  ok(head.endsWith(`Without rotating speed cameras (one study, in Canberra, Australia), it's about ${whole(own.h[1] - part)}.`), `the headline should say it's about ${whole(own.h[1] - part)} without the cameras: "${head}"`);
+  ok(head.endsWith(`Without rotating speed cameras (one study, in Canberra), it's about ${whole(own.h[1] - part)}.`), `the headline should say it's about ${whole(own.h[1] - part)} without the cameras: "${head}"`);
   let alone = 0;
   for (const id of D.cells.ids) {
     const f = D.fixes[id];
@@ -92,7 +92,7 @@ for (const b of p.D.stacks.acr.budgets) ok(budget.includes(p.count(b.h) + (b.h >
 {
   const q = await open("#v=stack&m=h&s=r");
   const lo = q.stackEnd("h").n[0], txt = q.text("stackHead");
-  ok(lo < 0 && txt.includes(`it could be anywhere from ${q.count(-lo)} more to `), `street only should range from ${q.count(-lo)} more: "${txt}"`);
+  ok(lo < 0 && txt.includes(`(range ${q.count(-lo)} more to `), `street only should range from ${q.count(-lo)} more: "${txt}"`);
   ok(q.document.body.textContent.includes(`It's cut off at zero, but the low goes to ${q.count(-lo)} more people hurt.`), "street only should say its band is cut off at zero");
 }
 // a range wholly below zero says "more" once
@@ -115,7 +115,7 @@ for (const m of ["h", "k"]) {
 // the vehicle rules' part of the headline, the six biggest fixes and the overlapping fixes' step numbers
 {
   const cars = steps.filter((s) => s.id === "isa-new-vehicles-mandate" || s.id === "aeb-fleet-and-mandate").reduce((a, s) => a + s.dh, 0);
-  ok(cars > 0 && head.includes(`About ${p.count(cars)} of those come from speed assistance and automatic braking, which SF can't require on all new cars (a federal rule requires braking from September 2029).`), `the headline should say about ${p.count(cars)} come from the vehicle rules: "${head}"`);
+  ok(cars > 0 && head.includes(`About ${p.count(cars)} come from speed assistance and automatic braking, which SF can't require on all new cars (a federal braking rule starts in 2029).`), `the headline should say about ${p.count(cars)} come from the vehicle rules: "${head}"`);
   ok(head.split(/\. (?=[A-Z])/).length === 3, `the headline should be three sentences: "${head}"`);
   const six = steps.map((s) => s.dh).sort((a, b) => b - a).slice(0, 6).reduce((a, b) => a + b, 0);
   ok(p.text("stepTop").startsWith(`Six fixes add ${whole(six)} of the ${whole(mid)}: `), `the list should open with the six biggest: "${p.text("stepTop")}"`);

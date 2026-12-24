@@ -2273,15 +2273,15 @@ function carRules(m) {
   const here = stepsOf(S.stack).filter(s => CAR_RULES[s.id]);
   const v = !S.custom && !S.dist ? D.stacks[S.stack].cars[m] : here.reduce((a, s) => a + (m === 'h' ? s.dh : s.dk), 0);
   if (!here.length || v < 0.05) return '';
-  return ` About ${count(v)} of those come from ${here.map(s => CAR_RULES[s.id]).join(' and ')}, which SF can't require on all new cars${here.some(s => s.id === 'aeb-fleet-and-mandate') ? ' (a federal rule requires braking from September 2029)' : ''}.`;
+  return ` About ${count(v)} come from ${here.map(s => CAR_RULES[s.id]).join(' and ')}, which SF can't require on all new cars${here.some(s => s.id === 'aeb-fleet-and-mandate') ? ' (a federal braking rule starts in 2029)' : ''}.`;
 }
 const people = m => m === 'h' ? (S.dist ? DD.h : D.about.people_year) : (S.dist ? DD.k : D.about.ksi_year);
 const tally = v => `${count(Math.abs(v))} ${v < 0 ? 'more' : 'fewer'}`;
 function headline(m) {
   const { n: [lo, mid, hi], cam } = stackEnd(m), who = m === 'h' ? 'hurt' : 'killed or seriously hurt';
-  const range = lo < 0 && hi > 0 ? `anywhere from ${tally(lo)} to ${tally(hi)}` : hi <= 0 ? `as few as ${tally(hi)} or as many as ${tally(lo)}` : `as few as ${count(lo)} or as many as ${count(hi)}`;
-  return `<b>About ${count(Math.abs(mid))} ${mid < 0 ? 'more' : 'fewer'} people ${who} a year</b>, out of ${count(people(m))}, and it could be ${range}.` + carRules(m)
-    + (cam >= 0.05 ? ` Without rotating speed cameras (one study, in Canberra, Australia), it's about ${mid < cam ? tally(mid - cam) : count(mid - cam)}.` : '');
+  const range = lo < 0 && hi > 0 ? `${tally(lo)} to ${tally(hi)}` : hi <= 0 ? `${count(-hi)} to ${tally(lo)}` : `${count(lo)} to ${count(hi)}`;
+  return `<b>About ${count(Math.abs(mid))} ${mid < 0 ? 'more' : 'fewer'} people ${who} a year</b>, out of ${count(people(m))} (range ${range}).` + carRules(m)
+    + (cam >= 0.05 ? ` Without rotating speed cameras (one study, in Canberra), it's about ${mid < cam ? tally(mid - cam) : count(mid - cam)}.` : '');
 }
 // what the shaded band holds, what it leaves out, and how far below zero it would go
 function bandNote(m, steps) {
@@ -2495,7 +2495,7 @@ const byItself = (s, m) => { const a = m === 'k' ? F[s.id].ak : F[s.id].ah, d = 
   return a && a.mid >= 0.05 && d < a.mid / 2 ? `<small>${alone(s.id, m)} alone</small>` : ''; };
 // the cameras' step against what the whole stack loses without them
 const camNote = (s, m) => { const cam = stackEnd(m).cam;
-  return s.id !== CAM || !(cam >= 0.05) ? '' : `<br>They add ${count(m === 'h' ? s.dh : s.dk)} at this step. Without them the total drops by only ${count(cam)}, because other fixes that slow drivers would then count on many of the same crashes. Both rest on one study, of Canberra's mobile cameras.`; };
+  return s.id !== CAM || !(cam >= 0.05) ? '' : `<br>They add ${count(m === 'h' ? s.dh : s.dk)} at this step. Without them the total drops by only ${count(cam)}, because other fixes that slow drivers would then count on many of the same crashes. Both rest on one study, of the mobile cameras in Canberra, Australia.`; };
 // the six fixes that add the most, in one line over a long list
 const SHORT = Object.assign({ 'rotating-mobile-camera-coverage': 'rotating cameras', 'twenty-mph-every-street-state-law': '20 mph limits', 'area-wide-engineered-20mph-zones': '20 mph zones with humps',
   'ltn-cell-program-citywide': 'low traffic neighborhoods', 'protected-left-turn-phase': 'protected left turns', 'street-lighting-upgrade': 'street lighting', 'daylighting-hardened': 'hardened daylighting', 'citywide-daylighting-every-corner': 'daylighting',

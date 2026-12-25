@@ -83,6 +83,7 @@ import { postCredits, sfwCss } from "./bike-blocks.mjs";
 import { sfworksBlocks } from "./sfworks-blocks.mjs";
 import { pathShown } from "./features.mjs";
 import { BIKE_DATA_READ } from "./transportation.mjs";
+import { stripDescriptions } from "./story-descriptions.mjs";
 import { mdComponents, EMBED_SCRIPT, GALLERY_SCRIPT, COMPONENT_CSS } from "./md-components.mjs";
 import { embedNames, embedHTML, embedPath } from "./doc-embeds.mjs";
 import { storyAssets } from "./safety-map/story.mjs";
@@ -198,7 +199,13 @@ export function loadPages({ dir = CONTENT, showDrafts = process.env.SITE_SHOW_HI
     }
     // A field the editor left blank is the same as no field.
     for (const k of Object.keys(front)) if (front[k] === null || front[k] === "") delete front[k];
-    return { front, body: m[2] ?? "" };
+    // What each story step should show is the author's note, not the page's: out before anything reads the body.
+    try {
+      return { front, body: stripDescriptions(m[2] ?? "", `content/${rel}`) };
+    } catch (e) {
+      errors.push(e.message);
+      return null;
+    }
   };
   for (const rel of markdownFiles(dir)) {
     const src = nodePath.join(dir, rel);
@@ -242,7 +249,7 @@ export function loadPages({ dir = CONTENT, showDrafts = process.env.SITE_SHOW_HI
       const vrel = nodePath.relative(dir, nodePath.join(vdir, name));
       const vr = read(vrel);
       if (!vr) {
-        errors.push(`content/${vrel}: has no front matter`);
+        if (!errors.some((e) => e.startsWith(`content/${vrel}: `))) errors.push(`content/${vrel}: has no front matter`);
         continue;
       }
       const vstatus = vr.front.status || "draft";

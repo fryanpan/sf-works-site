@@ -44,6 +44,7 @@ import { esc } from "../html.mjs";
 import { codeLine, STORY_TOOLS } from "../tool-code.mjs";
 import { BOXES, markBeats, splitThen, beatStops } from "./frame-story.mjs";
 import { flowStoryGlue, FLOW_STORY_CSS } from "./flow-story.mjs";
+import { stripDescriptions } from "../story-descriptions.mjs";
 import { WHOLE_BOX_JS } from "../story-whole-box.mjs";
 import { openMapLink, stepHrefs, OPEN_MAP_CSS, OPEN_MAP_JS } from "../open-map-link.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
@@ -121,6 +122,7 @@ export const ownLines = (md) => String(md).replace(/([^\n])[ \t]*\n(?=[ \t]*\S)/
 
 /** The steps of one story's inner text, as [{state, html}]. Throws, naming the page, on a step it cannot read. */
 export function parseSteps(inner, owner) {
+  inner = stripDescriptions(inner, owner);
   const steps = [];
   let i = 0;
   for (;;) {
@@ -207,6 +209,7 @@ const STORY = /^<MapStory\s+map="([\w-]+)"([^\n]*?)\s*>[ \t]*\n([\s\S]*?)^<\/Map
  * how many stories it drew, and the maps they name (the page then carries each map's scripts once, storyAssets).
  */
 export function mapStories(text, owner) {
+  text = stripDescriptions(text, owner);
   let n = 0;
   const staged = new Set();
   const out = text.replace(STORY, (_, named, _attrs, inner) => {

@@ -48,6 +48,7 @@ import { esc } from "./html.mjs";
 import { codeHref, codeLine, codeLink, FRAME_TOOLS } from "./tool-code.mjs";
 import { githubLink } from "./github-link.mjs";
 import { embedPath } from "./doc-embeds.mjs";
+import { stripDescriptions } from "./story-descriptions.mjs";
 import { mapStories } from "./safety-map/story.mjs";
 
 const { document } = parseHTML("<!doctype html><html><body></body></html>");
@@ -212,6 +213,7 @@ export function toolGalleryHTML(props, owner) {
 
 /** The items of every <ToolGallery> in `text`, in order, for scripts/thumbnails.mjs. */
 export function toolGalleryItems(text, owner) {
+  text = stripDescriptions(text, owner);
   const items = [];
   let i = 0;
   while ((i = text.indexOf("<ToolGallery", i)) >= 0) {
@@ -247,7 +249,7 @@ const SCRATCH = /^::scratch\{block="([\w-]+)"(\s+wide)?\}[ \t]*$/gm;
  * those figure pages).
  */
 export function mdComponents(text, owner, { embeds = [], local = null } = {}) {
-  let out = text.replace(/^import\s+\w+\s+from\s+['"][^'"]+['"];?[ \t]*\n/gm, "");
+  let out = stripDescriptions(text, owner).replace(/^import\s+\w+\s+from\s+['"][^'"]+['"];?[ \t]*\n/gm, "");
   // Charts first, so a carousel holds single lines of HTML by the time
   // markdown reads it.
   let i;

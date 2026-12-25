@@ -473,6 +473,10 @@ jobs:
         if: matrix.part == '--timed-only'
         run: node tests/unpublished-pages-test.mjs dist
         working-directory: site
+      - name: No built page or data file holds a description of what a story step should show
+        if: matrix.part == '--timed-only'
+        run: node tests/story-descriptions-built-test.mjs dist
+        working-directory: site
       - name: Every page says what may be reused, and every link to a tool has its Open in GitHub button
         if: matrix.part == '--timed-only'
         run: node tests/license-footer-test.mjs dist

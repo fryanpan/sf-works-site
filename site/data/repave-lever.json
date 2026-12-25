@@ -1,11 +1,11 @@
 {
- "generated": "2026-12-23",
+ "generated": "2026-12-25",
  "mileBasis": "per direction of travel",
  "sources": {
   "pci": {
    "id": "78va-8dhi",
-   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-23]",
-   "queried": "2026-12-23",
+   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-25]",
+   "queried": "2026-12-25",
    "rows": 307701,
    "blocks": 18416,
    "repaveEvents": 24901,
@@ -38,17 +38,17 @@
    "hasTreatmentTypeColumn": false
   },
   "moratorium": {
-   "tag": "[DataSF 5wbp-dwzt \u2014 queried 2026-12-23]",
-   "queried": "2026-12-23",
-   "rows": 3455,
+   "tag": "[DataSF 5wbp-dwzt \u2014 queried 2026-12-25]",
+   "queried": "2026-12-25",
+   "rows": 3456,
    "window": [
     "2022-01-03",
-    "2026-12-04"
+    "2026-12-14"
    ],
-   "lockedBlocks": 2583,
-   "lockedWithRepaveWithin400Days": 2582,
-   "repavedBlocksInWindow": 2824,
-   "repavedBlocksInWindowLocked": 2553,
+   "lockedBlocks": 2584,
+   "lockedWithRepaveWithin400Days": 2583,
+   "repavedBlocksInWindow": 2826,
+   "repavedBlocksInWindowLocked": 2555,
    "lightTreatedBlocksInWindow": 554,
    "lightTreatedBlocksInWindowLocked": 0,
    "blocksWithTwoLockDates": 0,
@@ -96,18 +96,18 @@
   },
   "feed": {
    "id": "btxj-k9uh",
-   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-23]",
-   "queried": "2026-12-23",
-   "rows": 7568,
+   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-25]",
+   "queried": "2026-12-25",
+   "rows": 7616,
    "completedRows": 5
   },
   "centerlines": {
    "id": "3psu-pn9h",
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-21]",
-   "queried": "2026-12-21",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-25]",
+   "queried": "2026-12-25",
    "blocks": {
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-21]",
-    "queried": "2026-12-21",
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-25]",
+    "queried": "2026-12-25",
     "all": 17176,
     "active": 16378,
     "accepted": 13190
@@ -137,8 +137,8 @@
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-21]",
-    "queried": "2026-12-21"
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-25]",
+    "queried": "2026-12-25"
    }
   }
  },
@@ -1965,8 +1965,8 @@
   "impliedPlanCycleYears": 33.4,
   "impliedPlanCycleYearsRecent": 44.3,
   "cityBlocks": {
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-21]",
-   "queried": "2026-12-21",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-25]",
+   "queried": "2026-12-25",
    "all": 17176,
    "active": 16378,
    "accepted": 13190

@@ -1,6 +1,6 @@
 # The bike network by year, 2015–2026
 
-Miles of bikeway, the miles that meet the Biking and Rolling Plan's all-ages test, and how many residents, K-12 schools (public and private) and library branches sit within a 0.25-mile walk of an all-ages segment. Generated 2026-12-24 by `tools/bike-network/bike-network-history.py`.
+Miles of bikeway, the miles that meet the Biking and Rolling Plan's all-ages test, and how many residents, K-12 schools (public and private) and library branches sit within a 0.25-mile walk of an all-ages segment. Generated 2026-12-25 by `tools/bike-network/bike-network-history.py`.
 
 Every figure uses the [plan](https://www.sfmta.com/media/41810/download)'s definitions. **Miles are counted per direction row**, as SFMTA's bikeway layer holds them and as the plan's 472 miles (printed p. 20) are counted; a two-way street with a lane each way counts twice. **All-ages** is the plan's high-quality test (printed p. 24; [Appendix G](https://www.sfmta.com/media/41946/download)): Class I, Class IV and Slow Streets; Class II with Bike Comfort Index above 80; Class III with traffic calming and BCI above 80. The calming condition is in no published dataset and is not applied, so Class III rows are admitted on BCI alone; the third column is their size.
 
@@ -36,7 +36,7 @@ The table above uses the plan's quarter mile. The population-weighted average Sa
 | 2021 | 82% | 54% | 72% | 76% | 150 of 208 | 65 of 208 | 116 of 208 | 125 of 208 | 21 of 27 | 8 of 27 | 20 of 27 | 20 of 27 |
 | 2022 | 78% | 49% | 67% | 71% | 138 of 209 | 55 of 209 | 108 of 209 | 118 of 209 | 19 of 27 | 6 of 27 | 19 of 27 | 19 of 27 |
 | 2023 | 80% | 52% | 69% | 74% | 144 of 209 | 60 of 209 | 113 of 209 | 122 of 209 | 20 of 27 | 6 of 27 | 19 of 27 | 19 of 27 |
-| 2024 | 81% | 52% | 70% | 74% | 151 of 218 | 64 of 218 | 121 of 218 | 130 of 218 | 21 of 27 | 7 of 27 | 20 of 27 | 20 of 27 |
+| 2024 | 81% | 52% | 70% | 75% | 151 of 218 | 64 of 218 | 121 of 218 | 130 of 218 | 21 of 27 | 7 of 27 | 20 of 27 | 20 of 27 |
 | 2025 | 80% | 52% | 70% | 74% | 152 of 221 | 65 of 221 | 122 of 221 | 131 of 221 | 20 of 27 | 8 of 27 | 19 of 27 | 19 of 27 |
 | 2026 | 80% | 53% | 70% | 74% | 153 of 221 | 66 of 221 | 123 of 221 | 132 of 221 | 20 of 27 | 8 of 27 | 19 of 27 | 19 of 27 |
 

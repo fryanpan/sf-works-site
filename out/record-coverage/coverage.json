@@ -1,7 +1,7 @@
 {
- "generated": "2026-12-24",
+ "generated": "2026-12-25",
  "coordination": "site/data/coordination.json",
- "coordinationGenerated": "2026-12-24",
+ "coordinationGenerated": "2026-12-25",
  "C1": [
   {
    "body": "SFMTA engineering hearings",
@@ -9,7 +9,7 @@
    "read": true,
    "first": "2019-08-16",
    "last": "2026-12-11",
-   "daysSinceLast": 13,
+   "daysSinceLast": 14,
    "held": 149,
    "missing": 1,
    "missingShare": 0.0067,
@@ -27,7 +27,7 @@
    "read": true,
    "first": "2019-01-15",
    "last": "2026-12-15",
-   "daysSinceLast": 9,
+   "daysSinceLast": 10,
    "held": 188,
    "missing": 1,
    "missingShare": 0.0053,
@@ -45,7 +45,7 @@
    "read": true,
    "first": "2019-01-07",
    "last": "2026-12-10",
-   "daysSinceLast": 14,
+   "daysSinceLast": 15,
    "held": 1674,
    "missing": 11,
    "missingShare": 0.0066,
@@ -63,7 +63,7 @@
    "read": true,
    "first": "2019-01-22",
    "last": "2026-12-08",
-   "daysSinceLast": 16,
+   "daysSinceLast": 17,
    "held": 183,
    "missing": 1,
    "missingShare": 0.0055,
@@ -81,7 +81,7 @@
    "read": true,
    "first": "2022-07-28",
    "last": "2026-12-10",
-   "daysSinceLast": 14,
+   "daysSinceLast": 15,
    "held": 81,
    "missing": 1,
    "missingShare": 0.0123,
@@ -103,7 +103,7 @@
    "read": true,
    "first": "2019-01-29",
    "last": "2026-12-15",
-   "daysSinceLast": 9,
+   "daysSinceLast": 10,
    "held": 175,
    "missing": 1,
    "missingShare": 0.0057,
@@ -122,7 +122,7 @@
    "read": true,
    "first": "2019-01-17",
    "last": "2026-12-17",
-   "daysSinceLast": 7,
+   "daysSinceLast": 8,
    "held": 99,
    "missing": 0,
    "missingShare": 0.0,
@@ -136,18 +136,18 @@
   }
  ],
  "C2": {
-  "major": 98,
+  "major": 99,
   "threeOrMore": 10,
-  "share": 0.102,
+  "share": 0.101,
   "distribution": {
    "3": 10,
    "0": 61,
-   "1": 17,
+   "1": 18,
    "2": 10
   },
   "byDepartment": {
    "Public Works": {
-    "major": 44,
+    "major": 45,
     "threeOrMore": 0
    },
    "SFMTA": {
@@ -511,6 +511,11 @@
     "dates": 1
    },
    {
+    "name": "PW As Needed Spot Sewer Replacement No 48",
+    "department": "Public Works",
+    "dates": 1
+   },
+   {
     "name": "Pay or Permit Parking Expansion Project",
     "department": "SFMTA",
     "dates": 1
@@ -671,16 +676,16 @@
   "pass": false
  },
  "C4": {
-  "withStart": 216,
-  "withPriorRecord": 61,
-  "share": 0.2824,
+  "withStart": 217,
+  "withPriorRecord": 62,
+  "share": 0.2857,
   "byDepartment": {
    "Public Works": {
     "withStart": 123,
     "without": 95
    },
    "SFMTA": {
-    "withStart": 64,
+    "withStart": 65,
     "without": 37
    },
    "SFPUC": {
@@ -802,14 +807,6 @@
     "shouldDecide": "Public Works Commission (contract award)"
    },
    {
-    "name": "PW Various Locations Sewer Replacement No 20",
-    "department": "Public Works",
-    "start": "2026-11-06",
-    "phase": "Design",
-    "cityRecordsAfterStart": 0,
-    "shouldDecide": "Public Works Commission (contract award)"
-   },
-   {
     "name": "Visitacion Avenue Streetscape Project",
     "department": "Public Works",
     "start": "2026-12-28",
@@ -925,6 +922,14 @@
     "name": "PW Various Locations Sewer Replacement No 19",
     "department": "Public Works",
     "start": "2027-06-03",
+    "phase": "Design",
+    "cityRecordsAfterStart": 0,
+    "shouldDecide": "Public Works Commission (contract award)"
+   },
+   {
+    "name": "PW Various Locations Sewer Replacement No 20",
+    "department": "Public Works",
+    "start": "2027-06-04",
     "phase": "Design",
     "cityRecordsAfterStart": 0,
     "shouldDecide": "Public Works Commission (contract award)"
@@ -1842,14 +1847,6 @@
     "shouldDecide": "SFPUC Commission (contract award)"
    },
    {
-    "name": "WD-2922: 8-inch Ductile Iron Water Main Replacement on Lincoln Way and Irving St from Sunset Blvd to 19th Ave and Various Side Streets",
-    "department": "SFPUC",
-    "start": "2026-08-07",
-    "phase": "Design",
-    "cityRecordsAfterStart": 0,
-    "shouldDecide": "SFPUC Commission (contract award)"
-   },
-   {
     "name": "WD-2936 8-, 12- & 16-inch Ductile Iron Water Main Replacement on Geary Boulevard from Stanyan Street to Presidio Avenue & on Post Street from Presidio Avenue to Scott Street & on Various Side Streets",
     "department": "SFPUC",
     "start": "2027-02-04",
@@ -1858,9 +1855,9 @@
     "shouldDecide": "SFPUC Commission (contract award)"
    },
    {
-    "name": "12-Inch Cast Iron Water Main Rehabilitation on 45th Ave. from Lincoln Way to Martin Luther King Jr. Dr., on 47th Ave. from John F. Kennedy Dr. to Cabrillo St., and on Various Street Locations",
+    "name": "WD-2922: 8-inch Ductile Iron Water Main Replacement on Lincoln Way and Irving St from Sunset Blvd to 19th Ave and Various Side Streets",
     "department": "SFPUC",
-    "start": "2027-02-23",
+    "start": "2027-02-16",
     "phase": "Design",
     "cityRecordsAfterStart": 0,
     "shouldDecide": "SFPUC Commission (contract award)"
@@ -1877,6 +1874,14 @@
     "name": "WD-2937 2425-003: 8-inch Ductile Iron Water Main Replacement on Underwood, Thomas, and Shafter Aves from 3rd St to Griffith St",
     "department": "SFPUC",
     "start": "2027-08-04",
+    "phase": "Design",
+    "cityRecordsAfterStart": 0,
+    "shouldDecide": "SFPUC Commission (contract award)"
+   },
+   {
+    "name": "12-Inch Cast Iron Water Main Rehabilitation on 45th Ave. from Lincoln Way to Martin Luther King Jr. Dr., on 47th Ave. from John F. Kennedy Dr. to Cabrillo St., and on Various Street Locations",
+    "department": "SFPUC",
+    "start": "2027-08-24",
     "phase": "Design",
     "cityRecordsAfterStart": 0,
     "shouldDecide": "SFPUC Commission (contract award)"
@@ -1932,13 +1937,13 @@
   ],
   "pass": false,
   "startedByToday": {
-   "withStart": 105,
+   "withStart": 103,
    "withPriorRecord": 51,
-   "share": 0.4857
+   "share": 0.4951
   },
   "notYetStarted": {
-   "withStart": 111,
-   "withPriorRecord": 10
+   "withStart": 114,
+   "withPriorRecord": 11
   }
  }
 }

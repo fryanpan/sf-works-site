@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-23",
+ "generated": "2026-12-25",
  "horizon": "2028-12-31",
  "adopted": "2025-03-04",
  "unit": "miles per direction of travel, the plan's unit",
@@ -8,21 +8,21 @@
   "feed": {
    "dataset": "btxj-k9uh",
    "url": "https://data.sf.gov/d/btxj-k9uh",
-   "queried": "2026-12-23",
-   "rows": 7568,
-   "jobs": 384
+   "queried": "2026-12-25",
+   "rows": 7616,
+   "jobs": 385
   },
   "sfmtaLayer": {
    "name": "SFMTA project layer, live from its ArcGIS service",
    "url": "https://www.sfmta.com/projects",
-   "generated": "2026-12-23"
+   "generated": "2026-12-25"
   },
   "plan": "[Biking and Rolling Plan, March 2025, Appendix L and North Star map \u2014 read 2026-09-29]",
   "layer": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-02]",
   "pci": {
    "id": "78va-8dhi",
-   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-23]",
-   "queried": "2026-12-23",
+   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-25]",
+   "queried": "2026-12-25",
    "rows": 307701,
    "blocks": 18416,
    "repaveEvents": 24901,
@@ -67,9 +67,9 @@
    },
    "byWhen": {
     "in construction": 14.9,
-    "date passed, in design": 12.8,
+    "date passed, in design": 12.2,
     "2026": 1.1,
-    "2027": 9.1,
+    "2027": 9.6,
     "2028": 19.5
    },
    "laterOrUndated": 17.3,
@@ -96,16 +96,16 @@
    "projects": 29
   },
   "spot": {
-   "miles": 5.7,
-   "blocks": 28,
+   "miles": 6.5,
+   "blocks": 35,
    "byFlag": {
-    "other": 1.6,
-    "new": 1.7,
-    "upgrade": 2.4
+    "upgrade": 2.9,
+    "other": 1.7,
+    "new": 1.9
    },
    "byWhen": {
     "in construction": 1.4,
-    "date passed, in design": 1.9,
+    "date passed, in design": 2.7,
     "2026": 0.0,
     "2027": 2.4,
     "2028": 0.0
@@ -139,9 +139,9 @@
    },
    "sewer, water and power": {
     "in construction": 3.8,
-    "date passed, in design": 8.6,
+    "date passed, in design": 8.1,
     "2026": 0.0,
-    "2027": 2.9,
+    "2027": 3.5,
     "2028": 8.2
    }
   }
@@ -167,38 +167,18 @@
     "in construction",
     "date passed, in design"
    ],
-   "could": 26.1,
+   "could": 25.6,
    "got": 7.7,
-   "blocks": 197,
+   "blocks": 194,
    "byScope": 0.0,
    "bySfmta": 7.7,
    "byCategory": {
-    "already": 10.06,
-    "none": 8.83,
+    "none": 8.57,
     "met": 8.64,
-    "short": 10.08
+    "short": 9.76,
+    "already": 9.21
    },
    "segments": [
-    {
-     "cnn": "1005000",
-     "cat": "already",
-     "street": "20TH AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "WD-2922: 8-inch Ductile Iron Water Main Replacement on Lincoln Way and Irving St from Sunset Blvd to 19th Ave and Various Side Streets",
-     "slug": "cc17f1",
-     "start": "2026-08-07",
-     "line": [
-      [
-       -122.47832,
-       37.7654
-      ],
-      [
-       -122.47819,
-       37.76351
-      ]
-     ]
-    },
     {
      "cnn": "10119000",
      "cat": "none",
@@ -540,26 +520,6 @@
       [
        -122.40027,
        37.72984
-      ]
-     ]
-    },
-    {
-     "cnn": "10553000",
-     "cat": "short",
-     "street": "POLK ST",
-     "wants": "Separated",
-     "has": "separated lane",
-     "job": "PW Various Locations Sewer Replacement No 20",
-     "slug": "73533b",
-     "start": "2026-11-06",
-     "line": [
-      [
-       -122.4189,
-       37.7817
-      ],
-      [
-       -122.41899,
-       37.78217
       ]
      ]
     },
@@ -2280,26 +2240,6 @@
      ]
     },
     {
-     "cnn": "12663000",
-     "cat": "already",
-     "street": "TOWNSEND ST",
-     "wants": "Separated",
-     "has": "separated lane",
-     "job": "PW Various Locations Sewer Replacement No 20",
-     "slug": "73533b",
-     "start": "2026-11-06",
-     "line": [
-      [
-       -122.39498,
-       37.77709
-      ],
-      [
-       -122.39721,
-       37.77533
-      ]
-     ]
-    },
-    {
      "cnn": "12672000",
      "cat": "short",
      "street": "TRANSVERSE DR",
@@ -2612,26 +2552,6 @@
      ]
     },
     {
-     "cnn": "1583000",
-     "cat": "none",
-     "street": "28TH AVE",
-     "wants": "Shared",
-     "has": "",
-     "job": "WD-2922: 8-inch Ductile Iron Water Main Replacement on Lincoln Way and Irving St from Sunset Blvd to 19th Ave and Various Side Streets",
-     "slug": "cc17f1",
-     "start": "2026-08-07",
-     "line": [
-      [
-       -122.4869,
-       37.76502
-      ],
-      [
-       -122.48677,
-       37.76314
-      ]
-     ]
-    },
-    {
      "cnn": "1743000",
      "cat": "short",
      "street": "34TH AVE",
@@ -2648,26 +2568,6 @@
       [
        -122.4941,
        37.77586
-      ]
-     ]
-    },
-    {
-     "cnn": "1746000",
-     "cat": "short",
-     "street": "34TH AVE",
-     "wants": "Shared",
-     "has": "sharrow",
-     "job": "WD-2922: 8-inch Ductile Iron Water Main Replacement on Lincoln Way and Irving St from Sunset Blvd to 19th Ave and Various Side Streets",
-     "slug": "cc17f1",
-     "start": "2026-08-07",
-     "line": [
-      [
-       -122.49333,
-       37.76473
-      ],
-      [
-       -122.4932,
-       37.76285
       ]
      ]
     },
@@ -3044,66 +2944,6 @@
       [
        -122.39729,
        37.74968
-      ]
-     ]
-    },
-    {
-     "cnn": "2865001",
-     "cat": "already",
-     "street": "BEALE ST",
-     "wants": "Separated",
-     "has": "separated lane",
-     "job": "PW Various Locations Sewer Replacement No 20",
-     "slug": "73533b",
-     "start": "2026-11-06",
-     "line": [
-      [
-       -122.39428,
-       37.78993
-      ],
-      [
-       -122.39372,
-       37.78948
-      ]
-     ]
-    },
-    {
-     "cnn": "2865002",
-     "cat": "already",
-     "street": "BEALE ST",
-     "wants": "Separated",
-     "has": "separated lane",
-     "job": "PW Various Locations Sewer Replacement No 20",
-     "slug": "73533b",
-     "start": "2026-11-06",
-     "line": [
-      [
-       -122.39372,
-       37.78948
-      ],
-      [
-       -122.39325,
-       37.78911
-      ]
-     ]
-    },
-    {
-     "cnn": "2865003",
-     "cat": "already",
-     "street": "BEALE ST",
-     "wants": "Separated",
-     "has": "separated lane",
-     "job": "PW Various Locations Sewer Replacement No 20",
-     "slug": "73533b",
-     "start": "2026-11-06",
-     "line": [
-      [
-       -122.39325,
-       37.78911
-      ],
-      [
-       -122.39272,
-       37.78869
       ]
      ]
     },
@@ -6736,15 +6576,15 @@
     "2027",
     "2028"
    ],
-   "could": 29.1,
+   "could": 29.7,
    "got": 3.3,
-   "blocks": 240,
+   "blocks": 243,
    "byScope": 0.1,
    "bySfmta": 3.2,
    "byCategory": {
-    "already": 13.8,
-    "none": 14.22,
-    "short": 13.85,
+    "already": 14.65,
+    "none": 14.48,
+    "short": 14.18,
     "met": 3.49
    },
    "segments": [
@@ -6805,6 +6645,26 @@
       [
        -122.48814,
        37.75185
+      ]
+     ]
+    },
+    {
+     "cnn": "1005000",
+     "cat": "already",
+     "street": "20TH AVE",
+     "wants": "Shared",
+     "has": "painted lane",
+     "job": "WD-2922: 8-inch Ductile Iron Water Main Replacement on Lincoln Way and Irving St from Sunset Blvd to 19th Ave and Various Side Streets",
+     "slug": "cc17f1",
+     "start": "2027-02-16",
+     "line": [
+      [
+       -122.47832,
+       37.7654
+      ],
+      [
+       -122.47819,
+       37.76351
       ]
      ]
     },
@@ -7169,6 +7029,26 @@
       [
        -122.45609,
        37.71748
+      ]
+     ]
+    },
+    {
+     "cnn": "10553000",
+     "cat": "short",
+     "street": "POLK ST",
+     "wants": "Separated",
+     "has": "separated lane",
+     "job": "PW Various Locations Sewer Replacement No 20",
+     "slug": "73533b",
+     "start": "2027-06-04",
+     "line": [
+      [
+       -122.4189,
+       37.7817
+      ],
+      [
+       -122.41899,
+       37.78217
       ]
      ]
     },
@@ -9020,7 +8900,7 @@
      "has": "path",
      "job": "12-Inch Cast Iron Water Main Rehabilitation on 45th Ave. from Lincoln Way to Martin Luther King Jr. Dr., on 47th Ave. from John F. Kennedy Dr. to Cabrillo St., and on Various Street Locations",
      "slug": "64b8ff",
-     "start": "2027-02-23",
+     "start": "2027-08-24",
      "line": [
       [
        -122.50412,
@@ -9365,6 +9245,26 @@
       [
        -122.3911,
        37.79244
+      ]
+     ]
+    },
+    {
+     "cnn": "12663000",
+     "cat": "already",
+     "street": "TOWNSEND ST",
+     "wants": "Separated",
+     "has": "separated lane",
+     "job": "PW Various Locations Sewer Replacement No 20",
+     "slug": "73533b",
+     "start": "2027-06-04",
+     "line": [
+      [
+       -122.39498,
+       37.77709
+      ],
+      [
+       -122.39721,
+       37.77533
       ]
      ]
     },
@@ -10061,6 +9961,26 @@
      ]
     },
     {
+     "cnn": "1583000",
+     "cat": "none",
+     "street": "28TH AVE",
+     "wants": "Shared",
+     "has": "",
+     "job": "WD-2922: 8-inch Ductile Iron Water Main Replacement on Lincoln Way and Irving St from Sunset Blvd to 19th Ave and Various Side Streets",
+     "slug": "cc17f1",
+     "start": "2027-02-16",
+     "line": [
+      [
+       -122.4869,
+       37.76502
+      ],
+      [
+       -122.48677,
+       37.76314
+      ]
+     ]
+    },
+    {
      "cnn": "1590000",
      "cat": "none",
      "street": "28TH AVE",
@@ -10177,6 +10097,26 @@
       [
        -122.4852,
        37.74076
+      ]
+     ]
+    },
+    {
+     "cnn": "1746000",
+     "cat": "short",
+     "street": "34TH AVE",
+     "wants": "Shared",
+     "has": "sharrow",
+     "job": "WD-2922: 8-inch Ductile Iron Water Main Replacement on Lincoln Way and Irving St from Sunset Blvd to 19th Ave and Various Side Streets",
+     "slug": "cc17f1",
+     "start": "2027-02-16",
+     "line": [
+      [
+       -122.49333,
+       37.76473
+      ],
+      [
+       -122.4932,
+       37.76285
       ]
      ]
     },
@@ -11289,6 +11229,66 @@
       [
        -122.40328,
        37.71182
+      ]
+     ]
+    },
+    {
+     "cnn": "2865001",
+     "cat": "already",
+     "street": "BEALE ST",
+     "wants": "Separated",
+     "has": "separated lane",
+     "job": "PW Various Locations Sewer Replacement No 20",
+     "slug": "73533b",
+     "start": "2027-06-04",
+     "line": [
+      [
+       -122.39428,
+       37.78993
+      ],
+      [
+       -122.39372,
+       37.78948
+      ]
+     ]
+    },
+    {
+     "cnn": "2865002",
+     "cat": "already",
+     "street": "BEALE ST",
+     "wants": "Separated",
+     "has": "separated lane",
+     "job": "PW Various Locations Sewer Replacement No 20",
+     "slug": "73533b",
+     "start": "2027-06-04",
+     "line": [
+      [
+       -122.39372,
+       37.78948
+      ],
+      [
+       -122.39325,
+       37.78911
+      ]
+     ]
+    },
+    {
+     "cnn": "2865003",
+     "cat": "already",
+     "street": "BEALE ST",
+     "wants": "Separated",
+     "has": "separated lane",
+     "job": "PW Various Locations Sewer Replacement No 20",
+     "slug": "73533b",
+     "start": "2027-06-04",
+     "line": [
+      [
+       -122.39325,
+       37.78911
+      ],
+      [
+       -122.39272,
+       37.78869
       ]
      ]
     },
@@ -15699,21 +15699,6 @@
     "already": 0.18
    }
   },
-  "73533b": {
-   "cnns": [
-    "10553000",
-    "12663000",
-    "2865001",
-    "2865002",
-    "2865003"
-   ],
-   "overlapMiles": 0.06,
-   "plannedMiles": 0.0,
-   "byCategory": {
-    "short": 0.06,
-    "already": 0.59
-   }
-  },
   "ae446a": {
    "cnns": [
     "10612101",
@@ -15950,20 +15935,6 @@
     "already": 0.45
    }
   },
-  "cc17f1": {
-   "cnns": [
-    "1005000",
-    "1583000",
-    "1746000"
-   ],
-   "overlapMiles": 0.52,
-   "plannedMiles": 0.0,
-   "byCategory": {
-    "already": 0.26,
-    "none": 0.26,
-    "short": 0.26
-   }
-  },
   "674498": {
    "cnns": [
     "515000",
@@ -16107,6 +16078,20 @@
     "short": 0.07
    }
   },
+  "cc17f1": {
+   "cnns": [
+    "1005000",
+    "1583000",
+    "1746000"
+   ],
+   "overlapMiles": 0.52,
+   "plannedMiles": 0.0,
+   "byCategory": {
+    "already": 0.26,
+    "none": 0.26,
+    "short": 0.26
+   }
+  },
   "82bfde": {
    "cnns": [
     "8665201"
@@ -16195,6 +16180,21 @@
    "byCategory": {
     "already": 0.17,
     "short": 0.32
+   }
+  },
+  "73533b": {
+   "cnns": [
+    "10553000",
+    "12663000",
+    "2865001",
+    "2865002",
+    "2865003"
+   ],
+   "overlapMiles": 0.06,
+   "plannedMiles": 0.0,
+   "byCategory": {
+    "short": 0.06,
+    "already": 0.59
    }
   },
   "16272e": {
@@ -17787,6 +17787,16 @@
    "slug": "7310c9"
   },
   {
+   "name": "PW As Needed Spot Sewer Replacement No 48",
+   "department": "Public Works",
+   "kind": "spot repairs",
+   "when": "date passed, in design",
+   "bikeScope": null,
+   "start": "2026-03-02",
+   "miles": 1.59,
+   "slug": "116857"
+  },
+  {
    "name": "Jefferson Street Quick-Build Project",
    "department": "SFMTA",
    "kind": "SFMTA bike and safety",
@@ -18257,16 +18267,6 @@
    "slug": "9cbcf3"
   },
   {
-   "name": "PW As Needed Spot Sewer Replacement No 48",
-   "department": "Public Works",
-   "kind": "spot repairs",
-   "when": "date passed, in design",
-   "bikeScope": null,
-   "start": "2026-03-02",
-   "miles": 0.73,
-   "slug": "116857"
-  },
-  {
    "name": "Potrero Hill Water and Sewer Improvements Project",
    "department": "SFPUC",
    "kind": "sewer, water and power",
@@ -18440,9 +18440,9 @@
    "name": "WD-2922: 8-inch Ductile Iron Water Main Replacement on Lincoln Way and Irving St from Sunset Blvd to 19th Ave and Various Side Streets",
    "department": "SFPUC",
    "kind": "sewer, water and power",
-   "when": "date passed, in design",
+   "when": "2027",
    "bikeScope": null,
-   "start": "2026-08-07",
+   "start": "2027-02-16",
    "miles": 0.52,
    "slug": "cc17f1"
   },
@@ -19107,6 +19107,16 @@
    "slug": "7a9f6d"
   },
   {
+   "name": "Turk Boulevard Pedestrian Safety Project",
+   "department": "SFMTA",
+   "kind": "SFMTA bike and safety",
+   "when": "2027",
+   "bikeScope": false,
+   "start": "2027-04",
+   "miles": 0.13,
+   "slug": "06e7d6"
+  },
+  {
    "name": "Beach Street Quick-Build",
    "department": "SFMTA",
    "kind": "SFMTA bike and safety",
@@ -19370,9 +19380,9 @@
    "name": "PW Various Locations Sewer Replacement No 20",
    "department": "Public Works",
    "kind": "sewer, water and power",
-   "when": "date passed, in design",
+   "when": "2027",
    "bikeScope": null,
-   "start": "2026-11-06",
+   "start": "2027-06-04",
    "miles": 0.03,
    "slug": "73533b"
   },

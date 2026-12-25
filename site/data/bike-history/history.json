@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-24",
+ "generated": "2026-12-25",
  "mileBasis": "per direction of travel",
  "years": [
   2015,
@@ -579,10 +579,10 @@
      "resident_share": 0.6529
     },
     "1000ft": {
-     "residents_within_reach": 610112,
+     "residents_within_reach": 610309,
      "schools_within_reach": 110,
      "libraries_within_reach": 17,
-     "resident_share": 0.6981
+     "resident_share": 0.6983
     }
    },
    "network_basis": "existence from INSTALL_YR in the 2021-03-25 capture; class from that capture, moved back where UPDATE_YR says the change came later; blocks removed before 2021-03-25 are invisible",
@@ -696,10 +696,10 @@
      "resident_share": 0.6641
     },
     "1000ft": {
-     "residents_within_reach": 612740,
+     "residents_within_reach": 612928,
      "schools_within_reach": 114,
      "libraries_within_reach": 18,
-     "resident_share": 0.7076
+     "resident_share": 0.7078
     }
    },
    "network_basis": "bracketed by captures 2021-03-25 and 2022-12-09; changes inside the gap dated by UPDATE_YR where present",
@@ -786,8 +786,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 606875,
-     "resident_share": 0.7131,
+     "residents_within_reach": 607071,
+     "resident_share": 0.7133,
      "schools_within_reach": 118,
      "school_share": 0.5646,
      "libraries_within_reach": 19,
@@ -879,8 +879,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 615069,
-     "resident_share": 0.7354,
+     "residents_within_reach": 615237,
+     "resident_share": 0.7356,
      "schools_within_reach": 122,
      "school_share": 0.5837,
      "libraries_within_reach": 19,
@@ -972,8 +972,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 618411,
-     "resident_share": 0.7449,
+     "residents_within_reach": 618602,
+     "resident_share": 0.7451,
      "schools_within_reach": 130,
      "school_share": 0.5963,
      "libraries_within_reach": 20,
@@ -1066,8 +1066,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 617857,
-     "resident_share": 0.7442,
+     "residents_within_reach": 618048,
+     "resident_share": 0.7444,
      "schools_within_reach": 131,
      "school_share": 0.5928,
      "libraries_within_reach": 19,
@@ -1158,8 +1158,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 615833,
-     "resident_share": 0.7418,
+     "residents_within_reach": 616024,
+     "resident_share": 0.742,
      "schools_within_reach": 132,
      "school_share": 0.5973,
      "libraries_within_reach": 19,
@@ -1315,7 +1315,7 @@
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "queried": "2026-12-23"
+    "queried": "2026-12-25"
    }
   },
   "slow_streets": {
@@ -1591,8 +1591,8 @@
   },
   "1000ft": {
    "year": 2026,
-   "blocks": 266,
-   "residents_2020": 38986,
+   "blocks": 265,
+   "residents_2020": 38789,
    "schools": [
     "Bertrand D Hsu American & Chinese Bicultural Academy",
     "Convent & Stuart Hall, Schools of the Sacred Heart - San Francisco",
@@ -1801,8 +1801,8 @@
      },
      "1000ft": {
       "metres": 304.8,
-      "residents_within_reach": 615833,
-      "resident_share": 0.7418,
+      "residents_within_reach": 616024,
+      "resident_share": 0.742,
       "schools_within_reach": 132,
       "school_share": 0.5973,
       "libraries_within_reach": 19,
@@ -1861,8 +1861,8 @@
      },
      "1000ft": {
       "metres": 304.8,
-      "residents_within_reach": 615833,
-      "resident_share": 0.7418,
+      "residents_within_reach": 616024,
+      "resident_share": 0.742,
       "schools_within_reach": 132,
       "school_share": 0.5973,
       "libraries_within_reach": 19,
@@ -1927,8 +1927,8 @@
      },
      "1000ft": {
       "metres": 304.8,
-      "residents_within_reach": 615833,
-      "resident_share": 0.7418,
+      "residents_within_reach": 616024,
+      "resident_share": 0.742,
       "schools_within_reach": 132,
       "school_share": 0.5973,
       "libraries_within_reach": 19,
@@ -1987,8 +1987,8 @@
      },
      "1000ft": {
       "metres": 304.8,
-      "residents_within_reach": 615833,
-      "resident_share": 0.7418,
+      "residents_within_reach": 616024,
+      "resident_share": 0.742,
       "schools_within_reach": 132,
       "school_share": 0.5973,
       "libraries_within_reach": 19,

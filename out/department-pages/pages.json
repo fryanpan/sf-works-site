@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-23",
+ "generated": "2026-12-25",
  "pages": [
   {
    "department": "Public Works",
@@ -7014,6 +7014,15 @@
   },
   {
    "department": "SFMTA",
+   "url": "https://www.sfmta.com/projects/turk-boulevard-pedestrian-safety-project",
+   "title": "Turk Boulevard Pedestrian Safety Project",
+   "status": null,
+   "location": null,
+   "listed": true,
+   "kind": "project"
+  },
+  {
+   "department": "SFMTA",
    "url": "https://www.sfmta.com/projects/turk-street-safety-project",
    "title": "Turk Street Safety Project",
    "status": null,
@@ -7412,6 +7421,15 @@
    "department": "SFPUC",
    "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4498",
    "title": "RFQ for WW-719C Folsom Area Stormwater Improvements – Harrison/Treat Box Sewers and Connecting Auxiliary Sewers -->",
+   "status": "Bid posted",
+   "location": null,
+   "listed": false,
+   "kind": "contract"
+  },
+  {
+   "department": "SFPUC",
+   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4509",
+   "title": "WD-2876 8-Inch Ductile Iron Water Main Replacement and 16-Inch Ductile Iron Water Main Installation on San Bruno Ave. from Campbell Ave. to Paul Ave. and on Blanken Ave. from Bayshore Blvd...",
    "status": "Bid posted",
    "location": null,
    "listed": false,

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-23",
+ "generated": "2026-12-25",
  "since": "2010-01-01",
  "windows": {
   "engineering order": "since 2010-01-01",
@@ -26,7 +26,7 @@
  "counts": {
   "records": 643,
   "unmatched": 125,
-  "jobsWithRecord": 79
+  "jobsWithRecord": 80
  },
  "byDotmapsId": {
   "31716": [
@@ -1174,6 +1174,22 @@
      "named as \u201cembarcadero park\u201d"
     ],
     "means": "the Recreation and Park Commission acted on this project by name"
+   }
+  ],
+  "8811": [
+   {
+    "date": "2024-11-12",
+    "kind": "sfpuc",
+    "item": "7c",
+    "title": "Award Contract No. WD-2876, 8-Inch Ductile Iron Water Main Replacement and 16-Inch Ductile Iron Water Main Installation on San Bruno Ave. from Campbell Ave. to Paul Ave. and on Blanken Ave. from Baysh",
+    "url": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=22&clip_id=47629",
+    "decision": null,
+    "grade": "exact",
+    "matchedOn": [
+     "WD-2876 16-inch Ductile Iron Water Main Installation and 8-inch Ductile Iron Water Main Replacement on San Bruno Avenue from Campbell Avenue to Mansell Street and on Blanken Avenue from Tunnel Avenue",
+     "named as \u201cwd2876\u201d"
+    ],
+    "means": "the SFPUC Commission acted on this project by name"
    }
   ],
   "22964": [

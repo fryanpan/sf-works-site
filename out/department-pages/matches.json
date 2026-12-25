@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-23",
+ "generated": "2026-12-25",
  "method": "url, contract number, contract series with a shared street, name, the streets a title names, an acronym, or a contract number shared with another feed job; high and medium are linked. pageKind project is the job's own page, contract the department's page for its contract (a bid page), program a programme page listing it; only project and contract count as the job's page, and a job with neither may carry its closest official source",
  "published": {
   "Public Works": {
@@ -5910,6 +5910,24 @@
    "method": "contract",
    "confidence": "high",
    "detail": "the page is contract WD-2780's bid",
+   "ownDepartment": true,
+   "pageKind": "contract"
+  },
+  {
+   "id": "dotmaps:8811",
+   "name": "WD-2876 16-inch Ductile Iron Water Main Installation and 8-inch Ductile Iron Water Main Replacement on San Bruno Avenue from Campbell Avenue to Mansell Street and on Blanken Avenue from Tunnel Avenue",
+   "department": "SFPUC",
+   "contracts": [
+    "WD-2876"
+   ],
+   "series": [],
+   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4509",
+   "title": "WD-2876 8-Inch Ductile Iron Water Main Replacement and 16-Inch Ductile Iron Water Main Installation on San Bruno Ave. from Campbell Ave. to Paul Ave. and on Blanken Ave. from Bayshore Blvd...",
+   "pageDepartment": "SFPUC",
+   "pageStatus": "Bid posted",
+   "method": "contract",
+   "confidence": "high",
+   "detail": "the page is contract WD-2876's bid",
    "ownDepartment": true,
    "pageKind": "contract"
   },

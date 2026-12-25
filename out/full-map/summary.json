@@ -65,7 +65,7 @@
    },
    "bike": {
     "15": {
-     "residents": 835529,
+     "residents": 835445,
      "share": 95.6
     },
     "30": {
@@ -275,8 +275,8 @@
    },
    "bike": {
     "15": {
-     "residents": 786919,
-     "share": 90.0
+     "residents": 787164,
+     "share": 90.1
     },
     "30": {
      "residents": 870934,
@@ -285,7 +285,7 @@
    },
    "transit": {
     "15": {
-     "residents": 783507,
+     "residents": 783444,
      "share": 89.6
     },
     "30": {
@@ -360,11 +360,11 @@
   },
   "elementary": {
    "15": {
-    "residents": 65253,
+    "residents": 65186,
     "share": 7.5
    },
    "30": {
-    "residents": 79029,
+    "residents": 78890,
     "share": 9.0
    }
   },
@@ -410,21 +410,21 @@
   },
   "middle": {
    "15": {
-    "residents": 87581,
+    "residents": 87518,
     "share": 10.0
    },
    "30": {
-    "residents": 128631,
+    "residents": 128568,
     "share": 14.7
    }
   },
   "park": {
    "15": {
-    "residents": 13721,
+    "residents": 13578,
     "share": 1.6
    },
    "30": {
-    "residents": 14054,
+    "residents": 13911,
     "share": 1.6
    }
   }
@@ -589,7 +589,7 @@
     },
     "middle": {
      "15": {
-      "residents": 785922,
+      "residents": 785859,
       "share": 89.9
      },
      "30": {

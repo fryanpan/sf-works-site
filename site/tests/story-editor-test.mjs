@@ -208,7 +208,8 @@ test("a step held for one of a page's stories on the same map goes back to that 
   same.forEach((text, k) => [1, storySteps(text).length - 1].forEach((at) => {
     const own = cut(text, at), hold = () => holdStep({ name: "m", host: gone, peers: same.length, text, at, opened: own, saved: own, mine: own, fields: ["Mine"] });
     const deleted = apply(text, dropStep(text, storySteps(text), at));
-    for (const now of [text, deleted]) {
+    const rest = storySteps(text).map((s, i) => (i === at ? null : { from: s.words.to, to: s.words.to, insert: " Theirs." })).filter(Boolean);
+    for (const now of [text, deleted, apply(text, rest)]) {   // as it was, without the step, and with every other step changed
       hold();
       same.forEach((other, j) => { if (j !== k) assert.equal(takeStep("m", {}, other), null, `story ${j + 1} took story ${k + 1}'s`); });
       assert.equal(takeStep("m", {}, now)?.text, text, `story ${k + 1} gets its own back`);
@@ -234,6 +235,7 @@ test("a step held for one of a page's stories on the same map goes back to that 
 test("words shown in a field are put in the text as those characters", async () => {
   const { asSource } = await import(path.join(C, "held-step.mjs"));
   assert.equal(asSource("5 < 6 {x} *a* &lt;\nNext\u2028line"), "5 &lt; 6 &#123;x&#125; &#42;a&#42; &amp;lt;\n\nNext\nline");
+  assert.equal(asSource("5 > 3 -> x"), "5 &gt; 3 -&gt; x");
   assert.equal(typed(asSource("5 < 6 {x} *a* &lt;")), "5 < 6 {x} *a* &lt;");
   assert.equal(asSource("[2*] Next"), "[2*] Next", "a timing marker stays one");
   assert.equal(asSource("Zoom */ in\nThen", true), "Zoom *\\/ in\n   Then");

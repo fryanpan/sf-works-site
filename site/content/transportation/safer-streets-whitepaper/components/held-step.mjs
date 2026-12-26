@@ -38,9 +38,10 @@ export function findStep(held, now) {
   return like.length === 1 ? like[0].i : -1;
 }
 
-/** Whether this is the story a step was held from: it still has most of the other steps, or some and certainly this one. */
+/** Whether this is the story a step was held from: it has the very step, or most of the others, or some and certainly this one. */
 export function sameStory(held, now) {
   const after = slices(now), others = slices(held.text).filter((_, i) => i !== held.at), kept = others.filter((s) => after.includes(s)).length;
+  if ([held.mine, held.saved, held.opened].some((s) => s && after.includes(s))) return true;
   return (others.length > 0 && kept * 2 >= others.length) || ((kept > 0 || !others.length) && findStep(held, now) >= 0);
 }
 
@@ -251,7 +252,7 @@ export function retypeInto(field, { before, after, cursor, inList }) {
 /** Characters a field showed, as the story's text has them, so none is read as code; comment: in a description. */
 export const asSource = (shown, comment = false) => (comment
   ? shown.trim().replace(/\*(\\*)\//g, '*$1\\/').replace(/[\n\u2028]+/g, '\n   ')
-  : shown.replace(/&(?=#?\w+;)/g, '&amp;').replace(/\[[1-9]\d?\*|[<{}*_`]/g, (c) => (c[1] ? c : c === '<' ? '&lt;' : `&#${c.charCodeAt(0)};`)).replace(/\n+/g, '\n\n').replace(/\u2028/g, '\n'));
+  : shown.replace(/&(?=#?\w+;)/g, '&amp;').replace(/\[[1-9]\d?\*|[<>{}*_`]/g, (c) => (c[1] ? c : c === '<' ? '&lt;' : c === '>' ? '&gt;' : `&#${c.charCodeAt(0)};`)).replace(/\n+/g, '\n\n').replace(/\u2028/g, '\n'));
 
 /** Where the cursor is on the screen, or null. */
 export function cursorLine() {

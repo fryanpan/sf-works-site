@@ -88,6 +88,7 @@ export function build(log = () => {}) {
   return {
     about: "trips: w commutes, h high school trips. today: per neighborhood and district, [free to choose, of them with no car, people, of them with no car]. plans: city, and per neighborhood slug and district number for that area's own residents; each purchase [line, buses added, cost a year in dollars, people newly free to choose in the plan's area, of them in households with no car, [[neighborhood index, people, no car]], [[district index, people, no car]]] (an area's plan carries only its own kind's split), in the order money buys them (site/scripts/muni-budget-build.mjs).",
     step: STEP,
+    run: index.run,   // the convenience map build the area files' minutes come from
     priceMonth: month.replace(/\.json$/, ""),
     rates: { motor: 316.28, trolley: 283.42, source: "NTD 2025, SFMTA (90015), directly operated, operating expenses over vehicle revenue hours", url: "https://data.transportation.gov/d/npsm-38gk" },
     lines: Object.fromEntries(lines.map((x) => [x, price[x]])),

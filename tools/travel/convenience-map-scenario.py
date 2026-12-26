@@ -67,7 +67,7 @@ def step_cmd(step, p, a, workers):
         # the R5 matrix --assigned reads back is keyed by the OSM and GTFS bytes
         "assigned": (py + [C] + sc + ["--assigned", "--osm", a.osm, "--gtfs", a.gtfs, "--workers", str(workers),
                                       "--max-memory", "%dG" % JVM_GB]) if p == "am" else None,
-        "transit": pr + [C] + per + sc + ["--transit-only"] + r5 + ["--gtfs-fetched", a.gtfs_fetched or "",
+        "transit": pr + [C] + per + sc + ["--transit-only"] + r5 + (["--gtfs-fetched", a.gtfs_fetched] if a.gtfs_fetched else []) + [
                                                                   "--workers", str(a.r5_workers), "--max-memory", "%dG" % JVM_GB],
         "legs": pr + [C] + per + sc + ["--muni-legs"] + r5 +
                 ["--workers", str(a.r5_workers), "--max-memory", "%dG" % JVM_GB],
@@ -133,8 +133,8 @@ def main():
     ap.add_argument("--r5-workers", type=int, default=6)
     ap.add_argument("--logs", default="scratch/runs/convenience-map-scenario")
     a = ap.parse_args()
-    if a.full and not (a.gtfs_sha and a.gtfs_fetched and a.osm_timestamp):
-        ap.error("--full routes Muni again: give --gtfs-sha, --gtfs-fetched and --osm-timestamp")
+    if a.full and not (a.gtfs_sha and a.osm_timestamp):
+        ap.error("--full routes Muni again: give --gtfs-sha and --osm-timestamp")
     a.scenario = os.path.abspath(a.scenario)
     a.name = json.load(open(a.scenario, encoding="utf-8"))["name"]
     a.osm, a.gtfs = os.path.abspath(os.path.expanduser(a.osm)), os.path.abspath(os.path.expanduser(a.gtfs))

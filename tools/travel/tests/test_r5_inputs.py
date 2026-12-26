@@ -8,6 +8,8 @@ r5py runs only on the routing machine, so a stand-in is used here. Its cache fol
 already has are r5py 1.1.7's own (util/config.py, util/working_copy.py). No network.
 """
 import functools
+import hashlib
+import json
 import os
 import pathlib
 import re
@@ -136,14 +138,73 @@ class Check(unittest.TestCase):
         p["router_inputs"]["legs"] = {"inputs": other, "inputs_read": other}
         self.assertTrue(any("different files" in b for b in CM.input_checks(p)))
 
-    def test_no_record_fails_after_the_last_build_without_one(self):
-        self.assertTrue(CM.input_checks({"transit": {"gtfs_fetched": "2026-12-21"}}))
-        self.assertEqual(CM.input_checks({"transit": {"gtfs_fetched": "2026-12-20"}}), [])
+    def test_a_build_with_no_record_fails_whatever_its_date(self):
+        for day in ("2026-12-20", "2026-12-21"):
+            bad = CM.input_checks({"transit": {"gtfs_fetched": day}})
+            for step in ("transit", "legs", "assigned"):
+                self.assertIn("%s has no record of the files R5 read" % step, bad)
+
+    def test_a_step_that_kept_no_record_fails(self):
+        p = self.params()
+        del p["router_inputs"]["legs"]
+        self.assertIn("legs has no record of the files R5 read", CM.input_checks(p))
+
+    def test_an_output_from_before_records_passes_only_as_it_was(self):
+        from lib import r5_inputs
+        rel = "out/convenience-map/regional-work.json"
+        with tempfile.TemporaryDirectory() as t:
+            f = pathlib.Path(t) / "regional-work.json"
+            f.write_bytes((ROOT / rel).read_bytes())
+            p = {"gtfs_sha256": "muni"}
+            if r5_inputs.unrecorded(f):
+                self.assertEqual(r5_inputs.file_problems(f, p), [])
+            f.write_bytes(f.read_bytes() + b"\n")
+            self.assertEqual(r5_inputs.file_problems(f, p), ["regional-work.json has no record of the files R5 read"])
+            self.assertEqual(r5_inputs.file_problems(f, {"inputs": self.NEW, "inputs_read": self.NEW, **p}), [])
+            self.assertTrue(r5_inputs.file_problems(f, {"inputs": self.NEW, "inputs_read": dict(self.NEW, **{"muni.zip": "old"})}))
+
+    def test_every_step_that_routes_keeps_the_record(self):
+        for name in ("convenience-map.py", "convenience-map-regional.py", "full-map-transit.py", "area-scenario-library.py"):
+            src = pathlib.Path(paths.script(name)).read_text()
+            self.assertIn("inputs_read" if name == "convenience-map.py" else "r5_inputs.record(", src, name)
 
     def test_only_r5_inputs_builds_a_network(self):
         for f in sorted([*ROOT.glob("lib/**/*.py"), *ROOT.glob("tools/**/*.py")]):
             if f.name not in ("r5_inputs.py", "test_r5_inputs.py"):
                 self.assertIsNone(re.search(r"\br5py\.TransportNetwork\(|\bTransportNetwork\(", re.sub(r"\w+ToTransportNetwork\(", "", f.read_text())), f)
+
+
+class ReadOn(unittest.TestCase):
+    """The page's "Data updated" is the day Muni's file was downloaded, from the record beside it."""
+
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.zip = pathlib.Path(t.name) / "muni_gtfs-current.zip"
+        self.zip.write_text("timetable")
+
+    def on(self, typed=None):
+        return CM.gtfs_read_on(types.SimpleNamespace(gtfs=str(self.zip), gtfs_fetched=typed))
+
+    def meta(self, sha=None):
+        sha = sha or hashlib.sha256(self.zip.read_bytes()).hexdigest()
+        self.zip.with_name("meta.json").write_text(json.dumps({"fetched_on": "2026-12-17", "sha256": sha}))
+
+    def test_the_date_is_the_record_s(self):
+        self.meta()
+        self.assertEqual(self.on(), "2026-12-17")
+        self.assertEqual(self.on("2026-12-17"), "2026-12-17")
+
+    def test_another_typed_date_stops_the_step(self):
+        self.meta()
+        with self.assertRaisesRegex(SystemExit, "says 2026-12-20, and .* was downloaded 2026-12-17"):
+            self.on("2026-12-20")
+
+    def test_a_record_of_another_file_is_not_used(self):
+        self.meta("0" * 64)
+        with self.assertRaisesRegex(SystemExit, "no record"):
+            self.on()
+        self.assertEqual(self.on("2026-12-21"), "2026-12-21")
 
 
 if __name__ == "__main__":

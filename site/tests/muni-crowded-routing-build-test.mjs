@@ -23,7 +23,8 @@ export function routingId(lp) {
   const feeds = Object.entries(rail.feeds || {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const keys = [...(lp.keys || [])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const parts = [lp.departure || "", lp.gtfs_sha256 || "", lp.osm_timestamp || "", (lp.muni_adjust || {}).key || "", rail.set || "muni",
-    ...feeds.map(([n, f]) => `${n}=${f.sha256}`), ...keys];
+    ...feeds.map(([n, f]) => `${n}=${f.sha256}`),
+    ...Object.keys(lp.inputs_read || {}).sort().map((n) => `read ${n}=${lp.inputs_read[n]}`), ...keys];
   return crypto.createHash("sha256").update(parts.join("\n")).digest("hex").slice(0, 16);
 }
 

@@ -2781,7 +2781,7 @@ def transit_only(a):
     return {"geoid": [g for g, _p in org["blocks"]], "near": nearo, "high": high, "work": work,
             "params": {"engine": "r5py %s (Conveyal R5)" % r5py.__version__, "departure": depart.isoformat(),
                        "window_minutes": WINDOW_MIN, "walk_fpm": WALK_FPM, "max_minutes": LIMIT_MIN,
-                       "gtfs_sha256": a.gtfs_sha, "gtfs_fetched": a.gtfs_fetched, "osm_timestamp": a.osm_timestamp,
+                       "gtfs_sha256": a.gtfs_sha, "gtfs_fetched": gtfs_read_on(a), "osm_timestamp": a.osm_timestamp,
                        "muni_adjust": muni_adjust_params(a), "muni_timing": a.muni_timing, **rail_params(a), **inputs,
                        **({"walk_cap": a.walk_cap} if a.walk_cap else {})}}
 
@@ -2966,6 +2966,23 @@ def rail_feeds(a):
 def feeds(a):
     """Every GTFS zip R5 routes on: Muni's (--gtfs), then --rail's."""
     return [a.gtfs] + [z for _n, z in rail_feeds(a)]
+
+
+def gtfs_read_on(a):
+    """The day Muni's timetable was downloaded, which the page prints as "Data updated": from the record muni-gtfs.py
+    keeps beside the zip (meta.json, of the same bytes). A date typed as --gtfs-fetched is used only where there is no
+    record, and one that differs from the record stops the step: the 2026-12-20 build was labelled 20 December on a
+    file downloaded on the 17th."""
+    from lib import r5_inputs
+    mp = pathlib.Path(a.gtfs).with_name("meta.json")
+    m = read(mp) if mp.exists() else {}
+    if (m.get("sha256") or "")[:16] != r5_inputs.sha(a.gtfs) or not m.get("fetched_on"):
+        if not a.gtfs_fetched:
+            sys.exit("no record beside %s of the day it was read: give --gtfs-fetched" % a.gtfs)
+        return a.gtfs_fetched
+    if a.gtfs_fetched and a.gtfs_fetched != m["fetched_on"]:
+        sys.exit("CHECK FAILED: --gtfs-fetched says %s, and %s was downloaded %s" % (a.gtfs_fetched, a.gtfs, m["fetched_on"]))
+    return m["fetched_on"]
 
 
 def rail_params(a):
@@ -3558,7 +3575,7 @@ def transit(a):
             "work": [r1(x) for x in work],
             "params": {"engine": "r5py %s (Conveyal R5)" % r5py.__version__, "departure": depart.isoformat(),
                        "window_minutes": WINDOW_MIN, "percentile": 50, "walk_fpm": WALK_FPM,
-                       "max_minutes": LIMIT_MIN, "modes": ["TRANSIT", "WALK"], "gtfs_sha256": a.gtfs_sha, "gtfs_fetched": a.gtfs_fetched,
+                       "max_minutes": LIMIT_MIN, "modes": ["TRANSIT", "WALK"], "gtfs_sha256": a.gtfs_sha, "gtfs_fetched": gtfs_read_on(a),
                        "osm_timestamp": a.osm_timestamp, **rail_params(a), **inputs}}
 
 
@@ -4403,17 +4420,11 @@ def build():
     })
 
 
-NO_RECORD_THROUGH = "2026-12-20"   # builds up to this day's timetable read kept no record of the files R5 opened
-
-
 def input_checks(p):
     """What's wrong with the files R5 read for a map.json, from its params: each routing step's own record against the
     files it's labelled with (lib/r5_inputs.py problems()), and every step on the same files."""
     from lib import r5_inputs
-    steps = dict(p.get("router_inputs") or {}, transit=p.get("transit") or {})
-    fetched = (p.get("transit") or {}).get("gtfs_fetched")
-    if fetched and fetched <= NO_RECORD_THROUGH and not any(s.get("inputs") for s in steps.values()):
-        return []
+    steps = {**{"legs": {}, "assigned": {}}, **(p.get("router_inputs") or {}), "transit": p.get("transit") or {}}
     bad = [b for n in sorted(steps) for b in r5_inputs.problems(steps[n], n)]
     if len({json.dumps(s.get("inputs_read"), sort_keys=True) for s in steps.values()}) > 1:
         bad.append("the routing steps read different files: %s" % json.dumps(
@@ -5324,7 +5335,8 @@ def main():
     ap.add_argument("--gtfs")
     ap.add_argument("--gtfs-sha")
     ap.add_argument("--osm-timestamp")
-    ap.add_argument("--gtfs-fetched", help="the date the GTFS zip was read from SFMTA")
+    ap.add_argument("--gtfs-fetched", help="the date the GTFS zip was read from SFMTA (default: the record beside it, "
+                                           "gtfs_read_on())")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--chunk", type=int, default=100)
     ap.add_argument("--max-memory", help="each JVM's heap limit, read by r5py from the command line")

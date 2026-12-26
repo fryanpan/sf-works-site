@@ -72,7 +72,8 @@ def write_feed(feed, path):
                 df = df.drop(columns=["arr_s", "dep_s", "seq"])
             buf = io.StringIO()
             df.to_csv(buf, index=False)
-            z.writestr(k + ".txt", buf.getvalue())
+            # a fixed date in the zip: the same feed is the same bytes, so R5's cache and its record of inputs hold still
+            z.writestr(zipfile.ZipInfo(k + ".txt", (1980, 1, 1, 0, 0, 0)), buf.getvalue(), zipfile.ZIP_DEFLATED, 1)
 
 
 def slim(feed, service_ids, from_s, to_s):

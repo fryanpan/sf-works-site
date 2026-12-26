@@ -257,6 +257,8 @@ def rerun(log):
     for name in seed_osm(ROOT, CLONE):
         log.say("copied %s from the refresh clone" % name)
     log.sh(py, "pipeline/transportation-update.py", "--only", ",".join(INPUT_STEPS), cwd=CLONE, env=env)
+    # the step above downloads the timetable only when SFMTA's markers moved; the page's date is the day it was downloaded
+    log.sh(py, "tools/muni/muni-gtfs.py", "--refresh", cwd=CLONE, env=env)
     inp = STATE / "inputs"
     inp.mkdir(parents=True, exist_ok=True)
     log.sh("curl", "-fsSL", "-o", inp / "norcal.osm.pbf.part", GEOFABRIK)
@@ -265,7 +267,7 @@ def rerun(log):
     osm_ts = log.out("osmium", "fileinfo", "-g", "header.option.osmosis_replication_timestamp", inp / "norcal.osm.pbf")
     muni = CLONE / ".cache" / "muni-gtfs" / "muni_gtfs-current.zip"
     gtfs_sha = _sha(muni)[:16]
-    read = dt.date.today().isoformat()
+    read = json.load(open(muni.with_name("meta.json")))["fetched_on"]
     # 2. and 3.
     live = json.load(open(CLONE / MAP))   # what main shows, before the build writes over it
     m = "tools/travel/convenience-map.py"
@@ -273,7 +275,7 @@ def rerun(log):
     log.sh(py, m, "--assigned-schools", cwd=CLONE, env=env)
     log.sh(py, "tools/travel/convenience-map-rerun.py", "--periods", "am,pm,md,ev", "--from", "routes",
            "--caches", "none", "--r5-python", R5_PYTHON, "--osm", inp / "sf.osm.pbf", "--gtfs", muni,
-           "--gtfs-sha", gtfs_sha, "--gtfs-fetched", read, "--osm-timestamp", osm_ts,
+           "--gtfs-sha", gtfs_sha, "--osm-timestamp", osm_ts,
            "--logs", STATE / "logs" / ("rerun-" + read), cwd=CLONE, env=env)
     # 4.
     log.sh(py, m, "--check", cwd=CLONE, env=env)

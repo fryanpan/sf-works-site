@@ -10,8 +10,10 @@ that start at once on an empty folder write the same files and break them. Then 
 raises when one differs from the file it was given.
 
 A build keeps both sides in its params: "inputs", the hashes of the files it was given (labels()), and "inputs_read",
-those of the files R5 opened (READ). problems(params) is the check that they agree, along with the timetable hashes
-the params already name.
+those of the files R5 opened (READ); record() is both. problems(params) is the check that they agree, along with the
+timetable hashes the params already name. The outputs routed before any record was kept are listed by their contents in
+r5_unrecorded.json, so an old file is told from a new one: unrecorded() is what a check asks, and a rerun that keeps no
+record fails it.
 """
 import fcntl
 import hashlib
@@ -104,6 +106,21 @@ def network(osm, gtfs):
         raise RuntimeError("R5 read other files than it was given: %s" % differ(want, got))
     READ = got
     return net
+
+
+def record(osm, gtfs):
+    """What an output's params keep of this process's network(): the files it was given and the files R5 opened."""
+    return {"inputs": labels(osm, gtfs), "inputs_read": READ}
+
+
+def unrecorded(path):
+    """Whether the file at path is, byte for byte, one routed before records were kept (r5_unrecorded.json)."""
+    return sha(path) in set(json.loads(pathlib.Path(__file__).with_name("r5_unrecorded.json").read_text()).values())
+
+
+def file_problems(path, p):
+    """problems() of the output at path, whose params are p, but for a file listed in r5_unrecorded.json."""
+    return [] if not p.get("inputs") and unrecorded(path) else problems(p, pathlib.Path(path).name)
 
 
 def differ(want, got):

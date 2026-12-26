@@ -622,6 +622,8 @@ def refresh(force, root=ROOT):
         if held and have and hdr["sha256"] == have.get("sha256"):
             os.remove(tmp)
             meta = dict(have, etag=hdr["etag"], lastModified=hdr["lastModified"])
+            if force:   # asked for a new download (the convenience map's monthly rerun): this is the day it was read
+                meta["fetched_on"] = dt.date.today().isoformat()
             with open(meta_path(root), "w", encoding="utf-8") as fh:
                 json.dump(meta, fh, indent=1, sort_keys=True)
             print("  muni-gtfs markers moved but the bytes are the same; held copy kept")

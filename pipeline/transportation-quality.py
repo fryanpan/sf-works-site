@@ -2832,7 +2832,7 @@ def convenience_map_checks(root):
         if ptr is not None and ptr.get("run") != run_stamp(d):
             return "routes.json is of run %s, the page data of run %s" % (ptr.get("run"), run_stamp(d))
         from lib import paths
-        return "; ".join(paths.load("convenience-map.py").input_checks(d["params"])) or None
+        return "; ".join(paths.load("convenience-map.py").input_checks(d.get("params") or {})) or None
 
     return [
         Table("convenience-map/blocks", blocks, floor=5000, max_drop=0.02, key="geoid"),

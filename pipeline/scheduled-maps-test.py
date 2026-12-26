@@ -266,7 +266,8 @@ class Monthly(unittest.TestCase):
     def test_the_quality_check_fails_on_another_runs_routes(self):
         root = tempfile.mkdtemp()
         d = {"updated": {"transit_read": "2026-12-01"}, "geoid": ["06075%010d" % i for i in range(5100)],
-             "rows": [[]] * 5100, "kinds": [], "modes": [], "tshare": {}}
+             "rows": [[]] * 5100, "kinds": [], "modes": [], "tshare": {},
+             "params": {"transit": {"gtfs_fetched": "2026-12-01"}}}   # a build from before R5's files were recorded
         from lib.convenience_run import run_stamp
         os.makedirs(os.path.join(root, "site/data/convenience-map"))
         json.dump(d, open(os.path.join(root, self.REL), "w"))
@@ -275,6 +276,18 @@ class Monthly(unittest.TestCase):
         self.assertTrue(all(r.ok for r in TU.QUALITY.check("convenience-map", root=root)))
         json.dump({"run": "0000000000000000"}, open(ptr, "w"))
         self.assertFalse(all(r.ok for r in TU.QUALITY.check("convenience-map", root=root)))
+
+    def test_the_quality_check_fails_when_r5_read_other_files_than_the_label(self):
+        """r5py kept an older street file of the same name, and the page was labelled with the new one (lib/r5_inputs.py)."""
+        root = tempfile.mkdtemp()
+        os.makedirs(os.path.join(root, "site/data/convenience-map"))
+        for read, ok in (("aaaa", True), ("bbbb", False), (None, False)):
+            step = {"inputs": {"sf.osm.pbf": "aaaa"}, "inputs_read": {"sf.osm.pbf": read} if read else None}
+            d = {"updated": {"transit_read": "2026-12-22"}, "geoid": ["06075%010d" % i for i in range(5100)],
+                 "rows": [[]] * 5100, "kinds": [], "modes": [], "tshare": {},
+                 "params": {"transit": dict(step, gtfs_fetched="2026-12-22"), "router_inputs": {"legs": step, "assigned": step}}}
+            json.dump(d, open(os.path.join(root, self.REL), "w"))
+            self.assertEqual(all(r.ok for r in TU.QUALITY.check("convenience-map", root=root)), ok, read)
 
 
 D = paths.load("check-dates-forward.py")

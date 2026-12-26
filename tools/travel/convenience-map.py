@@ -4411,7 +4411,8 @@ def input_checks(p):
     files it's labelled with (lib/r5_inputs.py problems()), and every step on the same files."""
     from lib import r5_inputs
     steps = dict(p.get("router_inputs") or {}, transit=p.get("transit") or {})
-    if (p.get("transit") or {}).get("gtfs_fetched", "") <= NO_RECORD_THROUGH and not any(s.get("inputs") for s in steps.values()):
+    fetched = (p.get("transit") or {}).get("gtfs_fetched")
+    if fetched and fetched <= NO_RECORD_THROUGH and not any(s.get("inputs") for s in steps.values()):
         return []
     bad = [b for n in sorted(steps) for b in r5_inputs.problems(steps[n], n)]
     if len({json.dumps(s.get("inputs_read"), sort_keys=True) for s in steps.values()}) > 1:

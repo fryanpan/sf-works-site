@@ -38,6 +38,12 @@ export function findStep(held, now) {
   return like.length === 1 ? like[0].i : -1;
 }
 
+/** Whether this is the story a step was held from: it still has most of the other steps, or some and certainly this one. */
+export function sameStory(held, now) {
+  const after = slices(now), others = slices(held.text).filter((_, i) => i !== held.at), kept = others.filter((s) => after.includes(s)).length;
+  return (others.length > 0 && kept * 2 >= others.length) || ((kept > 0 || !others.length) && findStep(held, now) >= 0);
+}
+
 // The one stretch in which two texts differ.
 export function hunk(a, b) {
   let from = 0, end = 0;
@@ -62,8 +68,10 @@ export function missing(held, now) {
   const { opened, saved, mine } = held;
   if (mine === opened || now === mine) return null;
   const h = hunk(opened, mine), to = h.from + h.add.length;
-  if (h.add.trim() ? now.includes(mine.slice(Math.max(0, h.from - 12), to)) || now.includes(mine.slice(h.from, to + 12)) : now.includes(mine.slice(Math.max(0, h.from - 12), to + 12))) return null;
   if (now === saved) return { again: true };
+  // There, with the words beside it on one side, more often than before it was written: "$100 m" has the "0 m" of "$10 m".
+  const times = (t, s) => t.split(s).length, there = (from, end) => { const s = mine.slice(Math.max(0, from), end); return times(now, s) > times(opened, s); };
+  if (h.add.trim() ? there(h.from - 12, to) || there(h.from, to + 12) : now.includes(mine.slice(Math.max(0, h.from - 12), to + 12))) return null;
   const [m, n, was] = [mine, now, opened].map(parts), out = {};
   for (const k of ['words', 'shows']) out[k] = m[k].filter((t) => !n[k].includes(t) && !was[k].includes(t));
   return out.words.length || out.shows.length ? out : null;
@@ -240,6 +248,11 @@ export function retypeInto(field, { before, after, cursor, inList }) {
   return { lost: '', unsure: false };
 }
 
+/** Characters a field showed, as the story's text has them, so none is read as code; comment: in a description. */
+export const asSource = (shown, comment = false) => (comment
+  ? shown.trim().replace(/\*(\\*)\//g, '*$1\\/').replace(/[\n\u2028]+/g, '\n   ')
+  : shown.replace(/&(?=#?\w+;)/g, '&amp;').replace(/\[[1-9]\d?\*|[<{}*_`]/g, (c) => (c[1] ? c : c === '<' ? '&lt;' : `&#${c.charCodeAt(0)};`)).replace(/\n+/g, '\n\n').replace(/\u2028/g, '\n'));
+
 /** Where the cursor is on the screen, or null. */
 export function cursorLine() {
   const sel = getSelection();
@@ -254,17 +267,20 @@ export function cursorLine() {
 
 const FIELDS = '.se-light [contenteditable], textarea, .se-dark [contenteditable]';
 export const fieldsOf = (sheet) => [...sheet.querySelectorAll(FIELDS)];
-const waiting = () => (window.sfHeldSteps ??= new Map());   // by story: every build of these files shares the page's one
+const waiting = () => (window.sfHeldSteps ??= new Map());   // by the element each was drawn in, or the story's name: every build of these files shares the page's one
+const keyOf = (held) => held.host ?? held.name;
 
 /**
  * Keep a step for the story's next drawing. held also has: name, the story's; host, the board's element it is drawn in;
+ * peers, how many stories of that name the page has;
  * fields, the characters each field last showed; field and cursor, where the cursor was. A copy of the editor stays on
  * the screen, taking what is typed, until takeStep() gives the step back; and if no drawing comes, it says so and offers
  * the words.
  */
 export function holdStep(held, sheet, css, narrow) {
-  drop(waiting().get(held.name));
-  waiting().set(held.name, held);
+  drop(waiting().get(keyOf(held)));
+  waiting().set(keyOf(held), held);
+  Object.assign(held, { since: Date.now(), told: false, copy: null });
   if (!sheet) return;
   const r = sheet.getBoundingClientRect(), wrap = document.createElement('div'), copy = sheet.cloneNode(true), style = document.createElement('style');
   wrap.className = `se-on se-held${narrow ? ' fl-narrow' : ''}`;
@@ -299,14 +315,15 @@ export function holdStep(held, sheet, css, narrow) {
   copy.addEventListener('compositionstart', () => { held.copy.composing = true; });
   copy.addEventListener('compositionend', () => { held.copy.composing = false; });
   if (held.field >= 0 && fields[held.field] && held.cursor) putCursor(fields[held.field], ...held.cursor);
-  const page = document.querySelector('#editor') ?? document.body, address = location.pathname, since = Date.now();
+  const page = document.querySelector('#editor') ?? document.body, address = location.pathname;
   held.timer = setInterval(() => {
     if (!page.isConnected || location.pathname !== address) { drop(held); return; }   // the doc was closed
-    if (Date.now() - since < 15000 || held.told) return;
+    if (Date.now() - held.since < 15000 || held.told) return;
     held.told = true;
     if (say) say.textContent = 'Not being saved. Copy your words.';
     const box = lostBox('The file changed on disk, and this story was taken out of it or no longer works. Copy your words, then ask for the file to be fixed. If it’s fixed while this is open, your step comes back here.', () => wordsOf(held), [['Close', () => drop(held)]]);
     copy.addEventListener('input', box.sfWords);
+    copy.querySelectorAll('.se-lost').forEach((b) => b.remove());
     copy.querySelector('.se-bar')?.after(box);
     copy.scrollTop = 0;
   }, 500);
@@ -316,15 +333,17 @@ function drop(held) {
   clearInterval(held.timer);
   document.removeEventListener('selectionchange', held.track);
   held.copy?.wrap.remove();
-  if (waiting().get(held.name) === held) waiting().delete(held.name);
+  if (waiting().get(keyOf(held)) === held) waiting().delete(keyOf(held));
 }
 
-/** The step held for this story, with what was typed meanwhile, or null; or 'wait' while letters are being composed. */
-export function takeStep(name, host) {
-  const held = waiting().get(name);
-  if (!held || (held.host !== host && held.host?.isConnected)) return null;
+/** The step held for this story, with what was typed meanwhile, or null; or 'wait' while letters are being composed.
+ *  A page may have several stories on one map, so a story drawn in a new place takes only a step its text says is its own. */
+export function takeStep(name, host, text) {
+  for (const h of [...waiting().values()]) if (h.list && Date.now() - h.since > 20000) drop(h);   // the doc was closed with the list open
+  const held = [...waiting().values()].find((h) => h.name === name && (h.host === host || (!h.host?.isConnected && (!(h.peers > 1) || sameStory(h, text)))));
+  if (!held) return null;
   if (held.copy?.composing) return 'wait';
-  if (held.copy) {
+  if (held.copy?.fields.length) {   // words already shown to copy have no fields: what was typed in them was kept before
     held.track();
     const { sheet, fields, last } = held.copy;
     held.typed = fields.map((f, i) => ({ before: held.fields[i] ?? '', after: flat(f).text, ...(last?.field === i ? { cursor: last.cursor, inList: last.inList } : { cursor: null }) }));
@@ -336,7 +355,7 @@ export function takeStep(name, host) {
 }
 
 /** Everything in a held step as its fields showed it, with what was typed since. */
-export const wordsOf = (held) => (held.typed?.map((t) => t.after) ?? held.copy?.fields.map((f) => flat(f).text) ?? held.fields).map((t) => t.replace(/\u2028/g, '\n').trim()).filter(Boolean).join('\n\n');
+export const wordsOf = (held) => (held.typed?.map((t) => t.after) ?? (held.copy?.fields.length ? held.copy.fields.map((f) => flat(f).text) : held.fields)).map((t) => t.replace(/\u2028/g, '\n').trim()).filter(Boolean).join('\n\n');
 
 /** The writer's own words with what became of them, and Copy beside whatever else can be done: [[label, fn]]. words may
  *  be a function, for words still being typed: the box's sfWords() shows them as they are now. */

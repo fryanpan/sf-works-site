@@ -20,7 +20,7 @@ import { SITE } from "../scripts/lib/repo.mjs";
 import { storyBlocks, boardHost } from "./board-flow-story.mjs";
 
 const PART1 = "content/transportation/safer-streets-whitepaper/part-1", COMPONENTS = path.join(SITE, PART1, "../components");
-const [block] = storyBlocks(`${PART1}/convenience.mdx`, "convenience"), n = block.steps.length;
+const [block] = storyBlocks("tests/fixtures/story-editor-story.mdx", "convenience"), n = block.steps.length;
 const html = boardHost("convenience", block, "/board-source.mjs");
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, "http://x").pathname, send = (body, t) => { res.writeHead(200, { "content-type": `${t}; charset=utf-8` }); res.end(body); };
@@ -253,6 +253,55 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const put = await state();
   check(`${at}and it can be put back`, put.n === `Step 2 of ${n}` && stepsOf(await text())[1] === mine.replace("life MINE", "life MINE typed between") && !put.lost, put);
   await button("Done").click();
+
+  // its words are still there however often the story is drawn while they show
+  for (const again of ["another change on disk", "an undo elsewhere in the story"]) {
+    await load();
+    await open(1);
+    await caret(PLACE);
+    await page.keyboard.insertText(" MINE");
+    await page.waitForTimeout(600);
+    const less = (await text()).replace(`${stepsOf(await text())[1]}\n`, "");
+    await page.evaluate((t) => { window.d = window.boardSource.disk(t, 500); }, less);
+    await page.waitForTimeout(100);
+    await page.keyboard.insertText(" typed between");
+    await page.evaluate(() => window.d);
+    await page.waitForTimeout(200);
+    if (again.startsWith("an undo")) { await page.locator(".ms-flow .se-lost .se-btn").first().focus(); await page.keyboard.press("ControlOrMeta+z"); await page.waitForTimeout(1500); }
+    else { await page.evaluate((t) => window.boardSource.disk(t.replace("Some neighborhoods", "SOME neighborhoods"), 200), less); await page.waitForTimeout(300); }
+    const still = await state();
+    check(`${at}a deleted step's words are still there after ${again}`, still.open && still.lost.includes("life MINE typed between"), still);
+  }
+  // words with no place left go in as the characters they are, each from its own box
+  await load();
+  await open(1);
+  await page.locator(".se-first").focus();
+  await page.keyboard.insertText("Zoom in");
+  await page.waitForTimeout(600);
+  const both = await text();
+  await page.evaluate((t) => { window.d = window.boardSource.disk(t, 500); }, both.replace(/Some parts of San[^\n]*/, "All new here from the file.").replace("Zoom in", "Entirely other"));
+  await page.waitForTimeout(100);
+  await page.evaluate(() => { const f = document.querySelector(".se-held .se-light [contenteditable]"); f.focus(); getSelection().selectAllChildren(f); getSelection().collapseToEnd(); });
+  await page.keyboard.insertText(" SHOWN");
+  await page.evaluate(() => { const f = document.querySelector(".se-held .se-dark [contenteditable]"); f.focus(); getSelection().setBaseAndExtent(f.firstChild, 5, f.firstChild, 5); });
+  await page.keyboard.insertText("5 < 6 {x} ");
+  await page.evaluate(() => window.d);
+  await page.waitForTimeout(200);
+  await button("Add them at the end").click();
+  const [, put2] = stepsOf(await text()), shown = put2.slice(put2.indexOf("{/*"), put2.indexOf("*/}"));
+  check(`${at}words added at the end are source text, and a description's stay in the description`, put2.includes("5 &lt; 6 &#123;x&#125;") && !put2.includes("5 < 6") && shown.includes("SHOWN") && !put2.slice(put2.indexOf("*/}")).includes("SHOWN"), put2);
+  // a draft description somebody else rewrote is still a draft
+  for (const kept of [true, false]) {
+    await load();
+    const draft = before.replace(stepsOf(before)[1], (t) => t.replace(/\}\}>/, () => "}}>\n\n{/* show 000000 draft\n1. A first draft.\n*/}"));
+    await page.evaluate((t) => window.boardSource.disk(t, 50), draft);
+    await page.waitForTimeout(200);
+    await open(1);
+    await page.evaluate(([t, kept]) => (kept ? window.boardSource.follow(t) : window.boardSource.disk(t, 50)), [draft.replace("A first draft.", "Another draft."), kept]);
+    await page.waitForTimeout(200);
+    await button("Done").click();
+    check(`${at}a draft description rewritten on disk is still a draft after Done${kept ? "" : ", the story drawn again"}`, stepsOf(await text())[1].includes("show 000000 draft\n1. Another draft."), stepsOf(await text())[1].slice(0, 200));
+  }
 
   // the cursor goes back to its exact place: every paragraph, start, middle and end, with one added and one taken away
   // above it, beside a marker, in an empty paragraph and with words selected, in both boxes

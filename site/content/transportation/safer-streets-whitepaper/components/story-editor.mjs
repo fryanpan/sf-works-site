@@ -8,7 +8,7 @@
 // and whole steps added, moved or deleted. Opening and closing a step writes nothing.
 //
 // tests/story-editor-test.mjs runs it against every step of every story.
-import { cursorIn, cursorLine, fieldsOf, findStep, flat, holdStep, lostBox, missing, nested, pair, putCursor, retypeInto, select, takeStep, wordsOf as heldWords } from './held-step.mjs';
+import { asSource, cursorIn, cursorLine, fieldsOf, findStep, flat, holdStep, lostBox, missing, nested, pair, putCursor, retypeInto, select, takeStep, wordsOf as heldWords } from './held-step.mjs';
 import { descriptionItems, hashDescription, parseDescription, tagEnd } from './story-descriptions.mjs';
 
 const NEVER_BUILT = '000000';   // the code of a description no visual was made from
@@ -188,7 +188,9 @@ export function storyEditor(o) {
   const panels = [...o.list.querySelectorAll('.fl-panel')].map((p) => ({ el: p, step: Number(p.querySelector('[data-step]')?.dataset.step ?? 0) }));
   const steps = () => storySteps(source.text());
   let cur = null;   // the step open for editing: { anchor, fresh, had, fields, ... }
-  let gone = false;
+  let gone = false, peers = 1;
+  // How many stories on this map the page has had, so a step held for one isn't given to another (held-step.mjs).
+  const count = () => { peers = Math.max(peers, document.querySelectorAll(`.ms-flow[data-story="${o.name}"]`).length); };
 
   const dock = el('div', 'se-dock'), sheet = el('div', 'se-sheet'), menu = el('div', 'se-menu'), lister = button('se-pill', 'Manage steps', () => manage());
   menu.append(button('se-pill', 'Add a step', () => add()), lister);
@@ -209,7 +211,7 @@ export function storyEditor(o) {
   const exit = box.querySelector('.fl-exit');
   const allowed = () => { box.classList.toggle('se-can', source.canWrite); if (exit?.offsetWidth) menu.style.right = `${exit.offsetWidth + (box.classList.contains('fl-narrow') ? 12 : 20)}px`; };
   allowed();
-  const beat = setInterval(() => { allowed(); saved(); claim(); }, 500);
+  const beat = setInterval(() => { count(); allowed(); saved(); claim(); }, 500);
   off.push(() => clearInterval(beat));
 
   // ---- One step
@@ -221,6 +223,7 @@ export function storyEditor(o) {
   function begin(i, fresh = false, from = null) {
     if (gone || !source.canWrite) return;
     if (cur) leave();
+    count();
     const list = steps(), s = list[i];
     if (!s) return;
     source.setEditing(true);
@@ -384,6 +387,7 @@ export function storyEditor(o) {
     const list = steps(), i = indexOf(cur.anchor, list), s = list[i];
     if (!s) return;
     cur.at = i;
+    cur.told = s.show?.description ?? null;
     cur.text = source.text();
     cur.mine = cur.text.slice(s.start, s.end);
     cur.saved ??= cur.mine;
@@ -405,6 +409,7 @@ export function storyEditor(o) {
     // Deleted, or its place lost, or its fields aren't all of it any more: opened again from here.
     if (by !== 'here' && (!s || signature(s) !== cur.sig || !whole(s))) { track(); const held = keep(); shut(); reopen(held); return; }
     if (!s) { shut(); say(''); finish(); return; }   // deleted, by an undo
+    if (by !== 'here' && cur.draft !== null && cur.told === cur.draft && s.show?.marker === 'draft') cur.draft = s.show.description;   // somebody else's draft, still unread
     if (signature(s) !== cur.sig) {
       const here = cur.show.contains(document.activeElement);
       drawShow(s);
@@ -439,8 +444,8 @@ export function storyEditor(o) {
       if (cur.fresh && isBlank(text, s)) write(dropStep(text, list, i));
       else if (s.show && !s.show.error && items.every((t) => !t.trim())) write(undescribe(s));
       else if (cur.draft !== null && s.show?.marker === 'draft' && s.show.description !== cur.draft) {
-        const at = source.text().indexOf(' draft', s.show.from);   // their words now
-        write([{ from: at, to: at + 6, insert: '' }]);
+        const [word] = /[ \t]+draft(?=[ \t]*\r?\n)/.exec(text.slice(s.show.from)), at = text.indexOf(word, s.show.from);   // their words now
+        write([{ from: at, to: at + word.length, insert: '' }]);
       }
     }
     shut();
@@ -495,7 +500,7 @@ export function storyEditor(o) {
   // The open step as it stands, to open it again from.
   function keep() {
     const { text, at, opened, saved: safe, mine, fresh, draft, title, fields, field = -1, cursor = null, inList, y = NaN, rolled, warned } = cur;
-    return { name: o.name, host: o.host, text, at, opened, saved: safe, mine, fresh, draft, title, fields, field, cursor, inList, y: y + rolled - sheet.scrollTop, warned, added: !!added, scroll: sheet.scrollTop, live: fieldsOf(sheet).map((f) => f.value) };
+    return { name: o.name, host: o.host, peers, text, at, opened, saved: safe, mine, fresh, draft, title, fields, field, cursor, inList, y: y + rolled - sheet.scrollTop, warned, added: !!added, scroll: sheet.scrollTop, live: fieldsOf(sheet).map((f) => f.value) };
   }
   const track = () => {
     if (!cur) return;
@@ -515,11 +520,14 @@ export function storyEditor(o) {
     if (i < 0) { lose(held); return; }
     const found = text.slice(list[i].start, list[i].end);
     let gap = missing(held, found);
-    if (gap?.again) gap = source.edit([{ from: list[i].start, to: list[i].end, insert: held.mine }]).ok ? null : { words: [heldWords(held)], shows: [] };
+    if (gap?.again) gap = source.edit([{ from: list[i].start, to: list[i].end, insert: held.mine }]).ok ? null : missing({ ...held, saved: '' }, found);
     begin(i, held.fresh);
     if (!cur) { lose(held); return; }
     if (held.added) added = cur.anchor;
-    Object.assign(cur, { opened: held.opened, draft: held.draft, title: held.title });
+    Object.assign(cur, { opened: held.opened, title: held.title });
+    // A draft the writer had changed is theirs; one they hadn't is whatever the file's is now.
+    const had = storySteps(held.mine)[0]?.show?.description;
+    if (held.draft !== null && had !== held.draft && now().show?.description === had) cur.draft = held.draft;
     if (i !== held.at) near(i);
     const fields = fieldsOf(sheet), k = held.field, typedTo = held.typed ?? held.fields.map((t) => ({ before: t, after: t, cursor: null }));
     // Which field each was: the last is the text, however many descriptions come before it now.
@@ -528,12 +536,13 @@ export function storyEditor(o) {
     const lines = typedTo.map((t, n) => (n !== k && t.before !== t.after ? put(fieldAt(n), t) : { lost: '' }));
     const here = k >= 0 && typedTo[k] ? put(fieldAt(k), { ...typedTo[k], cursor: typedTo[k].cursor ?? held.cursor, inList: typedTo[k].cursor ? typedTo[k].inList : held.inList }) : { lost: '' };
     if (k >= 0 && !fieldAt(k)) putCursor(fields.at(-1), 0);
-    const adrift = [...lines, here].map((t) => t.lost).filter((t) => t.trim());
+    // Lost words are what a field showed, so they are put as the text would have them, each kind for its own box.
+    const adrift = (text) => [...lines.map((t, n) => [t.lost, n]), [here.lost, k]].filter(([t, n]) => t.trim() && (n === last) === text).map(([t]) => asSource(t, !text));
     // The words the cursor is in stay where they were on the screen, whatever came in above them.
     sheet.scrollTop = held.scroll;
     const line = cursorLine();
     if (k >= 0 && line && Number.isFinite(held.y)) sheet.scrollTop += line.top - sheet.getBoundingClientRect().top - held.y;
-    const words = [...(gap?.words ?? []), ...adrift], shows = gap?.shows ?? [];
+    const words = [...(gap?.words ?? []), ...adrift(true)], shows = [...(gap?.shows ?? []), ...adrift(false)];
     if (words.length || shows.length) warn({ words, shows });
     else if (held.warned) warn(held.warned);
     else if (here.unsure) say('The words your cursor was in changed on disk. Check where it is before you type.');
@@ -608,7 +617,7 @@ export function storyEditor(o) {
 
   // The step the last drawing held for this one, once this page may write.
   function claim() {
-    const held = source.canWrite && !cur && !lost ? takeStep(o.name, o.host) : null;
+    const held = source.canWrite && !cur && !lost ? takeStep(o.name, o.host, source.text()) : null;
     if (held && held !== 'wait') { if (held.lost) lose(held); else if (held.list) manage(); else reopen(held); }
     return held;
   }
@@ -618,6 +627,7 @@ export function storyEditor(o) {
   function manage() {
     if (gone || dialog || !source.canWrite) return;
     const back = cur ? leave() : -1;
+    count();
     source.setEditing(true);
     dialog = el('dialog', 'se-dialog');
     const end = dialog.end = () => { if (!dialog) return; close(); if (!cur) settle(back); };   // at once: the dialog's own close event comes later
@@ -664,12 +674,12 @@ export function storyEditor(o) {
   // With nothing open, undo holds the story's redraw until the writer stops pressing it.
   let rest = 0;
   function rewind(verb) {
-    const open = cur || dialog;
+    const open = cur || dialog || lost;
     if (!open) source.setEditing(true);
     source[verb]();
     if (open) return;
     clearTimeout(rest);
-    rest = setTimeout(() => { if (!cur && !dialog) settle(-1); }, 800);
+    rest = setTimeout(() => { if (!cur && !dialog && !lost) settle(-1); }, 800);
   }
   off.push(() => clearTimeout(rest));
   const pressed = (e) => {
@@ -691,8 +701,8 @@ export function storyEditor(o) {
     // Taken down with a step open: the board replaced the story, which is what a change to its file on disk does.
     const narrow = box.classList.contains('fl-narrow');
     if (cur) { track(); holdStep(keep(), sheet, EDITOR_CSS, narrow); }   // the browser may not have told the last key's cursor yet
-    else if (lost) holdStep({ ...lost, lost: true, name: o.name, host: o.host, live: [], field: -1, scroll: sheet.scrollTop }, sheet, EDITOR_CSS, narrow);
-    else if (dialog) holdStep({ name: o.name, host: o.host, list: true });
+    else if (lost) holdStep({ ...lost, lost: true, name: o.name, host: o.host, peers, live: [], field: -1, scroll: sheet.scrollTop }, sheet, EDITOR_CSS, narrow);
+    else if (dialog) holdStep({ name: o.name, host: o.host, peers, text: source.text(), at: -1, list: true });
     gone = true; off.forEach((f) => f()); close(); shut(); dock.remove(); } };
 }
 

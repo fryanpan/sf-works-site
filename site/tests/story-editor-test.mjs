@@ -190,6 +190,55 @@ test("a place in a step's words is found again in changed words, on the same sid
   assert.deepEqual(hunk("ab", "aXb"), { from: 1, cut: "", add: "X" });
 });
 
+test("an edit that repeats what is beside it is still missed", async () => {
+  const { missing } = await import(path.join(C, "held-step.mjs")), one = (w) => `<MapStep state={{}}>\n\n${w}\n\n</MapStep>`;
+  for (const [was, mine] of [["It cost $10 million.", "It cost $100 million."], ["Far to many cars.", "Far too many cars."], ["A very long wait.", "A very very long wait."], ["A b c.", "A c."]]) {
+    const held = { opened: one(was), saved: one(was), mine: one(mine) };
+    assert.deepEqual(missing(held, one(was)), { again: true }, mine);
+    if (mine !== "A c.") assert.deepEqual(missing(held, one(`Theirs.\n\n${was}`)), { words: [mine], shows: [] }, `${mine}, and theirs`);
+  }
+});
+
+test("a step held for one of a page's stories on the same map goes back to that one only", async () => {
+  const { holdStep, takeStep, wordsOf } = await import(path.join(C, "held-step.mjs"));
+  Object.assign(globalThis, { window: {}, document: { addEventListener() {}, removeEventListener() {} } });
+  const same = stories.filter((s) => s.f === "transit.mdx").map((s) => s.text), gone = { isConnected: false };
+  assert.ok(same.length > 1);
+  const cut = (t, i) => { const s = storySteps(t)[i]; return t.slice(s.start, s.end); };
+  same.forEach((text, k) => [1, storySteps(text).length - 1].forEach((at) => {
+    const own = cut(text, at), hold = () => holdStep({ name: "m", host: gone, peers: same.length, text, at, opened: own, saved: own, mine: own, fields: ["Mine"] });
+    const deleted = apply(text, dropStep(text, storySteps(text), at));
+    for (const now of [text, deleted]) {
+      hold();
+      same.forEach((other, j) => { if (j !== k) assert.equal(takeStep("m", {}, other), null, `story ${j + 1} took story ${k + 1}'s`); });
+      assert.equal(takeStep("m", {}, now)?.text, text, `story ${k + 1} gets its own back`);
+    }
+  }));
+  // two at once are both kept
+  const [a, b] = [0, 1].map((k) => ({ name: "m", host: { isConnected: false }, peers: 3, text: same[k], at: 1, opened: "", saved: "", mine: cut(same[k], 1), fields: [`Words ${k}`] }));
+  holdStep(a); holdStep(b);
+  assert.equal(takeStep("m", {}, same[0]), a);
+  assert.equal(takeStep("m", {}, same[1]), b);
+  // a page's only story on its map gets it whatever changed
+  holdStep({ ...a, peers: 1 });
+  assert.ok(takeStep("m", {}, same[2]));
+  // words shown because their step is gone are still there when the story is drawn once more
+  for (const typed of [undefined, [{ before: "Words 0", after: "Words 0, typed" }]]) {
+    const held = { ...a, lost: true, typed };
+    holdStep(held);
+    held.copy = { fields: [], sheet: { scrollTop: 0 }, wrap: { remove() {} } };
+    assert.equal(wordsOf(takeStep("m", {}, same[0])), typed ? "Words 0, typed" : "Words 0");
+  }
+});
+
+test("words shown in a field are put in the text as those characters", async () => {
+  const { asSource } = await import(path.join(C, "held-step.mjs"));
+  assert.equal(asSource("5 < 6 {x} *a* &lt;\nNext\u2028line"), "5 &lt; 6 &#123;x&#125; &#42;a&#42; &amp;lt;\n\nNext\nline");
+  assert.equal(typed(asSource("5 < 6 {x} *a* &lt;")), "5 < 6 {x} *a* &lt;");
+  assert.equal(asSource("[2*] Next"), "[2*] Next", "a timing marker stays one");
+  assert.equal(asSource("Zoom */ in\nThen", true), "Zoom *\\/ in\n   Then");
+});
+
 let failed = 0;
 for (const [name, fn] of tests) {
   try { await fn(); console.log(`ok   ${name}`); } catch (e) { failed++; console.log(`FAIL ${name}\n     ${e.stack}`); }

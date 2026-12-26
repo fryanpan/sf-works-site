@@ -22,6 +22,8 @@ for (const f of fs.readdirSync(path.join(SITE, PART1)).filter((n) => n.endsWith(
   const maps = [...new Set([...fs.readFileSync(path.join(SITE, PART1, f), "utf8").matchAll(/^<MapStory map="([^"]+)">/gm)].map((m) => m[1]))];
   for (const map of maps) storyBlocks(`${PART1}/${f}`, map).forEach((block, k) => docs.push({ name: `${f} ${map} ${k + 1}`, block, html: boardHost(map, block, "/board-source.mjs") }));
 }
+// The last is a story of its own, for what is done once: its words are named below, and a writer may change the pages.
+for (const block of storyBlocks("tests/fixtures/story-editor-story.mdx", "convenience")) docs.push({ name: "fixture", block, html: boardHost("convenience", block, "/board-source.mjs") });
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, "http://x").pathname, send = (body, t) => { res.writeHead(200, { "content-type": `${t}; charset=utf-8` }); res.end(body); };
   const doc = /^\/doc\/(\d+)$/.exec(u), c = /^\/components\/([\w-]+\.mjs)$/.exec(u);
@@ -50,7 +52,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   };
   const load = async (k) => { await page.goto(`${base}/doc/${k}`); await page.waitForSelector(".ms-flow.se-can .se-edit"); };
 
-  for (const [k, d] of docs.entries()) {
+  for (const [k, d] of docs.slice(0, -1).entries()) {
     await load(k);
     const was = await text();
     for (let i = 0; i < d.block.steps.length; i++) {
@@ -84,7 +86,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
     }
   }
 
-  const k = docs.findIndex((d) => d.name.startsWith("convenience.mdx")), n = docs[k].block.steps.length, at = `${w}: `;
+  const k = docs.length - 1, n = docs[k].block.steps.length, at = `${w}: `;
   await load(k);
   const was = await text(), count = async () => (await text()).match(/<MapStep\b/g).length;
   // a description

@@ -186,14 +186,40 @@ class ReadOn(unittest.TestCase):
     def on(self, typed=None):
         return CM.gtfs_read_on(types.SimpleNamespace(gtfs=str(self.zip), gtfs_fetched=typed))
 
-    def meta(self, sha=None):
+    def meta(self, sha=None, **more):
         sha = sha or hashlib.sha256(self.zip.read_bytes()).hexdigest()
-        self.zip.with_name("meta.json").write_text(json.dumps({"fetched_on": "2026-12-17", "sha256": sha}))
+        self.zip.with_name("meta.json").write_text(json.dumps({"fetched_on": "2026-12-17", "sha256": sha, **more}))
 
     def test_the_date_is_the_record_s(self):
         self.meta()
-        self.assertEqual(self.on(), "2026-12-17")
-        self.assertEqual(self.on("2026-12-17"), "2026-12-17")
+        self.assertEqual(self.on(), {"gtfs_fetched": "2026-12-17"})
+        self.assertEqual(self.on("2026-12-17"), {"gtfs_fetched": "2026-12-17"})
+
+    def test_a_new_read_of_the_same_file_keeps_both_dates(self):
+        self.meta(fetched_on="2026-12-26", first_fetched_on="2026-12-17")
+        self.assertEqual(self.on(), {"gtfs_fetched": "2026-12-26", "gtfs_first_fetched": "2026-12-17"})
+
+    def test_the_download_record_keeps_the_first_day_of_an_unchanged_file(self):
+        G, root = paths.load("muni-gtfs.py"), self.zip.parent
+        rec = pathlib.Path(G.meta_path(str(root)))
+        rec.parent.mkdir(parents=True, exist_ok=True)
+        pathlib.Path(G.zip_path(str(root))).write_bytes(b"timetable")
+        rec.write_text(json.dumps({"fetched_on": "2026-12-17", "sha256": "same", "etag": "e", "lastModified": "l"}))
+        def download(to):
+            pathlib.Path(to).write_bytes(b"timetable")
+            return {"sha256": "same", "etag": "e", "lastModified": "l"}
+        for _again in range(2):
+            with mock.patch.object(G, "download", download):
+                G.refresh(True, str(root))
+            m = json.loads(rec.read_text())
+            self.assertEqual((m["first_fetched_on"], m["fetched_on"]), ("2026-12-17", G.dt.date.today().isoformat()))
+
+    def test_the_page_gives_each_source_its_own_date(self):
+        text = CM.source_dates({"gtfs_fetched": "2026-12-26", "gtfs_first_fetched": "2026-12-17", "osm_timestamp": "2026-12-19T21:20:56Z",
+                                "rail": {"feeds": {"bart": {"fetched": "2026-12-18"}, "caltrain": {"fetched": "2026-12-17"}}}})
+        self.assertEqual(text, "SFMTA's timetable, read December 26, 2026 and unchanged since we first read it on December 17, 2026; "
+                               "BART's timetable, read December 18, 2026; Caltrain's timetable, read December 17, 2026; "
+                               "OpenStreetMap's streets, paths and places, as they stood on December 19, 2026")
 
     def test_another_typed_date_stops_the_step(self):
         self.meta()
@@ -204,7 +230,7 @@ class ReadOn(unittest.TestCase):
         self.meta("0" * 64)
         with self.assertRaisesRegex(SystemExit, "no record"):
             self.on()
-        self.assertEqual(self.on("2026-12-21"), "2026-12-21")
+        self.assertEqual(self.on("2026-12-21"), {"gtfs_fetched": "2026-12-21"})
 
 
 if __name__ == "__main__":

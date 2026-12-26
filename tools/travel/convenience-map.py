@@ -2781,7 +2781,7 @@ def transit_only(a):
     return {"geoid": [g for g, _p in org["blocks"]], "near": nearo, "high": high, "work": work,
             "params": {"engine": "r5py %s (Conveyal R5)" % r5py.__version__, "departure": depart.isoformat(),
                        "window_minutes": WINDOW_MIN, "walk_fpm": WALK_FPM, "max_minutes": LIMIT_MIN,
-                       "gtfs_sha256": a.gtfs_sha, "gtfs_fetched": gtfs_read_on(a), "osm_timestamp": a.osm_timestamp,
+                       "gtfs_sha256": a.gtfs_sha, **gtfs_read_on(a), "osm_timestamp": a.osm_timestamp,
                        "muni_adjust": muni_adjust_params(a), "muni_timing": a.muni_timing, **rail_params(a), **inputs,
                        **({"walk_cap": a.walk_cap} if a.walk_cap else {})}}
 
@@ -2969,7 +2969,8 @@ def feeds(a):
 
 
 def gtfs_read_on(a):
-    """The day Muni's timetable was downloaded, which the page prints as "Data updated": from the record muni-gtfs.py
+    """{"gtfs_fetched": the day Muni's timetable was downloaded, which the page prints as "Data updated"}, and
+    "gtfs_first_fetched" when that download was the same file as one on an earlier day. From the record muni-gtfs.py
     keeps beside the zip (meta.json, of the same bytes). A date typed as --gtfs-fetched is used only where there is no
     record, and one that differs from the record stops the step: the 2026-12-20 build was labelled 20 December on a
     file downloaded on the 17th."""
@@ -2979,10 +2980,27 @@ def gtfs_read_on(a):
     if (m.get("sha256") or "")[:16] != r5_inputs.sha(a.gtfs) or not m.get("fetched_on"):
         if not a.gtfs_fetched:
             sys.exit("no record beside %s of the day it was read: give --gtfs-fetched" % a.gtfs)
-        return a.gtfs_fetched
+        return {"gtfs_fetched": a.gtfs_fetched}
     if a.gtfs_fetched and a.gtfs_fetched != m["fetched_on"]:
         sys.exit("CHECK FAILED: --gtfs-fetched says %s, and %s was downloaded %s" % (a.gtfs_fetched, a.gtfs, m["fetched_on"]))
-    return m["fetched_on"]
+    first = m.get("first_fetched_on")
+    return {"gtfs_fetched": m["fetched_on"], **({"gtfs_first_fetched": first} if first and first != m["fetched_on"] else {})}
+
+
+def source_dates(tp):
+    """The page's own date for each file its trips were routed on, from the transit step's params."""
+    say = lambda iso: "{d:%B} {d.day}, {d.year}".format(d=dt.date.fromisoformat(iso[:10]))
+    muni = "SFMTA's timetable, read " + say(tp["gtfs_fetched"]) if tp.get("gtfs_fetched") else "SFMTA's timetable"
+    if tp.get("gtfs_first_fetched"):
+        muni += " and unchanged since we first read it on " + say(tp["gtfs_first_fetched"])
+    out = [muni]
+    for n, name in (("bart", "BART's timetable"), ("caltrain", "Caltrain's timetable")):
+        d = (((tp.get("rail") or {}).get("feeds") or {}).get(n) or {}).get("fetched")
+        if d:
+            out.append("%s, read %s" % (name, say(d)))
+    if tp.get("osm_timestamp"):
+        out.append("OpenStreetMap's streets, paths and places, as they stood on " + say(tp["osm_timestamp"]))
+    return "; ".join(out)
 
 
 def rail_params(a):
@@ -3575,7 +3593,7 @@ def transit(a):
             "work": [r1(x) for x in work],
             "params": {"engine": "r5py %s (Conveyal R5)" % r5py.__version__, "departure": depart.isoformat(),
                        "window_minutes": WINDOW_MIN, "percentile": 50, "walk_fpm": WALK_FPM,
-                       "max_minutes": LIMIT_MIN, "modes": ["TRANSIT", "WALK"], "gtfs_sha256": a.gtfs_sha, "gtfs_fetched": gtfs_read_on(a),
+                       "max_minutes": LIMIT_MIN, "modes": ["TRANSIT", "WALK"], "gtfs_sha256": a.gtfs_sha, **gtfs_read_on(a),
                        "osm_timestamp": a.osm_timestamp, **rail_params(a), **inputs}}
 
 
@@ -4492,9 +4510,9 @@ def write_html(d):
             pg["about"] = (pg["about"][:drawn] + "This draft doesn't draw the route, or the circle for each work or high "
                            "school destination: those files are too large for the site for now. "
                            + pg["about"][pg["about"].index("The share line counts"):])
-            pg["about"] += ("<p><b>Updates.</b> This draft is a snapshot: Muni's schedule was read %s and the rest of the "
-                            "data comes from the sources named above. We rebuild it by hand; it isn't on a regular "
-                            "refresh yet.</p>" % pg["updated"]["transit_read"])
+            pg["about"] += ("<p><b>Updates.</b> This draft is a snapshot, and its sources have their own dates: %s. The date at the "
+                            "top of the page is the day we last read SFMTA's timetable. We rebuild the map by hand; it "
+                            "isn't on a regular refresh yet.</p>" % source_dates(tp))
         return pg
     page = page_of(d)
     page["outlines"] = outlines(d["geoid"], daily)

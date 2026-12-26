@@ -184,7 +184,8 @@ def route(a):
                                crs="EPSG:4326")
     gtfs = sorted(str(p) for p in pathlib.Path(a.gtfs_dir).glob("*.zip"))
     t0 = time.time()
-    net = r5py.TransportNetwork(a.osm, gtfs)
+    from lib import r5_inputs
+    net = r5_inputs.network(a.osm, gtfs)
     print("network built (%.0fs)" % (time.time() - t0), flush=True)
     depart = dt.datetime.combine(dt.date.fromisoformat(SERVICE_DATE), dt.time(*DEPART_HHMM))
     no_tram = [TM.BUS, TM.RAIL, TM.SUBWAY, TM.FERRY]

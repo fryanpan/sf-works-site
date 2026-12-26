@@ -2804,8 +2804,9 @@ def comfort_map_checks(root):
 def convenience_map_checks(root):
     """pipeline/site-refresh/convenience-monthly.py --collect: the Convenience Map's page data from the monthly rerun,
     which ran convenience-map.py --check before it was handed over. Here: at least 5,000 blocks, down by no more than
-    a fiftieth, a row per block, a "Data updated" date (updated.transit_read) that is a real day not after today, and
-    the route files' pointer (routes.json) of the same run as the page data (lib/convenience_run.py), so a tap never
+    a fiftieth, a row per block, a "Data updated" date (updated.transit_read) that is a real day not after today, R5
+    having read the street and timetable files the build is labelled with (convenience-map.py input_checks()), and the
+    route files' pointer (routes.json) of the same run as the page data (lib/convenience_run.py), so a tap never
     draws another build's routes."""
     rel, rr = "site/data/convenience-map/data.json", "site/data/convenience-map/routes.json"
 
@@ -2830,7 +2831,8 @@ def convenience_map_checks(root):
         ptr = read_json(root, rr)
         if ptr is not None and ptr.get("run") != run_stamp(d):
             return "routes.json is of run %s, the page data of run %s" % (ptr.get("run"), run_stamp(d))
-        return None
+        from lib import paths
+        return "; ".join(paths.load("convenience-map.py").input_checks(d["params"])) or None
 
     return [
         Table("convenience-map/blocks", blocks, floor=5000, max_drop=0.02, key="geoid"),

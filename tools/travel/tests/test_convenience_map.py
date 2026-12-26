@@ -1013,13 +1013,13 @@ class RoutingErrors(unittest.TestCase):
     JOBS = [("h|1|1", 1.0, 2.0, 3.0, 4.0), ("h|2|1", 5.0, 6.0, 7.0, 8.0)]
 
     def setUp(self):
-        from lib import r5_fast
+        from lib import r5_fast, r5_inputs
         self.r5_fast = r5_fast
         fakes = {"geopandas": mock.MagicMock(), "shapely": mock.MagicMock(), "r5py": mock.MagicMock()}
         fakes.update({"r5py.r5": mock.MagicMock(), "r5py.r5.detailed_itineraries": mock.MagicMock()})
         fakes["geopandas"].GeoDataFrame = lambda data, **kw: data["id"]   # what the stand-in planner is given
         for p in (mock.patch.dict(sys.modules, fakes), mock.patch.dict(CM.W, {"net": None, "depart": None}, clear=True),
-                  mock.patch.dict(os.environ), mock.patch.object(r5_fast, "no_jni_check"),
+                  mock.patch.dict(os.environ), mock.patch.object(r5_inputs, "network"), mock.patch.object(r5_fast, "no_jni_check"),
                   mock.patch.object(r5_fast, "patch"), mock.patch.object(r5_fast, "_ROUTER", None),
                   mock.patch.object(r5_fast, "FAST_ROUTER", True), mock.patch.object(r5_fast, "THREADS", 2),
                   mock.patch.object(r5_fast, "STAY_ON", True)):

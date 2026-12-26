@@ -221,9 +221,9 @@ W = {}
 def _init(osm, gtfs, dcoords, owner, ntypes, depart, coords, net=None):
     """A matrix worker: its own network (one JVM per process) and the destinations."""
     import geopandas
-    import r5py
     import shapely
-    W.update(net=net or r5py.TransportNetwork(osm, [gtfs]), owner=owner, ntypes=ntypes, depart=depart,
+    from lib import r5_inputs
+    W.update(net=net or r5_inputs.network(osm, [gtfs]), owner=owner, ntypes=ntypes, depart=depart,
              coords=coords, ndest=len(dcoords),
              destinations=geopandas.GeoDataFrame({"id": ["d%d" % j for j in range(len(dcoords))]},
                                                  geometry=[shapely.Point(x, y) for x, y in dcoords], crs="EPSG:4326"))
@@ -319,7 +319,8 @@ def compute(a):
     destinations = geopandas.GeoDataFrame({"id": ["d%d" % j for j in range(len(dgeoms))]}, geometry=dgeoms,
                                           crs="EPSG:4326")
     t0 = time.time()
-    net = r5py.TransportNetwork(a.osm, [a.gtfs])
+    from lib import r5_inputs
+    net = r5_inputs.network(a.osm, [a.gtfs])
     if not net.transit_layer.covers(day):
         raise SystemExit("R5's transit layer has no service on %s (GTFS calendar %s to %s): the matrix would be "
                          "walk-only" % (day, cal[0], cal[1]))

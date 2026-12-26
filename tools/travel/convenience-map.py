@@ -1976,6 +1976,7 @@ def assigned_minutes(a):
         wm, wtasks = c["wm"], []
     with concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
                                                 initializer=_init, initargs=(a.osm, feeds(a), dcoords, depart, coords)) as pool:
+        inputs = router_inputs(pool, a)
         futs = {pool.submit(_chunk, t): tm for t in tasks}
         futs.update({pool.submit(_chunk, t, True): wm for t in wtasks})
         for done, f in enumerate(concurrent.futures.as_completed(futs), 1):
@@ -2003,8 +2004,13 @@ def assigned_minutes(a):
            "es": [None if e is None else trip(i, e, BA and BA["es"][i]) for i, e in enumerate(A["es"])],
            "ms": [[[w, trip(i, m, BA and BA["ms"][i][q][1])] for q, (m, w) in enumerate(ms)] for i, ms in enumerate(A["ms"])]}
     out["car_rule"] = BA["car_rule"] if BA is not None else car_rule(D)
+    out["params"] = inputs
     print("  done (%.0fs)" % (time.time() - t0), flush=True)
     return out
+
+
+def assigned_params():
+    return (read(ASSIGNED).get("params") or {}) if ASSIGNED.exists() else {}
 
 
 def assigned_shares(geoids, pop, blocks, home_end):
@@ -2585,6 +2591,7 @@ def transit_only(a):
     tasks = matrix_tasks(coords, a.chunk)
     pool = concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
                                                   initializer=_init, initargs=(a.osm, feeds(a), dcoords, depart, coords, a.crowd_mult, a.walk_cap))
+    inputs = router_inputs(pool, a)
     tag = ("-" + "-".join(near)) if only else ""
     cache = OUT / ("transit-only-matrix%s.pkl" % tag)   # the matrix, so a failed itinerary step can rerun without it
     extra = [near, len(sch), NTH, [int(x) for x in owner], [int(x) for x in dj]] + ([{"walk_cap": a.walk_cap}] if a.walk_cap else [])
@@ -2775,7 +2782,7 @@ def transit_only(a):
             "params": {"engine": "r5py %s (Conveyal R5)" % r5py.__version__, "departure": depart.isoformat(),
                        "window_minutes": WINDOW_MIN, "walk_fpm": WALK_FPM, "max_minutes": LIMIT_MIN,
                        "gtfs_sha256": a.gtfs_sha, "gtfs_fetched": a.gtfs_fetched, "osm_timestamp": a.osm_timestamp,
-                       "muni_adjust": muni_adjust_params(a), "muni_timing": a.muni_timing, **rail_params(a),
+                       "muni_adjust": muni_adjust_params(a), "muni_timing": a.muni_timing, **rail_params(a), **inputs,
                        **({"walk_cap": a.walk_cap} if a.walk_cap else {})}}
 
 
@@ -2844,8 +2851,9 @@ def itin_key(a, depart, window=None, walk_max=None, adjust_key=None, limit=None)
     and the walk limits, the measured waits and crowding it was picked by (muni_adjust_key()), and how R5's options are
     built (lib/r5_fast.py PICK_VERSION, when the fast path routes them)."""
     import hashlib
-    h = hashlib.sha256()
-    for f in (a.osm, *feeds(a)):   # Muni-only hashes as before, so its caches stand
+    from lib import r5_inputs
+    h = hashlib.sha256(r5_inputs.VERSION)   # a cache routed on unchecked files is routed again
+    for f in (a.osm, *feeds(a)):
         h.update(pathlib.Path(f).read_bytes())
     h.update(json.dumps([depart.isoformat(), window or WINDOW_MIN, walk_max, limit or LIMIT_MIN, R5_WALK_KMH, adjust_key]).encode())
     from lib import r5_fast
@@ -2915,8 +2923,9 @@ def matrix_key(a, depart, coords, dcoords, extra=None):
     limit, and the origin and destination points, plus extra (what a cache's sums of it depend on, such as which
     places are which kind). A cached matrix is used only when this matches."""
     import hashlib
-    h = hashlib.sha256()
-    for f in (a.osm, *feeds(a)):   # Muni-only hashes as before, so its caches stand
+    from lib import r5_inputs
+    h = hashlib.sha256(r5_inputs.VERSION)   # a cache routed on unchecked files is routed again
+    for f in (a.osm, *feeds(a)):
         h.update(pathlib.Path(f).read_bytes())
     h.update(json.dumps([depart.isoformat(), WINDOW_MIN, LIMIT_MIN, R5_WALK_KMH, coords, dcoords, extra]).encode())
     return h.hexdigest()
@@ -3017,6 +3026,18 @@ def rail_compare(maps):
             if x is not None and (y is None or y < x):
                 out["drops"].append([lb, "headline", k, x, y])
     return out
+
+
+def _files_read():
+    from lib import r5_inputs
+    return r5_inputs.READ
+
+
+def router_inputs(pool, a):
+    """{"inputs": the files this step was given, "inputs_read": the files a worker's R5 opened}, by name and hash
+    (lib/r5_inputs.py). Asked before any routing, so one worker builds the network and the rest load it."""
+    from lib import r5_inputs
+    return {"inputs": r5_inputs.labels(a.osm, feeds(a)), "inputs_read": pool.submit(_files_read).result()}
 
 
 def rides(matrix_min, r5_walk_min):
@@ -3123,6 +3144,7 @@ def muni_legs(a):
                                                   initializer=_init_legs,
                                                   initargs=(a.osm, feeds(a), dcoords, depart, coords, window, a.legs_walk_max,
                                                             a.crowd_mult, a.walk_cap))
+    inputs = router_inputs(pool, a)
     jobs, over = [], []   # over: the pairs with no transit-only.json minute (no ride within LIMIT_MIN, or the walk faster)
     first_pt = {}
     for p, b in enumerate(ob):
@@ -3213,7 +3235,7 @@ def muni_legs(a):
                      "gtfs_sha256": a.gtfs_sha, "osm_timestamp": a.osm_timestamp, "sample": a.sample or None,
                      "walk_max_minutes": a.legs_walk_max, "keys": sorted(keys),
                      "over_max_minutes": OVER_LIMIT_MIN, "over_keys": sorted(j[0] for j in over),
-                     "jobs": len(jobs), "muni_adjust": muni_adjust_params(a), **rail_params(a),
+                     "jobs": len(jobs), "muni_adjust": muni_adjust_params(a), **rail_params(a), **inputs,
                      **({"walk_cap": a.walk_cap} if a.walk_cap else {})}
     return out
 
@@ -3338,7 +3360,8 @@ def muni_walk(a):
     out = {"tiers": TIERS, "near": {k: [None] * len(col) for k, col in TO["near"].items()}, "high": {}, "work": {},
            "walk_min": {"near": {k: [None] * len(col) for k, col in TO["near"].items()}, "high": {}, "work": {}},
            "params": {"gtfs_sha256": TO["params"]["gtfs_sha256"], "legs_keys": len(ML["params"]["keys"]),
-                      "leg_limit_min": LEG_LIMIT_MIN, "walk_rule": walk_rule()}}
+                      "leg_limit_min": LEG_LIMIT_MIN, "walk_rule": walk_rule(),
+                      **{k: ML["params"][k] for k in ("inputs", "inputs_read") if k in ML["params"]}}}
     # "levels", beside "near", "high" and "work": each trip's walk legs' comfort level per band (any street, then each
     # of TIERS), the lowest over its legs (NO_LIMIT_LEVEL with no leg scored), None where a band has no walk
     out["levels"] = {"near": {k: [None] * len(col) for k, col in TO["near"].items()}, "high": {}, "work": {}}
@@ -3384,10 +3407,10 @@ def _init(osm, gtfs, dcoords, depart, coords, crowd_mult=None, walk_cap=None):
     (muni-actual-waits.py's Adjuster at that multiplier); with walk_cap, every walk in the matrix and the itineraries
     (the trip's own walk, and to, from and between stops) stops at that many minutes (--walk-cap, a test only)."""
     import geopandas
-    from lib import r5_fast
+    from lib import r5_fast, r5_inputs
     if not os.environ.get("R5_ORIG"):
         r5_fast.no_jni_check()   # before r5py starts its JVM
-    import r5py
+    net = r5_inputs.network(osm, gtfs)
     import shapely
     if not os.environ.get("R5_ORIG"):
         r5_fast.patch()
@@ -3398,7 +3421,7 @@ def _init(osm, gtfs, dcoords, depart, coords, crowd_mult=None, walk_cap=None):
     W["walk_cap"] = walk_cap
     ud, W["dmem"] = same_points(dcoords)
     W["omem"] = same_points(coords)[1]
-    W.update(net=r5py.TransportNetwork(osm, list(gtfs) if isinstance(gtfs, (list, tuple)) else [gtfs]), depart=depart, coords=coords,
+    W.update(net=net, depart=depart, coords=coords,
              destinations=geopandas.GeoDataFrame({"id": ["d%d" % j for j in ud]},
                                                  geometry=[shapely.Point(*dcoords[j]) for j in ud], crs="EPSG:4326"))
 
@@ -3509,6 +3532,7 @@ def transit(a):
     tasks = matrix_tasks(coords, a.chunk)
     pool = concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
                                                   initializer=_init, initargs=(a.osm, feeds(a), dcoords, depart, coords))
+    inputs = router_inputs(pool, a)
     best_pt = np.full((nblock_pts, len(PLACES)), np.inf)
     pair_min = {}
     for done, f in enumerate(concurrent.futures.as_completed([pool.submit(_chunk, t) for t in tasks]), 1):
@@ -3535,7 +3559,7 @@ def transit(a):
             "params": {"engine": "r5py %s (Conveyal R5)" % r5py.__version__, "departure": depart.isoformat(),
                        "window_minutes": WINDOW_MIN, "percentile": 50, "walk_fpm": WALK_FPM,
                        "max_minutes": LIMIT_MIN, "modes": ["TRANSIT", "WALK"], "gtfs_sha256": a.gtfs_sha, "gtfs_fetched": a.gtfs_fetched,
-                       "osm_timestamp": a.osm_timestamp, **rail_params(a)}}
+                       "osm_timestamp": a.osm_timestamp, **rail_params(a), **inputs}}
 
 
 # -- build (Mac) -------------------------------------------------------------------------
@@ -4368,6 +4392,8 @@ def build():
                    "car_access_min": CAR_ACCESS_MIN, "parking": PARKING, "terminal": HM.get("terminal"),
                    "no_parking": sorted(NO_PARKING), "park_source": PARK_SOURCE, "competitive": COMPETITIVE,
                    "competitive_source": COMPETITIVE_SOURCE, "transit": TO["params"], "routes": R["params"],
+                   "router_inputs": {n: {k: v[k] for k in ("inputs", "inputs_read") if k in v}
+                                     for n, v in (("legs", MW["params"]), ("assigned", assigned_params()))},
                    "period": {"id": TRIP_PERIOD, "label": PERIOD_LABEL[TRIP_PERIOD], "depart": "%02d:%02d" % DEPART_HHMM},
                    **({} if MUNI_WAITS == "schedule" else {"muni_waits": {"setting": MUNI_WAITS, "adjust": MADJ["params"]}})},
         "t_orig": TOR,   # each block's home-end parking and walk minutes (zone TERMINAL), for the panel note
@@ -4377,8 +4403,25 @@ def build():
     })
 
 
+NO_RECORD_THROUGH = "2026-12-20"   # builds up to this day's timetable read kept no record of the files R5 opened
+
+
+def input_checks(p):
+    """What's wrong with the files R5 read for a map.json, from its params: each routing step's own record against the
+    files it's labelled with (lib/r5_inputs.py problems()), and every step on the same files."""
+    from lib import r5_inputs
+    steps = dict(p.get("router_inputs") or {}, transit=p.get("transit") or {})
+    if (p.get("transit") or {}).get("gtfs_fetched", "") <= NO_RECORD_THROUGH and not any(s.get("inputs") for s in steps.values()):
+        return []
+    bad = [b for n in sorted(steps) for b in r5_inputs.problems(steps[n], n)]
+    if len({json.dumps(s.get("inputs_read"), sort_keys=True) for s in steps.values()}) > 1:
+        bad.append("the routing steps read different files: %s" % json.dumps(
+            {n: s.get("inputs_read") for n, s in steps.items()}, sort_keys=True))
+    return bad
+
+
 def checks(d):
-    bad = []
+    bad = input_checks(d["params"])
     if d["residents"] != d["census_residents"]:
         bad.append("residents %d vs the Census total %d" % (d["residents"], d["census_residents"]))
     if len(set(d["geoid"])) != len(d["geoid"]):

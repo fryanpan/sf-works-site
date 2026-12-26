@@ -147,9 +147,9 @@ def _init(slim_zip, slim_pickle, osm, origins, dests, depart):
     import pickle
     from lib import r5_fast
     r5_fast.no_jni_check()
-    import r5py
+    from lib import r5_inputs
     W.update(feed=pickle.load(open(slim_pickle, "rb")), origins=origins, dests=dests, depart=depart,
-             fid=pathlib.Path(slim_zip).stem, net=r5py.TransportNetwork(osm, [slim_zip]))
+             fid=pathlib.Path(slim_zip).stem, net=r5_inputs.network(osm, [slim_zip]))
 
 
 def _run(job):
@@ -268,9 +268,9 @@ def main():
     G.write_feed(base, str(slim_zip))
     from lib import r5_fast
     r5_fast.no_jni_check()
-    import r5py
+    from lib import r5_inputs
     tb = time.time()
-    r5py.TransportNetwork(a.osm, [str(slim_zip)])   # built once here, so the workers load it from the cache
+    r5_inputs.network(a.osm, [str(slim_zip)])   # built once here, so the workers load it from the cache
     print("base network built (%.0fs)" % (time.time() - tb), flush=True)
     shapes = area_shapes(a.kind)
     col = 3 if a.kind == "neighborhood" else 4

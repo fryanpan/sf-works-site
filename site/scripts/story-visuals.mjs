@@ -142,7 +142,8 @@ const HELP = `usage:
   story-visuals.mjs cannot <file> <story.step> <for> "why"
 
 To answer an ask in a doc that is open on the board, in this order:
-  1. Read the doc again with get_doc, just before answering, and save that text to a scratch file.
+  1. Read the doc again with get_doc, just before answering, and save the text of the block that starts <MapStory
+     to a scratch file. That story is number 1 there, so step 2.3 of the doc is 1.3 in the scratch file.
   2. Run done or cannot on the scratch file. It prints { find, replace }, and refuses an ask that has been replaced.
   3. Pass both to find_and_replace as they are, without confirmOverwriteHumanEdits.
   4. Only if the board refuses because a person edited lately: do 1 and 2 again, then send the new { find, replace }

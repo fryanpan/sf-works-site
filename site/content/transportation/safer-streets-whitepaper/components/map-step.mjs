@@ -36,7 +36,7 @@ function inline(p, text) {
 // A card's image line, ![alt](images/x.webp), is the step's slide (flow-story.mjs places it over the map). On the board
 // a doc's own files come from its assets route, as in tool-gallery.mjs; the line was drawn as text before, so the board
 // doc showed no slide (Bryan, 2026-12-11: "This is not showing up yet").
-function imageUrl(src) {
+export function imageUrl(src) {
   if (/^(https?:)?\/\//.test(src) || src.startsWith('/')) return src;
   const doc = /^(.*\/docs\/[^/]+)/.exec(location.pathname);
   return doc ? `${doc[1]}/assets/${src.replace(/^\.\//, '')}` : src;

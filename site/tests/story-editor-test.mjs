@@ -14,7 +14,7 @@ import { mapStories, parseSteps } from "../src/safety-map/story.mjs";
 import { descriptionItems, findDescriptions, hashDescription, serializeDescription, stripDescriptions } from "../src/story-descriptions.mjs";
 
 const PART1 = path.join(SITE, "content/transportation/safer-streets-whitepaper/part-1"), C = path.join(PART1, "../components");
-const { storySteps, brief, typed, oddMarkers, outOfOrder, describe, undescribe, addItem, dropItem, addStep, dropStep, swapSteps, visual } = await import(path.join(C, "story-editor.mjs"));
+const { storySteps, brief, typed, oddMarkers, outOfOrder, describe, undescribe, addItem, dropItem, addStep, dropStep, swapSteps, visual, visualState, askFor, keepDraft } = await import(path.join(C, "story-editor.mjs"));
 
 const stories = [];
 for (const f of fs.readdirSync(PART1).filter((n) => n.endsWith(".mdx"))) {
@@ -69,6 +69,47 @@ test("a description's items: found, added, deleted and numbered again", () => {
   assert.equal(visual({ code: "000000", marker: null, description: "1. Words" }), "Visual not made yet");
   assert.equal(visual({ code: "000000", marker: "draft", description: "1. Words" }), "Draft, not your words");
   assert.equal(visual({ code: "000000", marker: null, description: "1. " }), "");
+});
+
+test("a step's visual: asked for, kept, made, and what the map can't do", () => {
+  const story = (head, d = "1. Zoom to D10") => `<MapStory map="x">\n<MapStep state={{}}>\n\n{/* show ${head}\n${d}\n*/}\n\nWords.\n\n</MapStep>\n</MapStory>`;
+  const now = new Date("2026-12-26T22:05:30Z"), of = hashDescription("1. Zoom to D10"), at = (t) => visualState(storySteps(t)[0].show, now);
+  const ask = (t) => apply(t, askFor(t, storySteps(t)[0].show, now));
+  for (const head of ["000000", "000000 draft", "4c1e09", "4c1e09 draft", `4c1e09 asked 123456 2026-12-25T10:00Z`, `4c1e09 cannot 123456: No such layer`]) {
+    assert.equal(at(story(head)).act, "ask", head);
+    const asked = ask(story(head)), s = at(asked);
+    assert.equal(asked, story(`${head.slice(0, 6)} asked ${of} 2026-12-26T22:05Z`), "only the comment's first line changes");
+    assert.deepEqual([s.text, s.act], ["Waiting for the visual", ""]);
+    assert.match(s.note, /^Asked \d+:05.[AP]M\. You can close this and keep writing\.$/);
+  }
+  assert.match(visualState(storySteps(ask(story("000000")))[0].show, new Date("2026-12-29T01:00Z")).note, /^Asked Dec 26, /);
+  // A draft its map was already made from is kept as it is; a changed one needs the map made again.
+  const draft = story(`${of} draft`);
+  assert.deepEqual([at(draft).text, at(draft).act], ["Draft, not your words", "keep"]);
+  assert.equal(apply(draft, keepDraft(draft, storySteps(draft)[0].show)), story(of));
+  assert.deepEqual([at(story(of)).text, at(story(of)).act], ["Visual is current", ""]);
+  // What it can't do stays on the card until the words change.
+  const no = story(`4c1e09 cannot ${of}: The map has no parking layer`);
+  assert.deepEqual([at(no).text, at(no).note, at(no).act], ["Couldn’t make this visual", "The map has no parking layer. Change the words to try again.", ""]);
+  assert.equal(at(no.replace("D10", "D3")).text, "Visual is out of date");
+  assert.equal(at(ask(story("000000")).replace("D10", "D3")).text, "Visual not made yet");
+  assert.equal(at(story(`${of} cannot 123456: No such layer`)).text, "Visual is current", "back to the words the visual was made from");
+  assert.equal(at(story("000000", "1. ")).text, "");
+});
+
+test("a step with a title, a last Then: and no words has room for them, clear of both", () => {
+  for (const [body, want] of [
+    ["\n\n**Title**\n\nThen: fade\n\n", "\n\n**Title**\nWords.\n\nThen: fade\n\n"], ["\n**Title**\nThen: cut\n", "\n**Title**\nWords.\nThen: cut\n"], ["\n\n**Title**\n\n\n\nThen: fade\n", null],
+  ]) {
+    const t = `<MapStory map="x">\n<MapStep state={{}}>${body}</MapStep>\n</MapStory>`, [s] = storySteps(t), room = t.slice(s.words.from, s.words.to);
+    assert.ok(room.includes("\n") && !room.trim(), JSON.stringify(room));
+    // As the board puts first words in a blank range: on a line of their own, half way down.
+    const lines = room.split("\n").length - 1, half = Math.ceil(lines / 2), put = room.slice(0, half) + "Words." + (lines === 1 ? "\n" : "") + room.slice(half);
+    const now = t.slice(0, s.words.from) + put + t.slice(s.words.to), [n] = storySteps(now);
+    assert.deepEqual([n.title, now.slice(n.words.from, n.words.to)], ["Title", "Words."], now);
+    if (want) assert.equal(now, t.replace(body, () => want));
+    assert.match(now, /\nThen: (fade|cut)\n/);
+  }
 });
 
 test("steps are added, moved and deleted without touching another", () => each((text, s, i, all, at) => {
@@ -201,7 +242,7 @@ test("an edit that repeats what is beside it is still missed", async () => {
 
 test("a step held for one of a page's stories on the same map goes back to that one only", async () => {
   const { holdStep, takeStep, wordsOf } = await import(path.join(C, "held-step.mjs"));
-  Object.assign(globalThis, { window: {}, document: { addEventListener() {}, removeEventListener() {} } });
+  Object.assign(globalThis, { window: {}, document: { addEventListener() {}, removeEventListener() {}, querySelector: () => null, body: { isConnected: true } }, location: { pathname: "/" } });
   const same = stories.filter((s) => s.f === "transit.mdx").map((s) => s.text), gone = { isConnected: false };
   assert.ok(same.length > 1);
   const cut = (t, i) => { const s = storySteps(t)[i]; return t.slice(s.start, s.end); };

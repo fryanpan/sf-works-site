@@ -405,6 +405,14 @@ jobs:
         if: matrix.group == 'stories-4'
         run: node tests/board-story-editor-redraw-browser-test.mjs
         working-directory: site
+      - name: A step's visual on the board (asking for it, the answer, what the map can't do, each step's picture in Manage steps, no map left over the page, at 1366 and 390)
+        if: matrix.group == 'stories-4'
+        run: node tests/board-story-visuals-browser-test.mjs
+        working-directory: site
+      - name: Every map a story scrolls over gives a picture of its steps to the board's list of them
+        if: matrix.group == 'stories-4'
+        run: node tests/story-picture-browser-test.mjs
+        working-directory: site
       - name: Board injury story in a browser (each step's words, the Street Safety map's state and counts that match the words, Key Learnings on Exit, at 1366 and 390)
         if: matrix.group == 'stories-4'
         run: node tests/board-injury-story-browser-test.mjs

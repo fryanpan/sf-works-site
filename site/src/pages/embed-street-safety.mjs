@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FONTS, CSS } from "../layout.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
+import { storyPicture } from "../story-picture.mjs";
 import { LABEL, LABEL_HALO, CALLOUT_CSS, CALLOUT_JS } from "../map-callouts.mjs";
 import { areaControl, AREA_CSS, AREA_JS } from "../area-select.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, STATE, districtsData } from "../safety-map/index.mjs";
@@ -222,6 +223,7 @@ ${MAP_CSS}
 <style>${AREA_CSS}</style>
 ${CALLOUT_CSS}
 ${STORY_CSS}
+${storyPicture([".maplibregl-canvas"])}
 </head>
 <body>
 <div class="sst sm-stage" data-sst>

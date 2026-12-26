@@ -11,7 +11,11 @@
 //
 // The description is markdown, over as many lines as it needs. The 6-character code is the hash (hashDescription) of the
 // description the step's visual was last built from, so a code that isn't the current description's hash means the
-// visual is out of date. One marker may follow the code: "draft", a description the author hasn't approved.
+// visual is out of date. One marker may follow the code:
+//
+//   draft                              a description the author hasn't approved
+//   asked 4c1e09 2026-12-26T22:05Z     the author asked for the visual, for the description with that hash, at that time
+//   cannot 4c1e09: No parking layer    the map can't show what the description with that hash says, and why
 //
 // Each numbered item is what one of the step's boxes shows (descriptionItems). An item may run over several lines, the
 // later ones indented under it.
@@ -22,8 +26,8 @@
 // This file imports nothing, so a page in a browser can use it too: the board's story editor (story-editor.mjs) does.
 // The site reads it as src/story-descriptions.mjs.
 
-const MARKERS = ["draft"];
-const COMMENT = /^\{\/\*[ \t]*show[ \t]+([0-9a-f]{6})(?:[ \t]+([^\s*]+))?[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*\*\/\}/;
+const MARKERS = ["draft", "asked", "cannot"];
+const COMMENT = /^\{\/\*[ \t]*show[ \t]+([0-9a-f]{6})(?:[ \t]+(\S[^\n]*?))?[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*\*\/\}/;
 const LIKE = /\{\s*\/\*\s*show\b/; // anything meant as a description
 const FORM = "{/* show <6-character code>, or {/* show <code> draft, then the description on its own lines, then */} on its own line";
 
@@ -40,22 +44,40 @@ export function hashDescription(description) {
   return (((h >>> 24) ^ h) & 0xffffff).toString(16).padStart(6, "0");
 }
 
-/** The comment for { code, marker, description }. parseDescription gives the same three back. */
-export function serializeDescription({ code, marker = null, description }) {
-  if (!/^[0-9a-f]{6}$/.test(code)) throw new Error(`a description's code is 6 characters, 0-9 and a-f, not "${code}"`);
-  if (marker !== null && !MARKERS.includes(marker)) throw new Error(`a description's marker is ${MARKERS.join(" or ")}, not "${marker}"`);
-  return `{/* show ${code}${marker ? ` ${marker}` : ""}\n${escape(lf(description))}\n*/}`;
+// A marker as it is written, { marker, of, at, why } as parseMarker gives it.
+function markerText({ marker, of, at, why }) {
+  if (marker === null) return "";
+  if (!MARKERS.includes(marker)) throw new Error(`a description's marker is ${MARKERS.join(" or ")}, not "${marker}"`);
+  if (marker === "draft") return " draft";
+  const text = marker === "asked" ? `asked ${of} ${at}` : `cannot ${of}: ${escape(String(why ?? "").replace(/\s+/g, " ").trim())}`;
+  if (!parseMarker(text)) throw new Error(`"${text}" isn't "asked <code> <time>", or "cannot <code>: <the reason>"`);
+  return ` ${text}`;
+}
+function parseMarker(text) {
+  let m;
+  if (text === "draft") return { marker: "draft" };
+  if ((m = /^asked ([0-9a-f]{6}) (\d{4}-\d\d-\d\dT\d\d:\d\dZ)$/.exec(text))) return { marker: "asked", of: m[1], at: m[2] };
+  if ((m = /^cannot ([0-9a-f]{6}): (\S.*)$/.exec(text))) return { marker: "cannot", of: m[1], why: unescape(m[2]) };
+  return null;
 }
 
-/** The description comment that opens `text`, as { code, marker, description, length }. Throws on a malformed one. */
+/** The comment for { code, marker, description }, and a marker's own of, at and why. parseDescription gives them back. */
+export function serializeDescription({ code, marker = null, description, ...more }) {
+  if (!/^[0-9a-f]{6}$/.test(code)) throw new Error(`a description's code is 6 characters, 0-9 and a-f, not "${code}"`);
+  return `{/* show ${code}${markerText({ marker, ...more })}\n${escape(lf(description))}\n*/}`;
+}
+
+/** The description comment that opens `text`, as { code, marker, description, length }, with of, at or why where its
+ *  marker has them. Throws on a malformed one. */
 export function parseDescription(text) {
   const end = text.indexOf("*/");
   if (end < 0) throw new Error("the description never closes with */}");
   if (text[end + 2] !== "}") throw new Error('the description has "*/" in its text, which ends the comment early: write it as *\\/');
   const m = COMMENT.exec(text);
-  if (!m) throw new Error(`"${text.slice(0, text.search(/\n|$/)).slice(0, 60)}" is not a description: it reads ${FORM}`);
-  if (m[2] !== undefined && !MARKERS.includes(m[2])) throw new Error(`the description's marker "${m[2]}" is not ${MARKERS.join(" or ")}`);
-  return { code: m[1], marker: m[2] ?? null, description: unescape(lf(m[3])), length: m[0].length };
+  const marker = m && (m[2] === undefined ? { marker: null } : parseMarker(m[2]));
+  if (m && !marker && !/\s/.test(m[2])) throw new Error(`the description's marker "${m[2]}" is not ${MARKERS.join(" or ")}`);
+  if (!marker) throw new Error(`"${text.slice(0, text.search(/\n|$/)).slice(0, 60)}" is not a description: it reads ${FORM}`);
+  return { code: m[1], ...marker, description: unescape(lf(m[3])), length: m[0].length };
 }
 
 /**

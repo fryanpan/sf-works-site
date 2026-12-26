@@ -16,6 +16,7 @@
 
 import { FONTS, CSS } from "../layout.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
+import { storyPicture } from "../story-picture.mjs";
 import { HEAD, frameScripts, DATA_URL, FRAME_PATH, MESSAGES, trafficQuery } from "../traffic-map/story.mjs";
 
 export const path = FRAME_PATH.replace(/\/$/, "");
@@ -54,6 +55,7 @@ export function render() {
 <style>${CSS}</style>
 ${HEAD}
 ${FRAME_CSS}
+${storyPicture([".maplibregl-canvas"])}
 </head>
 <body>
 <div class="tmf" data-tmf><div class="tm-map"></div><div class="tm-key" aria-hidden="true"></div></div>

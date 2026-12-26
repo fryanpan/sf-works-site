@@ -39,6 +39,23 @@ test("round trip: exact, for odd characters, several lines and drafts", () => {
   }
 });
 
+test("a description asked for, or one the map can't show, says for which words, and when or why", () => {
+  const code = "4c1e09", of = hashDescription(PLAIN);
+  for (const d of [
+    { code, marker: "asked", of, at: "2026-12-26T22:05Z", description: PLAIN },
+    { code, marker: "cannot", of, why: "The map has no layer for parking. Say it another way */ or drop it", description: PLAIN },
+  ]) {
+    const text = serializeDescription(d);
+    assert.deepEqual(parseDescription(text), { ...d, length: text.length });
+    assert.equal(stripDescriptions(page([text]), "p"), page());
+    assert.equal(render(page([text])), render(page()));
+  }
+  assert.equal(serializeDescription({ code, marker: "asked", of, at: "2026-12-26T22:05Z", description: "a" }), `{/* show 4c1e09 asked ${of} 2026-12-26T22:05Z\na\n*/}`);
+  assert.equal(serializeDescription({ code, marker: "cannot", of, why: "No\nsuch layer", description: "a" }), `{/* show 4c1e09 cannot ${of}: No such layer\na\n*/}`);
+  assert.throws(() => serializeDescription({ code, marker: "asked", of, at: "today", description: "" }), /asked/);
+  assert.throws(() => serializeDescription({ code, marker: "cannot", of, why: " ", description: "" }), /reason/);
+});
+
 test("the stored form: only */ is changed", () => {
   assert.equal(serializeDescription({ code: "4c1e09", description: PLAIN }), `{/* show 4c1e09\n${PLAIN}\n*/}`);
   assert.equal(serializeDescription({ code: "4c1e09", marker: "draft", description: 'a */ < { } & "' }), '{/* show 4c1e09 draft\na *\\/ < { } & "\n*/}');
@@ -106,6 +123,8 @@ test("a malformed description stops the build, naming the file and the step", ()
   bad("{/* show 4C1E0\nwords\n*/}", /is not a description/);
   bad("{/* shwo 4c1e09\nwords\n*/}", /is not a description/);
   bad("{/* show 4c1e09 words on the first line\n*/}", /is not a description/);
+  bad("{/* show 4c1e09 asked\nwords\n*/}", /marker "asked"/);
+  bad("{/* show 4c1e09 cannot 4c1e09\nwords\n*/}", /is not a description/);
   bad("{/* show 4c1e09 done\nwords\n*/}", /marker "done"/);
   bad("{/* show 4c1e09\nwords */ more\n*/}", /ends the comment early: write it as \*\\\//);
   bad("{/* show 4c1e09\nwords", /never closes/);

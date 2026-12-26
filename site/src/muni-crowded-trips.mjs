@@ -33,6 +33,7 @@
 import fs from "node:fs";
 import nodePath from "node:path";
 import { CDN, JS_SRI, CSS_SRI, MAP_CSS, BROWSER, inlineJson } from "./maplibre.mjs";
+import { storyPicture } from "./story-picture.mjs";
 import { CSS as SITE_CSS, FONTS } from "./layout.mjs";
 import { CROWD_COLORS, CROWD_MAP_COLORS, crowdScale, peak } from "./muni-peak-maps.mjs";
 import { crowdedCommutes, hoodOutlines, hoodOutline, tractShapes, FEW, MIN_COVER, ROUTED_FLOOR, routedFloor } from "./muni-crowded-commutes.mjs";
@@ -1852,6 +1853,7 @@ export function crowdedTripsPage(D = crowdedCommutes(), { block = "muni-crowded-
 <title>Who Rides Standing-Room Buses — SF Works</title>
 <script>if (/[?&]story=1(&|$)/.test(location.search)) document.documentElement.classList.add("cc-story");
 if (/[?&]flow(&|$)/.test(location.search)) document.documentElement.classList.add("cc-flow");</script>
+${storyPicture([".maplibregl-canvas"])}
 <link rel="stylesheet" href="${FONTS}">
 <style>
 ${ROOT}

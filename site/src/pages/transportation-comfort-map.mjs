@@ -20,6 +20,7 @@ import { EARLY_PREVIEW, licenseLine } from "../layout.mjs";
 import { SEQ_KEY_HEAD } from "../seq-key.mjs";
 import { INJURY_LAYER_JS } from "../map-layers/index.mjs";
 import { CDN } from "../maplibre.mjs";
+import { storyPicture } from "../story-picture.mjs";
 import { PLAN_PLACES_CSS, PLAN_PLACES_JS, PLAN_PLACES_LOOK } from "../plan-places.mjs";
 
 export const path = "/transportation/comfort-map";
@@ -122,6 +123,7 @@ html.story.flow.spanel .panel .pts { margin: 0; }
   html.story.flow.spanel .panel .pts .tot { white-space: nowrap; font-size: 11.5px; }
 }
 </style><script>if (/[?&]flow/.test(location.search)) document.documentElement.classList.add("flow");</script>
+${storyPicture([".maplibregl-canvas"])}
 </head>`],
       ["if (d0) d0.open = true;", `if (d0) d0.open = true;
           // in a flow story a reason is its first phrase: what follows a ";" is the full map's detail

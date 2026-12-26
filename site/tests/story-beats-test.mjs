@@ -98,7 +98,7 @@ function world(reduced) {
 }
 let CARDS = [{ state: { v: 1 }, states: { 2: { v: 2, click: "a" }, 4: { v: 4, after: 1 } }, words: "One [2] two with <a>a link</a>.", more: "[3, 2s] Three." }, { state: { v: 5 }, words: "Plain.", then: "cut" }];
 const mods = { "the board": async (w) => {
-  const C = path.join(SITE, "content/transportation/safer-streets-whitepaper/components"), load = (f, edit = (t) => t) => { const c = vm.createContext({ ...w.g, g: w.g }); vm.runInContext(`var window=g.window;` + edit(fs.readFileSync(path.join(C, f), "utf8")).replace(/^import.*$/gm, "").replace("export default function mount", "this.M = function mount"), c); return c.M; };
+  const C = path.join(SITE, "content/transportation/safer-streets-whitepaper/components"), load = (f, edit = (t) => t) => { const c = vm.createContext({ ...w.g, g: w.g }); vm.runInContext(`var window=g.window;` + edit(fs.readFileSync(path.join(C, f), "utf8")).replace(/^import.*$/gm, "").replace(/^export (?=function)/gm, "").replace("export default function mount", "this.M = function mount"), c); return c.M; };
   // Every Part 1 map runs the flow story now (Bryan, 2026-12-11: "Roll it out"), so the stepped story, still in the
   // component for any map without flow: true, is run here on convenience with its flag taken off.
   const step = load("map-step.mjs"), story = load("map-story.mjs", (t) => t.replace("convenience: { flow: true,", "convenience: {"));

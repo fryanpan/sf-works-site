@@ -12,7 +12,7 @@ import { storySteps } from './story-editor.mjs';
 const slices = (text) => storySteps(text).map((s) => text.slice(s.start, s.end));
 const tokens = (t) => new Set(t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
 // What a person wrote in a step: its title, descriptions and words, not its tag.
-const written = (slice) => { const s = storySteps(slice)[0]; return s ? tokens(slice.slice(s.open, s.close).replace(/\{\/\*\s*show\s+[0-9a-f]{6}/, '')) : new Set(); };
+const written = (slice) => { const s = storySteps(slice)[0]; return s ? tokens(slice.slice(s.open, s.close).replace(/\{\/\*\s*show\b[^\n]*/, '')) : new Set(); };
 function alike(a, b) {
   const x = written(a), y = written(b);
   if (!x.size || !y.size) return 0;
@@ -282,7 +282,9 @@ export function holdStep(held, sheet, css, narrow) {
   drop(waiting().get(keyOf(held)));
   waiting().set(keyOf(held), held);
   Object.assign(held, { since: Date.now(), told: false, copy: null });
-  if (!sheet) return;
+  const page = document.querySelector('#editor') ?? document.body, address = held.path ?? location.pathname;
+  const left = () => !page.isConnected || location.pathname !== address;   // the doc was closed
+  if (!sheet) { held.timer = setInterval(() => { if (left() || Date.now() - held.since > 20000) drop(held); }, 500); return; }
   const r = sheet.getBoundingClientRect(), wrap = document.createElement('div'), copy = sheet.cloneNode(true), style = document.createElement('style');
   wrap.className = `se-on se-held${narrow ? ' fl-narrow' : ''}`;
   style.textContent = css;
@@ -316,16 +318,19 @@ export function holdStep(held, sheet, css, narrow) {
   copy.addEventListener('compositionstart', () => { held.copy.composing = true; });
   copy.addEventListener('compositionend', () => { held.copy.composing = false; });
   if (held.field >= 0 && fields[held.field] && held.cursor) putCursor(fields[held.field], ...held.cursor);
-  const page = document.querySelector('#editor') ?? document.body, address = location.pathname;
   held.timer = setInterval(() => {
-    if (!page.isConnected || location.pathname !== address) { drop(held); return; }   // the doc was closed
+    if (left()) { drop(held); return; }
     if (Date.now() - held.since < 15000 || held.told) return;
     held.told = true;
     if (say) say.textContent = 'Not being saved. Copy your words.';
     const box = lostBox('The file changed on disk, and this story was taken out of it or no longer works. Copy your words, then ask for the file to be fixed. If it’s fixed while this is open, your step comes back here.', () => wordsOf(held), [['Close', () => drop(held)]]);
     copy.addEventListener('input', box.sfWords);
     copy.querySelectorAll('.se-lost').forEach((b) => b.remove());
-    copy.querySelector('.se-bar')?.after(box);
+    // Copy goes in the bar, which stays put, in place of the buttons that do nothing now: typing scrolls the words.
+    const bar = copy.querySelector('.se-bar');
+    bar?.querySelectorAll('button').forEach((b) => b.remove());
+    bar?.append(box.querySelector('.se-acts'));
+    bar?.after(box);
     copy.scrollTop = 0;
   }, 500);
 }
@@ -340,9 +345,9 @@ function drop(held) {
 /** The step held for this story, with what was typed meanwhile, or null; or 'wait' while letters are being composed.
  *  A page may have several stories on one map, so a story drawn in a new place takes only a step its text says is its own. */
 export function takeStep(name, host, text) {
-  for (const h of [...waiting().values()]) if (h.list && Date.now() - h.since > 20000) drop(h);   // the doc was closed with the list open
   const held = [...waiting().values()].find((h) => h.name === name && (h.host === host || (!h.host?.isConnected && (!(h.peers > 1) || sameStory(h, text)))));
   if (!held) return null;
+  if (held.list && held.path !== location.pathname) { drop(held); return null; }   // the page was left with the list open
   if (held.copy?.composing) return 'wait';
   if (held.copy?.fields.length) {   // words already shown to copy have no fields: what was typed in them was kept before
     held.track();

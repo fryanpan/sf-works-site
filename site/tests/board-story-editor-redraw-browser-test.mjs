@@ -36,7 +36,8 @@ const base = `http://127.0.0.1:${server.address().port}`;
 // The map: slow to load, it opens on a picture of its own, and draws each state it is sent half a second later.
 const MAP = `<!doctype html><body><script>
 let n = 0;
-const say = (m) => parent.postMessage(m, "*"), draw = (p) => { document.body.textContent = p; say({ type: "test:picture", picture: p }); };
+const say = (m) => { if (!/[?&]picture/.test(location.search) || !/^test:/.test(m.type)) parent.postMessage(m, "*"); },   // the list's own map (step-pictures.mjs) isn't what is watched here
+  draw = (p) => { document.body.textContent = p; say({ type: "test:picture", picture: p }); };
 say({ type: "test:load" });
 let size = 0;
 const sized = () => { const now = innerWidth + "x" + innerHeight; if (now !== size) say({ type: "test:size", size: [innerWidth, innerHeight] }); size = now; requestAnimationFrame(sized); };
@@ -432,10 +433,14 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   await page.waitForSelector(".se-held .se-lost", { timeout: 17000 });
   const told = await page.evaluate(() => document.querySelector(".se-held").innerText);
   check(`${at}no story after 15 seconds: it says what to do, and no longer that the step is opening`, /ask for the file to be fixed/.test(told) && /your step comes back/.test(told) && !/Opening this step/.test(told) && /Not being saved/.test(told) && told.includes("Beta three. EARLY"), told);
-  check(`${at}and Copy is in view`, await page.evaluate(() => { const b = [...document.querySelectorAll(".se-held .se-lost button")].find((x) => x.textContent === "Copy"), r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; }));
+  const copyShows = () => page.evaluate(() => { const b = [...document.querySelectorAll(".se-held button")].find((x) => x.textContent === "Copy"), r = b.getBoundingClientRect(); return r.height >= 44 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; });
+  check(`${at}and Copy is in view`, await copyShows());
   await page.keyboard.insertText(" LATE");
+  check(`${at}and still in view after more typing`, await copyShows());
+  await page.evaluate(() => { document.querySelector(".se-held .se-sheet").scrollTop = 1e6; });
+  check(`${at}and wherever the words are scrolled to`, await copyShows());
   await page.evaluate(() => { window.copied = ""; Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t) => { window.copied = t; } } }); });
-  await page.locator(".se-held .se-lost").getByRole("button", { name: "Copy", exact: true }).evaluate((b) => b.click());
+  await page.locator(".se-held").getByRole("button", { name: "Copy", exact: true }).evaluate((b) => b.click());
   check(`${at}and Copy has what was typed after the message too`, (await page.evaluate(() => window.copied)).includes("Beta three. EARLY LATE") && (await page.textContent(".se-held .se-own")).includes("EARLY LATE"), await page.evaluate(() => window.copied));
   await page.evaluate(() => { document.querySelector(".prose").scrollTop = 1e6; });
   await mend;

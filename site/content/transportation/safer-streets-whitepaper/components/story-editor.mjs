@@ -9,8 +9,10 @@
 //
 // tests/story-editor-test.mjs runs it against every step of every story.
 import { asSource, cursorIn, cursorLine, fieldsOf, findStep, flat, holdStep, lostBox, missing, nested, pair, putCursor, retypeInto, select, takeStep, wordsOf as heldWords } from './held-step.mjs';
-import { descriptionItems, hashDescription, parseDescription, tagEnd } from './story-descriptions.mjs';
+import { PICTURE_CSS } from './step-pictures.mjs';
+import { descriptionItems, hashDescription, parseDescription, serializeDescription, tagEnd } from './story-descriptions.mjs';
 
+const WAITING = 'Waiting for the visual';
 const NEVER_BUILT = '000000';   // the code of a description no visual was made from
 const TITLE = /^\*\*[^*\n]+\*\*$/, IMAGE = /^!\[[^\]\n]*\]\([^)\n]*\)$/, THEN = /(?:^|\n)[ \t]*Then:[ \t]*(?:cut|fade|fly)[ \t]*$/i;
 
@@ -18,7 +20,7 @@ const TITLE = /^\*\*[^*\n]+\*\*$/, IMAGE = /^!\[[^\]\n]*\]\([^)\n]*\)$/, THEN = 
  * Every step in a story's source, in order: { start, open, close, end, title, words, show }. start and end are the
  * tag's, open and close its content's. words is the { from, to } of what a reader gets, less the title, a slide's image
  * line and a last "Then: fade". show is null or { from, to, code, marker, description, items: [{ line, from, to }],
- * error }: line is where an item's number starts, from and to its text.
+ * error, of, at, why }: line is where an item's number starts, from and to its text.
  */
 export function storySteps(text) {
   const steps = [], TAG = /<MapStep\b/g;
@@ -57,7 +59,7 @@ function readShow(text, from) {
     const stop = items[i + 1]?.line ?? last;
     it.to = Math.max(it.from, it.from + text.slice(it.from, stop).trimEnd().length);
   });
-  return { from, to, code: d.code, marker: d.marker, description: d.description, items, error: '' };
+  return { from, to, code: d.code, marker: d.marker, description: d.description, items, error: '', ...(d.marker === 'asked' ? { of: d.of, at: d.at } : d.marker === 'cannot' ? { of: d.of, why: d.why } : {}) };
 }
 
 function wordsOf(text, from, close) {
@@ -72,7 +74,8 @@ function wordsOf(text, from, close) {
   const then = THEN.exec(text.slice(from, to));
   if (then) to = from + text.slice(from, from + then.index).trimEnd().length;
   if (to > from) from += /^\s*/.exec(text.slice(from, to))[0].length;
-  else to = then ? from : close;   // no words yet: the blank room where they go
+  else if (!then) to = close;   // no words yet: the blank room where they go
+  else to = from + then.index + (text.slice(from, from + then.index).includes('\n') || text[from] !== '\n' ? 0 : 1);   // up to "Then:", and always off the title's line
   return { title, words: { from, to } };
 }
 
@@ -156,13 +159,35 @@ export function swapSteps(text, steps, i) {
 /** Whether a step has nothing a person wrote: no words, title or slide, and an empty description. */
 const isBlank = (text, s) => !s.title && !text.slice(s.show ? s.show.to : s.open, s.close).trim() && !!s.show && !s.show.error && descriptionItems(s.show.description).every((t) => !t.trim());
 
-/** What a step's description says about its visual. */
-export function visual(show) {
-  if (!show || show.error || !descriptionItems(show.description).some((t) => t.trim())) return '';
-  if (show.marker === 'draft') return 'Draft, not your words';
-  if (show.code === NEVER_BUILT) return 'Visual not made yet';
-  return hashDescription(show.description) === show.code ? 'Visual is current' : 'Visual is out of date';
+/**
+ * How a step's visual stands with its description: { text, note, act }. act is what the writer can do: 'ask' for the
+ * visual to be made from the words as they are now, 'keep' a draft whose visual is already made from it, or ''.
+ * Whoever makes it (scripts/story-visuals.mjs) reads the ask from the comment and answers there.
+ */
+export function visualState(show, now = new Date()) {
+  if (!show || show.error || !descriptionItems(show.description).some((t) => t.trim())) return { text: '', note: '', act: '' };
+  const code = hashDescription(show.description), made = show.code === code;
+  if (show.marker === 'draft') return { text: 'Draft, not your words', note: '', act: made ? 'keep' : 'ask' };
+  if (made) return { text: 'Visual is current', note: '', act: '' };
+  if (show.marker === 'asked' && show.of === code) return { text: WAITING, note: `Asked ${when(show.at, now)}. You can close this and keep writing.`, act: '' };
+  if (show.marker === 'cannot' && show.of === code) return { text: 'Couldn’t make this visual', note: `${show.why.replace(/\.$/, '')}. Change the words to try again.`, act: '' };
+  return { text: show.code === NEVER_BUILT ? 'Visual not made yet' : 'Visual is out of date', note: '', act: 'ask' };
 }
+export const visual = (show) => visualState(show).text;
+function when(at, now) {
+  const d = new Date(at), time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return d.toDateString() === now.toDateString() ? time : `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${time}`;
+}
+
+// The change to a description comment's first line that gives it this marker, and nothing else.
+function remark(text, show, marker) {
+  const head = (s) => s.slice(0, s.indexOf('\n')).trimEnd(), old = head(text.slice(show.from, show.to));
+  return [{ from: show.from, to: show.from + old.length, insert: head(serializeDescription({ code: show.code, description: '', ...marker })) }];
+}
+/** The changes that ask for a step's visual, made from its description as it is now. */
+export const askFor = (text, show, now = new Date()) => remark(text, show, { marker: 'asked', of: hashDescription(show.description), at: `${now.toISOString().slice(0, 16)}Z` });
+/** The changes that make a draft description the writer's own. */
+export const keepDraft = (text, show) => remark(text, show, { marker: null });
 
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 const button = (cls, text, on, label) => {
@@ -181,6 +206,7 @@ const button = (cls, text, on, label) => {
  *   top      () => where the top of what's on screen is
  *   name     the story's; host, the board's element it is drawn in
  *   endState (step, text) => the map state a step ends on
+ *   pictures { want(step, text) => { url } or { state }, open(element, onPicture) => step-pictures.mjs's }, for the list
  * Returns { stop }.
  */
 export function storyEditor(o) {
@@ -189,6 +215,7 @@ export function storyEditor(o) {
   const steps = () => storySteps(source.text());
   let cur = null;   // the step open for editing: { anchor, fresh, had, fields, ... }
   let gone = false, peers = 1;
+  const path = location.pathname;   // the doc's own address, which the page may have left by the time the story is taken down
   // How many stories on this map the page has had, so a step held for one isn't given to another (held-step.mjs).
   const count = () => { peers = Math.max(peers, document.querySelectorAll(`.ms-flow[data-story="${o.name}"]`).length); };
 
@@ -229,7 +256,7 @@ export function storyEditor(o) {
     source.setEditing(true);
     if (box.getBoundingClientRect().top > o.top() + 1) near(i);   // the story fills the screen, so the editor is on it
     lost = null;
-    cur = { opened: source.text().slice(s.start, s.end), anchor: anchorOf(s), fresh, title: s.title, draft: s.show?.marker === 'draft' ? s.show.description : null, shows: [], words: null, sig: '' };
+    cur = { opened: source.text().slice(s.start, s.end), anchor: anchorOf(s), fresh, title: s.title, tag: source.text().slice(s.start, s.open), draft: s.show?.marker === 'draft' ? s.show.description : null, shows: [], words: null, sig: '' };
     box.classList.add('se-on');
     const tapped = from?.querySelector('[data-step]')?.textContent ?? '';
     const st = el('div', 'se-st'), n = el('b', 'se-n'), save = el('span', 'se-save');
@@ -247,7 +274,7 @@ export function storyEditor(o) {
     words.append(wl, dark);
     after.append(button('se-btn', 'Add a step', () => add()), button('se-btn', 'Manage steps', () => manage()));
     sheet.replaceChildren(bar, slot, why, show, words, note, el('p', 'se-timing', 'Start a paragraph with [2], then [3], to make it a new box. Use [1.5] to bring one in sooner.'), after);
-    Object.assign(cur, { slot, n, save, why, show, note, dark });
+    Object.assign(cur, { slot, n, save, why, show, note, dark, done });
     sheet.hidden = false;
     sheet.scrollTop = 0;
     drawShow(s);
@@ -324,13 +351,23 @@ export function storyEditor(o) {
     } else {
       s.show.items.forEach((it, i) => {
         const head = el('div', 'se-label', many ? `What to show ${i + 1}` : 'What to show'), host = el('div', 'se-light');
+        if (i === s.show.items.length - 1) head.append(button('se-link', 'Add another', () => change(addItem(now().show), now().show.items.length)));
         if (many) head.append(button('se-x', '×', () => change(dropItem(now().show, i, source.text()), Math.max(0, i - 1)), `Delete what to show ${i + 1}`));
         parts.push(head, host);
         cur.shows.push(field(host, it, { placeholder: 'Describe the map', inComment: true, menuIn: cur.slot }));
       });
-      const line = el('div', 'se-line');
+      const line = el('div', 'se-line'), state = el('div', 'se-state');
       cur.chip = el('span', 'se-chip');
-      line.append(cur.chip, button('se-link', 'Add another', () => change(addItem(now().show), now().show.items.length)));
+      cur.act = button('se-btn se-act', '', () => {
+        const show = now().show;
+        if (!write(visualState(show).act === 'keep' ? keepDraft(source.text(), show) : askFor(source.text(), show))) return;
+        paint();
+        cur.done.focus({ preventScroll: true });   // the button is gone
+      });
+      cur.stateNote = el('p', 'se-told');
+      state.setAttribute('role', 'status');
+      state.append(cur.chip, cur.stateNote);
+      line.append(state, cur.act);
       parts.push(line);
     }
     cur.show.replaceChildren(...parts);
@@ -393,7 +430,16 @@ export function storyEditor(o) {
     cur.saved ??= cur.mine;
     cur.fields = fieldsOf(sheet).map((f) => flat(f).text);
     cur.n.textContent = `Step ${i + 1} of ${list.length}`;
-    if (cur.chip?.isConnected) { const v = visual(s.show); cur.chip.textContent = v; cur.chip.hidden = !v; cur.chip.classList.toggle('se-ok', v === 'Visual is current'); }
+    if (cur.chip?.isConnected) {
+      const mine = s.show?.marker === 'draft' && s.show.description !== cur.draft;   // a draft they have changed: leave() takes the mark off
+      const v = visualState(mine ? { ...s.show, marker: null } : s.show), fresh = v.text === 'Visual is current' && cur.text.slice(s.start, s.open) !== cur.tag;
+      const put = (e, t) => { if (e.textContent !== t) e.textContent = t; e.hidden = !t; };   // written only when it changes, as it is read out
+      put(cur.chip, fresh ? 'New visual ready' : v.text);   // the map on the screen is still the old one
+      cur.chip.classList.toggle('se-ok', v.text === 'Visual is current');
+      cur.chip.classList.toggle('se-wait', v.text === WAITING);
+      put(cur.stateNote, fresh ? 'Tap Done to see it.' : v.note);
+      put(cur.act, v.act === 'keep' ? 'Keep as written' : v.act ? 'Update visual' : '');
+    }
     const text = source.text().slice(s.words.from, s.words.to), odd = oddMarkers(text), notes = [];
     if (odd.length) notes.push(`${odd.join(', ')} ${odd.length > 1 ? 'aren’t markers' : 'isn’t a marker'}`);
     notes.push(...outOfOrder(text));
@@ -407,7 +453,7 @@ export function storyEditor(o) {
     if (gone || !cur) return;
     const list = steps(), s = list[indexOf(cur.anchor, list)];
     // Deleted, or its place lost, or its fields aren't all of it any more: opened again from here.
-    if (by !== 'here' && (!s || signature(s) !== cur.sig || !whole(s))) { track(); const held = keep(); shut(); reopen(held); return; }
+    if (by !== 'here' && (!s || signature(s) !== cur.sig || !whole(s))) { track(); const held = keep(), { tag } = cur; shut(); reopen(held); if (cur) { cur.tag = tag; paint(); } return; }   // the map on the screen is still the one it had
     if (!s) { shut(); say(''); finish(); return; }   // deleted, by an undo
     if (by !== 'here' && cur.draft !== null && cur.told === cur.draft && s.show?.marker === 'draft') cur.draft = s.show.description;   // somebody else's draft, still unread
     if (signature(s) !== cur.sig) {
@@ -632,6 +678,7 @@ export function storyEditor(o) {
     dialog = el('dialog', 'se-dialog');
     const end = dialog.end = () => { if (!dialog) return; close(); if (!cur) settle(back); };   // at once: the dialog's own close event comes later
     dialog.setAttribute('aria-label', 'Manage steps');
+    dialog.tabIndex = -1;
     const head = el('div', 'se-bar'), why = el('p', 'se-why'), list = el('ol', 'se-list'), foot = el('div', 'se-after');
     why.setAttribute('role', 'alert');
     const undo = button('se-btn', 'Undo', () => source.undo());
@@ -642,11 +689,13 @@ export function storyEditor(o) {
     dialog.addEventListener('click', (e) => { if (e.target === dialog) end(); });
     box.append(dialog);
     const drop = source.on(() => queueMicrotask(() => { if (dialog) drawList(); }));
-    dialog.stopList = drop;
+    dialog.showModal();   // first, as the pictures' map draws only on the screen
+    dialog.pics = o.pictures?.open(dialog, () => { if (dialog) drawPictures(); });
+    dialog.stopList = () => { drop(); dialog?.pics?.stop(); };
     drawList();
-    dialog.showModal();
+    dialog.focus({ preventScroll: true });
   }
-  function close() { const d = dialog; if (!d) return; dialog = null; d.stopList(); if (d.open) d.close(); d.remove(); }
+  function close() { const d = dialog; if (!d) return; d.stopList(); dialog = null; if (d.open) d.close(); d.remove(); }
   function drawList(focus) {
     const had = document.activeElement?.closest?.('.se-list > li');
     if (!focus && had) focus = [[...had.parentElement.children].indexOf(had), document.activeElement.dataset.k];
@@ -654,15 +703,35 @@ export function storyEditor(o) {
     list.replaceChildren(...all.map((s, i) => {
       const li = el('li'), words = brief(text.slice(s.words.from, s.words.to)), shows = s.show && !s.show.error ? descriptionItems(s.show.description).map(brief).filter(Boolean).join(' ') : '';
       const go = button('se-go', '', () => { close(); added = null; near(i); begin(i); }, `Edit step ${i + 1}`);
-      go.append(el('b', '', `Step ${i + 1}`), el('span', '', words || shows || 'No text yet'));
+      const state = visual(s.show), chip = state && state !== 'Visual is current' ? el('i', `se-chip${state === WAITING ? ' se-wait' : ''}`, s.show.marker === 'draft' ? 'What to show is a draft' : state) : '';   // beside the text, which isn't
+      go.append(el('b', '', `Step ${i + 1}`), el('span', '', words || shows || 'No text yet'), chip);
       const move = (d) => { if (write(swapSteps(source.text(), steps(), d < 0 ? i - 1 : i))) drawList([i + d, d < 0 ? 'up' : 'down']); };
       const up = button('se-ib', '↑', () => move(-1), `Move step ${i + 1} up`), down = button('se-ib', '↓', () => move(1), `Move step ${i + 1} down`), del = button('se-ib', '×', () => { if (write(dropStep(source.text(), steps(), i))) drawList([Math.min(i, all.length - 2), 'del']); }, `Delete step ${i + 1}`);
       up.disabled = !i; down.disabled = i === all.length - 1; del.disabled = all.length < 2;
       up.dataset.k = 'up'; down.dataset.k = 'down'; del.dataset.k = 'del';
-      li.append(go, up, down, del);
+      const ends = el('div', 'se-ends');
+      ends.append(up, down, del);
+      if (dialog.pics) { const pic = el('div', 'se-pic'); pic.sfWant = o.pictures.want(s, text); go.prepend(pic); }
+      li.append(go, ends);
       return li;
     }));
+    drawPictures();
     if (focus) { const li = list.children[focus[0]], b = li?.querySelector(`[data-k="${focus[1]}"]`); (b && !b.disabled ? b : li?.querySelector('.se-ib:not(:disabled)'))?.focus(); }
+  }
+
+  // Each step's picture, as it comes. A map that gives none leaves no room for any.
+  function drawPictures() {
+    const all = [...dialog.querySelectorAll('.se-pic')], urls = all.map((p) => p.sfWant.url ?? dialog.pics.of(p.sfWant.state));
+    dialog.classList.toggle('se-pics', urls.some((u) => u !== null));
+    all.forEach((p, i) => {
+      p.classList.toggle('se-drawing', urls[i] === '');
+      if (!urls[i] || p.firstChild?.src === urls[i]) return;
+      const im = el('img');
+      im.alt = '';
+      im.onerror = () => im.remove();
+      im.src = urls[i];
+      p.replaceChildren(im);
+    });
   }
 
   // ---- The board's own Edit button, and keys
@@ -702,11 +771,11 @@ export function storyEditor(o) {
     const narrow = box.classList.contains('fl-narrow');
     if (cur) { track(); holdStep(keep(), sheet, EDITOR_CSS, narrow); }   // the browser may not have told the last key's cursor yet
     else if (lost) holdStep({ ...lost, lost: true, name: o.name, host: o.host, peers, live: [], field: -1, scroll: sheet.scrollTop }, sheet, EDITOR_CSS, narrow);
-    else if (dialog) holdStep({ name: o.name, host: o.host, peers, text: source.text(), at: -1, list: true });
+    else if (dialog) holdStep({ name: o.name, host: o.host, peers, text: source.text(), at: -1, list: true, path });
     gone = true; off.forEach((f) => f()); close(); shut(); dock.remove(); } };
 }
 
-export const EDITOR_CSS = `
+export const EDITOR_CSS = `${PICTURE_CSS}
 .se-dock { position: sticky; top: var(--fl-top, 0px); height: 0; z-index: 12; font: 400 16px/1.45 "Public Sans", system-ui, sans-serif; color: #1f2933; }
 .fs-collapsed > .se-dock, .se-dock [hidden] { display: none !important; }
 .se-pill, .se-edit { min-height: 44px; padding: 0 16px; border: 1px solid rgba(255,255,255,.2); border-radius: 22px; background: rgba(34,38,44,.86); color: #fff !important; font: 600 16px/1 "Public Sans", system-ui, sans-serif !important; cursor: pointer; }
@@ -745,23 +814,27 @@ export const EDITOR_CSS = `
 .se-lost-why { margin: 0 0 8px !important; color: #1f2933; font-size: 15px !important; line-height: 1.4 !important; }
 .se-own { max-height: 180px; overflow: auto; padding: 8px 10px; border-radius: 6px; background: #fff; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .se-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.se-bar .se-acts { margin-top: 0; }
 .se-held { position: relative; z-index: 60; font: 400 16px/1.45 "Public Sans", system-ui, sans-serif; color: #1f2933; }
-/* On a phone, Copy before the words, which would push it out of view. */
-.se-held.fl-narrow .se-lost { display: flex; flex-direction: column; }
-.se-held.fl-narrow .se-own { order: 1; margin-top: 10px; }
 .se-held .se-btn:disabled { opacity: .6; cursor: default; }
 .se-refused { padding: 0; }
 .se-shows { padding: 6px 14px 10px; }
 .se-label { display: flex; align-items: center; justify-content: space-between; min-height: 34px; font-size: 15px; font-weight: 600; }
 .se-words > .se-label { padding: 0 14px; }
-.se-x { width: 44px; min-height: 34px; margin-right: -10px; border: 0; background: none; color: #57606a; font-size: 20px; cursor: pointer; }
+.se-x { width: 44px; min-height: 34px; margin: 0 -10px 0 4px; border: 0; background: none; color: #57606a; font-size: 20px; cursor: pointer; }
 .se-light, .se-first { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; padding: 9px 11px; border: 1px solid #8a939d; border-radius: 8px; background: #fff; color: #1f2933; font: 400 16px/1.45 "Public Sans", system-ui, sans-serif; resize: none; }
 .se-light:focus-within, .se-first:focus { outline: 3px solid #8fc0f2; outline-offset: -1px; }
 .se-first::placeholder { color: #57606a; opacity: 1; }
-.se-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; min-height: 44px; }
+.se-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin-top: 6px; }
+.se-line:not(:has(.se-chip:not([hidden]))) { display: none; }
+.se-state:not(:has(> :not([hidden]))) { display: none; }
+.se-told { margin: 3px 0 0 !important; color: #3d4652; font-size: 14px !important; line-height: 1.4 !important; overflow-wrap: anywhere; }
+.se-state:has(.se-told:not([hidden])) { flex: 1 0 100%; }
+.se-line .se-act { padding: 0 12px; }
 .se-chip { padding: 3px 9px; border-radius: 12px; background: #fbf0d9; color: #6d4a05; font-size: 13px; font-weight: 600; }
 .se-chip.se-ok { background: #e4f1ec; color: #1d5c48; }
-.se-link { min-height: 44px; margin-left: auto; padding: 0; border: 0; background: none; color: #1b64ad; font: 600 15px/1 "Public Sans", system-ui, sans-serif; cursor: pointer; }
+.se-chip.se-wait { background: #e8ebee; color: #3d4652; }
+.se-link { min-height: 44px; margin: -5px 0 -5px auto; padding: 0; border: 0; background: none; color: #1b64ad; font: 600 15px/1 "Public Sans", system-ui, sans-serif; cursor: pointer; }
 .se-dark { min-height: 54px; padding: 14px; background: #2e343b; color: #fff; font: 400 17px/1.5 "Public Sans", system-ui, sans-serif; }
 .se-dark:focus-within { outline: 3px solid #8fc0f2; outline-offset: -3px; }
 .se-dark .se-refused { color: #fbe3b5 !important; }
@@ -771,12 +844,21 @@ export const EDITOR_CSS = `
 .se-light .ProseMirror, .se-dark .ProseMirror { font: inherit; color: inherit; outline: none; overflow-wrap: anywhere; }
 .se-after { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px 14px; }
 .se-dialog { box-sizing: border-box; width: 560px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid #8a939d; border-radius: 12px; background: #fff; color: #1f2933; font: 400 16px/1.4 "Public Sans", system-ui, sans-serif; text-align: left; }
+.se-dialog:focus { outline: none; }
 .se-dialog::backdrop { background: rgba(27,31,35,.45); }
 .se-dialog .se-bar .se-st { font-size: 18px; }
 .se-list { margin: 0 !important; padding: 0 14px !important; list-style: none; }
 .se-list > li { display: flex; align-items: center; gap: 2px; margin: 0; padding: 6px 0; border-bottom: 1px solid #d5dae0; }
 .se-go { flex: 1; min-width: 0; min-height: 44px; padding: 4px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .se-go b { display: block; font-size: 15px; }
+.se-go .se-chip { display: inline-block; margin-top: 3px; font-style: normal; }
+.se-ends { flex: none; display: flex; }
+.se-pics .se-go { position: relative; min-height: 72px; padding-left: 110px; }
+.se-go > .se-pic { position: absolute; left: 4px; top: 4px; }
+.se-dialog:not(.se-pics) .se-pic { display: none; }
+.fl-narrow .se-pics .se-list > li { flex-wrap: wrap; }
+.fl-narrow .se-pics .se-go { flex: 1 0 100%; }
+.fl-narrow .se-pics .se-ends { margin-left: auto; }
 .se-go span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: #57606a; font-size: 14px; }
 .se-ib { flex: none; width: 44px; height: 44px; border: 0; border-radius: 8px; background: none; color: inherit; font-size: 20px; cursor: pointer; }
 .se-go:hover, .se-ib:hover:not(:disabled) { background: #eaf2fb; }
@@ -784,8 +866,11 @@ export const EDITOR_CSS = `
 .se-dock button:focus-visible, .se-dialog button:focus-visible, .se-edit:focus-visible { outline: 3px solid #1b64ad; outline-offset: 2px; }
 .fl-narrow .se-lost:last-child { padding-bottom: 62px; }
 .fl-narrow .se-label { min-height: 26px; }
-.fl-narrow .se-shows { padding: 2px 14px 4px; }
+.fl-narrow .se-shows { padding: 0 14px 2px; }
 .fl-narrow .se-x { min-height: 38px; margin-block: -6px; }
+.fl-narrow .se-link { margin-block: -9px; }
+.fl-narrow .se-line { margin-top: 6px; }
+.fl-narrow .se-line .se-act { padding: 0 8px; }
 .fl-narrow .se-menu { top: 8px; left: 8px; justify-content: flex-start; gap: 4px; pointer-events: none; }
 .fl-narrow .se-menu > .se-pill { padding: 0 8px; font-size: 14px !important; pointer-events: auto; }
 `;

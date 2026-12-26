@@ -62,8 +62,10 @@ export function panelsOf(block) {
 }
 
 /** A stand-in board doc that draws the block: a header and a scrolling column, the board's own wrappers, and the tag's
- * source beside it, as the board keeps it, so <MapStory> parts the paragraphs as they were typed. */
-export function boardHost(map, block) {
+ * source beside it, as the board keeps it, so <MapStory> parts the paragraphs as they were typed. `source`, a module's
+ * address, is what hands the story its own text to edit: its default export takes the text and gives the board's
+ * `source` argument (tests/board-source.mjs). source.redraw(resume) then draws the story again from its text. */
+export function boardHost(map, block, source = "") {
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
   // JSX runs a step's words together into one text node
   const steps = block.steps.map((s) => ({ state: s.state, states: s.states || null, md: s.md.replace(/\s+/g, " ") }));
@@ -84,9 +86,30 @@ header { height: 80px; background: #eee; }
 import MapStory from "/components/map-story.mjs";
 import MapStep from "/components/map-step.mjs";
 const steps = ${JSON.stringify(steps).replace(/</g, "\\u003c")};
-const tag = (fn, props, children) => { const el = document.createElement("div"); el.className = "mdx-component"; fn(el, { ...props, children }); return el; };
-const kids = steps.map((s) => tag(MapStep, s.states ? { state: s.state, states: s.states } : { state: s.state }, [document.createTextNode(s.md)]));
-document.getElementById("host").replaceWith(tag(MapStory, { map: ${JSON.stringify(map)} }, kids));
+const tag = (fn, props, children, source) => { const el = document.createElement("div"); el.className = "mdx-component"; fn(el, { ...props, children }, undefined, source); return el; };${source ? `
+const { default: boardSource } = await import(${JSON.stringify(source)});
+const source = window.boardSource = boardSource(document.querySelector(".mdx-source"));` : ""}
+const card = (s) => tag(MapStep, s.states ? { state: s.state, states: s.states } : { state: s.state }, [document.createTextNode(s.md)]);
+${source ? `// As the board does after an edit: the drawing's own cleanup, then a new drawing in the same place.
+const { storySteps } = await import("/components/story-editor.mjs");
+let end = null, was = source.text();
+const draw = (list) => { const el = document.createElement("div"); el.className = "mdx-component"; end = MapStory(el, { map: ${JSON.stringify(map)}, children: list.map(card) }, undefined, source); return el; };
+const prop = (t, name) => { const from = t.search(new RegExp("\\\\s" + name + "=\\\\{")); for (let a = t.indexOf("{", from) + 1, z = a; from >= 0 && (z = t.indexOf("}", z) + 1); ) try { return JSON.parse(t.slice(a, z)); } catch {} return null; };
+window.boardDraws = 1;
+source.redraw = (resume) => {
+  const text = source.text();
+  if (text === was) return;
+  source.takeDown();
+  source.drawAgain(resume);
+};
+source.takeDown = () => end();
+source.drawAgain = (resume) => {
+  const text = was = source.text();
+  source.resume = resume;
+  document.querySelector(".mdx-live").replaceChildren(draw(storySteps(text).map((s) => ({ state: prop(text.slice(s.start, s.open), "state") || {}, states: prop(text.slice(s.start, s.open), "states"), md: text.slice(s.show ? s.show.to : s.open, s.close).replace(/\\s+/g, " ") }))));
+  window.boardDraws++;
+};
+document.getElementById("host").replaceWith(draw(steps));` : `document.getElementById("host").replaceWith(tag(MapStory, { map: ${JSON.stringify(map)} }, steps.map(card)));`}
 </script></body></html>`;
 }
 

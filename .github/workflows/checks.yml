@@ -397,6 +397,14 @@ jobs:
         if: matrix.group == 'stories-4'
         run: node tests/crowded-trips-browser-test.mjs
         working-directory: site
+      - name: Editing a story in place on the board (every Part 1 step opens, one word changes and undoes exactly; descriptions, steps added, moved and deleted, at 1366 and 390)
+        if: matrix.group == 'stories-4'
+        run: node tests/board-story-editor-browser-test.mjs
+        working-directory: site
+      - name: The story after an edit on the board (the map stays loaded on its own step, a new step is on screen, the phone's editor in the lower half, Edit opens the right step after a resize, at 1366 and 390)
+        if: matrix.group == 'stories-4'
+        run: node tests/board-story-editor-redraw-browser-test.mjs
+        working-directory: site
       - name: Board injury story in a browser (each step's words, the Street Safety map's state and counts that match the words, Key Learnings on Exit, at 1366 and 390)
         if: matrix.group == 'stories-4'
         run: node tests/board-injury-story-browser-test.mjs

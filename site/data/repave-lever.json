@@ -1,15 +1,15 @@
 {
- "generated": "2026-12-25",
+ "generated": "2026-12-26",
  "mileBasis": "per direction of travel",
  "sources": {
   "pci": {
    "id": "78va-8dhi",
-   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-25]",
-   "queried": "2026-12-25",
-   "rows": 307701,
-   "blocks": 18416,
-   "repaveEvents": 24901,
-   "repavedBlocks": 16255,
+   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-26]",
+   "queried": "2026-12-26",
+   "rows": 307731,
+   "blocks": 18423,
+   "repaveEvents": 24924,
+   "repavedBlocks": 16267,
    "lightEvents": 3743,
    "undatedTreatments": 70,
    "widenedEventsAdded": 1172,
@@ -96,24 +96,24 @@
   },
   "feed": {
    "id": "btxj-k9uh",
-   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-25]",
-   "queried": "2026-12-25",
-   "rows": 7616,
+   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-26]",
+   "queried": "2026-12-26",
+   "rows": 7611,
    "completedRows": 5
   },
   "centerlines": {
    "id": "3psu-pn9h",
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-25]",
-   "queried": "2026-12-25",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-26]",
+   "queried": "2026-12-26",
    "blocks": {
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-25]",
-    "queried": "2026-12-25",
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-26]",
+    "queried": "2026-12-26",
     "all": 17176,
     "active": 16378,
     "accepted": 13190
    },
-   "pciIdsNotInCenterlines": 4227,
-   "pciIdsNotInCenterlinesNamedIntersection": 4225,
+   "pciIdsNotInCenterlines": 4234,
+   "pciIdsNotInCenterlinesNamedIntersection": 4232,
    "pciIdsInCenterlines": 14189
   }
  },
@@ -137,8 +137,8 @@
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-25]",
-    "queried": "2026-12-25"
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-26]",
+    "queried": "2026-12-26"
    }
   }
  },
@@ -1731,15 +1731,15 @@
   },
   {
    "year": 2026,
-   "blocks": 90,
-   "miles": 10.16,
-   "milesShort": 3.96,
+   "blocks": 96,
+   "miles": 10.67,
+   "milesShort": 4.46,
    "milesReceived": 0.94,
    "milesAlready": 5.26,
    "milesUndated": 0.0,
    "milesLater": 0.0,
    "blocks_by_grade": {
-    "short": 40,
+    "short": 46,
     "already": 46,
     "received": 4
    },
@@ -1747,7 +1747,7 @@
     "Folsom St",
     "Winston Dr"
    ],
-   "snapshotAgree": 86,
+   "snapshotAgree": 92,
    "snapshotDisagree": 4,
    "snapshotReceived": 0,
    "layerReceivedWhereSnapshotsExist": 4
@@ -1851,7 +1851,7 @@
  "intervals": {
   "recordSpan": [
    "1947-11-01",
-   "2026-12-22"
+   "2026-12-24"
   ],
   "cuts": {
    "plan blocks, accepted streets, 2010\u20132025": {
@@ -1936,37 +1936,37 @@
    }
   },
   "gapAllBlocks": {
-   "gaps": 8397,
+   "gaps": 8408,
    "droppedUnderOneYear": 249,
    "medianYears": 26.1,
    "p25": 19.6,
    "p75": 34.7
   },
   "gapPlanBlocks": {
-   "gaps": 1680,
+   "gaps": 1685,
    "droppedUnderOneYear": 31,
-   "medianYears": 26.0,
+   "medianYears": 26.1,
    "p25": 19.3,
-   "p75": 33.6
+   "p75": 33.5
   },
   "gapPlanBlocksSince1990": {
-   "gaps": 604,
+   "gaps": 609,
    "droppedUnderOneYear": 30,
-   "medianYears": 21.3,
+   "medianYears": 21.4,
    "p25": 14.8,
    "p75": 26.0
   },
   "planBlocks": 3077,
-  "planBlocksEverRepaved": 2441,
-  "planBlocksRepavedSince2000": 2013,
-  "planBlocksRepavedSince2010": 1528,
+  "planBlocksEverRepaved": 2442,
+  "planBlocksRepavedSince2000": 2017,
+  "planBlocksRepavedSince2010": 1534,
   "planBlocksRepavedPerYear2010to2025": 92.1,
   "planBlocksRepavedPerYear2021to2025": 69.4,
   "impliedPlanCycleYears": 33.4,
   "impliedPlanCycleYearsRecent": 44.3,
   "cityBlocks": {
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-25]",
-   "queried": "2026-12-25",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-26]",
+   "queried": "2026-12-26",
    "all": 17176,
    "active": 16378,
    "accepted": 13190
@@ -2007,7 +2007,7 @@
    "2023": 45,
    "2024": 90,
    "2025": 92,
-   "2026": 107
+   "2026": 113
   },
   "cityBlocksByYear": {
    "2000": 360,
@@ -2036,7 +2036,7 @@
    "2023": 382,
    "2024": 470,
    "2025": 454,
-   "2026": 410
+   "2026": 426
   }
  },
  "openings": [
@@ -2067,15 +2067,15 @@
   {
    "year": 2026,
    "agency": "Public Works",
-   "blocks": 112,
-   "miles": 16.25,
-   "milesShort": 11.29,
-   "blocksAlsoRepavedSameOrNextYear": 8
+   "blocks": 109,
+   "miles": 15.76,
+   "milesShort": 11.17,
+   "blocksAlsoRepavedSameOrNextYear": 14
   }
  ],
  "openingAgencies": {
   "SF DPW IDC - Streets & Highways": 139,
-  "SF DPW IDC - Hydraulic": 49,
+  "SF DPW IDC - Hydraulic": 46,
   "SF DPW BDC - Architecture": 8,
   "SF DPW BDC - Building Project Management": 2
  },
@@ -3648,6 +3648,54 @@
     "street": "Oak St",
     "facility": "Separated",
     "miles": 0.0924,
+    "grade": "short"
+   },
+   {
+    "cnn": "13528001",
+    "date": "2026-12-24",
+    "street": "Webster St",
+    "facility": "Shared",
+    "miles": 0.0652,
+    "grade": "short"
+   },
+   {
+    "cnn": "13528002",
+    "date": "2026-12-24",
+    "street": "Webster St",
+    "facility": "Shared",
+    "miles": 0.0653,
+    "grade": "short"
+   },
+   {
+    "cnn": "13529000",
+    "date": "2026-12-24",
+    "street": "Webster St",
+    "facility": "Shared",
+    "miles": 0.0655,
+    "grade": "short"
+   },
+   {
+    "cnn": "6512000",
+    "date": "2026-12-24",
+    "street": "Greenwich St",
+    "facility": "Shared",
+    "miles": 0.0871,
+    "grade": "short"
+   },
+   {
+    "cnn": "6513000",
+    "date": "2026-12-24",
+    "street": "Greenwich St",
+    "facility": "Shared",
+    "miles": 0.0949,
+    "grade": "short"
+   },
+   {
+    "cnn": "9902000",
+    "date": "2026-12-24",
+    "street": "Octavia St",
+    "facility": "Shared",
+    "miles": 0.1246,
     "grade": "short"
    }
   ]

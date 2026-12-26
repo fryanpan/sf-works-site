@@ -662,9 +662,9 @@
     "telraam_check": {
      "blocks": 6,
      "error_after": 1.58,
-     "error_before": 1.905,
-     "median_after": 1.041,
-     "median_before": 0.527
+     "error_before": 1.894,
+     "median_after": 1.046,
+     "median_before": 0.53
     }
    },
    "scale_by_model_volume": [
@@ -883,7 +883,7 @@
   "Arlington Mateo-Richland"
  ],
  "sources": {
-  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-12-19]",
+  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-12-26]",
   "champ": "https://api.sfcta.org/api/hwynet_weekday",
   "counts": "SFMTA Corridor Counts CSV, https://www.sfmta.com/media/40635",
   "housing": "data/extract/census-blocks/2020.json",
@@ -996,13 +996,13 @@
     "cnn": "2031000",
     "from": "SANTIAGO ST",
     "group": "SFMTA count",
-    "ratio": 0.9,
+    "ratio": 0.89,
     "sfmta_pandemic": 0,
     "sfmta_value": 198,
     "sfmta_year": 2015,
     "street": "46TH AVE",
     "telraam": "9000005311",
-    "telraam_value": 178,
+    "telraam_value": 177,
     "to": "TARAVAL ST",
     "unit": "peak hour",
     "uses": "telraam"
@@ -1010,7 +1010,7 @@
   ],
   "override_gate": {
    "min_season_days": 20,
-   "read": "2026-12-19"
+   "read": "2026-12-26"
   },
   "residential_blocks": 31,
   "segments_joined": 40,
@@ -1021,7 +1021,7 @@
    },
    {
     "segment": "9000005230",
-    "why": "30% of days dead; one season; 7 valid days"
+    "why": "33% of days dead; one season; 6 valid days"
    },
    {
     "segment": "9000005517",
@@ -1029,7 +1029,7 @@
    },
    {
     "segment": "9000006818",
-    "why": "7 valid days"
+    "why": "6 valid days"
    },
    {
     "segment": "9000010509",
@@ -1117,12 +1117,12 @@
    {
     "cnn": "2031000",
     "group": "SFMTA count",
-    "ratio": 0.9,
+    "ratio": 0.89,
     "sfmta_pandemic": 0,
     "sfmta_value": 198,
     "sfmta_year": 2015,
     "telraam": "9000005311",
-    "telraam_value": 178,
+    "telraam_value": 177,
     "unit": "peak hour",
     "uses": "telraam"
    },

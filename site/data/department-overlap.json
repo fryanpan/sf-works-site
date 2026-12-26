@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-25",
+ "generated": "2026-12-26",
  "horizon": "2028-12-31",
  "adopted": "2025-03-04",
  "unit": "miles per direction of travel, the plan's unit",
@@ -8,25 +8,25 @@
   "feed": {
    "dataset": "btxj-k9uh",
    "url": "https://data.sf.gov/d/btxj-k9uh",
-   "queried": "2026-12-25",
-   "rows": 7616,
-   "jobs": 385
+   "queried": "2026-12-26",
+   "rows": 7611,
+   "jobs": 384
   },
   "sfmtaLayer": {
    "name": "SFMTA project layer, live from its ArcGIS service",
    "url": "https://www.sfmta.com/projects",
-   "generated": "2026-12-25"
+   "generated": "2026-12-26"
   },
   "plan": "[Biking and Rolling Plan, March 2025, Appendix L and North Star map \u2014 read 2026-09-29]",
   "layer": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-02]",
   "pci": {
    "id": "78va-8dhi",
-   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-25]",
-   "queried": "2026-12-25",
-   "rows": 307701,
-   "blocks": 18416,
-   "repaveEvents": 24901,
-   "repavedBlocks": 16255,
+   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-26]",
+   "queried": "2026-12-26",
+   "rows": 307731,
+   "blocks": 18423,
+   "repaveEvents": 24924,
+   "repavedBlocks": 16267,
    "lightEvents": 3743,
    "undatedTreatments": 70,
    "widenedEventsAdded": 1172,
@@ -58,15 +58,15 @@
  "remainingMiles": 286.5,
  "summary": {
   "others": {
-   "miles": 57.3,
-   "blocks": 453,
+   "miles": 57.1,
+   "blocks": 452,
    "byFlag": {
     "other": 18.0,
-    "upgrade": 29.3,
+    "upgrade": 29.1,
     "new": 10.0
    },
    "byWhen": {
-    "in construction": 14.9,
+    "in construction": 14.7,
     "date passed, in design": 12.2,
     "2026": 1.1,
     "2027": 9.6,
@@ -74,7 +74,7 @@
    },
    "laterOrUndated": 17.3,
    "endPassed": 0.0,
-   "projects": 101
+   "projects": 100
   },
   "sfmta": {
    "miles": 35.3,
@@ -114,13 +114,13 @@
    "endPassed": 0.0,
    "projects": 9
   },
-  "othersNotSfmta": 45.8,
+  "othersNotSfmta": 45.7,
   "othersAlsoSfmta": 11.4,
   "othersSharedNone": 21.9,
   "byKind": {
    "repaving": 26.7,
    "streetscape and safety": 7.0,
-   "sewer, water and power": 23.6
+   "sewer, water and power": 23.5
   },
   "grid": {
    "repaving": {
@@ -138,7 +138,7 @@
     "2028": 1.5
    },
    "sewer, water and power": {
-    "in construction": 3.8,
+    "in construction": 3.7,
     "date passed, in design": 8.1,
     "2026": 0.0,
     "2027": 3.5,
@@ -150,10 +150,10 @@
   {
    "stage": "repaved",
    "from": "2025-04-01",
-   "to": "2026-12-21",
-   "could": 10.6,
+   "to": "2026-12-24",
+   "could": 11.1,
    "got": 0.9,
-   "blocks": 96,
+   "blocks": 102,
    "gotStreets": [
     "Folsom St",
     "Winston Dr"
@@ -167,16 +167,16 @@
     "in construction",
     "date passed, in design"
    ],
-   "could": 25.6,
+   "could": 24.9,
    "got": 7.7,
-   "blocks": 194,
+   "blocks": 187,
    "byScope": 0.0,
    "bySfmta": 7.7,
    "byCategory": {
-    "none": 8.57,
+    "none": 8.39,
     "met": 8.64,
-    "short": 9.76,
-    "already": 9.21
+    "short": 9.31,
+    "already": 8.86
    },
    "segments": [
     {
@@ -2408,70 +2408,6 @@
      ]
     },
     {
-     "cnn": "13528001",
-     "cat": "short",
-     "street": "WEBSTER ST",
-     "wants": "Shared",
-     "has": "sharrow",
-     "job": "Various Locations Pavement Renovation No 85",
-     "slug": "d5903f",
-     "start": "2026-07",
-     "line": [
-      [
-       -122.42937,
-       37.77511
-      ],
-      [
-       -122.42946,
-       37.77558
-      ]
-     ]
-    },
-    {
-     "cnn": "13528002",
-     "cat": "short",
-     "street": "WEBSTER ST",
-     "wants": "Shared",
-     "has": "sharrow",
-     "job": "Various Locations Pavement Renovation No 85",
-     "slug": "d5903f",
-     "start": "2026-07",
-     "line": [
-      [
-       -122.42946,
-       37.77558
-      ],
-      [
-       -122.42955,
-       37.77604
-      ]
-     ]
-    },
-    {
-     "cnn": "13529000",
-     "cat": "short",
-     "street": "WEBSTER ST",
-     "wants": "Shared",
-     "has": "sharrow",
-     "job": "Various Locations Pavement Renovation No 85",
-     "slug": "d5903f",
-     "start": "2026-07",
-     "line": [
-      [
-       -122.42955,
-       37.77604
-      ],
-      [
-       -122.42962,
-       37.77633
-      ],
-      [
-       -122.42963,
-       37.77651
-      ]
-     ]
-    },
-    {
      "cnn": "13657000",
      "cat": "none",
      "street": "WILLIAMS AVE",
@@ -3820,98 +3756,6 @@
      ]
     },
     {
-     "cnn": "5329000",
-     "cat": "already",
-     "street": "EVANS AVE",
-     "wants": "Separated",
-     "has": "separated lane",
-     "job": "Mariposa, Lake Merced and Evans CSD Improvements",
-     "slug": "2f0127",
-     "start": "2026-02-26",
-     "line": [
-      [
-       -122.3774,
-       37.73671
-      ],
-      [
-       -122.37911,
-       37.73768
-      ]
-     ]
-    },
-    {
-     "cnn": "5330101",
-     "cat": "short",
-     "street": "EVANS AVE",
-     "wants": "Separated",
-     "has": "painted lane",
-     "job": "Mariposa, Lake Merced and Evans CSD Improvements",
-     "slug": "2f0127",
-     "start": "2026-02-26",
-     "line": [
-      [
-       -122.37911,
-       37.73768
-      ],
-      [
-       -122.37923,
-       37.7377
-      ],
-      [
-       -122.38035,
-       37.73833
-      ],
-      [
-       -122.38092,
-       37.73865
-      ],
-      [
-       -122.38094,
-       37.73876
-      ]
-     ]
-    },
-    {
-     "cnn": "5330201",
-     "cat": "already",
-     "street": "EVANS AVE",
-     "wants": "Separated",
-     "has": "separated lane",
-     "job": "Mariposa, Lake Merced and Evans CSD Improvements",
-     "slug": "2f0127",
-     "start": "2026-02-26",
-     "line": [
-      [
-       -122.37911,
-       37.73768
-      ],
-      [
-       -122.37917,
-       37.73777
-      ],
-      [
-       -122.38011,
-       37.73831
-      ],
-      [
-       -122.38026,
-       37.73843
-      ],
-      [
-       -122.38037,
-       37.73853
-      ],
-      [
-       -122.3808,
-       37.73878
-      ],
-      [
-       -122.38094,
-       37.73876
-      ]
-     ]
-    },
-    {
      "cnn": "5458000",
      "cat": "already",
      "street": "FELL ST",
@@ -4284,46 +4128,6 @@
       [
        -122.44685,
        37.77767
-      ]
-     ]
-    },
-    {
-     "cnn": "6512000",
-     "cat": "none",
-     "street": "GREENWICH ST",
-     "wants": "Shared",
-     "has": "",
-     "job": "Various Locations Pavement Renovation No 85",
-     "slug": "d5903f",
-     "start": "2026-07",
-     "line": [
-      [
-       -122.426,
-       37.80021
-      ],
-      [
-       -122.42679,
-       37.80011
-      ]
-     ]
-    },
-    {
-     "cnn": "6513000",
-     "cat": "none",
-     "street": "GREENWICH ST",
-     "wants": "Shared",
-     "has": "",
-     "job": "Various Locations Pavement Renovation No 85",
-     "slug": "d5903f",
-     "start": "2026-07",
-     "line": [
-      [
-       -122.42679,
-       37.80011
-      ],
-      [
-       -122.42765,
-       37.8
       ]
      ]
     },
@@ -6544,26 +6348,6 @@
       [
        -122.42432,
        37.77575
-      ]
-     ]
-    },
-    {
-     "cnn": "9902000",
-     "cat": "short",
-     "street": "OCTAVIA ST",
-     "wants": "Shared",
-     "has": "sharrow",
-     "job": "Various Locations Pavement Renovation No 85",
-     "slug": "d5903f",
-     "start": "2026-07",
-     "line": [
-      [
-       -122.42929,
-       37.79979
-      ],
-      [
-       -122.42947,
-       37.80068
       ]
      ]
     }
@@ -15220,19 +15004,6 @@
   }
  ],
  "jobs": {
-  "2f0127": {
-   "cnns": [
-    "5329000",
-    "5330101",
-    "5330201"
-   ],
-   "overlapMiles": 0.13,
-   "plannedMiles": 0.0,
-   "byCategory": {
-    "already": 0.36,
-    "short": 0.13
-   }
-  },
   "fd1db2": {
    "cnns": [
     "2471000",
@@ -19065,16 +18836,6 @@
    "start": "2034-03-28",
    "miles": 0.14,
    "slug": "456313"
-  },
-  {
-   "name": "Mariposa, Lake Merced and Evans CSD Improvements",
-   "department": "Public Works",
-   "kind": "sewer, water and power",
-   "when": "in construction",
-   "bikeScope": null,
-   "start": "2026-02-26",
-   "miles": 0.13,
-   "slug": "2f0127"
   },
   {
    "name": "Front Street, Sansome Street, 1st Street, and Montgomery Street Pavement Renovation and Sewer Replacement",

@@ -1,20 +1,29 @@
 // The board's <MapStep>: one step of a <MapStory>, the words a reader scrolls past and the map state they go with.
 // The board compiles the tag as JSX, so the step's markdown arrives as plain text; this draws each child as its own
-// paragraph, **bold** as bold and [text](https://…) as a link, and leaves the rest as text. The site draws the same
+// paragraph, **bold**, *italic*, `code` and [text](https://…) as themselves, a "- " or "1. " line as a list's and a "## " line
+// as a heading, and leaves the rest as text. The site draws the same
 // tag in site/src/safety-map/story.mjs, from the markdown itself.
 function inline(p, text) {
-  const re = /\*\*(.+?)\*\*|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g;
+  const re = /(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)|\*\*(.+?)\*\*|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(?<![\w*])(?:\*(?=[^\s*])([^*]*[^\s*])\*|_(?=[^\s_])([^_]*[^\s_])_)(?![\w*])/g;
   let last = 0;
   for (const m of text.matchAll(re)) {
     if (m.index > last) p.append(text.slice(last, m.index));
     if (m[1] !== undefined) {
+      const c = document.createElement('code');
+      c.textContent = m[2].replace(/^ (.*\S.*) $/, '$1');
+      p.append(c);
+    } else if (m[3] !== undefined) {
       const b = document.createElement('strong');
-      b.textContent = m[1];
+      b.textContent = m[3];
       p.append(b);
+    } else if (m[4] === undefined) {
+      const i = document.createElement('em');
+      i.textContent = m[6] ?? m[7];
+      p.append(i);
     } else {
       const a = document.createElement('a');
-      a.textContent = m[2];
-      a.href = m[3];
+      a.textContent = m[4];
+      a.href = m[5];
       a.target = '_blank';
       a.rel = 'noopener';
       p.append(a);
@@ -62,8 +71,9 @@ export default function mount(el, props) {
     if (end.text) paras[paras.length - 1] = end.text;
     else paras.pop();
     card.textContent = '';
-    for (const text of paras) {
-      const p = document.createElement('p');
+    for (const para of paras) {
+      const [, mark, text] = /^(#{1,6} |[-*+] |\d+\. )?([\s\S]*)$/.exec(para);
+      const p = document.createElement(!mark ? 'p' : mark[0] === '#' ? `h${mark.length - 1}` : 'li');
       const pic = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(text);
       if (pic) {
         const im = document.createElement('img');
@@ -75,7 +85,11 @@ export default function mount(el, props) {
       }
       inline(p, text);
       p.innerHTML = markBeats(p.innerHTML);
-      card.append(p);
+      if (p.localName !== 'li') { card.append(p); continue; }
+      const tag = /\d/.test(mark) ? 'ol' : 'ul', last = card.lastElementChild;
+      const list = last?.localName === tag ? last : document.createElement(tag);
+      if (list !== last) card.append(list);
+      list.append(p);
     }
   };
   el.sfWords((props.children ?? []).map((n) => n.textContent ?? ''));

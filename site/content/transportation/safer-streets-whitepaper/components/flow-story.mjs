@@ -85,7 +85,7 @@ export function stepProgress(top, bottom, T, H) {
  *                                      column, and the button that opens a closed story again
  *   cards      [{ card, state, states }]: each step's words, its map state and the states of its later "[n]" parts
  *   stops      frame-story.mjs's beatStops
- *   frame      makes the map's iframe (not yet in the page), or a promise of it
+ *   frame      makes the map's iframe (not yet in the page), or a promise of it; one already in the slot has its map up
  *   messages   { state, ready, idle }: the map's message names
  *   origin     where messages to the map may go
  *   onMessage  anything else the map's frame says
@@ -495,7 +495,7 @@ export function flowStory(o) {
       frame = f;
       frame.setAttribute("tabindex", "-1");
       frame.setAttribute("aria-hidden", "true");
-      o.slot.appendChild(frame);
+      if (f.parentNode === o.slot) { ready = true; send(0); arm(); } else o.slot.appendChild(frame);
       if (collapsed) thumb();
     });
   }
@@ -600,6 +600,7 @@ export const FLOW_CSS = `
 .fl-panel.fl-near { margin-bottom: calc(var(--fl-h, 100svh) / 4); }
 .fl-panel:last-child { margin-bottom: 0 !important; }
 .fl-panel > * { margin: 0 !important; color: #fff !important; font: inherit !important; }
+.fl-panel code { padding: 1px 5px; border-radius: 4px; background: rgba(255,255,255,.16) !important; color: #fff !important; font: .9em/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .fl-panel > * + * { margin-top: .6em !important; }
 .fl-panel a, .fl-panel a:visited { color: #fff !important; text-decoration: underline !important; }
 .fl-on.fl-narrow > .fl-list > .fl-panel { width: auto; max-width: none; margin-left: 12px; margin-right: 12px; padding: 14px 16px; }

@@ -41,7 +41,7 @@ def _cm():
 
 
 def _init(osm, gtfs, depart, mode, window, threads):
-    from lib import r5_fast
+    from lib import r5_fast, r5_inputs
     if mode == "nojni":
         r5_fast.no_jni_check()
     import r5py
@@ -54,7 +54,7 @@ def _init(osm, gtfs, depart, mode, window, threads):
         r5_fast.fast_router()
         r5_fast.STAY_ON = False   # the check is that the speed-up gives r5py's own answers; stay_on() changes them
     cm.W["r5_orig"] = mode == "orig"
-    cm.W.update(net=r5py.TransportNetwork(osm, [gtfs]), depart=dt.datetime.fromisoformat(depart),
+    cm.W.update(net=r5_inputs.network(osm, [gtfs]), depart=dt.datetime.fromisoformat(depart),
                 **({"legs_window": window} if window else {}))
 
 

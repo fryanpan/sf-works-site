@@ -357,6 +357,9 @@ __CORE_JS__
       pend = setTimeout(function () { pend = null; fn(ev); }, 250);
     };
   }
+  // whether any pointer here can hover: a touch screen's tap sends a stand-in mousemove, and the hover handlers' lookups
+  // would hold back its answer
+  var HOVER = window.matchMedia("(any-hover: hover)").matches;
   if (map) map.on("load", function () {
     var before = sfMap.under(map);
     map.addSource("b", { type: "geojson", data: sfMap.collection(feats) });
@@ -400,8 +403,9 @@ __CORE_JS__
     map.addLayer({ id: "sp-a", type: "symbol", source: "rt", filter: ["==", ["get", "t"], "spa"], layout: { "icon-image": "cm-arrow", "icon-size": ["get", "s"], "icon-rotate": ["get", "b"], "icon-rotation-alignment": "map", "icon-offset": ["get", "o"], "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-color": "#3a4049", "icon-opacity": 0.9 } });
     map.addLayer({ id: "sp-t", type: "symbol", source: "rt", filter: ["all", ["==", ["get", "t"], "sp"], ["has", "n"]], layout: { "text-field": ["get", "n"], "text-size": 11.5, "text-font": ["Noto Sans Bold"], "text-variable-anchor": ["left", "right", "top", "bottom", "top-left", "top-right", "bottom-left", "bottom-right"], "text-radial-offset": ["+", 0.3, ["/", ["get", "r"], 11.5]], "text-justify": "auto", "text-max-width": 9, "text-padding": 2, "symbol-sort-key": ["get", "k"] }, paint: { "text-color": "#15181c", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
     ["sp-c", "sp-c-b"].forEach(function (id) {
-      map.on("click", id, tapOnly(function (e) { var f = e.features && e.features[0]; if (!f || id !== "sp-c" + RT_SUF[ACT]) return; S.spSel = f.properties.j; linkView = null; drawRoute(!(S.kind === "high" && RT && RT.data.high && RT.data.high.paths)); card(S.sel); syncURL(); }));
-      map.on("mouseenter", id, function () { map.getCanvas().style.cursor = "pointer"; });
+      var pick = tapOnly(function (e) { var f = e.features && e.features[0]; if (!f || id !== "sp-c" + RT_SUF[ACT]) return; S.spSel = f.properties.j; linkView = null; drawRoute(!(S.kind === "high" && RT && RT.data.high && RT.data.high.paths)); card(S.sel); syncURL(); });
+      map.on("click", function (e) { if (!drawn()) return; var fs = map.queryRenderedFeatures(e.point, { layers: [id] }); if (fs.length) pick({ features: fs, point: e.point, lngLat: e.lngLat }); });
+      if (HOVER) map.on("mouseenter", id, function () { map.getCanvas().style.cursor = "pointer"; });
     });
     // what each drawn line is ("Walk", "Bike", "Muni: N") along it, and the destination's name beside its marker
     map.addLayer({ id: "rt-stop", type: "circle", source: "rt", filter: ["==", ["get", "t"], "stop"], paint: { "circle-radius": 4.5, "circle-color": "#ffffff", "circle-stroke-color": ROUTE, "circle-stroke-width": 2 } });
@@ -448,13 +452,33 @@ __CORE_JS__
     map.on("resize", layoutLabels); map.on("moveend", layoutLabels);
     ready = true; paint();
     if (D.markers) getJSON("markers.json").then(function (x) { MK = x; placeMarkers(); }).catch(function () {});
-    var onCircle = function (e) { return map.getLayer("sp-c-b") && map.queryRenderedFeatures(e.point, { layers: ["sp-c" + RT_SUF[ACT]] }).length; };
+    var onCircle = function (e) { return drawn() && map.getLayer("sp-c-b") && map.queryRenderedFeatures(e.point, { layers: ["sp-c" + RT_SUF[ACT]] }).length; };
     // A tap selects the block at once, so its route is on its way with no wait. A double tap only zooms: MapLibre fires
     // click twice before its dblclick, and the second click puts back the selection the first one made. The phone's
     // scroll to the panel waits out the double-tap window.
     var prevSel = null, lastTap = 0, scrollT = null;
-    map.on("click", "b-fill", function (e) {
-      var f = e.features && e.features[0]; if (!f || onCircle(e) || stopAt(e.point)) return;   // a tap on a stop names it (stopTip())
+    // The block under a point, from the blocks' own outlines: a box check, then the crossings of a ray. MapLibre's own
+    // lookup decodes the tile's shapes for every handler that asks, which held a tap's answer back on a phone.
+    var boxes = polys.map(function (ps) {
+      var b = [180, 90, -180, -90];
+      ps.forEach(function (p) { p[0].forEach(function (c) { b[0] = Math.min(b[0], c[0]); b[1] = Math.min(b[1], c[1]); b[2] = Math.max(b[2], c[0]); b[3] = Math.max(b[3], c[1]); }); });
+      return b;
+    });
+    var blockAt = function (e) {
+      var x = e.lngLat.lng, y = e.lngLat.lat;
+      for (var i = 0; i < polys.length; i++) {
+        var b = boxes[i]; if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue;
+        for (var k = 0; k < polys[i].length; k++) {
+          var inside = false;   // over the outline and its holes together, so a point in a hole is out
+          polys[i][k].forEach(function (r) { for (var m = 0, n = r.length - 1; m < r.length; n = m++) if ((r[m][1] > y) !== (r[n][1] > y) && x < (r[n][0] - r[m][0]) * (y - r[m][1]) / (r[n][1] - r[m][1]) + r[m][0]) inside = !inside; });
+          if (inside) return feats[i];
+        }
+      }
+      return null;
+    };
+    map.on("click", function (e) { var f = stopAt(e.point); if (f) stopTip(f, true); else stopTip(null, true); });
+    map.on("click", function (e) {
+      var f = blockAt(e); if (!f || onCircle(e) || stopAt(e.point)) return;   // a tap on a stop names it (stopTip())
       var now = Date.now();
       clearTimeout(scrollT);
       if (prevSel && now - lastTap < 300) {
@@ -469,11 +493,10 @@ __CORE_JS__
       scrollT = setTimeout(function () { prevSel = null; if (window.matchMedia("(max-width: 760px)").matches) $("panel").scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 300);
     });
     // the tapped block's files start loading as the finger lands, not after the map has decided it was a tap
-    ["touchstart", "mousedown"].forEach(function (ev) { map.on(ev, "b-fill", function (e) { var f = e.features && e.features[0]; if (f && !onCircle(e) && !stopAt(e.point)) fetchBlock(f.properties.i); }); });
+    ["touchstart", "mousedown"].forEach(function (ev) { map.on(ev, function (e) { var f = blockAt(e); if (f && !onCircle(e) && !stopAt(e.point)) fetchBlock(f.properties.i); }); });
     map.on("mousemove", function (e) { var f = stopAt(e.point); if (f) { stopTip(f, false); map.getCanvas().style.cursor = "pointer"; } else stopTip(null, false); });
-    map.on("click", function (e) { var f = stopAt(e.point); if (f) stopTip(f, true); else stopTip(null, true); });
-    map.on("mousemove", "b-fill", function (e) { var f = e.features && e.features[0]; if (f) map.getCanvas().style.cursor = "pointer"; if (!f || S.sel != null || S.kind !== "all") return; card(f.properties.i, true); });
-    map.on("mouseleave", "b-fill", function () { map.getCanvas().style.cursor = ""; if (S.sel == null && S.kind === "all") card(null); });
+    if (HOVER) map.on("mousemove", "b-fill", function (e) { var f = e.features && e.features[0]; if (f) map.getCanvas().style.cursor = "pointer"; if (!f || S.sel != null || S.kind !== "all") return; card(f.properties.i, true); });
+    if (HOVER) map.on("mouseleave", "b-fill", function () { map.getCanvas().style.cursor = ""; if (S.sel == null && S.kind === "all") card(null); });
     if (S.sel != null) loadRoute(S.sel);   // a link that names a home block
     window.__ready = 1;
     window.__cmMap = map;   // for the screenshot check (tools/travel/convenience-map.py's docstring)
@@ -933,7 +956,11 @@ __CORE_JS__
   // A stop's name, shown while the pointer is on its dot, or after a tap on it (a touch screen has no hover) until the
   // next tap elsewhere.
   var TIP = null;
+  // No block picked means no route, circle or stop on the map, so a tap doesn't look for one: each lookup walks the tiles
+  // under the finger before the tap's answer can paint.
+  function drawn() { return S.sel != null || STORY_MODE; }
   function stopAt(pt) {
+    if (!drawn()) return null;
     var ids = ["rt-stop" + RT_SUF[ACT]].filter(function (id) { return map.getLayer(id); }), r = 10;
     if (!ids.length) return null;
     var fs = map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: ids });

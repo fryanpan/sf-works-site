@@ -36,9 +36,10 @@ RIDERS AND CAR TRIPS  Only through measured elasticities, the stack ranking's ow
   car_miles_lines_all.csv. Stop changes and a new route get no rider figure: no graded elasticity covers them.
 
 Checks (a failure exits 1 and writes nothing): every area's library was routed on the feed the convenience map used
-(gtfs_sha256); each area's base convenient count is the same whether read from spread.json directly or through the
+(gtfs_sha256) and says which files R5 read (lib/r5_inputs.py file_problems()); each area's base convenient count is the same whether read from spread.json directly or through the
 page data with no levers set; every lever pair index is in range; no area page file over MAX_BYTES. Idempotent:
-no run date, rounded, sorted keys.
+no run date, rounded, sorted keys. Every file it writes names the convenience map build its minutes come from, "run"
+(lib/convenience_run.py run_stamp()).
 """
 import pathlib, sys  # noqa: E401
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
@@ -522,6 +523,8 @@ def main():
                     "neighborhood's count beside the planner's in index.json")
     ap.add_argument("--partial", action="store_true", help="allow a library missing levels (a test run only)")
     a = ap.parse_args()
+    from lib import r5_inputs
+    from lib.convenience_run import run_stamp
     from lib.stable import write_json
     if a.check:
         ok = 0
@@ -545,6 +548,7 @@ def main():
     MM = MapMuni(a.cm)
     dj = pathlib.Path(a.cm).parent.parent / "site/data/convenience-map/data.json"   # the build's own page data, else ours
     DJ = read(dj if dj.exists() else ROOT / "site/data/convenience-map/data.json")
+    run = run_stamp(DJ)   # the convenience map build the minutes come from (site/tests/convenience-build-id-test.mjs)
     veh = read(VEH)["records"]
     lines_csv = {r["line"]: r for r in csv.DictReader(open(LINES_CSV))}
     mm = read(MUNI_MAP)
@@ -559,6 +563,9 @@ def main():
         if p.name.endswith(".timing.json"):
             continue
         L = read(p)
+        bad = r5_inputs.file_problems(p, L["params"])
+        if bad:
+            sys.exit("CHECK FAILED: " + "; ".join(bad))
         if L["params"]["walk_fpm"] != MP["walk_fpm"]:
             sys.exit("CHECK FAILED: %s was routed walking %s ft a minute, the map %s" % (p.name, L["params"]["walk_fpm"], MP["walk_fpm"]))
         if TO["params"]["gtfs_sha256"] != L["params"]["gtfs_sha256"]:
@@ -569,6 +576,7 @@ def main():
         D = area_data(I, L, SP, veh, lines_csv, mm, outlines, MM)
         checks[L["area"]] = library_checks(None, L, D)
         D.pop("_keyidx")
+        D["run"] = run
         c = convenient(D)
         mc = map_counts(I, SP, DJ, L["area"], D)
         for k, (theirs, ours, tol) in mc.items():
@@ -601,7 +609,7 @@ def main():
         w.writerows(stack)
     cal = read(OUT / "calibration.json") if (OUT / "calibration.json").exists() else None
     upd = DJ["updated"]   # the map's read dates
-    write_json(str(SITE / "index.json"), {"areas": index, "calibration": cal, "updated": upd, "checks": checks,
+    write_json(str(SITE / "index.json"), {"areas": index, "calibration": cal, "updated": upd, "checks": checks, "run": run,
                                           "gtfs_sha256": TO["params"]["gtfs_sha256"]},
                indent=1, sort_keys=True)
 

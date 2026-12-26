@@ -8,6 +8,7 @@
 // and 390 wide:
 //   the busiest line's badge is on the map at every width
 //   at 700 and wider, every one of the area's top four lines has its badge on the map
+//   at every width, the badges are above the basemap's street names, which otherwise take a badge's place where they meet
 //
 //   node tests/muni-flow-line-badges-browser-test.mjs [--shots <dir>]
 //
@@ -62,6 +63,8 @@ try {
     }
     check(r && r.top.length && r.placed.includes(r.top[0]), `${w}: the tract's busiest line, the ${r && r.top[0]}, has its badge on the map (placed: ${r && r.placed.join(", ")})`);
     if (w >= 700) check(r && r.top.every((l) => r.placed.includes(l)), `${w}: all four top lines have their badge (${r && r.top.join(", ")}; placed: ${r && r.placed.join(", ")})`);
+    const over = await page.evaluate(() => { const ids = document.querySelector(".cct-map").sfGL.getStyle().layers.map((l) => l.id), at = ids.indexOf("rf-label"); return { names: ids.filter((x) => /^highway-name-/.test(x)).length, over: ids.filter((x, i) => i > at && /^(highway-name-|poi-quiet$)/.test(x)) }; });
+    check(over.names && !over.over.length, `${w}: the badges are above all ${over.names} layers of street names (${over.over.join(", ") || "none over them"})`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `story-badges-${w}.png`) });
     check(!errors.length, `${w}: no script errors ${errors.join("; ")}`);
     await page.close();

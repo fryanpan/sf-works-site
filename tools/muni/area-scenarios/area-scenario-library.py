@@ -147,9 +147,9 @@ def _init(slim_zip, slim_pickle, osm, origins, dests, depart):
     import pickle
     from lib import r5_fast
     r5_fast.no_jni_check()
-    import r5py
+    from lib import r5_inputs
     W.update(feed=pickle.load(open(slim_pickle, "rb")), origins=origins, dests=dests, depart=depart,
-             fid=pathlib.Path(slim_zip).stem, net=r5py.TransportNetwork(osm, [slim_zip]))
+             fid=pathlib.Path(slim_zip).stem, net=r5_inputs.network(osm, [slim_zip]))
 
 
 def _run(job):
@@ -268,9 +268,10 @@ def main():
     G.write_feed(base, str(slim_zip))
     from lib import r5_fast
     r5_fast.no_jni_check()
-    import r5py
+    from lib import r5_inputs
     tb = time.time()
-    r5py.TransportNetwork(a.osm, [str(slim_zip)])   # built once here, so the workers load it from the cache
+    r5_inputs.network(a.osm, [str(slim_zip)])   # built once here, so the workers load it from the cache
+    routed_on = r5_inputs.record(a.osm, [str(slim_zip)])
     print("base network built (%.0fs)" % (time.time() - tb), flush=True)
     shapes = area_shapes(a.kind)
     col = 3 if a.kind == "neighborhood" else 4
@@ -409,7 +410,7 @@ def main():
                        "window_minutes": WINDOW_MIN, "walk_fpm": WALK_FPM, "max_minutes": LIMIT_MIN,
                        "freq_levels": FREQ_LEVELS, "speed_levels": SPEED_LEVELS, "stop_spacing_ft": STOP_SPACING_FT,
                        "stop_saved_s": STOP_SAVED_S, "serve_m": SERVE_M, "stop_in_m": STOP_IN_M,
-                       "slower_pairs": len(bad)},
+                       "slower_pairs": len(bad), **routed_on},
             "lines": {r: {"name": rname.get(r, r), "headway": {d: round(hw[(r, d)], 1) for d in ("0", "1") if (r, d) in hw},
                           "stops_in_area": len(lines[r]), "stops_dropped": stops_dropped.get(r, [])} for r in sorted(lines)},
             "new_route": None if not nr else {k: v for k, v in nr.items() if k != "service_ids"},

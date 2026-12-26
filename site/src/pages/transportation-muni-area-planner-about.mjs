@@ -6,6 +6,7 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { DATA } from "../travel-maps.mjs";
+import { OLDER_COUNT } from "./transportation-muni-area-planner.mjs";
 
 export const path = "/transportation/muni/area-planner/about";
 export const file = "transportation/muni/area-planner/about/index.html";
@@ -57,11 +58,13 @@ export function render() {
 <h1>About the Muni Planner by Budget Data</h1>
 <p class="lede">What <a href="/transportation/muni/area-planner">Muni Planner by Budget</a> counts, how it spends the money, and what it can't tell you.</p>
 
+<p>${OLDER_COUNT}</p>
+
 <h2>What It Counts</h2>
-<p>Each commute is a San Francisco resident's job in San Francisco, by home and work block group, from the <a href="https://lehd.ces.census.gov/data/">Census Bureau's LODES 2023</a>. A commuter has a safe, convenient trip when Muni, walking or a comfortable bike ride takes no more than 1.5 times as long as driving. That's the <a href="/transportation/convenience-map">Safe and Convenient Trips</a> map's rule, with its minutes: the drive includes parking at both ends, and Muni includes each line's measured excess wait and standing room.</p>
-<p>As on the map, each trip counts a tenth for each of ten comfort levels, from any street to streets 90% of people would walk or ride, at which some way other than the car is still within 1.5 times the drive. A trip that's only quick on busy streets counts partly, and a bus change can still raise it. Our figures match the map's to within its commutes to other counties, which the planner leaves out.</p>
+<p>Each commute is a San Francisco resident's job in San Francisco, by home and work block group, from the <a href="https://lehd.ces.census.gov/data/">Census Bureau's LODES 2023</a>. A commuter has a safe, convenient trip when Muni, walking or a comfortable bike ride takes no more than 1.5 times as long as driving. The minutes come from an earlier build of the <a href="/transportation/convenience-map">Safe and Convenient Trips</a> map: the drive includes parking at both ends, and Muni includes each line's measured excess wait and standing room.</p>
+<p>Each trip counts a tenth for each of ten comfort levels, from any street to streets 90% of people would walk or ride, at which some way other than the car is still within 1.5 times the drive. A trip that's only quick on busy streets counts partly, and a bus change can still raise it. Commutes to other counties are left out.</p>
 <p>Neighborhoods are SF Planning's Analysis Neighborhoods, and districts are the <a href="https://data.sfgov.org/d/cqbw-m5m3">2022 supervisor districts</a>. Each home block group counts in one of each, so both add up to the citywide figure. The split by car at home uses each home tract's share of workers in households with no vehicle, from the <a href="https://data.census.gov/table/ACSDT5Y2023.B08141">ACS 2019-2023</a>. It's an estimate: a tract's share stands in for each of its trips.</p>
-<p>High School switches to SFUSD students in grades 9 to 12, by home zip code and school, shared out to each zip's blocks by residents, as the map counts them. A student's trip counts when Muni takes no more than twice the drop-off drive, the map's school rule. Walking and riding aren't in that count yet, so it's Muni's alone.</p>
+<p>High School switches to SFUSD students in grades 9 to 12, by home zip code and school, shared out to each zip's blocks by residents, as the map counts them. A student's trip counts when Muni takes no more than twice the drop-off drive. Walking and riding aren't in that count yet, so it's Muni's alone.</p>
 
 <h2>How the Money Is Spent</h2>
 <p>The money buys buses, one line at a time, in the order that frees the most commuters per dollar, and the gain is worked out again after every purchase. With a neighborhood or district picked, the money follows a plan made for that area alone, which counts only the trips from its own homes, so it buys the lines that serve them. Those buses help people elsewhere too, and the map shows that. Later dollars mostly buy less, though a bus on one line can make another line's next bus worth more. A bus is one more in service at the line's busiest hour, running all day in the same proportion, so it multiplies the line's service by one over its peak buses. Its yearly cost is <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a>'s: the bus-hours it adds at SFMTA's own operating cost per vehicle revenue hour in the <a href="${BUDGET.rates.url}">National Transit Database for 2025</a>, $${BUDGET.rates.motor} for a motor bus and $${BUDGET.rates.trolley} for a trolley bus. One bus costs from $${(Math.min(...COSTS) / 1e6).toFixed(2)} million a year on a rush-hour express to $${(Math.max(...COSTS) / 1e6).toFixed(1)} million on a busy all-day line.</p>

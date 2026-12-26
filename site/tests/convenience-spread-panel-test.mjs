@@ -14,7 +14,9 @@
 //   (c) "Back to summary" returns to the summary and drops dest from the address;
 //   (d) high school, at 1366 and 390 wide: every school circle sits inside the map's visible bounds, and a circle
 //       click opens that school's details;
-//   (e) no script errors.
+//   (e) no script errors;
+//   (h) with no block picked, a tap picks the block MapLibre itself finds under the finger, at four spots; and on a
+//       phone the tap makes no lookup in the map's tiles before its answer, since they take the time it has (200 ms).
 //
 //   node tests/convenience-spread-panel-test.mjs
 //
@@ -37,6 +39,7 @@ const CMC = (() => {
 })();
 
 const PAGE = "/transportation/convenience-map/";
+const GEOIDS = JSON.parse(fs.readFileSync(nodePath.join(HERE, "..", "data", "convenience-map", "data.json"), "utf8")).geoid;
 const BLOCK = 1259, GEOID = "0171022002";
 const FIX = nodePath.join(HERE, "fixtures", "convenience-map-routes-bike-m", "routes");
 const dir = fs.mkdtempSync(nodePath.join(os.tmpdir(), "cm-spread-routes-"));
@@ -158,6 +161,26 @@ try {
         t = await nthPanel(k);
         check(!/nearest/i.test(t), `${vp.label} ${k} (g): no third-nearest wording for a trip to the nearest (${t.slice(0, 160)})`);
       }
+    }
+    // (h) the first tap on a block
+    for (const at of [[-122.4194, 37.7599], [-122.4785, 37.7540], [-122.4100, 37.7980], [-122.3920, 37.7330]]) {
+      await page.goto(SITE + "?kind=grocery", { waitUntil: "load" });
+      await page.waitForFunction(() => { const m = document.getElementById("map"); return m && m.sfGL && m.sfGL.sfLoaded && window.__cmMap; }, null, { timeout: 120000 });
+      const w = await page.evaluate(async (at) => {
+        const m = window.__cmMap; m.jumpTo({ center: at, zoom: 15 }); await new Promise((ok) => m.once("idle", ok));
+        document.getElementById("map").scrollIntoView({ block: "center" });
+        const f = m.queryRenderedFeatures({ layers: ["b-fill"] })[0], c = f.geometry.type === "Polygon" ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0];
+        // a point inside: the middle of the outline's box, moved on until the map's own lookup finds one block there
+        const mid = [0, 1].map((k) => (Math.min(...c.map((p) => p[k])) + Math.max(...c.map((p) => p[k]))) / 2), P = m.project(mid), box = m.getCanvas().getBoundingClientRect();
+        let pt = P, hit = []; for (let d = 0; d < 60 && hit.length !== 1; d += 3) { pt = { x: Math.min(box.width - 60, Math.max(20, P.x)) + d, y: Math.min(box.height - 60, Math.max(20, P.y)) }; hit = m.queryRenderedFeatures([pt.x, pt.y], { layers: ["b-fill"] }); }
+        window.__looks = 0; const own = m.queryRenderedFeatures; m.queryRenderedFeatures = function () { if (!/block=/.test(location.search)) window.__looks++; return own.apply(this, arguments); };
+        return { x: box.left + pt.x, y: box.top + pt.y, i: hit.length === 1 ? hit[0].properties.i : null };
+      }, at);
+      if (vp.isMobile) await page.touchscreen.tap(w.x, w.y); else await page.mouse.click(w.x, w.y);
+      await page.waitForFunction(() => /block=/.test(location.search), null, { timeout: 5000 }).catch(() => {});
+      const [got, looks] = await page.evaluate(() => [new URLSearchParams(location.search).get("block"), window.__looks]);
+      check(w.i != null && got === GEOIDS[w.i].slice(5), `${vp.label} (h): a tap picks the block under it (${got}, the map's own lookup ${w.i == null ? "none" : GEOIDS[w.i].slice(5)})`);
+      if (vp.isMobile) check(looks === 0, `${vp.label} (h): the tap makes no lookup in the map's tiles before its answer (${looks})`);
     }
     await page.screenshot({ path: nodePath.join(os.tmpdir(), `cm-spread-${vp.label}.png`) });
     check(!errors.length, `${vp.label} (e): no script errors (${errors.slice(0, 3).join("; ")})`);

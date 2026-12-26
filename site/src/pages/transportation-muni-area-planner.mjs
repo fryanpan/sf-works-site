@@ -41,6 +41,10 @@ export const file = "transportation/muni/area-planner/index.html";
 export const sitemap = false;
 export const listing = { draft: true, title: "Muni Planner by Budget", line: "How many more commuters get a safe, convenient trip without a car for each dollar spent on Muni.", order: 4 };
 
+// This page's files were last built before the map moved to its smooth curve (tests/convenience-build-id-test.mjs keeps
+// them listed). The line goes when the planner is rebuilt on the map's current build.
+export const OLDER_COUNT = `This draft counts convenient trips an older way than the <a href="/transportation/convenience-map">Safe and Convenient Trips</a> map, so its numbers don't match the map's.`;
+
 const DIR = nodePath.join(DATA, "muni-area-planner");
 const INDEX = JSON.parse(fs.readFileSync(nodePath.join(DIR, "index.json"), "utf8"));
 export const BUDGET = JSON.parse(fs.readFileSync(nodePath.join(DIR, "budget.json"), "utf8"));
@@ -259,6 +263,7 @@ export function render() {
       <button type="button" data-by="hood" aria-pressed="true">Neighborhood</button>
       <button type="button" data-by="district" aria-pressed="false">District</button>
     </div>
+    <p class="bp-note">${OLDER_COUNT}</p>
     </div>
     <div class="glmap bp-map" id="bp-map" role="img" aria-label="Map of San Francisco's areas, shaded by the share of commuters with a safe, convenient trip without a car"></div>
     <div class="bp-key" aria-hidden="true"><span id="bp-key-lo">Under 45%</span>${RAMP.map((c) => `<i style="background:${c}"></i>`).join("")}<span id="bp-key-hi">75%+</span></div>

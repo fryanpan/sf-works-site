@@ -146,6 +146,28 @@ for (const [name, plan] of allPlans) for (let d = B.step; d <= 60e6; d += B.step
   const a = allocate(plan, d), next = plan[a.n];
   if (next && next[3] / next[2] >= 1e-6) assert.ok(d - a.spent < 5 * B.step, `${name} at $${d / 1e6}M: only $${(a.spent / 1e6).toFixed(1)}M spent, waiting for ${next[1]} buses on the ${next[0]}, ${next[3]} people`);
 }
+{ // the about page's trips still over an hour after the change: counted here trip by trip, from the area files
+  const at22 = allocate(CITY, B.overHour.budget);
+  let over = 0, all = 0;
+  for (const a of index.areas) {
+    const A = JSON.parse(fs.readFileSync(path.join(dir, `${a.slug}.json`), "utf8")), X = leverMaps(A), c = A.rule.centres.w;
+    const parts = A.lines.filter((l) => at22.buses[l.name]).flatMap((l) => lineParts(l.id, { k: busK(at22.buses[l.name], B.lines[l.name].peak), p: 0 }, A.levels).flat());
+    A.pairs.forEach((p, k) => {
+      if (p[0] !== "w") return;
+      const start = p[3] ?? Math.max(60, p[4] + A.adj), f = (m) => freeShare(m, p[7], p[2], c, A.rule.slope);
+      let m = start;
+      for (const [lever, w] of parts) if (X[lever]?.has(k)) m += w * ((X[lever].get(k) ?? 90) - p[4]);
+      const g = p[1] * (p[3] == null ? Math.max(0, f(Math.max(0, m)) - f(start)) : f(Math.max(0, m)) - f(start));
+      all += g;
+      if (p[3] == null && m >= 60) over += g;
+    });
+  }
+  assert.ok(near(over, B.overHour.people[0], 0.01) && near(all, B.overHour.people[1], 0.01), `${over} of ${all}, the file ${B.overHour.people}`);
+  assert.ok(near(all, CITY.slice(0, at22.n).reduce((s, b) => s + b[3], 0), 0.5), "of everyone the plan counts");
+  const about = String((await import("../src/pages/transportation-muni-area-planner-about.mjs")).render());
+  assert.ok(about.includes(`That's ${Math.round(over)} of the ${Math.round(all)} commuters at $${B.overHour.budget / 1e6} million.`), "the about page says so");
+  console.log(`still over an hour at $${B.overHour.budget / 1e6}M: ${over.toFixed(2)} of ${all.toFixed(2)} commuters`);
+}
 // $0 is today: nothing bought, every area at its own count, commutes and high school both
 const zero = allocate(CITY, 0);
 assert.equal(zero.n, 0); assert.equal(zero.spent, 0); assert.deepEqual(zero.buses, {});

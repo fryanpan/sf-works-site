@@ -104,6 +104,24 @@ export function scenario(D, M, S) {
   return out;
 }
 
+/** People a budget's buses newly free to choose, and how many of them are on a trip that takes Muni over an hour both
+ * today and after, which the map shows as no trip: [over the hour, all]. areas: [{D, M}]; buses: {line name: buses}. */
+export function overHourGain(areas, buses, price, trip = "w") {
+  let over = 0, all = 0;
+  for (const { D, M } of areas) {
+    const lines = {};
+    for (const l of D.lines) if (buses[l.name]) lines[l.id] = { k: busK(buses[l.name], price[l.name].peak), p: 0 };
+    const now = scenario(D, M, { lines: {} }), then = scenario(D, M, { lines });
+    D.pairs.forEach((p, k) => {
+      if (p[0] !== trip || then[k] === now[k]) return;
+      const g = p[1] * (pairShare(D, p, then[k]) - pairShare(D, p, now[k]));
+      all += g;
+      if (p[3] == null && then[k] >= 60) over += g;
+    });
+  }
+  return [over, all];
+}
+
 /** People free to choose with Muni alone on offer, by trip type ("w" commute, "h" high school), split by car at home:
  * the build's own count (index.json commute and high). */
 export function tally(D, mins) {

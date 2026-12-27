@@ -18,12 +18,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ROOT } from "./lib/repo.mjs";
-import { leverMaps, tallyFree, scenario, greedyPlan, replayer } from "../src/muni-area-model.mjs";
+import { leverMaps, tallyFree, scenario, greedyPlan, replayer, allocate, overHourGain } from "../src/muni-area-model.mjs";
 
 const DIR = path.join(ROOT, "site/data/muni-area-planner");
 const OPT = path.join(ROOT, "site/data/muni-optimizer");
 const OUT = path.join(DIR, "budget.json");
 const STEP = 2_000_000;   // the slider's step: a round number near one bus's yearly cost (median $1.5M)
+const ABOUT = 22_000_000;   // the budget the about page's example uses
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 // What buying one more bus costs a year, for the high end of a plan's cost; the low end runs buses
 // Muni already has, up to SPARE, and buys the rest.
@@ -127,6 +128,8 @@ export function build(log = () => {}) {
     unpriced: [...new Set(areas.flatMap((A) => A.D.lines.map((l) => l.name)))].filter((x) => !price[x]).sort(),
     hoods: areas.map((A) => ({ name: A.name, slug: A.slug })),
     districts: dists.map((d) => ({ id: d })),
+    // at one budget, the commuters newly free to choose on a trip still over an hour, of all of them (the about page's example)
+    overHour: { budget: ABOUT, people: overHourGain(areas, allocate(trips.w.plans.city, ABOUT).buses, price).map(r2) },
     trips,
   };
 }

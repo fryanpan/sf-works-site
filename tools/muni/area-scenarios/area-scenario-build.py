@@ -4,8 +4,8 @@
     ~/.venvs/sf-works-geo/bin/python tools/muni/area-scenarios/area-scenario-build.py --cm <convenience map build dir>
     ~/.venvs/sf-works-geo/bin/python tools/muni/area-scenarios/area-scenario-build.py --check
 
-Light; runs on the Mac. Reads out/muni-area-scenarios/inputs.json (area-scenario-prep.py), library/<area>.json and
-library-long/<area>.json (area-scenario-library.py, on a VM), and from --cm the convenience map build's spread.json (tools/travel/
+Light; runs on the Mac. Reads out/muni-area-scenarios/inputs.json (area-scenario-prep.py), library/<area>.json
+(area-scenario-library.py, on a VM), and from --cm the convenience map build's spread.json (tools/travel/
 convenience-map.py build(), not tracked). Also writes out/muni-area-scenarios/lever-effects.csv, each lever at its
 library level in the stack ranking's units (lever_rows()).
 
@@ -24,11 +24,11 @@ WHAT COUNTS  The map's own rule, by its own code: convenience-map.py best_share(
 LEVERS  A lever changes a trip's Muni minutes by what R5 finds between the lever's run and the area's base run, on top of
   today's Muni minutes, so the measured waits and crowding stay as they are (frequency doesn't shorten the measured excess wait here, and a faster
   ride doesn't shrink its crowding penalty; both leave the count low). A lever that takes a trip past
-  the hour R5 routes levers to counts as one of 60 minutes. Levers on different lines add their changes (checked against routing the combination whole: library_checks(), in index.json "checks").
+  the 90 minutes R5 routes to counts as one of 90 minutes. Levers on different lines add their changes (checked against routing the combination whole: library_checks(), in index.json "checks").
   Between two library levels the change is interpolated: frequency in the share of headway removed (1 - 1/k), speed
   in percent.
 OVER AN HOUR  The map counts no Muni trip over 60 minutes, and today's count here is the map's. A lever's gain on such a
-  trip still starts from how long the trip takes today: R5's base run up to 90 minutes (library-long/, area-scenario-library.py),
+  trip still starts from how long the trip takes today: R5's base run, up to 90 minutes,
   90 for one it doesn't reach, plus the area's median gap between the map's minutes and R5's (adj), never under 60. So a
   change that brings a 62-minute trip to 58 counts the 4 minutes, not a whole new trip.
 CAR OWNERSHIP  Each trip is split by its home tract's share of workers in households with no vehicle (commutes; ACS
@@ -43,9 +43,9 @@ RIDERS AND CAR TRIPS  Only through measured elasticities, the stack ranking's ow
   car_miles_lines_all.csv. Stop changes and a new route get no rider figure: no graded elasticity covers them.
 
 Checks (a failure exits 1 and writes nothing): every area's library was routed on the feed the convenience map used
-(gtfs_sha256) and says which files R5 read (lib/r5_inputs.py file_problems()); each area's count with no levers set is the
+(gtfs_sha256) and says which files R5 read (lib/r5_inputs.py problems()); each area's count with no levers set is the
 map's own for its homes, by Muni alone and by any way, less the commutes to other counties the map also counts
-(map_counts()); every lever pair index is in range; no area page file over MAX_BYTES. Idempotent:
+(map_counts()); every lever pair index is in range, and each area file reads back to the library's minutes; no area page file over MAX_BYTES. Idempotent:
 no run date, rounded, sorted keys. Every file it writes names the convenience map build its minutes come from, "run"
 (lib/convenience_run.py run_stamp()), and the counting rule, "rule", which site/tests/convenience-build-id-test.mjs
 holds to the map's.
@@ -91,21 +91,28 @@ def r1(x):
     return int(v) if v == int(v) else v
 
 
-def area_data(I, L, LONG, SP, veh, lines_csv, mm, outlines, MM):
+def flat(rows):
+    """[[pair, minutes], ...] as the area files hold them, in pair order: [pair, minutes, pair, minutes, ...], a fifth shorter."""
+    return [x for row in sorted(rows, key=lambda r: r[0]) for x in row]
+
+
+def rows_of(L):
+    """flat() undone; the page's leverMaps() reads the same list."""
+    return list(zip(L[0::2], L[1::2]))
+
+
+def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
     col = 3 if L["kind"] == "neighborhood" else 4
     area = L["area"]
     outline = outlines[area]
     tw = {r["tract"]: (r["workers_no_vehicle"] / r["workers"] if r["workers"] else 0.0) for r in veh}
     th = {r["tract"]: (r["households_no_vehicle"] / r["households"] if r["households"] else 0.0) for r in veh}
-    base_w, base_h = L["base"]["work"], L["base"]["high"]
     # commute pairs: spread.json work[home bg] = [[work bg, commuters, car, transit, ...], ...]
 
     def r5_today(part, key):
-        """R5's minutes today: the library's base run, or past the hour the longer one (OVER AN HOUR)."""
-        m = L["base"][part].get(key)
-        if m is None:
-            m = LONG["base"][part][key]
-        return CM.LIMIT_MIN + 30 if m is None else m
+        """R5's minutes today, ROUTED_MIN when it finds no trip that short (OVER AN HOUR)."""
+        m = L["base"][part][key]
+        return ROUTED_MIN if m is None else m
     pairs, idx = [], {}
     gaps = []
     origins, opos, odist = [], {}, []
@@ -134,7 +141,7 @@ def area_data(I, L, LONG, SP, veh, lines_csv, mm, outlines, MM):
                 sys.exit("CHECK FAILED: commute %d|%d: rebuilt Muni minutes %s, the map %s" % (i, w, muni, row[3]))
             key = "%d|%d" % (i, w)
             r0 = r5_today("work", key)
-            if muni is not None and base_w.get(key) is not None and car > 0:
+            if muni is not None and r0 < LIMIT_MIN and car > 0:
                 gaps.append(muni - r0)
             idx[("w", key)] = len(pairs)
             pairs.append({"t": "w", "n": n, "car": car, "muni": muni, "r0": r0, "cl": round(tw.get(b[0][:11], 0.0), 3),
@@ -158,7 +165,7 @@ def area_data(I, L, LONG, SP, veh, lines_csv, mm, outlines, MM):
                 sys.exit("CHECK FAILED: school trip %d|%d: rebuilt Muni minutes %s, the map %s" % (bi, j, muni, row[3]))
             key = "%d|%d" % (bi, j)
             r0 = r5_today("high", key)
-            if muni is not None and base_h.get(key) is not None:
+            if muni is not None and r0 < LIMIT_MIN:
                 gaps.append(muni - r0)
             idx[("h", key)] = len(pairs)
             pairs.append({"t": "h", "n": n, "car": car, "muni": muni, "r0": r0, "cl": round(th.get(I["blocks"][bi][0][:11], 0.0), 3),
@@ -175,7 +182,7 @@ def area_data(I, L, LONG, SP, veh, lines_csv, mm, outlines, MM):
                 k = idx.get((t, key))
                 if k is not None:
                     moved.append([k, r1(m)])
-        levers[vid] = sorted(moved)
+        levers[vid] = flat(moved)
     keyidx = {k: v for k, v in idx.items()}
     # line facts for the page and the rider chain
     lines = []
@@ -201,7 +208,8 @@ def area_data(I, L, LONG, SP, veh, lines_csv, mm, outlines, MM):
             "elasticity": {"freq": E_FREQ, "ivt": E_IVT, "diversion": DIVERSION}, "_keyidx": keyidx}
 
 
-LIMIT_MIN = CM.LIMIT_MIN
+LIMIT_MIN = CM.LIMIT_MIN   # the map counts no Muni trip this long or longer
+ROUTED_MIN = 90            # the longest trip the libraries hold (area-scenario-library.py LIMIT_MIN), the page's ROUTED_MIN
 
 
 def counting_rule():
@@ -410,7 +418,7 @@ def library_checks(I_unused, L, D):
                 continue
             dd = direct.get(k, r0)
             if dd is None or any(mv.get(k, r0) is None for mv, _w in parts):
-                continue   # lost within the hour either way: no minutes to compare
+                continue   # over ROUTED_MIN: no minutes to compare
             ds = sum(w * (mv.get(k, r0) - r0) for mv, w in parts)
             wsum += n
             err += n * abs((dd - r0) - ds)
@@ -437,7 +445,7 @@ def lever_gain(D, t, car, muni, r0, m):
     """The share of a pair's people one lever at full weight frees, with Muni alone on offer: the page's pairShare() at
     scenario()'s minutes, less today's."""
     now = max(LIMIT_MIN, r0 + D["adj"]) if muni is None else muni
-    after = max(0.0, now + (max(LIMIT_MIN, r0) if m is None else m) - r0)
+    after = max(0.0, now + (ROUTED_MIN if m is None else m) - r0)
     g = share(t, car, after) - share(t, car, now)
     return max(0.0, g) if muni is None else g
 
@@ -450,7 +458,7 @@ def lever_rows(D):
     E = D["elasticity"]
     lines = {L["id"]: L for L in D["lines"]}
     for vid, moved in sorted(D["levers"].items()):
-        mv = dict((k, m) for k, m in moved)
+        mv = dict(rows_of(moved))
         gain = {"w": [0.0, 0.0], "h": [0.0, 0.0]}
         for k, (t, n, car, muni, r0, cl, _o, _alt) in enumerate(D["pairs"]):
             if k not in mv or not car:
@@ -497,7 +505,7 @@ def main():
                 continue
             D = read(p)
             n = len(D["pairs"])
-            if any(k >= n for v in D["levers"].values() for k, _m in v) or p.stat().st_size > MAX_BYTES:
+            if any(k >= n for v in D["levers"].values() for k, _m in rows_of(v)) or p.stat().st_size > MAX_BYTES:
                 sys.exit("CHECK FAILED: %s" % p.name)
             ok += 1
         print("ok, %d areas" % ok)
@@ -528,29 +536,22 @@ def main():
         if p.name.endswith(".timing.json"):
             continue
         L = read(p)
-        bad = r5_inputs.file_problems(p, L["params"])
+        bad = r5_inputs.problems(L["params"], p.name)
         if bad:
             sys.exit("CHECK FAILED: " + "; ".join(bad))
         if L["params"]["walk_fpm"] != MP["walk_fpm"]:
             sys.exit("CHECK FAILED: %s was routed walking %s ft a minute, the map %s" % (p.name, L["params"]["walk_fpm"], MP["walk_fpm"]))
         if TO["params"]["gtfs_sha256"] != L["params"]["gtfs_sha256"]:
             sys.exit("CHECK FAILED: %s was routed on another feed than the convenience map's" % p.name)
-        LONG = read(OUT / "library-long" / p.name)
-        bad = r5_inputs.problems(LONG["params"], "library-long/" + p.name)
-        for k in ("gtfs_sha256", "departure", "walk_fpm", "window_minutes"):
-            if LONG["params"][k] != L["params"][k]:
-                bad.append("library-long/%s has another %s than the library" % (p.name, k))
-        if L["params"].get("inputs") and L["params"]["inputs"] != LONG["params"]["inputs"]:
-            bad.append("library-long/%s was routed on other files than the library" % p.name)
-        if bad:
-            sys.exit("CHECK FAILED: " + "; ".join(bad))
-        streets[slug(L["area"])] = LONG["params"]["inputs"]["sf.osm.pbf"]
+        if L["params"]["max_minutes"] != ROUTED_MIN:
+            sys.exit("CHECK FAILED: %s was routed up to %s minutes, not %d" % (p.name, L["params"]["max_minutes"], ROUTED_MIN))
+        streets[slug(L["area"])] = L["params"]["inputs"]["sf.osm.pbf"]
         miss = missing_levers(L)
         if miss and not a.partial:
             sys.exit("CHECK FAILED: %s lacks %d levers the page needs, e.g. %s" % (p.name, len(miss), miss[:5]))
-        D = area_data(I, L, LONG, SP, veh, lines_csv, mm, outlines, MM)
+        D = area_data(I, L, SP, veh, lines_csv, mm, outlines, MM)
         checks[L["area"]] = library_checks(None, L, D)
-        D.pop("_keyidx")
+        keyidx = D.pop("_keyidx")
         D["run"] = run
         checks[L["area"]]["map"] = mc = map_counts(I, SP, DJ, L["area"], D, OC)
         for k in ("commute", "high"):
@@ -561,6 +562,11 @@ def main():
         cw, ch = free_count(D, "w"), free_count(D, "h")
         out = SITE / ("%s.json" % slug(L["area"]))
         write_json(str(out), D, separators=(",", ":"), sort_keys=True)
+        back = {vid: dict(rows_of(v)) for vid, v in read(out)["levers"].items()}
+        for vid, v in L["variants"].items():   # the file reads back to the library's own minutes, every pair the page has
+            want = {keyidx[(t, k)]: m for t, part in (("w", "work"), ("h", "high")) for k, m in v[part].items() if (t, k) in keyidx}
+            if vid in back and back[vid] != want:
+                sys.exit("CHECK FAILED: %s: %s doesn't read back to the library's minutes" % (out.name, vid))
         if out.stat().st_size > MAX_BYTES:
             sys.exit("CHECK FAILED: %s is %d bytes" % (out.name, out.stat().st_size))
         if KP:   # the area dashboard's count for the same neighborhood: Muni as it runs (lib/area_kpis.py), for comparison

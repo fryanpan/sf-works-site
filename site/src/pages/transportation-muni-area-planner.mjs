@@ -394,7 +394,7 @@ ${MODEL_JS}
     var li = names.slice(0, 6).map(function (x) { return "<li>+" + a.buses[x] + " bus" + (a.buses[x] > 1 ? "es" : "") + " on the " + x + "</li>"; });
     if (names.length > 6) li.push('<li class="more">and ' + (names.length - 6) + " more lines</li>");
     document.getElementById("bp-buys").innerHTML = names.length ? li.join("") : '<li class="more">Nothing yet. Move the slider.</li>';
-    document.getElementById("bp-spent").textContent = n ? fmt(n) + " bus" + (n > 1 ? "es" : "") + ", " + costRange(a.spent, n, B.vehicle.yearly, B.vehicle.spare) + " a year" : "";
+    document.getElementById("bp-spent").textContent = n ? fmt(n) + " bus" + (n > 1 ? "es" : "") + ", " + costRange(a.spent, n, B.vehicle.yearly, B.vehicle.spare) + " a year" + (n > B.vehicle.spare ? ". Muni ran " + B.vehicle.spare + " more buses in 2019, so even the low cost includes buying the rest." : "") : "";
     paint();
     if (st.adv) drawAdv();
     saveUrl();

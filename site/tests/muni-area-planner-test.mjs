@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import { parseHTML } from "linkedom";
 import { ROOT } from "../scripts/lib/repo.mjs";
 import {
-  costRange, scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, headline, groups,
+  costRange, delta, scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, headline, groups,
   areaLabels, greedyPlan, planFor, replayer, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow,
 } from "../src/muni-area-model.mjs";
 
@@ -26,7 +26,7 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
 const D = {
   adj: 2, rule: { slope: 1.735, centres: { w: 1.5, h: 2 }, bikeStart: 0.41 }, levels: { freq: [2, 3], speed: [30] },
   pairs: [["w", 10, 20, 32, 30, 0.5, 0, 0], ["w", 4, 10, null, 70, 0, 0, [40, 15]], ["h", 6, 10, 24, 22, 0.2, 0, 0], ["w", 3, 10, null, 12, 0, 0, 0]],
-  levers: { "9:f2": [[0, 26], [2, 19]], "9:f3": [[0, 24], [2, 18]], "9:sa30": [[0, 27]], "NEW:new": [[1, 12]] },
+  levers: { "9:f2": [0, 26, 2, 19], "9:f3": [0, 24, 2, 18], "9:sa30": [0, 27], "NEW:new": [1, 12] },
   lines: [{ id: "9", name: "9", weekday: 10000, stops: 50, stopsIn: 10, carWeight: 0.8 }],
   elasticity: { freq: [0.3, 0.5, 1], ivt: [0.4, 0.5, 0.6], diversion: [0.1, 0.3, 0.5] },
   origins: [[0, 0]], odist: ["1"],
@@ -41,6 +41,10 @@ assert.ok(Math.abs(f15[0] - (32 - 4 * (1 / 3) / 0.5)) < 1e-9); // a third of the
 assert.deepEqual(scenario(D, M, { lines: { 9: { k: 3, p: 0, scope: "area", stops: false } } }), [26, 72, 20, 60]);
 const both = scenario(D, M, { lines: { 9: { k: 2, p: 15, scope: "area", stops: false } } });
 assert.ok(Math.abs(both[0] - (32 - 4 - 1.5)) < 1e-9);       // levers add; half of sa30's 3 minutes
+{ // a trip a change takes past the 90 minutes we route counts as one of 90, whatever it takes today
+  const X = leverMaps({ levers: { "9:st": [0, null, 1, null] } });
+  assert.equal(delta(X, "9:st", 0, 30), 60); assert.equal(delta(X, "9:st", 1, 90), 0); assert.equal(delta(X, "9:st", 2, 30), 0);
+}
 assert.equal(scenario(D, M, { lines: {}, newRoute: true })[1], 14);   // over the hour today: the lever's 12 plus the area's gap, 2
 assert.deepEqual(lineParts("9", { k: 1, p: 30, scope: "line", stops: true }, D.levels), [[["9:sl30", 1]], [["9:st", 1]]]);
 assert.equal(carTrips(D, { lines: { 9: { k: 2, p: 0, scope: "area" } } })[1], Math.round(10000 * (Math.pow(2, 0.5) - 1) * 0.3 * 0.8));
@@ -67,7 +71,7 @@ near9(tallyFree(D, none, false, "h").yes, 6 * pCurve(2.4, 2, S15), "students are
 // trip's real time today, so the gain grows smoothly through the hour instead of arriving all at once at 60 minutes
 {
   const at = (r5, m, k = 2) => {   // a trip of r5 minutes today that twice the buses take to m, both by R5
-    const L = { ...D, levers: { "9:f2": [[0, m]], "9:f3": [[0, m]] }, pairs: [["w", 1, 10, null, r5, 0, 0, [40, 15]]] }, M = leverMaps(L);
+    const L = { ...D, levers: { "9:f2": [0, m], "9:f3": [0, m] }, pairs: [["w", 1, 10, null, r5, 0, 0, [40, 15]]] }, M = leverMaps(L);
     const n = (S) => tallyFree(L, scenario(L, M, S)).yes;
     return n({ lines: { 9: { k, p: 0, scope: "area" } } }) - n({ lines: {} });
   };
@@ -141,6 +145,28 @@ for (let d = 0; d <= total + B.step; d += B.step / 4) {
 for (const [name, plan] of allPlans) for (let d = B.step; d <= 60e6; d += B.step) {
   const a = allocate(plan, d), next = plan[a.n];
   if (next && next[3] / next[2] >= 1e-6) assert.ok(d - a.spent < 5 * B.step, `${name} at $${d / 1e6}M: only $${(a.spent / 1e6).toFixed(1)}M spent, waiting for ${next[1]} buses on the ${next[0]}, ${next[3]} people`);
+}
+{ // the about page's trips still over an hour after the change: counted here trip by trip, from the area files
+  const at22 = allocate(CITY, B.overHour.budget);
+  let over = 0, all = 0;
+  for (const a of index.areas) {
+    const A = JSON.parse(fs.readFileSync(path.join(dir, `${a.slug}.json`), "utf8")), X = leverMaps(A), c = A.rule.centres.w;
+    const parts = A.lines.filter((l) => at22.buses[l.name]).flatMap((l) => lineParts(l.id, { k: busK(at22.buses[l.name], B.lines[l.name].peak), p: 0 }, A.levels).flat());
+    A.pairs.forEach((p, k) => {
+      if (p[0] !== "w") return;
+      const start = p[3] ?? Math.max(60, p[4] + A.adj), f = (m) => freeShare(m, p[7], p[2], c, A.rule.slope);
+      let m = start;
+      for (const [lever, w] of parts) if (X[lever]?.has(k)) m += w * ((X[lever].get(k) ?? 90) - p[4]);
+      const g = p[1] * (p[3] == null ? Math.max(0, f(Math.max(0, m)) - f(start)) : f(Math.max(0, m)) - f(start));
+      all += g;
+      if (p[3] == null && m >= 60) over += g;
+    });
+  }
+  assert.ok(near(over, B.overHour.people[0], 0.01) && near(all, B.overHour.people[1], 0.01), `${over} of ${all}, the file ${B.overHour.people}`);
+  assert.ok(near(all, CITY.slice(0, at22.n).reduce((s, b) => s + b[3], 0), 0.5), "of everyone the plan counts");
+  const about = String((await import("../src/pages/transportation-muni-area-planner-about.mjs")).render());
+  assert.ok(about.includes(`That's ${Math.round(over)} of the ${Math.round(all)} commuters at $${B.overHour.budget / 1e6} million.`), "the about page says so");
+  console.log(`still over an hour at $${B.overHour.budget / 1e6}M: ${over.toFixed(2)} of ${all.toFixed(2)} commuters`);
 }
 // $0 is today: nothing bought, every area at its own count, commutes and high school both
 const zero = allocate(CITY, 0);
@@ -293,8 +319,22 @@ assert.equal(B.vehicle.spare, 158); assert.equal(B.vehicle.peak[2019] - B.vehicl
   let owed = 147423260 / 94 * 333.2 / 313.7; for (let y = 0; y < 12; y++) owed = owed * 1.031 - B.vehicle.yearly;
   assert.ok(Math.abs(owed) < 10000, `after 12 years ${owed} is left`);
 }
-// each street file the changes were routed on is named, and the largest movers use today's
-for (const s of ["bayview-hunters-point", "sunset-parkside", "outer-richmond", "inner-richmond", "seacliff", "oceanview-merced-ingleside", "west-of-twin-peaks", "inner-sunset"]) assert.equal(index.streets.levers[s], index.streets.today, `${s} is routed on another street file than today's trips`);
+// the area files list each change's trips flat; read back and written again, every one is the same list
+{
+  assert.deepEqual([...leverMaps({ levers: { x: [3, 41, 7, null, 12, 0] } }).x], [[3, 41], [7, null], [12, 0]]);
+  let rows = 0;
+  for (const a of index.areas) {
+    const A = JSON.parse(fs.readFileSync(path.join(ROOT, `site/data/muni-area-planner/${a.slug}.json`), "utf8")), X = leverMaps(A);
+    for (const [id, L] of Object.entries(A.levers)) {
+      assert.deepEqual([...X[id]].flat(), L, `${a.area} ${id}`);
+      for (const [k, m] of X[id]) assert.ok(Number.isInteger(k) && k < A.pairs.length && (m === null || (m >= 0 && m <= 90)), `${a.area} ${id}: trip ${k}, ${m} minutes`);
+      rows += X[id].size;
+    }
+  }
+  console.log(`${rows} changed trips read back the same`);
+}
+// every neighborhood's changes are routed on the streets today's trips use
+for (const [s, file] of Object.entries(index.streets.levers)) assert.equal(file, index.streets.today, `${s} is routed on another street file than today's trips`);
 assert.equal(Object.keys(index.streets.levers).length, index.areas.length);
 // the ranking's file counts each lever as the page does
 {

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-25",
+ "generated": "2026-12-27",
  "mileBasis": "per direction of travel",
  "years": [
   2015,
@@ -1304,8 +1304,8 @@
    "mid_block": {
     "id": "abhw-ffzx",
     "url": "https://data.sfgov.org/d/abhw-ffzx",
-    "queried": "2026-12-19",
-    "rows": 1701
+    "queried": "2026-12-27",
+    "rows": 1714
    },
    "intersection": {
     "id": "bp3t-bd4t",
@@ -1315,7 +1315,7 @@
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "queried": "2026-12-25"
+    "queried": "2026-12-27"
    }
   },
   "slow_streets": {

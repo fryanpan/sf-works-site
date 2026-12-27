@@ -7,19 +7,22 @@
 // the car home falls smoothly with the quickest Muni, walk or bike ride they're comfortable on over the drive. The
 // walks and rides are the build's "alt" column, fixed, since a Muni change doesn't move them.
 
-/** Each lever's moved pairs as a Map pair -> minutes, built once per area. */
+/** Each lever's moved pairs as a Map pair -> minutes, built once per area. The file lists them flat: pair, minutes,
+ * pair, minutes, ... */
 export function leverMaps(D) {
   const M = {};
-  for (const [id, rows] of Object.entries(D.levers)) M[id] = new Map(rows.map(([k, m]) => [k, m]));
+  for (const [id, L] of Object.entries(D.levers)) { M[id] = new Map(); for (let i = 0; i < L.length; i += 2) M[id].set(L[i], L[i + 1]); }
   return M;
 }
 
-/** One lever's change in a pair's minutes from the base R5 run, r0 (0 when it doesn't move it). A lever that takes the
- * trip past the hour R5 routes levers to (null) counts as one of 60 minutes, or as no change to a trip already longer. */
+const ROUTED_MIN = 90;   // the longest trip R5 was asked for (area-scenario-build.py ROUTED_MIN)
+
+/** One lever's change in a pair's minutes from the base R5 run, r0 (0 when it doesn't move it). A trip a lever takes past
+ * the 90 minutes R5 routes to (null) counts as one of 90, as today's does in r0. */
 export function delta(M, id, k, r0) {
   const m = M[id] ? M[id].get(k) : undefined;
   if (m === undefined) return 0;
-  return m == null ? Math.max(60, r0) - r0 : m - r0;
+  return (m == null ? ROUTED_MIN : m) - r0;
 }
 
 /** The share of people free to not drive when the best other way takes r times as long as the drive: the convenience
@@ -68,8 +71,8 @@ export function lineParts(line, s, levels) {
   return parts;
 }
 
-/** A pair's Muni minutes today: the map's, or for a trip the map has none for within the hour, R5's own run up to 90
- * minutes plus the area's gap (area-scenario-build.py's docstring, OVER AN HOUR), never under 60. */
+/** A pair's Muni minutes today: the map's, or for a trip the map has none for within the hour, R5's own, 90
+ * minutes at most, plus the area's gap (area-scenario-build.py's docstring, OVER AN HOUR), never under 60. */
 export function anchor(D, p) {
   return p[3] == null ? Math.max(60, p[4] + D.adj) : p[3];
 }
@@ -229,7 +232,7 @@ function engine(areas, price, trip, keep) {
     for (const l of [...D.lines].sort((x, y) => (x.name < y.name ? -1 : x.name > y.name ? 1 : 0))) {
       if (!(l.name in at)) continue;
       const ks = new Set();
-      for (const lv of [lo, hi]) for (const [k] of D.levers[`${l.id}:f${lv}`] || []) if (D.pairs[k][0] === trip && D.pairs[k][2] > 0 && (!keep || keep(A, k))) ks.add(k);
+      for (const lv of [lo, hi]) for (const k of (D.levers[`${l.id}:f${lv}`] || []).filter((_x, i) => i % 2 === 0)) if (D.pairs[k][0] === trip && D.pairs[k][2] > 0 && (!keep || keep(A, k))) ks.add(k);
       for (const k of ks) { if (!mine.has(k)) mine.set(k, []); mine.get(k).push(l); }
     }
     for (const [k, ls] of [...mine].sort((x, y) => x[0] - y[0])) {

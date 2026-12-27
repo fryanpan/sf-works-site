@@ -55,13 +55,6 @@ function checksText() {
   return `<p>To check the adding up, we routed ${add.length} pairs of changes together: over the ${n(A.people)} trips they moved, the sum of the separate changes was off by ${A.minutes} minutes a trip on average, and counted ${n(A.flips)} people differently. Routing ${intp.length} lines at 15% faster against the page's halfway point to 30% was off by ${B.minutes} minutes a trip, and ${n(B.flips)} people.</p>`;
 }
 
-/** Which neighborhoods' changes were routed on the street map today's trips use. */
-function streetsText() {
-  const S = INDEX.streets, now = INDEX.areas.filter((a) => S.levers[a.slug] === S.today).length, all = INDEX.areas.length;
-  if (now === all) return "Each change to a line was routed on the street map today's trips use.";
-  return `In ${now} neighborhoods, each change to a line was routed on the street map today's trips use. The other ${all - now} used one from early December. We routed the west side and Bayview again. Doing so moved a neighborhood's gain by 4% in the middle case and 11% at most.`;
-}
-
 export function render() {
   const body = `<div class="nt-about">
 <h1>About the Muni Planner by Budget Data</h1>
@@ -83,7 +76,7 @@ export function render() {
 <p>Advanced edits each line serving one neighborhood, starting from the buses the budget buys there. It adds faster riding, in the neighborhood or on the whole line, and fewer stops. Its figures are for that neighborhood only.</p>
 
 <h2>How a Change Is Routed</h2>
-<p>We route Muni with <a href="https://r5py.readthedocs.io/">r5py</a>, the open version of Conveyal's R5 engine, on SFMTA's schedule and OpenStreetMap, leaving every minute from 8:00 to 8:59 AM on a weekday and taking the middle trip time, the averaging <a href="https://d1rbsgppyrdqq4.cloudfront.net/s3fs-public/c160/TRB_17-06602_TRR_manuscript_preprint.pdf">Conway, Byrd and van der Linden (2017)</a> recommend. Each change is one of <a href="https://docs-1jzvavjrk-conveyal.vercel.app/edit-scenario/modifications">Conveyal's scenario edits</a>, applied to the network and routed in full from every home in the neighborhood:</p>
+<p>We route Muni with <a href="https://r5py.readthedocs.io/">r5py</a>, the open version of Conveyal's R5 engine, on SFMTA's schedule and OpenStreetMap, leaving every minute from 8:00 to 8:59 AM on a weekday, for trips up to 90 minutes, and taking the middle trip time, the averaging <a href="https://d1rbsgppyrdqq4.cloudfront.net/s3fs-public/c160/TRB_17-06602_TRR_manuscript_preprint.pdf">Conway, Byrd and van der Linden (2017)</a> recommend. Each change is one of <a href="https://docs-1jzvavjrk-conveyal.vercel.app/edit-scenario/modifications">Conveyal's scenario edits</a>, applied to the network and routed in full from every home in the neighborhood:</p>
 <ul>
 <li><strong>Buses per hour</strong> adds scheduled trips into each gap, at double and triple the service. Between those, the change scales with the share of the headway removed.</li>
 <li><strong>Faster riding</strong> cuts the time between stops by 30%, inside the neighborhood or on the whole line, and the page scales it for smaller cuts. SFMTA's red lanes have measured up to 14% on <a href="https://sfmta.com/media/4649/download">Church Street</a>, and Van Ness BRT up to 36%.</li>
@@ -107,9 +100,7 @@ ${changeText()}
 <li>It doesn't say whether SFMTA has the buses and operators. <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a> also prices speed fixes.</li>
 <li>It counts one trip type at a time. More buses help other trips too, so the gain is a floor.</li>
 <li>Commutes are San Francisco homes to San Francisco jobs. Residents who work in other counties aren't counted.</li>
-<li>R5 reports whole minutes, and each change is routed from one point per block, so a change can read a minute long or short on any one trip. Other lines keep today's times, so a faster line can seem to lose a few people at their transfers.</li>
-<li>Each change is routed up to 60 minutes. A trip that's still over an hour after a change counts as unchanged, so gains read low: by about 2% to 4% citywide, and by 5% to 13% in Bayview, Outer Richmond and Sunset/Parkside.</li>
-<li>${streetsText()}</li>
+<li>R5 reports whole minutes, and each change is routed from one point per block, so a change can read a minute long or short on any one trip. Other lines keep today's times, so a faster line can seem to lose a few people at their transfers. A faster bus can also leave a stop just before a rider gets there, so a faster 25 makes some trips from Treasure Island longer.</li>
 </ul>
 </div>`;
   return page({ title: "About the Muni Changes for a Neighborhood Data", description: "Method and caveats for the Muni neighborhood planner.", path, body });

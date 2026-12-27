@@ -122,6 +122,13 @@ export function overHourGain(areas, buses, price, trip = "w") {
   return [over, all];
 }
 
+/** How much smaller the plans' gains came out routed whole than on the page, in percent, [least, most]. R:
+ * routed-plans.json; trip "w" or "h"; others: with the new buses leaving at other times instead. */
+export function routedShort(R, trip, others = false) {
+  const x = R[trip].flatMap((r) => (others ? r.others || [] : [r.first]).map((y) => Math.round(100 * (1 - y / r.page))));
+  return [Math.min(...x), Math.max(...x)];
+}
+
 /** People free to choose with Muni alone on offer, by trip type ("w" commute, "h" high school), split by car at home:
  * the build's own count (index.json commute and high). */
 export function tally(D, mins) {

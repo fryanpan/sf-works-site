@@ -1,0 +1,55 @@
+{
+ "about": "People newly free to choose under the citywide plans: the page's figure, scaled from doubled service, and the same plan routed whole. first: buses evenly spaced from today's first bus; others: evenly spaced half a gap later, and today's buses kept with the new ones in some of the gaps.",
+ "w": [
+  {
+   "budget": 22000000,
+   "page": 380.8,
+   "first": 356.3,
+   "others": [
+    303.0,
+    284.4
+   ]
+  },
+  {
+   "budget": 50000000,
+   "page": 721.3,
+   "first": 687.9
+  },
+  {
+   "budget": 100000000,
+   "page": 1199.3,
+   "first": 1092.9,
+   "others": [
+    957.8,
+    883.1
+   ]
+  },
+  {
+   "budget": 300000000,
+   "page": 2589.4,
+   "first": 2248.7
+  }
+ ],
+ "h": [
+  {
+   "budget": 22000000,
+   "page": 58.3,
+   "first": 50.4
+  },
+  {
+   "budget": 50000000,
+   "page": 104.9,
+   "first": 94.5
+  },
+  {
+   "budget": 100000000,
+   "page": 160.9,
+   "first": 136.0
+  },
+  {
+   "budget": 300000000,
+   "page": 300.8,
+   "first": 259.2
+  }
+ ]
+}

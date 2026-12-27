@@ -2,10 +2,10 @@
 // browser functions by their source), the budget build (scripts/muni-budget-build.mjs) and the tests.
 //
 // A trip's Muni minutes under a set of line changes are scenario()'s: today's map minutes plus each lever's change as
-// R5 routed it (tools/muni/area-scenarios/area-scenario-build.py's docstring). A commuter is free to choose when Muni,
-// walking or a comfortable ride is within 1.5 times the drive, counted a tenth for each of the convenience map's ten
-// comfort bands in which any of them is (freeShare()); the walk and ride bands are the build's "nb" column, fixed,
-// since a Muni change doesn't move them.
+// R5 routed it (tools/muni/area-scenarios/area-scenario-build.py's docstring). A trip counts by the convenience map's
+// own rule (tools/travel/convenience-map.py mix_share(), freeShare() here): each person's chance of being free to leave
+// the car home falls smoothly with the quickest Muni, walk or bike ride they're comfortable on over the drive. The
+// walks and rides are the build's "alt" column, fixed, since a Muni change doesn't move them.
 
 /** Each lever's moved pairs as a Map pair -> minutes, built once per area. */
 export function leverMaps(D) {
@@ -23,34 +23,32 @@ export function delta(M, id, k, r0) {
   return m == null ? Infinity : m - r0;
 }
 
-/** The bands (bit q for band q: any street, then each comfort tier from 10% to 90%) in which a Muni trip is within
- * lim minutes, as the convenience map's tier_share() counts them. m: the trip's any-street Muni minutes; ex: its walk
- * legs' extra minutes per tier (null where a leg has no route at that tier), or 0 when they add nothing. */
-export function muniBands(m, ex, lim) {
-  if (m == null) return 0;
-  if (ex === 0) return m <= lim + 1e-9 ? 1023 : 0;
-  let b = m <= lim + 1e-9 ? 1 : 0;
-  for (let i = 0; i < ex.length; i++) { const e = ex[i]; if (e != null && m + e <= 60 && m + e <= lim + 1e-9) b |= 1 << (i + 1); }
-  return b;
+/** The share of people free to not drive when the best other way takes r times as long as the drive: the convenience
+ * map's curve (convenience-map.py p_curve()), a half at the centre. */
+export function pCurve(r, centre, slope) {
+  return r <= 0 ? 1 : 1 / (1 + Math.pow(r / centre, slope));
 }
 
-/** Bits set in a band mask, over ten. */
-export function tenths(b) {
-  let n = 0;
-  for (let x = b; x; x &= x - 1) n++;
-  return n / 10;
+/** The share of a trip's people free to choose, 0 to 1. m: Muni's minutes, null when it has no trip within the hour;
+ * Muni's walks suit everyone, as on the map. alt: the walks and rides, 0 or [level, minutes, level, minutes, ...] from
+ * the one the most people are comfortable on to the least, each quicker than the one before (area-scenario-build.py
+ * alternatives()). car: the drive's minutes. Each slice of people takes the quickest way among those they're
+ * comfortable on, as the map's mix_share(). */
+export function freeShare(m, alt, car, centre, slope) {
+  if (!(car > 0)) return 0;
+  const p = (t) => (t === Infinity ? 0 : pCurve(Math.max(t, 0) / car, centre, slope));
+  let best = m == null ? Infinity : m, level = 100, sum = 0;
+  if (alt) for (let i = 0; i < alt.length; i += 2) {
+    if (alt[i + 1] >= best) continue;
+    if (alt[i] < level) { sum += (level - alt[i]) * p(best); level = alt[i]; }
+    best = alt[i + 1];
+  }
+  return (sum + level * p(best)) / 100;
 }
 
-/** The share of a trip that counts as convenient by Muni alone (Bryan, 2026-12-04: "a route counts by its share
- * comfortable"). */
-export function share(m, ex, lim) {
-  return tenths(muniBands(m, ex, lim));
-}
-
-/** The share of a commute that is free to choose: a tenth for each band in which Muni, walking or a comfortable ride
- * is within lim minutes (nb: the walk and ride bands, from the build). */
-export function freeShare(m, ex, lim, nb) {
-  return tenths(muniBands(m, ex, lim) | (nb || 0));
+/** The share free to choose with Muni alone on offer. */
+export function share(m, car, centre, slope) {
+  return freeShare(m, 0, car, centre, slope);
 }
 
 /** [lever id, weight] pairs that make up a line's setting, interpolated between library levels: frequency in the share
@@ -107,12 +105,12 @@ export function scenario(D, M, S) {
   return out;
 }
 
-/** People with a convenient Muni trip by trip type ("w" commute, "h" high school), split by car at home: the build's
- * own count (index.json commute and high). */
+/** People free to choose with Muni alone on offer, by trip type ("w" commute, "h" high school), split by car at home:
+ * the build's own count (index.json commute and high). */
 export function tally(D, mins) {
   const T = { w: { all: 0, yes: 0, carless: 0, carlessYes: 0 }, h: { all: 0, yes: 0, carless: 0, carlessYes: 0 } };
-  D.pairs.forEach(([t, n, car, , , cl, , ex], k) => {
-    const f = car > 0 ? share(mins[k], ex, D.cuts[t] * car) : 0;
+  D.pairs.forEach(([t, n, car, , , cl], k) => {
+    const f = share(mins[k], car, D.rule.centres[t], D.rule.slope);
     const x = T[t];
     x.all += n; x.carless += n * cl;
     x.yes += n * f; x.carlessYes += n * cl * f;
@@ -121,14 +119,13 @@ export function tally(D, mins) {
 }
 
 /** People free to choose, by car at home: {all, yes, carless, carlessYes}, for one trip type (trip "w" commute, the
- * default; "h" high school, whose walk and ride bands the build doesn't carry, so Muni's alone). With byOrigin, the
- * same per home dot. */
+ * default; "h" high school). With byOrigin, the same per home dot. */
 export function tallyFree(D, mins, byOrigin, trip = "w") {
   const T = { all: 0, yes: 0, carless: 0, carlessYes: 0 };
   const O = byOrigin ? D.origins.map(() => [0, 0]) : null;
-  D.pairs.forEach(([t, n, car, , , cl, o, ex, nb], k) => {
+  D.pairs.forEach(([t, n, car, , , cl, o, alt], k) => {
     if (t !== trip) return;
-    const f = car > 0 ? freeShare(mins[k], ex, D.cuts[trip] * car, nb) : 0;
+    const f = freeShare(mins[k], alt, car, D.rule.centres[trip], D.rule.slope);
     T.all += n; T.carless += n * cl;
     T.yes += n * f; T.carlessYes += n * cl * f;
     if (O) { O[o][0] += n; O[o][1] += n * f; }
@@ -206,190 +203,136 @@ export function planFor(B, trip, by, id) {
   return (by === "district" ? P.district : P.hood)[id] || [];
 }
 
-/** Greedy allocation over every area at once: each step buys the bundle of buses on one line with the most commuters
- * newly free to choose per dollar, the gain recomputed from the current state after every purchase, so returns
- * diminish. A bundle stands for a run of buses whose first ones move nobody across the line on their own: from one
- * line's state its bundles' gains a bus never rise (a later one doing better would have made a bigger first bundle).
- * areas: [{D, M}]; price: {line name: {peak, cost}}; stops when the best bundle frees no one (under 0.05 people).
- * Returns {buys: [{line, buses, cost, gain, carless, areas: [[area index, district, people, carless]]}], buses, max}. */
-export function greedyPlan(areas, price, { maxSteps = 100000, log = null, trip = "w", keep = null } = {}) {
-  // per line: its id in each area, and the pairs of the trip type its frequency levers move there (keep(A, k): only
-  // the pairs it passes count, as an area's own residents' trips)
-  const lines = {};
-  areas.forEach((A, ai) => {
-    for (const L of A.D.lines) {
-      if (!price[L.name]) continue;
-      const touched = new Set();
-      for (const lv of A.D.levels.freq) for (const [k] of A.D.levers[`${L.id}:f${lv}`] || []) if (A.D.pairs[k][0] === trip && (!keep || keep(A, k))) touched.add(k);
-      if (!touched.size) continue;
-      (lines[L.name] ||= { name: L.name, per: [] }).per.push({ ai, id: L.id, pairs: [...touched].sort((a, b) => a - b) });
-    }
-  });
-  const names = Object.keys(lines).sort();
-  // per area and pair: the lines touching it, and the pair's current free share
+/** The trips a set of priced lines can move, ready to be counted at any number of buses on each line: what greedyPlan()
+ * and replayPlan() share. A plan looks at hundreds of millions of trip and bus counts, so each trip keeps its line
+ * changes as numbers (at the two routed frequency levels) and the part of its share that no Muni time changes; the
+ * minutes are pairMinutes()'s and the share freeShare()'s, which a test holds them to. keep(A, k): only the trips it
+ * passes count, as an area's own residents'. */
+function engine(areas, price, trip, keep) {
+  const names = [...new Set(areas.flatMap((A) => A.D.lines.map((l) => l.name)))].filter((x) => price[x]).sort();
+  const at = Object.fromEntries(names.map((x, i) => [x, i]));
+  const max = names.map((x) => Math.floor(2 * price[x].peak + 1e-9));   // k = 3, the library's top level
+  const n = names.map(() => 0), byLine = names.map(() => []);
+  let weights = null;   // per line, the weight on each routed frequency level at each count of buses
   for (const A of areas) {
-    A.touch = new Map();
-    A.free = new Float64Array(A.D.pairs.length);
-    const lim = A.D.cuts[trip];
-    A.D.pairs.forEach((p, k) => { if (p[0] === trip) A.free[k] = p[2] > 0 ? freeShare(p[3], p[7], lim * p[2], p[8]) : 0; });
-  }
-  for (const nm of names) for (const { ai, id, pairs } of lines[nm].per) for (const k of pairs) {
-    const t = areas[ai].touch; if (!t.has(k)) t.set(k, []); t.get(k).push({ name: nm, id });
-  }
-  const n = Object.fromEntries(names.map((x) => [x, 0]));
-  const maxN = Object.fromEntries(names.map((x) => [x, Math.floor(2 * price[x].peak + 1e-9)]));   // k = 3, the library's top level
-  const groupsFor = (A, k, override) => {
-    const gs = [];
-    for (const { name, id } of A.touch.get(k)) {
-      const b = override && override[0] === name ? override[1] : n[name];
-      if (b > 0) for (const g of lineParts(id, { k: busK(b, price[name].peak), p: 0 }, A.D.levels)) gs.push(g);
+    const D = A.D, [lo, hi] = D.levels.freq, { slope } = D.rule, centre = D.rule.centres[trip];
+    weights ||= names.map((nm, i) => {
+      const W = [new Float64Array(max[i] + 1), new Float64Array(max[i] + 1)];
+      for (let b = 1; b <= max[i]; b++) for (const [id, w] of lineParts("", { k: busK(b, price[nm].peak), p: 0 }, D.levels)[0]) W[id === `:f${lo}` ? 0 : 1][b] += w;
+      return W;
+    });
+    const mine = new Map();
+    for (const l of [...D.lines].sort((x, y) => (x.name < y.name ? -1 : x.name > y.name ? 1 : 0))) {
+      if (!(l.name in at)) continue;
+      const ks = new Set();
+      for (const lv of [lo, hi]) for (const [k] of D.levers[`${l.id}:f${lv}`] || []) if (D.pairs[k][0] === trip && D.pairs[k][2] > 0 && (!keep || keep(A, k))) ks.add(k);
+      for (const k of ks) { if (!mine.has(k)) mine.set(k, []); mine.get(k).push(l); }
     }
-    return gs;
-  };
-  function evalLine(nm, j) {
-    let gain = 0, carless = 0;
-    const per = [];
-    for (const { ai, pairs } of lines[nm].per) {
-      const A = areas[ai], D = A.D;
-      const by = new Map();   // district -> [people, carless]
-      for (const k of pairs) {
-        const p = D.pairs[k];
-        if (!(p[2] > 0)) continue;
-        let f = A.free[k];
-        for (const [at, , fj] of stepsOf(nm, ai, k)) { if (at > j) break; f = fj; }
-        if (f !== A.free[k]) {
-          const dd = D.odist ? D.odist[p[6]] : "", x = by.get(dd) || [0, 0];
-          x[0] += p[1] * (f - A.free[k]); x[1] += p[1] * p[5] * (f - A.free[k]); by.set(dd, x);
-          gain += p[1] * (f - A.free[k]); carless += p[1] * p[5] * (f - A.free[k]);
-        }
+    for (const [k, ls] of [...mine].sort((x, y) => x[0] - y[0])) {
+      const [, people, car, muni, r5, cl, o, alt] = D.pairs[k], r0 = muni == null ? null : r5;
+      const lvs = [], mins = [], tail = [];
+      if (alt) for (let i = 0; i < alt.length; i += 2) { lvs.push(alt[i]); mins.push(alt[i + 1]); }
+      for (let i = lvs.length - 1, t = 0; i >= 0; i--) tail[i] = t += (lvs[i] - (lvs[i + 1] || 0)) * pCurve(Math.max(mins[i], 0) / car, centre, slope);
+      const num = (x) => (x === Infinity ? 0 : x);
+      const T = { A, ai: areas.indexOf(A), k, people, cl, car, muni, centre, slope, lvs, mins, tail, dist: D.odist ? D.odist[o] : "",
+        lines: ls.map((l) => at[l.name]), ids: ls.map((l) => l.id), whole: muni == null || r0 == null, dLo: [], dHi: [], f: 0 };
+      if (!T.whole) for (const l of ls) { T.dLo.push(num(delta(A.M, `${l.id}:f${lo}`, k, r0))); T.dHi.push(num(delta(A.M, `${l.id}:f${hi}`, k, r0))); }
+      T.f = shareAt(T, -1, 0);
+      T.lines.forEach((i, q) => byLine[i].push([T, q]));
+    }
+  }
+  /** a trip's share with b buses on its line q and every other line as it stands (q -1: every line as it stands) */
+  function shareAt(T, q, b) {
+    let m;
+    if (T.whole) {   // no trip today on the map or in R5: the newly reached rule
+      const gs = [];
+      T.lines.forEach((i, j) => { const x = j === q ? b : n[i]; if (x > 0) for (const g of lineParts(T.ids[j], { k: busK(x, price[names[i]].peak), p: 0 }, T.A.D.levels)) gs.push(g); });
+      m = pairMinutes(T.A.D, T.A.M, gs, T.k);
+    } else {
+      let d = 0;
+      for (let j = 0; j < T.lines.length; j++) { const i = T.lines[j], x = j === q ? b : n[i]; if (x) d += weights[i][0][x] * T.dLo[j] + weights[i][1][x] * T.dHi[j]; }
+      m = Math.max(0, T.muni + d);
+      if (m > 60) m = null;
+    }
+    let i = 0;
+    while (i < T.mins.length && m != null && T.mins[i] >= m) i++;
+    const pm = m == null ? 0 : pCurve(m / T.car, T.centre, T.slope);
+    return i < T.mins.length ? ((100 - T.lvs[i]) * pm + T.tail[i]) / 100 : pm;
+  }
+  /** buys j buses on line i: [[area index, district, people, no car]] over the trips it moves */
+  function buy(i, j) {
+    n[i] += j;
+    const by = new Map();
+    for (const [T] of byLine[i]) {
+      let f;
+      if (T.lines.length > 1) f = shareAt(T, -1, 0);
+      else {   // only this line moves the trip, so its share at each count of buses is worked out once for every plan
+        const one = T.one ||= new Float64Array(max[i] + 1).fill(-1);
+        f = one[n[i]] < 0 ? (one[n[i]] = shareAt(T, -1, 0)) : one[n[i]];
       }
-      for (const [dd, [g, c]] of [...by].sort()) per.push([ai, dd, g, c]);
+      const d = f - T.f;
+      if (!d) continue;
+      T.f = f;
+      const key = `${T.ai}|${T.dist}`, x = by.get(key) || [T.ai, T.dist, 0, 0];
+      x[2] += T.people * d; x[3] += T.people * T.cl * d; by.set(key, x);
     }
-    return { gain, carless, per };
+    return [...by.values()].sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
   }
-  // whether a pair's minutes can only fall as the line gains buses: its higher routed level moves it at least as much
-  // as the lower one, and neither leaves it without a base trip (the newly reached rule)
-  const ids = {};
-  for (const nm of names) for (const { ai, id } of lines[nm].per) (ids[nm] ||= {})[ai] = id;
-  function monotone(A, nm, k) {
-    const D = A.D, lv = D.levels.freq, id = ids[nm][areas.indexOf(A)], p = D.pairs[k], r0 = p[3] == null ? null : p[4];
-    let prev = 0;
-    for (const L of lv) {
-      const x = delta(A.M, `${id}:f${L}`, k, r0);
-      if (x === null) return false;
-      const v = x === Infinity ? 0 : x;
-      if (v > prev + 1e-9) return false;
-      prev = v;
-    }
-    return true;
-  }
-  // where one pair's free share changes as the line gains buses: [[buses added, people gained there, the share from
-  // there on]], in order. A pair's minutes only fall as buses are added, so its share steps up at a few bus counts,
-  // found by halving the range between counts where it differs (a pair that doesn't move at the line's top costs one look)
-  function steps(nm, ai, k) {
-    const A = areas[ai], D = A.D, p = D.pairs[k], R = maxN[nm] - n[nm], out = [], f0 = A.free[k];
-    const f = (j) => freeShare(pairMinutes(D, A.M, groupsFor(A, k, [nm, n[nm] + j]), k), p[7], D.cuts[trip] * p[2], p[8]);
-    if (!monotone(A, nm, k)) {   // R5 timed this pair slower at the higher level: every count, one by one
-      let prev = f0;
-      for (let j = 1; j <= R; j++) { const fj = f(j); if (fj !== prev) out.push([j, p[1] * (fj - prev), fj]); prev = fj; }
-      return out;
-    }
-    const walk = (lo, flo, hi, fhi) => {
-      if (fhi === flo) return;
-      if (hi - lo === 1) { out.push([hi, p[1] * (fhi - flo), fhi]); return; }
-      const mid = (lo + hi) >> 1, fm = f(mid);
-      walk(lo, flo, mid, fm); walk(mid, fm, hi, fhi);
-    };
-    walk(0, f0, R, f(R));
-    return out;
-  }
-  // A purchase moves only the pairs its line touches, so every other pair's steps are kept from the look before.
-  const kept = Object.fromEntries(names.map((x) => [x, areas.map(() => new Map())]));
-  function stepsOf(nm, ai, k) {
-    const m = kept[nm][ai];
-    let s = m.get(k);
-    if (!s) m.set(k, (s = steps(nm, ai, k)));
-    return s;
-  }
-  // the gain of every bundle size at once
-  function curve(nm) {
-    const R = maxN[nm] - n[nm], G = new Float64Array(R + 1);
-    for (const { ai, pairs } of lines[nm].per) for (const k of pairs) {
-      if (areas[ai].D.pairs[k][2] > 0) for (const [j, people] of stepsOf(nm, ai, k)) G[j] += people;
-    }
-    for (let j = 1; j <= R; j++) G[j] += G[j - 1];
-    return G;
-  }
-  // the bundle with the most people a dollar over every size the line has left, so from one line's state its bundles'
-  // gains a bus never rise
-  function best(nm) {
-    const G = curve(nm), cost = price[nm].cost;
-    let j = 0, r = 0;
-    for (let x = 1; x < G.length; x++) { const q = G[x] / (x * cost); if (q > r + 1e-15) { r = q; j = x; } }
-    if (!j) return null;
-    return { nm, j, r, ...evalLine(nm, j) };
-  }
-  // lines sharing a pair with another: only they need a fresh look after a purchase
-  const nbr = Object.fromEntries(names.map((x) => [x, new Set([x])]));
-  for (const A of areas) for (const ls of A.touch.values()) for (const a of ls) for (const b of ls) nbr[a.name].add(b.name);
-  const cache = Object.fromEntries(names.map((x) => [x, best(x)]));
-  const buys = [];
-  for (let step = 0; step < maxSteps; step++) {
-    let top = null;
-    for (const nm of names) { const c = cache[nm]; if (c && c.gain >= 0.05 && (!top || c.r > top.r + 1e-15 || (Math.abs(c.r - top.r) <= 1e-15 && nm < top.nm))) top = c; }
-    if (!top) break;
-    n[top.nm] += top.j;
-    for (const { ai, pairs } of lines[top.nm].per) {   // the new state of the pairs it moved
-      const A = areas[ai], D = A.D, lim = D.cuts[trip];
-      for (const k of pairs) {
-        const p = D.pairs[k];
-        if (p[2] > 0) A.free[k] = freeShare(pairMinutes(D, A.M, groupsFor(A, k), k), p[7], lim * p[2], p[8]);
-        for (const { name } of A.touch.get(k)) kept[name][ai].delete(k);
-      }
-    }
-    buys.push({ line: top.nm, buses: top.j, cost: top.j * price[top.nm].cost, gain: top.gain, carless: top.carless, areas: top.per });
-    for (const x of nbr[top.nm]) cache[x] = best(x);
-    if (log && buys.length % 50 === 0) log(`${buys.length} purchases, $${Math.round(buys.reduce((a, b) => a + b.cost, 0) / 1e6)}M`);
-  }
-  return { buys, buses: n, max: maxN };
+  const all = [...new Set(byLine.flat().map(([T]) => T))], today = all.map((T) => T.f);
+  /** back to no buses bought */
+  function reset() { n.fill(0); all.forEach((T, i) => { T.f = today[i]; }); }
+  return { names, at, max, n, byLine, shareAt, buy, reset };
 }
 
-/** Every area's gain from each purchase of a plan, in order: for each purchase, [[area index, district, people, no
- * car]] over every pair of the trip type its line moves, wherever the home is. A plan made for one area frees people
- * elsewhere too, and the map shows them. Same arithmetic as greedyPlan(). */
-export function replayPlan(areas, price, buys, trip = "w") {
-  const S = areas.map((A) => {
-    const touch = new Map(), lineP = {};
-    for (const L of [...A.D.lines].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
-      if (!price[L.name]) continue;
-      const s = new Set();
-      for (const lv of A.D.levels.freq) for (const [k] of A.D.levers[`${L.id}:f${lv}`] || []) if (A.D.pairs[k][0] === trip) s.add(k);
-      if (!s.size) continue;
-      lineP[L.name] = [...s].sort((a, b) => a - b);
-      for (const k of s) { if (!touch.has(k)) touch.set(k, []); touch.get(k).push([L.name, L.id]); }
+/** Greedy allocation over every area at once: each step buys the bundle of buses on one line that frees the most people
+ * per dollar, the gain worked out again after every purchase. A bundle of several buses stands for a run whose first
+ * ones do less for the money than the whole, so from one line's state its bundles' gains a bus never rise. areas:
+ * [{D, M}]; price: {line name: {peak, cost}}; stops when the best bundle frees under minGain people. Returns {buys:
+ * [{line, buses, cost, gain, carless, areas: [[area index, district, people, no car]]}], buses, max}. */
+export function greedyPlan(areas, price, { maxSteps = 100000, log = null, trip = "w", keep = null, minGain = 0.05 } = {}) {
+  const E = engine(areas, price, trip, keep), { names, max, n, byLine, shareAt } = E;
+  // each line's people free at every count of buses on it, the other lines as they stand; T.at[q] is one trip's part
+  const at = names.map((_, i) => {
+    const C = new Float64Array(max[i] + 1);
+    for (const [T, q] of byLine[i]) {
+      const mine = (T.at ||= [])[q] = new Float64Array(max[i] + 1);
+      for (let b = 0; b <= max[i]; b++) C[b] += mine[b] = T.people * shareAt(T, q, b);
     }
-    const free = new Float64Array(A.D.pairs.length);
-    A.D.pairs.forEach((p, k) => { if (p[0] === trip) free[k] = p[2] > 0 ? freeShare(p[3], p[7], A.D.cuts[trip] * p[2], p[8]) : 0; });
-    return { touch, lineP, free };
+    return C;
   });
-  const n = {}, out = [];
-  for (const b of buys) {
-    n[b.line] = (n[b.line] || 0) + b.buses;
-    const rows = [];
-    areas.forEach((A, ai) => {
-      const T = S[ai], D = A.D;
-      for (const k of T.lineP[b.line] || []) {
-        const p = D.pairs[k];
-        if (!(p[2] > 0)) continue;
-        const gs = [];
-        for (const [nm, id] of T.touch.get(k)) if (n[nm] > 0) for (const g of lineParts(id, { k: busK(n[nm], price[nm].peak), p: 0 }, D.levels)) gs.push(g);
-        const f = freeShare(pairMinutes(D, A.M, gs, k), p[7], D.cuts[trip] * p[2], p[8]), d = f - T.free[k];
-        if (d) { rows.push([ai, D.odist ? D.odist[p[6]] : "", p[1] * d, p[1] * p[5] * d]); T.free[k] = f; }
-      }
-    });
-    out.push(rows);
+  const best = (i) => {
+    const cost = price[names[i]].cost;
+    let j = 0, r = 0;
+    for (let x = 1; n[i] + x <= max[i]; x++) { const q = (at[i][n[i] + x] - at[i][n[i]]) / (x * cost); if (q > r + 1e-15) { r = q; j = x; } }
+    return j ? { j, r, gain: at[i][n[i] + j] - at[i][n[i]] } : null;
+  };
+  const next = names.map((_, i) => best(i)), buys = [];
+  for (let step = 0; step < maxSteps; step++) {
+    let top = -1;
+    for (let i = 0; i < names.length; i++) if (next[i] && next[i].gain >= minGain && (top < 0 || next[i].r > next[top].r + 1e-15)) top = i;
+    if (top < 0) break;
+    const { j } = next[top], stale = new Set([top]);
+    const rows = E.buy(top, j);
+    for (const [T] of byLine[top]) for (let q = 0; q < T.lines.length; q++) {   // its trips, in the other lines that move them
+      const i = T.lines[q], C = at[i], mine = T.at[q];
+      if (i === top) continue;
+      stale.add(i);
+      for (let b = n[i]; b <= max[i]; b++) { const x = T.people * shareAt(T, q, b); C[b] += x - mine[b]; mine[b] = x; }
+    }
+    const sum = (k) => rows.reduce((s, r) => s + r[k], 0);
+    buys.push({ line: names[top], buses: j, cost: j * price[names[top]].cost, gain: sum(2), carless: sum(3), areas: rows });
+    for (const i of stale) next[i] = best(i);
+    if (log && buys.length % 100 === 0) log(`${buys.length} purchases, $${Math.round(buys.reduce((a, b) => a + b.cost, 0) / 1e6)}M`);
   }
-  return out;
+  return { buys, buses: Object.fromEntries(names.map((x, i) => [x, n[i]])), max: Object.fromEntries(names.map((x, i) => [x, max[i]])) };
+}
+
+/** Replays plans over these areas: a function from a plan's purchases to every area's gain from each, in order: for
+ * each purchase, [[area index, district, people, no car]] over every trip of the type its line moves, wherever the home
+ * is. A plan made for one area frees people elsewhere too, and the map shows them. Same arithmetic as greedyPlan(). */
+export function replayer(areas, price, trip = "w") {
+  const E = engine(areas, price, trip, null);
+  return (buys) => { E.reset(); return buys.map((b) => (b.line in E.at ? E.buy(E.at[b.line], b.buses) : [])); };
 }
 
 // ---- line edits in every view ----------------------------------------------------------------------------------------
@@ -421,9 +364,9 @@ export function editScenario(D, edits, buses, price, slug) {
  * district: {all: [free, of them with no car, people, of them with no car], dist: {district: [the same]}}. */
 export function tallySplit(D, mins, trip = "w") {
   const all = [0, 0, 0, 0], dist = {};
-  D.pairs.forEach(([t, n, car, , , cl, o, ex, nb], k) => {
+  D.pairs.forEach(([t, n, car, , , cl, o, alt], k) => {
     if (t !== trip) return;
-    const f = car > 0 ? freeShare(mins[k], ex, D.cuts[trip] * car, nb) : 0, d = D.odist[o];
+    const f = freeShare(mins[k], alt, car, D.rule.centres[trip], D.rule.slope), d = D.odist[o];
     const x = dist[d] || (dist[d] = [0, 0, 0, 0]);
     for (const y of [all, x]) { y[0] += n * f; y[1] += n * cl * f; y[2] += n; y[3] += n * cl; }
   });

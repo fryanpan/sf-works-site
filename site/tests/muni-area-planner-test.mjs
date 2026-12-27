@@ -16,16 +16,16 @@ import assert from "node:assert/strict";
 import { parseHTML } from "linkedom";
 import { ROOT } from "../scripts/lib/repo.mjs";
 import {
-  scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, muniBands, tallyFree, busK, allocate, headline, groups,
-  areaLabels, greedyPlan, planFor, replayPlan, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow,
+  scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, headline, groups,
+  areaLabels, greedyPlan, planFor, replayer, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow,
 } from "../src/muni-area-model.mjs";
 
 const near = (x, y, tol) => Math.abs(x - y) <= tol;
 
 // ---- a toy area: two commutes from one home, one school trip ------------------------------------------------------
 const D = {
-  adj: 2, cuts: { w: 1.5, h: 2 }, levels: { freq: [2, 3], speed: [30] },
-  pairs: [["w", 10, 20, 32, 30, 0.5, 0, 0, 0], ["w", 4, 10, null, null, 0, 0, 0, 1], ["h", 6, 10, 24, 22, 0.2, 0, 0, null], ["w", 3, 10, null, 12, 0, 0, 0, 0]],
+  adj: 2, rule: { slope: 1.735, centres: { w: 1.5, h: 2 }, bikeStart: 0.41 }, levels: { freq: [2, 3], speed: [30] },
+  pairs: [["w", 10, 20, 32, 30, 0.5, 0, 0], ["w", 4, 10, null, null, 0, 0, [40, 15]], ["h", 6, 10, 24, 22, 0.2, 0, 0], ["w", 3, 10, null, 12, 0, 0, 0]],
   levers: { "9:f2": [[0, 26], [2, 19]], "9:f3": [[0, 24], [2, 18]], "9:sa30": [[0, 27]], "NEW:new": [[1, 12]] },
   lines: [{ id: "9", name: "9", weekday: 10000, stops: 50, stopsIn: 10, carWeight: 0.8 }],
   elasticity: { freq: [0.3, 0.5, 1], ivt: [0.4, 0.5, 0.6], diversion: [0.1, 0.3, 0.5] },
@@ -45,20 +45,23 @@ assert.equal(scenario(D, M, { lines: {}, newRoute: true })[1], 14);   // no trip
 assert.deepEqual(lineParts("9", { k: 1, p: 30, scope: "line", stops: true }, D.levels), [[["9:sl30", 1]], [["9:st", 1]]]);
 assert.equal(carTrips(D, { lines: { 9: { k: 2, p: 0, scope: "area" } } })[1], Math.round(10000 * (Math.pow(2, 0.5) - 1) * 0.3 * 0.8));
 
-// a trip counts a tenth per comfort band within the cut, as the convenience map's tier_share()
-assert.equal(share(20, 0, 30), 1);
-assert.equal(share(20, [0, 0, 0, 0, 0, 5, 12, null, null], 30), 0.7);   // any street + 10..60%; 70% is 32; none at 80, 90
-assert.equal(share(null, 0, 30), 0);
-assert.equal(share(31, 0, 30), 0);
-// free to choose: the bands where Muni, walking or a ride competes, each counted once
-assert.equal(freeShare(null, 0, 30, 0b11), 0.2);                          // walking in two bands, no Muni
-assert.equal(freeShare(20, [0, 0, 0, 0, 0, 5, 12, null, null], 30, 0b1100000011), 0.9);   // Muni's seven, plus 80 and 90
-assert.equal(muniBands(20, 0, 30), 1023);
-// the toy's commuters: the first is free only once its Muni trip competes; the second walks in one band
+// a trip counts by the convenience map's curve: a half at the centre, more as it gets quicker, and all of a trip of 0
+const S15 = 1.735, near9 = (x, y, m) => assert.ok(near(x, y, 1e-9), `${m}: ${x}, not ${y}`);
+near9(share(30, 20, 1.5, S15), 0.5, "Muni at 1.5 times the drive");
+near9(share(20, 20, 1.5, S15), 1 / (1 + Math.pow(1 / 1.5, S15)), "Muni as quick as the drive");
+assert.equal(share(0, 20, 1.5, S15), 1); assert.equal(share(null, 20, 1.5, S15), 0); assert.equal(share(20, 0, 1.5, S15), 0);
+assert.ok(share(31, 20, 1.5, S15) > 0.48 && share(31, 20, 1.5, S15) < 0.5, "a minute past 1.5 times still counts for nearly half");
+// each person takes the quickest way they're comfortable on: a ride 40% are comfortable on is theirs, Muni the rest's
+near9(freeShare(30, [40, 15], 20, 1.5, S15), 0.6 * 0.5 + 0.4 * pCurve(0.75, 1.5, S15), "a quick ride 40% would take beside Muni");
+near9(freeShare(30, [40, 35], 20, 1.5, S15), 0.5, "a ride slower than Muni adds nothing");
+near9(freeShare(null, [100, 60, 40, 15], 20, 1.5, S15), 0.6 * pCurve(3, 1.5, S15) + 0.4 * pCurve(0.75, 1.5, S15), "a long walk and a quick ride, no Muni");
+near9(freeShare(20, [100, 60, 40, 15], 20, 1.5, S15), freeShare(20, [40, 15], 20, 1.5, S15), "a walk slower than Muni adds nothing");
+// the toy's commuters: the first by Muni alone, the second by a ride 40% would take, the last by nothing
 let T = tallyFree(D, none);
-assert.equal(T.all, 17); assert.equal(T.yes, 0.4);
+assert.equal(T.all, 17); near9(T.yes, 10 * pCurve(1.6, 1.5, S15) + 4 * 0.4 * 0.5, "the toy's commuters");
 T = tallyFree(D, f2);
-assert.equal(T.yes, 10.4); assert.equal(T.carlessYes, 5);
+near9(T.yes, 10 * pCurve(1.4, 1.5, S15) + 4 * 0.4 * 0.5, "with the 9 doubled"); near9(T.carlessYes, 5 * pCurve(1.4, 1.5, S15), "of them with no car");
+near9(tallyFree(D, none, false, "h").yes, 6 * pCurve(2.4, 2, S15), "students are centred at twice the drive");
 
 // ---- every real area with no change reproduces the build's counts ---------------------------------------------------
 const dir = path.join(ROOT, "site/data/muni-area-planner");
@@ -71,12 +74,15 @@ for (const a of index.areas) {
   const mins = scenario(A, leverMaps(A), { lines: {} });
   const T0 = tally(A, mins);
   assert.ok(near(T0.w.yes, a.commute[0], 0.5) && near(T0.w.all, a.commute[1], 0.5), `${a.area} commute ${T0.w.yes} vs ${a.commute}`);
+  // the convenience map's own count of the same people (tools/muni/area-scenarios/area-scenario-build.py map_counts())
   const mc = index.checks[a.area].map;
-  assert.ok(near(T0.w.yes, mc.w[0], mc.w[2]), `${a.area} Muni commutes: planner ${T0.w.yes}, map ${mc.w[0]}`);
+  const H = tallyFree(A, mins, false, "h");
+  for (const [k, m, mine] of [["commute", "muni", T0.w.yes], ["high", "muni", T0.h.yes], ["commute", "any", tallyFree(A, mins).yes], ["high", "any", H.yes]]) {
+    const [theirs, , tol] = mc[k][m];
+    assert.ok(near(mine, theirs, tol) && tol <= 1 + 0.002 * (k === "high" ? H.all : T0.w.all), `${a.area}, ${k}, ${m}: planner ${mine}, map ${theirs}, within ${tol}`);
+  }
   const F = tallyFree(A, mins);
   assert.ok(near(F.yes, a.free[0], 0.5) && near(F.all, a.free[1], 0.5), `${a.area} free to choose ${F.yes} vs ${a.free}`);
-  const fc = index.checks[a.area].free;
-  assert.ok(near(fc[1], fc[0], fc[2]), `${a.area} free to choose: planner ${fc[1]}, convenience map ${fc[0]}`);
   assert.equal(A.odist.length, A.origins.length, `${a.area}: a district for every home`);
 }
 
@@ -112,13 +118,19 @@ for (let d = 0; d <= total + B.step; d += B.step / 4) {
     assert.ok(busK(n, B.lines[line].peak) <= 3 + 1e-9, `${line}: no more than three times today's buses`);
   }
 }
+// a big bundle is bought in parts, so no plan sits on its money: at every budget it has spent all but $10 million, or the
+// next purchase would free under one person per $1 million (its first buses free nobody, so they wait for the rest)
+for (const [name, plan] of allPlans) for (let d = B.step; d <= 60e6; d += B.step) {
+  const a = allocate(plan, d), next = plan[a.n];
+  if (next && next[3] / next[2] >= 1e-6) assert.ok(d - a.spent < 5 * B.step, `${name} at $${d / 1e6}M: only $${(a.spent / 1e6).toFixed(1)}M spent, waiting for ${next[1]} buses on the ${next[0]}, ${next[3]} people`);
+}
 // $0 is today: nothing bought, every area at its own count, commutes and high school both
 const zero = allocate(CITY, 0);
 assert.equal(zero.n, 0); assert.equal(zero.spent, 0); assert.deepEqual(zero.buses, {});
 const W = B.trips.w.today, Hs = B.trips.h.today;
 B.hoods.forEach((h, i) => {
   assert.ok(near(W.hood[i][0], index.areas[i].free[0], 0.5), `${h.name} commutes today`);
-  assert.ok(near(Hs.hood[i][0], index.areas[i].high[0], 0.5) && near(Hs.hood[i][2], index.areas[i].high[1], 0.5), `${h.name} high school today ${Hs.hood[i]} vs ${index.areas[i].high}`);
+  assert.ok(near(Hs.hood[i][0], index.areas[i].freeHigh[0], 0.5) && near(Hs.hood[i][2], index.areas[i].freeHigh[1], 0.5), `${h.name} high school today ${Hs.hood[i]} vs ${index.areas[i].freeHigh}`);
 });
 assert.equal(headline(sum(W.hood, 0), sum(W.hood, 2), sum(W.hood, 0)).change, "Same as today");
 // districts and neighborhoods add up to citywide
@@ -163,9 +175,19 @@ for (const t of ["w", "h"]) for (const d of [10e6, 50e6]) {
 {
   const A = { D: areas.glen_park || areas["glen-park"] }; A.M = leverMaps(A.D);
   const price = Object.fromEntries(A.D.lines.filter((l) => B.lines[l.name]).map((l) => [l.name, B.lines[l.name]]));
-  const P = greedyPlan([A], price), R = replayPlan([A], price, P.buys);
+  const P = greedyPlan([A], price), R = replayer([A], price)(P.buys);
   P.buys.forEach((b, j) => assert.ok(near(R[j].reduce((s, r) => s + r[2], 0), b.gain, 1e-6), `glen-park ${b.line}: replay ${R[j].length} rows`));
   assert.ok(P.buys.length >= 2, "Glen Park buys more than once");
+  // the plan's own quick arithmetic is the page's: after every purchase, the people free are what the page counts
+  const M0 = A.M, D0 = A.D, S0 = { lines: {} };
+  let had = tallyFree(D0, scenario(D0, M0, S0)).yes; const n = {};
+  for (const b of P.buys.slice(0, 40)) {
+    n[b.line] = (n[b.line] || 0) + b.buses;
+    S0.lines[D0.lines.find((l) => l.name === b.line).id] = { k: busK(n[b.line], price[b.line].peak), p: 0 };
+    const now = tallyFree(D0, scenario(D0, M0, S0)).yes;
+    assert.ok(near(now - had, b.gain, 1e-6), `glen-park ${b.line}: the page counts ${now - had}, the plan ${b.gain}`);
+    had = now;
+  }
 }
 
 // adding buses to one line, alone: its gain a bus never rises (the Mission's lines, each priced alone)
@@ -232,9 +254,12 @@ console.log(`the 8 doubled, $0 budget: citywide +${Math.round(EIGHT.citywide[0])
 { const { got, base } = viewFigure({}, "hood", null, 22e6); assert.deepEqual(got, base); }
 // faster within a neighborhood counts only for the neighborhood it was set in
 {
-  const inBay = { "9R": { b: 0, k: 1, p: 30, scope: "area", stops: false, in: "bayview-hunters-point" } };
-  const c = viewFigure(inBay, "hood", null, 0), h = viewFigure(inBay, "hood", "bayview-hunters-point", 0);
-  assert.ok(c.got[0] - c.base[0] > 1 && near(c.got[0] - c.base[0], h.got[0] - h.base[0], 0.01), "a 9R faster in Bayview frees Bayview's residents alone");
+  // the 9R only brushes Bayview: there it saves some riders a minute and costs others one at a transfer
+  for (const [line, least] of [["9", 1], ["44", 1], ["9R", -Infinity]]) {
+    const inBay = { [line]: { b: 0, k: 1, p: 30, scope: "area", stops: false, in: "bayview-hunters-point" } };
+    const c = viewFigure(inBay, "hood", null, 0), h = viewFigure(inBay, "hood", "bayview-hunters-point", 0), more = c.got[0] - c.base[0];
+    assert.ok(more !== 0 && more > least && near(more, h.got[0] - h.base[0], 0.01), `a ${line} faster in Bayview moves Bayview's residents alone: ${more}`);
+  }
 }
 
 // ---- the figures' words ---------------------------------------------------------------------------------------------

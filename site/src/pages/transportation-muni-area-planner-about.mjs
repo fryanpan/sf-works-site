@@ -6,7 +6,6 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { DATA } from "../travel-maps.mjs";
-import { OLDER_COUNT } from "./transportation-muni-area-planner.mjs";
 
 export const path = "/transportation/muni/area-planner/about";
 export const file = "transportation/muni/area-planner/about/index.html";
@@ -18,6 +17,9 @@ const COSTS = Object.values(BUDGET.lines).map((l) => l.cost);
 const RAIL = BUDGET.unpriced.filter((x) => /^[A-Z]+$/.test(x)), OTHER = BUDGET.unpriced.filter((x) => !/^[A-Z]+$/.test(x));
 const TOP = Math.round(BUDGET.trips.w.plans.city.reduce((a, b) => a + b[2], 0) / 1e6).toLocaleString("en-US");
 const CAL = INDEX.calibration || {};
+const RULE = INDEX.rule, AWAY = Object.values(INDEX.checks).reduce((s, c) => [s[0] + c.map.work_out[0], s[1] + c.map.work_out[1]], [0, 0]);
+const ALL = INDEX.areas.reduce((s, a) => [s[0] + a.free[1], s[1] + a.free[0]], [0, 0]);
+const at = (r, c) => Math.round(100 / (1 + Math.pow(r / c, RULE.slope)));
 const n = (v) => Math.round(v).toLocaleString("en-US");
 const k = (v) => `${Math.round(v / 1000).toLocaleString("en-US")},000`;
 
@@ -46,11 +48,11 @@ function checksText() {
   }
   const sum = (rs) => {
     const p = rs.reduce((a, r) => a + r.people, 0), m = rs.reduce((a, r) => a + r.people * (r.mean_abs_minutes || 0), 0);
-    return { people: p, minutes: p ? (m / p).toFixed(1) : "0", flips: rs.reduce((a, r) => a + r.people_verdict_differs, 0) };
+    return { people: p, minutes: p ? (m / p).toFixed(1) : "0", flips: rs.reduce((a, r) => a + r.people_differ, 0) };
   };
   if (!add.length && !intp.length) return "";
   const A = sum(add), B = sum(intp);
-  return `<p>To check the adding up, we routed ${add.length} pairs of changes together: over the ${n(A.people)} trips they moved, the sum of the separate changes was off by ${A.minutes} minutes a trip on average, and called ${n(A.flips)} people's trips differently. Routing ${intp.length} lines at 15% faster against the page's halfway point to 30% was off by ${B.minutes} minutes a trip, ${n(B.flips)} people's verdicts.</p>`;
+  return `<p>To check the adding up, we routed ${add.length} pairs of changes together: over the ${n(A.people)} trips they moved, the sum of the separate changes was off by ${A.minutes} minutes a trip on average, and counted ${n(A.flips)} people differently. Routing ${intp.length} lines at 15% faster against the page's halfway point to 30% was off by ${B.minutes} minutes a trip, and ${n(B.flips)} people.</p>`;
 }
 
 export function render() {
@@ -58,17 +60,16 @@ export function render() {
 <h1>About the Muni Planner by Budget Data</h1>
 <p class="lede">What <a href="/transportation/muni/area-planner">Muni Planner by Budget</a> counts, how it spends the money, and what it can't tell you.</p>
 
-<p>${OLDER_COUNT}</p>
-
 <h2>What It Counts</h2>
-<p>Each commute is a San Francisco resident's job in San Francisco, by home and work block group, from the <a href="https://lehd.ces.census.gov/data/">Census Bureau's LODES 2023</a>. A commuter has a safe, convenient trip when Muni, walking or a comfortable bike ride takes no more than 1.5 times as long as driving. The minutes come from an earlier build of the <a href="/transportation/convenience-map">Safe and Convenient Trips</a> map: the drive includes parking at both ends, and Muni includes each line's measured excess wait and standing room.</p>
-<p>Each trip counts a tenth for each of ten comfort levels, from any street to streets 90% of people would walk or ride, at which some way other than the car is still within 1.5 times the drive. A trip that's only quick on busy streets counts partly, and a bus change can still raise it. Commutes to other counties are left out.</p>
+<p>Each commute is a San Francisco resident's job in San Francisco, by home and work block group, from the <a href="https://lehd.ces.census.gov/data/">Census Bureau's LODES 2023</a>. The minutes are the <a href="/transportation/convenience-map">Safe and Convenient Trips</a> map's: the drive includes parking at both ends, Muni includes each line's measured excess wait and standing room, and a bike ride includes ${RULE.bikeStart} minutes to get going, fitted to Google's bike times.</p>
+<p>It counts people the way the map does. We take the quickest way other than the car and see how it compares with the drive. When it takes as long as the drive, ${at(1, RULE.centres.w)}% of commuters are free to choose it. At ${RULE.centres.w} times the drive it's 50%, and at twice the drive ${at(2, RULE.centres.w)}%. Everyone can take Muni or walk, but a bike ride only counts for the people comfortable on its most stressful block.</p>
+<p>We leave out commutes to other counties, since these changes to Muni don't move them. The map includes them, so its commute counts are higher: it has ${n(ALL[1] + AWAY[1])} of ${n(ALL[0] + AWAY[0])} commuters free to choose, and ${n(AWAY[1])} of those ${n(AWAY[0])} who work outside the city. For everyone else the two match.</p>
 <p>Neighborhoods are SF Planning's Analysis Neighborhoods, and districts are the <a href="https://data.sfgov.org/d/cqbw-m5m3">2022 supervisor districts</a>. Each home block group counts in one of each, so both add up to the citywide figure. The split by car at home uses each home tract's share of workers in households with no vehicle, from the <a href="https://data.census.gov/table/ACSDT5Y2023.B08141">ACS 2019-2023</a>. It's an estimate: a tract's share stands in for each of its trips.</p>
-<p>High School switches to SFUSD students in grades 9 to 12, by home zip code and school, shared out to each zip's blocks by residents, as the map counts them. A student's trip counts when Muni takes no more than twice the drop-off drive. Walking and riding aren't in that count yet, so it's Muni's alone.</p>
+<p>High School switches to SFUSD students in grades 9 to 12, by home zip code and school, shared out to each zip's blocks by residents, as the map counts them. Students count the same way as commuters, except it's 50% at ${RULE.centres.h} times the drop-off drive.</p>
 
 <h2>How the Money Is Spent</h2>
 <p>The money buys buses, one line at a time, in the order that frees the most commuters per dollar, and the gain is worked out again after every purchase. With a neighborhood or district picked, the money follows a plan made for that area alone, which counts only the trips from its own homes, so it buys the lines that serve them. Those buses help people elsewhere too, and the map shows that. Later dollars mostly buy less, though a bus on one line can make another line's next bus worth more. A bus is one more in service at the line's busiest hour, running all day in the same proportion, so it multiplies the line's service by one over its peak buses. Its yearly cost is <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a>'s: the bus-hours it adds at SFMTA's own operating cost per vehicle revenue hour in the <a href="${BUDGET.rates.url}">National Transit Database for 2025</a>, $${BUDGET.rates.motor} for a motor bus and $${BUDGET.rates.trolley} for a trolley bus. One bus costs from $${(Math.min(...COSTS) / 1e6).toFixed(2)} million a year on a rush-hour express to $${(Math.max(...COSTS) / 1e6).toFixed(1)} million on a busy all-day line.</p>
-<p>Sometimes one bus moves nobody over the line and a few together do, so a purchase can be several buses on one line. A line goes up to three times today's buses, the most we routed. The money runs out at $${TOP} million a year, when every line we priced is at three times today's buses; past about $75 million the cap, not the gain, sets the order. Trains and cable cars (${RAIL.join(", ")}) and a few other lines (${OTHER.join(", ")}) have no price per vehicle yet, so the money doesn't buy them; Advanced still edits them. Faster riding and fewer stops aren't bought either: their costs are per mile and per stop, not per bus.</p>
+<p>Sometimes a few buses together do more for the money than the first one does, so a purchase can be several buses on one line. When that would cost more than $4 million a year, we buy it in parts, so a small budget still buys the first ones. A line goes up to three times today's buses, the most we routed. The money runs out at $${TOP} million a year, when every line we priced is at three times today's buses. Trains and cable cars (${RAIL.join(", ")}) and a few other lines (${OTHER.join(", ")}) have no price per vehicle yet, so the money doesn't buy them; Advanced still edits them. Faster riding and fewer stops aren't bought either: their costs are per mile and per stop, not per bus.</p>
 <p>We count commutes leaving between 8 and 9 AM, while a bus on an all-day line costs a full day's hours. A bus on a rush-hour express like the 8AX or 8BX runs only at the peaks, so it costs a fraction as much for the same morning trips. That's why they come first: it reflects how we count, and a rush-hour-only bus on an all-day line, which the planner can't buy yet, might do as well.</p>
 
 <h2>Advanced</h2>
@@ -92,14 +93,15 @@ ${equityTable()}
 ${changeText()}
 
 <h2>Riders and Car Trips</h2>
-<p>Advanced's car trips replaced are citywide: they count new riders anywhere on the changed lines. They come only from measured elasticities, the same chain our stack ranking uses (<a href="https://ww2.arb.ca.gov/sites/default/files/2020-06/Impacts_of_Transit_Service_Strategies_on_Passenger_Vehicle_Use_and_Greenhouse_Gas_Emissions_Technical_Background_Document.pdf">Handy and others, 2013</a>): ridership rises 0.3%, 0.5% or 1.0% for each 1% more service, and 0.4%, 0.5% or 0.6% for each 1% less riding time, and 10%, 30% or 50% of new rides replace a car trip, weighted by car ownership along the line. The page shows the middle figure; for more buses the low end is about a fifth of it and the high end about four times it. It counts new riders anywhere on the line, so it can rise while no resident here gains a convenient trip. Fewer stops and a new route add none, since no graded study covers them here. More residents with a convenient trip is a measure of access, not of anyone switching.</p>
+<p>Advanced's car trips replaced are citywide: they count new riders anywhere on the changed lines. They come only from measured elasticities, the same chain our stack ranking uses (<a href="https://ww2.arb.ca.gov/sites/default/files/2020-06/Impacts_of_Transit_Service_Strategies_on_Passenger_Vehicle_Use_and_Greenhouse_Gas_Emissions_Technical_Background_Document.pdf">Handy and others, 2013</a>): ridership rises 0.3%, 0.5% or 1.0% for each 1% more service, and 0.4%, 0.5% or 0.6% for each 1% less riding time, and 10%, 30% or 50% of new rides replace a car trip, weighted by car ownership along the line. The page shows the middle figure; for more buses the low end is about a fifth of it and the high end about four times it. It counts new riders anywhere on the line, so it can rise while few residents here gain a convenient trip. Fewer stops and a new route add none, since no graded study covers them here. More residents with a convenient trip is a measure of access, not of anyone switching.</p>
 
 <h2>What It Can't Tell You</h2>
 <ul>
 <li>It prices running more buses, not buying them, and doesn't say whether SFMTA has the buses and operators. <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a> also prices speed fixes.</li>
-<li>It counts commutes only. More buses help other trips too, so the gain is a floor.</li>
+<li>It counts one trip type at a time. More buses help other trips too, so the gain is a floor.</li>
 <li>Commutes are San Francisco homes to San Francisco jobs. Residents who work in other counties aren't counted.</li>
-<li>R5 reports whole minutes, and each change is routed from one point per block, so a trip that sits within a minute of the line between convenient and not can tip either way. Read small gains as a range.</li>
+<li>R5 reports whole minutes, and each change is routed from one point per block, so a change can read a minute long or short on any one trip. Read small gains as a range.</li>
+<li>Each change to a line was routed on an early December street map, a bit older than the one today's trips use. We routed all of Bayview's changes again on the newer one, and the people gained moved by less than 1% in all.</li>
 </ul>
 </div>`;
   return page({ title: "About the Muni Changes for a Neighborhood Data", description: "Method and caveats for the Muni neighborhood planner.", path, body });

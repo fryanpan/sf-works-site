@@ -10,7 +10,7 @@ Muni Planner by Budget (`/transportation/muni/area-planner`): how many more San 
     python tools/muni/area-scenarios/area-scenario-calibrate.py --change <A>:<B>:<route> --area "<neighborhood>" --hist ... --gtfs ... --osm ...
     # light, on the Mac: the page data in site/data/muni-area-planner/
     ~/.venvs/sf-works-geo/bin/python tools/muni/area-scenarios/area-scenario-build.py --cm <convenience map build>
-    # then the budget plan, site/data/muni-area-planner/budget.json (about a minute; --check exits 1 when stale)
+    # then the budget plan, site/data/muni-area-planner/budget.json (about eight minutes; --check exits 1 when stale)
     node site/scripts/muni-budget-build.mjs
 
 `lib/gtfs_levers.py` and `lib/r5_levers.py` hold the levers: the trips, hops and stops each one changes, and the same as Conveyal R5 scenario modifications.

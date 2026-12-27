@@ -41,10 +41,6 @@ export const file = "transportation/muni/area-planner/index.html";
 export const sitemap = false;
 export const listing = { draft: true, title: "Muni Planner by Budget", line: "How many more commuters get a safe, convenient trip without a car for each dollar spent on Muni.", order: 4 };
 
-// This page's files were last built before the map moved to its smooth curve (tests/convenience-build-id-test.mjs keeps
-// them listed). The line goes when the planner is rebuilt on the map's current build.
-export const OLDER_COUNT = `This draft counts convenient trips an older way than the <a href="/transportation/convenience-map">Safe and Convenient Trips</a> map, so its numbers don't match the map's.`;
-
 const DIR = nodePath.join(DATA, "muni-area-planner");
 const INDEX = JSON.parse(fs.readFileSync(nodePath.join(DIR, "index.json"), "utf8"));
 export const BUDGET = JSON.parse(fs.readFileSync(nodePath.join(DIR, "budget.json"), "utf8"));
@@ -56,11 +52,13 @@ const readArea = (slug) => fs.readFileSync(nodePath.join(DIR, `${slug}.json`), "
 const PLANS = Object.values(BUDGET.trips).flatMap((T) => [T.plans.city, ...Object.values(T.plans.hood), ...Object.values(T.plans.district)]);
 export const MAX = Math.ceil(Math.max(...PLANS.map((P) => P.reduce((a, b) => a + b[2], 0))) / BUDGET.step) * BUDGET.step;
 
+// the map key's steps, the same for both trip types since both count by the same rule
+const STEPS = [0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75];
 // the trip types (the planner's from its first version: commutes, and SFUSD high school trips), each with its people's
-// word and its map key's steps
+// word
 export const TRIPS = {
-  w: { label: "Commute", what: "commuters with a safe alternative", breaks: [0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75] },
-  h: { label: "High school", what: "high school students with a convenient trip by Muni", breaks: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7] },
+  w: { label: "Commute", what: "commuters with a safe alternative", breaks: STEPS },
+  h: { label: "High school", what: "high school students with a safe alternative", breaks: STEPS },
 };
 
 // ColorBrewer YlGnBu, 8 classes: one sequential ramp, so lightness carries the order under every colour-vision type
@@ -153,7 +151,7 @@ export const HOOD_DISTS = FACTS.hoodDists;
 export const LINE_HOODS = Object.fromEntries(FACTS.lines.map((l) => [l.name, Object.keys(l.in).sort()]));
 const ELASTICITY = JSON.parse(readArea(AREAS[0].slug)).elasticity;
 
-const MODEL_JS = [model.leverMaps, model.delta, model.muniBands, model.tenths, model.share, model.freeShare, model.lineParts,
+const MODEL_JS = [model.leverMaps, model.delta, model.pCurve, model.freeShare, model.lineParts,
   model.pairMinutes, model.scenario, model.tallyFree, model.carTrips, model.busK, model.allocate, model.headline, model.groups, model.areaLabels,
   model.planFor, model.editScenario, model.tallySplit, model.editDelta, model.editHoods, model.viewHoods, model.budgetRows,
   model.addEdits, model.viewRow]
@@ -263,7 +261,6 @@ export function render() {
       <button type="button" data-by="hood" aria-pressed="true">Neighborhood</button>
       <button type="button" data-by="district" aria-pressed="false">District</button>
     </div>
-    <p class="bp-note">${OLDER_COUNT}</p>
     </div>
     <div class="glmap bp-map" id="bp-map" role="img" aria-label="Map of San Francisco's areas, shaded by the share of commuters with a safe, convenient trip without a car"></div>
     <div class="bp-key" aria-hidden="true"><span id="bp-key-lo">Under 45%</span>${RAMP.map((c) => `<i style="background:${c}"></i>`).join("")}<span id="bp-key-hi">75%+</span></div>

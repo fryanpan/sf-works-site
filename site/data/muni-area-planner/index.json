@@ -1431,44 +1431,44 @@
    "additivity": {
     "15:sl30+29:f2": {
      "mean_abs_minutes": 0.01,
-     "people": 5975,
+     "people": 5983,
      "people_differ": 0
     },
     "24:f2+44:sa30": {
      "mean_abs_minutes": 0.24,
-     "people": 3675,
+     "people": 3677,
      "people_differ": 9
     },
     "8:f2+29:sl30": {
      "mean_abs_minutes": 0.17,
-     "people": 4642,
+     "people": 4683,
      "people_differ": 8
     },
     "T:f2+15:f2": {
      "mean_abs_minutes": 0.22,
-     "people": 5134,
+     "people": 5147,
      "people_differ": 11
     }
    },
    "interpolation": {
     "15:sa15": {
      "mean_abs_minutes": 0.54,
-     "people": 3659,
+     "people": 3667,
      "people_differ": 20
     },
     "15:sl15": {
      "mean_abs_minutes": 0.59,
-     "people": 5186,
+     "people": 5191,
      "people_differ": 30
     },
     "29:sa15": {
      "mean_abs_minutes": 0.67,
-     "people": 1372,
+     "people": 1378,
      "people_differ": 9
     },
     "29:sl15": {
      "mean_abs_minutes": 0.56,
-     "people": 1755,
+     "people": 1775,
      "people_differ": 10
     },
     "8:sa15": {
@@ -1478,7 +1478,7 @@
     },
     "8:sl15": {
      "mean_abs_minutes": 0.77,
-     "people": 3500,
+     "people": 3505,
      "people_differ": 24
     }
    },
@@ -1517,7 +1517,7 @@
    "additivity": {
     "14:f2+14R:sl30": {
      "mean_abs_minutes": 0.09,
-     "people": 4602,
+     "people": 4604,
      "people_differ": 6
     }
    },
@@ -1529,7 +1529,7 @@
     },
     "14:sl15": {
      "mean_abs_minutes": 0.55,
-     "people": 3553,
+     "people": 3555,
      "people_differ": 25
     }
    },
@@ -1614,12 +1614,12 @@
     },
     "8:sa15": {
      "mean_abs_minutes": 0.62,
-     "people": 569,
+     "people": 570,
      "people_differ": 4
     },
     "8:sl15": {
      "mean_abs_minutes": 0.51,
-     "people": 1526,
+     "people": 1527,
      "people_differ": 11
     }
    },
@@ -1657,46 +1657,46 @@
   "Excelsior": {
    "additivity": {
     "14:f2+14R:sl30": {
-     "mean_abs_minutes": 0.14,
-     "people": 8203,
+     "mean_abs_minutes": 0.13,
+     "people": 8663,
      "people_differ": 14
     },
     "8:f2+29:sl30": {
-     "mean_abs_minutes": 0.12,
-     "people": 4259,
+     "mean_abs_minutes": 0.13,
+     "people": 4344,
      "people_differ": 5
     }
    },
    "interpolation": {
     "14:sa15": {
      "mean_abs_minutes": 0.67,
-     "people": 1720,
-     "people_differ": 13
+     "people": 1759,
+     "people_differ": 14
     },
     "14:sl15": {
-     "mean_abs_minutes": 0.69,
-     "people": 6656,
-     "people_differ": 49
+     "mean_abs_minutes": 0.71,
+     "people": 6825,
+     "people_differ": 51
     },
     "29:sa15": {
      "mean_abs_minutes": 0.63,
-     "people": 1917,
+     "people": 1932,
      "people_differ": 13
     },
     "29:sl15": {
      "mean_abs_minutes": 0.54,
-     "people": 2654,
-     "people_differ": 15
+     "people": 2671,
+     "people_differ": 16
     },
     "8:sa15": {
      "mean_abs_minutes": 0.69,
-     "people": 866,
+     "people": 884,
      "people_differ": 6
     },
     "8:sl15": {
-     "mean_abs_minutes": 0.65,
-     "people": 2663,
-     "people_differ": 17
+     "mean_abs_minutes": 0.66,
+     "people": 2760,
+     "people_differ": 18
     }
    },
    "map": {
@@ -1734,7 +1734,7 @@
    "additivity": {
     "14:f2+14R:sl30": {
      "mean_abs_minutes": 0.19,
-     "people": 793,
+     "people": 800,
      "people_differ": 3
     },
     "T:f2+15:f2": {
@@ -1751,7 +1751,7 @@
     },
     "14:sl15": {
      "mean_abs_minutes": 0.68,
-     "people": 491,
+     "people": 494,
      "people_differ": 5
     },
     "15:sa15": {
@@ -1770,8 +1770,8 @@
      "people_differ": 1
     },
     "8:sl15": {
-     "mean_abs_minutes": 0.58,
-     "people": 231,
+     "mean_abs_minutes": 0.61,
+     "people": 236,
      "people_differ": 2
     }
    },
@@ -1810,7 +1810,7 @@
    "additivity": {
     "14:f2+14R:sl30": {
      "mean_abs_minutes": 0.03,
-     "people": 1294,
+     "people": 1295,
      "people_differ": 1
     },
     "24:f2+44:sa30": {
@@ -1950,15 +1950,15 @@
   "Hayes Valley": {
    "additivity": {
     "14:f2+14R:sl30": {
-     "mean_abs_minutes": 0.23,
-     "people": 258,
+     "mean_abs_minutes": 0.22,
+     "people": 260,
      "people_differ": 1
     }
    },
    "interpolation": {
     "14:sl15": {
-     "mean_abs_minutes": 0.59,
-     "people": 274,
+     "mean_abs_minutes": 0.6,
+     "people": 276,
      "people_differ": 2
     }
    },
@@ -2036,8 +2036,8 @@
      "people_differ": 0
     },
     "29:sl15": {
-     "mean_abs_minutes": 0.8,
-     "people": 499,
+     "mean_abs_minutes": 0.76,
+     "people": 504,
      "people_differ": 4
     }
    },
@@ -2110,13 +2110,13 @@
    "additivity": {},
    "interpolation": {
     "29:sa15": {
-     "mean_abs_minutes": 0.52,
-     "people": 293,
+     "mean_abs_minutes": 0.53,
+     "people": 301,
      "people_differ": 2
     },
     "29:sl15": {
-     "mean_abs_minutes": 0.58,
-     "people": 564,
+     "mean_abs_minutes": 0.61,
+     "people": 579,
      "people_differ": 4
     }
    },
@@ -2257,19 +2257,19 @@
    "additivity": {
     "8:f2+29:sl30": {
      "mean_abs_minutes": 0.11,
-     "people": 186,
+     "people": 213,
      "people_differ": 0
     }
    },
    "interpolation": {
     "29:sa15": {
-     "mean_abs_minutes": 0.48,
-     "people": 66,
+     "mean_abs_minutes": 0.49,
+     "people": 68,
      "people_differ": 0
     },
     "29:sl15": {
      "mean_abs_minutes": 0.84,
-     "people": 113,
+     "people": 118,
      "people_differ": 1
     },
     "8:sa15": {
@@ -2278,8 +2278,8 @@
      "people_differ": 0
     },
     "8:sl15": {
-     "mean_abs_minutes": 0.39,
-     "people": 166,
+     "mean_abs_minutes": 0.44,
+     "people": 191,
      "people_differ": 1
     }
    },
@@ -2318,7 +2318,7 @@
    "additivity": {
     "14:f2+14R:sl30": {
      "mean_abs_minutes": 0.14,
-     "people": 7841,
+     "people": 7847,
      "people_differ": 17
     }
    },
@@ -2330,7 +2330,7 @@
     },
     "14:sl15": {
      "mean_abs_minutes": 0.54,
-     "people": 5024,
+     "people": 5027,
      "people_differ": 39
     }
    },
@@ -2369,7 +2369,7 @@
    "additivity": {
     "T:f2+15:f2": {
      "mean_abs_minutes": 0.17,
-     "people": 2254,
+     "people": 2257,
      "people_differ": 5
     }
    },
@@ -2381,7 +2381,7 @@
     },
     "15:sl15": {
      "mean_abs_minutes": 0.53,
-     "people": 1638,
+     "people": 1639,
      "people_differ": 11
     },
     "8:sl15": {
@@ -2442,7 +2442,7 @@
     },
     "8:sl15": {
      "mean_abs_minutes": 0.6,
-     "people": 655,
+     "people": 657,
      "people_differ": 5
     }
    },
@@ -2528,12 +2528,12 @@
    "interpolation": {
     "8:sa15": {
      "mean_abs_minutes": 0.66,
-     "people": 963,
+     "people": 969,
      "people_differ": 9
     },
     "8:sl15": {
-     "mean_abs_minutes": 0.5,
-     "people": 2116,
+     "mean_abs_minutes": 0.51,
+     "people": 2135,
      "people_differ": 14
     }
    },
@@ -2571,30 +2571,30 @@
   "Oceanview/Merced/Ingleside": {
    "additivity": {
     "14:f2+14R:sl30": {
-     "mean_abs_minutes": 0.13,
-     "people": 3913,
-     "people_differ": 6
+     "mean_abs_minutes": 0.16,
+     "people": 4214,
+     "people_differ": 8
     },
     "8:f2+29:sl30": {
-     "mean_abs_minutes": 0.06,
-     "people": 3922,
+     "mean_abs_minutes": 0.08,
+     "people": 4100,
      "people_differ": 3
     }
    },
    "interpolation": {
     "14:sl15": {
-     "mean_abs_minutes": 0.62,
-     "people": 1385,
-     "people_differ": 10
+     "mean_abs_minutes": 0.61,
+     "people": 1569,
+     "people_differ": 11
     },
     "29:sa15": {
-     "mean_abs_minutes": 0.62,
-     "people": 3288,
-     "people_differ": 22
+     "mean_abs_minutes": 0.6,
+     "people": 3525,
+     "people_differ": 23
     },
     "29:sl15": {
-     "mean_abs_minutes": 0.56,
-     "people": 3844,
+     "mean_abs_minutes": 0.55,
+     "people": 3991,
      "people_differ": 24
     },
     "8:sa15": {
@@ -2603,8 +2603,8 @@
      "people_differ": 0
     },
     "8:sl15": {
-     "mean_abs_minutes": 0.75,
-     "people": 221,
+     "mean_abs_minutes": 0.73,
+     "people": 273,
      "people_differ": 2
     }
    },
@@ -2642,35 +2642,35 @@
   "Outer Mission": {
    "additivity": {
     "14:f2+14R:sl30": {
-     "mean_abs_minutes": 0.2,
-     "people": 5071,
-     "people_differ": 12
+     "mean_abs_minutes": 0.23,
+     "people": 5353,
+     "people_differ": 14
     },
     "8:f2+29:sl30": {
-     "mean_abs_minutes": 0.13,
-     "people": 1110,
+     "mean_abs_minutes": 0.14,
+     "people": 1132,
      "people_differ": 2
     }
    },
    "interpolation": {
     "14:sa15": {
-     "mean_abs_minutes": 0.56,
-     "people": 846,
+     "mean_abs_minutes": 0.57,
+     "people": 866,
      "people_differ": 6
     },
     "14:sl15": {
-     "mean_abs_minutes": 0.82,
-     "people": 3863,
-     "people_differ": 36
+     "mean_abs_minutes": 0.85,
+     "people": 4007,
+     "people_differ": 38
     },
     "29:sa15": {
      "mean_abs_minutes": 0.57,
-     "people": 524,
+     "people": 526,
      "people_differ": 3
     },
     "29:sl15": {
      "mean_abs_minutes": 0.57,
-     "people": 1119,
+     "people": 1122,
      "people_differ": 7
     },
     "8:sa15": {
@@ -2680,7 +2680,7 @@
     },
     "8:sl15": {
      "mean_abs_minutes": 0.61,
-     "people": 400,
+     "people": 428,
      "people_differ": 3
     }
    },
@@ -2719,13 +2719,13 @@
    "additivity": {},
    "interpolation": {
     "29:sa15": {
-     "mean_abs_minutes": 0.55,
-     "people": 1275,
+     "mean_abs_minutes": 0.56,
+     "people": 1323,
      "people_differ": 8
     },
     "29:sl15": {
-     "mean_abs_minutes": 0.77,
-     "people": 2278,
+     "mean_abs_minutes": 0.76,
+     "people": 2312,
      "people_differ": 19
     }
    },
@@ -2798,12 +2798,12 @@
    "additivity": {
     "24:f2+44:sa30": {
      "mean_abs_minutes": 0.02,
-     "people": 1773,
+     "people": 1788,
      "people_differ": 0
     },
     "8:f2+29:sl30": {
      "mean_abs_minutes": 0.16,
-     "people": 2887,
+     "people": 2905,
      "people_differ": 5
     }
    },
@@ -2820,12 +2820,12 @@
     },
     "8:sa15": {
      "mean_abs_minutes": 0.58,
-     "people": 1197,
+     "people": 1199,
      "people_differ": 7
     },
     "8:sl15": {
      "mean_abs_minutes": 0.76,
-     "people": 2170,
+     "people": 2178,
      "people_differ": 16
     }
    },
@@ -2864,7 +2864,7 @@
    "additivity": {
     "T:f2+15:f2": {
      "mean_abs_minutes": 0.14,
-     "people": 1587,
+     "people": 1592,
      "people_differ": 3
     }
    },
@@ -2876,7 +2876,7 @@
     },
     "15:sl15": {
      "mean_abs_minutes": 0.62,
-     "people": 2291,
+     "people": 2298,
      "people_differ": 17
     }
    },
@@ -2920,8 +2920,8 @@
      "people_differ": 0
     },
     "29:sl15": {
-     "mean_abs_minutes": 0.58,
-     "people": 103,
+     "mean_abs_minutes": 0.59,
+     "people": 104,
      "people_differ": 1
     }
    },
@@ -2995,7 +2995,7 @@
    "interpolation": {
     "8:sl15": {
      "mean_abs_minutes": 0.53,
-     "people": 1223,
+     "people": 1231,
      "people_differ": 8
     }
    },
@@ -3039,8 +3039,8 @@
      "people_differ": 0
     },
     "29:sl15": {
-     "mean_abs_minutes": 0.74,
-     "people": 114,
+     "mean_abs_minutes": 0.79,
+     "people": 145,
      "people_differ": 1
     }
    },
@@ -3155,13 +3155,13 @@
    "additivity": {},
    "interpolation": {
     "29:sa15": {
-     "mean_abs_minutes": 0.63,
-     "people": 6421,
-     "people_differ": 46
+     "mean_abs_minutes": 0.66,
+     "people": 6396,
+     "people_differ": 48
     },
     "29:sl15": {
-     "mean_abs_minutes": 0.61,
-     "people": 7163,
+     "mean_abs_minutes": 0.6,
+     "people": 7268,
      "people_differ": 49
     }
    },
@@ -3335,25 +3335,25 @@
    "additivity": {
     "8:f2+29:sl30": {
      "mean_abs_minutes": 0.14,
-     "people": 2859,
+     "people": 3004,
      "people_differ": 4
     }
    },
    "interpolation": {
     "29:sl15": {
-     "mean_abs_minutes": 0.63,
-     "people": 822,
+     "mean_abs_minutes": 0.64,
+     "people": 828,
      "people_differ": 5
     },
     "8:sa15": {
-     "mean_abs_minutes": 0.57,
-     "people": 1075,
+     "mean_abs_minutes": 0.58,
+     "people": 1103,
      "people_differ": 6
     },
     "8:sl15": {
-     "mean_abs_minutes": 0.52,
-     "people": 2605,
-     "people_differ": 13
+     "mean_abs_minutes": 0.54,
+     "people": 2744,
+     "people_differ": 14
     }
    },
    "map": {
@@ -3391,24 +3391,24 @@
    "additivity": {
     "8:f2+29:sl30": {
      "mean_abs_minutes": 0.03,
-     "people": 857,
+     "people": 872,
      "people_differ": 0
     }
    },
    "interpolation": {
     "14:sl15": {
      "mean_abs_minutes": 0.65,
-     "people": 484,
+     "people": 481,
      "people_differ": 4
     },
     "29:sa15": {
-     "mean_abs_minutes": 0.55,
-     "people": 414,
+     "mean_abs_minutes": 0.56,
+     "people": 452,
      "people_differ": 3
     },
     "29:sl15": {
-     "mean_abs_minutes": 0.61,
-     "people": 786,
+     "mean_abs_minutes": 0.62,
+     "people": 801,
      "people_differ": 5
     },
     "8:sa15": {
@@ -3418,7 +3418,7 @@
     },
     "8:sl15": {
      "mean_abs_minutes": 0.57,
-     "people": 207,
+     "people": 206,
      "people_differ": 1
     }
    },
@@ -3498,6 +3498,52 @@
   "slope": 1.735
  },
  "run": "956e343fa10cf642",
+ "streets": {
+  "levers": {
+   "bayview-hunters-point": "44dc05d5f1307b17",
+   "bernal-heights": "172016cec02ee154",
+   "castro-upper-market": "172016cec02ee154",
+   "chinatown": "172016cec02ee154",
+   "excelsior": "172016cec02ee154",
+   "financial-district-south-beach": "172016cec02ee154",
+   "glen-park": "172016cec02ee154",
+   "golden-gate-park": "172016cec02ee154",
+   "haight-ashbury": "172016cec02ee154",
+   "hayes-valley": "172016cec02ee154",
+   "inner-richmond": "44dc05d5f1307b17",
+   "inner-sunset": "44dc05d5f1307b17",
+   "japantown": "172016cec02ee154",
+   "lakeshore": "172016cec02ee154",
+   "lincoln-park": "172016cec02ee154",
+   "lone-mountain-usf": "172016cec02ee154",
+   "marina": "172016cec02ee154",
+   "mclaren-park": "172016cec02ee154",
+   "mission": "172016cec02ee154",
+   "mission-bay": "172016cec02ee154",
+   "nob-hill": "172016cec02ee154",
+   "noe-valley": "172016cec02ee154",
+   "north-beach": "172016cec02ee154",
+   "oceanview-merced-ingleside": "44dc05d5f1307b17",
+   "outer-mission": "172016cec02ee154",
+   "outer-richmond": "44dc05d5f1307b17",
+   "pacific-heights": "172016cec02ee154",
+   "portola": "172016cec02ee154",
+   "potrero-hill": "172016cec02ee154",
+   "presidio": "172016cec02ee154",
+   "presidio-heights": "172016cec02ee154",
+   "russian-hill": "172016cec02ee154",
+   "seacliff": "44dc05d5f1307b17",
+   "south-of-market": "172016cec02ee154",
+   "sunset-parkside": "44dc05d5f1307b17",
+   "tenderloin": "172016cec02ee154",
+   "treasure-island": "172016cec02ee154",
+   "twin-peaks": "172016cec02ee154",
+   "visitacion-valley": "172016cec02ee154",
+   "west-of-twin-peaks": "44dc05d5f1307b17",
+   "western-addition": "172016cec02ee154"
+  },
+  "today": "44dc05d5f1307b17"
+ },
  "updated": {
   "service": "2027-01-13",
   "transit_read": "2026-12-26"

@@ -108,9 +108,10 @@ def network(osm, gtfs):
     return net
 
 
-def record(osm, gtfs):
-    """What an output's params keep of this process's network(): the files it was given and the files R5 opened."""
-    return {"inputs": labels(osm, gtfs), "inputs_read": READ}
+def record(osm, gtfs, cut_from=None):
+    """What an output's params keep of this process's network(): the files it was given and the files R5 opened, and for
+    a timetable cut from a longer one, {its file name: the hash of the one it was cut from}."""
+    return {"inputs": labels(osm, gtfs), "inputs_read": READ, **({"cut_from": cut_from} if cut_from else {})}
 
 
 def unrecorded(path):
@@ -137,8 +138,9 @@ def problems(p, where="the build"):
     bad = ["%s: %s" % (where, differ(want, got))] if want != got else []
     named = {"Muni's timetable": p.get("gtfs_sha256")}
     named.update({n: f.get("sha256") for n, f in ((p.get("rail") or {}).get("feeds") or {}).items()})
+    read = set(got.values()) | {h for f, h in (p.get("cut_from") or {}).items() if f in got}
     return bad + ["%s: %s is labelled %s, which R5 didn't read" % (where, n, h)
-                  for n, h in named.items() if h and h not in got.values()]
+                  for n, h in named.items() if h and h not in read]
 
 
 if __name__ == "__main__":      # python3 lib/r5_inputs.py map.json ...: check each file's params

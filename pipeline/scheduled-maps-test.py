@@ -297,6 +297,16 @@ class Monthly(unittest.TestCase):
             json.dump(d, open(os.path.join(root, self.REL), "w"))
             self.assertEqual(all(r.ok for r in TU.QUALITY.check("convenience-map", root=root)), ok, read)
 
+    def test_a_timetable_cut_from_a_longer_one_names_the_one_it_was_cut_from(self):
+        """The Muni planner's libraries are routed on the morning's trips alone, and were labelled with a timetable R5 "didn't read"."""
+        from lib import r5_inputs
+        slim = {"muni-slim-aaaa.zip": "cccc"}
+        p = {"gtfs_sha256": "aaaa", "inputs": slim, "inputs_read": slim}
+        self.assertTrue(r5_inputs.problems(p))
+        self.assertEqual(r5_inputs.problems(dict(p, cut_from={"muni-slim-aaaa.zip": "aaaa"})), [])
+        self.assertTrue(r5_inputs.problems(dict(p, cut_from={"muni-slim-aaaa.zip": "bbbb"})), "cut from another timetable")
+        self.assertTrue(r5_inputs.problems(dict(p, cut_from={"other.zip": "aaaa"})), "a file R5 didn't read")
+
 
 D = paths.load("check-dates-forward.py")
 

@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import { parseHTML } from "linkedom";
 import { ROOT } from "../scripts/lib/repo.mjs";
 import {
-  scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, headline, groups,
+  costRange, scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, headline, groups,
   areaLabels, greedyPlan, planFor, replayer, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow,
 } from "../src/muni-area-model.mjs";
 
@@ -25,7 +25,7 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
 // ---- a toy area: two commutes from one home, one school trip ------------------------------------------------------
 const D = {
   adj: 2, rule: { slope: 1.735, centres: { w: 1.5, h: 2 }, bikeStart: 0.41 }, levels: { freq: [2, 3], speed: [30] },
-  pairs: [["w", 10, 20, 32, 30, 0.5, 0, 0], ["w", 4, 10, null, null, 0, 0, [40, 15]], ["h", 6, 10, 24, 22, 0.2, 0, 0], ["w", 3, 10, null, 12, 0, 0, 0]],
+  pairs: [["w", 10, 20, 32, 30, 0.5, 0, 0], ["w", 4, 10, null, 70, 0, 0, [40, 15]], ["h", 6, 10, 24, 22, 0.2, 0, 0], ["w", 3, 10, null, 12, 0, 0, 0]],
   levers: { "9:f2": [[0, 26], [2, 19]], "9:f3": [[0, 24], [2, 18]], "9:sa30": [[0, 27]], "NEW:new": [[1, 12]] },
   lines: [{ id: "9", name: "9", weekday: 10000, stops: 50, stopsIn: 10, carWeight: 0.8 }],
   elasticity: { freq: [0.3, 0.5, 1], ivt: [0.4, 0.5, 0.6], diversion: [0.1, 0.3, 0.5] },
@@ -33,15 +33,15 @@ const D = {
 };
 const M = leverMaps(D);
 const none = scenario(D, M, { lines: {} });
-assert.deepEqual(none, [32, null, 24, null]);              // the last: R5 has a trip, the map has none within the hour
+assert.deepEqual(none, [32, 72, 24, 60]);   // over the hour today: R5's 70 plus the area's gap, 2, and never under 60
 const f2 = scenario(D, M, { lines: { 9: { k: 2, p: 0, scope: "area", stops: false } } });
-assert.deepEqual(f2, [28, null, 21, null]);                     // today's minutes plus R5's change: 32 + (26 - 30), 24 + (19 - 22)
+assert.deepEqual(f2, [28, 72, 21, 60]);                     // today's minutes plus R5's change: 32 + (26 - 30), 24 + (19 - 22)
 const f15 = scenario(D, M, { lines: { 9: { k: 1.5, p: 0, scope: "area", stops: false } } });
 assert.ok(Math.abs(f15[0] - (32 - 4 * (1 / 3) / 0.5)) < 1e-9); // a third of the headway removed: two thirds of f2's change
-assert.deepEqual(scenario(D, M, { lines: { 9: { k: 3, p: 0, scope: "area", stops: false } } }), [26, null, 20, null]);
+assert.deepEqual(scenario(D, M, { lines: { 9: { k: 3, p: 0, scope: "area", stops: false } } }), [26, 72, 20, 60]);
 const both = scenario(D, M, { lines: { 9: { k: 2, p: 15, scope: "area", stops: false } } });
 assert.ok(Math.abs(both[0] - (32 - 4 - 1.5)) < 1e-9);       // levers add; half of sa30's 3 minutes
-assert.equal(scenario(D, M, { lines: {}, newRoute: true })[1], 14);   // no trip today: the lever's 12 plus the area's gap, 2
+assert.equal(scenario(D, M, { lines: {}, newRoute: true })[1], 14);   // over the hour today: the lever's 12 plus the area's gap, 2
 assert.deepEqual(lineParts("9", { k: 1, p: 30, scope: "line", stops: true }, D.levels), [[["9:sl30", 1]], [["9:st", 1]]]);
 assert.equal(carTrips(D, { lines: { 9: { k: 2, p: 0, scope: "area" } } })[1], Math.round(10000 * (Math.pow(2, 0.5) - 1) * 0.3 * 0.8));
 
@@ -63,19 +63,20 @@ T = tallyFree(D, f2);
 near9(T.yes, 10 * pCurve(1.4, 1.5, S15) + 4 * 0.4 * 0.5, "with the 9 doubled"); near9(T.carlessYes, 5 * pCurve(1.4, 1.5, S15), "of them with no car");
 near9(tallyFree(D, none, false, "h").yes, 6 * pCurve(2.4, 2, S15), "students are centred at twice the drive");
 
-// a gain is a range: a trip over an hour today is no trip, so one brought to 59 minutes counts in full at the high end,
-// and at the low end only as what it gains on a trip of 60 minutes
+// a trip over the hour today counts none of its Muni, as on the map, and a change adds only what it's worth over the
+// trip's real time today, so the gain grows smoothly through the hour instead of arriving all at once at 60 minutes
 {
-  const at = (m) => {
-    const L = { ...D, origins: [0, 0], odist: ["1", "1"], levers: { "9:f2": [[0, 26], [1, m]] }, pairs: D.pairs.slice(0, 2) }, M = leverMaps(L);
-    const x = tallySplit(L, scenario(L, M, { lines: {} })).all, y = tallySplit(L, scenario(L, M, { lines: { 9: { k: 2, p: 0, scope: "area" } } })).all;
-    return [y[0] - x[0], y[4] - x[4]];
+  const at = (r5, m, k = 2) => {   // a trip of r5 minutes today that twice the buses take to m, both by R5
+    const L = { ...D, levers: { "9:f2": [[0, m]], "9:f3": [[0, m]] }, pairs: [["w", 1, 10, null, r5, 0, 0, [40, 15]]] }, M = leverMaps(L);
+    const n = (S) => tallyFree(L, scenario(L, M, S)).yes;
+    return n({ lines: { 9: { k, p: 0, scope: "area" } } }) - n({ lines: {} });
   };
-  const g = (m) => 4 * freeShare(m, [40, 15], 10, 1.5, S15), first = 10 * (pCurve(1.4, 1.5, S15) - pCurve(1.6, 1.5, S15));
-  const [hi, lo] = at(57);   // 59 minutes with the area's gap
-  near9(hi, first + g(59) - g(null), "the high end"); near9(lo, first + g(59) - g(60), "the low end");
-  const [h61, l61] = at(59);   // 61 minutes: still no trip
-  near9(h61, first, "61 minutes, high end"); near9(l61, first, "61 minutes, low end");
+  const g = (m) => freeShare(m, [40, 15], 10, 1.5, S15);
+  near9(at(70, 56), g(58) - g(72), "72 minutes to 58"); near9(at(60, 56), g(58) - g(62), "62 minutes to 58");
+  assert.ok(at(60, 56) < 0.15 * (g(58) - g(null)), "62 to 58 minutes is a small gain, not a whole new trip");
+  assert.ok(at(60, 57.9) - at(60, 58.1) < 0.002, "no jump at 60 minutes");
+  assert.ok(at(70, 56, 1.5) > 0.5 * at(70, 56), "half the buses do part of it");
+  assert.equal(at(70, null), 0); assert.equal(at(70, 75), 0);   // still over the hour, or slower: nothing gained or lost
 }
 
 // ---- every real area with no change reproduces the build's counts ---------------------------------------------------
@@ -96,6 +97,8 @@ for (const a of index.areas) {
     const [theirs, , tol] = mc[k][m];
     assert.ok(near(mine, theirs, tol) && tol <= 1 + 0.002 * (k === "high" ? H.all : T0.w.all), `${a.area}, ${k}, ${m}: planner ${mine}, map ${theirs}, within ${tol}`);
   }
+  // a trip the map has no Muni for within the hour carries its real time today, and no figure leans on a blank
+  A.pairs.forEach((p, k) => assert.ok(p[4] != null && (p[3] != null || mins[k] >= 60), `${a.area}: trip ${k} has ${p[3]} and ${p[4]} minutes`));
   const F = tallyFree(A, mins);
   assert.ok(near(F.yes, a.free[0], 0.5) && near(F.all, a.free[1], 0.5), `${a.area} free to choose ${F.yes} vs ${a.free}`);
   assert.equal(A.odist.length, A.origins.length, `${a.area}: a district for every home`);
@@ -119,7 +122,6 @@ for (const [name, plan, own] of allPlans) {
     assert.ok(Number.isInteger(b[1]) && b[1] >= 1, `${name}: a purchase of ${b[1]} buses on the ${b[0]}`);
     assert.ok(near(b[2], b[1] * B.lines[b[0]].cost, 1), `${name}: the ${b[0]}'s ${b[1]} buses cost ${b[2]}`);
     assert.ok(b[3] > 0, `${name}: every purchase frees someone in the plan's area`);
-    assert.ok(b[7] >= -0.01 && b[7] <= b[3] + 0.01, `${name}: the ${b[0]}'s low end ${b[7]} is no loss and no more than its high end ${b[3]}`);
     // the plan's own gain is what its area's row says (an area plan counts only its own residents)
     const rows = own ? (own[0] === "hood" ? b[5] : b[6]).filter((r) => r[0] === own[1]) : b[5];
     assert.ok(near(sum(rows, 1), b[3], 0.05 + 0.005 * (own ? 1 : b[5].length)), `${name}: the ${b[0]}'s gain ${b[3]} is its area's ${sum(rows, 1)}`);
@@ -179,25 +181,13 @@ for (const t of ["w", "h"]) for (const d of [10e6, 50e6]) {
   for (const slug of ["mission", "bayview-hunters-point", "outer-richmond"]) {
     for (const plan of [B.trips[t].plans.city, B.trips[t].plans.hood[slug]]) {
       const a = allocate(plan, d), A = areas[slug], i = B.hoods.findIndex((h) => h.slug === slug), S = { lines: {} };
-      let want = B.trips[t].today.hood[i][0], low = 0;
-      for (let j = 0; j < a.n; j++) for (const r of plan[j][5]) if (r[0] === i) { want += r[1]; low += r[3] ?? r[1]; }
+      let want = B.trips[t].today.hood[i][0];
+      for (let j = 0; j < a.n; j++) for (const r of plan[j][5]) if (r[0] === i) want += r[1];
       for (const l of A.lines) if (a.buses[l.name]) S.lines[l.id] = { k: busK(a.buses[l.name], B.lines[l.name].peak), p: 0 };
       const F = tallyFree(A, scenario(A, leverMaps(A), S), false, t);
       assert.ok(near(F.yes, want, 0.1 + 0.005 * a.n), `${t} ${slug} at $${d / 1e6}M: from its trips ${F.yes}, the plan ${want}`);
-      const cut = (x) => tallySplit(A, scenario(A, leverMaps(A), x), t).all[4], lo = cut(S) - cut({ lines: {} });
-      assert.ok(near(lo, low, 0.1 + 0.005 * a.n), `${t} ${slug} at $${d / 1e6}M: the low end from its trips ${lo}, the plan ${low}`);
     }
   }
-}
-// every budget's gain has both ends, for the city, each neighborhood and each district, and the page prints them
-for (const t of ["w", "h"]) for (let d = B.step; d <= total; d += 10 * B.step) {
-  const n = allocate(B.trips[t].plans.city, d).n, F = budgetRows(B.trips[t].today, B.trips[t].plans.city, n);
-  for (const [k, rows] of Object.entries(F)) rows.forEach((r, i) => assert.ok(r[4] >= B.trips[t].today[k][i][0] - 0.01 * (n + 1) && r[4] <= r[0] + 0.01 * (n + 1), `${t} ${k} ${i} at $${d / 1e6}M: ${r[4]} to ${r[0]}`));
-}
-{
-  const zed = sum(W.hood, 0), row = (m) => viewRow(budgetRows(W, CITY, allocate(CITY, m * 1e6).n), "hood", -1), F = row(22), H = headline(F[0], F[2], zed, F[4]);
-  assert.ok(F[0] - F[4] > 100 && /^[\d,]+ to [\d,]+ of 251,660$/.test(H.main) && /^\+[\d,]+ to [\d,]+ from today$/.test(H.change), `$22M: ${H.main}, ${H.change}`);
-  console.log(`the citywide plan: ${[12, 22, 50, 100, 300, 1500].map((m) => `$${m}M +${Math.round(row(m)[4] - zed)} to ${Math.round(row(m)[0] - zed)}`).join(", ")}`);
 }
 // replaying a plan gives back greedyPlan's own gains, so the map's spillover rows are the same arithmetic
 {
@@ -252,15 +242,13 @@ function viewFigure(edits, by, id, dollars, trip = "w") {
   addEdits(F, deltas, HOODS, DISTS);
   const got = viewRow(F, by, id == null ? -1 : (by === "district" ? DISTS : HOODS).indexOf(id));
   // the same view counted from scratch: every resident's trips with the budget's buses and the edits
-  const want = [0, 0, 0, 0], low = [0, 0];   // low: today's count and the low end's change on top of it
+  const want = [0, 0, 0, 0];
   for (const s of viewHoods(by, id, HD)) {
     const T = tallySplit(areas[s], scenario(areas[s], MS[s], editScenario(areas[s], edits, a.buses, PRICE, s)), trip);
     const row = by === "district" && id != null ? T.dist[id] || [0, 0, 0, 0] : T.all;
     for (let k = 0; k < 4; k++) want[k] += row[k];
-    const Z = tallySplit(areas[s], scenario(areas[s], MS[s], { lines: {} }), trip), z = by === "district" && id != null ? Z.dist[id] || [0, 0, 0, 0, 0, 0] : Z.all;
-    for (const k of [0, 1]) low[k] += z[k] + (row[4 + k] ?? 0) - z[4 + k];
   }
-  return { got, want: [...want, ...low], base, n: a.n };
+  return { got, want, base, n: a.n };
 }
 assert.ok(LH["8"].includes("bayview-hunters-point") && LH["8"].length > 5, "the 8 serves Bayview and more");
 assert.ok(HD["bayview-hunters-point"].includes("10"), "Bayview's homes are in District 10");
@@ -271,7 +259,7 @@ for (const [view, by, id] of VIEWS) {
   for (const edits of [twice8, fast9R, { ...twice8, ...fast9R }]) for (const d of [0, 22e6]) {
     const { got, want, base, n } = viewFigure(edits, by, id, d);
     const tol = 0.5 + 0.01 * n;
-    for (let k = 0; k < 6; k++) assert.ok(near(got[k], want[k], tol), `${view}, ${Object.keys(edits)} at $${d / 1e6}M, column ${k}: the page ${got[k]}, from the trips ${want[k]}`);
+    for (let k = 0; k < 4; k++) assert.ok(near(got[k], want[k], tol), `${view}, ${Object.keys(edits)} at $${d / 1e6}M, column ${k}: the page ${got[k]}, from the trips ${want[k]}`);
     assert.ok(got[0] > base[0] + 1, `${view}, ${Object.keys(edits)} at $${d / 1e6}M: the edit frees people (${base[0]} to ${got[0]})`);
     assert.ok(near(got[2], base[2], 1e-6), `${view}: the edit doesn't change who lives there`);
     if (edits === twice8 && d === 0) EIGHT[view] = [got[0] - base[0], got[0], got[2]];
@@ -292,12 +280,39 @@ console.log(`the 8 doubled, $0 budget: citywide +${Math.round(EIGHT.citywide[0])
   }
 }
 
+// ---- a plan's cost has a low end, buying only the buses past the ones Muni has, and a high end that buys each one ---
+assert.equal(costRange(21.6e6, 14, 168000, 158), "$21.6M to $24.0M"); assert.equal(costRange(0, 0, 168000, 158), "$0.0M");
+assert.equal(costRange(200e6, 158, 168000, 158), "$200.0M to $226.5M"); assert.equal(costRange(200e6, 159, 168000, 158), "$200.2M to $226.7M");
+assert.equal(B.vehicle.spare, 158); assert.equal(B.vehicle.peak[2019] - B.vehicle.peak[2025], 158);
+{ // $300 million a year runs more buses than that, so its low end buys some
+  const a = allocate(CITY, 300e6), n = Object.values(a.buses).reduce((x, y) => x + y, 0), low = +/^\$([\d.]+)M to /.exec(costRange(a.spent, n, B.vehicle.yearly, B.vehicle.spare))[1];
+  assert.ok(n > 158 && near(low, (a.spent + (n - 158) * B.vehicle.yearly) / 1e6, 0.06), `$300M: ${n} buses, low end $${low}M`);
+  console.log(`$300M a year: ${n} buses, ${costRange(a.spent, n, B.vehicle.yearly, B.vehicle.spare)}`);
+}
+{ // $147.4 million for 94 buses in 2024, in 2026 dollars, paid off over 12 years at 3.1%: summed year by year
+  let owed = 147423260 / 94 * 333.2 / 313.7; for (let y = 0; y < 12; y++) owed = owed * 1.031 - B.vehicle.yearly;
+  assert.ok(Math.abs(owed) < 10000, `after 12 years ${owed} is left`);
+}
+// each street file the changes were routed on is named, and the largest movers use today's
+for (const s of ["bayview-hunters-point", "sunset-parkside", "outer-richmond", "inner-richmond", "seacliff", "oceanview-merced-ingleside", "west-of-twin-peaks", "inner-sunset"]) assert.equal(index.streets.levers[s], index.streets.today, `${s} is routed on another street file than today's trips`);
+assert.equal(Object.keys(index.streets.levers).length, index.areas.length);
+// the ranking's file counts each lever as the page does
+{
+  const [head, ...rows] = fs.readFileSync(path.join(ROOT, "out/muni-area-scenarios/lever-effects.csv"), "utf8").trim().split("\n").map((l) => l.split(",")), c = (r, k) => r[head.indexOf(k)];
+  for (const slug of ["bayview-hunters-point", "glen-park"]) {
+    const A = areas[slug], MA = leverMaps(A), alone = { ...A, pairs: A.pairs.map((p) => [...p.slice(0, 7), 0]) }, name = index.areas.find((a) => a.slug === slug).area;
+    const zero = tally(alone, scenario(alone, MA, { lines: {} })), mine = rows.filter((r) => c(r, "area") === name && c(r, "lever").endsWith(":f2"));
+    assert.ok(mine.length > 5, `${name}: ${mine.length} levers`);
+    for (const r of mine) {
+      const T = tally(alone, scenario(alone, MA, { lines: { [c(r, "lever").split(":")[0]]: { k: 2, p: 0 } } }));
+      assert.ok(near(T.w.yes - zero.w.yes, +c(r, "commuters_gained"), 0.6) && near(T.h.yes - zero.h.yes, +c(r, "students_gained"), 0.6), `${name}, ${c(r, "lever")}: ${T.w.yes - zero.w.yes} commuters, the file ${c(r, "commuters_gained")}`);
+    }
+  }
+}
+
 // ---- the figures' words ---------------------------------------------------------------------------------------------
-assert.deepEqual(headline(1234, 12163, 1114), { main: "1,234 of 12,163", change: "+120 from today", least: 120 });
-assert.deepEqual(headline(1114, 12163, 1234), { main: "1,114 of 12,163", change: "−120 from today", least: -120 });
-assert.deepEqual(headline(1234, 12163, 1114, 1150), { main: "1,150 to 1,234 of 12,163", change: "+36 to 120 from today", least: 36 });
-assert.deepEqual(headline(1113, 12163, 1114, 1112), { main: "1,112 to 1,113 of 12,163", change: "−2 to −1 from today", least: -2 });
-assert.equal(headline(1234, 12163, 1114, 1114).change, "0 to +120 from today");
+assert.deepEqual(headline(1234, 12163, 1114), { main: "1,234 of 12,163", change: "+120 from today" });
+assert.deepEqual(headline(1114, 12163, 1234), { main: "1,114 of 12,163", change: "−120 from today" });
 assert.ok(!/^\+0 of/.test(headline(999.2, 12163, 999.2).main) && headline(999.2, 12163, 999.2).main === "999 of 12,163");
 {
   const now = [149714.2, 32818.4, 251660, 52064.1], G = groups(now);

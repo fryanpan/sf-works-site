@@ -55,6 +55,13 @@ function checksText() {
   return `<p>To check the adding up, we routed ${add.length} pairs of changes together: over the ${n(A.people)} trips they moved, the sum of the separate changes was off by ${A.minutes} minutes a trip on average, and counted ${n(A.flips)} people differently. Routing ${intp.length} lines at 15% faster against the page's halfway point to 30% was off by ${B.minutes} minutes a trip, and ${n(B.flips)} people.</p>`;
 }
 
+/** Which neighborhoods' changes were routed on the street map today's trips use. */
+function streetsText() {
+  const S = INDEX.streets, now = INDEX.areas.filter((a) => S.levers[a.slug] === S.today).length, all = INDEX.areas.length;
+  if (now === all) return "Each change to a line was routed on the street map today's trips use.";
+  return `In ${now} neighborhoods, each change to a line was routed on the street map today's trips use. The other ${all - now} used one from early December. The ${now} include the ones where the newer map moved the most trips.`;
+}
+
 export function render() {
   const body = `<div class="nt-about">
 <h1>About the Muni Planner by Budget Data</h1>
@@ -68,7 +75,7 @@ export function render() {
 <p>High School switches to SFUSD students in grades 9 to 12, by home zip code and school, shared out to each zip's blocks by residents, as the map counts them. Students count the same way as commuters, except it's 50% at ${RULE.centres.h} times the drop-off drive.</p>
 
 <h2>How the Money Is Spent</h2>
-<p>The money buys buses, one line at a time, in the order that frees the most commuters per dollar, and the gain is worked out again after every purchase. The gain is a range because we count a Muni trip over 60 minutes as no trip: when more buses bring one inside the hour, the high end counts all of it as new, and the low end counts only what it gains on a 60-minute trip. The map shades the middle. With a neighborhood or district picked, the money follows a plan made for that area alone, which counts only the trips from its own homes, so it buys the lines that serve them. Those buses help people elsewhere too, and the map shows that. A bus is one more in service at the line's busiest hour, running all day in the same proportion, so it multiplies the line's service by one over its peak buses. Its yearly cost is <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a>'s: the bus-hours it adds at SFMTA's own operating cost per vehicle revenue hour in the <a href="${BUDGET.rates.url}">National Transit Database for 2025</a>, $${BUDGET.rates.motor} for a motor bus and $${BUDGET.rates.trolley} for a trolley bus. One bus costs from $${(Math.min(...COSTS) / 1e6).toFixed(2)} million a year on a rush-hour express to $${(Math.max(...COSTS) / 1e6).toFixed(1)} million on a busy all-day line.</p>
+<p>The money buys buses, one line at a time, in the order that frees the most commuters per dollar, and the gain is worked out again after every purchase. The map counts a Muni trip over 60 minutes as no trip, and so do we today. When more buses speed one up, we count only what it gains on its real time today, so a 62-minute trip cut to 58 adds 4 minutes' worth, not a whole new trip. With a neighborhood or district picked, the money follows a plan made for that area alone, which counts only the trips from its own homes, so it buys the lines that serve them. Those buses help people elsewhere too, and the map shows that. A bus is one more in service at the line's busiest hour, running all day in the same proportion, so it multiplies the line's service by one over its peak buses. Its yearly cost is <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a>'s: the bus-hours it adds at SFMTA's own operating cost per vehicle revenue hour in the <a href="${BUDGET.rates.url}">National Transit Database for 2025</a>, $${BUDGET.rates.motor} for a motor bus and $${BUDGET.rates.trolley} for a trolley bus. One bus costs from $${(Math.min(...COSTS) / 1e6).toFixed(2)} million a year on a rush-hour express to $${(Math.max(...COSTS) / 1e6).toFixed(1)} million on a busy all-day line. That's the low end, for buses Muni already has, and it's what the slider sets. The high end also buys each bus, at about $${n(BUDGET.vehicle.yearly)} a year: <a href="${BUDGET.vehicle.url}">SFMTA's 2024 order</a> of 94 hybrid buses, spread over their ${BUDGET.vehicle.years}-year life. A longer bus costs more.</p>
 <p>Sometimes a few buses together do more for the money than the first one does, so a purchase can be several buses on one line. When that would cost more than $4 million a year, we buy it in parts, so a small budget still buys the first ones. A line goes up to three times today's buses, the most we routed. The money runs out at $${TOP} million a year, when every line we priced is at three times today's buses. Trains and cable cars (${RAIL.join(", ")}) and a few other lines (${OTHER.join(", ")}) have no price per vehicle yet, so the money doesn't buy them; Advanced still edits them. Faster riding and fewer stops aren't bought either: their costs are per mile and per stop, not per bus.</p>
 <p>We count commutes leaving between 8 and 9 AM, while a bus on an all-day line costs a full day's hours. A bus on a rush-hour express like the 8AX or 8BX runs only at the peaks, so it costs a fraction as much for the same morning trips. That's why they come first: it reflects how we count, and a rush-hour-only bus on an all-day line, which the planner can't buy yet, might do as well.</p>
 
@@ -97,11 +104,11 @@ ${changeText()}
 
 <h2>What It Can't Tell You</h2>
 <ul>
-<li>It prices running more buses, not buying them, and doesn't say whether SFMTA has the buses and operators. <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a> also prices speed fixes.</li>
+<li>It doesn't say whether SFMTA has the buses and operators. <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a> also prices speed fixes.</li>
 <li>It counts one trip type at a time. More buses help other trips too, so the gain is a floor.</li>
 <li>Commutes are San Francisco homes to San Francisco jobs. Residents who work in other counties aren't counted.</li>
 <li>R5 reports whole minutes, and each change is routed from one point per block, so a change can read a minute long or short on any one trip. Other lines keep today's times, so a faster line can seem to lose a few people at their transfers.</li>
-<li>Each change to a line was routed on an early December street map, a bit older than the one today's trips use. We routed three neighborhoods again on the newer one. The minutes a change saves moved by under 1% in Bayview, but by up to 2.6% in Outer Richmond and 3.9% in Oceanview/Merced/Ingleside, and up to 8.8% for high school.</li>
+<li>${streetsText()}</li>
 </ul>
 </div>`;
   return page({ title: "About the Muni Changes for a Neighborhood Data", description: "Method and caveats for the Muni neighborhood planner.", path, body });

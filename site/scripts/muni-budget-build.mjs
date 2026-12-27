@@ -25,6 +25,12 @@ const OPT = path.join(ROOT, "site/data/muni-optimizer");
 const OUT = path.join(DIR, "budget.json");
 const STEP = 2_000_000;   // the slider's step: a round number near one bus's yearly cost (median $1.5M)
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
+// What buying one more bus costs a year, for the high end of a plan's cost; the low end runs buses Muni already has.
+// SFMTA's 2024 order of 94 hybrid buses for $147.4 million (https://sfmta.com/media/40512/download), in 2026 dollars by
+// the US consumer price index (313.7 to 333.2), over the 12-year life SFMTA gives them at 3.1% a year after inflation.
+export const VEHICLE = { price: 147423260 / 94 * 333.2 / 313.7, years: 12, rate: 0.031, url: "https://sfmta.com/media/40512/download" };
+VEHICLE.yearly = Math.round(VEHICLE.price * VEHICLE.rate / (1 - (1 + VEHICLE.rate) ** -VEHICLE.years) / 1000) * 1000;
+VEHICLE.price = Math.round(VEHICLE.price / 10000) * 10000;
 // The plan buys a line's buses in bundles, since the first few can do little on their own. A bundle can cost more than
 // the budget picked, and nothing after it could be bought, so a dear one is bought in pieces of at most this much.
 const PIECE = 2 * STEP, MIN_GAIN = 0.05;
@@ -62,7 +68,7 @@ export function build(log = () => {}) {
       hood[ai] = [T.yes, T.carlessYes, T.all, T.carless];
       A.D.odist.forEach((d, o) => {
         const sub = { ...A.D, pairs: A.D.pairs.filter((p) => p[6] === o) };
-        const t = tallyFree(sub, sub.pairs.map((p) => p[3]), false, trip), x = district[di[d]];
+        const t = tallyFree(sub, scenario(sub, {}, { lines: {} }), false, trip), x = district[di[d]];
         x[0] += t.yes; x[1] += t.carlessYes; x[2] += t.all; x[3] += t.carless;
       });
     });
@@ -72,27 +78,26 @@ export function build(log = () => {}) {
     const plan = (P, keep = "both", own = () => true) => {
       const buys = pieces(P.buys, price), R = replay(buys), out = [];
       let T = null, first = true;   // first: no piece of this bundle is written yet
-      const add = (m, k, y) => { const x = m.get(k) || [0, 0, 0, 0]; y.forEach((v, q) => { x[q] += v; }); m.set(k, x); };
+      const add = (m, k, g, c) => { const x = m.get(k) || [0, 0]; x[0] += g; x[1] += c; m.set(k, x); };
       buys.forEach((b, i) => {
         used.add(b.line);
-        T ||= { line: b.line, buses: 0, gain: 0, carless: 0, low: 0, h: new Map(), d: new Map() };
+        T ||= { line: b.line, buses: 0, gain: 0, carless: 0, h: new Map(), d: new Map() };
         T.buses += b.buses;
-        for (const [ai, dd, ...y] of R[i]) {
-          if (own(ai, dd)) { T.gain += y[0]; T.carless += y[1]; T.low += y[2]; }
-          add(T.h, ai, y); add(T.d, di[dd], y);
+        for (const [ai, dd, g, c] of R[i]) {
+          if (own(ai, dd)) { T.gain += g; T.carless += c; }
+          add(T.h, ai, g, c); add(T.d, di[dd], g, c);
         }
         // a piece that frees nobody goes with the next one, or with the one before it at the bundle's end
         if (T.gain < MIN_GAIN && !b.last) return;
         if (T.gain < MIN_GAIN && !first) {
           const P0 = out.at(-1);
-          P0.buses += T.buses; P0.gain += T.gain; P0.carless += T.carless; P0.low += T.low;
-          for (const k of ["h", "d"]) for (const [j, y] of T[k]) add(P0[k], j, y);
+          P0.buses += T.buses; P0.gain += T.gain; P0.carless += T.carless;
+          for (const k of ["h", "d"]) for (const [j, [g, c]] of T[k]) add(P0[k], j, g, c);
         } else out.push(T);
         T = null; first = b.last;
       });
-      const rows = (m) => [...m].sort((a, b) => a[0] - b[0]).map(([j, y]) => [j, ...y.map(r2)]).filter((r) => r[1] || r[2] || r[3])
-        .map((r) => (r[1] === r[3] && r[2] === r[4] ? r.slice(0, 3) : r));   // the low end, where it differs
-      return out.map((x) => [x.line, x.buses, Math.round(x.buses * price[x.line].cost), r2(x.gain), r2(x.carless), keep === "district" ? [] : rows(x.h), keep === "hood" ? [] : rows(x.d), r2(x.low)]);
+      const rows = (m) => [...m].sort((a, b) => a[0] - b[0]).map(([j, [g, c]]) => [j, r2(g), r2(c)]).filter((r) => r[1] || r[2]);
+      return out.map((x) => [x.line, x.buses, Math.round(x.buses * price[x.line].cost), r2(x.gain), r2(x.carless), keep === "district" ? [] : rows(x.h), keep === "hood" ? [] : rows(x.d)]);
     };
     const city = plan(greedyPlan(areas, price, { trip, log }));
     const hoodPlans = {}, districtPlans = {};
@@ -107,12 +112,13 @@ export function build(log = () => {}) {
   }
   const lines = [...used].sort();
   return {
-    about: "trips: w commutes, h high school trips. today: per neighborhood and district, [free to choose, of them with no car, people, of them with no car]. plans: city, and per neighborhood slug and district number for that area's own residents; each purchase [line, buses added, cost a year in dollars, people newly free to choose in the plan's area, of them in households with no car, [[neighborhood index, people, no car, and both at the low end where they differ]], [[district index, the same]], people at the low end] (an area's plan carries only its own kind's split; the low end counts a Muni trip over an hour as one of 60 minutes, the high end as none), in the order money buys them (site/scripts/muni-budget-build.mjs).",
+    about: "trips: w commutes, h high school trips. today: per neighborhood and district, [free to choose, of them with no car, people, of them with no car]. plans: city, and per neighborhood slug and district number for that area's own residents; each purchase [line, buses added, cost a year in dollars, people newly free to choose in the plan's area, of them in households with no car, [[neighborhood index, people, no car]], [[district index, people, no car]]] (an area's plan carries only its own kind's split), in the order money buys them (site/scripts/muni-budget-build.mjs).",
     step: STEP,
     run: index.run,   // the convenience map build the area files' minutes come from
     rule: index.rule,   // and its counting rule
     priceMonth: month.replace(/\.json$/, ""),
     rates: { motor: 316.28, trolley: 283.42, source: "NTD 2025, SFMTA (90015), directly operated, operating expenses over vehicle revenue hours", url: "https://data.transportation.gov/d/npsm-38gk" },
+    vehicle: VEHICLE,   // what buying a bus adds to a year, the high end of each plan's cost
     lines: Object.fromEntries(lines.map((x) => [x, price[x]])),
     unpriced: [...new Set(areas.flatMap((A) => A.D.lines.map((l) => l.name)))].filter((x) => !price[x]).sort(),
     hoods: areas.map((A) => ({ name: A.name, slug: A.slug })),

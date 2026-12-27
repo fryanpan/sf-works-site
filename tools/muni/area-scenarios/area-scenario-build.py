@@ -4,8 +4,8 @@
     ~/.venvs/sf-works-geo/bin/python tools/muni/area-scenarios/area-scenario-build.py --cm <convenience map build dir>
     ~/.venvs/sf-works-geo/bin/python tools/muni/area-scenarios/area-scenario-build.py --check
 
-Light; runs on the Mac. Reads out/muni-area-scenarios/inputs.json (area-scenario-prep.py) and library/<area>.json
-(area-scenario-library.py, on a VM), and from --cm the convenience map build's spread.json (tools/travel/
+Light; runs on the Mac. Reads out/muni-area-scenarios/inputs.json (area-scenario-prep.py), library/<area>.json and
+library-long/<area>.json (area-scenario-library.py, on a VM), and from --cm the convenience map build's spread.json (tools/travel/
 convenience-map.py build(), not tracked). Also writes out/muni-area-scenarios/lever-effects.csv, each lever at its
 library level in the stack ranking's units (lever_rows()).
 
@@ -23,11 +23,14 @@ WHAT COUNTS  The map's own rule, by its own code: convenience-map.py best_share(
   map, so Muni does too; a map that scores those walks by comfort again stops this build (MapTrips.muni()).
 LEVERS  A lever changes a trip's Muni minutes by what R5 finds between the lever's run and the area's base run, on top of
   today's Muni minutes, so the measured waits and crowding stay as they are (frequency doesn't shorten the measured excess wait here, and a faster
-  ride doesn't shrink its crowding penalty; both leave the count low). A pair with no Muni trip in 60 minutes today
-  that a lever brings inside 60 takes the lever's minutes plus the area's median gap between the map's minutes and R5's
-  (adj). Levers on different lines add their changes (checked against routing the combination whole: library_checks(), in index.json "checks").
+  ride doesn't shrink its crowding penalty; both leave the count low). A lever that takes a trip past
+  the hour R5 routes levers to counts as one of 60 minutes. Levers on different lines add their changes (checked against routing the combination whole: library_checks(), in index.json "checks").
   Between two library levels the change is interpolated: frequency in the share of headway removed (1 - 1/k), speed
   in percent.
+OVER AN HOUR  The map counts no Muni trip over 60 minutes, and today's count here is the map's. A lever's gain on such a
+  trip still starts from how long the trip takes today: R5's base run up to 90 minutes (library-long/, area-scenario-library.py),
+  90 for one it doesn't reach, plus the area's median gap between the map's minutes and R5's (adj), never under 60. So a
+  change that brings a 62-minute trip to 58 counts the 4 minutes, not a whole new trip.
 CAR OWNERSHIP  Each trip is split by its home tract's share of workers in households with no vehicle (commutes; ACS
   2019-2023 B08141) or households with no vehicle (school trips; B25044), from
   data/extract/census-acs/vehicles-tract-2023.json (area-scenario-acs.py). [inference — mine] A tract's share stands
@@ -88,7 +91,7 @@ def r1(x):
     return int(v) if v == int(v) else v
 
 
-def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
+def area_data(I, L, LONG, SP, veh, lines_csv, mm, outlines, MM):
     col = 3 if L["kind"] == "neighborhood" else 4
     area = L["area"]
     outline = outlines[area]
@@ -96,6 +99,13 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
     th = {r["tract"]: (r["households_no_vehicle"] / r["households"] if r["households"] else 0.0) for r in veh}
     base_w, base_h = L["base"]["work"], L["base"]["high"]
     # commute pairs: spread.json work[home bg] = [[work bg, commuters, car, transit, ...], ...]
+
+    def r5_today(part, key):
+        """R5's minutes today: the library's base run, or past the hour the longer one (OVER AN HOUR)."""
+        m = L["base"][part].get(key)
+        if m is None:
+            m = LONG["base"][part][key]
+        return CM.LIMIT_MIN + 30 if m is None else m
     pairs, idx = [], {}
     gaps = []
     origins, opos, odist = [], {}, []
@@ -123,8 +133,8 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
             if muni != row[3]:   # the map's own published minute
                 sys.exit("CHECK FAILED: commute %d|%d: rebuilt Muni minutes %s, the map %s" % (i, w, muni, row[3]))
             key = "%d|%d" % (i, w)
-            r0 = base_w.get(key)
-            if muni is not None and r0 is not None and car > 0:
+            r0 = r5_today("work", key)
+            if muni is not None and base_w.get(key) is not None and car > 0:
                 gaps.append(muni - r0)
             idx[("w", key)] = len(pairs)
             pairs.append({"t": "w", "n": n, "car": car, "muni": muni, "r0": r0, "cl": round(tw.get(b[0][:11], 0.0), 3),
@@ -147,8 +157,8 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
             if muni != row[3]:
                 sys.exit("CHECK FAILED: school trip %d|%d: rebuilt Muni minutes %s, the map %s" % (bi, j, muni, row[3]))
             key = "%d|%d" % (bi, j)
-            r0 = base_h.get(key)
-            if muni is not None and r0 is not None:
+            r0 = r5_today("high", key)
+            if muni is not None and base_h.get(key) is not None:
                 gaps.append(muni - r0)
             idx[("h", key)] = len(pairs)
             pairs.append({"t": "h", "n": n, "car": car, "muni": muni, "r0": r0, "cl": round(th.get(I["blocks"][bi][0][:11], 0.0), 3),
@@ -423,16 +433,13 @@ def library_checks(I_unused, L, D):
     return out
 
 
-def moved_minutes(D, muni, r0, m):
-    """A pair's any-street Muni minutes under one lever at full weight, as the page's scenario(): today's minutes plus
-    R5's change; where the map or R5 has no trip today, the lever's own minutes plus the area's gap (adj)."""
-    if m is None:
-        return None
-    if r0 is None or muni is None:
-        v = m + D["adj"]
-    else:
-        v = max(0.0, muni + (m - r0))
-    return v if v <= LIMIT_MIN else None
+def lever_gain(D, t, car, muni, r0, m):
+    """The share of a pair's people one lever at full weight frees, with Muni alone on offer: the page's pairShare() at
+    scenario()'s minutes, less today's."""
+    now = max(LIMIT_MIN, r0 + D["adj"]) if muni is None else muni
+    after = max(0.0, now + (max(LIMIT_MIN, r0) if m is None else m) - r0)
+    g = share(t, car, after) - share(t, car, now)
+    return max(0.0, g) if muni is None else g
 
 
 def lever_rows(D):
@@ -448,8 +455,7 @@ def lever_rows(D):
         for k, (t, n, car, muni, r0, cl, _o, _alt) in enumerate(D["pairs"]):
             if k not in mv or not car:
                 continue
-            after = moved_minutes(D, muni, r0, mv[k])
-            g = share(t, car, after) - share(t, car, muni)
+            g = lever_gain(D, t, car, muni, r0, mv[k])
             gain[t][0] += g * n
             gain[t][1] += g * n * cl
         line, lev = vid.split(":")
@@ -517,7 +523,7 @@ def main():
         polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
         outlines[f["properties"]["nhood"]] = [[[round(x, 5), round(y, 5)] for x, y in ring[0::2] + ring[-1:]] for poly in polys for ring in poly[:1]]
     SITE.mkdir(parents=True, exist_ok=True)
-    index, stack, checks = [], [], {}
+    index, stack, checks, streets = [], [], {}, {}
     for p in sorted((OUT / "library").glob("*.json")):
         if p.name.endswith(".timing.json"):
             continue
@@ -529,10 +535,20 @@ def main():
             sys.exit("CHECK FAILED: %s was routed walking %s ft a minute, the map %s" % (p.name, L["params"]["walk_fpm"], MP["walk_fpm"]))
         if TO["params"]["gtfs_sha256"] != L["params"]["gtfs_sha256"]:
             sys.exit("CHECK FAILED: %s was routed on another feed than the convenience map's" % p.name)
+        LONG = read(OUT / "library-long" / p.name)
+        bad = r5_inputs.problems(LONG["params"], "library-long/" + p.name)
+        for k in ("gtfs_sha256", "departure", "walk_fpm", "window_minutes"):
+            if LONG["params"][k] != L["params"][k]:
+                bad.append("library-long/%s has another %s than the library" % (p.name, k))
+        if L["params"].get("inputs") and L["params"]["inputs"] != LONG["params"]["inputs"]:
+            bad.append("library-long/%s was routed on other files than the library" % p.name)
+        if bad:
+            sys.exit("CHECK FAILED: " + "; ".join(bad))
+        streets[slug(L["area"])] = LONG["params"]["inputs"]["sf.osm.pbf"]
         miss = missing_levers(L)
         if miss and not a.partial:
             sys.exit("CHECK FAILED: %s lacks %d levers the page needs, e.g. %s" % (p.name, len(miss), miss[:5]))
-        D = area_data(I, L, SP, veh, lines_csv, mm, outlines, MM)
+        D = area_data(I, L, LONG, SP, veh, lines_csv, mm, outlines, MM)
         checks[L["area"]] = library_checks(None, L, D)
         D.pop("_keyidx")
         D["run"] = run
@@ -564,7 +580,7 @@ def main():
     cal = read(OUT / "calibration.json") if (OUT / "calibration.json").exists() else None
     upd = DJ["updated"]   # the map's read dates
     write_json(str(SITE / "index.json"), {"areas": index, "calibration": cal, "updated": upd, "checks": checks, "run": run, "rule": counting_rule(),
-                                          "gtfs_sha256": TO["params"]["gtfs_sha256"]},
+                                          "streets": {"today": MP["transit"]["inputs"]["sf.osm.pbf"], "levers": streets}, "gtfs_sha256": TO["params"]["gtfs_sha256"]},
                indent=1, sort_keys=True)
 
 

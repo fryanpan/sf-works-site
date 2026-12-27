@@ -2,7 +2,7 @@
 """On a VM: for one area at a time, R5 Muni minutes from the area's homes to every commute and high school destination under each lever on each line that serves it, in out/muni-area-scenarios/library/<area>.json, which the scenario planner adds up in the browser.
 
     python tools/muni/area-scenarios/area-scenario-library.py --gtfs muni.zip --osm sf.osm.pbf \
-        --areas "Bayview Hunters Point,Excelsior" [--kind neighborhood|district] [--workers 4] [--only base,22:f2]
+        --areas "Bayview Hunters Point,Excelsior" [--kind neighborhood|district] [--workers 4] [--only base,22:f2] [--long-only]
 
 Heavy (R5); never on the Mac. Reads out/muni-area-scenarios/inputs.json (area-scenario-prep.py).
 
@@ -25,6 +25,10 @@ THE LEVERS  Conveyal's scenario edits, applied to the built network as R5 scenar
           STOP_SAVED_S seconds
   new     a new route (new_route()): from the area's busiest stop to the stop nearest the area's largest group of
           commuters whose Muni trip isn't convenient, every NEW_HEADWAY_MIN minutes
+TRIPS OVER AN HOUR  The map counts no Muni trip over 60 minutes, so the base above has none for them. What a lever adds to
+  such a trip still depends on how long it takes today, so each area's base is routed once more, up to LONG_MIN minutes,
+  and library-long/<area>.json keeps the minutes of the pairs the base has none for (null: over LONG_MIN too). --long-only
+  does just that for a library already routed, and fails unless the pairs both runs reach within the hour agree.
 A block's trips start from one of its frontage points, the one nearest their middle (the map takes the fastest of
 all of them; a lever's change is measured at this one). A line serves the area when it stops within SERVE_M metres of
 it in the 8 AM hour. A stop is inside the area when it
@@ -57,9 +61,12 @@ os.environ.setdefault("XDG_CACHE_HOME", str(pathlib.Path(paths.ROOT) / "scratch"
 ROOT = pathlib.Path(paths.ROOT)
 OUT = ROOT / "out" / "muni-area-scenarios"
 LIB_DIR = OUT / "library"
+LONG_DIR = OUT / "library-long"
 WALK_FPM = 230   # the convenience map's walk (convenience-map.py WALK_FPM); area-scenario-build.py fails on a mismatch
 R5_WALK_KMH = WALK_FPM * 60 / 3280.84
 LIMIT_MIN = 60
+LONG_MIN = 90              # the base's second run (TRIPS OVER AN HOUR); SLIM keeps every trip it can use
+LONG_AGREE = 0.995         # of the pairs both runs reach, the share within 0.1 minutes of each other
 WINDOW_MIN = 60
 DEPART = (8, 0)
 SLIM = (6 * 3600 + 30 * 60, 10 * 3600 + 30 * 60)   # trips running in this span are kept (window plus the 60-minute limit)
@@ -161,6 +168,7 @@ def _run(job):
     import shapely
     from lib import r5_levers
     vid, spec = job
+    limit = LONG_MIN if vid == "long" else LIMIT_MIN
     t0 = time.time()
     net, nmods = r5_levers.apply(W["net"], W["feed"], W["fid"], spec)
     t1 = time.time()
@@ -177,8 +185,8 @@ def _run(job):
     ttm = r5py.TravelTimeMatrix(net, origins=O, destinations=D, departure=W["depart"],
                                 departure_time_window=dt.timedelta(minutes=WINDOW_MIN),
                                 transport_modes=[r5py.TransportMode.TRANSIT, r5py.TransportMode.WALK],
-                                speed_walking=R5_WALK_KMH, max_time=dt.timedelta(minutes=LIMIT_MIN),
-                                max_time_walking=dt.timedelta(minutes=LIMIT_MIN), percentiles=[50], snap_to_network=True)
+                                speed_walking=R5_WALK_KMH, max_time=dt.timedelta(minutes=limit),
+                                max_time_walking=dt.timedelta(minutes=limit), percentiles=[50], snap_to_network=True)
     t2 = time.time()
     tt = ttm["travel_time"].to_numpy(dtype=float, na_value=numpy.nan)
     fr = numpy.array([int(x[1:]) for x in ttm["from_id"]])
@@ -243,6 +251,7 @@ def main():
     ap.add_argument("--check-lines", default="", help="lines also routed at CHECK_SPEED, to test the page's interpolation")
     ap.add_argument("--min-reached", type=float, default=None,
                     help="lower MIN_REACHED for an area named in --areas that Muni barely reaches (Treasure Island: 34%%)")
+    ap.add_argument("--long-only", action="store_true", help="only the base run up to LONG_MIN minutes, beside a library already routed")
     ap.add_argument("--combos", default="", help="extra combined variants to check additivity, ';'-separated lists of ids joined by '+'")
     a, _r5 = ap.parse_known_args()   # r5py reads its own --max-memory from sys.argv
     import concurrent.futures
@@ -271,13 +280,14 @@ def main():
     from lib import r5_inputs
     tb = time.time()
     r5_inputs.network(a.osm, [str(slim_zip)])   # built once here, so the workers load it from the cache
-    routed_on = r5_inputs.record(a.osm, [str(slim_zip)])
+    routed_on = r5_inputs.record(a.osm, [str(slim_zip)], cut_from={slim_zip.name: gsha})
     print("base network built (%.0fs)" % (time.time() - tb), flush=True)
     shapes = area_shapes(a.kind)
     col = 3 if a.kind == "neighborhood" else 4
     hw = G.headways(base, DEPART[0] * 3600, DEPART[0] * 3600 + 3600)
     rname = dict(zip(base["routes"]["route_id"], base["routes"]["route_short_name"]))
     LIB_DIR.mkdir(parents=True, exist_ok=True)
+    LONG_DIR.mkdir(parents=True, exist_ok=True)
     for area in [s.strip() for s in a.areas.split(",") if s.strip()]:
         ta = time.time()
         poly = shapes[area]
@@ -313,6 +323,30 @@ def main():
             h = {(i, j): hb.get((i, j)) for i in blocks for j, _n in hs[i]}
             w = {(i, ww): wk.get((i, ww)) for i in bgs for ww, _n in I["pairs"][i] if ww in wpos}
             return h, w
+        def write_long(rows, base_h, base_w):
+            """library-long/<area>.json from the LONG_MIN run: the minutes of each pair the base has none for."""
+            lh, lw = collect(rows)
+            both = [(lp[k], m) for lp, bp in ((lh, base_h), (lw, base_w)) for k, m in bp.items() if m is not None]
+            off = sum(x is None or abs(x - m) > 0.1 for x, m in both)
+            if set(lh) != set(base_h) or set(lw) != set(base_w) or off > (1 - LONG_AGREE) * len(both):
+                sys.exit("CHECK FAILED: %s: %d of the %d pairs reached within the hour differ in the %d-minute run" % (area, off, len(both), LONG_MIN))
+            miss = {n: {"%d|%d" % k: (None if lp[k] is None else round(max(lp[k], LIMIT_MIN), 1)) for k, m in sorted(bp.items()) if m is None}
+                    for n, lp, bp in (("high", lh, base_h), ("work", lw, base_w))}
+            write_json(str(LONG_DIR / ("%s.json" % slug(area))), {
+                "area": area, "kind": a.kind, "agree": [len(both) - off, len(both)], "base": miss,
+                "params": {"engine": "r5py (Conveyal R5)", "gtfs_sha256": gsha, "departure": depart.isoformat(), "window_minutes": WINDOW_MIN,
+                           "walk_fpm": WALK_FPM, "max_minutes": LONG_MIN, **routed_on}}, separators=(",", ":"), sort_keys=True)
+            n = [v for m in miss.values() for v in m.values()]
+            print("%s: %d pairs over the hour, %d of them within %d minutes; %d of %d pairs within the hour agree (%.0fs)" % (
+                area, len(n), sum(v is not None for v in n), LONG_MIN, len(both) - off, len(both), time.time() - ta), flush=True)
+
+        if a.long_only:
+            B = read(LIB_DIR / ("%s.json" % slug(area)))["base"]
+            back = lambda d: {tuple(map(int, k.split("|"))): m for k, m in d.items()}   # noqa: E731
+            with concurrent.futures.ProcessPoolExecutor(1, mp_context=multiprocessing.get_context("spawn"), initializer=_init,
+                                                        initargs=(str(slim_zip), str(bp), a.osm, origins, dests, depart)) as pool:
+                write_long(pool.submit(_run, ("long", [])).result()[1], back(B["high"]), back(B["work"]))
+            continue
         check_lines = set(x for x in a.check_lines.split(",") if x)
         variants = {"base": []}
         stops_dropped = {}
@@ -340,6 +374,7 @@ def main():
             area, len(lines), len(origins), len(dests), secs0, 100 * reached, time.time() - ta), flush=True)
         if reached < (a.min_reached if a.min_reached is not None else MIN_REACHED):
             sys.exit("CHECK FAILED: %s: the base run reaches %.0f%% of pairs" % (area, 100 * reached))
+        write_long(pool.submit(_run, ("long", [])).result()[1], hb0, wk0)
         nr = new_route(base, inside, I, bgs, wk0, svc)
         if nr:
             variants["NEW:new"] = [nr]

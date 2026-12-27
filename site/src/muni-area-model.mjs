@@ -14,13 +14,12 @@ export function leverMaps(D) {
   return M;
 }
 
-/** One lever's change in a pair's minutes from the base R5 run (0 when it doesn't move it); for a pair with no base
- * R5 trip, null (handled as newly reached). */
+/** One lever's change in a pair's minutes from the base R5 run, r0 (0 when it doesn't move it). A lever that takes the
+ * trip past the hour R5 routes levers to (null) counts as one of 60 minutes, or as no change to a trip already longer. */
 export function delta(M, id, k, r0) {
   const m = M[id] ? M[id].get(k) : undefined;
   if (m === undefined) return 0;
-  if (r0 == null) return null;
-  return m == null ? Infinity : m - r0;
+  return m == null ? Math.max(60, r0) - r0 : m - r0;
 }
 
 /** The share of people free to not drive when the best other way takes r times as long as the drive: the convenience
@@ -69,32 +68,29 @@ export function lineParts(line, s, levels) {
   return parts;
 }
 
-/** One pair's Muni minutes under lever groups (each a list of [lever id, weight]); null: no Muni trip within the
- * hour. The rule scenario() applies to every pair. */
-export function pairMinutes(D, M, groups, k) {
-  const p = D.pairs[k], muni = p[3];
-  // today's map minutes on any street. A pair with no Muni trip within the hour today, on the map or in R5, takes a
-  // lever's own minutes plus the area's gap.
-  const anchor = muni, r0 = muni == null ? null : p[4];
-  let d = 0, reach = Infinity;
-  for (const g of groups) {
-    let gd = 0;
-    for (const [id, w] of g) {
-      const x = delta(M, id, k, r0);
-      if (x === null) { // no base R5 trip: the lever's own minutes, at the levels it reaches
-        const m = M[id].get(k);
-        // reached at the lower of two levels: reached at every setting between them too
-        if (m != null && (w > 0.999 || (g.length === 2 && id === g[0][0]))) reach = Math.min(reach, m + D.adj);
-      } else gd += x === Infinity ? 0 : w * x;
-    }
-    d += gd;
-  }
-  let v = anchor == null ? null : Math.max(0, anchor + d);
-  if (reach < Infinity && (v == null || reach < v)) v = reach;
-  return v != null && v > 60 ? null : v;
+/** A pair's Muni minutes today: the map's, or for a trip the map has none for within the hour, R5's own run up to 90
+ * minutes plus the area's gap (area-scenario-build.py's docstring, OVER AN HOUR), never under 60. */
+export function anchor(D, p) {
+  return p[3] == null ? Math.max(60, p[4] + D.adj) : p[3];
 }
 
-/** Each pair's Muni minutes with the scenario's levers (null: no Muni trip within an hour). S: {lines: {id: {k, p,
+/** One pair's Muni minutes under lever groups (each a list of [lever id, weight]): today's plus each lever's change.
+ * The rule scenario() applies to every pair. */
+export function pairMinutes(D, M, groups, k) {
+  const p = D.pairs[k];
+  let d = 0;
+  for (const g of groups) for (const [id, w] of g) d += w * delta(M, id, k, p[4]);
+  return Math.max(0, anchor(D, p) + d);
+}
+
+/** The share of pair p's people free to choose at m Muni minutes. The map counts no Muni trip over 60 minutes, so
+ * today such a trip has its walks and rides alone; a change adds what it's worth over the trip's real time today. */
+export function pairShare(D, p, m, alt = p[7]) {
+  const c = D.rule.centres[p[0]], f = (x) => freeShare(x, alt, p[2], c, D.rule.slope);
+  return p[3] == null ? f(null) + Math.max(0, f(m) - f(anchor(D, p))) : f(m);
+}
+
+/** Each pair's Muni minutes with the scenario's levers , today's plus the changes. S: {lines: {id: {k, p,
  * scope, stops}}, newRoute: bool}. */
 export function scenario(D, M, S) {
   const groups = [];
@@ -109,8 +105,8 @@ export function scenario(D, M, S) {
  * the build's own count (index.json commute and high). */
 export function tally(D, mins) {
   const T = { w: { all: 0, yes: 0, carless: 0, carlessYes: 0 }, h: { all: 0, yes: 0, carless: 0, carlessYes: 0 } };
-  D.pairs.forEach(([t, n, car, , , cl], k) => {
-    const f = share(mins[k], car, D.rule.centres[t], D.rule.slope);
+  D.pairs.forEach((p, k) => {
+    const [t, n, , , , cl] = p, f = pairShare(D, p, mins[k], 0);
     const x = T[t];
     x.all += n; x.carless += n * cl;
     x.yes += n * f; x.carlessYes += n * cl * f;
@@ -123,9 +119,10 @@ export function tally(D, mins) {
 export function tallyFree(D, mins, byOrigin, trip = "w") {
   const T = { all: 0, yes: 0, carless: 0, carlessYes: 0 };
   const O = byOrigin ? D.origins.map(() => [0, 0]) : null;
-  D.pairs.forEach(([t, n, car, , , cl, o, alt], k) => {
+  D.pairs.forEach((p, k) => {
+    const [t, n, , , , cl, o] = p;
     if (t !== trip) return;
-    const f = freeShare(mins[k], alt, car, D.rule.centres[trip], D.rule.slope);
+    const f = pairShare(D, p, mins[k]);
     T.all += n; T.carless += n * cl;
     T.yes += n * f; T.carlessYes += n * cl * f;
     if (O) { O[o][0] += n; O[o][1] += n * f; }
@@ -174,26 +171,24 @@ export function allocate(plan, dollars) {
   return { spent, n, buses };
 }
 
-/** Two ends as "1,150 to 1,234", or one number when they round to the same. */
-export function range(a, b) {
-  const f = (x) => Math.round(x).toLocaleString("en-US"), lo = Math.min(a, b), hi = Math.max(a, b);
-  return f(lo) === f(hi) ? f(hi) : `${f(lo)} to ${f(hi)}`;
+/** What n buses cost a year as "$21.6M to $24.0M": the low end runs buses Muni already has (run, dollars a year), the
+ * high end buys each one too, at buy a year. */
+export function costRange(run, n, buy) {
+  const f = (x) => "$" + (x / 1e6).toFixed(1) + "M";
+  return n ? f(run) + " to " + f(run + n * buy) : f(run);
 }
 
-/** The headline's two lines: "1,150 to 1,234 of 12,163" and "+36 to 120 from today" (no sign at zero: "Same as
- * today"). yes and low are the gain's two ends (tallySplit()), each on top of today's count, yes0. */
-export function headline(yes, all, yes0, low = yes) {
-  const f = (x) => Math.abs(x).toLocaleString("en-US"), d = [low, yes].map((x) => Math.round(x) - Math.round(yes0)).sort((x, y) => x - y);
-  const sign = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + f(x);
-  const change = d[0] === d[1] ? (d[1] ? sign(d[1]) : "") : `${sign(d[0])} to ${d[0] > 0 ? f(d[1]) : sign(d[1])}`;
-  return { main: `${range(low, yes)} of ${f(Math.round(all))}`, change: change ? `${change} from today` : "Same as today", least: d[0] };
+/** The headline's two lines: "1,234 of 12,163" and "+120 from today" (no sign at zero: "Same as today"). */
+export function headline(yes, all, yes0) {
+  const f = (x) => Math.round(x).toLocaleString("en-US");
+  const d = Math.round(yes) - Math.round(yes0);
+  return { main: `${f(yes)} of ${f(all)}`, change: d === 0 ? "Same as today" : `${d > 0 ? "+" : "−"}${f(Math.abs(d))} from today` };
 }
 
-/** The breakdown by car at home, on the headline's measure: each group's people free to choose out of everyone in it,
- * and low, the count at the gain's low end. now: a figures row (budgetRows()). The groups add up to the headline. */
+/** The breakdown by car at home, on the headline's measure: each group's people free to choose out of everyone in it.
+ * now: [free, of them with no car, commuters, of them with no car]. The groups add up to the headline. */
 export function groups(now) {
-  const [y, c, n, m, ly = y, lc = c] = now;
-  return [{ name: "No car at home", yes: c, all: m, low: lc }, { name: "Has a car", yes: y - c, all: n - m, low: ly - lc }];
+  return [{ name: "No car at home", yes: now[1], all: now[3] }, { name: "Has a car", yes: now[0] - now[1], all: now[2] - now[3] }];
 }
 
 /** Each figure's label, naming its area: name null is citywide. The money is spent on the area's own residents when
@@ -215,7 +210,7 @@ export function planFor(B, trip, by, id) {
 /** The trips a set of priced lines can move, ready to be counted at any number of buses on each line: what greedyPlan()
  * and replayPlan() share. A plan looks at hundreds of millions of trip and bus counts, so each trip keeps its line
  * changes as numbers (at the two routed frequency levels) and the part of its share that no Muni time changes; the
- * minutes are pairMinutes()'s and the share freeShare()'s, which a test holds them to. keep(A, k): only the trips it
+ * minutes are pairMinutes()'s and the share pairShare()'s, which a test holds them to. keep(A, k): only the trips it
  * passes count, as an area's own residents'. */
 function engine(areas, price, trip, keep) {
   const names = [...new Set(areas.flatMap((A) => A.D.lines.map((l) => l.name)))].filter((x) => price[x]).sort();
@@ -238,66 +233,53 @@ function engine(areas, price, trip, keep) {
       for (const k of ks) { if (!mine.has(k)) mine.set(k, []); mine.get(k).push(l); }
     }
     for (const [k, ls] of [...mine].sort((x, y) => x[0] - y[0])) {
-      const [, people, car, muni, r5, cl, o, alt] = D.pairs[k], r0 = muni == null ? null : r5;
+      const [, people, car, muni, r0, cl, o, alt] = D.pairs[k];
       const lvs = [], mins = [], tail = [];
       if (alt) for (let i = 0; i < alt.length; i += 2) { lvs.push(alt[i]); mins.push(alt[i + 1]); }
       for (let i = lvs.length - 1, t = 0; i >= 0; i--) tail[i] = t += (lvs[i] - (lvs[i + 1] || 0)) * pCurve(Math.max(mins[i], 0) / car, centre, slope);
-      const num = (x) => (x === Infinity ? 0 : x);
-      const T = { A, ai: areas.indexOf(A), k, people, cl, car, muni, centre, slope, lvs, mins, tail, dist: D.odist ? D.odist[o] : "",
-        lines: ls.map((l) => at[l.name]), ids: ls.map((l) => l.id), whole: muni == null || r0 == null, dLo: [], dHi: [], f: 0, low: 0 };
-      if (!T.whole) for (const l of ls) { T.dLo.push(num(delta(A.M, `${l.id}:f${lo}`, k, r0))); T.dHi.push(num(delta(A.M, `${l.id}:f${hi}`, k, r0))); }
-      T.at60 = shareOf(T, 60); [T.f, T.low] = both(T);
+      const T = { ai: areas.indexOf(A), people, cl, car, muni: anchor(D, D.pairs[k]), off: 0, floor: 0, centre, slope, lvs, mins, tail, dist: D.odist ? D.odist[o] : "",
+        lines: ls.map((l) => at[l.name]), dLo: [], dHi: [], f: 0 };
+      for (const l of ls) { T.dLo.push(delta(A.M, `${l.id}:f${lo}`, k, r0)); T.dHi.push(delta(A.M, `${l.id}:f${hi}`, k, r0)); }
+      if (muni == null) { T.floor = shareOf(T, null); T.off = T.floor - shareOf(T, T.muni); }   // over the hour today: pairShare()'s count
+      T.f = shareAt(T, -1, 0);
       T.lines.forEach((i, q) => byLine[i].push([T, q]));
     }
   }
-  /** a trip's Muni minutes with b buses on its line q and every other line as it stands (q -1: every line as it stands) */
-  function minsAt(T, q, b) {
-    let m;
-    if (T.whole) {   // no trip today on the map or in R5: the newly reached rule
-      const gs = [];
-      T.lines.forEach((i, j) => { const x = j === q ? b : n[i]; if (x > 0) for (const g of lineParts(T.ids[j], { k: busK(x, price[names[i]].peak), p: 0 }, T.A.D.levels)) gs.push(g); });
-      m = pairMinutes(T.A.D, T.A.M, gs, T.k);
-    } else {
-      let d = 0;
-      for (let j = 0; j < T.lines.length; j++) { const i = T.lines[j], x = j === q ? b : n[i]; if (x) d += weights[i][0][x] * T.dLo[j] + weights[i][1][x] * T.dHi[j]; }
-      m = Math.max(0, T.muni + d);
-      if (m > 60) m = null;
-    }
-    return m;
+  /** a trip's share with b buses on its line q and every other line as it stands (q -1: every line as it stands) */
+  function shareAt(T, q, b) {
+    let d = 0;
+    for (let j = 0; j < T.lines.length; j++) { const i = T.lines[j], x = j === q ? b : n[i]; if (x) d += weights[i][0][x] * T.dLo[j] + weights[i][1][x] * T.dHi[j]; }
+    return Math.max(T.floor, T.off + shareOf(T, Math.max(0, T.muni + d)));
   }
-  /** the share of a trip free to choose at these Muni minutes */
+  /** freeShare() at m Muni minutes, null for none */
   function shareOf(T, m) {
     let i = 0;
     while (i < T.mins.length && m != null && T.mins[i] >= m) i++;
     const pm = m == null ? 0 : pCurve(m / T.car, T.centre, T.slope);
     return i < T.mins.length ? ((100 - T.lvs[i]) * pm + T.tail[i]) / 100 : pm;
   }
-  function shareAt(T, q, b) { return shareOf(T, minsAt(T, q, b)); }
-  /** the share now, and at the gain's low end, where a trip with no Muni within the hour counts as one of 60 minutes */
-  function both(T) { const m = minsAt(T, -1, 0), f = shareOf(T, m); return [f, m == null ? T.at60 : f]; }
-  /** buys j buses on line i: [[area index, district, people, no car, and both at the low end]] over the trips it moves */
+  /** buys j buses on line i: [[area index, district, people, no car]] over the trips it moves */
   function buy(i, j) {
     n[i] += j;
     const by = new Map();
     for (const [T] of byLine[i]) {
-      let f, low;
-      if (T.lines.length > 1) [f, low] = both(T);
+      let f;
+      if (T.lines.length > 1) f = shareAt(T, -1, 0);
       else {   // only this line moves the trip, so its share at each count of buses is worked out once for every plan
-        const one = T.one ||= new Float64Array(2 * max[i] + 2).fill(-1), b = 2 * n[i];
-        if (one[b] < 0) [one[b], one[b + 1]] = both(T);
-        f = one[b]; low = one[b + 1];
+        const one = T.one ||= new Float64Array(max[i] + 1).fill(-1);
+        f = one[n[i]] < 0 ? (one[n[i]] = shareAt(T, -1, 0)) : one[n[i]];
       }
-      const d = f - T.f, e = low - T.low;
-      if (!d && !e) continue;
-      T.f = f; T.low = low;
-      const key = `${T.ai}|${T.dist}`, x = by.get(key) || [T.ai, T.dist, 0, 0, 0, 0];
-      x[2] += T.people * d; x[3] += T.people * T.cl * d; x[4] += T.people * e; x[5] += T.people * T.cl * e; by.set(key, x);
+      const d = f - T.f;
+      if (!d) continue;
+      T.f = f;
+      const key = `${T.ai}|${T.dist}`, x = by.get(key) || [T.ai, T.dist, 0, 0];
+      x[2] += T.people * d; x[3] += T.people * T.cl * d; by.set(key, x);
     }
     return [...by.values()].sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
   }
-  const all = [...new Set(byLine.flat().map(([T]) => T))], today = all.map((T) => [T.f, T.low]);
+  const all = [...new Set(byLine.flat().map(([T]) => T))], today = all.map((T) => T.f);
   /** back to no buses bought */
-  function reset() { n.fill(0); all.forEach((T, i) => { [T.f, T.low] = today[i]; }); }
+  function reset() { n.fill(0); all.forEach((T, i) => { T.f = today[i]; }); }
   return { names, at, max, n, byLine, shareAt, buy, reset };
 }
 
@@ -345,7 +327,7 @@ export function greedyPlan(areas, price, { maxSteps = 100000, log = null, trip =
 }
 
 /** Replays plans over these areas: a function from a plan's purchases to every area's gain from each, in order: for
- * each purchase, [[area index, district, people, no car, and both at the low end]] over every trip of the type its line moves, wherever the home
+ * each purchase, [[area index, district, people, no car]] over every trip of the type its line moves, wherever the home
  * is. A plan made for one area frees people elsewhere too, and the map shows them. Same arithmetic as greedyPlan(). */
 export function replayer(areas, price, trip = "w") {
   const E = engine(areas, price, trip, null);
@@ -378,18 +360,15 @@ export function editScenario(D, edits, buses, price, slug) {
 }
 
 /** One neighborhood's commuters (or students) free to choose under a set of minutes, in all and by each home's
- * district: {all: [free, of them with no car, people, of them with no car, and the first two at the low end], dist:
- * {district: [the same]}}. A gain is a range because a Muni trip over 60 minutes counts as none, today and on the map:
- * bringing one inside the hour counts all of it at the high end, and at the low end only what it gains on a trip of 60
- * minutes. Only the low end's changes mean anything, so it's always added to today's count. */
+ * district: {all: [free, of them with no car, people, of them with no car], dist: {district: [the same]}}. */
 export function tallySplit(D, mins, trip = "w") {
-  const all = [0, 0, 0, 0, 0, 0], dist = {};
-  D.pairs.forEach(([t, n, car, , , cl, o, alt], k) => {
+  const all = [0, 0, 0, 0], dist = {};
+  D.pairs.forEach((p, k) => {
+    const [t, n, , , , cl, o] = p;
     if (t !== trip) return;
-    const f = freeShare(mins[k], alt, car, D.rule.centres[trip], D.rule.slope), d = D.odist[o];
-    const g = mins[k] == null ? freeShare(60, alt, car, D.rule.centres[trip], D.rule.slope) : f;
-    const x = dist[d] || (dist[d] = [0, 0, 0, 0, 0, 0]);
-    for (const y of [all, x]) { y[0] += n * f; y[1] += n * cl * f; y[2] += n; y[3] += n * cl; y[4] += n * g; y[5] += n * cl * g; }
+    const f = pairShare(D, p, mins[k]), d = D.odist[o];
+    const x = dist[d] || (dist[d] = [0, 0, 0, 0]);
+    for (const y of [all, x]) { y[0] += n * f; y[1] += n * cl * f; y[2] += n; y[3] += n * cl; }
   });
   return { all, dist };
 }
@@ -421,16 +400,13 @@ export function viewHoods(by, id, hoodDists) {
   return all.includes(id) ? [id] : [];
 }
 
-/** Every neighborhood's and district's row at a budget, [free, of them with no car, people, of them with no car, and the
- * first two at the gain's low end]: today's (budget.json's trips[trip].today) plus what the first n purchases of plan P
- * free in each. A purchase's row carries its low end only where it differs. */
+/** Every neighborhood's and district's row at a budget, [free, of them with no car, people, of them with no car]:
+ * today's (budget.json's trips[trip].today) plus what the first n purchases of plan P free in each. */
 export function budgetRows(today, P, n) {
-  const row = (r) => [r[0], r[1], r[2], r[3], r[0], r[1]];
-  const F = { hood: today.hood.map(row), district: today.district.map(row) };
-  const add = (x, r) => { x[0] += r[1]; x[1] += r[2]; x[4] += r.length > 3 ? r[3] : r[1]; x[5] += r.length > 3 ? r[4] : r[2]; };
+  const F = { hood: today.hood.map((r) => r.slice()), district: today.district.map((r) => r.slice()) };
   for (let i = 0; i < n; i++) {
-    for (const r of P[i][5]) add(F.hood[r[0]], r);
-    for (const r of P[i][6]) add(F.district[r[0]], r);
+    for (const r of P[i][5]) { F.hood[r[0]][0] += r[1]; F.hood[r[0]][1] += r[2]; }
+    for (const r of P[i][6]) { F.district[r[0]][0] += r[1]; F.district[r[0]][1] += r[2]; }
   }
   return F;
 }
@@ -440,14 +416,14 @@ export function budgetRows(today, P, n) {
 export function addEdits(F, deltas, hoodSlugs, distIds) {
   for (const [slug, d] of Object.entries(deltas)) {
     const i = hoodSlugs.indexOf(slug);
-    if (i >= 0) for (let k = 0; k < 6; k++) F.hood[i][k] += d.all[k];
-    for (const [dd, x] of Object.entries(d.dist)) { const j = distIds.indexOf(dd); if (j >= 0) for (let k = 0; k < 6; k++) F.district[j][k] += x[k]; }
+    if (i >= 0) for (let k = 0; k < 4; k++) F.hood[i][k] += d.all[k];
+    for (const [dd, x] of Object.entries(d.dist)) { const j = distIds.indexOf(dd); if (j >= 0) for (let k = 0; k < 4; k++) F.district[j][k] += x[k]; }
   }
   return F;
 }
 
 /** A view's headline row: citywide (i < 0) the neighborhoods' sum, else the picked area's row of its kind. */
 export function viewRow(F, by, i) {
-  if (i < 0) return F.hood.reduce((s, r) => s.map((x, k) => x + (r[k] ?? r[k - 4])), [0, 0, 0, 0, 0, 0]);
+  if (i < 0) return F.hood.reduce((s, r) => s.map((x, k) => x + r[k]), [0, 0, 0, 0]);
   return F[by === "district" ? "district" : "hood"][i];
 }

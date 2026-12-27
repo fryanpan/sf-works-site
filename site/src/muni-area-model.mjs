@@ -171,11 +171,11 @@ export function allocate(plan, dollars) {
   return { spent, n, buses };
 }
 
-/** What n buses cost a year as "$21.6M to $24.0M": the low end runs buses Muni already has (run, dollars a year), the
- * high end buys each one too, at buy a year. */
-export function costRange(run, n, buy) {
+/** What n buses cost a year as "$21.6M to $24.0M": run is the dollars a year to run them. The low end buys
+ * only the buses past the spare ones Muni has, at buy a year each, and the high end buys every one. */
+export function costRange(run, n, buy, spare) {
   const f = (x) => "$" + (x / 1e6).toFixed(1) + "M";
-  return n ? f(run) + " to " + f(run + n * buy) : f(run);
+  return n ? f(run + Math.max(0, n - spare) * buy) + " to " + f(run + n * buy) : f(run);
 }
 
 /** The headline's two lines: "1,234 of 12,163" and "+120 from today" (no sign at zero: "Same as today"). */

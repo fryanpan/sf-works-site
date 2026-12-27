@@ -83,6 +83,11 @@ try {
     ok(h.n === want && /^\+[\d,]+ from today$/.test(h.chg) && /who work in San Francisco/.test(h.what) && +c[1] <= 22 && +c[2] > +c[1], `${view} at $22 million reads ${h.n} (want ${want}; "${h.chg}", "${h.what}", "${h.spent}")`);
   }
 
+  // past the buses Muni already has, the low end buys the rest
+  await page.goto(url("?m=300"));
+  const big = await headline(page), a300 = allocate(planFor(B, "w", "hood", null), 300e6), n300 = Object.values(a300.buses).reduce((x, y) => x + y, 0), low = (a300.spent + (n300 - B.vehicle.spare) * B.vehicle.yearly) / 1e6;
+  ok(n300 > B.vehicle.spare && big.spent.includes(`$${low.toFixed(1)}M to `), `$300 million buys the buses past ${B.vehicle.spare} at the low end too ("${big.spent}")`);
+
   // a faster line that comes out behind says why, and one that comes out ahead doesn't
   await page.goto(url("?area=bayview-hunters-point&adv=1&e=9R.0.1.30.a.0.bayview-hunters-point"));
   const slow = await headline(page);

@@ -25,12 +25,16 @@ const OPT = path.join(ROOT, "site/data/muni-optimizer");
 const OUT = path.join(DIR, "budget.json");
 const STEP = 2_000_000;   // the slider's step: a round number near one bus's yearly cost (median $1.5M)
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
-// What buying one more bus costs a year, for the high end of a plan's cost; the low end runs buses Muni already has.
+// What buying one more bus costs a year, for the high end of a plan's cost; the low end runs buses
+// Muni already has, up to SPARE, and buys the rest.
 // SFMTA's 2024 order of 94 hybrid buses for $147.4 million (https://sfmta.com/media/40512/download), in 2026 dollars by
 // the US consumer price index (313.7 to 333.2), over the 12-year life SFMTA gives them at 3.1% a year after inflation.
 export const VEHICLE = { price: 147423260 / 94 * 333.2 / 313.7, years: 12, rate: 0.031, url: "https://sfmta.com/media/40512/download" };
 VEHICLE.yearly = Math.round(VEHICLE.price * VEHICLE.rate / (1 - (1 + VEHICLE.rate) ** -VEHICLE.years) / 1000) * 1000;
 VEHICLE.price = Math.round(VEHICLE.price / 10000) * 10000;
+// Buses Muni ran at its busiest hour in 2019 and no longer does: 677 (484 motor, 193 trolley) against 519 in 2025 (365 and
+// 154), vehicles operated in maximum service, directly operated, NTD (https://data.transportation.gov/d/npsm-38gk).
+export const PEAK = { 2019: 484 + 193, 2025: 365 + 154 }, SPARE = PEAK[2019] - PEAK[2025];
 // The plan buys a line's buses in bundles, since the first few can do little on their own. A bundle can cost more than
 // the budget picked, and nothing after it could be bought, so a dear one is bought in pieces of at most this much.
 const PIECE = 2 * STEP, MIN_GAIN = 0.05;
@@ -118,7 +122,7 @@ export function build(log = () => {}) {
     rule: index.rule,   // and its counting rule
     priceMonth: month.replace(/\.json$/, ""),
     rates: { motor: 316.28, trolley: 283.42, source: "NTD 2025, SFMTA (90015), directly operated, operating expenses over vehicle revenue hours", url: "https://data.transportation.gov/d/npsm-38gk" },
-    vehicle: VEHICLE,   // what buying a bus adds to a year, the high end of each plan's cost
+    vehicle: { ...VEHICLE, peak: PEAK, spare: SPARE },   // what buying a bus adds to a year; the low end buys only those past spare
     lines: Object.fromEntries(lines.map((x) => [x, price[x]])),
     unpriced: [...new Set(areas.flatMap((A) => A.D.lines.map((l) => l.name)))].filter((x) => !price[x]).sort(),
     hoods: areas.map((A) => ({ name: A.name, slug: A.slug })),

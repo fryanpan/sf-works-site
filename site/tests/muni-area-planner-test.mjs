@@ -280,8 +280,15 @@ console.log(`the 8 doubled, $0 budget: citywide +${Math.round(EIGHT.citywide[0])
   }
 }
 
-// ---- a plan's cost has a low end, running buses Muni has, and a high end that buys each one ---------------------------
-assert.equal(costRange(21.6e6, 14, 168000), "$21.6M to $24.0M"); assert.equal(costRange(0, 0, 168000), "$0.0M");
+// ---- a plan's cost has a low end, buying only the buses past the ones Muni has, and a high end that buys each one ---
+assert.equal(costRange(21.6e6, 14, 168000, 158), "$21.6M to $24.0M"); assert.equal(costRange(0, 0, 168000, 158), "$0.0M");
+assert.equal(costRange(200e6, 158, 168000, 158), "$200.0M to $226.5M"); assert.equal(costRange(200e6, 159, 168000, 158), "$200.2M to $226.7M");
+assert.equal(B.vehicle.spare, 158); assert.equal(B.vehicle.peak[2019] - B.vehicle.peak[2025], 158);
+{ // $300 million a year runs more buses than that, so its low end buys some
+  const a = allocate(CITY, 300e6), n = Object.values(a.buses).reduce((x, y) => x + y, 0), low = +/^\$([\d.]+)M to /.exec(costRange(a.spent, n, B.vehicle.yearly, B.vehicle.spare))[1];
+  assert.ok(n > 158 && near(low, (a.spent + (n - 158) * B.vehicle.yearly) / 1e6, 0.06), `$300M: ${n} buses, low end $${low}M`);
+  console.log(`$300M a year: ${n} buses, ${costRange(a.spent, n, B.vehicle.yearly, B.vehicle.spare)}`);
+}
 { // $147.4 million for 94 buses in 2024, in 2026 dollars, paid off over 12 years at 3.1%: summed year by year
   let owed = 147423260 / 94 * 333.2 / 313.7; for (let y = 0; y < 12; y++) owed = owed * 1.031 - B.vehicle.yearly;
   assert.ok(Math.abs(owed) < 10000, `after 12 years ${owed} is left`);

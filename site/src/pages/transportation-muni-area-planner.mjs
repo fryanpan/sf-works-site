@@ -394,7 +394,7 @@ ${MODEL_JS}
     var li = names.slice(0, 6).map(function (x) { return "<li>+" + a.buses[x] + " bus" + (a.buses[x] > 1 ? "es" : "") + " on the " + x + "</li>"; });
     if (names.length > 6) li.push('<li class="more">and ' + (names.length - 6) + " more lines</li>");
     document.getElementById("bp-buys").innerHTML = names.length ? li.join("") : '<li class="more">Nothing yet. Move the slider.</li>';
-    document.getElementById("bp-spent").textContent = n ? fmt(n) + " bus" + (n > 1 ? "es" : "") + ", " + costRange(a.spent, n, B.vehicle.yearly) + " a year" : "";
+    document.getElementById("bp-spent").textContent = n ? fmt(n) + " bus" + (n > 1 ? "es" : "") + ", " + costRange(a.spent, n, B.vehicle.yearly, B.vehicle.spare) + " a year" : "";
     paint();
     if (st.adv) drawAdv();
     saveUrl();
@@ -494,7 +494,7 @@ ${MODEL_JS}
         (stopsHere(name) ? '<div class="bp-row"><label for="bp-st">Fewer stops here</label><input type="checkbox" id="bp-st"' + (s.stops ? " checked" : "") + "></div>" : "") +
         "</details>" : "") +
       (local ? '<p class="bp-note">Faster riding or fewer stops set in ' + areaName("hood", s.in) + " count for its residents only.</p>" : "") +
-      '<div class="bp-ct">Buses on these lines: ' + buses + ", " + costRange(cost, buses, B.vehicle.yearly) + " a year</div>" +
+      '<div class="bp-ct">Buses on these lines: ' + buses + ", " + costRange(cost, buses, B.vehicle.yearly, B.vehicle.spare) + " a year</div>" +
       '<div class="bp-ct" id="bp-cartrips">Car trips replaced daily, citywide: <b>' + fmt(ct) + "</b></div>" +
       (edited ? '<button class="bp-reset" type="button" id="bp-reseed">Back to the budget (' + edited + " line" + (edited > 1 ? "s" : "") + " edited)</button>" : "");
     function set(patch) {

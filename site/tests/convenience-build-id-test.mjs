@@ -4,12 +4,11 @@
 // files once stayed weeks behind the map and nothing said so.
 //   run      the run stamp (src/convenience-run.mjs): the per-block route files, and the Muni planner's files
 //   routing  the routing build's id: the crowding figures (tests/muni-crowded-routing-build-test.mjs says more)
-// The one exception is planner-not-rebuilt.json beside this test: the planner's files that were built before it, each by
-// its exact contents. Any other planner file, or a listed one that changes, has to name the map's build.
+//   rule     how it counts people: the curve's slope and centres and the minutes added to a bike ride. The planner works
+//            its figures out from its own copy, and once kept an older cutoff and an older bike start.
 //
 //   node site/tests/convenience-build-id-test.mjs
 //   CONV_DATA=<a folder laid out as site/data> node site/tests/convenience-build-id-test.mjs   # another tree's files
-import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { runStamp } from "../src/convenience-run.mjs";
@@ -24,16 +23,21 @@ export function otherBuilds(D, files) {
   return files.map(([f, kind, got]) => [f, kind === "run" ? run : routing, got]).filter(([, want, got]) => want !== got);
 }
 
-const LEFT = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "planner-not-rebuilt.json"), "utf8"));
-/** Whether a planner file is, byte for byte, one listed as not rebuilt. */
-export const notRebuilt = (name, bytes) => LEFT.files[name] === crypto.createHash("sha256").update(bytes).digest("hex").slice(0, 16);
+/** The map's counting rule as the planner's files carry it (area-scenario-build.py counting_rule()). */
+export function rule(D) {
+  const { slope, centres } = D.params.mode_choice;
+  return JSON.stringify({ slope, w: centres.typical, h: centres.high, bikeStart: D.params.bike_start_min });
+}
+const ruleOf = (P) => P.rule && JSON.stringify({ slope: P.rule.slope, w: P.rule.centres?.w, h: P.rule.centres?.h, bikeStart: P.rule.bikeStart });
+/** [file, the map's rule, its own] for each planner file that counts another way. */
+export const otherRules = (D, files) => files.map(([f, r]) => [f, rule(D), r]).filter(([, want, got]) => want !== got);
 
 const planner = fs.readdirSync(path.join(DATA, "muni-area-planner")).filter((f) => f.endsWith(".json")).sort();
-const bytes = (f) => fs.readFileSync(path.join(DATA, "muni-area-planner", f));
-const left = planner.filter((f) => notRebuilt(f, bytes(f)));
+const plans = planner.map((f) => [`muni-area-planner/${f}`, read("muni-area-planner", f)]);
+const rules = plans.map(([f, P]) => [f, ruleOf(P)]);
 const files = [
   ["convenience-map/routes.json", "run", read("convenience-map", "routes.json").run],
-  ...planner.filter((f) => !left.includes(f)).map((f) => [`muni-area-planner/${f}`, "run", read("muni-area-planner", f).run]),
+  ...plans.map(([f, P]) => [f, "run", P.run]),
   ["muni-crowded-commutes.json", "routing", read("muni-crowded-commutes.json").routing?.id],
   ["muni-rider-flows.json", "routing", read("muni-rider-flows.json").routing],
   ["muni-school-flows.json", "routing", read("muni-school-flows.json").routing],
@@ -45,14 +49,18 @@ const check = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (
 check(planner.length > 40, `the planner has a file for each neighborhood, an index and the budget (${planner.length})`);
 const bad = otherBuilds(D, files);
 check(!bad.length, `every file is of the build the map shows (${files.length} files)` + bad.slice(0, 5).map(([f, want, got]) => `\n     ${f} is of ${got || "no build it names"}, the map of ${want}`).join("") + (bad.length > 5 ? `\n     and ${bad.length - 5} more` : ""));
-if (left.length) console.log(`     and ${left.length} planner files listed as not rebuilt: ${LEFT.reason}`);
-check(!Object.keys(LEFT.files).some((f) => !left.includes(f)), "every file listed as not rebuilt is still the one listed" + Object.keys(LEFT.files).filter((f) => !left.includes(f)).slice(0, 5).map((f) => `\n     ${f} has changed: rebuild it on the map's build and take it off planner-not-rebuilt.json`).join(""));
-check(!planner.length || !notRebuilt(planner[0], Buffer.concat([bytes(planner[0]), Buffer.from("\n")])), "a listed file that changes by a byte is no longer excused");
-check(!notRebuilt("a-new-neighborhood.json", bytes(planner[0])), "a new planner file isn't excused");
+const off = otherRules(D, rules);
+check(!off.length, `every planner file counts people the way the map does (${rules.length} files)` + off.slice(0, 3).map(([f, want, got]) => `\n     ${f} counts by ${got || "no rule it names"}, the map by ${want}`).join(""));
+// a map with another slope, centre or bike start counts another way, and so does a planner file with an older one
+for (const [what, change] of [["slope", (P) => { P.mode_choice.slope = 2; }], ["centre", (P) => { P.mode_choice.centres.typical = 1.6; }], ["high school centre", (P) => { P.mode_choice.centres.high = 1.5; }], ["bike start", (P) => { P.bike_start_min = 0.78; }]]) {
+  const x = { params: structuredClone(D.params) }; change(x.params);
+  check(otherRules(x, rules).length === rules.length, `every planner file fails beside a map with another ${what}`);
+}
+check(otherRules(D, [["an old file", ruleOf({ cuts: { w: 1.5, h: 2 } })]]).length === 1, "a planner file with no rule fails");
 // a map with one trip a tenth of a minute off, or routed on another street file, is another build
 const w = structuredClone(D), at = w.rows.findIndex((r) => r[0] && typeof r[0][0] === "number");
 w.rows[at][0][0] += 0.1;
-check(otherBuilds(w, files).some(([f]) => f === "convenience-map/routes.json"), "the route files fail beside a map with other minutes");
+check(["convenience-map/routes.json", "muni-area-planner/budget.json", "muni-area-planner/mission.json"].every((n) => otherBuilds(w, files).some(([f]) => f === n)), "the route files and the planner's fail beside a map with other minutes");
 const s = structuredClone(D), legs = s.params.muni_waits.adjust.legs;
 legs.inputs_read = { ...legs.inputs_read, "sf.osm.pbf": "0000000000000000" };
 check(otherBuilds(s, files).some(([f]) => f === "muni-crowded-commutes.json"), "the crowding files fail beside a map routed on another street file");

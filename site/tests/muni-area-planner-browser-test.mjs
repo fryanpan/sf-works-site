@@ -47,7 +47,8 @@ function expected(edits, by, id, dollars = 0, trip = "w") {
   const P = planFor(B, trip, by, id), a = allocate(P, dollars), F = budgetRows(B.trips[trip].today, P, a.n), deltas = {};
   for (const s of editHoods(edits, pg.LINE_HOODS)) deltas[s] = editDelta(area(s).D, area(s).M, edits, a.buses, PRICE, s, trip);
   const i = id == null ? -1 : (by === "district" ? DISTS : HOODS).indexOf(id);
-  return [Math.round(viewRow(addEdits(F, deltas, HOODS, DISTS), by, i)[0]), Math.round(viewRow(budgetRows(B.trips[trip].today, P, a.n), by, i)[0])];
+  const now = viewRow(addEdits(F, deltas, HOODS, DISTS), by, i);
+  return [Math.round(now[0]), Math.round(viewRow(budgetRows(B.trips[trip].today, P, a.n), by, i)[0]), Math.round(now[4])];
 }
 const peak8 = PRICE["8"].peak, twice8 = { 8: { b: peak8, k: 1, p: 0, scope: "area", stops: false } }, E8 = `e=8.${peak8}.1.0.a.0`;
 
@@ -57,7 +58,7 @@ const ok = (c, msg) => { if (c) console.log(`ok: ${where}, ${msg}`); else { fail
 // the headline once every trip file it waits for has loaded
 async function headline(page) {
   await page.waitForFunction(() => { const c = document.getElementById("bp-chg"); return c && c.dataset.pending === "0" && /\d/.test(document.getElementById("bp-main").textContent); }, null, { timeout: 60000 }).catch(() => {});
-  return page.evaluate(() => ({ n: +document.getElementById("bp-main").textContent.split(" of ")[0].replace(/[^\d]/g, ""), area: document.getElementById("bp-area").textContent, chg: document.getElementById("bp-chg").textContent, q: location.search }));
+  return page.evaluate(() => ({ ...((x) => ({ low: x[0], n: x[x.length - 1] }))(document.getElementById("bp-main").textContent.split(" of ")[0].split(" to ").map((t) => +t.replace(/[^\d]/g, ""))), what: document.getElementById("bp-what").textContent, area: document.getElementById("bp-area").textContent, chg: document.getElementById("bp-chg").textContent, q: location.search }));
 }
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
@@ -72,9 +73,21 @@ try {
   // twice the buses on the 8, in each view: the headline is that view's residents' figure, and more than the budget's
   for (const [view, q, by, id] of [["citywide", "", "hood", null], ["District 10", "by=district&area=10&", "district", "10"], ["Bayview Hunters Point", "area=bayview-hunters-point&", "hood", "bayview-hunters-point"]]) {
     await page.goto(url(`?${q}adv=1&${E8}`));
-    const h = await headline(page), [want, base] = expected(twice8, by, id);
-    ok(h.n === want && want > base && /line edits/.test(h.area), `${view} with the 8 doubled reads ${h.n} (want ${want}, budget alone ${base}; "${h.area}", "${h.chg}")`);
+    const h = await headline(page), [want, base, low] = expected(twice8, by, id);
+    ok(h.n === want && h.low === low && want > base && /line edits/.test(h.area), `${view} with the 8 doubled reads ${h.n} (want ${want}, budget alone ${base}; "${h.area}", "${h.chg}")`);
   }
+
+  // a budget's gain is a range, for the city and for an area, and it says who is counted
+  for (const [view, q, by, id] of [["citywide", "", "hood", null], ["Bayview Hunters Point", "&area=bayview-hunters-point", "hood", "bayview-hunters-point"]]) {
+    await page.goto(url(`?m=22${q}`));
+    const h = await headline(page), [want, , low] = expected({}, by, id, 22e6);
+    ok(h.n === want && h.low === low && low < want && /^\+[\d,]+ to [\d,]+ from today$/.test(h.chg) && /who work in San Francisco/.test(h.what), `${view} at $22 million reads ${h.low} to ${h.n} (want ${low} to ${want}; "${h.chg}", "${h.what}")`);
+  }
+
+  // a faster line that comes out behind says why
+  await page.goto(url("?area=bayview-hunters-point&adv=1&e=9R.0.1.30.a.0.bayview-hunters-point"));
+  const slow = await headline(page);
+  ok(/^−/.test(slow.chg) && /Other lines keep today's times/.test(slow.chg), `a 9R 30% faster in Bayview explains itself ("${slow.chg}")`);
 
   // one edit set across views: District 10 to the Neighborhood switch keeps the 8 doubled, now citywide
   await page.goto(url(`?by=district&area=10&adv=1&${E8}`));

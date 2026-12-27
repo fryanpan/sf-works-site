@@ -1,5 +1,14 @@
 {
  "about": "People newly free to choose under the citywide plans: the page's figure, scaled from doubled service, and the same plan routed whole. first: buses evenly spaced from today's first bus; others: evenly spaced half a gap later, and today's buses kept with the new ones in some of the gaps.",
+ "rule": {
+  "bikeStart": 0.41,
+  "centres": {
+   "h": 2,
+   "w": 1.5
+  },
+  "slope": 1.735
+ },
+ "run": "956e343fa10cf642",
  "w": [
   {
    "budget": 22000000,

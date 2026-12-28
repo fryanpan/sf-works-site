@@ -274,7 +274,7 @@ export function render() {
       <div class="bp-main" id="bp-main"></div>
       <div class="bp-what" id="bp-what">${TRIPS.w.what}</div>
       <div class="bp-chg" id="bp-chg"></div>
-      <p class="bp-one" id="bp-one" hidden>One neighborhood's gain could be off by half.</p>
+      <p class="bp-one" id="bp-one" hidden>One area's gain is rougher than the city's. Most are within a quarter, and a few are off by half or more.</p>
       <div class="bp-crowd" id="bp-crowd"></div>
     </div>
     <div class="bp-split">

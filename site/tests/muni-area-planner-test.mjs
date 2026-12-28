@@ -15,6 +15,7 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { parseHTML } from "linkedom";
 import { ROOT } from "../scripts/lib/repo.mjs";
+import { build, fitHalf, spedUp } from "../scripts/muni-routed-plans.mjs";
 import {
   costRange, delta, scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, headline, groups,
   areaLabels, greedyPlan, planFor, replayer, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow, routedGap, unseenGap, together,
@@ -36,6 +37,14 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
   // the half was set on every other neighborhood file in alphabetical order, and the check uses all the others and only them
   const slugs = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/muni-area-planner/index.json"), "utf8")).areas.map((a) => `${a.slug}.json`).sort().map((f) => f.slice(0, -5));
   assert.deepEqual(R.fit, slugs.filter((_, i) => i % 2 === 0), "the neighborhoods the half was set on");
+  assert.deepEqual(fitHalf(slugs), R.fit, "and the script that writes the file splits them the same way");
+  assert.ok(R.fit.includes("mission-bay") && !R.fit.includes("mission"), "sorted by file name, as the fit was");
+  assert.throws(() => build([], { run: "another", rule: R.rule }, { run: R.run, rule: R.rule, areas: [] }), /route the plans again/, "runs of another build are refused");
+  // "most are within a quarter, and a few are off by half or more"
+  for (const r of R.w) { const x = Object.values(r.areas).filter((v) => v[1] > 0).map((v) => Math.abs(v[0] / v[1] - 1)); assert.ok(x.filter((y) => y <= 0.25).length > x.length / 2 && x.filter((y) => y >= 0.5).length < x.length / 4, `$${r.budget / 1e6}M: most neighborhoods within a quarter, a few off by half`); }
+  // the trips the $22 million plan speeds up
+  const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, `site/data/muni-area-planner/${f}.json`), "utf8"));
+  assert.deepEqual(spedUp(slugs.map(read), B, 22e6), R.w[0].sped); assert.ok(R.w[0].sped[1] < 1, "under a minute on average");
   const rest = slugs.filter((s) => !R.fit.includes(s)), gaps = {};
   assert.equal(rest.length, 20);
   for (const t of ["w", "h"]) {
@@ -52,7 +61,7 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
   assert.ok(!/probably too high/i.test(about + (await import("../src/pages/transportation-muni-area-planner.mjs")).render()), "the interim warning is gone");
   assert.equal((about.match(/<td>(Commuters|Students)<\/td>/g) || []).length, R.w.length + R.h.length, "every plan routed whole is in the table");
   assert.match(about, /read 0% to 9% high for commuters and 0% to 5% high for students\. We set the half on 21 of the 41 neighborhoods\. In the others, they read 1% to 17% high for commuters and 0% to 3% low for students\./);
-  for (const s of ["counts too much when three or more lines help a trip", "We checked it on added buses only", "Small budgets read highest", "Bernal Heights reads +33 and routes at +21", "Portola reads +11 and routes at +27"]) assert.ok(about.includes(s), s);
+  for (const s of ["counts too much when three or more lines help a trip", "We checked it on added buses only", "Small budgets read highest", "Bernal Heights reads +33 and routes at +21", "Portola reads +11 and routes at +27", "At $50 million, Mission reads +15 and routes at +4", "Most are within a quarter, and a few are off by half or more.", "at $22 million, +372 is the sum of small shifts for about 57,500 commuters, who save under a minute on average."]) assert.ok(about.includes(s), s);
   assert.ok(!about.includes("Changes to different lines add up"), "lines don't add up in full");
 }
 // several lines on one trip: the biggest saving in full and half of the rest; one line, or a trip made longer, as it is

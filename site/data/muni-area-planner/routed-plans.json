@@ -1,6 +1,13 @@
 {
- "about": "People newly free to choose under the citywide plans: the page's figure, from each line's change on its own put together by together() in site/src/muni-area-model.mjs, and the same plan routed whole in R5. routed: 8 runs. In each, every line with more buses runs evenly spaced at its new level and starts at its own random minute. areas: the page's figure and the average run, by home neighborhood. fit: the neighborhoods the half in together() was set on, every other file in alphabetical order; Treasure Island has no trips here.",
- "rule": {"bikeStart": 0.41, "centres": {"h": 2, "w": 1.5}, "slope": 1.735},
+ "about": "People newly free to choose under the citywide plans: the page's figure, from each line's change on its own put together by together() in site/src/muni-area-model.mjs, and the same plan routed whole in R5. routed: 8 runs. In each, every line with more buses runs evenly spaced at its new level and starts at its own random minute. areas: the page's figure and the average run, by home neighborhood. fit: the neighborhoods the half in together() was set on; Treasure Island has no trips here. sped: commuters whose trip the plan speeds up on the page, and the minutes they save on average.",
+ "rule": {
+  "bikeStart": 0.41,
+  "centres": {
+   "h": 2,
+   "w": 1.5
+  },
+  "slope": 1.735
+ },
  "run": "956e343fa10cf642",
  "fit": [
   "bayview-hunters-point",
@@ -39,6 +46,7 @@
     380.8,
     355.7
    ],
+   "sped": [57549, 0.8],
    "areas": {
     "bayview-hunters-point": [41.39, 39.84],
     "bernal-heights": [33.05, 21.06],

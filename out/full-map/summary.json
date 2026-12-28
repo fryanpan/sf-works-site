@@ -55,7 +55,7 @@
   "elementary": {
    "walk": {
     "15": {
-     "residents": 802832,
+     "residents": 802878,
      "share": 91.9
     },
     "30": {
@@ -75,7 +75,7 @@
    },
    "transit": {
     "15": {
-     "residents": 839944,
+     "residents": 839990,
      "share": 96.1
     },
     "30": {
@@ -107,7 +107,7 @@
    },
    "bike": {
     "15": {
-     "residents": 801394,
+     "residents": 801475,
      "share": 91.7
     },
     "30": {
@@ -539,7 +539,7 @@
     },
     "elementary": {
      "15": {
-      "residents": 840341,
+      "residents": 840387,
       "share": 96.2
      },
      "30": {
@@ -963,7 +963,7 @@
    },
    "library": {
     "15": {
-     "residents": 780868,
+     "residents": 780597,
      "share": 89.3
     },
     "30": {

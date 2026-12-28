@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Tests for the Street Roles Map's hand-set stretches (tools/street-roles/rulings.json, street-roles.py apply_rulings()):
+each one holds over its whole limits, both sides of a divided street included, and no other block's role moves.
+
+    python3 lib/tests/test_street_roles_rulings.py
+
+No network. Reads the tracked streets.json.
+"""
+import collections
+import copy
+import importlib.util
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+from lib import local_mains  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("street_roles", os.path.join(ROOT, "tools", "street-roles", "street-roles.py"))
+SR = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(SR)
+
+STREETS = json.load(open(SR.STREETS, encoding="utf-8"))
+B = STREETS["blocks"]
+ROLE = [STREETS["roles"][r] for r in B["role"]]
+AT = {c: i for i, c in enumerate(B["cnn"])}
+# Each stretch's role, its number of blocks, and the CNNs at its two ends with the blocks just past them.
+WANT = {
+    "SOUTH VAN NESS AVE": ("through", 26, ["12033000", "12015101", "12015201"], []),
+    "MISSION ST": ("local", 22, ["9128000", "9110000"], ["9129000", "9109101", "9109102", "9109201"]),
+    "DOLORES ST": ("local", 62, ["4890101", "4890201", "4861101", "4861201"], []),
+    "OAK ST": ("through", 22, ["9770000", "12952000", "9751000"], ["9750000"]),
+    "GOLDEN GATE AVE": ("through", 18, ["6275000", "6269001", "6269002", "6259000"], ["6276000"]),
+    "09TH ST": ("through", 11, ["456000", "446000"], ["457000"]),
+    "07TH ST": ("local", 8, ["373000", "365000"], ["374000"]),   # the I-80 ramp lands south of Harrison
+}
+
+
+class Rulings(unittest.TestCase):
+    def test_each_stretch_holds_over_its_whole_limits(self):
+        self.assertEqual({r["street"] for r in SR.load_rulings()}, set(WANT))
+        for r in STREETS["rulings"]:
+            role, n, ends, past = WANT[r["street"]]
+            self.assertEqual({ROLE[i] for i in r["blocks"]}, {role}, r["street"])
+            self.assertEqual({B["name"][i] for i in r["blocks"]}, {r["street"]})
+            self.assertEqual(len(r["blocks"]), n, r["street"])
+            for c in ends:
+                self.assertIn(AT[c], r["blocks"], "%s %s" % (r["street"], c))
+            for c in past:
+                self.assertNotIn(AT[c], r["blocks"], "%s %s" % (r["street"], c))
+
+    def test_no_other_block_moves(self):
+        ruled = {i for r in STREETS["rulings"] for i in r["blocks"]}
+        rules = SR.apply_rulings(copy.deepcopy(STREETS), [])["blocks"]
+        self.assertEqual([i for i in range(len(ROLE)) if i not in ruled and rules["role"][i] != B["role"][i]], [])
+        self.assertFalse(any(w.startswith("set-") for w in rules["why"]))
+        # bike streets and stairways are never set by hand
+        self.assertEqual([i for i in ruled if STREETS["roles"][rules["role"][i]] not in ("through", "local")], [])
+
+    def test_neighbours_keep_their_roles(self):
+        """The streets beside the hand-set ones, blocks by role: a change here is a change of the rules, not a ruling."""
+        want = {"GUERRERO ST": {"through": 44, "local": 3}, "SAN JOSE AVE": {"through": 59, "local": 9, "bike": 5},
+                "VALENCIA ST": {"bike": 27, "local": 1}, "PAGE ST": {"bike": 20, "local": 1}, "FELL ST": {"through": 24},
+                "17TH ST": None, "08TH ST": None, "10TH ST": None, "CHURCH ST": None, "HOWARD ST": None, "TURK ST": None}
+        rules = SR.apply_rulings(copy.deepcopy(STREETS), [])["blocks"]
+        for name, roles in want.items():
+            got = collections.Counter(ROLE[i] for i in range(len(ROLE)) if B["name"][i] == name)
+            was = collections.Counter(STREETS["roles"][rules["role"][i]] for i in range(len(ROLE)) if B["name"][i] == name)
+            self.assertEqual(got, was, name)
+            if roles:
+                self.assertEqual(dict(got), roles, name)
+
+    def test_applying_twice_changes_nothing(self):
+        again = SR.apply_rulings(copy.deepcopy(STREETS), SR.load_rulings())
+        self.assertEqual(again, STREETS)
+
+    def test_a_ruling_never_covers_a_bike_street(self):
+        row = {"id": "x", "street": "GOLDEN GATE AVE", "from": "MASONIC AVE", "to": "DIVISADERO ST", "role": "through"}
+        with self.assertRaises(SystemExit):
+            SR.apply_rulings(copy.deepcopy(STREETS), [row])
+        with self.assertRaises(SystemExit):   # a cross street it never meets
+            SR.apply_rulings(copy.deepcopy(STREETS), [dict(row, **{"from": "JUDAH ST"})])
+
+    def test_the_card_has_each_reason(self):
+        for r in SR.load_rulings():
+            self.assertEqual(STREETS["rules"]["set-" + r["id"]], r["reason"])
+
+    def test_a_bus_line_changes_nothing_about_a_local_street(self):
+        """Mission's buses: a local street's filters cut its cars by the same share with a Muni line or without."""
+        b = {"t": 3, "l": 4, "d": 2, "s": 25, "p": ""}
+        self.assertEqual(SR.role_effect("local", dict(b, m=1), False, 0.68, 0.434), SR.role_effect("local", dict(b, m=0), False, 0.68, 0.434))
+
+    def test_a_local_street_keeps_its_protected_bike_lane(self):
+        """7th Street's lane, Harrison to Stevenson: stress 1 with the network, as before."""
+        ix = [i for r in STREETS["rulings"] if r["id"] == "seventh" for i in r["blocks"] if B["plan"][i]]
+        self.assertEqual(len(ix), 7)
+        for i in ix:
+            self.assertEqual(SR.stress_with("local", SR.block_inputs(B, i)), 1, B["cnn"][i])
+            self.assertEqual(SR.role_effect("local", SR.block_inputs(B, i), False, 0.68, 0.434)[1::2], (1, True), B["cnn"][i])
+
+    def test_local_stretches_name_where_their_traffic_goes(self):
+        for name, beside in (("MISSION ST", "SOUTH VAN NESS AVE"), ("DOLORES ST", "GUERRERO ST"), ("07TH ST", "09TH ST")):
+            ix = [i for r in STREETS["rulings"] if r["street"] == name for i in r["blocks"]]
+            to = local_mains.parallel(STREETS, ix, ["one district"] * len(ROLE))
+            self.assertEqual({B["name"][j] for j in to}, {beside})
+
+    def test_route_can_finish_before_calm_and_comfort_are_rebuilt(self):
+        """A changed role must not stop at route: the later files are named there, and still fail the full check."""
+        with tempfile.TemporaryDirectory() as d:
+            k = json.load(open(SR.CALM_FILE, encoding="utf-8"))
+            k["streets_sha256"] = "an older streets.json"
+            old, SR.CALM_FILE = SR.CALM_FILE, os.path.join(d, "calm.json")
+            try:
+                json.dump(k, open(SR.CALM_FILE, "w", encoding="utf-8"))
+                SR.check("route")
+                with self.assertRaises(SystemExit):
+                    SR.check("calm")
+                with self.assertRaises(SystemExit):
+                    SR.check()
+            finally:
+                SR.CALM_FILE = old
+
+
+if __name__ == "__main__":
+    unittest.main()

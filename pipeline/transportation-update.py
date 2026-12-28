@@ -636,9 +636,9 @@ MANUAL["where-traffic-modes"] = ("its trip files and skims are MTC's fixed 2023 
 # these origins, and full-map refuses minutes built on other origins. A daily OSM walk edit would rebuild the origins
 # and stop full-map and every step after it until someone reran the sim, so the origins move only with that rerun.
 # The all-trip pairs come from one fitted ActivitySim run, which changes only when someone reruns the model; a new run
-# or a new streets.json means rerunning analysis/crash-profiles/trip-pairs-vm.sh by hand on the VM.
+# or a new street network (streets.json's blocks, not their roles) means rerunning analysis/crash-profiles/trip-pairs-vm.sh by hand on the VM.
 MANUAL["all-trip-pairs"] = ("built from a fixed ActivitySim run on the VM; rerun analysis/crash-profiles/trip-pairs-vm.sh "
-                            "after a new model run or a new streets.json")
+                            "after a new model run or a change to streets.json's blocks (not their roles)")
 MANUAL["full-map-transit-origins"] = "rebuilt by hand with the Muni minutes' sim-VM run (scripts/full-map-transit-vm.sh)"
 # The destinations' points are the Muni minutes' other input, keyed by full_map_dests.points_sha, and they move with
 # OSM too: a park or district edge sample is kept only within EDGE_M of a walk-network street, so a daily walk edit

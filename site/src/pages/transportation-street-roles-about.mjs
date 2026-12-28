@@ -3,6 +3,8 @@
 // daily places, the sources and the limits. The long form is the docstring of tools/street-roles/street-roles.py,
 // and every number here is read from out/street-roles/summary.json or site/data/street-roles/comfort.json.
 
+import fs from "node:fs";
+import path_ from "node:path";
 import { page } from "../layout.mjs";
 import { pathShown } from "../features.mjs";
 import { SUMMARY, COMFORT, SOURCES, sig2 } from "../street-roles.mjs";
@@ -16,6 +18,11 @@ const R = SUMMARY.miles_by_rule, M = SUMMARY.miles_by_role;
 const pc = (x) => `${Math.round(100 * x)}%`;
 const F = COMFORT.factor_basis, P = COMFORT.params, CK = COMFORT.checks;
 const gap = (m, k) => sig2(Math.abs(CK[m][k].rerouted - CK[m][k].estimate) / COMFORT.kinds.length);
+// The stretches set by hand (tools/street-roles/rulings.json), and their miles by role.
+const SET = SUMMARY.rulings, setMi = (role) => SET.filter((r) => r.role === role).reduce((a, r) => a + r.miles, 0);
+const RULES = JSON.parse(fs.readFileSync(path_.resolve(import.meta.dirname, "..", "..", "..", "tools/street-roles/rulings.json"), "utf8")).rulings;
+const street = (s) => s.toLowerCase().replace(/^0/, "").replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/ St$/, " Street").replace(/ Ave$/, " Avenue");
+const setRows = SET.map((r) => `<tr><td>${street(r.street)}</td><td>${street(r.from)} to ${street(r.to)}</td><td>${r.role === "local" ? "Local" : "Through"}</td><td>${RULES.find((x) => x.id === r.id).reason}</td></tr>`).join("\n");
 const chg = (f) => `${Math.round(100 * Math.abs(1 - f))}%`;
 
 export function render() {
@@ -26,14 +33,21 @@ export function render() {
 <h2>The Three Roles</h2>
 <p>We follow the Dutch road safety approach, <a href="https://swov.nl/en/fact/sustainable-safety-has-sustainable-safety-increased-road-safety">Sustainable Safety</a>, where each street has one job and its design follows from it. We give each block the first role whose rule it fits, in this order:</p>
 <ul>
-<li><strong>Through</strong>: a major, arterial or collector street in the city's <a href="https://data.sfgov.org/d/3psu-pn9h">street classification</a>, such as Sunset Boulevard and Noriega Street, and the Broadway and Stockton Street tunnels. That's ${mi(M.through)} miles on ${SUMMARY.through_streets} streets. On ${mi(R["art-sep"])} of those miles the <a href="https://www.sfmta.com/media/41810/download">Biking and Rolling Plan</a> puts a separated bikeway, which keeps bikes and through traffic apart. The other ${mi(R.art)} miles of major streets and arterials and ${mi(R.col)} miles of collectors aren't on the plan's network.</li>
+<li><strong>Through</strong>: a major, arterial or collector street in the city's <a href="https://data.sfgov.org/d/3psu-pn9h">street classification</a>, such as Sunset Boulevard and Noriega Street, and the Broadway and Stockton Street tunnels. That's ${mi(M.through)} miles on ${SUMMARY.through_streets} streets. On ${mi(R["art-sep"])} of those miles the <a href="https://www.sfmta.com/media/41810/download">Biking and Rolling Plan</a> puts a separated bikeway, which keeps bikes and through traffic apart. The other ${mi(R.art)} miles of major streets and arterials and ${mi(R.col)} miles of collectors aren't on the plan's network. We set ${mi(setMi("through"))} more miles by hand (the table below).</li>
 <li><strong>Bike</strong>: any other block on the plan's North Star network, ${mi(M.bike)} miles. That includes ${mi(R["art-brp"])} miles of major, arterial and collector streets where the plan routes bikes with no separated bikeway. We move through traffic off them.</li>
-<li><strong>Local</strong>: every other surface street, ${mi(M.local)} miles. That's the residential streets in the city's classification, plus ${mi(R.par)} miles of major, arterial and collector streets that run a block from a bigger through street (see the parallel street rule below). The Upper Great Highway between Lincoln Way and Sloat Boulevard is never a through street, because it's been closed to private cars since voters passed <a href="https://www.sfmta.com/projects/great-highway-pilot-project">Prop K</a>, though the city's classification still lists it as an arterial.</li>
+<li><strong>Local</strong>: every other surface street, ${mi(M.local)} miles. That's the residential streets in the city's classification, plus ${mi(R.par)} miles of major, arterial and collector streets that run a block from a bigger through street (see the parallel street rule below) and ${mi(setMi("local"))} miles we set by hand. The Upper Great Highway between Lincoln Way and Sloat Boulevard is never a through street, because it's been closed to private cars since voters passed <a href="https://www.sfmta.com/projects/great-highway-pilot-project">Prop K</a>, though the city's classification still lists it as an arterial.</li>
 </ul>
 <p>"Separated" is the plan's own group: "Separated facilities are those that provide some kind of vertical separation between people biking and rolling and cars" (<a href="https://www.sfmta.com/media/41810/download">Biking and Rolling Plan</a>, printed pages 74 to 75). Its Separated, Car-free and Shared-use Path facilities count. Its Shared, Shared Level III and Undecided streets don't count. We leave out freeways and ramps.</p>
 <p>Stairways and footpaths (${SUMMARY.walk_blocks} blocks, ${mi(M.walk)} miles) show as local streets. Bike routes skip them, walking routes use them, and you can't change their role.</p>
 <p>We make collectors through streets so through streets sit closer together. That gives drivers less reason to cut across a neighborhood. With collectors, ${pc(SUMMARY.local_far_from_through)} of local and bike street miles are more than a quarter mile from a through street. With arterials alone, it's ${pc(SUMMARY.local_far_arterials_only)}. We measure along the street from a block's nearer end, and a quarter mile is our yardstick. The far streets include Treasure Island, the Presidio and hilltops such as Twin Peaks Boulevard.</p>
-<p>Where two main streets run side by side one block apart (up to 700 feet, enough to span a SoMa block), only the bigger one stays a through street: Geary over O'Farrell, Larkin over Hyde, Harrison over Folsom and Bryant. Bigger means a higher class in the city's classification, then more lanes, then a longer through stretch. The other becomes local unless that would put a block that's now within a quarter mile of a through street farther away, or cut the through network into pieces. A block that meets a freeway ramp stays through, so drivers can still reach it. In a one-way pair, one side goes local: Oak becomes local and Fell stays through, so through traffic there runs only westbound. Franklin goes local beside Van Ness the same way.</p>
+<p>Where two main streets run side by side one block apart (up to 700 feet, enough to span a SoMa block), only the bigger one stays a through street: Geary over O'Farrell, Larkin over Hyde, Harrison over Folsom and Bryant. Bigger means a higher class in the city's classification, then more lanes, then a longer through stretch. The other becomes local unless that would put a block that's now within a quarter mile of a through street farther away, or cut the through network into pieces. A block that meets a freeway ramp stays through, so drivers can still reach it. Franklin goes local beside Van Ness the same way.</p>
+<p>The rules give the wrong answer in a few places, so we set these stretches by hand:</p>
+<table>
+<thead><tr><th>Street</th><th>Limits</th><th>Role</th><th>Why</th></tr></thead>
+<tbody>
+${setRows}
+</tbody>
+</table>
 
 <h2>How We Rate Bike Stress</h2>
 <p>Bike level of traffic stress rates a block from 1 to 4. Level 2 is what "the mainstream adult population" will ride, in the words of <a href="https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf">Mekuria, Furth and Nixon's 2012 report</a>, which set the method. On the map, levels 1 and 2 are teal.</p>
@@ -69,6 +83,8 @@ export function render() {
 <li>SFMTA's <a href="https://services.sfmta.com/arcgis/rest/services/DataSF/master/MapServer/54">lane layer</a> gives lanes in one direction, so we double it on two-way streets. A block with no count gets one lane each way. We don't remove lanes, so a local street with two lanes each way stays level 3 or 4.</li>
 <li>A divided street drawn as two lines can have sides with different ratings, and a shortest route takes just one side.</li>
 <li>LODES counts jobs, so someone with two jobs counts twice. It puts a job where the employer reports it, which can be a head office. The connected counts are commutes only; the comfort figures are trips to daily places.</li>
+<li>We don't move traffic from a local street onto the streets beside it. Every through street gets the same ${chg(F.through)} more, whichever streets near it go local.</li>
+<li>We don't model buses. We assume diverters on a street with a Muni line let buses pass, so we count no gain or delay for riders.</li>
 <li>We ignore hills.</li>
 <li>This map is a snapshot of the sources below, read on the dates given.</li>
 </ul>

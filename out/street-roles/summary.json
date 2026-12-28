@@ -5,25 +5,32 @@
  "bike_max_mi": 6.8,
  "walk_max_mi": 1.53,
  "connected_today": 36830,
- "connected_network": 123807,
+ "connected_network": 123828,
  "share_today": 0.1634,
- "share_network": 0.5492,
+ "share_network": 0.5493,
  "sf_to_sf_jobs": 257933,
  "miles_by_role": {
-  "through": 243.2,
-  "local": 706.7,
+  "through": 242.7,
+  "local": 707.2,
   "bike": 175.0,
   "walk": 7.2
  },
  "miles_by_rule": {
-  "art": 86.3,
+  "art": 81.6,
   "art-brp": 33.9,
-  "art-sep": 64.9,
+  "art-sep": 64.4,
   "brp": 139.1,
   "carfree": 4.0,
-  "col": 90.6,
-  "loc": 673.4,
-  "par": 31.4,
+  "col": 88.9,
+  "loc": 673.2,
+  "par": 25.6,
+  "set-dolores": 4.1,
+  "set-golden-gate": 1.6,
+  "set-mission": 1.8,
+  "set-ninth": 0.5,
+  "set-oak": 1.9,
+  "set-seventh": 0.5,
+  "set-south-van-ness": 2.4,
   "tunnel": 1.4,
   "walk": 7.2
  },
@@ -35,17 +42,17 @@
    "4": 253.5
   },
   "network": {
-   "1": 878.3,
+   "1": 879.0,
    "2": 22.9,
-   "3": 56.8,
-   "4": 166.9
+   "3": 56.4,
+   "4": 166.5
   }
  },
  "trip_low_share": {
   "bike": {
    "today": 0.3961,
-   "network": 0.6053,
-   "network_without_filters": 0.5208,
+   "network": 0.606,
+   "network_without_filters": 0.5215,
    "commuters": 225424
   },
   "walk": {
@@ -55,9 +62,67 @@
    "commuters": 60982
   }
  },
- "through_streets": 180,
- "local_far_from_through": 0.1359,
- "local_far_arterials_only": 0.4741,
+ "through_streets": 181,
+ "local_far_from_through": 0.1373,
+ "local_far_arterials_only": 0.4663,
+ "rulings": [
+  {
+   "id": "south-van-ness",
+   "street": "SOUTH VAN NESS AVE",
+   "from": "CESAR CHAVEZ ST",
+   "to": "MARKET ST",
+   "role": "through",
+   "miles": 2.4
+  },
+  {
+   "id": "mission",
+   "street": "MISSION ST",
+   "from": "CESAR CHAVEZ ST",
+   "to": "SOUTH VAN NESS AVE",
+   "role": "local",
+   "miles": 1.8
+  },
+  {
+   "id": "dolores",
+   "street": "DOLORES ST",
+   "from": "SAN JOSE AVE",
+   "to": "MARKET ST",
+   "role": "local",
+   "miles": 4.1
+  },
+  {
+   "id": "oak",
+   "street": "OAK ST",
+   "from": "STANYAN ST",
+   "to": "FRANKLIN ST",
+   "role": "through",
+   "miles": 1.9
+  },
+  {
+   "id": "golden-gate",
+   "street": "GOLDEN GATE AVE",
+   "from": "DIVISADERO ST",
+   "to": "MARKET ST",
+   "role": "through",
+   "miles": 1.6
+  },
+  {
+   "id": "ninth",
+   "street": "09TH ST",
+   "from": "HARRISON ST",
+   "to": "MARKET ST",
+   "role": "through",
+   "miles": 0.5
+  },
+  {
+   "id": "seventh",
+   "street": "07TH ST",
+   "from": "HARRISON ST",
+   "to": "MARKET ST",
+   "role": "local",
+   "miles": 0.5
+  }
+ ],
  "walk_blocks": 170,
  "blocks": 15165,
  "unrated_blocks": 469

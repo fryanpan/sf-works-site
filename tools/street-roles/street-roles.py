@@ -2,6 +2,7 @@
 """The Street Roles Map's data: a role for every San Francisco street block (through, local, bike or walk), its bike level of traffic stress today and with the roles and the Biking and Rolling Plan network built, and how many SF residents' short commutes are connected at stress level 2 or better each way.
 
     python3 tools/street-roles/street-roles.py prepare --lodes <ca_od_main_JT00_2023.csv.gz>
+    python3 tools/street-roles/street-roles.py rulings      # after an edit to rulings.json: the roles alone, no fetch
     python3 tools/street-roles/street-roles.py route        # on the VM: tools/street-roles/street-roles-vm.sh
     python3 tools/street-roles/street-roles.py calm         # on the laptop, after route: the calm shares
     python3 tools/street-roles/street-roles.py comfort      # on the VM: tools/street-roles/street-roles-vm.sh comfort
@@ -58,6 +59,11 @@ ROLES, the default, in this order (ROLE_RULES below carries the sentence the pag
   unless that leaves a block newly over a quarter mile from a through street or splits the through network; blocks
   meeting a freeway or ramp corner (classcode 1 or 6, or RAMP in the name) stay through. streets.json "parallel"
   lists each street thinned, the feet made local and the street that shadowed it, and each street kept and why.
+  Last, rulings.json sets some stretches by hand (apply_rulings()). It runs after thin_parallel, so a ruling changes the
+  blocks inside its limits and no others: a street thinned beside one that a ruling makes local stays local, and
+  unserved_par() names those blocks. A ruling never covers a bike street or a stairway; the build stops if one would.
+  Nothing here models buses. A local street's filters take the same share of car traffic off a block with Muni as
+  off any other, and no bus is slowed or rerouted, so a local street with a bus line needs filters buses can pass.
   Collectors are through so that through streets sit closer together: with arterials alone (classcode 2 and 3), 47% of the other
   ridden street miles (local and bike) lie more than a quarter mile along the street network from a through street;
   with collectors, 14% (summary.json local_far_arterials_only and local_far_from_through). What stays far includes
@@ -162,6 +168,7 @@ MUNI = os.path.join(ROOT, "data", "muni-streets", "blocks.json")
 BLOCKS = os.path.join(ROOT, "data", "extract", "census-blocks", "2020.json")
 CAR_FREE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "car-free.json")
 ONE_WAY_LANES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "one-way-lanes.json")
+RULINGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rulings.json")
 CALM_FILE = os.path.join(SITE_DATA, "calm.json")
 COMFORT_FILE = os.path.join(SITE_DATA, "comfort.json")
 CALM_INPUTS = os.path.join(ROOT, "data", "extract", "calm-inputs", "calm-inputs.json")
@@ -433,6 +440,123 @@ def thin_parallel(cols, runs, ramp_nodes):
             cols["role"][i] = ROLES.index("local")
             cols["why"][i] = "par"
     return {"demoted": {k: list(v) for k, v in sorted(demoted.items())}, "kept": dict(sorted(kept.items()))}
+
+
+def decode_runs(lines):
+    """encode_runs() undone: each block's line as [(lon, lat), ...]."""
+    out, k, x, y = [], 0, 0, 0
+    for n in lines["n"]:
+        run = []
+        for _ in range(n):
+            x += lines["d"][k]
+            y += lines["d"][k + 1]
+            k += 2
+            run.append((x / 1e5, y / 1e5))
+        out.append(run)
+    return out
+
+
+def ruling_blocks(cols, runs, r):
+    """Indexes of the blocks a ruling covers: the street's blocks whose midpoint lies between the corners where it meets
+    its two cross streets, both sides of a divided street included. Stops when the street doesn't meet one of them."""
+    at = collections.defaultdict(set)
+    xy = {}
+    for i, name in enumerate(cols["name"]):
+        for n, p in ((cols["a"][i], runs[i][0]), (cols["b"][i], runs[i][-1])):
+            at[n].add(name)
+            xy[n] = p
+    own = [i for i, name in enumerate(cols["name"]) if name == r["street"]]
+    corners = {n for i in own for n in (cols["a"][i], cols["b"][i])}
+    kx = math.cos(math.radians(37.76))
+    ends = []
+    for k in ("from", "to"):
+        pts = [xy[n] for n in corners if r[k] in at[n]]
+        if not pts:
+            raise SystemExit("rulings: %s doesn't meet %s" % (r["street"], r[k]))
+        ends.append((sum(p[0] for p in pts) / len(pts) * kx, sum(p[1] for p in pts) / len(pts)))
+    (x0, y0), (x1, y1) = ends
+    vx, vy = x1 - x0, y1 - y0
+    length2 = vx * vx + vy * vy
+    if not length2:
+        raise SystemExit("rulings: %s from %s to %s has no length" % (r["street"], r["from"], r["to"]))
+
+    def along(i):
+        p, q = runs[i][0], runs[i][-1]
+        return (((p[0] + q[0]) / 2 * kx - x0) * vx + ((p[1] + q[1]) / 2 - y0) * vy) / length2
+    return [i for i in own if 0 < along(i) < 1]
+
+
+def load_rulings(path=None):
+    with open(path or RULINGS, encoding="utf-8") as fh:
+        rows = json.load(fh)["rulings"]
+    if len({r["id"] for r in rows}) != len(rows):
+        raise SystemExit("rulings: two rows share an id")
+    for r in rows:
+        if r["role"] not in ("through", "local"):
+            raise SystemExit("rulings: %s has role %s; a ruling sets through or local" % (r["id"], r["role"]))
+        if (r["role"] == "local") != bool(r.get("beside")):
+            raise SystemExit("rulings: %s: a local stretch names the street beside it that takes its through traffic, and "
+                             "a through one doesn't" % r["id"])
+    return rows
+
+
+def apply_rulings(streets, rows):
+    """Set the roles rulings.json gives by hand, on streets (streets.json) in place. streets["rulings"] keeps each row's
+    blocks with the role and reason the rules gave them, so a second call undoes the first before it applies rows: the
+    result depends on the rules and the rows alone."""
+    cols = streets["blocks"]
+    for old in streets.get("rulings", ()):
+        for i, (role, why) in zip(old["blocks"], old["was"]):
+            cols["role"][i], cols["why"][i] = role, why
+        streets["rules"].pop("set-" + old["id"], None)
+    streets["rulings"] = []
+    runs = decode_runs(streets["lines"])
+    taken = {}
+    for r in rows:
+        ix = ruling_blocks(cols, runs, r)
+        for i in ix:
+            if ROLES[cols["role"][i]] not in ("through", "local"):
+                raise SystemExit("rulings: %s covers block %s, a %s block" % (r["id"], cols["cnn"][i], ROLES[cols["role"][i]]))
+            if i in taken:
+                raise SystemExit("rulings: %s and %s both cover block %s" % (taken[i], r["id"], cols["cnn"][i]))
+            taken[i] = r["id"]
+        streets["rulings"].append({**{k: r[k] for k in ("id", "street", "from", "to", "role", "beside", "date") if k in r},
+                                   "blocks": ix, "was": [[cols["role"][i], cols["why"][i]] for i in ix]})
+        streets["rules"]["set-" + r["id"]] = r["reason"]
+        for i in ix:
+            cols["role"][i], cols["why"][i] = ROLES.index(r["role"]), "set-" + r["id"]
+    return streets
+
+
+def unserved_par(streets):
+    """Indexes of the "par" blocks that had a through street beside them (thin_parallel's distance and direction) before
+    the rulings and have none after them, because a ruling made that street local. The rule itself leaves other "par"
+    blocks with none, where the street that shadowed them was made local in its turn; those aren't listed here."""
+    B = streets["blocks"]
+    runs = decode_runs(streets["lines"])
+    fx, fy = 364000 * math.cos(math.radians(37.76)), 364000
+    pts = [[(p[0] * fx, p[1] * fy) for p in run] for run in runs]
+    bear = [math.degrees(math.atan2(q[-1][1] - q[0][1], q[-1][0] - q[0][0])) % 180 for q in pts]
+    after = {i for i, r in enumerate(B["role"]) if ROLES[r] == "through"}
+    gone = [i for r in streets["rulings"] for i, w in zip(r["blocks"], r["was"])
+            if ROLES[w[0]] == "through" and i not in after]
+
+    def feet(p, q):
+        best = 1e18
+        for a, b in zip(q, q[1:]):
+            vx, vy = b[0] - a[0], b[1] - a[1]
+            l2 = vx * vx + vy * vy
+            t = 0 if l2 == 0 else max(0, min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / l2))
+            best = min(best, math.hypot(p[0] - a[0] - t * vx, p[1] - a[1] - t * vy))
+        return best
+
+    def beside(i, j):
+        d = abs(bear[i] - bear[j])
+        mid = ((pts[i][0][0] + pts[i][-1][0]) / 2, (pts[i][0][1] + pts[i][-1][1]) / 2)
+        return (min(d, 180 - d) <= PAR_BEARING and B["name"][i] != B["name"][j]
+                and not {B["a"][i], B["b"][i]} & {B["a"][j], B["b"][j]} and feet(mid, pts[j]) <= PAR_NEAR_FT)
+    return [i for i, w in enumerate(B["why"]) if w == "par" and any(beside(i, j) for j in gone)
+            and not any(beside(i, j) for j in after)]
 
 
 def role_effect(role, b, slow_today, ltn, slow_f):
@@ -766,6 +890,8 @@ def prepare(args):
                         "role indexes roles; a and b index the network's nodes.",
                "roles": list(ROLES), "rules": ROLE_RULES, "plan_codes": {v: k for k, v in PLAN_CODE.items()},
                "nodes": len(node_xy), "meta": meta, "parallel": thinned, "blocks": cols, "lines": encode_runs(runs)}
+    streets["rules"] = dict(ROLE_RULES)
+    apply_rulings(streets, load_rulings())
     commutes = {"about": "SF residents who work in SF, LEHD LODES 8 OD 2023 (S000), by home and work 2020 block "
                          "group. home[g] and work[g]: the network node a block group's homes and jobs meet "
                          "(null where it has none). pairs[o]: [work bg, commuters, shortest feet on every street "
@@ -780,7 +906,24 @@ def prepare(args):
     print("prepare: %d blocks, %d nodes, %d block groups, %d SF-to-SF commuters (%d in unplaced block groups), "
           "%d block group centres over 1,000 ft from a corner" % (len(cols["cnn"]), len(node_xy), len(bgs), lodes_total,
                                                                     lodes_missing, far))
-    check()
+    check("prepare")
+
+
+def rulings(args):
+    """Apply rulings.json to the held streets.json, with no fetch: the same roles prepare would write."""
+    streets = json.load(open(STREETS, encoding="utf-8"))
+    before = list(streets["blocks"]["role"])
+    apply_rulings(streets, load_rulings())
+    stable.write_json(STREETS, streets, separators=(",", ":"))
+    B = streets["blocks"]
+    for r in streets["rulings"]:
+        moved = [i for i, w in zip(r["blocks"], r["was"]) if w[0] != ROLES.index(r["role"])]
+        print("rulings: %s, %s to %s: %s, %d blocks, %.2f miles; the rules gave %d of them, %.2f miles, another role" % (
+            r["street"], r["from"], r["to"], r["role"], len(r["blocks"]), sum(B["ft"][i] for i in r["blocks"]) / MILE,
+            len(moved), sum(B["ft"][i] for i in moved) / MILE))
+    print("rulings: %d blocks differ from the last streets.json" % sum(a != b for a, b in zip(before, B["role"])))
+    for i in unserved_par(streets):
+        print("rulings: %s block %s stays local, though no through street runs beside it now" % (B["name"][i], B["cnn"][i]))
 
 
 # ---- route --------------------------------------------------------------------------------------------------------
@@ -991,6 +1134,8 @@ def route(args):
         "through_streets": through_names,
         "local_far_from_through": through_reach(streets, lambda i: ROLES[B["role"][i]] == "through"),
         "local_far_arterials_only": through_reach(streets, lambda i: ROLES[B["role"][i]] == "through" and B["cls"][i] in (2, 3)),
+        "rulings": [{**{k: r[k] for k in ("id", "street", "from", "to", "role")},
+                     "miles": round(sum(B["ft"][i] for i in r["blocks"]) / MILE, 1)} for r in streets["rulings"]],
         "walk_blocks": sum(1 for r in B["role"] if r == walk),
         "blocks": n,
         "unrated_blocks": n - sum(B["rated"]),
@@ -998,7 +1143,7 @@ def route(args):
     os.makedirs(OUT, exist_ok=True)
     stable.write_json(SUMMARY, summary, indent=1)
     print(json.dumps(summary, indent=1))
-    check()
+    check("route")
 
 
 # ---- calm ---------------------------------------------------------------------------------------------------------
@@ -1035,8 +1180,8 @@ def calm(args):
                          "(lib/trip_weights.py build)" % (len(allu["bike"]), len(allu["walk"]), n))
     import hashlib
     streets_sha = hashlib.sha256(open(STREETS, "rb").read()).hexdigest()
-    if trip_weights.load()["inputs"].get("streets.json") != streets_sha:
-        raise SystemExit("calm: data/extract/all-trips/use.json was built from another streets.json; rebuild it "
+    if trip_weights.load()["inputs"].get("streets.json network") != trip_weights.network_sha():
+        raise SystemExit("calm: data/extract/all-trips/use.json was built from another street network; rebuild it "
                          "(lib/trip_weights.py build, on the VM)")
     use = {m: allu[m] for m in ("bike", "walk")}
     turns = {m: C.turns(m) for m in ("bike", "walk")}
@@ -1117,7 +1262,7 @@ def calm(args):
     stable.write_json(CALM_FILE, out, separators=(",", ":"))
     print("calm: today bike %.2f%%, walk %.2f%%; with the roles bike %.2f%%, walk %.2f%%; %d and %d crossings" % (
         100 * today["bike"], 100 * today["walk"], 100 * net["bike"], 100 * net["walk"], len(tables["bike"]), len(tables["walk"])))
-    check()
+    check("calm")
 
 
 # ---- comfort ------------------------------------------------------------------------------------------------------
@@ -1349,8 +1494,19 @@ def comfort(args):
 
 # ---- checks -------------------------------------------------------------------------------------------------------
 
-def check():
-    """Row counts, required fields, key uniqueness and joins. Raises on a failure, so a bad build stops here."""
+def check(stage="comfort"):
+    """Row counts, required fields, key uniqueness and joins. Raises on a failure, so a bad build stops here.
+    After an earlier stage, an output a later stage has yet to rebuild from the new streets.json is named, not failed:
+    otherwise a changed role stops at route, before calm and comfort can run."""
+    late = {"route": ("calm", "comfort"), "calm": ("comfort",), "prepare": ("calm", "comfort")}.get(stage, ())
+
+    def stale(name):
+        t = "%s.json was built from another streets.json; rerun %s" % (name, name)
+        if name in late:
+            print("street-roles: " + t)
+        else:
+            fails.append(t)
+
     s = json.load(open(STREETS, encoding="utf-8"))
     c = json.load(open(COMMUTES, encoding="utf-8"))
     B = s["blocks"]
@@ -1369,6 +1525,12 @@ def check():
         fails.append("a block names a node outside the node list")
     if sum(s["lines"]["n"]) < 2 * n or len(s["lines"]["n"]) != n:
         fails.append("geometry runs don't match the blocks")
+    held = {i: r for r in s.get("rulings", ()) for i in r["blocks"]}
+    if [r["id"] for r in s.get("rulings", ())] != [r["id"] for r in load_rulings()]:
+        fails.append("streets.json was built from another rulings.json; rerun rulings")
+    if any(ROLES[B["role"][i]] != r["role"] or B["why"][i] != "set-" + r["id"] for i, r in held.items()) or any(
+            w.startswith("set-") and i not in held for i, w in enumerate(B["why"])):
+        fails.append("a block's role isn't the one rulings.json sets")
     joins = {"plan": sum(1 for v in B["plan"] if v), "muni": sum(B["muni"])}
     if joins["plan"] < 2800 or joins["muni"] < 4000:
         fails.append("too few blocks joined the plan network (%d) or the Muni streets (%d)" % (joins["plan"], joins["muni"]))
@@ -1407,7 +1569,7 @@ def check():
         k = json.load(open(CALM_FILE, encoding="utf-8"))
         import hashlib
         if k.get("streets_sha256") != hashlib.sha256(open(STREETS, "rb").read()).hexdigest():
-            fails.append("calm.json was built from another streets.json; rerun calm")
+            stale("calm")
         nf = len(k["factors"])
         for m in ("bike", "walk"):
             if len(k["use"][m]) != n or any(u < 0 for u in k["use"][m]):
@@ -1431,7 +1593,7 @@ def check():
         k = json.load(open(COMFORT_FILE, encoding="utf-8"))
         import hashlib
         if k.get("streets_sha256") != hashlib.sha256(open(STREETS, "rb").read()).hexdigest():
-            fails.append("comfort.json was built from another streets.json; rerun comfort")
+            stale("comfort")
         for m in ("walk", "bike"):
             f, el, tr = k["figures"][m], k["el"][m], k["trips"][m]
             if f["short"] < 2000000 or not (0 < f["today"] <= f["short"] and 0 < f["network"] <= f["short"]):
@@ -1465,12 +1627,13 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("prepare")
     p.add_argument("--lodes", required=True, help="ca_od_main_JT00_2023.csv.gz")
+    sub.add_parser("rulings")
     sub.add_parser("route")
     sub.add_parser("calm")
     sub.add_parser("comfort")
     sub.add_parser("check")
     a = ap.parse_args()
-    {"prepare": prepare, "route": route, "calm": calm, "comfort": comfort, "check": lambda _a: check()}[a.cmd](a)
+    {"prepare": prepare, "rulings": rulings, "route": route, "calm": calm, "comfort": comfort, "check": lambda _a: check()}[a.cmd](a)
 
 
 if __name__ == "__main__":

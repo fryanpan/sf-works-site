@@ -23,7 +23,7 @@ if [ "$status" != "RUNNING" ]; then
 fi
 tmp=$(mktemp -d)
 if [ "$STAGE" = route ]; then
-  tar -czf "$tmp/sr.tgz" -C "$REPO" tools/street-roles/street-roles.py lib/__init__.py lib/paths.py lib/stable.py \
+  tar -czf "$tmp/sr.tgz" -C "$REPO" tools/street-roles/street-roles.py tools/street-roles/rulings.json lib/__init__.py lib/paths.py lib/stable.py \
     site/data/street-roles/streets.json site/data/street-roles/commutes.json
   OUTS="site/data/street-roles/commutes.json out/street-roles/summary.json"
 elif [ "$STAGE" = comfort ]; then
@@ -43,4 +43,5 @@ ssh_vm "set -e; rm -rf $DIR; mkdir -p $DIR && tar -xzf sr.tgz -C $DIR && cd $DIR
 mkdir -p "$REPO/out/street-roles"
 for f in $OUTS; do gcloud compute scp --zone "$ZONE" "$VM":~/$DIR/$f "$REPO/$f"; done
 rm -rf "$tmp"
-python3 "$REPO/tools/street-roles/street-roles.py" check
+# the later stages rebuild calm.json and comfort.json, so route only names them here
+python3 -c 'import runpy, sys; runpy.run_path(sys.argv[1])["check"](sys.argv[2])' "$REPO/tools/street-roles/street-roles.py" "$STAGE"

@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path_ from "node:path";
 import { page } from "../layout.mjs";
 import { pathShown } from "../features.mjs";
-import { SUMMARY, COMFORT, SOURCES, sig2 } from "../street-roles.mjs";
+import { OFFICIAL, SUMMARY, COMFORT, SOURCES, sig2 } from "../street-roles.mjs";
 
 export const path = "/transportation/street-roles/about";
 export const file = "transportation/street-roles/about/index.html";
@@ -48,6 +48,9 @@ export function render() {
 ${setRows}
 </tbody>
 </table>
+
+<h2>The Official Maps</h2>
+<p>The map can also show five official maps of through streets: ${OFFICIAL.map((o) => `<a href="${o.url}">${o.name}</a> (${o.when})`).join(", ")}. A street counts as through on one of them in any class the map's key names. Map 6 is a scan with no data behind it, so we read each street's class and its two ends by eye. Caltrans' lines don't carry the City's block numbers, so each block takes the nearest line that runs the same way. A divided street's miles count once.</p>
 
 <h2>How We Rate Bike Stress</h2>
 <p>Bike level of traffic stress rates a block from 1 to 4. Level 2 is what "the mainstream adult population" will ride, in the words of <a href="https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf">Mekuria, Furth and Nixon's 2012 report</a>, which set the method. On the map, levels 1 and 2 are teal.</p>

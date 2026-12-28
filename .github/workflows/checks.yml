@@ -69,6 +69,8 @@ jobs:
         run: |
           python3 pipeline/check-google-results-test.py
           python3 pipeline/check-google-results.py
+      - name: The Street Roles map's official maps line up with its blocks
+        run: python3 tools/street-roles/official-sources.py check
       - name: Python tests (lib/tests, the crash tables' matching, the crash fix map's and the convenience map's)
         run: |
           set -e
@@ -262,6 +264,10 @@ jobs:
       - name: The comfort map's photo dots leave with their corner
         if: matrix.group == 'map-panels'
         run: node tests/comfort-photo-dots-browser-test.mjs
+        working-directory: site
+      - name: The Street Roles map shows each official map alone, compares it with ours only when asked, and moves nothing beside the map, 1366 and 390 wide
+        if: matrix.group == 'map-panels'
+        run: node tests/street-roles-official-browser-test.mjs
         working-directory: site
       - name: Injury layers switch from heat to a person icon zoomed in, 1366 and 390 wide
         if: matrix.group == 'stories-2'

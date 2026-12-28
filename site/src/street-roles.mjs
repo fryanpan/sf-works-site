@@ -24,6 +24,13 @@ export const COMFORT = (({ figures, kinds, residents, params, factor_basis, chec
 // colour rule: observable10 for categories; its third, a coral, is left out because red is not a category).
 export const ROLE_COLOURS = { through: "#4269d0", local: "#b28201", bike: "#3f9986", walk: "#a463f2" };
 export const ROLE_LABELS = { through: "Through", local: "Local", bike: "Bike", walk: "Walk" };
+// The official maps a reader can switch to (tools/street-roles/official-sources.py). A map on its own is ordered, its
+// main class dark and the next lighter. Compared with ours the classes are an unordered set, through on both, only on
+// theirs and only on ours, in three hues clear of the role colours' gold and green.
+export const OFFICIAL_FILE = "site/data/street-roles/official-sources.json";
+export const OFFICIAL = read(OFFICIAL_FILE).sources;
+export const OFFICIAL_COLOURS = ["#1b2f6b", "#4269d0"];
+export const COMPARE_COLOURS = ["#4269d0", "#b4532a", "#8a1c7c"];
 export const ROLE_LINES = {
   through: "through traffic",
   local: "local trips",
@@ -44,6 +51,12 @@ const readOf = (tag) => (String(tag).match(/\d{4}-\d{2}-\d{2}/) || [""])[0];
 // A source on a page not yet released (src/features.mjs) is named without a link on sf-works.org, and linked on staging.
 const shown = (href) => (pathShown(href) ? href : undefined);
 
+const OFFICIAL_LABEL = {
+  map6: "SF Planning, General Plan Transportation Element, Map 6 (vehicular street map, 1995; we read each street's class by eye from the scan)",
+  datasf: "DataSF, Arterial Streets of San Francisco (Public Works staff's list, October 2023)",
+  caltrans: "Caltrans, California Road System functional classification (July 2024)",
+  bsp: "SFMTA, Better Streets Plan throughways (2013 layer)",
+};
 export const SOURCES = [
   { label: "DataSF, street centerlines (the city's street classification)", href: "https://data.sfgov.org/d/3psu-pn9h", read: readOf(META.centerlines) },
   { label: "SFMTA and Toole Design, 2023 draft Bike Comfort Index (each block's bike level of traffic stress)", href: "https://services6.arcgis.com/bom7L4u7y1k0qkF1/arcgis/rest/services/Bike_Comfort_Index_Score/FeatureServer/4", read: readOf(META.bci) },
@@ -63,6 +76,8 @@ export const SOURCES = [
   { label: "SFMTA, Slow Streets Evaluation Report, 2023 (traffic and speed on Slow Streets)", href: "https://www.sfmta.com/sites/default/files/reports-and-documents/2023/12/2023_slow_streets_evaluation_report_accessible.pdf", read: "2026-10-05" },
   { label: "Furlong and others, Injury Prevention, 2025, reporting Thomas and Aldred 2024 on motor traffic inside London's low traffic neighborhoods and on their boundary roads", href: "https://researchonline.lshtm.ac.uk/id/eprint/4676732/1/Furlong-etal-2025-Low-traffic-neighbourhoods.pdf", read: "2026-11-29" },
   { label: "Mekuria, Furth and Nixon, Low-Stress Bicycling and Network Connectivity, Mineta Transportation Institute, 2012 (the stress and connectivity method)", href: "https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf", read: "2026-11-27" },
+  // Public Works' classes are the street centerlines', the first source above
+  ...OFFICIAL.filter((o) => OFFICIAL_LABEL[o.id]).map((o) => ({ label: OFFICIAL_LABEL[o.id], href: o.url, read: "2026-12-25" })),
 ];
 
 /** Two significant figures, as the tool rules ask (tool UX rule 30). */
@@ -78,7 +93,10 @@ export function sig2(n) {
  *   connected(S, C, stressOf)                [commuters connected at stress 2 or lower, commuters counted]
  *   lowShare(S, use, stressOf)               share of trip length on blocks of stress 2 or lower
  *   comfortable(S, Q, mode, roleOf)          expected trips comfortable with the roles as roleOf gives them
- * S is streets.json, C commutes.json, Q comfort.json, stressOf(i) a block's stress (null: not ridden), roleOf(i) a
+ *   official(S, O, src, roleOf)              official map src: own, its class for each block (0 not on it, else its place
+ *                                            in the source's classes), and of, 1 through on both, 2 only on theirs, 3 only
+ *                                            on ours, 0 neither, with the street miles of each class (ownMiles, ofMiles)
+ * O is official-sources.json. S is streets.json, C commutes.json, Q comfort.json, stressOf(i) a block's stress (null: not ridden), roleOf(i) a
  * block's role.
  */
 export function model() {
@@ -227,7 +245,18 @@ export function model() {
     for (i = 0; i < w.length; i++) out += w[i] * (Math.floor((lo1[st[i]] + 50) / 100) - Math.floor((lo0[st[i]] + 50) / 100));
     return Q.figures[mode].network + out / 100;
   }
-  return { stress: stress, walkStress: walkStress, connected: connected, lowShare: lowShare, comfortable: comfortable, LOW: LOW };
+  // A divided street is two lines, each counted at half its length (O.half), so its miles count once.
+  function official(S, O, src, roleOf) {
+    var B = S.blocks, k = O.class[src], n = B.cnn.length, own = new Array(n), of = new Array(n), ownMiles = [0, 0, 0], ofMiles = [0, 0, 0, 0];
+    for (var i = 0; i < n; i++) {
+      var ours = roleOf(i) === "through", mi = B.ft[i] / (O.half.charAt(i) === "1" ? 2 : 1) / MILE;
+      own[i] = +k.charAt(i);
+      of[i] = own[i] ? (ours ? 1 : 2) : ours ? 3 : 0;
+      ownMiles[own[i]] += mi; ofMiles[of[i]] += mi;
+    }
+    return { own: own, of: of, ownMiles: ownMiles, ofMiles: ofMiles };
+  }
+  return { stress: stress, official: official, walkStress: walkStress, connected: connected, lowShare: lowShare, comfortable: comfortable, LOW: LOW };
 }
 
 export const MODEL_SRC = `(${model.toString()})()`;

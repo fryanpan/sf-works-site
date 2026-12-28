@@ -10,6 +10,7 @@ The Street Roles Map (`/transportation/street-roles`): a role for every street b
     tools/street-roles/street-roles-vm.sh comfort        # the comfort figures, on the GCP VM: site/data/street-roles/comfort.json
     python3 lib/tests/test_street_roles_calm.py    # the calm rules' tests
     node tools/street-roles/parity.mjs             # the browser model against the build
+    python3 tools/street-roles/official-sources.py build --held DIR   # the five official maps of through streets: site/data/street-roles/official-sources.json
 
 `rulings.json` holds the stretches whose role is set by hand, one row each: the street, its two ends, the role, the date and the reason. A row is applied after the rules, so it changes the blocks it names and no others. To add one, add the row, run the `rulings` stage, then every stage below it in the list above, and add the stretch to `lib/tests/test_street_roles_rulings.py`.
 

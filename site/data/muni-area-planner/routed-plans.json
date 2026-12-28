@@ -1,5 +1,14 @@
 {
  "about": "People newly free to choose under the citywide plans: the page's figure, from each line's change on its own put together by together() in site/src/muni-area-model.mjs, and the same plan routed whole in R5. routed: 8 runs. In each, every line with more buses runs evenly spaced at its new level and starts at its own random minute. unseen: how far the page reads from the average run, in percent, in the neighborhoods the half in together() wasn't set on.",
+ "rule": {
+  "bikeStart": 0.41,
+  "centres": {
+   "h": 2,
+   "w": 1.5
+  },
+  "slope": 1.735
+ },
+ "run": "956e343fa10cf642",
  "w": [
   {
    "budget": 22000000,

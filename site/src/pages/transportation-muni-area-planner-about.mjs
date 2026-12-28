@@ -31,7 +31,7 @@ function equityTable() {
   if (!E) return "<p>The check against SFMTA's figures hasn't run yet.</p>";
   const run = E.runs["single 4:00 pm"];
   const rows = Object.entries(run).map(([nb, r]) => `<tr><td>${nb}</td>${r.sfmta.map((s, i) => `<td>${k(s)}</td><td>${k(r.ours[i])}</td>`).join("")}</tr>`).join("");
-  return `<table class="tbl"><thead><tr><th>Neighborhood</th><th>SFMTA 30 min</th><th>Ours</th><th>SFMTA 45 min</th><th>Ours</th><th>SFMTA 60 min</th><th>Ours</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<div style="overflow-x: auto"><table class="tbl"><thead><tr><th>Neighborhood</th><th>SFMTA 30 min</th><th>Ours</th><th>SFMTA 45 min</th><th>Ours</th><th>SFMTA 60 min</th><th>Ours</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function changeText() {
@@ -47,13 +47,14 @@ function changeText() {
 function routedTable() {
   const g = (v) => `+${n(v)}`;
   const row = (who, r) => `<tr><td>${who}</td><td>$${r.budget / 1e6}</td><td>${g(r.page)}</td><td>${g(mean(r.routed))}</td><td>${g(Math.min(...r.routed))} to ${g(Math.max(...r.routed))}</td></tr>`;
-  return `<table class="tbl"><thead><tr><th></th><th>Million a Year</th><th>This Page</th><th>Routed Whole</th><th>Lowest to Highest</th></tr></thead><tbody>${ROUTED.w.map((r) => row("Commuters", r)).join("")}${ROUTED.h.map((r) => row("Students", r)).join("")}</tbody></table>`;
+  return `<div style="overflow-x: auto"><table class="tbl"><thead><tr><th></th><th>Million a Year</th><th>This Page</th><th>Routed Whole</th><th>Lowest to Highest</th></tr></thead><tbody>${ROUTED.w.map((r) => row("Commuters", r)).join("")}${ROUTED.h.map((r) => row("Students", r)).join("")}</tbody></table></div>`;
 }
 
-/** One sentence: how far the page reads from the average of those runs. */
+/** How far the page reads from the average of those runs, everywhere and where the half wasn't set. */
 function routedText() {
-  const say = ([lo, hi]) => (lo < 0 ? `${-lo}% low to ${hi}% high` : `${lo}% to ${hi}% high`);
-  return `Against the average of those runs, our gains read ${say(routedGap(ROUTED, "w"))} for commuters and ${say(routedGap(ROUTED, "h"))} for students.`;
+  const say = ([lo, hi]) => (hi <= 0 ? `${-hi}% to ${-lo}% low` : lo < 0 ? `${-lo}% low to ${hi}% high` : `${lo}% to ${hi}% high`);
+  const unseen = (t) => { const x = ROUTED[t].map((r) => Math.round(r.unseen)); return [Math.min(...x), Math.max(...x)]; };
+  return `Against the average of those runs, our gains read ${say(routedGap(ROUTED, "w"))} for commuters and ${say(routedGap(ROUTED, "h"))} for students. We set the half on 21 of the 41 neighborhoods. In the others, they read ${say(unseen("w"))} for commuters and ${say(unseen("h"))} for students.`;
 }
 
 function checksText() {

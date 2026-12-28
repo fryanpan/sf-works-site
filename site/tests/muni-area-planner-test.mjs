@@ -35,6 +35,7 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
   const about = (await import("../src/pages/transportation-muni-area-planner-about.mjs")).render();
   assert.ok(!/probably too high/i.test(about + (await import("../src/pages/transportation-muni-area-planner.mjs")).render()), "the interim warning is gone");
   assert.equal((about.match(/<td>(Commuters|Students)<\/td>/g) || []).length, R.w.length + R.h.length, "every plan routed whole is in the table");
+  assert.match(about, /read 0% to 9% high for commuters and 0% to 5% high for students\..*In the others, they read 4% low to 6% high for commuters and 1% to 4% low for students\./s);
 }
 // several lines on one trip: the biggest saving in full and half of the rest; one line, or a trip made longer, as it is
 assert.equal(together([-4, 0, -2, -6]), -9); assert.equal(together([-4, 0]), -4); assert.equal(together([]), 0); assert.equal(together([3]), 3);
@@ -172,8 +173,10 @@ for (const [name, plan] of allPlans) for (let d = B.step; d <= 60e6; d += B.step
     A.pairs.forEach((p, k) => {
       if (p[0] !== "w") return;
       const start = p[3] ?? Math.max(60, p[4] + A.adj), f = (m) => freeShare(m, p[7], p[2], c, A.rule.slope);
-      let m = start;
-      for (const [lever, w] of parts) if (X[lever]?.has(k)) m += w * ((X[lever].get(k) ?? 90) - p[4]);
+      const byLine = {};
+      for (const [lever, w] of parts) if (X[lever]?.has(k)) { const l = lever.split(":")[0]; byLine[l] = (byLine[l] ?? 0) + w * ((X[lever].get(k) ?? 90) - p[4]); }
+      // the biggest saving in full and half of each other line's
+      const m = start + Object.values(byLine).sort((x, y) => x - y).reduce((s, d, i) => s + (i ? d / 2 : d), 0);
       const g = p[1] * (p[3] == null ? Math.max(0, f(Math.max(0, m)) - f(start)) : f(Math.max(0, m)) - f(start));
       all += g;
       if (p[3] == null && m >= 60) over += g;

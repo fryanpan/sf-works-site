@@ -60,6 +60,7 @@ export function render() {
 
 <h2 id="routed-whole">How Close the Gains Are</h2>
 <p>Treat every gain here as a rough estimate for now. We check them by routing a whole plan at once, and we're redoing that check because of a mistake: it gave some lines a gain with no buses added. We've taken its results off this page until the new ones are in.</p>
+<p>Gains near BART may also be too high, most of all in the Excelsior, Outer Mission and the Mission. Today's trip times include BART and Caltrain, but we worked out what more buses save on Muni alone. So we count some people as gaining from a bus when BART would still get them there sooner. Some areas may read too low instead, because we also miss what a better bus to BART saves. We're redoing those numbers with BART and Caltrain included.</p>
 <p>We route each line's change on its own, at two and three times its buses, and scale anything less from those. When a trip could use several lines with more buses, their savings don't add up, because one line can stand in for another. So we count the biggest saving in full and half of each other one. We chose that half using the same check, so it may change too, and the gains with it.</p>
 
 <h2>What It Counts</h2>

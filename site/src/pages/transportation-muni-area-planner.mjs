@@ -275,7 +275,7 @@ export function render() {
       <div class="bp-main" id="bp-main"></div>
       <div class="bp-what" id="bp-what">${TRIPS.w.what}</div>
       <div class="bp-chg" id="bp-chg"></div>
-      <p class="bp-one" id="bp-one" hidden>Rough estimate. <a href="${path}/about#routed-whole">We're redoing our accuracy check.</a></p>
+      <p class="bp-one" id="bp-one" hidden>Rough estimate. Gains near BART may be too high, most of all in the Excelsior, Outer Mission and the Mission. <a href="${path}/about#routed-whole">We're fixing this and redoing our accuracy check.</a></p>
       <div class="bp-crowd" id="bp-crowd"></div>
     </div>
     <div class="bp-split">

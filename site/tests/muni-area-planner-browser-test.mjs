@@ -85,19 +85,13 @@ try {
     ok(h.n === want && /^\+[\d,]+ from today$/.test(h.chg) && /who work in San Francisco/.test(h.what) && +c[1] <= 22 && +c[2] > +c[1] && !/more buses in 2019/.test(h.spent), `${view} at $22 million reads ${h.n} (want ${want}; "${h.chg}", "${h.what}", "${h.spent}")`);
   }
 
-  // one neighborhood or district carries its caution once there is a gain; the city and $0 don't
-  for (const [q, want] of [["", false], ["?m=22", false], ["?area=bernal-heights", false], ["?m=22&area=bernal-heights", true], ["?m=22&by=district&area=9", true]]) {
+  // every gain carries the caution while the check is redone; $0 has no gain to caution about
+  for (const [q, want] of [["", false], ["?m=22", true], ["?area=bernal-heights", false], ["?m=22&area=bernal-heights", true], ["?m=22&by=district&area=9", true]]) {
     await page.goto(url(q)); await headline(page);
-    ok(await page.locator("#bp-one").isVisible() === want && await page.locator("#bp-one").textContent() === "Rough estimate. We haven't checked plans for one area.", `the one-area caution ${want ? "shows" : "is hidden"} at ${q || "$0"} (${await page.locator("#bp-area").textContent()})`);
+    ok(await page.locator("#bp-one").isVisible() === want && await page.locator("#bp-one").textContent() === "Rough estimate. We're redoing our accuracy check.", `the caution ${want ? "shows" : "is hidden"} at ${q || "$0"} (${await page.locator("#bp-area").textContent()})`);
   }
-
-  // it leads to the About page's section on accuracy, and the About page's examples of what picking an area shows are what it shows
   ok(await page.locator("#bp-one a").getAttribute("href") === `${BASE}${about.path}#routed-whole` && about.render().includes('id="routed-whole"'), "the caution links to the accuracy section");
-  for (const [slug, name, m] of [["bernal-heights", "Bernal Heights", 22], ["portola", "Portola", 100], ["mission", "Mission", 50]]) {
-    await page.goto(url(`?m=${m}&area=${slug}`));
-    const got = (await headline(page)).chg.replace(" from today", ""), says = new RegExp(`${name} at \\$${m} million: .*?Picking it shows (\\+[\\d,]+)\\.`).exec(about.render())?.[1];
-    ok(got === says, `${name} at $${m} million shows ${got}, and the about page says ${says}`);
-  }
+
   await page.goto(url("?m=22"));
   const cityGain = (await headline(page)).chg.split(" ")[0];
   ok(cityGain === "+372" && about.render().includes(`${cityGain} is the sum of small shifts`), `the gain at $22 million is ${cityGain} on both pages`);

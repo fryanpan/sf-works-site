@@ -29,6 +29,8 @@ const { withBase } = await import("../scripts/site-files.mjs");
 const pg = await import("../src/pages/transportation-muni-area-planner.mjs");
 
 const files = new Map([[BASE + pg.path + "/", { body: withBase(pg.render()), type: "text/html; charset=utf-8" }]]);
+const about = await import("../src/pages/transportation-muni-area-planner-about.mjs");
+files.set(BASE + about.path + "/", { body: withBase(about.render()), type: "text/html; charset=utf-8" });
 for (const p of pg.pages()) files.set(BASE + p.path, { body: p.html, type: "text/javascript" });
 const server = http.createServer((req, res) => {
   const f = files.get(new URL(req.url, "http://x").pathname);
@@ -83,11 +85,18 @@ try {
     ok(h.n === want && /^\+[\d,]+ from today$/.test(h.chg) && /who work in San Francisco/.test(h.what) && +c[1] <= 22 && +c[2] > +c[1] && !/more buses in 2019/.test(h.spent), `${view} at $22 million reads ${h.n} (want ${want}; "${h.chg}", "${h.what}", "${h.spent}")`);
   }
 
-  // the note that the gains read too high shows once money is spent, and not at $0
-  for (const [q, want] of [["", false], ["?m=1", true], ["?m=22&area=bayview-hunters-point", true]]) {
+  // one neighborhood or district carries its caution once there is a gain; the city and $0 don't
+  for (const [q, want] of [["", false], ["?m=22", false], ["?area=bernal-heights", false], ["?m=22&area=bernal-heights", true], ["?m=22&by=district&area=9", true]]) {
     await page.goto(url(q)); await headline(page);
-    ok(await page.locator("#bp-high").isVisible() === want, `the note on too-high gains ${want ? "shows" : "is hidden"} at ${q || "$0"}`);
+    ok(await page.locator("#bp-one").isVisible() === want && await page.locator("#bp-one").textContent() === "One area's gain is rougher than the city's. Most are within a quarter, and a few are off by half or more.", `the one-area caution ${want ? "shows" : "is hidden"} at ${q || "$0"} (${await page.locator("#bp-area").textContent()})`);
   }
+
+  // the about page's wide tables scroll inside themselves on a phone, not the page
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(url("about/"));
+  const [wide, tables] = await page.evaluate(() => [document.documentElement.scrollWidth, document.querySelectorAll("table.tbl").length]);
+  ok(tables > 0 && wide <= 390, `the about page fits a phone: ${wide}px of 390`);
+  await page.setViewportSize({ width: 1366, height: 768 });
 
   // past the buses Muni already has, the low end buys the rest
   await page.goto(url("?m=300"));

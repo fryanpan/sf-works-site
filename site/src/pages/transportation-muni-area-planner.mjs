@@ -45,9 +45,6 @@ const DIR = nodePath.join(DATA, "muni-area-planner");
 const INDEX = JSON.parse(fs.readFileSync(nodePath.join(DIR, "index.json"), "utf8"));
 export const BUDGET = JSON.parse(fs.readFileSync(nodePath.join(DIR, "budget.json"), "utf8"));
 const AREAS = INDEX.areas;
-// the plans routed whole against the page's scaled gains: the note beside the result, until the scaling is corrected
-const ROUTED = JSON.parse(fs.readFileSync(nodePath.join(DIR, "routed-plans.json"), "utf8"));
-const SHORT = [model.routedShort(ROUTED, "w")[0], model.routedShort(ROUTED, "w", true)[1]];
 export const dataUpdated = INDEX.updated.transit_read;
 const readArea = (slug) => fs.readFileSync(nodePath.join(DIR, `${slug}.json`), "utf8").trim();
 
@@ -155,7 +152,7 @@ export const LINE_HOODS = Object.fromEntries(FACTS.lines.map((l) => [l.name, Obj
 const ELASTICITY = JSON.parse(readArea(AREAS[0].slug)).elasticity;
 
 const MODEL_JS = [model.leverMaps, model.delta, model.pCurve, model.freeShare, model.anchor, model.pairShare, model.lineParts,
-  model.pairMinutes, model.scenario, model.tallyFree, model.carTrips, model.busK, model.allocate, model.costRange, model.headline, model.groups, model.areaLabels,
+  model.together, model.pairMinutes, model.scenario, model.tallyFree, model.carTrips, model.busK, model.allocate, model.costRange, model.headline, model.groups, model.areaLabels,
   model.planFor, model.editScenario, model.tallySplit, model.editDelta, model.editHoods, model.viewHoods, model.budgetRows,
   model.addEdits, model.viewRow]
   .map((f) => f.toString().replace(/^export /, "")).join("\n");
@@ -196,8 +193,8 @@ const CSS = `<style>
 .bp-crowd span { display: block; color: var(--muted); }
 .bp-what { font-size: 0.9rem; color: var(--ink); margin-top: 2px; }
 .bp-chg { font-size: 1rem; font-weight: 600; color: var(--seq-3); font-variant-numeric: tabular-nums; margin-top: 4px; }
-.bp-high { font-size: 0.85rem; line-height: 1.35; color: var(--muted); margin: 6px 0 0; }
-.bp-high[hidden] { display: none; }
+.bp-one { font-size: 0.85rem; line-height: 1.35; color: var(--muted); margin: 0; }
+.bp-one[hidden] { display: none; }
 .bp-chg small { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
 .bp-bar { margin: 8px 0 10px; }
 .bp-bar .t { display: flex; justify-content: space-between; font-size: 0.88rem; }
@@ -277,7 +274,7 @@ export function render() {
       <div class="bp-main" id="bp-main"></div>
       <div class="bp-what" id="bp-what">${TRIPS.w.what}</div>
       <div class="bp-chg" id="bp-chg"></div>
-      <p class="bp-high" id="bp-high" hidden>This gain is probably too high. When we routed whole plans, gains came out ${SHORT[0]}% to ${SHORT[1]}% smaller, depending on when the new buses leave. We're correcting it. <a href="/transportation/muni/area-planner/about#too-high">More</a></p>
+      <p class="bp-one" id="bp-one" hidden>One area's gain is rougher than the city's. Most are within a quarter, and a few are off by half or more.</p>
       <div class="bp-crowd" id="bp-crowd"></div>
     </div>
     <div class="bp-split">
@@ -376,7 +373,7 @@ ${MODEL_JS}
     var quick = hasEdits() && Object.keys(st.edits).some(function (x) { return st.edits[x].p > 0; });
     if (quick && H.change.charAt(0) === "−" && !wait.length) chg.innerHTML = chg.textContent + "<small>Other lines keep today's times here, so some transfers get worse.</small>";
     if (bad.length) { var tb = document.createElement("button"); tb.type = "button"; tb.className = "bp-reset"; tb.textContent = "Try again"; tb.addEventListener("click", retry); chg.appendChild(tb); }
-    document.getElementById("bp-high").hidden = !(st.m > 0 || (hasEdits() && Object.keys(st.edits).some(function (x) { return st.edits[x].b > 0 || st.edits[x].k > 1; })));
+    document.getElementById("bp-one").hidden = i < 0 || !!wait.length || !(st.m > 0 || hasEdits());
     chg.dataset.pending = wait.length ? "1" : "0";
     document.getElementById("bp-what").textContent = TRIPS[st.trip].what;
     // today's transit commuters whose rush-hour commute rides a bus at standing room or fuller (the Muni dashboard's

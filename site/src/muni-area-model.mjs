@@ -77,13 +77,22 @@ export function anchor(D, p) {
   return p[3] == null ? Math.max(60, p[4] + D.adj) : p[3];
 }
 
-/** One pair's Muni minutes under lever groups (each a list of [lever id, weight]): today's plus each lever's change.
- * The rule scenario() applies to every pair. */
+/** Minutes a trip saves when several lines change, from each line's change on its own: the biggest in full and half of
+ * the rest. Lines that run side by side stand in for each other, so their savings don't add up. The half is fitted by
+ * least squares to budget plans routed whole in R5, 8 random sets of departure times each, on 21 of 41 neighborhoods
+ * (routed-plans.json fit). Those plans only add buses; speed and stop changes use the half unchecked. */
+export function together(ds) {
+  let top = null, sum = 0;
+  for (const d of ds) if (d) { sum += d; if (top == null || d < top) top = d; }
+  return top == null ? 0 : top + 0.5 * (sum - top);
+}
+
+/** One pair's Muni minutes under lever groups (each a list of [lever id, weight]): today's plus each line's changes,
+ * put together by together(). The rule scenario() applies to every pair. */
 export function pairMinutes(D, M, groups, k) {
-  const p = D.pairs[k];
-  let d = 0;
-  for (const g of groups) for (const [id, w] of g) d += w * delta(M, id, k, p[4]);
-  return Math.max(0, anchor(D, p) + d);
+  const p = D.pairs[k], by = {};
+  for (const g of groups) for (const [id, w] of g) { const l = id.split(":")[0]; by[l] = (by[l] || 0) + w * delta(M, id, k, p[4]); }
+  return Math.max(0, anchor(D, p) + together(Object.values(by)));
 }
 
 /** The share of pair p's people free to choose at m Muni minutes. The map counts no Muni trip over 60 minutes, so
@@ -122,12 +131,21 @@ export function overHourGain(areas, buses, price, trip = "w") {
   return [over, all];
 }
 
-/** How much smaller the plans' gains came out routed whole than on the page, in percent, [least, most]. R:
- * routed-plans.json; trip "w" or "h"; others: with the new buses leaving at other times instead. */
-export function routedShort(R, trip, others = false) {
-  const x = R[trip].flatMap((r) => (others ? r.others || [] : [r.first]).map((y) => Math.round(100 * (1 - y / r.page))));
+/** How far the page's gains sit from the same plans routed whole, in percent of the routed gain, [least, most]. R:
+ * routed-plans.json; trip "w" or "h". Above 0 the page reads high. */
+export function routedGap(R, trip) {
+  const x = R[trip].map((r) => Math.round(100 * (r.page / mean(r.routed) - 1)));
   return [Math.min(...x), Math.max(...x)];
 }
+/** The same gaps in the neighborhoods together()'s half was not set on: every one outside R.fit, added up. */
+export function unseenGap(R, trip) {
+  const x = R[trip].map((r) => {
+    const s = Object.entries(r.areas).filter(([a]) => !R.fit.includes(a)).reduce((t, [, v]) => [t[0] + v[0], t[1] + v[1]], [0, 0]);
+    return Math.round(100 * (s[0] / s[1] - 1));
+  });
+  return [Math.min(...x), Math.max(...x)];
+}
+export const mean = (v) => v.reduce((a, x) => a + x, 0) / v.length;
 
 /** People free to choose with Muni alone on offer, by trip type ("w" commute, "h" high school), split by car at home:
  * the build's own count (index.json commute and high). */
@@ -275,8 +293,9 @@ function engine(areas, price, trip, keep) {
   }
   /** a trip's share with b buses on its line q and every other line as it stands (q -1: every line as it stands) */
   function shareAt(T, q, b) {
-    let d = 0;
-    for (let j = 0; j < T.lines.length; j++) { const i = T.lines[j], x = j === q ? b : n[i]; if (x) d += weights[i][0][x] * T.dLo[j] + weights[i][1][x] * T.dHi[j]; }
+    const ds = [];
+    for (let j = 0; j < T.lines.length; j++) { const i = T.lines[j], x = j === q ? b : n[i]; if (x) ds.push(weights[i][0][x] * T.dLo[j] + weights[i][1][x] * T.dHi[j]); }
+    const d = together(ds);
     return Math.max(T.floor, T.off + shareOf(T, Math.max(0, T.muni + d)));
   }
   /** freeShare() at m Muni minutes, null for none */

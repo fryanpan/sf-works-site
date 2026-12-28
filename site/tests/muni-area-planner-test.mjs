@@ -15,26 +15,57 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { parseHTML } from "linkedom";
 import { ROOT } from "../scripts/lib/repo.mjs";
+import { build, fitHalf, spedUp } from "../scripts/muni-routed-plans.mjs";
 import {
   costRange, delta, scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, headline, groups,
-  areaLabels, greedyPlan, planFor, replayer, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow, routedShort,
+  areaLabels, greedyPlan, planFor, replayer, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow, routedGap, unseenGap, together,
 } from "../src/muni-area-model.mjs";
 
 const near = (x, y, tol) => Math.abs(x - y) <= tol;
 
-// ---- the note that the gains read too high: the plans it was measured on are still the page's plans ----------------
+// ---- the page's gains against the same plans routed whole ---------------------------------------------------------
 {
   const R = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/muni-area-planner/routed-plans.json"), "utf8"));
   const B = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/muni-area-planner/budget.json"), "utf8"));
   for (const t of ["w", "h"]) for (const r of R[t]) {
     const P = B.trips[t].plans.city, gain = P.slice(0, allocate(P, r.budget).n).reduce((s, b) => s + b[3], 0);
     assert.ok(near(gain, r.page, 1), `${t} $${r.budget / 1e6}M: the plan gains ${gain}, routed-plans.json says ${r.page}; route the plans again`);
+    assert.equal(r.routed.length, 8, "eight sets of departure times");
   }
-  assert.deepEqual([routedShort(R, "w"), routedShort(R, "h"), routedShort(R, "w", true)], [[5, 13], [10, 15], [20, 26]], "smaller, as a share of the page's gain");
-  const planner = (await import("../src/pages/transportation-muni-area-planner.mjs")).render(), about = (await import("../src/pages/transportation-muni-area-planner-about.mjs")).render();
-  assert.match(planner, /id="bp-high" hidden>This gain is probably too high\. When we routed whole plans, gains came out 5% to 26% smaller/);
-  assert.match(about, /commuters' gains came out 5% to 13% smaller and high school students' 10% to 15% smaller\..*were 20% to 26% smaller\./s);
+  // an alarm for later changes, set after these results were known; not a passing mark
+  for (const t of ["w", "h"]) for (const x of routedGap(R, t)) assert.ok(Math.abs(x) <= 10, `${t}: the page is ${x}% off the plans routed whole`);
+  // the half was set on every other neighborhood file in alphabetical order, and the check uses all the others and only them
+  const slugs = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/muni-area-planner/index.json"), "utf8")).areas.map((a) => `${a.slug}.json`).sort().map((f) => f.slice(0, -5));
+  assert.deepEqual(R.fit, slugs.filter((_, i) => i % 2 === 0), "the neighborhoods the half was set on");
+  assert.deepEqual(fitHalf(slugs), R.fit, "and the script that writes the file splits them the same way");
+  assert.ok(R.fit.includes("mission-bay") && !R.fit.includes("mission"), "sorted by file name, as the fit was");
+  assert.throws(() => build([], { run: "another", rule: R.rule }, { run: R.run, rule: R.rule, areas: [] }), /route the plans again/, "runs of another build are refused");
+  // "most are within a quarter, and a few are off by half or more"
+  for (const r of R.w) { const x = Object.values(r.areas).filter((v) => v[1] > 0).map((v) => Math.abs(v[0] / v[1] - 1)); assert.ok(x.filter((y) => y <= 0.25).length > x.length / 2 && x.filter((y) => y >= 0.5).length < x.length / 4, `$${r.budget / 1e6}M: most neighborhoods within a quarter, a few off by half`); }
+  // the trips the $22 million plan speeds up
+  const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, `site/data/muni-area-planner/${f}.json`), "utf8"));
+  assert.deepEqual(spedUp(slugs.map(read), B, 22e6), R.w[0].sped); assert.ok(R.w[0].sped[1] < 1, "under a minute on average");
+  const rest = slugs.filter((s) => !R.fit.includes(s)), gaps = {};
+  assert.equal(rest.length, 20);
+  for (const t of ["w", "h"]) {
+    gaps[t] = R[t].map((r) => {
+      assert.ok(Object.keys(r.areas).every((a) => slugs.includes(a)), "every neighborhood routed is on the page");
+      for (const [k, want] of [[0, r.page], [1, r.routed.reduce((a, x) => a + x, 0) / 8]]) assert.ok(near(Object.values(r.areas).reduce((a, v) => a + v[k], 0), want, 0.3), "the neighborhoods add up to the city");
+      const [page, routed] = [0, 1].map((k) => rest.reduce((a, s) => a + (r.areas[s]?.[k] ?? 0), 0));
+      return Math.round(100 * (page / routed - 1));
+    });
+    assert.deepEqual(unseenGap(R, t), [Math.min(...gaps[t]), Math.max(...gaps[t])], `${t}: the check uses exactly the neighborhoods the half was not set on`);
+  }
+  assert.deepEqual(gaps.w, [16, 17, 1, 2]);
+  const about = (await import("../src/pages/transportation-muni-area-planner-about.mjs")).render();
+  assert.ok(!/probably too high/i.test(about + (await import("../src/pages/transportation-muni-area-planner.mjs")).render()), "the interim warning is gone");
+  assert.equal((about.match(/<td>(Commuters|Students)<\/td>/g) || []).length, R.w.length + R.h.length, "every plan routed whole is in the table");
+  assert.match(about, /read 0% to 9% high for commuters and 0% to 5% high for students\. We set the half on 21 of the 41 neighborhoods\. In the others, they read 1% to 17% high for commuters and 0% to 3% low for students\./);
+  for (const s of ["counts too much when three or more lines help a trip", "We checked it on added buses only", "Small budgets read highest", "Bernal Heights reads +33 and routes at +21", "Portola reads +11 and routes at +27", "At $50 million, Mission reads +15 and routes at +4", "Most are within a quarter, and a few are off by half or more.", "at $22 million, +372 is the sum of small shifts for about 57,500 commuters, who save under a minute on average."]) assert.ok(about.includes(s), s);
+  assert.ok(!about.includes("Changes to different lines add up"), "lines don't add up in full");
 }
+// several lines on one trip: the biggest saving in full and half of the rest; one line, or a trip made longer, as it is
+assert.equal(together([-4, 0, -2, -6]), -9); assert.equal(together([-4, 0]), -4); assert.equal(together([]), 0); assert.equal(together([3]), 3);
 
 // ---- a toy area: two commutes from one home, one school trip ------------------------------------------------------
 const D = {
@@ -169,8 +200,10 @@ for (const [name, plan] of allPlans) for (let d = B.step; d <= 60e6; d += B.step
     A.pairs.forEach((p, k) => {
       if (p[0] !== "w") return;
       const start = p[3] ?? Math.max(60, p[4] + A.adj), f = (m) => freeShare(m, p[7], p[2], c, A.rule.slope);
-      let m = start;
-      for (const [lever, w] of parts) if (X[lever]?.has(k)) m += w * ((X[lever].get(k) ?? 90) - p[4]);
+      const byLine = {};
+      for (const [lever, w] of parts) if (X[lever]?.has(k)) { const l = lever.split(":")[0]; byLine[l] = (byLine[l] ?? 0) + w * ((X[lever].get(k) ?? 90) - p[4]); }
+      // the biggest saving in full and half of each other line's
+      const m = start + Object.values(byLine).sort((x, y) => x - y).reduce((s, d, i) => s + (i ? d / 2 : d), 0);
       const g = p[1] * (p[3] == null ? Math.max(0, f(Math.max(0, m)) - f(start)) : f(Math.max(0, m)) - f(start));
       all += g;
       if (p[3] == null && m >= 60) over += g;

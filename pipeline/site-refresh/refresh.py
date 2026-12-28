@@ -431,12 +431,13 @@ def wait_for_checks(url, read=read_checks, sleep=time.sleep, clock=time.monotoni
         sleep(poll)
 
 
-def merge_pr(url, head, run=sh, sleep=time.sleep, waits=(30, 120, 300)):
+def merge_pr(url, head, run=None, sleep=time.sleep, waits=(30, 120, 300)):
     """Squash merge the PR, only at `head`, the commit whose checks passed.
 
     GitHub answered the merge of 2026-12-28 with "Something went wrong while executing your query", which left a PR
     with every check passed waiting for a person. So a refused merge is tried again after each of `waits` seconds,
     and a PR that GitHub did merge while reporting an error counts as merged. A real refusal still raises."""
+    run = run or sh
     for wait in (*waits, None):
         code, out = run("gh", "pr", "merge", url, "--squash", "--delete-branch", "--match-head-commit", head, check=False)
         if code == 0 or run("gh", "pr", "view", url, "--json", "state", "--jq", ".state",

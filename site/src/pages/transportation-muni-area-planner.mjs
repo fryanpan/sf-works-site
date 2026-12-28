@@ -194,6 +194,7 @@ const CSS = `<style>
 .bp-what { font-size: 0.9rem; color: var(--ink); margin-top: 2px; }
 .bp-chg { font-size: 1rem; font-weight: 600; color: var(--seq-3); font-variant-numeric: tabular-nums; margin-top: 4px; }
 .bp-one { font-size: 0.85rem; line-height: 1.35; color: var(--muted); margin: 0; }
+.bp-one a { color: inherit; }
 .bp-one[hidden] { display: none; }
 .bp-chg small { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
 .bp-bar { margin: 8px 0 10px; }
@@ -274,7 +275,7 @@ export function render() {
       <div class="bp-main" id="bp-main"></div>
       <div class="bp-what" id="bp-what">${TRIPS.w.what}</div>
       <div class="bp-chg" id="bp-chg"></div>
-      <p class="bp-one" id="bp-one" hidden>One area's gain is rougher than the city's. Most are within a quarter, and a few are off by half or more.</p>
+      <p class="bp-one" id="bp-one" hidden>Rough estimate. <a href="${path}/about#routed-whole">We haven't checked plans for one area.</a></p>
       <div class="bp-crowd" id="bp-crowd"></div>
     </div>
     <div class="bp-split">

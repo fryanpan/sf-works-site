@@ -227,7 +227,7 @@ export function costRange(run, n, buy, spare) {
 /** The headline's two lines: "1,234 of 12,163" and "+120 from today" (no sign at zero: "Same as today"). */
 export function headline(yes, all, yes0) {
   const f = (x) => Math.round(x).toLocaleString("en-US");
-  const d = Math.round(yes) - Math.round(yes0);
+  const d = Math.round(yes - yes0);
   return { main: `${f(yes)} of ${f(all)}`, change: d === 0 ? "Same as today" : `${d > 0 ? "+" : "−"}${f(Math.abs(d))} from today` };
 }
 

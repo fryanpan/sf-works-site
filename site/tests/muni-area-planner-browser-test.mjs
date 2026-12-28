@@ -85,6 +85,12 @@ try {
     ok(h.n === want && /^\+[\d,]+ from today$/.test(h.chg) && /who work in San Francisco/.test(h.what) && +c[1] <= 22 && +c[2] > +c[1] && !/more buses in 2019/.test(h.spent), `${view} at $22 million reads ${h.n} (want ${want}; "${h.chg}", "${h.what}", "${h.spent}")`);
   }
 
+  // one neighborhood or district carries its caution once there is a gain; the city and $0 don't
+  for (const [q, want] of [["", false], ["?m=22", false], ["?area=bernal-heights", false], ["?m=22&area=bernal-heights", true], ["?m=22&by=district&area=9", true]]) {
+    await page.goto(url(q)); await headline(page);
+    ok(await page.locator("#bp-one").isVisible() === want, `"off by half" ${want ? "shows" : "is hidden"} at ${q || "$0"} (${await page.locator("#bp-area").textContent()})`);
+  }
+
   // the about page's wide tables scroll inside themselves on a phone, not the page
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(url("about/"));

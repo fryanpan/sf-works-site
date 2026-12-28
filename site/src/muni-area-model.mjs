@@ -79,7 +79,8 @@ export function anchor(D, p) {
 
 /** Minutes a trip saves when several lines change, from each line's change on its own: the biggest in full and half of
  * the rest. Lines that run side by side stand in for each other, so their savings don't add up. The half is fitted by
- * least squares to budget plans routed whole in R5, 8 random sets of departure times each, on 21 of 41 neighborhoods. */
+ * least squares to budget plans routed whole in R5, 8 random sets of departure times each, on 21 of 41 neighborhoods
+ * (routed-plans.json fit). Those plans only add buses; speed and stop changes use the half unchecked. */
 export function together(ds) {
   let top = null, sum = 0;
   for (const d of ds) if (d) { sum += d; if (top == null || d < top) top = d; }
@@ -134,6 +135,14 @@ export function overHourGain(areas, buses, price, trip = "w") {
  * routed-plans.json; trip "w" or "h". Above 0 the page reads high. */
 export function routedGap(R, trip) {
   const x = R[trip].map((r) => Math.round(100 * (r.page / mean(r.routed) - 1)));
+  return [Math.min(...x), Math.max(...x)];
+}
+/** The same gaps in the neighborhoods together()'s half was not set on: every one outside R.fit, added up. */
+export function unseenGap(R, trip) {
+  const x = R[trip].map((r) => {
+    const s = Object.entries(r.areas).filter(([a]) => !R.fit.includes(a)).reduce((t, [, v]) => [t[0] + v[0], t[1] + v[1]], [0, 0]);
+    return Math.round(100 * (s[0] / s[1] - 1));
+  });
   return [Math.min(...x), Math.max(...x)];
 }
 export const mean = (v) => v.reduce((a, x) => a + x, 0) / v.length;

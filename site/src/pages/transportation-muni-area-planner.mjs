@@ -193,6 +193,8 @@ const CSS = `<style>
 .bp-crowd span { display: block; color: var(--muted); }
 .bp-what { font-size: 0.9rem; color: var(--ink); margin-top: 2px; }
 .bp-chg { font-size: 1rem; font-weight: 600; color: var(--seq-3); font-variant-numeric: tabular-nums; margin-top: 4px; }
+.bp-one { font-size: 0.85rem; line-height: 1.35; color: var(--muted); margin: 0; }
+.bp-one[hidden] { display: none; }
 .bp-chg small { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
 .bp-bar { margin: 8px 0 10px; }
 .bp-bar .t { display: flex; justify-content: space-between; font-size: 0.88rem; }
@@ -272,6 +274,7 @@ export function render() {
       <div class="bp-main" id="bp-main"></div>
       <div class="bp-what" id="bp-what">${TRIPS.w.what}</div>
       <div class="bp-chg" id="bp-chg"></div>
+      <p class="bp-one" id="bp-one" hidden>One neighborhood's gain could be off by half.</p>
       <div class="bp-crowd" id="bp-crowd"></div>
     </div>
     <div class="bp-split">
@@ -370,6 +373,7 @@ ${MODEL_JS}
     var quick = hasEdits() && Object.keys(st.edits).some(function (x) { return st.edits[x].p > 0; });
     if (quick && H.change.charAt(0) === "−" && !wait.length) chg.innerHTML = chg.textContent + "<small>Other lines keep today's times here, so some transfers get worse.</small>";
     if (bad.length) { var tb = document.createElement("button"); tb.type = "button"; tb.className = "bp-reset"; tb.textContent = "Try again"; tb.addEventListener("click", retry); chg.appendChild(tb); }
+    document.getElementById("bp-one").hidden = i < 0 || !!wait.length || !(st.m > 0 || hasEdits());
     chg.dataset.pending = wait.length ? "1" : "0";
     document.getElementById("bp-what").textContent = TRIPS[st.trip].what;
     // today's transit commuters whose rush-hour commute rides a bus at standing room or fuller (the Muni dashboard's

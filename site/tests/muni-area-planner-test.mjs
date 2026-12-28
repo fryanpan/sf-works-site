@@ -17,7 +17,7 @@ import { parseHTML } from "linkedom";
 import { ROOT } from "../scripts/lib/repo.mjs";
 import {
   costRange, delta, scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, headline, groups,
-  areaLabels, greedyPlan, planFor, replayer, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow, routedGap, together,
+  areaLabels, greedyPlan, planFor, replayer, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow, routedGap, unseenGap, together,
 } from "../src/muni-area-model.mjs";
 
 const near = (x, y, tol) => Math.abs(x - y) <= tol;
@@ -31,11 +31,29 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
     assert.ok(near(gain, r.page, 1), `${t} $${r.budget / 1e6}M: the plan gains ${gain}, routed-plans.json says ${r.page}; route the plans again`);
     assert.equal(r.routed.length, 8, "eight sets of departure times");
   }
+  // an alarm for later changes, set after these results were known; not a passing mark
   for (const t of ["w", "h"]) for (const x of routedGap(R, t)) assert.ok(Math.abs(x) <= 10, `${t}: the page is ${x}% off the plans routed whole`);
+  // the half was set on every other neighborhood file in alphabetical order, and the check uses all the others and only them
+  const slugs = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/muni-area-planner/index.json"), "utf8")).areas.map((a) => `${a.slug}.json`).sort().map((f) => f.slice(0, -5));
+  assert.deepEqual(R.fit, slugs.filter((_, i) => i % 2 === 0), "the neighborhoods the half was set on");
+  const rest = slugs.filter((s) => !R.fit.includes(s)), gaps = {};
+  assert.equal(rest.length, 20);
+  for (const t of ["w", "h"]) {
+    gaps[t] = R[t].map((r) => {
+      assert.ok(Object.keys(r.areas).every((a) => slugs.includes(a)), "every neighborhood routed is on the page");
+      for (const [k, want] of [[0, r.page], [1, r.routed.reduce((a, x) => a + x, 0) / 8]]) assert.ok(near(Object.values(r.areas).reduce((a, v) => a + v[k], 0), want, 0.3), "the neighborhoods add up to the city");
+      const [page, routed] = [0, 1].map((k) => rest.reduce((a, s) => a + (r.areas[s]?.[k] ?? 0), 0));
+      return Math.round(100 * (page / routed - 1));
+    });
+    assert.deepEqual(unseenGap(R, t), [Math.min(...gaps[t]), Math.max(...gaps[t])], `${t}: the check uses exactly the neighborhoods the half was not set on`);
+  }
+  assert.deepEqual(gaps.w, [16, 17, 1, 2]);
   const about = (await import("../src/pages/transportation-muni-area-planner-about.mjs")).render();
   assert.ok(!/probably too high/i.test(about + (await import("../src/pages/transportation-muni-area-planner.mjs")).render()), "the interim warning is gone");
   assert.equal((about.match(/<td>(Commuters|Students)<\/td>/g) || []).length, R.w.length + R.h.length, "every plan routed whole is in the table");
-  assert.match(about, /read 0% to 9% high for commuters and 0% to 5% high for students\..*In the others, they read 4% low to 6% high for commuters and 1% to 4% low for students\./s);
+  assert.match(about, /read 0% to 9% high for commuters and 0% to 5% high for students\. We set the half on 21 of the 41 neighborhoods\. In the others, they read 1% to 17% high for commuters and 0% to 3% low for students\./);
+  for (const s of ["counts too much when three or more lines help a trip", "We checked it on added buses only", "Small budgets read highest", "Bernal Heights reads +33 and routes at +21", "Portola reads +11 and routes at +27"]) assert.ok(about.includes(s), s);
+  assert.ok(!about.includes("Changes to different lines add up"), "lines don't add up in full");
 }
 // several lines on one trip: the biggest saving in full and half of the rest; one line, or a trip made longer, as it is
 assert.equal(together([-4, 0, -2, -6]), -9); assert.equal(together([-4, 0]), -4); assert.equal(together([]), 0); assert.equal(together([3]), 3);

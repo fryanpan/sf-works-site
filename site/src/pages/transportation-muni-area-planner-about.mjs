@@ -6,7 +6,7 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { DATA } from "../travel-maps.mjs";
-import { mean, routedGap } from "../muni-area-model.mjs";
+import { mean, routedGap, unseenGap } from "../muni-area-model.mjs";
 
 export const path = "/transportation/muni/area-planner/about";
 export const file = "transportation/muni/area-planner/about/index.html";
@@ -46,15 +46,20 @@ function changeText() {
 /** The plans' gains on the page beside the same plans routed whole. */
 function routedTable() {
   const g = (v) => `+${n(v)}`;
-  const row = (who, r) => `<tr><td>${who}</td><td>$${r.budget / 1e6}</td><td>${g(r.page)}</td><td>${g(mean(r.routed))}</td><td>${g(Math.min(...r.routed))} to ${g(Math.max(...r.routed))}</td></tr>`;
-  return `<div style="overflow-x: auto"><table class="tbl"><thead><tr><th></th><th>Million a Year</th><th>This Page</th><th>Routed Whole</th><th>Lowest to Highest</th></tr></thead><tbody>${ROUTED.w.map((r) => row("Commuters", r)).join("")}${ROUTED.h.map((r) => row("Students", r)).join("")}</tbody></table></div>`;
+  const row = (who, r) => `<tr><td>${who}</td><td>$${r.budget / 1e6}</td><td>${g(r.page)}</td><td>${g(mean(r.routed))}</td><td>${g(Math.min(...r.routed))} to ${n(Math.max(...r.routed))}</td></tr>`;
+  return `<div style="overflow-x: auto"><table class="tbl"><thead><tr><th></th><th>Million a Year</th><th>This Page</th><th>Routed Whole</th><th>Range</th></tr></thead><tbody>${ROUTED.w.map((r) => row("Commuters", r)).join("")}${ROUTED.h.map((r) => row("Students", r)).join("")}</tbody></table></div>`;
 }
 
 /** How far the page reads from the average of those runs, everywhere and where the half wasn't set. */
 function routedText() {
-  const say = ([lo, hi]) => (hi <= 0 ? `${-hi}% to ${-lo}% low` : lo < 0 ? `${-lo}% low to ${hi}% high` : `${lo}% to ${hi}% high`);
-  const unseen = (t) => { const x = ROUTED[t].map((r) => Math.round(r.unseen)); return [Math.min(...x), Math.max(...x)]; };
-  return `Against the average of those runs, our gains read ${say(routedGap(ROUTED, "w"))} for commuters and ${say(routedGap(ROUTED, "h"))} for students. We set the half on 21 of the 41 neighborhoods. In the others, they read ${say(unseen("w"))} for commuters and ${say(unseen("h"))} for students.`;
+  const say = ([lo, hi]) => (hi <= 0 ? `${Math.abs(hi)}% to ${-lo}% low` : lo < 0 ? `${-lo}% low to ${hi}% high` : `${lo}% to ${hi}% high`);
+  return `Against the average of those runs, our gains read ${say(routedGap(ROUTED, "w"))} for commuters and ${say(routedGap(ROUTED, "h"))} for students. We set the half on ${ROUTED.fit.length} of the ${INDEX.areas.length} neighborhoods. In the others, they read ${say(unseenGap(ROUTED, "w"))} for commuters and ${say(unseenGap(ROUTED, "h"))} for students.`;
+}
+
+/** One neighborhood's gain on the page and routed whole, under a citywide commuter plan. */
+function oneArea(slug, millions) {
+  const v = ROUTED.w.find((r) => r.budget === millions * 1e6).areas[slug];
+  return `At $${millions} million, ${INDEX.areas.find((a) => a.slug === slug).area} reads +${n(v[0])} and routes at +${n(v[1])}.`;
 }
 
 function checksText() {
@@ -74,9 +79,11 @@ export function render() {
 <p class="lede">What <a href="/transportation/muni/area-planner">Muni Planner by Budget</a> counts, how it spends the money, and what it can't tell you.</p>
 
 <h2 id="routed-whole">How Close the Gains Are</h2>
-<p>We route each line's change on its own. When a trip could use several lines with more buses, their savings don't add up, because one line can stand in for another. So we count the biggest saving in full and half of each other one.</p>
+<p>We route each line's change on its own. When a trip could use several lines with more buses, their savings don't add up, because one line can stand in for another. So we count the biggest saving in full and half of each other one. The half is a citywide average, and it counts too much when three or more lines help a trip. We checked it on added buses only, though Advanced uses it for speed and stop changes too.</p>
 <p>To check that, we routed whole plans with every line changed at once. Nobody knows which minute a new timetable would start on, so we ran each plan ${ROUTED.w[0].routed.length} times with different starts. ${routedText()}</p>
 ${routedTable()}
+<p style="margin-top: 1rem">Small budgets read highest. We route each line at two and three times its buses and scale anything less from those, and a small budget mostly buys less than double. One line can be off by half either way.</p>
+<p>So can one neighborhood. ${oneArea("bernal-heights", 22)} ${oneArea("portola", 100)}</p>
 
 <h2>What It Counts</h2>
 <p>Each commute is a San Francisco resident's job in San Francisco, by home and work block group, from the <a href="https://lehd.ces.census.gov/data/">Census Bureau's LODES 2023</a>. The minutes are the <a href="/transportation/convenience-map">Safe and Convenient Trips</a> map's: the drive includes parking at both ends, Muni includes each line's measured excess wait and standing room, and a bike ride includes ${RULE.bikeStart} minutes to get going, fitted to Google's bike times.</p>
@@ -101,7 +108,7 @@ ${routedTable()}
 <li><strong>Fewer stops here</strong> drops the line's stops in the neighborhood that sit within 1,000 feet of the last stop kept, saving each trip 20 seconds a stop. That spacing and saving are our assumptions.</li>
 <li><strong>Direct route</strong> runs a new bus every 10 minutes from the neighborhood's busiest stop toward the place its commuters most often go without a quick Muni trip, at 9 mph. It's an example to test, not a proposal.</li>
 </ul>
-<p>Changes to different lines add up. A trip's new Muni time is today's map time plus the change R5 finds, so the measured waits and standing room stay as they are. That's conservative: more buses usually means shorter excess waits and fewer standing-room buses.</p>
+<p>A trip's new Muni time is today's map time plus the change R5 finds, so the measured waits and standing room stay as they are. That's conservative: more buses usually means shorter excess waits and fewer standing-room buses.</p>
 ${checksText()}
 
 <h2>How Close the Routing Comes</h2>

@@ -11,13 +11,14 @@
 //     map as the step drew it.
 //
 //   node tests/open-map-same-view-browser-test.mjs [--shard k/n] [--all] [--shots <dir>]
-//     --shard k/n  every nth page from the kth; --all opens the full map at every step; --shots writes the story's map
-//                  and the full map side by side for each opened step
+//     --shard k/n  every nth story from the kth, counted over all the pages; --all opens the full map at every step;
+//                  --shots writes the story's map and the full map side by side for each opened step
 //
 // Needs Playwright's Chromium and the network, for MapLibre and the basemap.
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import { parseHTML } from "linkedom";
 import { chromium } from "playwright";
 
 const arg = (k) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null);
@@ -26,11 +27,16 @@ const [shardK, shardN] = (arg("--shard") || "1/1").split("/").map(Number);
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 process.env.SITE_SHOW_HIDDEN = "1";
 
-// The pages with the button: every markdown page whose stories have a full map.
+// The pages with the button: every markdown page whose stories have a full map. `mine` is this shard's stories on it:
+// they are dealt out story by story, since one page can hold five stories and another one.
 const { mdPages, renderPage } = await import("../src/md-pages.mjs");
-const PAGES = mdPages().map((p) => ({ path: p.path, html: renderPage(p, { feedbackOn: false }) }))
-  .filter((p) => /<a class="open-map/.test(p.html)).map((p) => p.path.replace(/\/?$/, "/")).sort()
-  .filter((p, i) => i % shardN === shardK - 1);
+let dealt = 0;
+const PAGES = mdPages().map((p) => ({ url: p.path.replace(/\/?$/, "/"), html: renderPage(p, { feedbackOn: false }) }))
+  .filter((p) => /<a class="open-map/.test(p.html)).sort((a, b) => (a.url < b.url ? -1 : 1))
+  .map(({ url, html }) => {
+    const total = parseHTML(html).document.querySelectorAll(".sm-story").length;
+    return { url, total, mine: new Set([...Array(total).keys()].filter(() => dealt++ % shardN === shardK - 1)) };
+  }).filter((p) => p.mine.size);
 
 const devRender = await import("../scripts/dev-render.mjs");
 const site = http.createServer(async (req, res) => {
@@ -118,7 +124,7 @@ async function settled(page) {
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 let opened = 0, steps = 0;
 try {
-  for (const url of PAGES) {
+  for (const { url, total, mine } of PAGES) {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
     const page = await ctx.newPage();
     const errors = [];
@@ -126,9 +132,10 @@ try {
     await page.goto(ORIGIN + url, { waitUntil: "load" });
     const stories = await page.evaluate(() => [...document.querySelectorAll(".sm-story")].map((b) => ({
       button: !!b.querySelector("a.open-map"), n: b.querySelectorAll(".fl-panel").length || b.querySelectorAll(".sm-step").length })));
+    check(stories.length === total, `${url}: the page has the ${total} stories the shards were dealt (${stories.length})`);
     await page.waitForTimeout(1500);
     for (const [si, s] of stories.entries()) {
-      if (!s.button) continue;
+      if (!s.button || !mine.has(si)) continue;
       await page.waitForFunction((si) => !!document.querySelectorAll(".sm-story")[si].sfStep, si, { timeout: 40000 });
       const sample = new Set(ALL ? [...Array(s.n).keys()] : [0, Math.floor(s.n / 2), s.n - 1]);
       for (let i = 0; i < s.n; i++) {

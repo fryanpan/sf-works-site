@@ -6,7 +6,7 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { DATA } from "../travel-maps.mjs";
-import { mean, routedGap, unseenGap } from "../muni-area-model.mjs";
+import { allocate, budgetRows, mean, planFor, routedGap, unseenGap } from "../muni-area-model.mjs";
 
 export const path = "/transportation/muni/area-planner/about";
 export const file = "transportation/muni/area-planner/about/index.html";
@@ -56,10 +56,18 @@ function routedText() {
   return `Against the average of those runs, our gains read ${say(routedGap(ROUTED, "w"))} for commuters and ${say(routedGap(ROUTED, "h"))} for students. We set the half on ${ROUTED.fit.length} of the ${INDEX.areas.length} neighborhoods. In the others, they read ${say(unseenGap(ROUTED, "w"))} for commuters and ${say(unseenGap(ROUTED, "h"))} for students.`;
 }
 
-/** One neighborhood's gain on the page and routed whole, under a citywide commuter plan. */
+/** One neighborhood's share of a citywide commuter plan, on the page and routed whole, beside what picking it shows: the
+ * gain of a plan made for that neighborhood alone. */
 function oneArea(slug, millions) {
-  const v = ROUTED.w.find((r) => r.budget === millions * 1e6).areas[slug];
-  return `At $${millions} million, ${INDEX.areas.find((a) => a.slug === slug).area} reads +${n(v[0])} and routes at +${n(v[1])}.`;
+  const dollars = millions * 1e6, v = ROUTED.w.find((r) => r.budget === dollars).areas[slug], T = BUDGET.trips.w;
+  const P = planFor(BUDGET, "w", "hood", slug), i = BUDGET.hoods.findIndex((h) => h.slug === slug), of = (k) => budgetRows(T.today, P, k).hood[i][0];
+  return `<li>${INDEX.areas.find((a) => a.slug === slug).area} at $${millions} million: +${n(v[0])} by our count and +${n(v[1])} when routed. Picking it shows +${n(of(allocate(P, dollars).n) - of(0))}.</li>`;
+}
+
+/** The commuter budget whose gain reads highest against the plans routed whole. */
+function highest() {
+  const x = ROUTED.w.map((r) => [r.budget / 1e6, 100 * (r.page / mean(r.routed) - 1)]).sort((a, b) => b[1] - a[1])[0];
+  return `Commuters' gains read highest at $${x[0]} million, ${Math.round(x[1])}% over.`;
 }
 
 function checksText() {
@@ -82,8 +90,9 @@ export function render() {
 <p>We route each line's change on its own. When a trip could use several lines with more buses, their savings don't add up, because one line can stand in for another. So we count the biggest saving in full and half of each other one. The half is a citywide average, and it counts too much when three or more lines help a trip. We checked it on added buses only, though Advanced uses it for speed and stop changes too.</p>
 <p>To check that, we routed whole plans with every line changed at once. Nobody knows which minute a new timetable would start on, so we ran each plan ${ROUTED.w[0].routed.length} times with different starts. ${routedText()}</p>
 ${routedTable()}
-<p style="margin-top: 1rem">Small budgets read highest. We route each line at two and three times its buses and scale anything less from those, and a small budget mostly buys less than double. One line can be off by half either way.</p>
-<p>One neighborhood can be off by more. Most are within a quarter, and a few are off by half or more. ${oneArea("bernal-heights", 22)} ${oneArea("portola", 100)} ${oneArea("mission", 50)}</p>
+<p style="margin-top: 1rem">${highest()} We route each line at two and three times its buses and scale anything less from those. One line can be off by half or more either way.</p>
+<p>One neighborhood's share of these citywide plans is rougher. Most are within a quarter, and a few are off by half or more. When you pick a neighborhood or district, the planner shows something else: a plan made for that area alone. We haven't checked those plans.</p>
+<ul>${oneArea("bernal-heights", 22)}${oneArea("portola", 100)}${oneArea("mission", 50)}</ul>
 
 <h2>What It Counts</h2>
 <p>Each commute is a San Francisco resident's job in San Francisco, by home and work block group, from the <a href="https://lehd.ces.census.gov/data/">Census Bureau's LODES 2023</a>. The minutes are the <a href="/transportation/convenience-map">Safe and Convenient Trips</a> map's: the drive includes parking at both ends, Muni includes each line's measured excess wait and standing room, and a bike ride includes ${RULE.bikeStart} minutes to get going, fitted to Google's bike times.</p>

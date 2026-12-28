@@ -61,7 +61,7 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
   assert.ok(!/probably too high/i.test(about + (await import("../src/pages/transportation-muni-area-planner.mjs")).render()), "the interim warning is gone");
   assert.equal((about.match(/<td>(Commuters|Students)<\/td>/g) || []).length, R.w.length + R.h.length, "every plan routed whole is in the table");
   assert.match(about, /read 0% to 9% high for commuters and 0% to 5% high for students\. We set the half on 21 of the 41 neighborhoods\. In the others, they read 1% to 17% high for commuters and 0% to 3% low for students\./);
-  for (const s of ["counts too much when three or more lines help a trip", "We checked it on added buses only", "Small budgets read highest", "Bernal Heights reads +33 and routes at +21", "Portola reads +11 and routes at +27", "At $50 million, Mission reads +15 and routes at +4", "Most are within a quarter, and a few are off by half or more.", "at $22 million, +372 is the sum of small shifts for about 57,500 commuters, who save under a minute on average."]) assert.ok(about.includes(s), s);
+  for (const s of ["counts too much when three or more lines help a trip", "We checked it on added buses only", "Commuters' gains read highest at $50 million, 9% over.", "One line can be off by half or more either way", "a plan made for that area alone. We haven't checked those plans.", "Bernal Heights at $22 million: +33 by our count and +21 when routed. Picking it shows +66.", "Portola at $100 million: +11 by our count and +27 when routed. Picking it shows +82.", "Mission at $50 million: +15 by our count and +4 when routed. Picking it shows +82.", "Most are within a quarter, and a few are off by half or more.", "at $22 million, +372 is the sum of small shifts for about 57,500 commuters, who save under a minute on average."]) assert.ok(about.includes(s), s);
   assert.ok(!about.includes("Changes to different lines add up"), "lines don't add up in full");
 }
 // several lines on one trip: the biggest saving in full and half of the rest; one line, or a trip made longer, as it is
@@ -400,6 +400,8 @@ assert.equal(Object.keys(index.streets.levers).length, index.areas.length);
 // ---- the figures' words ---------------------------------------------------------------------------------------------
 assert.deepEqual(headline(1234, 12163, 1114), { main: "1,234 of 12,163", change: "+120 from today" });
 assert.deepEqual(headline(1114, 12163, 1234), { main: "1,114 of 12,163", change: "−120 from today" });
+// the change is rounded once, so it matches the About page: 371.9 people is +372, whatever the two totals round to
+assert.equal(headline(149455.4, 251660, 149083.5).change, "+372 from today");
 assert.ok(!/^\+0 of/.test(headline(999.2, 12163, 999.2).main) && headline(999.2, 12163, 999.2).main === "999 of 12,163");
 {
   const now = [149714.2, 32818.4, 251660, 52064.1], G = groups(now);

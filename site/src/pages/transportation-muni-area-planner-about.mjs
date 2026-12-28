@@ -59,7 +59,7 @@ export function render() {
 <p class="lede">What <a href="/transportation/muni/area-planner">Muni Planner by Budget</a> counts, how it spends the money, and what it can't tell you.</p>
 
 <h2 id="routed-whole">How Close the Gains Are</h2>
-<p>We're redoing this check, so treat every gain as a rough estimate. We found a mistake in it: it gave some lines a gain with no buses added. We've taken its results off this page until the new ones are in.</p>
+<p>Treat every gain here as a rough estimate for now. We check them by routing a whole plan at once, and we're redoing that check because of a mistake: it gave some lines a gain with no buses added. We've taken its results off this page until the new ones are in.</p>
 <p>We route each line's change on its own, at two and three times its buses, and scale anything less from those. When a trip could use several lines with more buses, their savings don't add up, because one line can stand in for another. So we count the biggest saving in full and half of each other one. We chose that half using the same check, so it may change too, and the gains with it.</p>
 
 <h2>What It Counts</h2>

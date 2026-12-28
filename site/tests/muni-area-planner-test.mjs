@@ -60,7 +60,7 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
   const about = (await import("../src/pages/transportation-muni-area-planner-about.mjs")).render();
   assert.ok(!/probably too high/i.test(about + (await import("../src/pages/transportation-muni-area-planner.mjs")).render()), "the interim warning is gone");
   // the check itself is being redone: the page says so and gives none of its results
-  for (const x of ["We're redoing this check, so treat every gain as a rough estimate.", "it gave some lines a gain with no buses added", "so it may change too", "at $22 million, +372 is the sum of small shifts for about 57,500 commuters, who save under a minute on average."]) assert.ok(about.includes(x), x);
+  for (const x of ["Treat every gain here as a rough estimate for now.", "it gave some lines a gain with no buses added", "so it may change too", "at $22 million, +372 is the sum of small shifts for about 57,500 commuters, who save under a minute on average."]) assert.ok(about.includes(x), x);
   assert.ok(!/% (high|low)|within a quarter|when routed|Routed Whole|different starts|off by half/.test(about), "none of the old check's results");
   assert.ok(!about.includes("Changes to different lines add up"), "lines don't add up in full");
 }

@@ -177,6 +177,7 @@ jobs:
           - { group: maps, engine: chromium, args: "--shard 2/2" }
           - { group: maps, engine: webkit, args: "" }
           - { group: map-panels, engine: chromium, args: "" }
+          - { group: plan-places, engine: chromium, args: "" }
           - { group: convenience, engine: chromium, args: "" }
           - { group: routes-muni, engine: chromium, args: "" }
           - { group: url-state, engine: chromium, args: "--shard 1/3" }
@@ -190,6 +191,7 @@ jobs:
           - { group: stories-3, engine: chromium, args: "" }
           - { group: stories-4, engine: chromium, args: "" }
           - { group: stories-5, engine: chromium, args: "" }
+          - { group: story-editor, engine: chromium, args: "" }
           - { group: open-map, engine: chromium, args: "--shard 1/3" }
           - { group: open-map, engine: chromium, args: "--shard 2/3" }
           - { group: open-map, engine: chromium, args: "--shard 3/3" }
@@ -282,11 +284,11 @@ jobs:
         run: node tests/street-safety-phone-title-browser-test.mjs
         working-directory: site
       - name: A link that names a street plan outlines its corners and blocks on the Street Safety and Comfort maps, at 1366 and 390
-        if: matrix.group == 'map-panels'
+        if: matrix.group == 'plan-places'
         run: node tests/plan-places-browser-test.mjs
         working-directory: site
       - name: A link that names a street plan opens with the whole plan in plain sight, at phone sizes and 1366
-        if: matrix.group == 'map-panels'
+        if: matrix.group == 'url-selection' && matrix.args == 'convenience comfort side roles muni crowded safety'
         run: node tests/plan-link-framing-browser-test.mjs
         working-directory: site
       - name: The deploy's thumbnail step fails quickly, naming the page, when a page never finishes loading
@@ -378,7 +380,7 @@ jobs:
         run: node tests/open-map-same-view-browser-test.mjs ${{ matrix.args }}
         working-directory: site
       - name: The Open Interactive Map button sits top left of a story's map at 1366 and 390, follows the step, and its addresses open their tools
-        if: matrix.group == 'open-map' && matrix.args == '--shard 1/3'
+        if: matrix.group == 'open-map' && matrix.args == '--shard 3/3'
         run: node tests/open-map-link-browser-test.mjs
         working-directory: site
       - name: Part 1 scroll stories keep their step boxes clear (on a phone no step box covers its slide, figure, score table or small maps; Skip to End covers no legend or step box; labels have leader lines and arrive once the whole box is on screen; no numbered badges, at 1366 and 390)
@@ -398,19 +400,19 @@ jobs:
         run: node tests/crowded-trips-browser-test.mjs
         working-directory: site
       - name: Editing a story in place on the board (every Part 1 step opens, one word changes and undoes exactly; descriptions, steps added, moved and deleted, at 1366 and 390)
-        if: matrix.group == 'stories-4'
+        if: matrix.group == 'story-editor'
         run: node tests/board-story-editor-browser-test.mjs
         working-directory: site
       - name: The story after an edit on the board (the map stays loaded on its own step, a new step is on screen, the phone's editor in the lower half, Edit opens the right step after a resize, at 1366 and 390)
-        if: matrix.group == 'stories-4'
+        if: matrix.group == 'story-editor'
         run: node tests/board-story-editor-redraw-browser-test.mjs
         working-directory: site
       - name: A step's visual on the board (asking for it, the answer, what the map can't do, each step's picture in Manage steps, no map left over the page, at 1366 and 390)
-        if: matrix.group == 'stories-4'
+        if: matrix.group == 'story-editor'
         run: node tests/board-story-visuals-browser-test.mjs
         working-directory: site
       - name: Every map a story scrolls over gives a picture of its steps to the board's list of them
-        if: matrix.group == 'stories-4'
+        if: matrix.group == 'story-editor'
         run: node tests/story-picture-browser-test.mjs
         working-directory: site
       - name: Board injury story in a browser (each step's words, the Street Safety map's state and counts that match the words, Key Learnings on Exit, at 1366 and 390)

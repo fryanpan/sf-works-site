@@ -10,10 +10,9 @@ import { crowdedTripsPage } from "../src/muni-crowded-trips.mjs";
 const html = crowdedTripsPage();
 const ids = [...html.matchAll(/map\.addLayer\(\{ id: "([\w-]+)", type: "symbol", source: "cc",/g)].map((m) => m[1]);
 assert.ok(ids.includes("cc-label") && ids.includes("cc-label-out"), `the bubbles' figures are drawn inside and beside them (found ${ids.join(", ")})`);
-// the layers the map turns off off the areas layer: one by one, or as a list handed the same rule
-const hidden = new Set();
-for (const m of html.matchAll(/map\.setLayoutProperty\("([\w-]+)", "visibility", [^;]*S\.layer !== "areas" \? "none" : "visible"\)/g)) hidden.add(m[1]);
-for (const m of html.matchAll(/\[((?:"[\w-]+",?\s*)+)\]\.forEach\(function \((\w+)\) \{ map\.setLayoutProperty\(\2, "visibility", [^;]*S\.layer !== "areas" \? "none" : "visible"\)/g))
-  for (const id of m[1].match(/[\w-]+/g)) hidden.add(id);
-for (const id of ids) assert.ok(hidden.has(id), `"${id}" is hidden on a step whose layer isn't "areas", so a lines step prints no neighborhood's minutes`);
+// the map shows a layer only on the step layer this table gives it (`want[id] = vis[id] === S.layer && ...`)
+const table = /var vis = (\{[^}]*\}), want = \{\};/.exec(html);
+assert.ok(table && /want\[id\] = vis\[id\] === S\.layer &&/.test(html), "each layer is shown only on its own step layer");
+const on = new Map([...table[1].matchAll(/"?([\w-]+)"?: "(\w+)"/g)].map((m) => [m[1], m[2]]));
+for (const id of ids) assert.equal(on.get(id), "areas", `"${id}" shows only on a step whose layer is "areas", so a lines step prints no neighborhood's minutes`);
 console.log("muni-crowded-lines-no-minutes-test: ok");

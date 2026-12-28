@@ -99,8 +99,8 @@ try {
     ok(got === says, `${name} at $${m} million shows ${got}, and the about page says ${says}`);
   }
   await page.goto(url("?m=22"));
-  const city = (await headline(page)).chg.split(" ")[0];
-  ok(city === "+372" && about.render().includes(`${city} is the sum of small shifts`), `the city's gain at $22 million is ${city} on both pages`);
+  const cityGain = (await headline(page)).chg.split(" ")[0];
+  ok(cityGain === "+372" && about.render().includes(`${cityGain} is the sum of small shifts`), `the gain at $22 million is ${cityGain} on both pages`);
 
   // the about page's wide tables scroll inside themselves on a phone, not the page
   await page.setViewportSize({ width: 390, height: 844 });

@@ -59,9 +59,9 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
   assert.deepEqual(gaps.w, [16, 17, 1, 2]);
   const about = (await import("../src/pages/transportation-muni-area-planner-about.mjs")).render();
   assert.ok(!/probably too high/i.test(about + (await import("../src/pages/transportation-muni-area-planner.mjs")).render()), "the interim warning is gone");
-  assert.equal((about.match(/<td>(Commuters|Students)<\/td>/g) || []).length, R.w.length + R.h.length, "every plan routed whole is in the table");
-  assert.match(about, /read 0% to 9% high for commuters and 0% to 5% high for students\. We set the half on 21 of the 41 neighborhoods\. In the others, they read 1% to 17% high for commuters and 0% to 3% low for students\./);
-  for (const s of ["counts too much when three or more lines help a trip", "We checked it on added buses only", "Commuters' gains read highest at $50 million, 9% over.", "One line can be off by half or more either way", "a plan made for that area alone. We haven't checked those plans.", "Bernal Heights at $22 million: +33 by our count and +21 when routed. Picking it shows +66.", "Portola at $100 million: +11 by our count and +27 when routed. Picking it shows +82.", "Mission at $50 million: +15 by our count and +4 when routed. Picking it shows +82.", "Most are within a quarter, and a few are off by half or more.", "at $22 million, +372 is the sum of small shifts for about 57,500 commuters, who save under a minute on average."]) assert.ok(about.includes(s), s);
+  // the check itself is being redone: the page says so and gives none of its results
+  for (const x of ["Treat every gain here as a rough estimate for now.", "it gave some lines a gain with no buses added", "so it may change too", "at $22 million, +372 is the sum of small shifts for about 57,500 commuters, who save under a minute on average."]) assert.ok(about.includes(x), x);
+  assert.ok(!/% (high|low)|within a quarter|when routed|Routed Whole|different starts|off by half/.test(about), "none of the old check's results");
   assert.ok(!about.includes("Changes to different lines add up"), "lines don't add up in full");
 }
 // several lines on one trip: the biggest saving in full and half of the rest; one line, or a trip made longer, as it is

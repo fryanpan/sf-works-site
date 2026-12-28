@@ -275,7 +275,7 @@ export function render() {
       <div class="bp-main" id="bp-main"></div>
       <div class="bp-what" id="bp-what">${TRIPS.w.what}</div>
       <div class="bp-chg" id="bp-chg"></div>
-      <p class="bp-one" id="bp-one" hidden>Rough estimate. <a href="${path}/about#routed-whole">We haven't checked plans for one area.</a></p>
+      <p class="bp-one" id="bp-one" hidden>Rough estimate. <a href="${path}/about#routed-whole">We're redoing our accuracy check.</a></p>
       <div class="bp-crowd" id="bp-crowd"></div>
     </div>
     <div class="bp-split">
@@ -374,7 +374,7 @@ ${MODEL_JS}
     var quick = hasEdits() && Object.keys(st.edits).some(function (x) { return st.edits[x].p > 0; });
     if (quick && H.change.charAt(0) === "−" && !wait.length) chg.innerHTML = chg.textContent + "<small>Other lines keep today's times here, so some transfers get worse.</small>";
     if (bad.length) { var tb = document.createElement("button"); tb.type = "button"; tb.className = "bp-reset"; tb.textContent = "Try again"; tb.addEventListener("click", retry); chg.appendChild(tb); }
-    document.getElementById("bp-one").hidden = i < 0 || !!wait.length || !(st.m > 0 || hasEdits());
+    document.getElementById("bp-one").hidden = !!wait.length || !(st.m > 0 || hasEdits());
     chg.dataset.pending = wait.length ? "1" : "0";
     document.getElementById("bp-what").textContent = TRIPS[st.trip].what;
     // today's transit commuters whose rush-hour commute rides a bus at standing room or fuller (the Muni dashboard's

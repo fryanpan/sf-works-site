@@ -86,11 +86,20 @@ try {
   }
 
   // every gain carries the caution while the check is redone; $0 has no gain to caution about
+  const CAUTION = "Rough estimate. Gains near BART may be too high, most of all in the Excelsior, Outer Mission and the Mission. We're fixing this and redoing our accuracy check.";
   for (const [q, want] of [["", false], ["?m=22", true], ["?area=bernal-heights", false], ["?m=22&area=bernal-heights", true], ["?m=22&by=district&area=9", true]]) {
     await page.goto(url(q)); await headline(page);
-    ok(await page.locator("#bp-one").isVisible() === want && await page.locator("#bp-one").textContent() === "Rough estimate. We're redoing our accuracy check.", `the caution ${want ? "shows" : "is hidden"} at ${q || "$0"} (${await page.locator("#bp-area").textContent()})`);
+    ok(await page.locator("#bp-one").isVisible() === want && await page.locator("#bp-one").textContent() === CAUTION, `the caution ${want ? "shows" : "is hidden"} at ${q || "$0"} (${await page.locator("#bp-area").textContent()})`);
   }
   ok(await page.locator("#bp-one a").getAttribute("href") === `${BASE}${about.path}#routed-whole` && about.render().includes('id="routed-whole"'), "the caution links to the accuracy section");
+  // on a laptop and a phone it stays off the map and inside the page, in one place
+  for (const [width, height] of [[1366, 768], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(url("?m=22&area=excelsior")); await headline(page);
+    const f = await page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), n = r("#bp-one"), m = r(".maplibregl-map"); return { over: n.left < m.right && n.right > m.left && n.top < m.bottom && n.bottom > m.top, in: n.left >= 0 && n.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth, n: document.body.innerText.split("Gains near BART").length - 1, h: n.height }; });
+    ok(!f.over && f.in && f.n === 1 && f.h > 0, `the caution stays off the map at ${width} wide (${JSON.stringify(f)})`);
+  }
+  await page.setViewportSize({ width: 1366, height: 768 });
 
   await page.goto(url("?m=22"));
   const cityGain = (await headline(page)).chg.split(" ")[0];

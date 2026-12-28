@@ -6,7 +6,7 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { DATA } from "../travel-maps.mjs";
-import { routedShort } from "../muni-area-model.mjs";
+import { mean, routedGap } from "../muni-area-model.mjs";
 
 export const path = "/transportation/muni/area-planner/about";
 export const file = "transportation/muni/area-planner/about/index.html";
@@ -19,7 +19,6 @@ const RAIL = BUDGET.unpriced.filter((x) => /^[A-Z]+$/.test(x)), OTHER = BUDGET.u
 const TOP = Math.round(BUDGET.trips.w.plans.city.reduce((a, b) => a + b[2], 0) / 1e6).toLocaleString("en-US");
 const OVER = BUDGET.overHour;   // commuters whose trip a change speeds up but leaves over an hour
 const ROUTED = JSON.parse(fs.readFileSync(nodePath.join(DATA, "muni-area-planner", "routed-plans.json"), "utf8"));
-const to = (x) => `${x[0]}% to ${x[1]}%`;
 const CAL = INDEX.calibration || {};
 const RULE = INDEX.rule, AWAY = Object.values(INDEX.checks).reduce((s, c) => [s[0] + c.map.work_out[0], s[1] + c.map.work_out[1]], [0, 0]);
 const ALL = INDEX.areas.reduce((s, a) => [s[0] + a.free[1], s[1] + a.free[0]], [0, 0]);
@@ -44,19 +43,28 @@ function changeText() {
   }).join("");
 }
 
+/** The plans' gains on the page beside the same plans routed whole. */
+function routedTable() {
+  const g = (v) => `+${n(v)}`;
+  const row = (who, r) => `<tr><td>${who}</td><td>$${r.budget / 1e6}</td><td>${g(r.page)}</td><td>${g(mean(r.routed))}</td><td>${g(Math.min(...r.routed))} to ${g(Math.max(...r.routed))}</td></tr>`;
+  return `<table class="tbl"><thead><tr><th></th><th>Million a Year</th><th>This Page</th><th>Routed Whole</th><th>Lowest to Highest</th></tr></thead><tbody>${ROUTED.w.map((r) => row("Commuters", r)).join("")}${ROUTED.h.map((r) => row("Students", r)).join("")}</tbody></table>`;
+}
+
+/** One sentence: how far the page reads from the average of those runs. */
+function routedText() {
+  const say = ([lo, hi]) => (lo < 0 ? `${-lo}% low to ${hi}% high` : `${lo}% to ${hi}% high`);
+  return `Against the average of those runs, our gains read ${say(routedGap(ROUTED, "w"))} for commuters and ${say(routedGap(ROUTED, "h"))} for students.`;
+}
+
 function checksText() {
-  const add = [], intp = [];
-  for (const c of Object.values(INDEX.checks || {})) {
-    for (const r of Object.values(c.additivity || {})) add.push(r);
-    for (const r of Object.values(c.interpolation || {})) intp.push(r);
-  }
+  const intp = Object.values(INDEX.checks || {}).flatMap((c) => Object.values(c.interpolation || {}));
   const sum = (rs) => {
     const p = rs.reduce((a, r) => a + r.people, 0), m = rs.reduce((a, r) => a + r.people * (r.mean_abs_minutes || 0), 0);
     return { people: p, minutes: p ? (m / p).toFixed(1) : "0", flips: rs.reduce((a, r) => a + r.people_differ, 0) };
   };
-  if (!add.length && !intp.length) return "";
-  const A = sum(add), B = sum(intp);
-  return `<p>To check the adding up, we routed ${add.length} pairs of changes together: over the ${n(A.people)} trips they moved, the sum of the separate changes was off by ${A.minutes} minutes a trip on average, and counted ${n(A.flips)} people differently. Routing ${intp.length} lines at 15% faster against the page's halfway point to 30% was off by ${B.minutes} minutes a trip, and ${n(B.flips)} people.</p>`;
+  if (!intp.length) return "";
+  const B = sum(intp);
+  return `<p>Routing ${intp.length} lines at 15% faster against the page's halfway point to 30% was off by ${B.minutes} minutes a trip, and counted ${n(B.flips)} people differently.</p>`;
 }
 
 export function render() {
@@ -64,8 +72,10 @@ export function render() {
 <h1>About the Muni Planner by Budget Data</h1>
 <p class="lede">What <a href="/transportation/muni/area-planner">Muni Planner by Budget</a> counts, how it spends the money, and what it can't tell you.</p>
 
-<h2 id="too-high">The Gains Are Probably Too High</h2>
-<p>We work out most gains by scaling from doubled service. When we routed whole plans at the levels they buy, for ${ROUTED.w.map((r, i, a) => `${i === a.length - 1 ? "and " : ""}$${r.budget / 1e6}`).join(", ")} million a year, commuters' gains came out ${to(routedShort(ROUTED, "w"))} smaller and high school students' ${to(routedShort(ROUTED, "h"))} smaller. It also depends on when the new buses leave. With other departure times for the $22 and $100 million plans, commuters' gains were ${to(routedShort(ROUTED, "w", true))} smaller. We're correcting this.</p>
+<h2 id="routed-whole">How Close the Gains Are</h2>
+<p>We route each line's change on its own. When a trip could use several lines with more buses, their savings don't add up, because one line can stand in for another. So we count the biggest saving in full and half of each other one.</p>
+<p>To check that, we routed whole plans with every line changed at once. Nobody knows which minute a new timetable would start on, so we ran each plan ${ROUTED.w[0].routed.length} times with different starts. ${routedText()}</p>
+${routedTable()}
 
 <h2>What It Counts</h2>
 <p>Each commute is a San Francisco resident's job in San Francisco, by home and work block group, from the <a href="https://lehd.ces.census.gov/data/">Census Bureau's LODES 2023</a>. The minutes are the <a href="/transportation/convenience-map">Safe and Convenient Trips</a> map's: the drive includes parking at both ends, Muni includes each line's measured excess wait and standing room, and a bike ride includes ${RULE.bikeStart} minutes to get going, fitted to Google's bike times.</p>

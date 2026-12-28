@@ -17,24 +17,27 @@ import { parseHTML } from "linkedom";
 import { ROOT } from "../scripts/lib/repo.mjs";
 import {
   costRange, delta, scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, headline, groups,
-  areaLabels, greedyPlan, planFor, replayer, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow, routedShort,
+  areaLabels, greedyPlan, planFor, replayer, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow, routedGap, together,
 } from "../src/muni-area-model.mjs";
 
 const near = (x, y, tol) => Math.abs(x - y) <= tol;
 
-// ---- the note that the gains read too high: the plans it was measured on are still the page's plans ----------------
+// ---- the page's gains against the same plans routed whole ---------------------------------------------------------
 {
   const R = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/muni-area-planner/routed-plans.json"), "utf8"));
   const B = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/muni-area-planner/budget.json"), "utf8"));
   for (const t of ["w", "h"]) for (const r of R[t]) {
     const P = B.trips[t].plans.city, gain = P.slice(0, allocate(P, r.budget).n).reduce((s, b) => s + b[3], 0);
     assert.ok(near(gain, r.page, 1), `${t} $${r.budget / 1e6}M: the plan gains ${gain}, routed-plans.json says ${r.page}; route the plans again`);
+    assert.equal(r.routed.length, 8, "eight sets of departure times");
   }
-  assert.deepEqual([routedShort(R, "w"), routedShort(R, "h"), routedShort(R, "w", true)], [[5, 13], [10, 15], [20, 26]], "smaller, as a share of the page's gain");
-  const planner = (await import("../src/pages/transportation-muni-area-planner.mjs")).render(), about = (await import("../src/pages/transportation-muni-area-planner-about.mjs")).render();
-  assert.match(planner, /id="bp-high" hidden>This gain is probably too high\. When we routed whole plans, gains came out 5% to 26% smaller/);
-  assert.match(about, /commuters' gains came out 5% to 13% smaller and high school students' 10% to 15% smaller\..*were 20% to 26% smaller\./s);
+  for (const t of ["w", "h"]) for (const x of routedGap(R, t)) assert.ok(Math.abs(x) <= 10, `${t}: the page is ${x}% off the plans routed whole`);
+  const about = (await import("../src/pages/transportation-muni-area-planner-about.mjs")).render();
+  assert.ok(!/probably too high/i.test(about + (await import("../src/pages/transportation-muni-area-planner.mjs")).render()), "the interim warning is gone");
+  assert.equal((about.match(/<td>(Commuters|Students)<\/td>/g) || []).length, R.w.length + R.h.length, "every plan routed whole is in the table");
 }
+// several lines on one trip: the biggest saving in full and half of the rest; one line, or a trip made longer, as it is
+assert.equal(together([-4, 0, -2, -6]), -9); assert.equal(together([-4, 0]), -4); assert.equal(together([]), 0); assert.equal(together([3]), 3);
 
 // ---- a toy area: two commutes from one home, one school trip ------------------------------------------------------
 const D = {

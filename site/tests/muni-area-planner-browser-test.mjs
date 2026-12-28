@@ -83,12 +83,6 @@ try {
     ok(h.n === want && /^\+[\d,]+ from today$/.test(h.chg) && /who work in San Francisco/.test(h.what) && +c[1] <= 22 && +c[2] > +c[1] && !/more buses in 2019/.test(h.spent), `${view} at $22 million reads ${h.n} (want ${want}; "${h.chg}", "${h.what}", "${h.spent}")`);
   }
 
-  // the note that the gains read too high shows once money is spent, and not at $0
-  for (const [q, want] of [["", false], ["?m=1", true], ["?m=22&area=bayview-hunters-point", true]]) {
-    await page.goto(url(q)); await headline(page);
-    ok(await page.locator("#bp-high").isVisible() === want, `the note on too-high gains ${want ? "shows" : "is hidden"} at ${q || "$0"}`);
-  }
-
   // past the buses Muni already has, the low end buys the rest
   await page.goto(url("?m=300"));
   const big = await headline(page), a300 = allocate(planFor(B, "w", "hood", null), 300e6), n300 = Object.values(a300.buses).reduce((x, y) => x + y, 0), low = (a300.spent + (n300 - B.vehicle.spare) * B.vehicle.yearly) / 1e6;

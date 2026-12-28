@@ -1,64 +1,119 @@
 {
- "about": "People newly free to choose under the citywide plans: the page's figure, scaled from doubled service, and the same plan routed whole. first: buses evenly spaced from today's first bus; others: evenly spaced half a gap later, and today's buses kept with the new ones in some of the gaps.",
- "rule": {
-  "bikeStart": 0.41,
-  "centres": {
-   "h": 2,
-   "w": 1.5
-  },
-  "slope": 1.735
- },
- "run": "956e343fa10cf642",
+ "about": "People newly free to choose under the citywide plans: the page's figure, from each line's change on its own put together by together() in site/src/muni-area-model.mjs, and the same plan routed whole in R5. routed: 8 runs. In each, every line with more buses runs evenly spaced at its new level and starts at its own random minute.",
  "w": [
   {
    "budget": 22000000,
-   "page": 380.8,
-   "first": 356.3,
-   "others": [
-    303.0,
-    284.4
+   "page": 371.9,
+   "routed": [
+    373.2,
+    346.2,
+    355.8,
+    366.4,
+    352.4,
+    365.4,
+    380.8,
+    355.7
    ]
   },
   {
    "budget": 50000000,
-   "page": 721.3,
-   "first": 687.9
+   "page": 677.1,
+   "routed": [
+    611.5,
+    594.5,
+    624.4,
+    654.3,
+    596.5,
+    652.1,
+    650.9,
+    591.1
+   ]
   },
   {
    "budget": 100000000,
-   "page": 1199.3,
-   "first": 1092.9,
-   "others": [
-    957.8,
-    883.1
+   "page": 1105,
+   "routed": [
+    1132.1,
+    1108.1,
+    1066.1,
+    1158.5,
+    1114.2,
+    1049.5,
+    1115.1,
+    1066
    ]
   },
   {
    "budget": 300000000,
-   "page": 2589.4,
-   "first": 2248.7
+   "page": 2253.2,
+   "routed": [
+    2328.3,
+    2182.5,
+    2192.3,
+    2280.1,
+    2263.8,
+    2205.1,
+    2205.2,
+    2132.9
+   ]
   }
  ],
  "h": [
   {
    "budget": 22000000,
-   "page": 58.3,
-   "first": 50.4
+   "page": 55,
+   "routed": [
+    43.6,
+    54.6,
+    56.5,
+    53.9,
+    49.6,
+    55.2,
+    52.3,
+    53.3
+   ]
   },
   {
    "budget": 50000000,
-   "page": 104.9,
-   "first": 94.5
+   "page": 95.3,
+   "routed": [
+    90.2,
+    89.7,
+    90.8,
+    93.5,
+    95.2,
+    93,
+    93.9,
+    93.7
+   ]
   },
   {
    "budget": 100000000,
-   "page": 160.9,
-   "first": 136.0
+   "page": 147.2,
+   "routed": [
+    144.5,
+    151,
+    148.4,
+    148.7,
+    140.9,
+    147.8,
+    149.2,
+    149.8
+   ]
   },
   {
    "budget": 300000000,
-   "page": 300.8,
-   "first": 259.2
+   "page": 262.9,
+   "routed": [
+    264.6,
+    264.6,
+    265.3,
+    263.7,
+    263.8,
+    260,
+    259.9,
+    261.5
+   ]
   }
  ]
 }

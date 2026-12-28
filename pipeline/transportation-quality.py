@@ -2770,7 +2770,7 @@ def muni_crowded_commutes_checks(root):
 def comfort_map_checks(root):
     """tools/travel/comfort-map.py --site: the Comfort Map's page data, which runs its own checks (checks(),
     walk_grade_checks(), injury_checks()) before it writes. Here: at least 14,000 blocks and 1,000 corners graded for
-    walking, neither down by over a tenth, and a "Data updated" date that is a real day, not after today and not before
+    walking, neither down by over a tenth, at least 8,000 lane counts at crosswalks behind the grades, and a "Data updated" date that is a real day, not after today and not before
     the newest Telraam day the map's traffic shapes use."""
     rel = "site/data/comfort-map/meta.json"
 
@@ -2796,6 +2796,7 @@ def comfort_map_checks(root):
     return [
         Table("comfort-map/blocks", counts("blocks"), floor=14000, max_drop=0.1),
         Table("comfort-map/corners-walk-scored", counts("corners_walk_scored"), floor=1000, max_drop=0.1),
+        Table("comfort-map/crossing-lanes", counts("crossing_lanes_counted"), floor=8000, max_drop=0.1),
         Each("comfort-map/data-updated", meta, dates_ok,
              "data_updated a date, not after today, not before the Telraam counts' last day"),
     ]

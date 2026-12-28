@@ -42,6 +42,9 @@ with no record on any leg takes 0.25, our assumption (Bryan, 2026-12-10: "Use 25
 "Marked" is MARKED CROSSWALKS' reading of each leg (OpenStreetMap's crossing
 tags, then g9zy-srvv's continental corners); a crossing with no record on any leg is labelled "unknown"
 (yield_marked()). A signal (the wait for the walk) and a stopped street (no wait) never take these rates.
+LANES. The lanes term counts the lanes at the crosswalk itself, turn lanes and bus lanes included, where
+tools/travel/crossing-lanes.py could count them from OpenStreetMap (lanes_at, load_lanes()), else SFMTA's count for the
+block. The traffic, the street's width and every wait stay on the blocks' own figures.
 STOP SIGNS. A read of a street whose legs mix approaches that face a stop sign with ones that don't is read on the legs
 whose cars don't stop (gap_legs()), so the stopped approach's traffic never sets a wait for a gap, however busy
 the street (Bryan, 2026-12-09: "for crosswalks at stop signs and signals, of course there should be higher rates").
@@ -190,6 +193,22 @@ def load_markings(path=MARKINGS):
         return json.load(f)   # fail loudly: without it every leg would read unmarked
 
 
+LANES = os.path.join(os.path.dirname(HERE), "data", "extract", "crossing-lanes", "crossing-lanes.json")
+
+
+def load_lanes(B, path=LANES):
+    """{(corner, block): lanes at the crosswalk} from tools/travel/crossing-lanes.py's file, for a network's blocks B.
+    Fails loudly where a row's block doesn't end at its corner, which means streets.json changed under the file."""
+    import json
+    with open(path, encoding="utf-8") as f:
+        rows = json.load(f)["rows"]
+    ix = {c: i for i, c in enumerate(B["cnn"])}
+    off = [r for r in rows if r[1] not in ix or r[0] not in (B["a"][ix[r[1]]], B["b"][ix[r[1]]])]
+    if off or not rows:
+        raise ValueError("%d of %d rows in %s don't fit streets.json, such as %s: rerun tools/travel/crossing-lanes.py" % (len(off), len(rows), path, off[:3]))
+    return {(r[0], ix[r[1]]): r[2] for r in rows}
+
+
 class WalkCorners(comfort.ComfortNetwork):
     """A ComfortNetwork that also scores walking crossings. Made from one with attach(); with_changes() keeps the
     class, so a time-of-day network scores its corners too.
@@ -275,6 +294,13 @@ class WalkCorners(comfort.ComfortNetwork):
     def all_way(self, p):
         """Every block bringing cars into corner p faces a stop sign."""
         return all((k, p) in self.stopped or (k, p) in self.outbound for k in self.at[p] if not self.walk_role[k])
+
+    lanes_at = None      # {(corner, block): lanes at the crosswalk, both halves of a divided street}: load_lanes(), set by comfort-map.py
+
+    def lanes_crossed(self, p, legs):
+        """The most lanes any arm of the street has at corner p: lanes_at where it has the arm, else the blocks' own."""
+        at = self.lanes_at or {}
+        return max(next((at[p, k] for k in arm if (p, k) in at), sum(self.B["lanes"][k] for k in arm)) for arm in SIGNAL.street_arms(self, legs))
 
     def crossed_volume(self, g):
         """(lanes, two-way vehicles an hour or None, source) of a crossed street group: calm.arm_lanes_volume() on
@@ -582,8 +608,8 @@ def corner_grades(B, net, legs_at, bear, detail=None):
     """{corner: worst grade a walk is charged there} on the sided walking graph's geometry: legs_at {corner: legs
     sorted anticlockwise} (residents-travel.py corner_legs()), bear its leg_bearings(). Each leg is graded by its
     street's crossing (WalkCorners.crossing()) of its arm (a divided street's carriageways together), read with the
-    rest of its street's legs where the arm alone has no grade or reads as stopped, and with the leg straight across
-    where the street changes name there. A move between two wedges of the corner takes the better of its two ways
+    rest of its street's legs where the arm alone has no grade or reads as stopped, and, where it still has none, with
+    the leg straight across where the street changes name there. A move between two wedges of the corner takes the better of its two ways
     round, each by its worst leg crossed; an ungraded leg counts as the best. The corner's grade is the worst move's.
     detail, if given, gets {corner: {leg: [grade, control, charged]}}, charged meaning the leg sets some move's grade."""
     out = {}
@@ -604,12 +630,13 @@ def corner_grades(B, net, legs_at, bear, detail=None):
                     c = net.crossing(j, p, street)
                     gr, ctl = c.get("grade"), c["control"]
                     reread = c["control"] == "stop" or (gr is None and c["control"] == "none")
-                if reread:
+                # A stopped street with a grade of its own keeps it. Read with the leg across, a side street that ends at a
+                # main street took the main street's grade under its own name (Boutwell at Bay Shore: F for A).
+                if reread and gr is None:
                     k2 = straight_across(arm, legs_, bear, p)
                     if k2 is not None and B["name"][k2] != name:
                         c2 = net.crossing(j, p, tuple(arm) + (k2,))
-                        if c2.get("grade") is not None or gr is None:
-                            gr, ctl = c2.get("grade"), c2["control"]
+                        gr, ctl = c2.get("grade"), c2["control"]
             for k in arm:
                 leg_grade[k] = -1 if gr is None else gr
                 if detail is not None:

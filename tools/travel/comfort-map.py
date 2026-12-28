@@ -555,6 +555,7 @@ def build(use_mapillary=True, factors_only=False):
     net_raw.beacon = beacon_nodes
     net_raw.rrfb = SIGSETS.comfort_rrfb(net_raw.B, net_raw.node_pts, beacon_nodes, sig_rows)
     cnet0 = WC.WalkCorners.attach(net_raw)
+    cnet0.lanes_at = WC.load_lanes(cnet0.B)   # the lanes at each crosswalk; walking grades only
     if cnet0.B["cnn"] != B["cnn"]:
         sys.exit("lib/comfort.py's blocks differ from streets.json")
     runs = decode_lines(S["lines"])
@@ -798,7 +799,7 @@ def build(use_mapillary=True, factors_only=False):
                    "crossing_rows_estimated_volume": sum(1 for rs in corner_details.values() for r in rs["r"] if r[8]),
                    "corners_arterial_walk_scored": sum(1 for c in corners if c[4] and c[1] is not None),
                    "blocks_bci": sum(1 for x in bci if x is not None),
-                   "signals": len(signals), "signals_added": len(sig_added), "beacons": len(beacon_nodes), "hin_lines": len(hin_runs), "injuries": inj["count"],
+                   "crossing_lanes_counted": len(cnet.lanes_at), "signals": len(signals), "signals_added": len(sig_added), "beacons": len(beacon_nodes), "hin_lines": len(hin_runs), "injuries": inj["count"],
                    "mapillary_points": len(targets),
                    "mapillary_points_with_image": None if not have else
                    sum(1 for i in block_keys for _, _, x in mly_b.get(i, []) if x) + sum(1 for c in corners if mly_c.get(c[0])),
@@ -836,7 +837,8 @@ def graded_volume(c):
 
 # The code the scores come from: commit() names the newest commit that changed one of these.
 SCORE_CODE = ("lib/comfort.py", "lib/calm.py", "lib/walk_comfort.py", "lib/signal_comfort.py", "lib/corner_waits.py",
-              "tools/travel/residents-travel.py", "tools/street-roles/uneven-lanes.json")
+              "tools/travel/residents-travel.py", "tools/street-roles/uneven-lanes.json",
+              "data/extract/crossing-lanes/crossing-lanes.json")
 
 
 def data_updated(meta, tel_end, light):

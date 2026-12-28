@@ -7,6 +7,7 @@ Daily trips, mode share, access and full-map travel times, neighborhood travel, 
 The other scripts behind Part 1 of the white paper:
 
 - `crossing-markings.py`: which crossings have a marked crosswalk, for the walking grades.
+- `crossing-lanes.py`: the lanes crossed at each crosswalk, for the walking grades.
 - `neighborhood-travel.py`: each census tract's residents and how they get around.
 - `convenience-map.py`: the convenience map. `muni-actual-waits.py` adds Muni's real waits and crowding to its trips, and `convenience-map-rerun.py` runs every step on a cloud computer.
 - `tests/`: the tests for these.

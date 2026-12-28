@@ -798,6 +798,8 @@ def score(net, j, p, g, all_way=False, gap=False, marked=None):
     if getattr(net, "_sig", None) is None:
         net._sig = Inputs(net)
     lanes, v, w, width_src = arm_figures(net, g)
+    if getattr(net, "lanes_at", None):   # the lanes counted at the crosswalk (walk_comfort.py LANES); the traffic, the width and the waits stay on the blocks' own
+        lanes = net.lanes_crossed(p, g)
     vol_src = "layer"
     if v is None:   # no figure for the crossed street: its class's median per lane, times its lanes
         f = net.vol_factor if hasattr(net, "vol_factor") else (lambda k: 1.0)

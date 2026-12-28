@@ -11,12 +11,6 @@ concurrency:
   group: checks-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
-# A checkout whose fetch crawls is dropped after 30 seconds under 200 KB/s, and the checkout step tries it again on a
-# new connection. Three fetches took 15 to 17 minutes each on 27 December 2026, against 5 seconds as a rule.
-env:
-  GIT_HTTP_LOW_SPEED_LIMIT: 200000
-  GIT_HTTP_LOW_SPEED_TIME: 30
-
 jobs:
   # Fast checks that read no LFS content: a big file here is its pointer.
   repo:
@@ -238,7 +232,7 @@ jobs:
       - name: Leave Microsoft's package list out of the install
         run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f
       - name: Install the browser and its system libraries (the download is skipped when the cache has it)
-        run: scripts/install-browser.sh ${{ matrix.engine }}
+        run: npx playwright install --with-deps ${{ matrix.engine }}
         working-directory: site
       - name: Map pages in a browser (Chromium with a mouse, WebKit as an iPhone with taps)
         if: matrix.group == 'maps'
@@ -518,7 +512,7 @@ jobs:
       - name: Leave Microsoft's package list out of the install
         run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f
       - name: Install the browser and its system libraries (the download is skipped when the cache has it)
-        run: scripts/install-browser.sh chromium
+        run: npx playwright install --with-deps chromium
         working-directory: site
       - name: The front page in a browser (five graphics load; the Dashboards and Topics menus open, close and list working links, at 1366 and 390)
         if: matrix.part == '--timed-only'

@@ -431,6 +431,23 @@ def wait_for_checks(url, read=read_checks, sleep=time.sleep, clock=time.monotoni
         sleep(poll)
 
 
+def merge_pr(url, head, run=sh, sleep=time.sleep, waits=(30, 120, 300)):
+    """Squash merge the PR, only at `head`, the commit whose checks passed.
+
+    GitHub answered the merge of 2026-12-28 with "Something went wrong while executing your query", which left a PR
+    with every check passed waiting for a person. So a refused merge is tried again after each of `waits` seconds,
+    and a PR that GitHub did merge while reporting an error counts as merged. A real refusal still raises."""
+    for wait in (*waits, None):
+        code, out = run("gh", "pr", "merge", url, "--squash", "--delete-branch", "--match-head-commit", head, check=False)
+        if code == 0 or run("gh", "pr", "view", url, "--json", "state", "--jq", ".state",
+                            check=False, quiet=True) == (0, "MERGED"):
+            return
+        if wait is None:
+            raise RuntimeError("gh pr merge exited %d: %s" % (code, out[-800:]))
+        say("the merge was refused; trying again in %d seconds" % wait)
+        sleep(wait)
+
+
 def restage_on_main(files, branch):
     """Cut `branch` from the newest origin/main and stage this run's changed files on it; returns the files staged.
 
@@ -504,7 +521,7 @@ def ship(files, summary, refresh_failed, stale=""):
     # Raises ChecksNotPassed and leaves the PR open, PENDING in place, so the next run waits for a person.
     wait_for_checks(url)
     # --match-head-commit: merge only the commit whose checks just passed.
-    sh("gh", "pr", "merge", url, "--squash", "--delete-branch", "--match-head-commit", head.strip())
+    merge_pr(url, head.strip())
     say("merged " + url)
     os.remove(PENDING)
     sh("git", "fetch", "-q", "origin")

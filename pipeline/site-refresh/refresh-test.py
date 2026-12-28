@@ -438,4 +438,29 @@ for iss, m, want in [
     assert R.already_told(m, iss, now) is want, (iss, m, want)
     n += 1
 
+# A merge GitHub refuses once is tried again, always at the checked commit; one it did merge while reporting an error counts;
+# one it keeps refusing raises. On 2026-12-28 a single GitHub error left a passed refresh PR open.
+def _merge(answers, state="OPEN"):
+    merges, slept = [], []
+
+    def run(*cmd, check=True, quiet=False):
+        if cmd[2] == "view":
+            return 0, state
+        assert cmd[-2:] == ("--match-head-commit", "abc123"), cmd
+        merges.append(cmd)
+        return answers[len(merges) - 1]
+    try:
+        R.merge_pr("pr", "abc123", run=run, sleep=slept.append, waits=(1, 2))
+        return "merged", len(merges), slept
+    except RuntimeError as e:
+        return str(e), len(merges), slept
+
+
+BAD = (1, "GraphQL: Something went wrong")
+assert _merge([(0, "")]) == ("merged", 1, [])
+assert _merge([BAD, (0, "")]) == ("merged", 2, [1])
+assert _merge([BAD], state="MERGED") == ("merged", 1, [])
+assert _merge([BAD] * 3) == ("gh pr merge exited 1: GraphQL: Something went wrong", 3, [1, 2])
+n += 4
+
 print("refresh-test: %d passed" % n)

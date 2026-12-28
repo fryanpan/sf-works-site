@@ -10,8 +10,8 @@
  "share_network": 0.5493,
  "sf_to_sf_jobs": 257933,
  "miles_by_role": {
-  "through": 242.7,
-  "local": 707.2,
+  "through": 242.8,
+  "local": 707.1,
   "bike": 175.0,
   "walk": 7.2
  },
@@ -23,11 +23,12 @@
   "carfree": 4.0,
   "col": 88.9,
   "loc": 673.2,
-  "par": 25.6,
+  "par": 25.5,
   "set-dolores": 4.1,
   "set-golden-gate": 1.6,
   "set-mission": 1.8,
   "set-ninth": 0.5,
+  "set-ninth-gap": 0.1,
   "set-oak": 1.9,
   "set-seventh": 0.5,
   "set-south-van-ness": 2.4,
@@ -45,7 +46,7 @@
    "1": 879.0,
    "2": 22.9,
    "3": 56.4,
-   "4": 166.5
+   "4": 166.6
   }
  },
  "trip_low_share": {
@@ -113,6 +114,14 @@
    "to": "MARKET ST",
    "role": "through",
    "miles": 0.5
+  },
+  {
+   "id": "ninth-gap",
+   "street": "09TH ST",
+   "from": "MCLEA CT",
+   "to": "HARRISON ST",
+   "role": "through",
+   "miles": 0.1
   },
   {
    "id": "seventh",

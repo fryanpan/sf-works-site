@@ -21,7 +21,7 @@ const gap = (m, k) => sig2(Math.abs(CK[m][k].rerouted - CK[m][k].estimate) / COM
 // The stretches set by hand (tools/street-roles/rulings.json), and their miles by role.
 const SET = SUMMARY.rulings, setMi = (role) => SET.filter((r) => r.role === role).reduce((a, r) => a + r.miles, 0);
 const RULES = JSON.parse(fs.readFileSync(path_.resolve(import.meta.dirname, "..", "..", "..", "tools/street-roles/rulings.json"), "utf8")).rulings;
-const street = (s) => s.toLowerCase().replace(/^0/, "").replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/ St$/, " Street").replace(/ Ave$/, " Avenue");
+const street = (s) => s.toLowerCase().replace(/^0/, "").replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/ St$/, " Street").replace(/ Ave$/, " Avenue").replace(/^Mclea Ct$/, "McLea Court");
 const setRows = SET.map((r) => `<tr><td>${street(r.street)}</td><td>${street(r.from)} to ${street(r.to)}</td><td>${r.role === "local" ? "Local" : "Through"}</td><td>${RULES.find((x) => x.id === r.id).reason}</td></tr>`).join("\n");
 const chg = (f) => `${Math.round(100 * Math.abs(1 - f))}%`;
 

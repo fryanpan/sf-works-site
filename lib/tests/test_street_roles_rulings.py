@@ -27,25 +27,26 @@ STREETS = json.load(open(SR.STREETS, encoding="utf-8"))
 B = STREETS["blocks"]
 ROLE = [STREETS["roles"][r] for r in B["role"]]
 AT = {c: i for i, c in enumerate(B["cnn"])}
-# Each stretch's role, its number of blocks, and the CNNs at its two ends with the blocks just past them.
+# Each stretch's street, its role, its number of blocks, and the CNNs at its two ends with the blocks just past them.
 WANT = {
-    "SOUTH VAN NESS AVE": ("through", 26, ["12033000", "12015101", "12015201"], []),
-    "MISSION ST": ("local", 22, ["9128000", "9110000"], ["9129000", "9109101", "9109102", "9109201"]),
-    "DOLORES ST": ("local", 62, ["4890101", "4890201", "4861101", "4861201"], []),
-    "OAK ST": ("through", 22, ["9770000", "12952000", "9751000"], ["9750000"]),
-    "GOLDEN GATE AVE": ("through", 18, ["6275000", "6269001", "6269002", "6259000"], ["6276000"]),
-    "09TH ST": ("through", 11, ["456000", "446000"], ["457000"]),
-    "07TH ST": ("local", 8, ["373000", "365000"], ["374000"]),   # the I-80 ramp lands south of Harrison
+    "south-van-ness": ("SOUTH VAN NESS AVE", "through", 26, ["12033000", "12015101", "12015201"], []),
+    "mission": ("MISSION ST", "local", 22, ["9128000", "9110000"], ["9129000", "9109101", "9109102", "9109201"]),
+    "dolores": ("DOLORES ST", "local", 62, ["4890101", "4890201", "4861101", "4861201"], []),
+    "oak": ("OAK ST", "through", 22, ["9770000", "12952000", "9751000"], ["9750000"]),
+    "golden-gate": ("GOLDEN GATE AVE", "through", 18, ["6275000", "6269001", "6269002", "6259000"], ["6276000"]),
+    "ninth": ("09TH ST", "through", 11, ["456000", "446000"], ["457000"]),
+    "ninth-gap": ("09TH ST", "through", 1, ["457000"], ["456000"]),   # our choice, to fill the gap
+    "seventh": ("07TH ST", "local", 8, ["373000", "365000"], ["374000"]),   # the I-80 ramp lands south of Harrison
 }
 
 
 class Rulings(unittest.TestCase):
     def test_each_stretch_holds_over_its_whole_limits(self):
-        self.assertEqual({r["street"] for r in SR.load_rulings()}, set(WANT))
+        self.assertEqual({r["id"] for r in SR.load_rulings()}, set(WANT))
         for r in STREETS["rulings"]:
-            role, n, ends, past = WANT[r["street"]]
+            street, role, n, ends, past = WANT[r["id"]]
             self.assertEqual({ROLE[i] for i in r["blocks"]}, {role}, r["street"])
-            self.assertEqual({B["name"][i] for i in r["blocks"]}, {r["street"]})
+            self.assertEqual({B["name"][i] for i in r["blocks"]}, {street})
             self.assertEqual(len(r["blocks"]), n, r["street"])
             for c in ends:
                 self.assertIn(AT[c], r["blocks"], "%s %s" % (r["street"], c))
@@ -72,6 +73,18 @@ class Rulings(unittest.TestCase):
             self.assertEqual(got, was, name)
             if roles:
                 self.assertEqual(dict(got), roles, name)
+
+    def test_ninth_has_no_local_block_between_through_blocks(self):
+        """From the freeway ramp to Market, 9th is through all the way, and the block we added says it's our choice."""
+        for c in ("457000", "456000"):
+            i = AT[c]
+            for end in (B["a"][i], B["b"][i]):
+                beside = {ROLE[j] for j in range(len(ROLE)) if B["name"][j] == "09TH ST" and j != i and end in (B["a"][j], B["b"][j])}
+                self.assertEqual(beside, {"through"}, c)
+            self.assertEqual(ROLE[i], "through", c)
+        row = next(r for r in SR.load_rulings() if r["id"] == "ninth-gap")
+        self.assertEqual(row["basis"], "our choice")
+        self.assertTrue(STREETS["rules"]["set-ninth-gap"].startswith("Our choice"))
 
     def test_applying_twice_changes_nothing(self):
         again = SR.apply_rulings(copy.deepcopy(STREETS), SR.load_rulings())

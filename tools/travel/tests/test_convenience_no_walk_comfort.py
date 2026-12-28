@@ -23,7 +23,7 @@ SOURCES = ["tools/travel/convenience-map.py", "tools/travel/residents-travel.py"
            "tools/school-trips/school-sim.py", "tools/travel/muni-actual-waits.py", "tools/travel/rail-gtfs.py",
            "lib/corner_waits.py", "lib/comfort.py", "lib/calm.py"]
 # what names the walking grade or its inputs
-WALK_COMFORT = re.compile(r"walk_comfort|signal_comfort|WalkCorners|corner_grades|crossing[-_]markings|corners\.json|"
+WALK_COMFORT = re.compile(r"walk_comfort|signal_comfort|WalkCorners|corner_grades|crossing[-_]markings|crossing[-_]lanes|corners\.json|"
                           r"data/comfort-map/")
 
 

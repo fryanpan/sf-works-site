@@ -1222,6 +1222,27 @@
    "script": "tools/travel/crossing-markings.py"
   },
   {
+   "name": "crossing-lanes",
+   "title": "Lanes at each crosswalk",
+   "kind": "data",
+   "path": "data/extract/crossing-lanes/crossing-lanes.json",
+   "sources": [
+    {
+     "title": "OpenStreetMap",
+     "path": "https://www.openstreetmap.org/copyright"
+    },
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    }
+   ],
+   "terms": "Open Database License. Credit \"© OpenStreetMap contributors\". A database made from it takes the same license.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/crossing-lanes.py"
+  },
+  {
    "name": "osm-crossings",
    "title": "Crossings on OpenStreetMap",
    "kind": "data",

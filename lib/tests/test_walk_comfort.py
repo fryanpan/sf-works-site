@@ -633,6 +633,71 @@ class OneClassification(unittest.TestCase):
                               (stopped, g))
 
 
+class SideStreet(unittest.TestCase):
+    """A side street that ends at a main street, as Boutwell at Bay Shore or Somerset at San Bruno, took the main street's
+    grade under its own name (F for A), because a stopped street was read together with the block straight across from it."""
+
+    def test_a_stopped_side_street_keeps_its_own_grade(self):
+        import comfort as C
+        B = {"cnn": ["1", "2", "3"], "name": ["BAY SHORE BLVD", "BAY SHORE BLVD", "BOUTWELL ST"], "cls": [3, 3, 5], "lanes": [4, 4, 2], "dir": [2, 2, 1], "mph": [30, 30, 25],
+             "a": [0, 2, 1], "b": [2, 3, 2], "ft": [400, 400, 300]}
+        inputs = {"speed": {"3": [22.0, 18.0, 2020, 1, "count"]}, "signal_nodes": [], "stopped_approaches": [[2, 2]], "outbound_only": []}
+        net = WC.WalkCorners.attach(C.ComfortNetwork(B, inputs, {0: 1500.0, 1: 1500.0, 2: 50.0}, {}, walk_role=[False] * 3), markings=None)
+        bear, detail = {(0, 2): (0.0,), (1, 2): (1.5,), (2, 2): (3.1,)}, {}      # block 1 of the main street runs straight on from the side street
+        self.assertEqual(WC.straight_across((2,), [0, 1, 2], bear, 2), 0)
+        corner = WC.corner_grades(B, net, {2: [0, 1, 2]}, bear, detail)
+        self.assertEqual(detail[2][2][0], 0, "Boutwell's own A")
+        self.assertGreater(detail[2][0][0], 2, "Bay Shore's grade stays with Bay Shore")
+        self.assertEqual(corner[2], detail[2][0][0])
+
+
+class LanesAtTheCrosswalk(unittest.TestCase):
+    """The lanes term counts the lanes at the crosswalk where they've been counted, and nothing else moves with them."""
+
+    def net(self):
+        import comfort as C
+        B = {"cnn": ["1", "2", "3"], "name": ["GEARY BLVD", "GEARY BLVD", "21ST AVE"], "cls": [3, 3, 5], "lanes": [6, 6, 2], "dir": [3, 3, 1], "mph": [30, 30, 25],
+             "a": [0, 2, 1], "b": [2, 3, 2], "ft": [400, 400, 300]}
+        inputs = {"speed": {}, "signal_nodes": [2], "stopped_approaches": [], "outbound_only": []}
+        return WC.WalkCorners.attach(C.ComfortNetwork(B, inputs, {0: 1500.0, 1: 1500.0, 2: 50.0}, {}, walk_role=[False] * 3), markings=None)
+
+    def test_the_traffic_the_width_and_the_wait_stay(self):
+        was = self.net().crossing(2, 2, (0, 1))["terms"]
+        n = self.net()
+        n.lanes_at = {(2, 0): 4, (2, 1): 4}
+        now = n.crossing(2, 2, (0, 1))["terms"]
+        a, b = ({q[0]: q for q in t["pts"]} for t in (was, now))
+        self.assertEqual((a["lanes"][2], b["lanes"][2]), (6, 4))
+        self.assertLess(b["lanes"][1], a["lanes"][1])
+        self.assertEqual((a["turns"], a["wait"], a["older"][2]), (b["turns"], b["wait"], b["older"][2]))
+        self.assertEqual(a["traffic"][2][:2], b["traffic"][2][:2], "the same cars at the same speed, over fewer lanes")
+
+    def test_the_widest_arm_is_the_one_crossed_and_an_uncounted_one_keeps_its_own(self):
+        n = self.net()
+        n.lanes_at = {(2, 0): 4}
+        self.assertEqual(n.lanes_crossed(2, (0, 1)), 6)
+        self.assertEqual(n.lanes_crossed(2, (0,)), 4)
+
+    def test_every_time_of_day_uses_them(self):
+        n = self.net()
+        n.lanes_at = {(2, 0): 4, (2, 1): 4}
+        self.assertEqual(n.with_changes(factor=[.5] * 3, tod=True).crossing(2, 2, (0, 1))["lanes"], 4)
+
+    def test_a_file_that_doesnt_fit_the_streets_fails(self):
+        import json
+        import tempfile
+        B = self.net().B
+        with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+            json.dump({"rows": [[2, "1", 4, "osm", 0, 6]]}, f)
+            f.flush()
+            self.assertEqual(WC.load_lanes(B, f.name), {(2, 0): 4})
+            f.seek(0)
+            json.dump({"rows": [[3, "1", 4, "osm", 0, 6]]}, f)
+            f.flush()
+            with self.assertRaises(ValueError):
+                WC.load_lanes(B, f.name)
+
+
 class Terms(unittest.TestCase):
     """Bryan, 2026-12-09: "tool should show where the grade comes from and how each element in the details affect the
     grade". Each graded crossing carries its score on its own model's scale and every input's points, which add to the

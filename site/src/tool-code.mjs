@@ -2,7 +2,10 @@
 //
 // Bryan, 2026-12-10: pages and charts are free to reuse, and the code is free too, so wherever a shared component links
 // to a full tool (the tool gallery, the front page's Dashboards menu, the lists of pages, a scroll story or a framed
-// map), and at an article's first link to a tool, a small Code link goes to the folder that holds it. tests/license-footer-test.mjs checks each folder exists.
+// map), and at an article's first link to a tool, a link goes to the folder that holds it. tests/license-footer-test.mjs checks each folder exists.
+// That link is the site's standard "Open in GitHub" button (src/github-link.mjs), as every link to our code is.
+
+import { githubLink } from "./github-link.mjs";
 
 export const REPO = "https://github.com/fryanpan/sf-works-site";
 
@@ -71,10 +74,10 @@ export function codeHref(href) {
   return at && `${REPO}/tree/main/${TOOL_FOLDERS[at]}`;
 }
 
-/** The small Code link that goes beside a link to a tool, or "" when `href` opens none. `newTab` in a frame. */
-export function codeLink(href, { newTab = false } = {}) {
+/** The "Open in GitHub" button that goes beside a link to a tool, or "" when `href` opens none. It opens a new tab. */
+export function codeLink(href) {
   const to = codeHref(href);
-  return to && `<a class="code-link" href="${to}"${newTab ? ' target="_blank" rel="noopener"' : ""}>Code</a>`;
+  return to && githubLink(to);
 }
 
 /** The same on a line of its own, under a story or a framed map. */
@@ -90,7 +93,7 @@ const SKIP_CLASS = /\bclass="[^"]*\b(?:tool-gallery|tool-code|cite|sfw|open-map)
 const VOID = new Set(["area", "br", "col", "hr", "img", "input", "link", "meta", "source", "wbr"]);
 
 /**
- * An article's HTML with a small [Code] after its first text link to each tool, so the article's own words stay as
+ * An article's HTML with the Open in GitHub button after its first text link to each tool, so the article's own words stay as
  * written. None for the tool at `self` (the page's own address), or where that tool's Code link already sits beside
  * the link: in the same paragraph, or in the line just before or after it.
  */
@@ -114,7 +117,7 @@ export function withCodeLinks(html, { self = "" } = {}) {
     if (!l?.tool || done.has(l.tool) || !html.slice(l.text, m.index).replace(/<[^>]+>/g, "").trim()) continue;
     done.add(l.tool);
     if (besideCode(html, l.at, end, codeHref(l.tool))) continue;
-    out += `${html.slice(from, end)} <span class="code-note">[${codeLink(l.tool)}]</span>`;
+    out += `${html.slice(from, end)} <span class="code-note">${codeLink(l.tool)}</span>`;
     from = end;
   }
   return out + html.slice(from);
@@ -134,5 +137,5 @@ function besideCode(html, at, end, href) {
     close.startsWith(line) ? close.slice(0, close.indexOf("</p>")) : "",
     p >= 0 && prev.indexOf("</p>", p) === prev.length - 4 ? prev.slice(p) : "",
   ];
-  return lines.some((t) => t.includes(`class="code-link" href="${href}"`));
+  return lines.some((t) => t.includes(`class="gh-link" href="${href}"`));
 }

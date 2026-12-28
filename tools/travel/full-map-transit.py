@@ -221,9 +221,9 @@ W = {}
 def _init(osm, gtfs, dcoords, owner, ntypes, depart, coords, net=None):
     """A matrix worker: its own network (one JVM per process) and the destinations."""
     import geopandas
-    import r5py
     import shapely
-    W.update(net=net or r5py.TransportNetwork(osm, [gtfs]), owner=owner, ntypes=ntypes, depart=depart,
+    from lib import r5_inputs
+    W.update(net=net or r5_inputs.network(osm, [gtfs]), owner=owner, ntypes=ntypes, depart=depart,
              coords=coords, ndest=len(dcoords),
              destinations=geopandas.GeoDataFrame({"id": ["d%d" % j for j in range(len(dcoords))]},
                                                  geometry=[shapely.Point(x, y) for x, y in dcoords], crs="EPSG:4326"))
@@ -319,7 +319,8 @@ def compute(a):
     destinations = geopandas.GeoDataFrame({"id": ["d%d" % j for j in range(len(dgeoms))]}, geometry=dgeoms,
                                           crs="EPSG:4326")
     t0 = time.time()
-    net = r5py.TransportNetwork(a.osm, [a.gtfs])
+    from lib import r5_inputs
+    net = r5_inputs.network(a.osm, [a.gtfs])
     if not net.transit_layer.covers(day):
         raise SystemExit("R5's transit layer has no service on %s (GTFS calendar %s to %s): the matrix would be "
                          "walk-only" % (day, cal[0], cal[1]))
@@ -386,7 +387,8 @@ def compute(a):
         "parameters": {"engine": "r5py %s (Conveyal R5)" % r5py.__version__, "departure": depart.isoformat(),
                        "window_minutes": WINDOW_MIN, "percentile": 50, "walk_mph": WALK_MPH,
                        "max_minutes": MAX_MIN, "modes": ["TRANSIT", "WALK"], "sample": a.sample or None,
-                       "service_on_departure": True, "origin_spacing_m": org["spacing_m"]},
+                       "service_on_departure": True, "origin_spacing_m": org["spacing_m"],
+                       **r5_inputs.record(a.osm, [a.gtfs])},
         "inputs": {"gtfs_sha256": sha256(a.gtfs)[:16], "gtfs_fetched": a.gtfs_fetched,
                    "gtfs_calendar": list(cal), "schedule": schedule_label(day),
                    "osm": os.path.basename(a.osm), "osm_timestamp": a.osm_timestamp,
@@ -454,6 +456,8 @@ def checks(root=ROOT, rel=OUT_REL):
                 len(d["missing_origins"]) if "missing_origins" in d else "unrecorded", MAX_MISSING))
         if len(d.get("walk_only", {}).get("minutes", [])) != len(d["blocks"]):
             bad.append("walk_only minutes missing or not one row per block")
+        from lib import r5_inputs
+        bad += r5_inputs.file_problems(os.path.join(r, rel), d["parameters"])
         for k in ("gtfs_fetched", "gtfs_calendar", "origins_sha256"):
             if not d["inputs"].get(k):
                 bad.append("inputs.%s missing" % k)

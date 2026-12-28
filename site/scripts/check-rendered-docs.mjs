@@ -27,6 +27,7 @@ import { spawn, execFileSync } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { ROOT } from "./lib/repo.mjs";
+import { runViews, viewWeight } from "./lib/view-queue.mjs";
 const SITE = path.join(ROOT, "site");
 
 const args = process.argv.slice(2);
@@ -36,6 +37,28 @@ const content = flag("--content");
 const FIXTURE = path.resolve(content ?? path.join(ROOT, "site", "tests", "fixtures", "board-doc", "content"));
 const fixture = args.includes("--fixture") || Boolean(content);
 const distDir = path.resolve(flag("--dist") ?? path.join(SITE, "dist"));
+
+// Chrome starts first: it takes seconds on a busy runner, and the pages' own modules load meanwhile. A run that ends
+// early, such as one with no build to check, stops it on the way out.
+const began = Date.now();
+function chromePath() {
+  if (process.env.CHROME) return process.env.CHROME;
+  const mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+  if (fs.existsSync(mac)) return mac;
+  for (const name of ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"]) {
+    try { return execFileSync("which", [name], { encoding: "utf8" }).trim(); } catch {}
+  }
+  throw new Error("check-rendered-docs: no Chrome found; set CHROME");
+}
+
+const port = 9400 + Math.floor(Math.random() * 500);
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), "check-rendered-docs-chrome-"));
+// Pages are checked side by side in their own tabs, so a tab must not be slowed for being in the background.
+const chrome = spawn(chromePath(), ["--headless=new", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check",
+  "--hide-scrollbars", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
+  "--disable-features=IntensiveWakeUpThrottling",
+  `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
+process.on("exit", () => { try { chrome.kill(); } catch {} try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }); } catch {} });
 
 const { loadPages, mdPageFiles } = await import(path.join(SITE, "src", "md-pages.mjs"));
 
@@ -86,26 +109,6 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const origin = `http://127.0.0.1:${server.address().port}`;
-
-function chromePath() {
-  if (process.env.CHROME) return process.env.CHROME;
-  const mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-  if (fs.existsSync(mac)) return mac;
-  for (const name of ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"]) {
-    try { return execFileSync("which", [name], { encoding: "utf8" }).trim(); } catch {}
-  }
-  throw new Error("check-rendered-docs: no Chrome found; set CHROME");
-}
-
-const port = 9400 + Math.floor(Math.random() * 500);
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), "check-rendered-docs-chrome-"));
-// Pages are checked side by side in their own tabs, so a tab must not be slowed for being in the background.
-const chrome = spawn(chromePath(), ["--headless=new", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check",
-  "--hide-scrollbars", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
-  "--disable-features=IntensiveWakeUpThrottling",
-  `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
-const cleanup = () => { try { chrome.kill(); } catch {} server.close(); };
-process.on("exit", () => { cleanup(); try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }); } catch {} });
 
 let up = false;
 for (let i = 0; i < 300 && !up; i++) { // 60 s: a busy GitHub runner may need more than 15
@@ -222,9 +225,10 @@ async function screenshot(tab, file, phone) {
   return file;
 }
 
-// One page at 1366 and then at 390 in the phone wrapper. Returns its report lines and whether it failed.
-async function checkPage(tab, p) {
-  const started = Date.now();
+const slugOf = (p) => p.path.replace(/^\//, "").replace(/\//g, "-") || "root";
+
+// One page at 1366: its source and built HTML, then the page as drawn. Returns what failed and what the page holds.
+async function checkWide(tab, p) {
   const src = fs.readFileSync(p.source, "utf8");
   const expect = {
     charts: (src.match(/<PlotChart\b/g) || []).length,
@@ -232,21 +236,23 @@ async function checkPage(tab, p) {
     notes: new Set([...(src.match(/\[\^[\w-]+\](?!:)/g) || [])]).size + (src.match(/\^\[/g) || []).length,
   };
   // The built file itself: board syntax escaped into the HTML is a leak even where innerText hides it.
-  const html = fs.readFileSync(path.join(root, p.file), "utf8").replace(/<script\b[\s\S]*?<\/script>/g, "");
+  const html = p.html.replace(/<script\b[\s\S]*?<\/script>/g, "");
   const fails = [];
   for (const raw of ["<PlotChart", "&lt;PlotChart", "<Carousel", "&lt;Carousel", "::scratch", "^["]) if (html.includes(raw)) fails.push(`raw board syntax in the HTML: ${raw}`);
 
   tab.problems = [];
-  const url = `${origin}${p.path}/`;
-  await load(tab, url, 1366);
+  await load(tab, `${origin}${p.path}/`, 1366);
   await settle(tab, "iframe.md-embed");
   await loadImages(tab);
   const r = await tab.ev(IN_PAGE(expect));
   fails.push(...r.fails, ...tab.problems);
-  const slug = p.path.replace(/^\//, "").replace(/\//g, "-") || "root";
-  const saved = [];
-  if (shots) saved.push(await screenshot(tab, path.join(shots, `${slug}-1366.png`), false));
+  const saved = shots ? [await screenshot(tab, path.join(shots, `${slugOf(p)}-1366.png`), false)] : [];
+  return { ...r, fails, saved };
+}
 
+// The same page at 390, in the phone wrapper.
+async function checkPhone(tab, p) {
+  const fails = [];
   tab.problems = [];
   await load(tab, `${origin}/__phone/?src=${encodeURIComponent(`${p.path}/`)}`, 600);
   await tab.ev(`new Promise((r) => { const f = document.getElementById("f"); if (f.contentDocument?.readyState === "complete") r(); else f.onload = r; })`);
@@ -261,32 +267,38 @@ async function checkPage(tab, p) {
   const wide = await tab.ev(`(() => { const d = document.getElementById("f").contentDocument; return d.documentElement.scrollWidth; })()`);
   if (wide > 391) fails.push(`at 390 wide the page is ${wide}px wide, so it scrolls sideways on a phone`);
   fails.push(...tab.problems.map((x) => `phone: ${x}`));
-  if (shots) saved.push(await screenshot(tab, path.join(shots, `${slug}-390.png`), true));
+  const saved = shots ? [await screenshot(tab, path.join(shots, `${slugOf(p)}-390.png`), true)] : [];
+  return { fails, saved };
+}
 
-  const uniq = [...new Set(fails)];
-  const lines = [`${uniq.length ? "FAIL" : "PASS"} ${p.path}: ${r.charts} charts drawn as SVG, ${r.notes} footnotes, ${r.frames} frames, ${r.images} images (${((Date.now() - started) / 1000).toFixed(1)} s)`];
+// One page's report lines, from its two views, and whether it failed.
+function report(p, wide, phone) {
+  const uniq = [...new Set([...wide.fails, ...phone.fails])];
+  const saved = [...wide.saved, ...phone.saved];
+  const lines = [`${uniq.length ? "FAIL" : "PASS"} ${p.path}: ${wide.charts} charts drawn as SVG, ${wide.notes} footnotes, ${wide.frames} frames, ${wide.images} images (${wide.s.toFixed(1)} s at 1366, ${phone.s.toFixed(1)} s at 390)`];
   for (const f of uniq) lines.push(`  - ${f}`);
   for (const s of saved) lines.push(`  screenshot ${s}`);
   return { lines, failed: uniq.length > 0 };
 }
 
-// Up to TABS pages at once, each tab taking the next unchecked page; the report prints in page order.
-const TABS = Math.min(pages.length, Number(process.env.CHECK_RENDERED_TABS) || 6);
+// Up to TABS views at once, the longest first, each in a tab of its own; the report prints in page order.
+const TABS = Number(process.env.CHECK_RENDERED_TABS) || 8;
 if (shots) fs.mkdirSync(shots, { recursive: true });
-const results = new Array(pages.length);
-let next = 0;
-await Promise.all(Array.from({ length: TABS }, async () => {
-  const tab = await openTab();
-  while (next < pages.length) {
-    const i = next++;
-    results[i] = await checkPage(tab, pages[i]);
-  }
-  tab.ws.close();
-}));
+for (const p of pages) p.html = fs.readFileSync(path.join(root, p.file), "utf8");
+const views = pages.flatMap((p) => [checkWide, checkPhone].map((check) => ({ p, check, weight: check === checkWide ? viewWeight(p.html) : 0 })));
+const started = Date.now();
+console.log(`check-rendered-docs: Chrome and ${pages.length} pages ready after ${((started - began) / 1000).toFixed(1)} s`);
+const checked = await runViews(views, {
+  lanes: TABS,
+  open: openTab,
+  run: async (tab, { p, check }) => { const t = Date.now(); const r = await check(tab, p); return { ...r, s: (Date.now() - t) / 1000 }; },
+  close: (tab) => tab.ws.close(),
+});
+const results = pages.map((p, i) => report(p, checked[2 * i], checked[2 * i + 1]));
 let failed = 0;
 for (const res of results) {
   for (const line of res.lines) console.log(line);
   if (res.failed) failed++;
 }
-console.log(failed ? `check-rendered-docs: ${failed} of ${pages.length} page(s) failed` : `check-rendered-docs: ${pages.length} page(s) passed`);
+console.log(failed ? `check-rendered-docs: ${failed} of ${pages.length} page(s) failed` : `check-rendered-docs: ${pages.length} page(s) passed in ${((Date.now() - started) / 1000).toFixed(1)} s, ${Math.min(TABS, views.length)} views at once`);
 process.exit(failed ? 1 : 0);

@@ -245,8 +245,7 @@ FILTERS = {"mph": (0.0, 1.5, 3.5), "src": "Filters alone, on every block inside 
            "about as much, so the low is 0 (haringey-2024-ltn-final-monitoring); Islington's LTNs net of their boundary "
            "roads, -1.3 and -0.9 mph, with diagonal diverters at -1.4 mph in Ewing and Brown's US table, the middle 1.5 "
            "(islington-2023-ltn-final-monitoring, ewing-brown-2009-diverter-speeds); SF's Slow Streets, typical median "
-           "speed down 3.5 mph on the 10 streets with before counts, the high (sfmta-2023-slow-streets-eval). The LTN "
-           "speed effects note of 2026-12-03 in sf-works; Bryan chose this range on 2026-12-03. Graded in "
+           "speed down 3.5 mph on the 10 streets with before counts, the high (sfmta-2023-slow-streets-eval). Graded in "
            "data/evidence/studies.json"}
 NARROW = {"mph": (0.0, 0.0, 0.0), "src":"FHWA's rural traffic calming TechBrief: \"Lane narrowing using just pavement "
           "markings ... was not effective\" (school placemaking evidence note in sf-works)"}
@@ -296,6 +295,12 @@ NOT_SIZED = {
     "door-zone-buffer": "it changes the door zone, not the stress rating, traffic or speed",
     "mode-shift-safety-in-numbers": "a crediting rule, not a fix",
 }
+
+
+def diet_block(B, i):
+    """A road diet's block: a main street with two lanes a direction to take one from (FHWA's four lanes to three). A
+    block lib/comfort.py uneven_lanes() corrects from 4 lanes to 3 has one lane one way already, so none to take."""
+    return B["cls"][i] in (2, 3, 4) and B["dir"][i] == 2 and B["cnn"][i] not in CF.uneven_lanes()
 
 
 def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None, per_block=None, joint=None):
@@ -403,7 +408,7 @@ def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None, per_bl
         return bk_raw[i], wk_raw[i]
 
     def diet_blocks(i):
-        return main_(i) and B["dir"][i] == 2
+        return diet_block(B, i)
 
     def diet(i):
         if not diet_blocks(i):
@@ -883,7 +888,7 @@ def comfort_fixes(C, uses, turns, only=None, dist=None, per_block=None):
     sr = local_mains.load()
     lm_par = [j for j in local_mains.parallel(sr, lm_idx, dist or local_mains.districts(sr)) if B["cnn"][j] not in lm_set]
     slow_new = blocks(lambda i: B["cnn"][i] in cells and B["cnn"][i] not in slow and B["dir"][i] < 2 and B["mph"][i] <= 25)
-    diet_idx = blocks(lambda i: main_(i) and B["dir"][i] == 2)
+    diet_idx = blocks(lambda i: diet_block(B, i))
     res25 = lambda i: B["mph"][i] == 25 and B["cls"][i] == 5  # noqa: E731
     res_all = lambda i: B["cls"][i] == 5  # noqa: E731
     hin_fast = lambda i: B["cnn"][i] in hin and B["cnn"][i] not in lim20 and B["mph"][i] > 25  # noqa: E731

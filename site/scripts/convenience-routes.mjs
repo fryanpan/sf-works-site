@@ -15,6 +15,8 @@
 // promise routes it can't draw. ROUTES_OFFLINE=1 skips the step for a local build with no network.
 //
 //   node scripts/convenience-routes.mjs [--dist dist]
+//   node scripts/convenience-routes.mjs --ahead    unpack and check them in site/.cache/ while the pages are still being
+//                                                  built; scripts/build.mjs then moves them into dist/
 
 import fs from "node:fs";
 import nodePath from "node:path";
@@ -28,7 +30,10 @@ const POINTER = nodePath.join(SITE, "data", "convenience-map", "routes.json");
 const CACHE = nodePath.join(SITE, ".cache", "convenience-routes");
 const at = process.argv.indexOf("--dist");
 const DIST = nodePath.resolve(SITE, at > 0 ? process.argv[at + 1] : "dist");
-const OUT = nodePath.join(DIST, "transportation", "convenience-map");
+const ahead = process.argv.includes("--ahead");
+const OUT = ahead ? nodePath.join(SITE, ".cache", "convenience-unpacked") : nodePath.join(DIST, "transportation", "convenience-map");
+// Emptied before anything else, so routes left by an earlier build are never the ones moved into dist/.
+if (ahead) { fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true }); }
 
 if (!fs.existsSync(POINTER)) { console.log("convenience routes: no data/convenience-map/routes.json, nothing to unpack"); process.exit(0); }
 const P = JSON.parse(fs.readFileSync(POINTER, "utf8"));

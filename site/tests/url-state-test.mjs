@@ -110,6 +110,9 @@ const settle = (page, ms = 700) => page.waitForTimeout(ms);
 async function open(page, url) {
   await page.goto(url, { waitUntil: "load" });
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+  // menus and sliders are web components: until each is defined, its value reads undefined
+  await page.waitForFunction(() => !document.querySelector(":is(wa-select, wa-option, wa-checkbox, wa-switch, wa-slider, sl-select, sl-option, sl-checkbox, sl-switch, sl-range):not(:defined)"), null, { timeout: 30000 })
+    .catch(() => check(false, `${url}: its menus and sliders didn't load within 30 seconds`));
   // maps finish their first draw
   await page.waitForFunction(() => [...document.querySelectorAll(".maplibregl-map")].every((m) => !m.sfGL || m.sfGL.sfLoaded || m.sfGL.sfGone), null, { timeout: 30000 }).catch(() => {});
   await settle(page, 900);

@@ -17,6 +17,7 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { content } from "../content.mjs";
+import { MERMAID_SCRIPT } from "../mermaid.mjs";
 import { data, defs, miles, esc, sig2 } from "../transportation.mjs";
 import { SOURCES as STREETS_SOURCES } from "../transportation-sources.mjs";
 import { history, projects, rows, years, first, last, mi, pct, n, at, BLOCK_SOURCE, popSource, removed } from "../bike-history.mjs";
@@ -418,16 +419,6 @@ export function render() {
     body: CSS + body + MERMAID_SCRIPT,
   });
 }
-
-// Mermaid draws the ```mermaid blocks in the reader's browser (see
-// content.mjs). Pinned to a major version; the theme uses the site's sans
-// font and calm neutrals so the diagrams match the page.
-const MERMAID_SCRIPT = `<script type="module">
-import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-mermaid.initialize({ startOnLoad: true, theme: "base", flowchart: { curve: "basis", useMaxWidth: true, wrappingWidth: 340 },
-  themeVariables: { fontFamily: getComputedStyle(document.body).fontFamily, fontSize: "14px",
-    primaryColor: "#ffffff", primaryBorderColor: "#4a5560", primaryTextColor: "#1d2a36", lineColor: "#7a8590" } });
-</script>`;
 
 // The issues are a ranked list of short items; the sources are one table per
 // group.

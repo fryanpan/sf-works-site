@@ -184,7 +184,8 @@ def route(a):
                                crs="EPSG:4326")
     gtfs = sorted(str(p) for p in pathlib.Path(a.gtfs_dir).glob("*.zip"))
     t0 = time.time()
-    net = r5py.TransportNetwork(a.osm, gtfs)
+    from lib import r5_inputs
+    net = r5_inputs.network(a.osm, gtfs)
     print("network built (%.0fs)" % (time.time() - t0), flush=True)
     depart = dt.datetime.combine(dt.date.fromisoformat(SERVICE_DATE), dt.time(*DEPART_HHMM))
     no_tram = [TM.BUS, TM.RAIL, TM.SUBWAY, TM.FERRY]
@@ -235,7 +236,7 @@ def route(a):
                      "departure": depart.isoformat(),
                      "gtfs": {pathlib.Path(g).stem: hashlib.sha256(open(g, "rb").read()).hexdigest()[:16]
                               for g in gtfs},
-                     "osm": a.osm_label}
+                     "osm": a.osm_label, **r5_inputs.record(a.osm, gtfs)}
     pathlib.Path(a.out).write_text(json.dumps(out, sort_keys=True), encoding="utf-8")
 
 
@@ -343,6 +344,8 @@ def build(a):
         spot.append(row)
     out["spot_checks"] = spot
     check(out)
+    # OUT is tracked, and Google's route results stay out of this repo (pipeline/check-google-results.py)
+    (RUN / "spot-checks.json").write_text(json.dumps(out.pop("spot_checks"), indent=1, sort_keys=True), encoding="utf-8")
     OUT.write_text(json.dumps(out, sort_keys=True, separators=(",", ":")), encoding="utf-8")
     n = np.array([p[2] for p in pairs])
     for name in ["car_moving"] + VARIANTS[1:]:
@@ -365,10 +368,12 @@ def wmed(v, w):
 NO_CAR_MAX = 0.005   # the share of commuters whose pair may have no car route (a work point off the drivable network)
 
 
-def check(d):
+def check(d, path=None):
+    """path: the file d was read from, None for one just built (which must have its record of the files R5 read)."""
+    from lib import r5_inputs
     pairs = d["pairs"]
     cov = d["coverage"]
-    fail = []
+    fail = r5_inputs.file_problems(path, d["params"]) if path else r5_inputs.problems(d["params"], "this build")
     if cov["commuters"] + cov["dropped_commuters"] + cov.get("no_car_commuters", 0) != cov["sf_to_eight_counties"]:
         fail.append("commuters %d + dropped %d + no car %d != LODES eight-county total %d" % (
             cov["commuters"], cov["dropped_commuters"], cov.get("no_car_commuters", 0), cov["sf_to_eight_counties"]))
@@ -394,8 +399,9 @@ def check(d):
         bad = sum(1 for x, y in zip(d[fast], d[slow]) if x is not None and y is not None and y < x - 1)
         if bad > 0.01 * len(pairs):
             fail.append("%s faster than %s on %d pairs" % (slow, fast, bad))
-    # the car fit: each named pair within Google's own typical range, allowing two misses
-    miss = [s["name"] for s in d["spot_checks"]
+    # the car fit: each named pair within Google's own typical range, allowing two misses (on a fresh build only: the
+    # tracked file leaves Google's minutes out)
+    miss = [s["name"] for s in d.get("spot_checks", [])
             if s["car"] is None or not s["google_drive_range"][0] - 5 <= s["car"] <= s["google_drive_range"][1] + 5]
     if len(miss) > 2:
         fail.append("car outside Google's typical range on %s" % miss)
@@ -429,7 +435,7 @@ def main():
     elif a.route:
         route(a)
     elif a.check:
-        check(read(OUT))
+        check(read(OUT), OUT)
     elif a.raw:
         build(a)
     else:

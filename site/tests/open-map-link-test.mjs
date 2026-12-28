@@ -50,7 +50,7 @@ const NO_TOOL = ["muni", "wait-sim"];
   assert.match(OPEN_MAP_CSS, /a\.open-map \{ position: absolute; top: 12px; left: 12px; z-index: 3;/, "top left of the pinned map, under the steps' words (z-index 5)");
   assert.match(OPEN_MAP_CSS, /@media \(max-width: 760px\) \{ \.sm-story-graphic > a\.open-map \{ top: 8px; left: 8px;/, "and top left on a phone, in Skip to End's row");
   assert.match(OPEN_MAP_CSS, /min-height: 44px/, "a 44 px touch target");
-  assert.match(OPEN_MAP_JS, /window\.sfOpenMap = function \(box, state\)/);
+  assert.match(OPEN_MAP_JS, /window\.sfOpenMap = function \(box, state, view\)/);
 }
 
 // ---- every story page ----
@@ -180,6 +180,32 @@ Here it is.
   assert.match(OPEN_MAP_CSS, /@media \(max-width: 760px\)[\s\S]*a\.open-map\.om-icon \{ width: 44px;/, "om-icon is a 44 px square on a phone");
   assert.match(OPEN_MAP_CSS, /a\.open-map\.om-icon > span \{ position: absolute; width: 1px;/, "with its label kept for screen readers");
   assert.match(OPEN_MAP_JS, /classList\.toggle\("om-icon", !!t\[k\]\[2\]\)/, "the script sets it from the stop the map shows");
+}
+
+// ---- the map's own address for what it drew replaces the build-time one, and stays while the stop does ----
+// (Bryan, 2026-12-16: "can you make sure that clicking the button goes to exactly the same map in the full map app?")
+{
+  const vm = await import("node:vm");
+  const body = OPEN_MAP_JS.replace(/^<script>/, "").replace(/<\/script>$/, "");
+  const attrs = { href: "", "data-base": "/b", "data-path": "/t/" };
+  const a = { hidden: false, classList: { toggle() {} }, getAttribute: (k) => attrs[k] ?? null, setAttribute: (k, v) => { attrs[k] = String(v); }, removeAttribute: (k) => { delete attrs[k]; } };
+  Object.defineProperty(a, "href", { get: () => attrs.href, set: (v) => { attrs.href = v; } });
+  const rows = [['{"s":1}', "/t/?s=1", 0], ['{"s":2}', null, 0]];
+  const box = { querySelector: () => a, querySelectorAll: (sel) => (sel.includes("data-map-hrefs") ? [{ getAttribute: () => JSON.stringify(rows) }] : []) };
+  const win = {}; win.self = win; win.top = win;
+  vm.runInNewContext(body, { window: win, document: { querySelectorAll: () => [] }, WeakMap, JSON });
+  win.sfOpenMap(box, { s: 1 });
+  assert.equal(a.href, "/b/t/?s=1", "a stop starts on its build-time address");
+  assert.equal(attrs["data-live"], "0");
+  win.sfOpenMap(box, null, "?s=1&z=12.00&lat=37.70000&lng=-122.40000");
+  assert.equal(a.href, "/b/t/?s=1&z=12.00&lat=37.70000&lng=-122.40000", "the drawn view takes its place, on the stop's tool page");
+  assert.equal(attrs["data-live"], "1");
+  win.sfOpenMap(box, { s: 1 });
+  assert.equal(a.href, "/b/t/?s=1&z=12.00&lat=37.70000&lng=-122.40000", "the same stop sent again keeps the drawn view");
+  win.sfOpenMap(box, { s: 2 });
+  assert.equal(a.hidden, true, "a stop with no address hides the button");
+  win.sfOpenMap(box, null, "?x=1");
+  assert.equal(a.hidden, true, "and a drawn view doesn't bring it back");
 }
 
 // ---- inside the board's sandboxed frame, the button opens the tool in the whole tab ----

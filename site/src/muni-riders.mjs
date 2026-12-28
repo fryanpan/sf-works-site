@@ -374,6 +374,10 @@ window.sfRiders = window.sfRiders || (function () {
         // the line's riders just under its badge
         "text-field": ["get", "n"], "text-size": 11, "text-font": ["Noto Sans Bold"], "text-anchor": "top", "text-offset": [0, 0.85] },
       paint: { "text-color": "#15181c", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
+    // the basemap's street names sit under the badges: MapLibre places the upper layer first and drops what collides, so
+    // a street's name over them ("Bayshore Boulevard") could take a top line's badge off the map
+    var under = function () { map.getStyle().layers.forEach(function (l) { if (/^(highway-name-|poi-quiet$)/.test(l.id)) map.moveLayer(l.id, "rf-label"); }); };
+    under(); map.on("sfbasemap", under);
     // hovering a line picks it out; leaving it returns to the step's line
     map.on("mousemove", "rf-line", function (e) { var f = e.features && e.features[0]; if (!f) return; map.__rfHover = String(f.properties.l); hilite(map, map.__rfHover); });
     map.on("mouseleave", "rf-line", function () { map.__rfHover = null; hilite(map, map.__rfBase == null ? null : map.__rfBase); });
@@ -382,7 +386,7 @@ window.sfRiders = window.sfRiders || (function () {
     map.addLayer({ id: "rf-br", type: "symbol", source: "rf-br",
       layout: { "text-field": ["get", "t"], "text-size": 11.5, "text-font": ["Noto Sans Bold"], "text-allow-overlap": false, "text-padding": 1,
         "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.6, "symbol-sort-key": ["-", 0, ["get", "r"]] },
-      paint: { "text-color": "#15181c", "text-halo-color": "#ffffff", "text-halo-width": 2.2 } });
+      paint: { "text-color": "#15181c", "text-halo-color": "#ffffff", "text-halo-width": 2.2 } }, "rf-label");   // under the badges, so a count moves to its other side for a badge
   }
   // width: riders on board, one line-width expression scaled to the area's busiest stretch, a little wider zoomed in
   function width(max, extra, k) {

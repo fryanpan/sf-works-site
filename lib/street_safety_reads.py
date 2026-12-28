@@ -8,7 +8,7 @@ Four tables:
   dau3-4s8f  the Vision Zero fatality log
 
 QUERIES names every query the pages' scripts send (tools/street-safety/hin-injury-kinds.py, street-safety-light.py,
-hin-densest-stretches.py, hin-people-map.py, hin_crash_cards.py, injury-map.py and injury-severe-why.py). Each lands
+hin-densest-stretches.py, hin-people-map.py, hin_crash_cards.py, injury-map.py, plan-places.py and injury-severe-why.py). Each lands
 in data/socrata-cache/street-safety/ (gitignored). tools/street-safety/street-safety-crashes.py --update reads every one of them:
 a missing copy (a new machine, a new query) is read cold, and a held one is re-read when DataSF's rowsUpdatedAt for
 its table moves. Either way the rows pass check_query() and the joins before they replace anything, and a held file
@@ -107,6 +107,9 @@ QUERIES = {
     "injury-map-crash-causes": dict(fxf="ubvf-ztfx", where="collision_datetime >= '2021-09-01T00:00:00'", floor=10000,
                                     select="case_id_pkey,collision_datetime,vz_pcf_code,vz_pcf_group,vz_pcf_description,type_of_collision,"
                                            "dph_col_grp_description,intersection,distance,number_killed,number_injured"),
+    # tools/street-safety/plan-places.py: each crash's corner and block numbers, for the eight years it counts.
+    "plan-places-crashes": dict(fxf="ubvf-ztfx", select="case_id_pkey,collision_datetime,intersection,cnn_intrsctn_fkey,cnn_sgmt_fkey",
+                                where="collision_datetime between '2018-01-01T00:00:00' and '2025-12-31T23:59:59'", floor=20000),
     # tools/street-safety/injury-severe-why.py: every victim and party, and the fatality log.
     "severe-why-victims": dict(fxf="nwes-mmgh", where=None, floor=80000,
                                select="case_id_pkey,victim_id,party_number_ckey,collision_datetime,collision_time,victim_degree_of_injury,"

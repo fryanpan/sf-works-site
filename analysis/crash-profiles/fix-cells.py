@@ -24,11 +24,14 @@ FIXES
   that reaches a quarter or more of the cells has no "c": its codes cover every cell in order, with code 0 standing
   for no cut and v's first entry all zeros. A cell a sparse fix does not list keeps all its people.
 
-STACKING (what the explorer does with it, as fix-groups.py's replay())
-  Keep, for each cell, the share left of its KSI people and of its other people hurt, starting at 1. A step multiplies
-  each listed cell's shares by 1 less the fix's cuts; its KSI people avoided are KSI x (left before - left after) and its
-  people hurt avoided add the other people hurt the same way, summed over cells and divided by the years, less the
-  fix's `add` when the count is citywide.
+STACKING (what the explorer does with it)
+  One fix of each kind counts on each cell (one_per_kind.py). For each cell and each group of fixes that change the
+  same thing (fix-map.json's counting.change_groups), pick the stack's fix that spares the most people hurt there at
+  mid: KSI x its KSI cut + others x its other cut; ties to the smaller such figure at low, then the id. The cell keeps
+  the product over the groups of 1 less the pick's cuts, at low, mid and high. At low, every other fix of the stack
+  with a cut below zero there multiplies its rise in too. A step's people avoided are what the stack's cells keep
+  before its fix less what they keep after, summed and divided by the years, less the fix's `add` when the count is
+  citywide. replay() is this rule written out on its own, and the checks hold it to the other two scripts' counts.
 
 CHECKS (the run stops on a failure; nothing is written)
   - every fix-map.json stack replayed from the cells, at mid, matches its marginal people hurt and KSI at every step,
@@ -119,21 +122,30 @@ def off(got, want, i):
     return abs(got - want) > max(TOL[i], TOL[2] * abs(want))
 
 
-def replay(order, cells, fixes, n_years, q, district=None):
+def replay(order, cells, fixes, group, n_years, q, district=None):
     """Each step's [people hurt, KSI] avoided a year at estimate q, on every cell or one district's."""
+    here = {}  # cell -> {group: [(the figures a pick is made on, KSI cut, other cut)]}
     left = {}
     rows = []
     for fid in order:
         f = fixes[fid]
         dh = dk = 0.0
-        vals = f[q[0]]
         for j, ci in enumerate(f["c"]):
             h, k, d = cells[ci][:3]
             if district is not None and d != district:
                 continue
+            spared = [k * f[e][2 * j] + (h - k) * f[e][2 * j + 1] for e in ("m", "l")]
+            gs = here.setdefault(ci, {})
+            gs.setdefault(group[fid], []).append((-spared[0], spared[1], fid, f[q[0]][2 * j], f[q[0]][2 * j + 1]))
+            nk = no = 1.0
+            for fs in gs.values():
+                pick = min(fs)
+                for x in fs:
+                    if x is pick or (q == "low" and x[3] < 0):
+                        nk *= 1 - x[3]
+                    if x is pick or (q == "low" and x[4] < 0):
+                        no *= 1 - x[4]
             lk, lo = left.get(ci, (1.0, 1.0))
-            a, b = 1 - vals[2 * j], 1 - vals[2 * j + 1]
-            nk, no = lk * a, lo * b
             dk += k * (lk - nk)
             dh += k * (lk - nk) + (h - k) * (lo - no)
             left[ci] = (nk, no)
@@ -189,11 +201,12 @@ def main():
     fixes = {fid: decode(json.loads(json.dumps(f)), len(cells)) for fid, f in packed.items()}
 
     # ---- checks
+    group = fm["counting"]["change_groups"]
     if sum(c[0] for c in cells) != fm["inputs"]["people_hurt_total"] or sum(c[1] for c in cells) != fm["inputs"]["ksi_total"]:
         raise SystemExit("fix-cells: the cells do not add to fix-map.json's people hurt and KSI totals")
     for sname in fg.STACKS:
         steps = fm["stacks"][sname]["steps"]
-        got = replay([s["id"] for s in steps], cells, fixes, n_years, "mid")
+        got = replay([s["id"] for s in steps], cells, fixes, group, n_years, "mid")
         for s, (gh, gk) in zip(steps, got):
             if off(gh, s["marginal_hurt_avoided"], 0) or off(gk, s["marginal_ksi_avoided"], 1):
                 raise SystemExit("fix-cells: %s step %d (%s) counts %.4f hurt and %.4f KSI from the cells; fix-map.json has %s and %s"
@@ -201,14 +214,14 @@ def main():
     orders = fg.load("fix-groups.json")["orders"]
     checked = 0
     for sname, where in sorted(orders.items()):
-        for place, counts in sorted(where.items()):
+        for place, counts in sorted((p, c) for p, c in where.items() if p != "cameras"):
             d = None if place == "SF" else d_index[place]
             for m in ("h", "k"):
                 rows = counts[m]
                 order = [r[0] for r in rows]
-                mid = replay(order, cells, fixes, n_years, "mid", d)
-                lo = replay(order, cells, fixes, n_years, "low", d)
-                hi = replay(order, cells, fixes, n_years, "high", d)
+                mid = replay(order, cells, fixes, group, n_years, "mid", d)
+                lo = replay(order, cells, fixes, group, n_years, "low", d)
+                hi = replay(order, cells, fixes, group, n_years, "high", d)
                 ch = [0.0] * 4
                 for r, (h, k), (hl, kl), (hh, kh) in zip(rows, mid, lo, hi):
                     ch = [ch[0] + hl, ch[1] + hh, ch[2] + kl, ch[3] + kh]

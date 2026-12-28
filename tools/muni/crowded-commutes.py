@@ -286,14 +286,16 @@ def access_by_bg(path=CONVENIENCE):
 
 def routing_build(lp, gtfs_fetched=None):
     """The routing build a muni-legs.json's params lp name: its departure, Muni GTFS, OSM extract, rail feeds, the
-    Adjuster its trips were picked by and the pairs it routed, and id, a hash of all of those (strings only, so
+    Adjuster its trips were picked by and the pairs it routed, and id, a hash of all of those and of the files R5 read
+    (inputs_read, lib/r5_inputs.py: two builds under one label can have read different files; strings only, so
     site/tests/muni-crowded-routing-build-test.mjs computes the same one)."""
     rail = lp.get("rail") or {}
     feeds = {n: {"sha256": f.get("sha256"), "fetched": f.get("fetched")} for n, f in sorted((rail.get("feeds") or {}).items())}
     adj = (lp.get("muni_adjust") or {}).get("key") or ""
     keys = sorted(lp.get("keys") or [])
     parts = [lp.get("departure") or "", lp.get("gtfs_sha256") or "", lp.get("osm_timestamp") or "", adj,
-             rail.get("set") or "muni"] + ["%s=%s" % (n, f["sha256"]) for n, f in feeds.items()] + keys
+             rail.get("set") or "muni"] + ["%s=%s" % (n, f["sha256"]) for n, f in feeds.items()] + \
+        ["read %s=%s" % x for x in sorted((lp.get("inputs_read") or {}).items())] + keys
     return {"id": hashlib.sha256("\n".join(parts).encode()).hexdigest()[:16], "departure": lp.get("departure"),
             "gtfs_sha256": lp.get("gtfs_sha256"), "gtfs_fetched": gtfs_fetched, "osm_timestamp": lp.get("osm_timestamp"),
             "rail": rail.get("set") or "muni", "rail_feeds": feeds, "muni_adjust": adj[:16], "pairs": len(keys)}

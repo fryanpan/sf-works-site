@@ -10,6 +10,31 @@ jobs:
   production:
     runs-on: ubuntu-latest
     steps:
+      # Steps marked `background` run beside the ones after them, and the job
+      # goes no further than the `wait` that names them until they pass: a
+      # failed one fails its `wait`, and with it the job.
+      #
+      # The first Chrome start on a new runner reads it from a cold disk, which
+      # takes seconds. This one warms it for the rendered-page check.
+      - name: Warm up Chrome
+        background: true
+        continue-on-error: true
+        run: timeout 60 google-chrome --headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --user-data-dir="$RUNNER_TEMP/warm" --dump-dom about:blank > /dev/null 2>&1
+      - id: setup-node
+        background: true
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      # The repository as a recent deploy left it (the `history` job below), so
+      # the checkout fetches only what has changed since. Git names every
+      # object by its content, so an old copy can only be added to. Without
+      # one, the checkout fetches everything.
+      - name: Restore the repository's history
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .git
+          key: git-history-latest
+          restore-keys: git-history-
       # Full history: a page with no `updated` in its front matter is dated by
       # its file's last commit, or by site/data/page-dates.json while the import
       # commit is its only one (site/src/page-dates.mjs).
@@ -22,46 +47,61 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          # Every commit, but only this commit's file contents: the page dates
+          # need the history, not the old versions of the files.
+          filter: blob:none
       - name: List the LFS files this commit needs
         run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-assets-id
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - id: lfs
+        background: true
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .git/lfs
-          key: lfs-${{ hashFiles('.lfs-assets-id') }}
-          restore-keys: lfs-
-      - name: Fetch the LFS files the cache lacks
-        run: git lfs pull
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: "22"
-      - name: Check nothing outside the repo reached the site
-        run: node site/scripts/check-public.mjs
+          key: lfs-exact-${{ hashFiles('.lfs-assets-id') }}
+          restore-keys: |
+            lfs-exact-
+            lfs-
       # node_modules is restored whole while package-lock.json is unchanged;
       # it includes wrangler, so the deploy steps install nothing.
       - name: Restore the installed dependencies
         id: node-modules
+        background: true
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: site/node_modules
           key: node-modules-${{ runner.os }}-node22-${{ hashFiles('site/package-lock.json') }}
-      - name: Install the build's dependencies
-        if: steps.node-modules.outputs.cache-hit != 'true'
-        run: npm ci
-        working-directory: site
-      - name: Render the white paper's thumbnails from the live tools they open (fails on a blank or broken page)
-        run: node site/scripts/thumbnails.mjs
-        timeout-minutes: 10
       - name: Cache the convenience map's route archive (a release asset; routes.json names it)
+        id: routes
+        background: true
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: site/.cache/convenience-routes
           key: convenience-routes-${{ hashFiles('site/data/convenience-map/routes.json') }}
+      - wait: [setup-node, lfs, node-modules, routes]
       # Without the key the build still passes and every map silently draws
       # over OpenFreeMap's Positron, so production refuses to build without it.
       - name: Check the Google Maps key is set
         run: node site/scripts/require-maps-key.mjs
         env:
           GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
+      - name: Fetch the LFS files the cache lacks
+        run: git lfs pull
+      # Old versions would otherwise pile up in the cache and be downloaded on
+      # every deploy.
+      - name: Drop the LFS files this commit doesn't need from the cache
+        run: find .git/lfs/objects -type f | awk -F/ 'NR==FNR { need[$1]; next } !($NF in need)' .lfs-assets-id - | xargs -r rm -f
+      - name: Install the build's dependencies
+        if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
+        working-directory: site
+      - name: Check nothing outside the repo reached the site
+        id: public
+        background: true
+        run: node site/scripts/check-public.mjs
+      - name: Render the white paper's thumbnails from the live tools they open (fails on a blank or broken page)
+        run: node site/scripts/thumbnails.mjs
+        timeout-minutes: 10
+      - wait: [public]
       - name: Build
         run: npm run build
         working-directory: site
@@ -75,41 +115,58 @@ jobs:
           SENTRY_DSN: ${{ vars.SENTRY_DSN }}
           # Userback's widget token: public by design, it ships in every page.
           USERBACK_TOKEN: A-iVWefngEVcAkxpvZSIHqDaqI8
+      # The three checks of the build gate the release. The rendered-page check
+      # is the long one, so the other two and the upload run beside it: the
+      # build is uploaded to Cloudflare as a new version that serves no
+      # traffic, and it goes live in the last step only if every check passed.
+      # A failed check leaves the uploaded version unused and the live site as
+      # it was. site/tests/deploy-gates-test.mjs holds the order.
+      - name: Check the rendered markdown pages
+        id: rendered
+        background: true
+        run: node site/scripts/check-rendered-docs.mjs
       - name: Check every published version is built and unchanged
+        id: versions
+        background: true
         run: node scripts/check-versions.mjs --dist dist
         working-directory: site
       - name: Pages taken off the site have no page and no links in the build
+        id: unpublished
+        background: true
         run: node tests/unpublished-pages-test.mjs dist
         working-directory: site
-      # The rendered-page check gates the release: while it runs, the build is
-      # uploaded to Cloudflare as a new version that serves no traffic, and it
-      # goes live in the next step only if the check passed. A failed check
-      # leaves the uploaded version unused and the live site as it was.
-      - name: Check the rendered markdown pages, while the build uploads as an unreleased version
+      - wait: [versions, unpublished]
+      - name: Upload the build as an unreleased version
         id: upload
+        working-directory: site
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          (cd site && npx wrangler versions upload --env="" --message "${GITHUB_SHA::12}") > "$RUNNER_TEMP/upload.log" 2>&1 &
-          upload=$!
-          check=0
-          node site/scripts/check-rendered-docs.mjs || check=$?
-          up=0
-          wait "$upload" || up=$?
-          cat "$RUNNER_TEMP/upload.log"
-          if [ "$check" -ne 0 ]; then echo "::error::The rendered-page check failed, so nothing was released"; exit 1; fi
-          if [ "$up" -ne 0 ]; then echo "::error::The version upload failed"; exit 1; fi
+          set -o pipefail
+          npx wrangler versions upload --env="" --message "${GITHUB_SHA::12}" 2>&1 | tee "$RUNNER_TEMP/upload.log"
           id=$(grep -oE 'Worker Version ID: [0-9a-f-]{36}' "$RUNNER_TEMP/upload.log" | awk '{print $4}')
           [ -n "$id" ] || { echo "::error::No version id in the upload's output"; exit 1; }
           echo "version=$id" >> "$GITHUB_OUTPUT"
+      - wait: [rendered]
       - name: Release the checked version to sf-works.org
         working-directory: site
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           BEFORE: ${{ github.event.before }}
+          # A failed check has stopped the job at its `wait`. This asks again,
+          # by name, so a check that never ran can't pass for one that did.
+          GATES: >-
+            public=${{ steps.public.outcome }}
+            rendered=${{ steps.rendered.outcome }}
+            versions=${{ steps.versions.outcome }}
+            unpublished=${{ steps.unpublished.outcome }}
+            upload=${{ steps.upload.outcome }}
         run: |
+          for gate in $GATES; do
+            [ "${gate#*=}" = success ] || { echo "::error::Nothing was released: $gate"; exit 1; }
+          done
           # A version carries the code, assets and bindings. A change to
           # wrangler.toml (routes, custom domains, settings) is released with a
           # full deploy instead, as is a manual run with no previous commit to
@@ -119,6 +176,37 @@ jobs:
           else
             npx wrangler versions deploy "${{ steps.upload.outputs.version }}@100%" --env="" --message "${GITHUB_SHA::12}" --yes
           fi
+
+  # The repository's history and this commit's files, kept once a day for the
+  # next deploys' checkout. A new clone each time, so no login is in it and old
+  # versions of the files don't pile up.
+  history:
+    needs: production
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Name today's copy
+        id: day
+        run: echo "key=git-history-$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - id: have
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .git
+          key: ${{ steps.day.outputs.key }}
+          lookup-only: true
+      - name: Clone the repository
+        if: steps.have.outputs.cache-hit != 'true'
+        run: |
+          git clone -q --filter=blob:none --branch main "https://github.com/$GITHUB_REPOSITORY" "$RUNNER_TEMP/clone"
+          mv "$RUNNER_TEMP/clone/.git" .git
+        env:
+          GIT_LFS_SKIP_SMUDGE: "1"
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: steps.have.outputs.cache-hit != 'true'
+        with:
+          path: .git
+          key: ${{ steps.day.outputs.key }}
 
   # Each publish gets the next patch version as a GitHub release (v0.1.1, v0.1.2).
   # A person starts a new minor version by tagging it, for example v0.2.0. The
@@ -155,15 +243,24 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          # Every commit, but only this commit's file contents: the page dates
+          # need the history, not the old versions of the files.
+          filter: blob:none
       - name: List the LFS files this commit needs
         run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-assets-id
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .git/lfs
-          key: lfs-${{ hashFiles('.lfs-assets-id') }}
-          restore-keys: lfs-
+          key: lfs-exact-${{ hashFiles('.lfs-assets-id') }}
+          restore-keys: |
+            lfs-exact-
+            lfs-
       - name: Fetch the LFS files the cache lacks
         run: git lfs pull
+      # Old versions would otherwise pile up in the cache and be downloaded on
+      # every deploy.
+      - name: Drop the LFS files this commit doesn't need from the cache
+        run: find .git/lfs/objects -type f | awk -F/ 'NR==FNR { need[$1]; next } !($NF in need)' .lfs-assets-id - | xargs -r rm -f
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"

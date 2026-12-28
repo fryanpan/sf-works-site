@@ -536,16 +536,16 @@ test("traffic counts: a counter that passes the override gate colours its block,
     return p;
   };
   // Lake St, 2nd to 3rd Ave, beside SFMTA's 2023 Slow Streets day count (139 an hour).
-  known("Lake St, 02Nd Ave to 03Rd Ave", "9000004855", [139, 2023, 1]);
+  known("Lake St, 2nd Ave to 3rd Ave", "9000004855", [139, 2023, 1]);
   // 9th Ave, California to Clement, and 26th St, Church to Sanchez, beside SFMTA's 2017 counts (88 and 416 an hour).
-  known("09Th Ave, California St to Clement St", "9000004990", [88, 2017]);
-  known("26Th St, Church St to Sanchez St", "9000006818", [416, 2017]);
+  known("9th Ave, California St to Clement St", "9000004990", [88, 2017]);
+  known("26th St, Church St to Sanchez St", "9000006818", [416, 2017]);
   // Lake St, 7th to 8th Ave, beside SFMTA's 2021 pandemic count of 24; 15th Ave, Folsom St and 46th Ave likewise.
-  const lake7 = known("Lake St, 07Th Ave to 08Th Ave", "9000005030", [24, 2021]);
+  const lake7 = known("Lake St, 7th Ave to 8th Ave", "9000005030", [24, 2021]);
   if (lake7[7] === 5) assert.equal(lake7[20], 1, "Lake St at 7th: SFMTA's count beside it is from the pandemic");
-  known("15Th Ave, Cabrillo St to Fulton St", "9000009992", [193, 2021]);
+  known("15th Ave, Cabrillo St to Fulton St", "9000009992", [193, 2021]);
   known("Folsom St, Eugenia Ave to Cortland Ave", "9000009961", [70, 2015]);
-  const m46 = known("46Th Ave, Santiago St to Taraval St", "9000005311", [198, 2015]);
+  const m46 = known("46th Ave, Santiago St to Taraval St", "9000005311", [198, 2015]);
   // The main-street caveat lists each main-street block with both counts (hin-cut-through.py's summary), with the
   // counter's figure and SFMTA's as the rows carry them; 46th Ave is a main street, so it is listed while it has both.
   for (const [name, tel, sf, yr] of T.telMainSfmta) {
@@ -553,7 +553,7 @@ test("traffic counts: a counter that passes the override gate colours its block,
     assert.ok(p && p[10] === 1 && (p[7] === 5 || p[7] === 6), `${name}: listed as a main street with both counts, and isn't`);
     assert.deepEqual([tel, sf, yr], p[7] === 5 ? [p[2], p[15], p[16]] : [p[15], p[2], p[4]], `${name}: the caveat's figures differ from the row's`);
   }
-  if (m46[7] === 5 || m46[7] === 6) assert.ok(T.telMainSfmta.some((t) => t[0].startsWith("46Th Ave, Santiago")), "46th Ave is missing from the main-street caveat");
+  if (m46[7] === 5 || m46[7] === 6) assert.ok(T.telMainSfmta.some((t) => t[0].startsWith("46th Ave, Santiago")), "46th Ave is missing from the main-street caveat");
   const mapJs = fs.readFileSync(path.join(ROOT, "site/src/safety-map/map.js"), "utf8");
   assert.match(mapJs, /!ms\.length \? "No Telraam counter on a main street has been checked/);
   assert.match(mapJs, /One Telraam counter on a main street has an SFMTA count to check it against/);
@@ -562,7 +562,7 @@ test("traffic counts: a counter that passes the override gate colours its block,
   const blind = segById.get("9000005517");
   if (blind && !blind.kept) {
     assert.ok(blind.fail.length, "counter 9000005517 is dropped with no failed check named");
-    const minn = row("Minnesota St, 18Th St to 19Th St");
+    const minn = row("Minnesota St, 18th St to 19th St");
     assert.deepEqual([minn[7], minn[4], minn.length], [1, 2023, 11]);
   }
   // The same on every block in the extract: a failed counter is on no row, and a row's figure is the count the gate picks.
@@ -1092,6 +1092,12 @@ test("where-from eligibility line: two tests per row, never more car trips than 
   assert.match(py, /^BIKE_MI = 3\.0$/m);
 });
 
+test("block names write ordinals as people do: 18th St, not 18Th St or 02Nd Ave", () => {
+  const T = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/street-safety/map.json"), "utf8")).traffic, all = T.names.concat(T.telMainSfmta.map((t) => t[0]));
+  assert.deepEqual(all.filter((n) => /\d(St|Nd|Rd|Th)\b|\b0\d/.test(n)).slice(0, 5), []);
+  assert.ok(all.filter((n) => /\b18th St\b/.test(n)).length > 10);
+});
+
 test("the other-party filter: its options, the address, the people it keeps, its chart", () => {
   // Bryan, 2026-11-20: "add another filter on other party involved. And so options would be something like 'No other
   // vehicle', 'Car', 'Bike', 'Multiple vehicles'".
@@ -1517,6 +1523,30 @@ test("the street safety page dates its data by the newest crash, not the read da
   if (about && about.html) assert.ok(about.html.includes(`Injuries through ${long}`), "the About page gives the same line");
   assert.deepEqual(resolveDate({ path: ssPage.path, dataUpdated: ssPage.dataUpdated, dataLabel: ssPage.dataLabel }), { label: "Injuries through", date: newest });
   assert.ok(ssPage.render().includes(`UPDATED = ${JSON.stringify(newest)}`) && ssPage.render().includes('injuries through " + new Date(UPDATED'), "the downloaded image's source line gives the same date");
+});
+
+// The About page once gave 922 people from 2022 to 2024 while the map opened on 1,755 from 2021, and said every death
+// after 2024 was left out of the counts. Its figures are the map's own count of the state it opens in.
+test("the street safety About page counts the people the map opens on, through the same date", () => {
+  const D = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/street-safety/map.json"), "utf8"));
+  const L = D.light, day = (dd) => new Date(Date.parse(L.d0 + "T00:00:00Z") + dd * 864e5).toISOString().slice(0, 10);
+  const people = [...D.people.map((p) => ({ ...p, sv: p.k ? 0 : 1 })), ...L.sv.map((sv, i) => ({ sv, k: sv === 0 ? 1 : 0, d: day(L.dd[i]) }))];
+  const opens = S.shownTest({}), shown = people.filter((p) => !p.lg && opens(p)), killed = shown.filter((p) => p.k).length;
+  const c = (v) => v.toLocaleString("en-US"), about = ssPage.pages().find((p) => p.path === ssPage.ABOUT).html;
+  const long = new Date(D.meta.injuries_through + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const want = `${c(shown.length)} people from ${S.INLINE_FROM} to ${long}: ${c(shown.length - killed)} injured and ${c(killed)} killed`;
+  assert.ok(about.includes(want), `the About page should say "${want}"`);
+  // the map page's description, which search results and shared links show, gives the same span
+  assert.ok(ssPage.render().includes(`on San Francisco streets from ${S.INLINE_FROM} to ${long}, with`), "the map page's description gives the span the map opens on");
+  // deaths after 2024 are in the counts, all but those with no police report
+  assert.ok(shown.some((p) => p.k && p.d > "2024-12-31"), "the map counts deaths after 2024");
+  assert.ok(about.includes(`the ${people.filter((p) => p.lg).length} deaths with no police report we can match yet are drawn but left out`));
+});
+
+test("the map's data starts loading before MapLibre, once", () => {
+  const page = ssPage.render(), early = page.indexOf("window.sfEarly"), lib = page.search(/<script[^>]*src="[^"]*maplibre-gl\.js"/);
+  assert.ok(early >= 0 && lib > early, "the early fetch comes before the MapLibre script");
+  assert.match(fs.readFileSync(path.join(ROOT, "site/src/safety-map/map.js"), "utf8"), /: early \|\| fetch\(opts\.dataUrl\)/, "the map takes the early answer instead of fetching again");
 });
 
 console.log(`safety-map-test: ${n} passed`);

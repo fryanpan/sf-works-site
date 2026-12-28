@@ -335,8 +335,11 @@ export const render = () => render1(DEFAULT_LINE, path);
 const frag = (l, w) => ({ path: `${BASE}/lines/${encodeURIComponent(l)}/p-${w}.json`, file: `transportation/muni/lines/${l}/p-${w}.json`, html: fragment(l, w), sitemap: false });
 const frags = (l) => PERIODS.filter((w) => w !== DEFAULT).map((w) => frag(l, w));
 const one = (l) => ({ path: `${BASE}/lines/${encodeURIComponent(l)}`, file: `transportation/muni/lines/${l}/index.html`, html: render1(l, `${BASE}/lines/${encodeURIComponent(l)}`) });
-export function pages() {
-  return LINES.flatMap((l) => [one(l), ...frags(l)]);
+/** Every line's pages, or the `part`th of `of` equal runs of the lines, which joined in order are all of them: the build
+ *  draws each run in a thread of its own (scripts/site-files.mjs). A line's page and the charts it fetches later stay in one run. */
+export function pages(part = 0, of = 1) {
+  const cut = (k) => Math.round((k * LINES.length) / of);
+  return LINES.slice(cut(part), cut(part + 1)).flatMap((l) => [one(l), ...frags(l)]);
 }
 // The dev server renders only the line asked for (scripts/site-files.mjs).
 export function pageFor(file) {

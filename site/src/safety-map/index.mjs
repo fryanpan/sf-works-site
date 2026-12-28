@@ -10,6 +10,9 @@ import path from "node:path";
 import vm from "node:vm";
 import { transformSync } from "esbuild";
 import { ROUTE_JS } from "../muni-routes.mjs";
+import { areaFigures } from "./area-figures.mjs";
+
+import { PLAN_PLACES_JS } from "../plan-places.mjs";
 
 const HERE = import.meta.dirname;
 const SITE = path.resolve(HERE, "../..");
@@ -31,10 +34,11 @@ const read = (f) => fs.readFileSync(path.join(HERE, f), "utf8");
 /** The component, as one classic script: defines SafetyMapState, CrashCards and SafetyMap on window. */
 /** The map's state module, run here too, so a page's controls take their choices (days, road users, years) from the
  *  same definitions the map filters on. */
-export const STATE = (() => { const ctx = {}; vm.createContext(ctx); vm.runInContext(read("state.js"), ctx); return JSON.parse(JSON.stringify(ctx.SafetyMapState)); })();
+const STATE_JS = (() => { const ctx = {}; vm.createContext(ctx); vm.runInContext(read("state.js"), ctx); return ctx.SafetyMapState; })();
+export const STATE = JSON.parse(JSON.stringify(STATE_JS));
 // Served with its whitespace and comments taken out (about 27 KiB less on a phone); the names stay, so an error still
 // reads against the source.
-const COMPONENT = transformSync(`${read("state.js")}\n${read("crash-cards.js")}\nwindow.CrashCards = CrashCards;\n${read("map.js")}\n${read("overlay.js")}`,
+const COMPONENT = transformSync(`${PLAN_PLACES_JS}\n${read("state.js")}\n${read("crash-cards.js")}\nwindow.CrashCards = CrashCards;\n${read("map.js")}\n${read("overlay.js")}`,
   { minifyWhitespace: true, legalComments: "none" }).code;
 export const SCRIPT = `${ROUTE_JS}\n<script>\n${COMPONENT.replace(/<\/(script)/gi, "<\\/$1")}\n</script>`;
 
@@ -48,12 +52,22 @@ function lightTotals(L) {
   for (const [k, n] of Object.entries(L ? L.by_level_year : {})) t[key[Number(k.split("/")[0])]] += n;
   return t;
 }
+// The people the map counts as it opens (state.js DEFAULTS: severe injuries and deaths from INLINE_FROM on), by the rule
+// its headline uses (map.js figures()): the deaths with no police report (`lg`) are drawn but not counted.
+function openingTotals(D) {
+  const first = (Date.parse(`${STATE.INLINE_FROM}-01-01`) - Date.parse(D.light.d0)) / 864e5;
+  const t = { from: STATE.INLINE_FROM, people: 0, killed: 0 };
+  const add = (killed) => { t.people++; if (killed) t.killed++; };
+  for (const p of D.people) if (!p.lg && +p.d.slice(0, 4) >= STATE.INLINE_FROM) add(p.k);
+  D.light.sv.forEach((sv, i) => { if (sv <= 1 && D.light.dd[i] >= first) add(sv === 0); });
+  return t;
+}
 function smallData() {
   if (!small) {
     const D = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "map.json"), "utf8"));
     small = { meta: D.meta, hoods: D.hoods.map((h) => h.name), causes: D.causes, bci: { source: D.bci.source, fetched_on: D.bci.fetched_on, labels: D.bci.labels, aaa: D.bci.aaa },
       through: { minCars: D.through.minCars, minBin: D.through.minBin, runs: D.through.runs, jitter: D.through.jitter, classes: D.through.classes, nears: D.through.nears || ["mile"] },
-      light: lightTotals(D.light), others: D.others, othersUnknownTo2012: D.othersUnknownTo2012 };
+      light: lightTotals(D.light), opening: openingTotals(D), others: D.others, othersUnknownTo2012: D.othersUnknownTo2012 };
     // crime.json's span, without its places: the About page names the years it covers.
     const C = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "crime.json"), "utf8"));
     small.crime = { from: C.from, to: C.to, years: C.years, groups: C.groups };
@@ -111,7 +125,7 @@ export function dataFiles() {
   const split = [["map.json", JSON.stringify(core)], ...Object.entries(parts).map(([p, d]) => [core.parts[p], JSON.stringify(d)])].map(([f, body]) => ({
     path: `${DATA_PATH}/${f}`, file: `${DATA_PATH.slice(1)}/${f}`, html: body, sitemap: false,
   }));
-  return split.concat(["people-2005-2020.json", "crime.json", ...cardFiles(), ...wf].map((f) => ({
+  return split.concat(["people-2005-2020.json", "crime.json", "plan-places.json", ...cardFiles(), ...wf].map((f) => ({
     path: `${DATA_PATH}/${f}`, file: `${DATA_PATH.slice(1)}/${f}`, html: fs.readFileSync(path.join(DATA_DIR, f)), sitemap: false,
   }))).concat([{ path: CHART_URL, file: CHART_URL.slice(1), html: CHART_JS, sitemap: false }]);
 }
@@ -163,6 +177,12 @@ export const CSS = `<style>
 .pop .wfm-key i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 3px; vertical-align: baseline; }
 .pop .wfm-t { margin-top: 5px; }
 .pop .wfm-e small { font-size: 0.9em; }
+.pop .wfm-more { margin: 4px 0 0; border: 0; }
+.pop .wfm-more > summary { padding: 4px 0; border: 0; color: var(--sm-ink); text-decoration: underline; text-underline-offset: 2px; }
+.pop .wfm-more > summary:hover { background: none; }
+/* The card's one main figure. */
+.pop .pop-main { margin-top: 4px; }
+.pop .pop-main b { font-size: 1.35em; line-height: 1.2; }
 /* Overlays on the map: the filter panel, the slim key, the corner chart and the crash card. */
 .sm-stage { position: relative; overflow: hidden; }
 .sm-stage > .sm-mapbox { position: absolute; inset: 0; }
@@ -186,6 +206,7 @@ export const CSS = `<style>
 .sm-chart-head { display: flex; align-items: center; flex-wrap: wrap; column-gap: 6px; margin: 0 0 2px; }
 .sm-chart-head .sm-chart-label { margin: 0; }
 .sm-chart-head.one .sm-chart-pickwrap, .sm-chart-pickwrap[hidden] { display: none; }
+.sm-chart-counts { margin: 0 0 2px; color: var(--sm-muted); font-size: 0.72rem; line-height: 1.3; }
 .sm-chart-pickwrap { position: relative; flex: 0 1 auto; min-width: 0; margin-right: auto; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--sm-ink); line-height: 1.3; cursor: pointer; }
 .sm-chart-pickwrap::after { content: "\\25BE"; margin-left: 4px; font-size: 1.4em; line-height: 1; vertical-align: -1px; color: var(--sm-ink); }
 .sm-chart-face { font: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
@@ -308,7 +329,7 @@ export function inlineData() {
 
 /** What the About page says of the bike layer: { bci: { source, fetched_on, labels, aaa } }. */
 export function mapData() {
-  return { bci: smallData().bci, light: smallData().light, crime: smallData().crime, others: smallData().others, othersUnknownTo2012: smallData().othersUnknownTo2012 };
+  return { bci: smallData().bci, light: smallData().light, opening: smallData().opening, crime: smallData().crime, others: smallData().others, othersUnknownTo2012: smallData().othersUnknownTo2012 };
 }
 /** What the About page says of the through-traffic view: { minCars, runs, jitter, classes }. */
 export function throughMeta() {
@@ -340,6 +361,12 @@ export function hinAreasData() {
   return { years: d.years, share: d.share, grid: d.grid, city: d.city, fetched_on: d.fetched_on, left_out: d.left_out,
     districts: d.districts.map((r) => ({ district: r.district, people: r.people, people_in: r.people_in, killed: r.killed, killed_in: r.killed_in,
       area_sqmi: r.area_sqmi, area_in_sqmi: r.area_in_sqmi, share_area: r.share_area, share_people: r.share_people, cells: r.cells })) };
+}
+/** Each Supervisor district's and neighborhood's injuries as the map opens, for the About page (area-figures.mjs). */
+export function openingAreas() {
+  const s = smallData();
+  s.areas ||= areaFigures(JSON.parse(fs.readFileSync(path.join(DATA_DIR, "map.json"), "utf8")), districtsData(), STATE_JS);
+  return s.areas;
 }
 /** The analysis neighborhoods the area filter offers, in name order. */
 export function hoodNames() {

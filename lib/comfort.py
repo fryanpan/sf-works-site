@@ -93,7 +93,9 @@ residential road with sidewalks", a 2.2 m bicycle track, a 1.5 m bicycle lane) o
   LANE   four or more drive lanes on the road: the block's lanes, plus its other carriageway's on a divided street
          (the traffic layer's divided_with). A block tools/street-roles/one-way-lanes.json lists (two-way in the
          centerlines, one way with LANES_OP lanes in OpenStreetMap) has LANES_OP lanes, not twice it
-         (load_one_way_lanes()). The bike score drops it when riding in traffic (bike_segment_utility()).
+         (load_one_way_lanes()). A two-way block with more lanes one way than the other
+         has the road's own count, not twice the busier direction (tools/street-roles/uneven-lanes.json,
+         load_uneven_lanes()). The bike score drops it when riding in traffic (bike_segment_utility()).
   facility  the extended bikeway data (site/data/bike-history/components.json), by direction of travel: Class I
          path and Class IV separated lane (flex posts or harder, Bryan's ruling of 2026-11-29) read as Jensen's
          "bicycle path / track" (PATH); Class II painted lane as his urban bicycle lane (ULAN); Class III or nothing
@@ -156,6 +158,7 @@ people won't bike at all, so no street or path beats a car-free street. A street
 
 """
 import collections
+import functools
 import importlib.util
 import json
 import math
@@ -172,6 +175,7 @@ BIKEWAYS = os.path.join(ROOT, "site", "data", "bike-history", "components.json")
 WALK_INPUTS = os.path.join(ROOT, "data", "extract", "walk-inputs", "blocks.json")
 CAR_FREE = os.path.join(ROOT, "tools", "street-roles", "car-free.json")
 ONE_WAY_LANES = os.path.join(ROOT, "tools", "street-roles", "one-way-lanes.json")
+UNEVEN_LANES = os.path.join(ROOT, "tools", "street-roles", "uneven-lanes.json")
 # Per-block traffic and speed factors for a time of day (lib/traffic_periods.py), written by tools/travel/comfort-map.py
 # for the period its map shows by default, so a trip tool can score on the same network: load(period=...).
 # Tracked, because the scheduled refresh runs tools/travel/residents-travel.py (which reads it) and not the comfort
@@ -508,7 +512,7 @@ class ComfortNetwork:
 
     def __init__(self, blocks, inputs, volumes, bikeways, pairs=None, walk_role=None, defaults=None, level="ls",
                  shifts=None, walk_data=None, occupancy=OCCUPANCY, res_peak=None, nofig_vol="class",
-                 simple=False, car_free=None):
+                 simple=False, car_free=None, layer_lanes=None):
         """blocks: streets.json blocks columns. inputs: calm-inputs.json. volumes: {block index: two-way peak
         vehicles an hour} (calm.crossing_volumes()). bikeways: {cnn: {code: row miles}}. pairs: {block index: index
         of the other carriageway} on divided streets. walk_role: stairways and paths, which carry no cars and no
@@ -527,6 +531,7 @@ class ComfortNetwork:
         self.vol = dict(open_vol)
         self.vol.update({i: float(v) for i, (v, _src) in self.car_free.items()})
         self.bikeways = bikeways
+        self.layer_lanes = dict(layer_lanes or {})   # load_uneven_lanes(): traffic_lanes() alone reads it
         self.pairs = pairs or {}
         self.walk_role = walk_role or [False] * self.n
         self.walk_data = walk_data
@@ -548,8 +553,8 @@ class ComfortNetwork:
         self.v85 = [sp[c][0] if c in sp and sp[c][4] == "count" else None for c in B["cnn"]]
         self.speed_ratio = speed_ratio(B, self.mean_mph)
         self.cls_volume = class_volumes(B, open_vol, self.walk_role)
-        self.cls_per_lane = class_per_lane(B, open_vol, self.walk_role, self.road_lanes)
-        self.cls_lane_q = class_per_lane_quantiles(B, open_vol, self.walk_role, self.road_lanes)
+        self.cls_per_lane = class_per_lane(B, open_vol, self.walk_role, self.traffic_lanes)
+        self.cls_lane_q = class_per_lane_quantiles(B, open_vol, self.walk_role, self.traffic_lanes)
         self._q = None   # expected_share(): the quantile of its class's per-lane volumes an uncounted block reads
         self.signal = set(inputs["signal_nodes"])
         self.stopped = {(i, p) for i, p in inputs["stopped_approaches"]}
@@ -654,6 +659,14 @@ class ComfortNetwork:
         j = self.pairs.get(i)
         return self.B["lanes"][i] + (self.B["lanes"][j] if j is not None else 0)
 
+    def traffic_lanes(self, i):
+        """road_lanes() as SFMTA's lane layer counts them, for estimating traffic where a block has no figure: the
+        per-lane medians are taken over that layer's counts, so correcting a block's lanes (load_uneven_lanes()) moves
+        neither its estimated traffic nor any other block's."""
+        if self.car_free_path(i):
+            return 0
+        return sum(self.layer_lanes.get(k, self.B["lanes"][k]) for k in (i, self.pairs.get(i)) if k is not None)
+
     def mot(self, i):
         """Two-way peak vehicles an hour: the block's figure, else the median per lane over blocks of its centerline
         class with a figure, times the road's lanes (class_per_lane()). A whole-road class median gave a two-lane collector 1,030 an hour where the
@@ -665,7 +678,7 @@ class ComfortNetwork:
         v = self.vol.get(i)
         if v is not None:
             return float(v)
-        cls, lanes = self.B["cls"][i], self.road_lanes(i)
+        cls, lanes = self.B["cls"][i], self.traffic_lanes(i)
         if lanes and cls in self.cls_per_lane:
             per = self.cls_per_lane[cls] if self._q is None else self.cls_lane_q[cls][self._q]
             return per * lanes * self.vol_factor(i)
@@ -936,6 +949,31 @@ def load_one_way_lanes(B, path=ONE_WAY_LANES):
     return changed
 
 
+@functools.lru_cache(maxsize=None)
+def uneven_lanes(path=UNEVEN_LANES):
+    """{cnn: row} of uneven-lanes.json's blocks, the ones SFMTA and OpenStreetMap agree on."""
+    with open(path, encoding="utf-8") as fh:
+        return {r["cnn"]: r for r in json.load(fh)["blocks"]}
+
+
+def load_uneven_lanes(B, path=UNEVEN_LANES):
+    """Set the lanes of the two-way blocks uneven-lanes.json lists, which streets.json counts as twice the busier
+    direction: 4 lanes for 3 one way and 1 the other, not 6. The one place the walking score, the bike score and the
+    Comfort Map's block panel get the corrected count. Returns {block index: the lanes streets.json had}."""
+    ix = {c: i for i, c in enumerate(B["cnn"])}
+    was = {}
+    for r in uneven_lanes(path).values():
+        i = ix.get(r["cnn"])
+        if i is None:
+            raise ValueError("uneven-lanes.json names a CNN streets.json doesn't hold: %s" % r["cnn"])
+        if B["dir"][i] != r["lanes_op"] or B["lanes"][i] != 2 * r["lanes_op"]:
+            raise ValueError("uneven-lanes.json: %s no longer has twice %d lanes in streets.json (rerun "
+                             "tools/street-roles/uneven-lanes.py)" % (r["cnn"], r["lanes_op"]))
+        was[i] = B["lanes"][i]
+        B["lanes"][i], B["dir"][i] = r["lanes"], r.get("busier", r["lanes_op"])
+    return was
+
+
 def period_factors_path(period):
     """tools/travel/comfort-map.py's factors file for a period: PERIOD_FACTORS for the default, else beside it."""
     import traffic_periods
@@ -1000,6 +1038,7 @@ def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUP
             layer[r["cnn"]] = r["daily"] * k
     B = streets["blocks"]
     load_one_way_lanes(B)
+    layer_lanes = load_uneven_lanes(B)
     vol = CALM.crossing_volumes(B, CP.traffic_tests(), layer)
     ix = {c: i for i, c in enumerate(B["cnn"])}
     res_peak = {ix[r["cnn"]]: float(r["res_peak"]) for r in lay["blocks"]
@@ -1009,7 +1048,8 @@ def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUP
     walk_role = [streets["roles"][r] == "walk" for r in B["role"]]
     wd = load_walk_data() if walk_data else None
     net = ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, shifts, wd, occupancy,
-                         res_peak, nofig_vol, simple, load_car_free(B, counted=counted))
+                         res_peak, nofig_vol, simple, load_car_free(B, counted=counted),
+                         layer_lanes)
     net.node_pts = node_xy(streets)   # the corners' points, for the signal score's local 65+ share
     if period is None:
         return net

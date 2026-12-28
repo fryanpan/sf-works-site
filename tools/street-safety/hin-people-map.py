@@ -211,6 +211,11 @@ def street_name(s):
     return re.sub(r"(\d)(St|Nd|Rd|Th)\b", lambda m: m.group(1) + m.group(2).lower(), s)
 
 
+def block_name(b):
+    """A block as a card titles it: '18th St, Treat Ave to Folsom St'."""
+    return "%s, %s to %s" % tuple(street_name(b[k]) for k in ("street", "from", "to"))
+
+
 def thin_geom(g, tol=1e-4):
     """A neighborhood outline thinned to about 30 ft, enough for a dashed line at city zoom."""
     polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
@@ -272,7 +277,7 @@ def residential_traffic(rows):
             cnns.append(int(b["cnn"]))
             props.append([cls, sty, b.get("peak", 0), b.get("daily", 0), b.get("year") or 0, b.get("low", 0), b.get("high", 0), src,
                           # a main-street share is a guess for the area, not a figure for the block, so it is never named
-                          nid("" if src in (-1, 4) else "%s, %s to %s" % (b["street"].title(), b["from"].title(), b["to"].title())),
+                          nid("" if src in (-1, 4) else block_name(b)),
                           b.get("pandemic", 0), 1 if b.get("road") == "main" else 0]
                          + ([b["telraam"], b["tel_days"], b["tel_first"], b["tel_last"], b.get("sfmta_peak", 0),
                              b.get("sfmta_year", 0), b["tel_allday"], b.get("sfmta_slow", 0), b.get("sfmta_daily", 0), b.get("sfmta_pandemic", 0),
@@ -291,7 +296,7 @@ def residential_traffic(rows):
     return {"runs": enc_runs(runs), "p": props, "cnn": cnns, "tel": len(tel), "rule": T["count_rule"], "names": sorted(names, key=names.get), "k": T["k"], "spill": T["spill"],
             "cav": cav, "telMain": [tm["median_ratio"], tm["blocks"]],
             # main-street blocks with both a counter and an SFMTA count, for the tel_main caveat: [name, counter, SFMTA, year]
-            "telMainSfmta": [["%s, %s to %s" % (t["street"].title(), t["from"].title(), t["to"].title()), t["telraam_value"],
+            "telMainSfmta": [[block_name(t), t["telraam_value"],
                               t["sfmta_value"], t["sfmta_year"]] for t in S["telraam"]["main_vs_sfmta_same_block"]],
             "scale": T["champ_scale"], "champ": S["champ_vs_count"]["median_ratio"], "champN": S["champ_vs_count"]["blocks"],
             "mchamp": S["main_streets"]["champ_vs_count"]["median_ratio"],

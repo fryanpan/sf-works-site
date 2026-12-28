@@ -1274,18 +1274,18 @@
   },
   "speed_limits": {
    "id": "3t7b-gebn",
-   "read_on": "2026-12-13",
+   "read_on": "2026-12-27",
    "rows": 16083
   },
   "streets": {
    "id": "3psu-pn9h",
-   "read_on": "2026-12-15",
+   "read_on": "2026-12-27",
    "rows": 17176
   },
   "traffic_calming": {
    "id": "abhw-ffzx",
-   "read_on": "2026-12-08",
-   "rows": 1694
+   "read_on": "2026-12-27",
+   "rows": 1714
   }
  },
  "street_block_join": {

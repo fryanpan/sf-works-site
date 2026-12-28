@@ -19,6 +19,7 @@ import datetime as dt
 import json
 import os
 import pathlib
+import subprocess
 import tempfile
 import unittest
 
@@ -146,6 +147,101 @@ class Monthly(unittest.TestCase):
         self.assertFalse(CONV.due(today, dt.date(2026, 11, 1), busy=True)[0], "another run is going")
         self.assertLess(CONV.DUE_AFTER_DAYS, CONV.INTERVAL_DAYS + CONV.SLACK_DAYS)
 
+    def test_the_rerun_fetches_every_untracked_input(self):
+        """Its own clone has no data/osm-cache: both December 2026 runs stopped on a missing sf-drive.json."""
+        steps = {s[0]: s for s in TU.STEPS}
+        fetched = [g for n in CONV.INPUT_STEPS for g in steps[n][3]]
+        for rel in ("data/osm-cache/sf-walk.json", "data/osm-cache/sf-drive.json"):
+            self.assertIn(rel, fetched)
+        calls = []
+
+        class Stop(Exception):
+            pass
+
+        class Log:
+            def out(self, *cmd, cwd=None):
+                return "x"
+
+            def say(self, msg):
+                pass
+
+            def sh(self, *cmd, cwd=None, env=None):
+                calls.append([str(c) for c in cmd])
+                if "curl" in cmd:
+                    raise Stop
+        with self.assertRaises(Stop):
+            CONV.rerun(Log())
+        only = next(c[c.index("--only") + 1] for c in calls if "--only" in c)
+        self.assertEqual(only.split(","), list(CONV.INPUT_STEPS))
+
+    def test_the_rerun_starts_with_the_last_good_streets(self):
+        held, clone = pathlib.Path(tempfile.mkdtemp()), pathlib.Path(tempfile.mkdtemp())
+        for name in CONV.OSM_COPIES:
+            (held / name).parent.mkdir(parents=True, exist_ok=True)
+            (held / name).write_text("held")
+        (clone / CONV.OSM_COPIES[1]).parent.mkdir(parents=True, exist_ok=True)
+        (clone / CONV.OSM_COPIES[1]).write_text("its own")
+        self.assertEqual(CONV.seed_osm(held, clone), [CONV.OSM_COPIES[0]])
+        self.assertEqual((clone / CONV.OSM_COPIES[0]).read_text(), "held")
+        self.assertEqual((clone / CONV.OSM_COPIES[1]).read_text(), "its own")
+        self.assertEqual(CONV.seed_osm(held, clone), [])
+        src = pathlib.Path(CONV.__file__).read_text()
+        self.assertLess(src.index("in seed_osm(ROOT, CLONE)"), src.index('",".join(INPUT_STEPS)'))
+
+    @staticmethod
+    def map_like(**over):
+        """The fields against_live() reads, with the live map's figures of 2026-12-15."""
+        timing = {"key": "a", "params": {"version": 2, "crowd_mult": 1.4, "timed": {"wait_min": 2}}}
+        d = {"residents": 873965, "commuters": 401338, "commuters_sf": 251660, "commuters_regional": 149678,
+             "high_enrolled": 15125, "high_students": 14605, "headline": {"work": 220985, "grocery": 705724},
+             "params": {"transit": {"muni_adjust": timing}, "muni_waits": {"adjust": {"legs": {"jobs": 153728}}}}}
+        d = json.loads(json.dumps(d))
+        for path, v in over.items():
+            at = d
+            *up, last = path.split("__")
+            for k in up:
+                at = at[k]
+            if v is None:
+                del at[last]
+            else:
+                at[last] = v
+        return d
+
+    def test_a_rerun_that_lost_people_or_method_does_not_ship(self):
+        live = self.map_like()
+        self.assertEqual(CONV.against_live(live, self.map_like()), [])
+        self.assertEqual(CONV.against_live(live, self.map_like(headline__grocery=699321, commuters=400900)), [],
+                         "a month's change of a percent or so")
+        m = "params__transit__muni_adjust__params__"
+        for name, over in {
+                "no regional commuters": dict(commuters=251660, commuters_regional=0),
+                "timed arrival gone": {m + "timed": None},
+                "an older method": {m + "version": 1},
+                "pairs left out": dict(params__muni_waits__adjust__legs__jobs=95332),
+                "a headline a third lower": dict(headline__work=148619),
+                "a trip type gone": dict(headline__grocery=None)}.items():
+            self.assertTrue(CONV.against_live(live, self.map_like(**over)), name)
+
+    def test_the_rerun_compares_with_the_live_map_before_it_publishes(self):
+        src = pathlib.Path(CONV.__file__).read_text()
+        src = src[src.index("def rerun("):]
+        order = [src.index(s) for s in ("live = json.load", "convenience-map-rerun.py", "bad = against_live(live",
+                                        '"--html", "--site"', '"--publish"', "os.replace(tmp, READY)")]
+        self.assertEqual(order, sorted(order))
+
+    def test_the_page_s_date_is_the_day_the_timetable_was_downloaded(self):
+        src = pathlib.Path(CONV.__file__).read_text()
+        src = src[src.index("def rerun("):]
+        self.assertIn('meta.json")))["fetched_on"]', src)
+        self.assertNotIn("today()", src[:src.index("against_live(live")])
+        self.assertLess(src.index('"tools/muni/muni-gtfs.py", "--refresh"'), src.index("fetched_on"))
+
+    def test_the_regional_commutes_are_tracked(self):
+        """The rerun's clone holds only what git tracks, and the build skips a missing regional-work.json in silence."""
+        p = subprocess.run(["git", "ls-files", "--error-unmatch", "out/convenience-map/regional-work.json"],
+                           cwd=paths.ROOT, capture_output=True)
+        self.assertEqual(p.returncode, 0)
+
     def test_collect_installs_a_ready_build_once(self):
         from lib import pipeline_state
         tmp = pathlib.Path(tempfile.mkdtemp())
@@ -176,8 +272,10 @@ class Monthly(unittest.TestCase):
 
     def test_the_quality_check_fails_on_another_runs_routes(self):
         root = tempfile.mkdtemp()
+        step = {"inputs": {"sf.osm.pbf": "aaaa"}, "inputs_read": {"sf.osm.pbf": "aaaa"}}
         d = {"updated": {"transit_read": "2026-12-01"}, "geoid": ["06075%010d" % i for i in range(5100)],
-             "rows": [[]] * 5100, "kinds": [], "modes": [], "tshare": {}}
+             "rows": [[]] * 5100, "kinds": [], "modes": [], "tshare": {},
+             "params": {"transit": dict(step, gtfs_fetched="2026-12-01"), "router_inputs": {"legs": step, "assigned": step}}}
         from lib.convenience_run import run_stamp
         os.makedirs(os.path.join(root, "site/data/convenience-map"))
         json.dump(d, open(os.path.join(root, self.REL), "w"))
@@ -186,6 +284,28 @@ class Monthly(unittest.TestCase):
         self.assertTrue(all(r.ok for r in TU.QUALITY.check("convenience-map", root=root)))
         json.dump({"run": "0000000000000000"}, open(ptr, "w"))
         self.assertFalse(all(r.ok for r in TU.QUALITY.check("convenience-map", root=root)))
+
+    def test_the_quality_check_fails_when_r5_read_other_files_than_the_label(self):
+        """r5py kept an older street file of the same name, and the page was labelled with the new one (lib/r5_inputs.py)."""
+        root = tempfile.mkdtemp()
+        os.makedirs(os.path.join(root, "site/data/convenience-map"))
+        for read, ok in (("aaaa", True), ("bbbb", False), (None, False)):
+            step = {"inputs": {"sf.osm.pbf": "aaaa"}, "inputs_read": {"sf.osm.pbf": read} if read else None}
+            d = {"updated": {"transit_read": "2026-12-22"}, "geoid": ["06075%010d" % i for i in range(5100)],
+                 "rows": [[]] * 5100, "kinds": [], "modes": [], "tshare": {},
+                 "params": {"transit": dict(step, gtfs_fetched="2026-12-22"), "router_inputs": {"legs": step, "assigned": step}}}
+            json.dump(d, open(os.path.join(root, self.REL), "w"))
+            self.assertEqual(all(r.ok for r in TU.QUALITY.check("convenience-map", root=root)), ok, read)
+
+    def test_a_timetable_cut_from_a_longer_one_names_the_one_it_was_cut_from(self):
+        """The Muni planner's libraries are routed on the morning's trips alone, and were labelled with a timetable R5 "didn't read"."""
+        from lib import r5_inputs
+        slim = {"muni-slim-aaaa.zip": "cccc"}
+        p = {"gtfs_sha256": "aaaa", "inputs": slim, "inputs_read": slim}
+        self.assertTrue(r5_inputs.problems(p))
+        self.assertEqual(r5_inputs.problems(dict(p, cut_from={"muni-slim-aaaa.zip": "aaaa"})), [])
+        self.assertTrue(r5_inputs.problems(dict(p, cut_from={"muni-slim-aaaa.zip": "bbbb"})), "cut from another timetable")
+        self.assertTrue(r5_inputs.problems(dict(p, cut_from={"other.zip": "aaaa"})), "a file R5 didn't read")
 
 
 D = paths.load("check-dates-forward.py")

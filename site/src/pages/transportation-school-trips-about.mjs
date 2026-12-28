@@ -146,17 +146,19 @@ const GRADE = { TK: "TK", KN: "K", "01": "1st", "02": "2nd", "03": "3rd", "04": 
 // The tool's model, run here on the same inputs, so every figure on this page is the tool's own central case.
 const COST = Object.fromEntries(Object.entries(COSTS).map(([k, c]) => [k, c.v]));
 const SCH0 = IX ? IX.schools.map((s) => ({ cds: s.cds, ranges: Object.fromEntries(Object.entries(s.ranges || {}).map(([k, r]) => [k, { n: r.students }])), calmFt: s.calmFt, calmed: !!s.calmed })) : [];
+// Worked out when the page is drawn: the e-bike gate reads every school's file (156 MB), and an archived page
+// (src/features.mjs) is never drawn, so a build that only needs this module's address doesn't wait for it.
 // figures-ok: the model's inputs and counts only (N_K5, XEFF, HB, ...); every figure comes from figures.json.
-const MD = CITY && IX ? makeCityModel(CITY, {
+const model = () => (CITY && IX ? makeCityModel(CITY, {
   schools: SCH0, rules: { ...RULES, injury: HURT && HURT.model, gate: readEbikeGate(nodePath.join(DATA, "school-sim"), CITY, SCH0) }, cost: COST,
-}) : null;
+}) : null);
+let MD = null, CAR0 = 0, CAR_PCT = null;
 // Each change's figures are the registry's (site/data/figures.json, written by tools/school-trips/school-trips-figures.mjs), in
 // the sim's three cases, so this page can't print a number the tool or another page computed differently. MD stays
 // for the model's inputs and counts.
 figure("school-trips.case");
 const INJ = (HURT && HURT.model) || {};
-const TODAY0 = CITY ? CITY.sets[MD.TODAY] : null;
-const CAR0 = TODAY0 ? TODAY0[0] : 0, STUDENTS = CITY ? CITY.students : 0, CAR_PCT = STUDENTS ? 100 * CAR0 / STUDENTS : null;
+const STUDENTS = CITY ? CITY.students : 0;
 const alone = (id) => figure(`school-trips.alone.${id}`);
 
 // One change's results, central first in the tool's order of low, central, high.
@@ -479,6 +481,9 @@ function changes() {
 }
 
 export function render() {
+  MD ??= model();
+  CAR0 = MD ? CITY.sets[MD.TODAY][0] : 0;
+  CAR_PCT = STUDENTS ? 100 * CAR0 / STUDENTS : null;
   if (!has || !MD) throw new Error("school trips about: site/data/school-sim/index.json or city.json missing; run tools/school-trips/school-sim.py");
   const c = IX.checks, cw = c.citywide, z = c.zip.summary.all, ar = c.attendanceArea;
   const listed = Object.values(c.byGrade).reduce((t, g) => t + g.students, 0);

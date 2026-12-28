@@ -33,6 +33,7 @@
 import fs from "node:fs";
 import nodePath from "node:path";
 import { CDN, JS_SRI, CSS_SRI, MAP_CSS, BROWSER, inlineJson } from "./maplibre.mjs";
+import { storyPicture } from "./story-picture.mjs";
 import { CSS as SITE_CSS, FONTS } from "./layout.mjs";
 import { CROWD_COLORS, CROWD_MAP_COLORS, crowdScale, peak } from "./muni-peak-maps.mjs";
 import { crowdedCommutes, hoodOutlines, hoodOutline, tractShapes, FEW, MIN_COVER, ROUTED_FLOOR, routedFloor } from "./muni-crowded-commutes.mjs";
@@ -42,8 +43,8 @@ import { schoolFlows, schoolName, riderFlows, BOTH_CUTS, FLOW_CUTS, NO_READINGS 
 import { seqKeyHtml, SEQ_KEY_CSS } from "./seq-key.mjs";
 import { ATTR_511 } from "./attribution-511.mjs";
 import { mapCreditScript } from "./data-credits.mjs";
-// used only inside tripsData (muni-community.mjs imports this file back, so nothing of it may run at load)
 import { riders as communityRows, mapScale, areaShapes, TOO_FEW } from "./muni-community.mjs";
+import { ringCenter } from "./ring-center.mjs";
 
 const DATA = nodePath.join(import.meta.dirname, "..", "data");
 const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
@@ -279,28 +280,6 @@ export function flowArrows(center, outline, dests, hoods, min, max, zoom, o) {
   return { type: "FeatureCollection", features: out };
 }
 
-/** A district's middle, for its flow arrows: the area centroid of its ring holding the most of `pts` (the
- * neighborhoods' points), so District 4's Farallon Islands ring is passed over, then of its largest ring. */
-export function ringCenter(rings, pts = []) {
-  const inRing = (r, p) => {
-    let c = false;
-    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-      if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c;
-    }
-    return c;
-  };
-  let best = null, bestK = [-1, 0];
-  for (const r of rings || []) {
-    let a = 0, x = 0, y = 0;
-    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-      const f = r[j][0] * r[i][1] - r[i][0] * r[j][1];
-      a += f; x += (r[j][0] + r[i][0]) * f; y += (r[j][1] + r[i][1]) * f;
-    }
-    const k = [pts.filter((p) => inRing(r, p)).length, Math.abs(a)];
-    if (k[0] > bestK[0] || (k[0] === bestK[0] && k[1] > bestK[1])) { bestK = k; best = [x / (3 * a), y / (3 * a)]; }
-  }
-  return best && best.map((v) => Math.round(1e5 * v) / 1e5);
-}
 /** The dest layer's arrows go to work neighborhoods with at least this many of the district's riders, the biggest
  * FLOW_MAX of them (the bubbles print their figure from the same floor). */
 export const FLOW_MIN = 150;
@@ -1744,6 +1723,25 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
     return go().then(function () { return apply(opts); });
   }
   window.ccSetState = setState;   // for tests
+  // The explorable map's keys for the state S, each left out at its default: group, measure, pick (a neighborhood's
+  // flow), then the layer and what it is about, which the explorable map reads back (below, "A story step's view").
+  // The address bar writes them, and a story's frame sends them with its camera for the Open Interactive Map button
+  // (src/open-map-link.mjs), so the explorable map opens on exactly the step's map.
+  var VIEW_KEYS = ["layer", "metric", "district", "hood", "tract", "school", "by", "zoom", "pane"];
+  function viewQuery(u) {
+    u = u || new URLSearchParams();
+    ["group", "measure"].forEach(function (k) { if (S[k] === DEF[k]) u.delete(k); else u.set(k, S[k]); });
+    if (S.flow) u.set("pick", S.flow); else u.delete("pick");
+    VIEW_KEYS.forEach(function (k) { if (S[k] != null && S[k] !== DEF[k]) u.set(k, S[k]); else u.delete(k); });
+    if (Array.isArray(S.schools) && S.schools.length) u.set("schools", S.schools.join("|")); else u.delete("schools");
+    return u;
+  }
+  function storyView() {
+    var u = viewQuery();
+    if (map) { var c = map.getCenter(); u.set("lat", c.lat.toFixed(5)); u.set("lng", c.lng.toFixed(5)); u.set("z", map.getZoom().toFixed(2)); }
+    var s = u.toString().replace(/%7C/g, "|");
+    return s ? "?" + s : "";
+  }
   if (STORY) {
     var seq = 0;
     var post = function (m) { if (window.parent !== window) window.parent.postMessage(m, "*"); };
@@ -1766,7 +1764,7 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
       root.style.setProperty("--cc-title-r", (top && cv.right > W / 2 ? Math.max(keyLow ? 12 : 280, W - cv.left + 8) : 280) + "px");
       // the key's box takes the map's top right (its top on a phone), so the camera keeps clear of it
       var p2 = Object.assign({}, pd); if (phone) p2.top = Math.max(p2.top, (m.state && m.state.layer === "lines" ? 125 : 70) + (root.classList.contains("cc-flow") ? 50 : 0)); else p2.right = Math.max(p2.right, 280);
-      setState(m.state, { padding: p2, words: pd, duration: m.duration == null ? 1400 : m.duration }).then(function () { if (n === seq) post({ type: "sfworks:cc-idle", n: n }); });
+      setState(m.state, { padding: p2, words: pd, duration: m.duration == null ? 1400 : m.duration }).then(function () { if (n === seq) post({ type: "sfworks:cc-idle", n: n, view: storyView() }); });
     });
     // the frame draws nothing over the basemap until the story sends its step: drawing the default state first flashed
     // the neighborhoods' bubbles for a moment before a tract's step replaced them (Bryan, 2026-12-15: "How come the
@@ -1782,7 +1780,7 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
   // A story step's view, from its Open Interactive Map button (src/open-map-link.mjs, crowdingHref): the layer and
   // what it is about, checked as setState checks a step's
   var view = {};
-  ["layer", "metric", "district", "hood", "tract", "school", "by", "zoom", "pane"].forEach(function (k) { if (q.get(k)) view[k] = q.get(k); });
+  VIEW_KEYS.forEach(function (k) { if (q.get(k)) view[k] = q.get(k); });
   if (q.get("schools")) view.schools = q.get("schools").split("|");
   if (Object.keys(view).length) {
     S = Object.assign({}, DEF, { group: S.group, measure: S.measure, flow: S.flow }, view);
@@ -1793,11 +1791,9 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
   apply({});
   function push() {
     if (STORY) return;
-    var u = new URLSearchParams(location.search);
-    ["group", "measure"].forEach(function (k) { if (S[k] === DEF[k]) u.delete(k); else u.set(k, S[k]); });
-    if (S.flow) u.set("pick", S.flow); else u.delete("pick");
+    var u = viewQuery(new URLSearchParams(location.search));
     sfMap.viewTo(u, map);
-    var s = u.toString() ? "?" + u.toString() : "";
+    var s = u.toString() ? "?" + u.toString().replace(/%7C/g, "|") : "";
     try { history.replaceState(null, "", location.pathname + s + location.hash); } catch (e) {}
   }
   fig.querySelectorAll(".cct-group button").forEach(function (b) { b.addEventListener("click", function () { S.group = b.getAttribute("data-v"); push(); apply({ fit: false }); }); });
@@ -1835,6 +1831,7 @@ export function crowdedTripsPage(D = crowdedCommutes(), { block = "muni-crowded-
 <title>Who Rides Standing-Room Buses — SF Works</title>
 <script>if (/[?&]story=1(&|$)/.test(location.search)) document.documentElement.classList.add("cc-story");
 if (/[?&]flow(&|$)/.test(location.search)) document.documentElement.classList.add("cc-flow");</script>
+${storyPicture([".maplibregl-canvas"])}
 <link rel="stylesheet" href="${FONTS}">
 <style>
 ${ROOT}

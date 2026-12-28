@@ -123,7 +123,7 @@ $P $MAP --high-schools
 $P $MAP --assigned-schools
 $P tools/travel/convenience-map-rerun.py --periods am --from routes --cores 16 --caches none \
   --r5-python ~/r5/bin/python --osm ~/sf.osm.pbf --gtfs $MUNI \
-  --gtfs-sha $(sha256sum $MUNI | cut -c1-16) --gtfs-fetched $(date +%F) \
+  --gtfs-sha $(sha256sum $MUNI | cut -c1-16) \
   --osm-timestamp $(osmium fileinfo -g header.option.osmosis_replication_timestamp ~/norcal.osm.pbf)
 ```
 

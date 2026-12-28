@@ -22,7 +22,7 @@ import { Plot, plotSVG } from "./plot.mjs";
 import { esc } from "./html.mjs";
 import { seqKeyHtml, SEQ_KEY_CSS, SEQ_KEY_JS } from "./seq-key.mjs";
 import { data } from "./muni.mjs";
-import { ringCenter } from "./muni-crowded-trips.mjs";
+import { ringCenter } from "./ring-center.mjs";
 import { crowdedCommutes, kpis, panelData, panelSlot, areaKey, tractName, RIDERS_JS, RIDERS_CSS } from "./muni-riders.mjs";
 import { hoodShapes, tractShapes, TRACT_FLOOR } from "./muni-crowded-commutes.mjs";
 import { inlineJson } from "./maplibre.mjs";

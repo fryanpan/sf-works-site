@@ -551,6 +551,11 @@ class RoutingBuild(unittest.TestCase):
         lp["gtfs_sha256"] = "0" * 16
         self.assertIn("gtfs_sha256", cc.routing_check(cc.routing_build(lp))[0])
 
+    def test_other_files_read_under_the_same_labels_are_another_build(self):
+        lp = copy.deepcopy(self.cur)
+        lp["inputs_read"] = {"sf.osm.pbf": "0" * 16}
+        self.assertTrue(cc.routing_check(cc.routing_build(lp)))
+
     def test_unnamed_build_fails(self):
         self.assertTrue(cc.routing_check(None))
 

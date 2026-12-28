@@ -41,7 +41,7 @@ ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / 
 C = "tools/travel/convenience-map.py"
 W = "tools/travel/muni-actual-waits.py"
 FAST = ["routes", "high", "nth", "assigned", "muniwalk"]   # side by side, then build
-FULL = ["routes", "high", "nth", "assigned", "transit", "keys", "legs", "muniwalk", "adjust"]   # in order, then build
+FULL = ["routes", "high", "nth", "assigned", "transit", "legs", "muniwalk", "adjust"]   # in order, then build
 R5_CACHES = ["transit-only-matrix.pkl", "transit-only-itins.jsonl", "muni-legs-itins.jsonl", "assigned-matrix.pkl"]
 JVM_GB = 3
 
@@ -60,7 +60,6 @@ def step_cmd(step, p, a, workers):
     per = [] if p == "am" else ["--period", p]
     sc = ["--scenario", a.scenario] + (["--scenario-full"] if a.full else [])
     r5 = ["--osm", a.osm, "--gtfs", a.gtfs, "--gtfs-sha", a.gtfs_sha or "", "--osm-timestamp", a.osm_timestamp or ""]
-    out = os.path.relpath(scen_dir(a.name, p), ROOT)
     return {
         "routes": py + [C] + per + sc + ["--routes", "--workers", str(workers)],
         "high": py + [C] + per + sc + ["--high", "--workers", str(workers)],
@@ -68,10 +67,9 @@ def step_cmd(step, p, a, workers):
         # the R5 matrix --assigned reads back is keyed by the OSM and GTFS bytes
         "assigned": (py + [C] + sc + ["--assigned", "--osm", a.osm, "--gtfs", a.gtfs, "--workers", str(workers),
                                       "--max-memory", "%dG" % JVM_GB]) if p == "am" else None,
-        "transit": pr + [C] + per + sc + ["--transit-only"] + r5 + ["--gtfs-fetched", a.gtfs_fetched or "",
+        "transit": pr + [C] + per + sc + ["--transit-only"] + r5 + (["--gtfs-fetched", a.gtfs_fetched] if a.gtfs_fetched else []) + [
                                                                   "--workers", str(a.r5_workers), "--max-memory", "%dG" % JVM_GB],
-        "keys": py + [W] + per + ["--scenario", a.scenario, "--keys"],
-        "legs": pr + [C] + per + sc + ["--muni-legs", "--legs-keys", out + "/muni-legs-keys.json"] + r5 +
+        "legs": pr + [C] + per + sc + ["--muni-legs"] + r5 +
                 ["--workers", str(a.r5_workers), "--max-memory", "%dG" % JVM_GB],
         "muniwalk": py + [C] + per + sc + ["--muni-walk", "--workers", str(workers)],
         "adjust": py + [W] + per + ["--scenario", a.scenario, "--gtfs", a.gtfs],
@@ -135,8 +133,8 @@ def main():
     ap.add_argument("--r5-workers", type=int, default=6)
     ap.add_argument("--logs", default="scratch/runs/convenience-map-scenario")
     a = ap.parse_args()
-    if a.full and not (a.gtfs_sha and a.gtfs_fetched and a.osm_timestamp):
-        ap.error("--full routes Muni again: give --gtfs-sha, --gtfs-fetched and --osm-timestamp")
+    if a.full and not (a.gtfs_sha and a.osm_timestamp):
+        ap.error("--full routes Muni again: give --gtfs-sha and --osm-timestamp")
     a.scenario = os.path.abspath(a.scenario)
     a.name = json.load(open(a.scenario, encoding="utf-8"))["name"]
     a.osm, a.gtfs = os.path.abspath(os.path.expanduser(a.osm)), os.path.abspath(os.path.expanduser(a.gtfs))

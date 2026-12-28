@@ -29,6 +29,8 @@ const { withBase } = await import("../scripts/site-files.mjs");
 const pg = await import("../src/pages/transportation-muni-area-planner.mjs");
 
 const files = new Map([[BASE + pg.path + "/", { body: withBase(pg.render()), type: "text/html; charset=utf-8" }]]);
+const about = await import("../src/pages/transportation-muni-area-planner-about.mjs");
+files.set(BASE + about.path + "/", { body: withBase(about.render()), type: "text/html; charset=utf-8" });
 for (const p of pg.pages()) files.set(BASE + p.path, { body: p.html, type: "text/javascript" });
 const server = http.createServer((req, res) => {
   const f = files.get(new URL(req.url, "http://x").pathname);
@@ -57,7 +59,7 @@ const ok = (c, msg) => { if (c) console.log(`ok: ${where}, ${msg}`); else { fail
 // the headline once every trip file it waits for has loaded
 async function headline(page) {
   await page.waitForFunction(() => { const c = document.getElementById("bp-chg"); return c && c.dataset.pending === "0" && /\d/.test(document.getElementById("bp-main").textContent); }, null, { timeout: 60000 }).catch(() => {});
-  return page.evaluate(() => ({ n: +document.getElementById("bp-main").textContent.split(" of ")[0].replace(/[^\d]/g, ""), area: document.getElementById("bp-area").textContent, chg: document.getElementById("bp-chg").textContent, q: location.search }));
+  return page.evaluate(() => ({ n: +document.getElementById("bp-main").textContent.split(" of ")[0].replace(/[^\d]/g, ""), what: document.getElementById("bp-what").textContent, spent: document.getElementById("bp-spent").textContent, area: document.getElementById("bp-area").textContent, chg: document.getElementById("bp-chg").textContent, q: location.search }));
 }
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
@@ -75,6 +77,41 @@ try {
     const h = await headline(page), [want, base] = expected(twice8, by, id);
     ok(h.n === want && want > base && /line edits/.test(h.area), `${view} with the 8 doubled reads ${h.n} (want ${want}, budget alone ${base}; "${h.area}", "${h.chg}")`);
   }
+
+  // a budget's gain and what it costs, for the city and for an area, and it says who is counted
+  for (const [view, q, by, id] of [["citywide", "", "hood", null], ["Bayview Hunters Point", "&area=bayview-hunters-point", "hood", "bayview-hunters-point"]]) {
+    await page.goto(url(`?m=22${q}`));
+    const h = await headline(page), [want] = expected({}, by, id, 22e6), c = /, \$([\d.]+)M to \$([\d.]+)M a year$/.exec(h.spent) || [];
+    ok(h.n === want && /^\+[\d,]+ from today$/.test(h.chg) && /who work in San Francisco/.test(h.what) && +c[1] <= 22 && +c[2] > +c[1] && !/more buses in 2019/.test(h.spent), `${view} at $22 million reads ${h.n} (want ${want}; "${h.chg}", "${h.what}", "${h.spent}")`);
+  }
+
+  // every gain carries the caution while the check is redone; $0 has no gain to caution about
+  for (const [q, want] of [["", false], ["?m=22", true], ["?area=bernal-heights", false], ["?m=22&area=bernal-heights", true], ["?m=22&by=district&area=9", true]]) {
+    await page.goto(url(q)); await headline(page);
+    ok(await page.locator("#bp-one").isVisible() === want && await page.locator("#bp-one").textContent() === "Rough estimate. We're redoing our accuracy check.", `the caution ${want ? "shows" : "is hidden"} at ${q || "$0"} (${await page.locator("#bp-area").textContent()})`);
+  }
+  ok(await page.locator("#bp-one a").getAttribute("href") === `${BASE}${about.path}#routed-whole` && about.render().includes('id="routed-whole"'), "the caution links to the accuracy section");
+
+  await page.goto(url("?m=22"));
+  const cityGain = (await headline(page)).chg.split(" ")[0];
+  ok(cityGain === "+372" && about.render().includes(`${cityGain} is the sum of small shifts`), `the gain at $22 million is ${cityGain} on both pages`);
+
+  // the about page's wide tables scroll inside themselves on a phone, not the page
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(url("about/"));
+  const [wide, tables] = await page.evaluate(() => [document.documentElement.scrollWidth, document.querySelectorAll("table.tbl").length]);
+  ok(tables > 0 && wide <= 390, `the about page fits a phone: ${wide}px of 390`);
+  await page.setViewportSize({ width: 1366, height: 768 });
+
+  // past the buses Muni already has, the low end buys the rest
+  await page.goto(url("?m=300"));
+  const big = await headline(page), a300 = allocate(planFor(B, "w", "hood", null), 300e6), n300 = Object.values(a300.buses).reduce((x, y) => x + y, 0), low = (a300.spent + (n300 - B.vehicle.spare) * B.vehicle.yearly) / 1e6;
+  ok(n300 > B.vehicle.spare && big.spent.includes(`$${low.toFixed(1)}M to `) && big.spent.includes(`Muni ran ${B.vehicle.spare} more buses in 2019, so even the low cost includes buying the rest.`), `$300 million buys the buses past ${B.vehicle.spare} at the low end too ("${big.spent}")`);
+
+  // a faster line that comes out behind says why, and one that comes out ahead doesn't
+  await page.goto(url("?area=bayview-hunters-point&adv=1&e=9R.0.1.30.a.0.bayview-hunters-point"));
+  const slow = await headline(page);
+  ok(/^−/.test(slow.chg) === /Other lines keep today's times/.test(slow.chg), `a 9R 30% faster in Bayview, any loss explained ("${slow.chg}")`);
 
   // one edit set across views: District 10 to the Neighborhood switch keeps the 8 doubled, now citywide
   await page.goto(url(`?by=district&area=10&adv=1&${E8}`));

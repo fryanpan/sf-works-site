@@ -1,4 +1,4 @@
-// Stacking Fixes for SF Crashes: SF's crash groups, the fixes mapped to them, each fix's cost per person hurt avoided,
+// Effects of SF Crash Fixes: SF's crash groups, the fixes mapped to them, each fix's cost per person hurt avoided,
 // and fixes stacked in order of return, citywide or in a district or neighborhood, with a knowledge base of every fix.
 //
 // A listed draft. analysis/crash-profiles/fix-explorer.py --site writes site/data/fix-explorer/: page.html with what
@@ -12,12 +12,12 @@ import { draftTitle } from "../directory.mjs";
 import { EARLY_PREVIEW, EARLY_PREVIEW_CSS } from "../layout.mjs";
 import { withSiteHeader } from "../travel-maps.mjs";
 
-const TITLE = "Stacking Fixes for SF Crashes";
+const TITLE = "Effects of SF Crash Fixes";
 const DIR = nodePath.join(import.meta.dirname, "..", "..", "data", "fix-explorer");
 
 export const path = "/transportation/fix-explorer";
 export const file = "transportation/fix-explorer/index.html";
-export const listing = { draft: true, listed: true, title: TITLE, line: "Which street safety fixes avoid the most injuries for the money, alone and stacked, citywide or by district or neighborhood.", parent: "section", order: 8, crumb: "Fix Explorer" };
+export const listing = { draft: true, listed: true, title: TITLE, line: "Which street safety fixes avoid the most injuries for the money, alone and together, citywide or by district or neighborhood.", parent: "section", order: 8, crumb: "Fix Explorer" };
 
 const read = () => fs.readFileSync(nodePath.join(DIR, "page.html"), "utf8");
 // The date the crash data was read, which the generator puts in the page's data as read_on.

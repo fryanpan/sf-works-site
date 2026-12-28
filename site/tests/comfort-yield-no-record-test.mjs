@@ -50,7 +50,10 @@ for (const t of read("blocks.json").tiles) {
       // the cell rounds its traffic to a car an hour, its width to a foot and its wait up to a tenth of a second
       const vph = pt("traffic")[0], ft = pt("older")[1], lanes = pt("lanes"), got = pt("gap");
       if (!vph) continue;
-      const want = wait(vph, ft, lanes, my), lo = wait(Math.max(0.01, vph - 0.5), ft - 0.5, lanes, my), hi = wait(vph + 0.5, ft + 0.5, lanes, my) + 0.1;
+      // (a wait grows with the width but can fall as traffic grows, so the range is over both ends of each, not one corner)
+      const want = wait(vph, ft, lanes, my), near = [];
+      for (const dv of [-0.5, 0, 0.5]) for (const df of [-0.5, 0, 0.5]) near.push(wait(Math.max(0.01, vph + dv), ft + df, lanes, my));
+      const lo = Math.min(...near), hi = Math.max(...near) + 0.1;
       assert.ok(got >= lo - 1e-6 && got <= hi + 1e-6, `corner ${node}: a ${got} s wait, ${want.toFixed(1)} s at ${my}`);
       seen[f.yield_mark]++;
     }

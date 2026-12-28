@@ -2,7 +2,7 @@
 
 Hand-kept inputs to `pipeline/transportation-audit.py`, which checks the data
 behind the biking pages against `pipeline/transportation-data-audit-criteria.md`
-and writes `out/transportation-audit/report.md`. Everything here is tracked, so a
+and writes `out/transportation-audit/report.md`. Everything here but `cache/` is tracked, so a
 grade or an explanation is reviewed like code.
 
 ## grades/d2-dates.csv (criterion D2)
@@ -91,6 +91,5 @@ SFMTA's sitemap), `link-status.json` (the HTTP status of every department link
 on the list) and `metadata.json` (DataSF's own last-updated dates). Without
 them the audit seeds the sitemap from `data/extract/sfmta-pages/sitemap.json`
 and B1 reports NOT MEASURED, since no link is counted live unless this cache
-holds a 200 for it. `link-status.json` and `sfmta-sitemap.json` are tracked so
-a checkout measures B1 as of the last refresh, whose date they carry;
-`metadata.json` is not.
+holds a 200 for it. None of these files is in the repo, so a new checkout has
+to run `--refresh` before it can measure B1.

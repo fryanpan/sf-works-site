@@ -1,12 +1,15 @@
 {
- "generated": "2026-12-12",
+ "generated": "2026-12-19",
  "archive": "https://www.sfmta.com/past-meetings-and-events/2617",
  "since": "2010-01-01",
  "hearings": [
   {
    "date": "2026-12-11",
    "page": "https://www.sfmta.com/calendar/engineering-public-hearing-meeting-december-11-2026",
-   "agenda": "https://www.sfmta.com/media/50584/download?inline"
+   "agenda": "https://www.sfmta.com/media/50584/download?inline",
+   "results": "https://www.sfmta.com/media/50682/download?inline",
+   "order": "7072",
+   "itemCount": 10
   },
   {
    "date": "2026-11-13",
@@ -1187,6 +1190,48 @@
   }
  ],
  "matches": [
+  {
+   "no": "3",
+   "head": "ESTABLISH \u2013 NO LEFT TURN, EXCEPT BICYCLES Church Street, northbound, at 19th Street 19th Street, eastbound, at Church Street (Supervisor District 8) (Approvable by the City Traffic Engineer) Amy Chun, [staff email removed \u2014 see the order]",
+   "district": "8",
+   "approver": "Approvable by the City Traffic Engineer",
+   "comments": "Received comment in support.",
+   "decision": "Approved by the City Traffic Engineer for implementation.",
+   "text": "3. ESTABLISH \u2013 NO LEFT TURN, EXCEPT BICYCLES\nChurch Street, northbound, at 19th Street\n19th Street, eastbound, at Church Street\n(Supervisor District 8) (Approvable by the City Traffic Engineer) Amy Chun, [staff email removed \u2014 see the order]\n\nProposal to modify existing \u2018NO LEFT TURN\u2019 restrictions with bicycle exception.\n\nPublic Comments: Received comment in support.\nDecision: Approved by the City Traffic Engineer for implementation.",
+   "date": "2026-12-11",
+   "order": "7072",
+   "results": "https://www.sfmta.com/media/50682/download?inline",
+   "agenda": "https://www.sfmta.com/media/50584/download?inline",
+   "page": "https://www.sfmta.com/calendar/engineering-public-hearing-meeting-december-11-2026"
+  },
+  {
+   "no": "4",
+   "head": "ESTABLISH \u2013 NO PARKING, ANY TIME Evans Avenue, north side, from 52 feet east of Keith Street east curb line to 52 feet west of Keith Street west curb line (152-foot zone) (Supervisor District 10) (Approvable by the City Traffic Engineer) Juan Hernandez, [staff email removed \u2014 see the order]",
+   "district": "10",
+   "approver": "Approvable by the City Traffic Engineer",
+   "comments": "No comments.",
+   "decision": "Approved by the City Traffic Engineer for implementation.",
+   "text": "4. ESTABLISH \u2013 NO PARKING, ANY TIME\n\n\n\nEvans Avenue, north side, from 52 feet east of Keith Street east curb line to 52 feet west of Keith\nStreet west curb line (152-foot zone) (Supervisor District 10) (Approvable by the City Traffic Engineer)\nJuan Hernandez, [staff email removed \u2014 see the order]\n\nProposal to restrict parking within this T-intersection to provide additional maneuvering space for\nbuses and cyclists.\n\nPublic Comments: No comments.\nDecision: Approved by the City Traffic Engineer for implementation.",
+   "date": "2026-12-11",
+   "order": "7072",
+   "results": "https://www.sfmta.com/media/50682/download?inline",
+   "agenda": "https://www.sfmta.com/media/50584/download?inline",
+   "page": "https://www.sfmta.com/calendar/engineering-public-hearing-meeting-december-11-2026"
+  },
+  {
+   "no": "9",
+   "head": "ESTABLISH \u2013 NO STOPPING, EXCEPT BICYCLES ESTABLISH \u2013 BIKESHARE STATION Vallejo Street, north side, from Sansome Street to 22 feet easterly (in existing red zone) Sansome Street, east side, from Vallejo Street to 21 feet southerly (in existing red zone) (Supervisor District 3) (Approvable by the City Traffic Engineer)",
+   "district": "3",
+   "approver": "Approvable by the City Traffic Engineer",
+   "comments": "Received email in support prior to public hearing. No comments received during public hearing.",
+   "decision": "Approved by the City Traffic Engineer for implementation.",
+   "text": "9. ESTABLISH \u2013 NO STOPPING, EXCEPT BICYCLES\nESTABLISH \u2013 BIKESHARE STATION\nVallejo Street, north side, from Sansome Street to 22 feet easterly (in existing red zone)\nSansome Street, east side, from Vallejo Street to 21 feet southerly (in existing red zone)\n(Supervisor District 3) (Approvable by the City Traffic Engineer) \n\nProposal to install a bikeshare station in two segments in the existing red zones at Vallejo Street and\nSansome Street.\n\nPublic Comments: Received email in support prior to public hearing. No comments received during\npublic hearing.\nDecision: Approved by the City Traffic Engineer for implementation.",
+   "date": "2026-12-11",
+   "order": "7072",
+   "results": "https://www.sfmta.com/media/50682/download?inline",
+   "agenda": "https://www.sfmta.com/media/50584/download?inline",
+   "page": "https://www.sfmta.com/calendar/engineering-public-hearing-meeting-december-11-2026"
+  },
   {
    "no": "14",
    "head": "ESTABLISH \u2013 NO STOPPING, EXCEPT BICYCLES ESTABLISH \u2013 BIKESHARE STATION Beach Street, north side, from 37 feet to 126 feet east of Polk Street (in the bike lane buffer) (Supervisor District 2) (Approvable by the City Traffic Engineer)",

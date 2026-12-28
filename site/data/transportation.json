@@ -1,15 +1,15 @@
 {
  "mileBasis": "per direction of travel",
  "adopted": "2025-03-04",
- "queriedAt": "2026-12-15",
+ "queriedAt": "2026-12-27",
  "validThrough": {
-  "date": "2026-12-10",
+  "date": "2026-12-22",
   "limitedBy": "Bikeway network layer",
   "why": "SFMTA's bikeway layer was last edited on this date; work SFMTA's project pages call finished since then is added from those pages. A bikeway built since then that no project page reports does not appear.",
   "sources": [
    {
     "label": "Bikeway network layer",
-    "through": "2026-12-10",
+    "through": "2026-12-22",
     "binding": true
    },
    {
@@ -19,12 +19,12 @@
    }
   ]
  },
- "bikewayLayerAsOf": "2026-12-10",
+ "bikewayLayerAsOf": "2026-12-22",
  "bikewayLayer": {
   "statedFrequency": "Quarterly",
   "cadenceDays": 90
  },
- "repavedSinceAdoption": 180,
+ "repavedSinceAdoption": 202,
  "planSegments": 3077,
  "registration": {
   "medianMetres": 6.2,
@@ -35,35 +35,35 @@
   "namedOnMap": 2403
  },
  "totals": {
-  "onPlan": 157,
-  "none": 41,
-  "short": 39,
-  "meets": 77,
-  "shortfall": 80,
-  "shortfallMetres": 13620,
-  "shortfallOnSeparated": 32,
-  "shortfallOnCalmed": 47,
-  "separatedGapSegments": 32,
-  "separatedGapMetres": 5551,
+  "onPlan": 179,
+  "none": 56,
+  "short": 45,
+  "meets": 78,
+  "shortfall": 101,
+  "shortfallMetres": 17136,
+  "shortfallOnSeparated": 45,
+  "shortfallOnCalmed": 55,
+  "separatedGapSegments": 45,
+  "separatedGapMetres": 7401,
   "marginalOverlap": 0,
-  "installedSinceAdoption": 1,
-  "checkable": 157,
-  "checkableShortfall": 80,
-  "checkableShortfallMetres": 13620,
-  "unverifiable": 0,
-  "unverifiableShortfall": 0
+  "installedSinceAdoption": 22,
+  "checkable": 173,
+  "checkableShortfall": 95,
+  "checkableShortfallMetres": 16328,
+  "unverifiable": 6,
+  "unverifiableShortfall": 6
  },
  "scopeOfWork": {
-  "includedBikeWork": 11,
-  "includedBikeWorkShortfall": 6,
-  "documentedNoBike": 45,
-  "documentedNoBikeShortfall": 10,
-  "unknown": 101,
-  "unknownShortfall": 64,
+  "includedBikeWork": 24,
+  "includedBikeWorkShortfall": 18,
+  "documentedNoBike": 55,
+  "documentedNoBikeShortfall": 20,
+  "unknown": 100,
+  "unknownShortfall": 63,
   "citywide": {
    "segmentsWithBikeProject": 673,
    "alsoOnPlan": 293,
-   "alsoRepavedSinceAdoption": 11
+   "alsoRepavedSinceAdoption": 24
   }
  },
  "undecided": {
@@ -85,32 +85,32 @@
   ]
  },
  "upcoming": {
-  "today": "2026-12-15",
+  "today": "2026-12-27",
   "noticeDays": 120,
-  "totalProjects": 381,
-  "projectRows": 7487,
-  "onPlan": 207,
-  "ask": 183,
+  "totalProjects": 384,
+  "projectRows": 7611,
+  "onPlan": 209,
+  "ask": 185,
   "onPlanNotChangeable": 0,
   "onPlanScopeNamed": 24,
-  "soon": 18,
-  "later": 165,
+  "soon": 19,
+  "later": 166,
   "soonPhases": {
-   "Design": 15,
+   "Design": 16,
    "Planning": 2,
    "Construction": 1
   },
   "medianRunDays": 440,
   "scopeCounts": {
-   "the record does not say": 183,
+   "the record does not say": 185,
    "bike work named": 11,
    "walking or streetscape named": 9,
    "SFMTA street-design unit": 4
   },
   "silentLabel": "the record does not say",
-  "noCnnProjects": 60,
-  "matchedByGeometry": 25,
-  "listShapedRows": 931,
+  "noCnnProjects": 61,
+  "matchedByGeometry": 26,
+  "listShapedRows": 935,
   "byAgency": [
    {
     "agency": "SF DPW IDC - Streets & Highways",
@@ -129,14 +129,14 @@
    {
     "agency": "SF DPW IDC - Hydraulic",
     "utility": true,
-    "projects": 58,
-    "blocks": 249,
-    "silentBlocks": 249
+    "projects": 59,
+    "blocks": 259,
+    "silentBlocks": 259
    },
    {
     "agency": "SF PUC Water",
     "utility": true,
-    "projects": 20,
+    "projects": 21,
     "blocks": 79,
     "silentBlocks": 79
    },
@@ -226,43 +226,11 @@
    }
   ],
   "utility": {
-   "projects": 90,
-   "blocks": 393,
-   "silentBlocks": 393
+   "projects": 92,
+   "blocks": 402,
+   "silentBlocks": 402
   },
   "projects": [
-   {
-    "id": "31716",
-    "name": "Mariposa, Lake Merced and Evans CSD Improvements",
-    "agency": "SF DPW IDC - Hydraulic",
-    "phase": "Construction",
-    "start": "2026-02-26",
-    "end": "2026-12-25",
-    "streets": [
-     "Evans Ave",
-     "Illinois St"
-    ],
-    "segments": 5,
-    "segmentsWithBikeway": 3,
-    "segmentsLocked": 0,
-    "segmentsOnPlan": 3,
-    "onPlanCnns": [
-     "5329000",
-     "5330101",
-     "5330201"
-    ],
-    "plannedFacility": [
-     "Separated"
-    ],
-    "planMatch": "centerline",
-    "planMetres": null,
-    "scope": "the record does not say",
-    "changeable": true,
-    "ask": true,
-    "daysToStart": -292,
-    "daysToEnd": 10,
-    "inNoticeWindow": false
-   },
    {
     "id": "8928",
     "name": "Quesada Ave & Rankin St",
@@ -289,8 +257,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -320,8 +288,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -352,8 +320,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -379,8 +347,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -406,8 +374,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -436,8 +404,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -463,8 +431,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -491,8 +459,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -521,8 +489,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -548,8 +516,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -580,8 +548,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -612,8 +580,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -641,8 +609,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -669,8 +637,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -697,8 +665,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -727,8 +695,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -755,8 +723,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -783,8 +751,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -815,8 +783,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 16,
+    "daysToStart": -360,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -866,8 +834,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1354,
-    "daysToEnd": 16,
+    "daysToStart": -1366,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -903,8 +871,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -305,
-    "daysToEnd": 16,
+    "daysToStart": -317,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -920,7 +888,7 @@
     ],
     "segments": 21,
     "segmentsWithBikeway": 0,
-    "segmentsLocked": 0,
+    "segmentsLocked": 6,
     "segmentsOnPlan": 10,
     "onPlanCnns": [
      "7530101",
@@ -942,8 +910,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -1232,
-    "daysToEnd": 16,
+    "daysToStart": -1244,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -972,8 +940,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -258,
-    "daysToEnd": 16,
+    "daysToStart": -270,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -1001,8 +969,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -363,
-    "daysToEnd": 16,
+    "daysToStart": -375,
+    "daysToEnd": 4,
     "inNoticeWindow": false
    },
    {
@@ -1047,8 +1015,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1084,
-    "daysToEnd": 17,
+    "daysToStart": -1096,
+    "daysToEnd": 5,
     "inNoticeWindow": false
    },
    {
@@ -1078,8 +1046,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -141,
-    "daysToEnd": 23,
+    "daysToStart": -153,
+    "daysToEnd": 11,
     "inNoticeWindow": false
    },
    {
@@ -1123,8 +1091,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -562,
-    "daysToEnd": 36,
+    "daysToStart": -574,
+    "daysToEnd": 24,
     "inNoticeWindow": false
    },
    {
@@ -1141,7 +1109,7 @@
     ],
     "segments": 22,
     "segmentsWithBikeway": 1,
-    "segmentsLocked": 1,
+    "segmentsLocked": 16,
     "segmentsOnPlan": 10,
     "onPlanCnns": [
      "550101",
@@ -1163,8 +1131,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -680,
-    "daysToEnd": 45,
+    "daysToStart": -692,
+    "daysToEnd": 33,
     "inNoticeWindow": false
    },
    {
@@ -1194,8 +1162,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -317,
-    "daysToEnd": 47,
+    "daysToStart": -329,
+    "daysToEnd": 35,
     "inNoticeWindow": false
    },
    {
@@ -1215,7 +1183,7 @@
     ],
     "segments": 35,
     "segmentsWithBikeway": 5,
-    "segmentsLocked": 0,
+    "segmentsLocked": 23,
     "segmentsOnPlan": 6,
     "onPlanCnns": [
      "6512000",
@@ -1233,8 +1201,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -246,
-    "daysToEnd": 53,
+    "daysToStart": -258,
+    "daysToEnd": 41,
     "inNoticeWindow": false
    },
    {
@@ -1254,7 +1222,7 @@
     ],
     "segments": 58,
     "segmentsWithBikeway": 4,
-    "segmentsLocked": 5,
+    "segmentsLocked": 6,
     "segmentsOnPlan": 1,
     "onPlanCnns": [
      "13066000"
@@ -1267,8 +1235,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -463,
-    "daysToEnd": 56,
+    "daysToStart": -475,
+    "daysToEnd": 44,
     "inNoticeWindow": false
    },
    {
@@ -1304,8 +1272,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -901,
-    "daysToEnd": 70,
+    "daysToStart": -913,
+    "daysToEnd": 58,
     "inNoticeWindow": false
    },
    {
@@ -1342,8 +1310,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -377,
-    "daysToEnd": 72,
+    "daysToStart": -389,
+    "daysToEnd": 60,
     "inNoticeWindow": false
    },
    {
@@ -1369,8 +1337,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -105,
-    "daysToEnd": 75,
+    "daysToStart": -117,
+    "daysToEnd": 63,
     "inNoticeWindow": false
    },
    {
@@ -1407,8 +1375,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -680,
-    "daysToEnd": 76,
+    "daysToStart": -692,
+    "daysToEnd": 64,
     "inNoticeWindow": false
    },
    {
@@ -1447,8 +1415,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -680,
-    "daysToEnd": 76,
+    "daysToStart": -692,
+    "daysToEnd": 64,
     "inNoticeWindow": false
    },
    {
@@ -1482,8 +1450,51 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1027,
-    "daysToEnd": 107,
+    "daysToStart": -1039,
+    "daysToEnd": 95,
+    "inNoticeWindow": false
+   },
+   {
+    "id": "69940",
+    "name": "PW As Needed Spot Sewer Replacement No 48",
+    "agency": "SF DPW IDC - Hydraulic",
+    "phase": "Design",
+    "start": "2026-03-02",
+    "end": "2027-04-05",
+    "streets": [
+     "14th Ave",
+     "17th St",
+     "18th Ave",
+     "18th St",
+     "19th Ave",
+     "46th Ave"
+    ],
+    "segments": 67,
+    "segmentsWithBikeway": 8,
+    "segmentsLocked": 6,
+    "segmentsOnPlan": 9,
+    "onPlanCnns": [
+     "806000",
+     "2799205",
+     "6148101",
+     "6997102",
+     "12971000",
+     "7990201",
+     "9592000",
+     "11867000",
+     "13682000"
+    ],
+    "plannedFacility": [
+     "Separated",
+     "Shared"
+    ],
+    "planMatch": "centerline",
+    "planMetres": null,
+    "scope": "the record does not say",
+    "changeable": true,
+    "ask": true,
+    "daysToStart": -300,
+    "daysToEnd": 99,
     "inNoticeWindow": false
    },
    {
@@ -1511,8 +1522,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -127,
-    "daysToEnd": 114,
+    "daysToStart": -139,
+    "daysToEnd": 102,
     "inNoticeWindow": false
    },
    {
@@ -1547,8 +1558,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1022,
-    "daysToEnd": 119,
+    "daysToStart": -1034,
+    "daysToEnd": 107,
     "inNoticeWindow": false
    },
    {
@@ -1576,8 +1587,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -435,
-    "daysToEnd": 134,
+    "daysToStart": -447,
+    "daysToEnd": 122,
     "inNoticeWindow": false
    },
    {
@@ -1611,8 +1622,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -337,
-    "daysToEnd": 152,
+    "daysToStart": -349,
+    "daysToEnd": 140,
     "inNoticeWindow": false
    },
    {
@@ -1641,8 +1652,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": 34,
-    "daysToEnd": 154,
+    "daysToStart": 22,
+    "daysToEnd": 142,
     "inNoticeWindow": true
    },
    {
@@ -1675,8 +1686,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -162,
-    "daysToEnd": 166,
+    "daysToStart": -174,
+    "daysToEnd": 154,
     "inNoticeWindow": false
    },
    {
@@ -1714,8 +1725,53 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1393,
-    "daysToEnd": 167,
+    "daysToStart": -1405,
+    "daysToEnd": 155,
+    "inNoticeWindow": false
+   },
+   {
+    "id": "69184",
+    "name": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+    "agency": "SF DPW IDC - Hydraulic",
+    "phase": "Construction",
+    "start": "2025-08-11",
+    "end": "2027-05-31",
+    "streets": [
+     "07th Ave",
+     "08th St",
+     "09th St",
+     "10th St",
+     "11th St",
+     "Carl St"
+    ],
+    "segments": 57,
+    "segmentsWithBikeway": 12,
+    "segmentsLocked": 5,
+    "segmentsOnPlan": 11,
+    "onPlanCnns": [
+     "361000",
+     "362000",
+     "404000",
+     "415000",
+     "415002",
+     "415001",
+     "407000",
+     "408000",
+     "405000",
+     "5458000",
+     "7051000"
+    ],
+    "plannedFacility": [
+     "Separated",
+     "Shared"
+    ],
+    "planMatch": "centerline",
+    "planMetres": null,
+    "scope": "the record does not say",
+    "changeable": true,
+    "ask": true,
+    "daysToStart": -503,
+    "daysToEnd": 155,
     "inNoticeWindow": false
    },
    {
@@ -1751,8 +1807,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -729,
-    "daysToEnd": 168,
+    "daysToStart": -741,
+    "daysToEnd": 156,
     "inNoticeWindow": false
    },
    {
@@ -1772,7 +1828,7 @@
     ],
     "segments": 9,
     "segmentsWithBikeway": 1,
-    "segmentsLocked": 0,
+    "segmentsLocked": 3,
     "segmentsOnPlan": 1,
     "onPlanCnns": [
      "1742000"
@@ -1785,8 +1841,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -260,
-    "daysToEnd": 179,
+    "daysToStart": -272,
+    "daysToEnd": 167,
     "inNoticeWindow": false
    },
    {
@@ -1806,7 +1862,7 @@
     ],
     "segments": 60,
     "segmentsWithBikeway": 7,
-    "segmentsLocked": 1,
+    "segmentsLocked": 13,
     "segmentsOnPlan": 14,
     "onPlanCnns": [
      "1741000",
@@ -1833,8 +1889,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -260,
-    "daysToEnd": 179,
+    "daysToStart": -272,
+    "daysToEnd": 167,
     "inNoticeWindow": false
    },
    {
@@ -1884,8 +1940,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -183,
-    "daysToEnd": 181,
+    "daysToStart": -195,
+    "daysToEnd": 169,
     "inNoticeWindow": false
    },
    {
@@ -1920,8 +1976,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -183,
-    "daysToEnd": 181,
+    "daysToStart": -195,
+    "daysToEnd": 169,
     "inNoticeWindow": false
    },
    {
@@ -1941,7 +1997,7 @@
     ],
     "segments": 180,
     "segmentsWithBikeway": 76,
-    "segmentsLocked": 10,
+    "segmentsLocked": 12,
     "segmentsOnPlan": 77,
     "onPlanCnns": [
      "549202",
@@ -2031,8 +2087,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -532,
-    "daysToEnd": 197,
+    "daysToStart": -544,
+    "daysToEnd": 185,
     "inNoticeWindow": false
    },
    {
@@ -2078,8 +2134,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -75,
-    "daysToEnd": 197,
+    "daysToStart": -87,
+    "daysToEnd": 185,
     "inNoticeWindow": false
    },
    {
@@ -2107,8 +2163,8 @@
     "scope": "SFMTA street-design unit",
     "changeable": true,
     "ask": false,
-    "daysToStart": -14,
-    "daysToEnd": 197,
+    "daysToStart": -26,
+    "daysToEnd": 185,
     "inNoticeWindow": false
    },
    {
@@ -2128,7 +2184,7 @@
     ],
     "segments": 157,
     "segmentsWithBikeway": 29,
-    "segmentsLocked": 2,
+    "segmentsLocked": 3,
     "segmentsOnPlan": 28,
     "onPlanCnns": [
      "361000",
@@ -2169,8 +2225,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -167,
-    "daysToEnd": 204,
+    "daysToStart": -179,
+    "daysToEnd": 192,
     "inNoticeWindow": false
    },
    {
@@ -2225,8 +2281,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -167,
-    "daysToEnd": 204,
+    "daysToStart": -179,
+    "daysToEnd": 192,
     "inNoticeWindow": false
    },
    {
@@ -2254,8 +2310,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -811,
-    "daysToEnd": 212,
+    "daysToStart": -823,
+    "daysToEnd": 200,
     "inNoticeWindow": false
    },
    {
@@ -2288,8 +2344,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -127,
-    "daysToEnd": 238,
+    "daysToStart": -139,
+    "daysToEnd": 226,
     "inNoticeWindow": false
    },
    {
@@ -2328,8 +2384,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 107,
-    "daysToEnd": 259,
+    "daysToStart": 95,
+    "daysToEnd": 247,
     "inNoticeWindow": true
    },
    {
@@ -2357,8 +2413,8 @@
     "scope": "SFMTA street-design unit",
     "changeable": true,
     "ask": false,
-    "daysToStart": -97,
-    "daysToEnd": 269,
+    "daysToStart": -109,
+    "daysToEnd": 257,
     "inNoticeWindow": false
    },
    {
@@ -2394,8 +2450,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -806,
-    "daysToEnd": 289,
+    "daysToStart": -818,
+    "daysToEnd": 277,
     "inNoticeWindow": false
    },
    {
@@ -2433,8 +2489,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -484,
-    "daysToEnd": 301,
+    "daysToStart": -496,
+    "daysToEnd": 289,
     "inNoticeWindow": false
    },
    {
@@ -2479,8 +2535,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -148,
-    "daysToEnd": 301,
+    "daysToStart": -160,
+    "daysToEnd": 289,
     "inNoticeWindow": false
    },
    {
@@ -2520,8 +2576,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -484,
-    "daysToEnd": 301,
+    "daysToStart": -496,
+    "daysToEnd": 289,
     "inNoticeWindow": false
    },
    {
@@ -2557,8 +2613,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -148,
-    "daysToEnd": 301,
+    "daysToStart": -160,
+    "daysToEnd": 289,
     "inNoticeWindow": false
    },
    {
@@ -2593,8 +2649,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -561,
-    "daysToEnd": 318,
+    "daysToStart": -573,
+    "daysToEnd": 306,
     "inNoticeWindow": false
    },
    {
@@ -2627,44 +2683,9 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 74,
-    "daysToEnd": 324,
+    "daysToStart": 62,
+    "daysToEnd": 312,
     "inNoticeWindow": true
-   },
-   {
-    "id": "26901",
-    "name": "PW Various Locations Sewer Replacement No 20",
-    "agency": "SF DPW IDC - Hydraulic",
-    "phase": "Design",
-    "start": "2026-11-06",
-    "end": "2027-11-06",
-    "streets": [
-     "05th St",
-     "Austin St",
-     "Bay St",
-     "Brady St",
-     "Elm St",
-     "Error"
-    ],
-    "segments": 23,
-    "segmentsWithBikeway": 3,
-    "segmentsLocked": 0,
-    "segmentsOnPlan": 2,
-    "onPlanCnns": [
-     "10553000",
-     "12663000"
-    ],
-    "plannedFacility": [
-     "Separated"
-    ],
-    "planMatch": "centerline",
-    "planMetres": null,
-    "scope": "the record does not say",
-    "changeable": true,
-    "ask": true,
-    "daysToStart": -39,
-    "daysToEnd": 326,
-    "inNoticeWindow": false
    },
    {
     "id": "27422",
@@ -2699,8 +2720,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -36,
-    "daysToEnd": 328,
+    "daysToStart": -48,
+    "daysToEnd": 316,
     "inNoticeWindow": false
    },
    {
@@ -2738,8 +2759,38 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -246,
-    "daysToEnd": 359,
+    "daysToStart": -258,
+    "daysToEnd": 347,
+    "inNoticeWindow": false
+   },
+   {
+    "id": "8811",
+    "name": "WD-2876 16-inch Ductile Iron Water Main Installation and 8-inch Ductile Iron Water Main Replacement on San Bruno Avenue from Campbell Avenue to Mansell Street and on Blanken Avenue from Tunnel Avenue",
+    "agency": "SF PUC Water",
+    "phase": "Design",
+    "start": "2024-01-14",
+    "end": "2027-12-23",
+    "streets": [
+     "BLANKEN AVE",
+     "EXECUTIVE PARK BLVD",
+     "SAN BRUNO AVE",
+     "TUNNEL AVE"
+    ],
+    "segments": 0,
+    "segmentsWithBikeway": 0,
+    "segmentsLocked": 0,
+    "segmentsOnPlan": 1,
+    "onPlanCnns": [],
+    "plannedFacility": [
+     "Shared"
+    ],
+    "planMatch": "geometry",
+    "planMetres": 0,
+    "scope": "the record does not say",
+    "changeable": true,
+    "ask": true,
+    "daysToStart": -1078,
+    "daysToEnd": 361,
     "inNoticeWindow": false
    },
    {
@@ -2775,8 +2826,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -622,
-    "daysToEnd": 377,
+    "daysToStart": -634,
+    "daysToEnd": 365,
     "inNoticeWindow": false
    },
    {
@@ -2805,8 +2856,8 @@
     "scope": "SFMTA street-design unit",
     "changeable": true,
     "ask": false,
-    "daysToStart": -1173,
-    "daysToEnd": 381,
+    "daysToStart": -1185,
+    "daysToEnd": 369,
     "inNoticeWindow": false
    },
    {
@@ -2850,7 +2901,7 @@
     "changeable": true,
     "ask": false,
     "daysToStart": null,
-    "daysToEnd": 381,
+    "daysToEnd": 369,
     "inNoticeWindow": false
    },
    {
@@ -2907,8 +2958,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -994,
-    "daysToEnd": 381,
+    "daysToStart": -1006,
+    "daysToEnd": 369,
     "inNoticeWindow": false
    },
    {
@@ -2940,8 +2991,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 381,
+    "daysToStart": -360,
+    "daysToEnd": 369,
     "inNoticeWindow": false
    },
    {
@@ -2982,8 +3033,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 381,
+    "daysToStart": -360,
+    "daysToEnd": 369,
     "inNoticeWindow": false
    },
    {
@@ -3014,8 +3065,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 17,
-    "daysToEnd": 381,
+    "daysToStart": 5,
+    "daysToEnd": 369,
     "inNoticeWindow": true
    },
    {
@@ -3050,8 +3101,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 17,
-    "daysToEnd": 381,
+    "daysToStart": 5,
+    "daysToEnd": 369,
     "inNoticeWindow": true
    },
    {
@@ -3083,8 +3134,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -105,
-    "daysToEnd": 381,
+    "daysToStart": -117,
+    "daysToEnd": 369,
     "inNoticeWindow": false
    },
    {
@@ -3116,42 +3167,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 17,
-    "daysToEnd": 382,
-    "inNoticeWindow": true
-   },
-   {
-    "id": "34475",
-    "name": "8-Inch Ductile Iron Water Main Replacement on Harkness, Goettingen, Brussels, Girard Streets and Various Streets",
-    "agency": "SF DPW IDC - Hydraulic",
-    "phase": "Design",
-    "start": "2027-01-23",
-    "end": "2028-01-22",
-    "streets": [
-     "Alder St",
-     "Ankeny St",
-     "Delta St",
-     "Girard St",
-     "Hamilton St",
-     "Mansell St"
-    ],
-    "segments": 17,
-    "segmentsWithBikeway": 1,
-    "segmentsLocked": 3,
-    "segmentsOnPlan": 1,
-    "onPlanCnns": [
-     "8665201"
-    ],
-    "plannedFacility": [
-     "Separated"
-    ],
-    "planMatch": "centerline",
-    "planMetres": null,
-    "scope": "the record does not say",
-    "changeable": true,
-    "ask": true,
-    "daysToStart": 39,
-    "daysToEnd": 403,
+    "daysToStart": 5,
+    "daysToEnd": 370,
     "inNoticeWindow": true
    },
    {
@@ -3186,8 +3203,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 44,
-    "daysToEnd": 409,
+    "daysToStart": 32,
+    "daysToEnd": 397,
     "inNoticeWindow": true
    },
    {
@@ -3220,8 +3237,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -698,
-    "daysToEnd": 409,
+    "daysToStart": -710,
+    "daysToEnd": 397,
     "inNoticeWindow": false
    },
    {
@@ -3252,8 +3269,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1736,
-    "daysToEnd": 413,
+    "daysToStart": -1748,
+    "daysToEnd": 401,
     "inNoticeWindow": false
    },
    {
@@ -3294,8 +3311,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -22,
-    "daysToEnd": 417,
+    "daysToStart": -34,
+    "daysToEnd": 405,
     "inNoticeWindow": false
    },
    {
@@ -3329,39 +3346,42 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -22,
-    "daysToEnd": 417,
+    "daysToStart": -34,
+    "daysToEnd": 405,
     "inNoticeWindow": false
    },
    {
-    "id": "9107",
-    "name": "12-Inch Cast Iron Water Main Rehabilitation on 45th Ave. from Lincoln Way to Martin Luther King Jr. Dr., on 47th Ave. from John F. Kennedy Dr. to Cabrillo St., and on Various Street Locations",
-    "agency": "SF PUC Water",
+    "id": "34475",
+    "name": "8-Inch Ductile Iron Water Main Replacement on Harkness, Goettingen, Brussels, Girard Streets and Various Streets",
+    "agency": "SF DPW IDC - Hydraulic",
     "phase": "Design",
-    "start": "2027-02-23",
-    "end": "2028-02-25",
+    "start": "2027-02-27",
+    "end": "2028-02-26",
     "streets": [
-     "47TH AVE",
-     "CABRILLO ST",
-     "JOHN F KENNEDY DR"
+     "Alder St",
+     "Ankeny St",
+     "Delta St",
+     "Girard St",
+     "Hamilton St",
+     "Mansell St"
     ],
-    "segments": 1,
+    "segments": 17,
     "segmentsWithBikeway": 1,
-    "segmentsLocked": 0,
+    "segmentsLocked": 3,
     "segmentsOnPlan": 1,
     "onPlanCnns": [
-     "11997000"
+     "8665201"
     ],
     "plannedFacility": [
-     "Car-free"
+     "Separated"
     ],
     "planMatch": "centerline",
     "planMetres": null,
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 70,
-    "daysToEnd": 437,
+    "daysToStart": 62,
+    "daysToEnd": 426,
     "inNoticeWindow": true
    },
    {
@@ -3394,8 +3414,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 74,
-    "daysToEnd": 439,
+    "daysToStart": 62,
+    "daysToEnd": 427,
     "inNoticeWindow": true
    },
    {
@@ -3441,8 +3461,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -988,
-    "daysToEnd": 442,
+    "daysToStart": -1000,
+    "daysToEnd": 430,
     "inNoticeWindow": false
    },
    {
@@ -3482,8 +3502,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 195,
-    "daysToEnd": 465,
+    "daysToStart": 183,
+    "daysToEnd": 453,
     "inNoticeWindow": false
    },
    {
@@ -3523,8 +3543,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -258,
-    "daysToEnd": 473,
+    "daysToStart": -270,
+    "daysToEnd": 461,
     "inNoticeWindow": false
    },
    {
@@ -3557,8 +3577,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -253,
-    "daysToEnd": 476,
+    "daysToStart": -265,
+    "daysToEnd": 464,
     "inNoticeWindow": false
    },
    {
@@ -3600,8 +3620,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 44,
-    "daysToEnd": 484,
+    "daysToStart": 32,
+    "daysToEnd": 472,
     "inNoticeWindow": true
    },
    {
@@ -3639,8 +3659,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 44,
-    "daysToEnd": 484,
+    "daysToStart": 32,
+    "daysToEnd": 472,
     "inNoticeWindow": true
    },
    {
@@ -3672,8 +3692,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 53,
-    "daysToEnd": 492,
+    "daysToStart": 41,
+    "daysToEnd": 480,
     "inNoticeWindow": true
    },
    {
@@ -3715,8 +3735,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 53,
-    "daysToEnd": 492,
+    "daysToStart": 41,
+    "daysToEnd": 480,
     "inNoticeWindow": true
    },
    {
@@ -3744,8 +3764,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1415,
-    "daysToEnd": 500,
+    "daysToStart": -1427,
+    "daysToEnd": 488,
     "inNoticeWindow": false
    },
    {
@@ -3780,8 +3800,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 151,
-    "daysToEnd": 516,
+    "daysToStart": 139,
+    "daysToEnd": 504,
     "inNoticeWindow": false
    },
    {
@@ -3817,8 +3837,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -197,
-    "daysToEnd": 523,
+    "daysToStart": -209,
+    "daysToEnd": 511,
     "inNoticeWindow": false
    },
    {
@@ -3853,8 +3873,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 88,
-    "daysToEnd": 528,
+    "daysToStart": 76,
+    "daysToEnd": 516,
     "inNoticeWindow": true
    },
    {
@@ -3882,8 +3902,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -421,
-    "daysToEnd": 528,
+    "daysToStart": -433,
+    "daysToEnd": 516,
     "inNoticeWindow": false
    },
    {
@@ -3916,8 +3936,43 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 132,
-    "daysToEnd": 532,
+    "daysToStart": 120,
+    "daysToEnd": 520,
+    "inNoticeWindow": true
+   },
+   {
+    "id": "26901",
+    "name": "PW Various Locations Sewer Replacement No 20",
+    "agency": "SF DPW IDC - Hydraulic",
+    "phase": "Design",
+    "start": "2027-06-04",
+    "end": "2028-06-03",
+    "streets": [
+     "05th St",
+     "Austin St",
+     "Bay St",
+     "Brady St",
+     "Elm St",
+     "Error"
+    ],
+    "segments": 22,
+    "segmentsWithBikeway": 3,
+    "segmentsLocked": 0,
+    "segmentsOnPlan": 2,
+    "onPlanCnns": [
+     "10553000",
+     "12663000"
+    ],
+    "plannedFacility": [
+     "Separated"
+    ],
+    "planMatch": "centerline",
+    "planMetres": null,
+    "scope": "the record does not say",
+    "changeable": true,
+    "ask": true,
+    "daysToStart": 159,
+    "daysToEnd": 524,
     "inNoticeWindow": false
    },
    {
@@ -3956,8 +4011,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 174,
-    "daysToEnd": 542,
+    "daysToStart": 162,
+    "daysToEnd": 530,
     "inNoticeWindow": false
    },
    {
@@ -3994,8 +4049,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 104,
-    "daysToEnd": 544,
+    "daysToStart": 92,
+    "daysToEnd": 532,
     "inNoticeWindow": true
    },
    {
@@ -4036,8 +4091,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 155,
-    "daysToEnd": 549,
+    "daysToStart": 143,
+    "daysToEnd": 537,
     "inNoticeWindow": false
    },
    {
@@ -4073,8 +4128,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1271,
-    "daysToEnd": 553,
+    "daysToStart": -1283,
+    "daysToEnd": 541,
     "inNoticeWindow": false
    },
    {
@@ -4102,8 +4157,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1279,
-    "daysToEnd": 563,
+    "daysToStart": -1291,
+    "daysToEnd": 551,
     "inNoticeWindow": false
    },
    {
@@ -4156,8 +4211,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 198,
-    "daysToEnd": 563,
+    "daysToStart": 186,
+    "daysToEnd": 551,
     "inNoticeWindow": false
    },
    {
@@ -4190,8 +4245,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 198,
-    "daysToEnd": 563,
+    "daysToStart": 186,
+    "daysToEnd": 551,
     "inNoticeWindow": false
    },
    {
@@ -4239,8 +4294,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -988,
-    "daysToEnd": 563,
+    "daysToStart": -1000,
+    "daysToEnd": 551,
     "inNoticeWindow": false
    },
    {
@@ -4285,8 +4340,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 349,
-    "daysToEnd": 592,
+    "daysToStart": 337,
+    "daysToEnd": 580,
     "inNoticeWindow": false
    },
    {
@@ -4321,8 +4376,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1046,
-    "daysToEnd": 595,
+    "daysToStart": -1058,
+    "daysToEnd": 583,
     "inNoticeWindow": false
    },
    {
@@ -4359,8 +4414,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 170,
-    "daysToEnd": 595,
+    "daysToStart": 158,
+    "daysToEnd": 583,
     "inNoticeWindow": false
    },
    {
@@ -4412,8 +4467,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 172,
-    "daysToEnd": 612,
+    "daysToStart": 160,
+    "daysToEnd": 600,
     "inNoticeWindow": false
    },
    {
@@ -4445,8 +4500,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 172,
-    "daysToEnd": 612,
+    "daysToStart": 160,
+    "daysToEnd": 600,
     "inNoticeWindow": false
    },
    {
@@ -4479,8 +4534,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 247,
-    "daysToEnd": 614,
+    "daysToStart": 235,
+    "daysToEnd": 602,
     "inNoticeWindow": false
    },
    {
@@ -4513,8 +4568,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 259,
-    "daysToEnd": 624,
+    "daysToStart": 247,
+    "daysToEnd": 612,
     "inNoticeWindow": false
    },
    {
@@ -4554,8 +4609,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 290,
-    "daysToEnd": 652,
+    "daysToStart": 278,
+    "daysToEnd": 640,
     "inNoticeWindow": false
    },
    {
@@ -4590,8 +4645,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -532,
-    "daysToEnd": 655,
+    "daysToStart": -544,
+    "daysToEnd": 643,
     "inNoticeWindow": false
    },
    {
@@ -4622,8 +4677,39 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -278,
-    "daysToEnd": 655,
+    "daysToStart": -290,
+    "daysToEnd": 643,
+    "inNoticeWindow": false
+   },
+   {
+    "id": "9107",
+    "name": "12-Inch Cast Iron Water Main Rehabilitation on 45th Ave. from Lincoln Way to Martin Luther King Jr. Dr., on 47th Ave. from John F. Kennedy Dr. to Cabrillo St., and on Various Street Locations",
+    "agency": "SF PUC Water",
+    "phase": "Design",
+    "start": "2027-08-24",
+    "end": "2028-10-16",
+    "streets": [
+     "47TH AVE",
+     "CABRILLO ST",
+     "JOHN F KENNEDY DR"
+    ],
+    "segments": 1,
+    "segmentsWithBikeway": 1,
+    "segmentsLocked": 0,
+    "segmentsOnPlan": 1,
+    "onPlanCnns": [
+     "11997000"
+    ],
+    "plannedFacility": [
+     "Car-free"
+    ],
+    "planMatch": "centerline",
+    "planMetres": null,
+    "scope": "the record does not say",
+    "changeable": true,
+    "ask": true,
+    "daysToStart": 240,
+    "daysToEnd": 659,
     "inNoticeWindow": false
    },
    {
@@ -4651,8 +4737,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -1264,
-    "daysToEnd": 672,
+    "daysToStart": -1276,
+    "daysToEnd": 660,
     "inNoticeWindow": false
    },
    {
@@ -4696,8 +4782,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -426,
-    "daysToEnd": 673,
+    "daysToStart": -438,
+    "daysToEnd": 661,
     "inNoticeWindow": false
    },
    {
@@ -4732,8 +4818,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 211,
-    "daysToEnd": 675,
+    "daysToStart": 199,
+    "daysToEnd": 663,
     "inNoticeWindow": false
    },
    {
@@ -4761,8 +4847,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": 13,
-    "daysToEnd": 683,
+    "daysToStart": 1,
+    "daysToEnd": 671,
     "inNoticeWindow": true
    },
    {
@@ -4804,8 +4890,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 263,
-    "daysToEnd": 702,
+    "daysToStart": 251,
+    "daysToEnd": 690,
     "inNoticeWindow": false
    },
    {
@@ -4823,7 +4909,7 @@
      "Baker St",
      "Beach St"
     ],
-    "segments": 67,
+    "segments": 68,
     "segmentsWithBikeway": 4,
     "segmentsLocked": 7,
     "segmentsOnPlan": 1,
@@ -4838,8 +4924,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 179,
-    "daysToEnd": 729,
+    "daysToStart": 167,
+    "daysToEnd": 717,
     "inNoticeWindow": false
    },
    {
@@ -4869,8 +4955,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -682,
-    "daysToEnd": 747,
+    "daysToStart": -694,
+    "daysToEnd": 735,
     "inNoticeWindow": false
    },
    {
@@ -4932,8 +5018,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 382,
-    "daysToEnd": 747,
+    "daysToStart": 370,
+    "daysToEnd": 735,
     "inNoticeWindow": false
    },
    {
@@ -4961,8 +5047,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -1173,
-    "daysToEnd": 747,
+    "daysToStart": -1185,
+    "daysToEnd": 735,
     "inNoticeWindow": false
    },
    {
@@ -5009,8 +5095,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -105,
-    "daysToEnd": 747,
+    "daysToStart": -117,
+    "daysToEnd": 735,
     "inNoticeWindow": false
    },
    {
@@ -5048,8 +5134,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -105,
-    "daysToEnd": 747,
+    "daysToStart": -117,
+    "daysToEnd": 735,
     "inNoticeWindow": false
    },
    {
@@ -5083,8 +5169,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 748,
+    "daysToStart": -360,
+    "daysToEnd": 736,
     "inNoticeWindow": false
    },
    {
@@ -5123,8 +5209,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 211,
-    "daysToEnd": 750,
+    "daysToStart": 199,
+    "daysToEnd": 738,
     "inNoticeWindow": false
    },
    {
@@ -5158,8 +5244,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 211,
-    "daysToEnd": 766,
+    "daysToStart": 199,
+    "daysToEnd": 754,
     "inNoticeWindow": false
    },
    {
@@ -5199,8 +5285,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 51,
-    "daysToEnd": 782,
+    "daysToStart": 39,
+    "daysToEnd": 770,
     "inNoticeWindow": true
    },
    {
@@ -5238,8 +5324,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -155,
-    "daysToEnd": 794,
+    "daysToStart": -167,
+    "daysToEnd": 782,
     "inNoticeWindow": false
    },
    {
@@ -5276,8 +5362,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 196,
-    "daysToEnd": 808,
+    "daysToStart": 184,
+    "daysToEnd": 796,
     "inNoticeWindow": false
    },
    {
@@ -5333,8 +5419,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 390,
-    "daysToEnd": 829,
+    "daysToStart": 378,
+    "daysToEnd": 817,
     "inNoticeWindow": false
    },
    {
@@ -5367,8 +5453,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 424,
-    "daysToEnd": 851,
+    "daysToStart": 412,
+    "daysToEnd": 839,
     "inNoticeWindow": false
    },
    {
@@ -5398,8 +5484,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 214,
-    "daysToEnd": 856,
+    "daysToStart": 202,
+    "daysToEnd": 844,
     "inNoticeWindow": false
    },
    {
@@ -5432,8 +5518,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 423,
-    "daysToEnd": 862,
+    "daysToStart": 411,
+    "daysToEnd": 850,
     "inNoticeWindow": false
    },
    {
@@ -5484,8 +5570,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 423,
-    "daysToEnd": 862,
+    "daysToStart": 411,
+    "daysToEnd": 850,
     "inNoticeWindow": false
    },
    {
@@ -5530,8 +5616,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 433,
-    "daysToEnd": 872,
+    "daysToStart": 421,
+    "daysToEnd": 860,
     "inNoticeWindow": false
    },
    {
@@ -5591,8 +5677,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 436,
-    "daysToEnd": 876,
+    "daysToStart": 424,
+    "daysToEnd": 864,
     "inNoticeWindow": false
    },
    {
@@ -5620,8 +5706,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 436,
-    "daysToEnd": 876,
+    "daysToStart": 424,
+    "daysToEnd": 864,
     "inNoticeWindow": false
    },
    {
@@ -5662,8 +5748,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 534,
-    "daysToEnd": 898,
+    "daysToStart": 522,
+    "daysToEnd": 886,
     "inNoticeWindow": false
    },
    {
@@ -5700,8 +5786,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 534,
-    "daysToEnd": 898,
+    "daysToStart": 522,
+    "daysToEnd": 886,
     "inNoticeWindow": false
    },
    {
@@ -5737,8 +5823,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 232,
-    "daysToEnd": 963,
+    "daysToStart": 220,
+    "daysToEnd": 951,
     "inNoticeWindow": false
    },
    {
@@ -5772,9 +5858,45 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 598,
-    "daysToEnd": 963,
+    "daysToStart": 586,
+    "daysToEnd": 951,
     "inNoticeWindow": false
+   },
+   {
+    "id": "25065",
+    "name": "WD-2922: 8-inch Ductile Iron Water Main Replacement on Lincoln Way and Irving St from Sunset Blvd to 19th Ave and Various Side Streets",
+    "agency": "SF PUC Water",
+    "phase": "Design",
+    "start": "2027-02-16",
+    "end": "2029-08-17",
+    "streets": [
+     "20TH AVE",
+     "21ST AVE",
+     "22ND AVE",
+     "23RD AVE",
+     "24TH AVE",
+     "25TH AVE"
+    ],
+    "segments": 90,
+    "segmentsWithBikeway": 2,
+    "segmentsLocked": 15,
+    "segmentsOnPlan": 3,
+    "onPlanCnns": [
+     "1005000",
+     "1583000",
+     "1746000"
+    ],
+    "plannedFacility": [
+     "Shared"
+    ],
+    "planMatch": "centerline",
+    "planMetres": null,
+    "scope": "the record does not say",
+    "changeable": true,
+    "ask": true,
+    "daysToStart": 51,
+    "daysToEnd": 964,
+    "inNoticeWindow": true
    },
    {
     "id": "35190",
@@ -5821,8 +5943,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 550,
-    "daysToEnd": 989,
+    "daysToStart": 538,
+    "daysToEnd": 977,
     "inNoticeWindow": false
    },
    {
@@ -5855,8 +5977,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 990,
+    "daysToStart": -360,
+    "daysToEnd": 978,
     "inNoticeWindow": false
    },
    {
@@ -5893,8 +6015,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 454,
-    "daysToEnd": 1003,
+    "daysToStart": 442,
+    "daysToEnd": 991,
     "inNoticeWindow": false
    },
    {
@@ -5936,8 +6058,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 657,
-    "daysToEnd": 1021,
+    "daysToStart": 645,
+    "daysToEnd": 1009,
     "inNoticeWindow": false
    },
    {
@@ -5982,8 +6104,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 613,
-    "daysToEnd": 1052,
+    "daysToStart": 601,
+    "daysToEnd": 1040,
     "inNoticeWindow": false
    },
    {
@@ -6017,8 +6139,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 505,
-    "daysToEnd": 1053,
+    "daysToStart": 493,
+    "daysToEnd": 1041,
     "inNoticeWindow": false
    },
    {
@@ -6052,8 +6174,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 558,
-    "daysToEnd": 1057,
+    "daysToStart": 546,
+    "daysToEnd": 1045,
     "inNoticeWindow": false
    },
    {
@@ -6089,8 +6211,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 517,
-    "daysToEnd": 1065,
+    "daysToStart": 505,
+    "daysToEnd": 1053,
     "inNoticeWindow": false
    },
    {
@@ -6131,8 +6253,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 500,
-    "daysToEnd": 1081,
+    "daysToStart": 488,
+    "daysToEnd": 1069,
     "inNoticeWindow": false
    },
    {
@@ -6181,8 +6303,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 643,
-    "daysToEnd": 1082,
+    "daysToStart": 631,
+    "daysToEnd": 1070,
     "inNoticeWindow": false
    },
    {
@@ -6222,8 +6344,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -603,
-    "daysToEnd": 1112,
+    "daysToStart": -615,
+    "daysToEnd": 1100,
     "inNoticeWindow": false
    },
    {
@@ -6254,8 +6376,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 748,
-    "daysToEnd": 1112,
+    "daysToStart": 736,
+    "daysToEnd": 1100,
     "inNoticeWindow": false
    },
    {
@@ -6285,8 +6407,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 748,
-    "daysToEnd": 1112,
+    "daysToStart": 736,
+    "daysToEnd": 1100,
     "inNoticeWindow": false
    },
    {
@@ -6326,8 +6448,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -348,
-    "daysToEnd": 1113,
+    "daysToStart": -360,
+    "daysToEnd": 1101,
     "inNoticeWindow": false
    },
    {
@@ -6361,8 +6483,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 382,
-    "daysToEnd": 1113,
+    "daysToStart": 370,
+    "daysToEnd": 1101,
     "inNoticeWindow": false
    },
    {
@@ -6403,8 +6525,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 673,
-    "daysToEnd": 1113,
+    "daysToStart": 661,
+    "daysToEnd": 1101,
     "inNoticeWindow": false
    },
    {
@@ -6459,8 +6581,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": 579,
-    "daysToEnd": 1128,
+    "daysToStart": 567,
+    "daysToEnd": 1116,
     "inNoticeWindow": false
    },
    {
@@ -6526,8 +6648,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 712,
-    "daysToEnd": 1151,
+    "daysToStart": 700,
+    "daysToEnd": 1139,
     "inNoticeWindow": false
    },
    {
@@ -6565,8 +6687,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 730,
-    "daysToEnd": 1169,
+    "daysToStart": 718,
+    "daysToEnd": 1157,
     "inNoticeWindow": false
    },
    {
@@ -6613,8 +6735,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 771,
-    "daysToEnd": 1210,
+    "daysToStart": 759,
+    "daysToEnd": 1198,
     "inNoticeWindow": false
    },
    {
@@ -6668,8 +6790,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 835,
-    "daysToEnd": 1275,
+    "daysToStart": 823,
+    "daysToEnd": 1263,
     "inNoticeWindow": false
    },
    {
@@ -6704,8 +6826,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 717,
-    "daysToEnd": 1293,
+    "daysToStart": 705,
+    "daysToEnd": 1281,
     "inNoticeWindow": false
    },
    {
@@ -6746,8 +6868,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 521,
-    "daysToEnd": 1327,
+    "daysToStart": 509,
+    "daysToEnd": 1315,
     "inNoticeWindow": false
    },
    {
@@ -6781,44 +6903,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 895,
-    "daysToEnd": 1334,
-    "inNoticeWindow": false
-   },
-   {
-    "id": "25065",
-    "name": "WD-2922: 8-inch Ductile Iron Water Main Replacement on Lincoln Way and Irving St from Sunset Blvd to 19th Ave and Various Side Streets",
-    "agency": "SF PUC Water",
-    "phase": "Design",
-    "start": "2026-08-07",
-    "end": "2030-09-29",
-    "streets": [
-     "20TH AVE",
-     "21ST AVE",
-     "22ND AVE",
-     "23RD AVE",
-     "24TH AVE",
-     "25TH AVE"
-    ],
-    "segments": 90,
-    "segmentsWithBikeway": 2,
-    "segmentsLocked": 15,
-    "segmentsOnPlan": 3,
-    "onPlanCnns": [
-     "1005000",
-     "1583000",
-     "1746000"
-    ],
-    "plannedFacility": [
-     "Shared"
-    ],
-    "planMatch": "centerline",
-    "planMetres": null,
-    "scope": "the record does not say",
-    "changeable": true,
-    "ask": true,
-    "daysToStart": -130,
-    "daysToEnd": 1384,
+    "daysToStart": 883,
+    "daysToEnd": 1322,
     "inNoticeWindow": false
    },
    {
@@ -6848,8 +6934,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 685,
-    "daysToEnd": 1416,
+    "daysToStart": 673,
+    "daysToEnd": 1404,
     "inNoticeWindow": false
    },
    {
@@ -6891,8 +6977,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 655,
-    "daysToEnd": 1416,
+    "daysToStart": 643,
+    "daysToEnd": 1404,
     "inNoticeWindow": false
    },
    {
@@ -6925,8 +7011,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 991,
-    "daysToEnd": 1430,
+    "daysToStart": 979,
+    "daysToEnd": 1418,
     "inNoticeWindow": false
    },
    {
@@ -6957,8 +7043,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 960,
-    "daysToEnd": 1475,
+    "daysToStart": 948,
+    "daysToEnd": 1463,
     "inNoticeWindow": false
    },
    {
@@ -7144,8 +7230,8 @@
     "scope": "bike work named",
     "changeable": true,
     "ask": false,
-    "daysToStart": -2427,
-    "daysToEnd": 1477,
+    "daysToStart": -2439,
+    "daysToEnd": 1465,
     "inNoticeWindow": false
    },
    {
@@ -7176,8 +7262,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1113,
-    "daysToEnd": 1477,
+    "daysToStart": 1101,
+    "daysToEnd": 1465,
     "inNoticeWindow": false
    },
    {
@@ -7225,8 +7311,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": 868,
-    "daysToEnd": 1480,
+    "daysToStart": 856,
+    "daysToEnd": 1468,
     "inNoticeWindow": false
    },
    {
@@ -7261,8 +7347,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1053,
-    "daysToEnd": 1493,
+    "daysToStart": 1041,
+    "daysToEnd": 1481,
     "inNoticeWindow": false
    },
    {
@@ -7292,8 +7378,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1054,
-    "daysToEnd": 1494,
+    "daysToStart": 1042,
+    "daysToEnd": 1482,
     "inNoticeWindow": false
    },
    {
@@ -7356,8 +7442,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1110,
-    "daysToEnd": 1549,
+    "daysToStart": 1098,
+    "daysToEnd": 1537,
     "inNoticeWindow": false
    },
    {
@@ -7406,8 +7492,8 @@
     "scope": "walking or streetscape named",
     "changeable": true,
     "ask": false,
-    "daysToStart": 345,
-    "daysToEnd": 1584,
+    "daysToStart": 333,
+    "daysToEnd": 1572,
     "inNoticeWindow": false
    },
    {
@@ -7438,8 +7524,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 18,
-    "daysToEnd": 1658,
+    "daysToStart": 6,
+    "daysToEnd": 1646,
     "inNoticeWindow": true
    },
    {
@@ -7483,8 +7569,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 76,
-    "daysToEnd": 1813,
+    "daysToStart": 64,
+    "daysToEnd": 1801,
     "inNoticeWindow": true
    },
    {
@@ -7516,8 +7602,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 748,
-    "daysToEnd": 1842,
+    "daysToStart": 736,
+    "daysToEnd": 1830,
     "inNoticeWindow": false
    },
    {
@@ -7551,8 +7637,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": -379,
-    "daysToEnd": 1843,
+    "daysToStart": -391,
+    "daysToEnd": 1831,
     "inNoticeWindow": false
    },
    {
@@ -7587,8 +7673,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 656,
-    "daysToEnd": 1843,
+    "daysToStart": 644,
+    "daysToEnd": 1831,
     "inNoticeWindow": false
    },
    {
@@ -7622,8 +7708,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1415,
-    "daysToEnd": 1854,
+    "daysToStart": 1403,
+    "daysToEnd": 1842,
     "inNoticeWindow": false
    },
    {
@@ -7654,8 +7740,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1144,
-    "daysToEnd": 1932,
+    "daysToStart": 1132,
+    "daysToEnd": 1920,
     "inNoticeWindow": false
    },
    {
@@ -7690,8 +7776,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1509,
-    "daysToEnd": 1948,
+    "daysToStart": 1497,
+    "daysToEnd": 1936,
     "inNoticeWindow": false
    },
    {
@@ -7722,8 +7808,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1203,
-    "daysToEnd": 1963,
+    "daysToStart": 1191,
+    "daysToEnd": 1951,
     "inNoticeWindow": false
    },
    {
@@ -7758,8 +7844,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1761,
-    "daysToEnd": 2200,
+    "daysToStart": 1749,
+    "daysToEnd": 2188,
     "inNoticeWindow": false
    },
    {
@@ -7791,8 +7877,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1480,
-    "daysToEnd": 2208,
+    "daysToStart": 1468,
+    "daysToEnd": 2196,
     "inNoticeWindow": false
    },
    {
@@ -7830,8 +7916,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 1840,
-    "daysToEnd": 2279,
+    "daysToStart": 1828,
+    "daysToEnd": 2267,
     "inNoticeWindow": false
    },
    {
@@ -7865,8 +7951,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2022,
-    "daysToEnd": 2462,
+    "daysToStart": 2010,
+    "daysToEnd": 2450,
     "inNoticeWindow": false
    },
    {
@@ -7928,8 +8014,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2084,
-    "daysToEnd": 2524,
+    "daysToStart": 2072,
+    "daysToEnd": 2512,
     "inNoticeWindow": false
    },
    {
@@ -7962,8 +8048,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2144,
-    "daysToEnd": 2584,
+    "daysToStart": 2132,
+    "daysToEnd": 2572,
     "inNoticeWindow": false
    },
    {
@@ -8010,8 +8096,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2205,
-    "daysToEnd": 2645,
+    "daysToStart": 2193,
+    "daysToEnd": 2633,
     "inNoticeWindow": false
    },
    {
@@ -8055,8 +8141,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2450,
-    "daysToEnd": 2890,
+    "daysToStart": 2438,
+    "daysToEnd": 2878,
     "inNoticeWindow": false
    },
    {
@@ -8096,8 +8182,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2601,
-    "daysToEnd": 3041,
+    "daysToStart": 2589,
+    "daysToEnd": 3029,
     "inNoticeWindow": false
    },
    {
@@ -8136,8 +8222,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2632,
-    "daysToEnd": 3072,
+    "daysToStart": 2620,
+    "daysToEnd": 3060,
     "inNoticeWindow": false
    },
    {
@@ -8173,8 +8259,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2660,
-    "daysToEnd": 3100,
+    "daysToStart": 2648,
+    "daysToEnd": 3088,
     "inNoticeWindow": false
    },
    {
@@ -8214,8 +8300,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2773,
-    "daysToEnd": 3212,
+    "daysToStart": 2761,
+    "daysToEnd": 3200,
     "inNoticeWindow": false
    },
    {
@@ -8251,8 +8337,8 @@
     "scope": "the record does not say",
     "changeable": true,
     "ask": true,
-    "daysToStart": 2971,
-    "daysToEnd": 3410,
+    "daysToStart": 2959,
+    "daysToEnd": 3398,
     "inNoticeWindow": false
    },
    {
@@ -8289,79 +8375,79 @@
  "shortfallByBuffer": [
   {
    "bufferDays": 0,
-   "cutoff": "2026-12-10",
+   "cutoff": "2026-12-22",
+   "n": 173,
+   "shortfall": 95
+  },
+  {
+   "bufferDays": 30,
+   "cutoff": "2026-11-22",
    "n": 157,
    "shortfall": 80
   },
   {
-   "bufferDays": 30,
-   "cutoff": "2026-11-10",
-   "n": 151,
-   "shortfall": 80
-  },
-  {
    "bufferDays": 90,
-   "cutoff": "2026-09-11",
+   "cutoff": "2026-09-23",
    "n": 137,
    "shortfall": 69
   },
   {
    "bufferDays": 180,
-   "cutoff": "2026-06-13",
-   "n": 100,
-   "shortfall": 62
+   "cutoff": "2026-06-25",
+   "n": 101,
+   "shortfall": 63
   }
  ],
  "overlapSensitivity": [
   {
    "minOverlap": 0,
-   "segments": 157,
-   "shortfall": 80,
-   "shortfallPct": 51
+   "segments": 179,
+   "shortfall": 101,
+   "shortfallPct": 56
   },
   {
    "minOverlap": 0.6,
-   "segments": 157,
-   "shortfall": 80,
-   "shortfallPct": 51
+   "segments": 179,
+   "shortfall": 101,
+   "shortfallPct": 56
   },
   {
    "minOverlap": 0.7,
-   "segments": 156,
-   "shortfall": 79,
-   "shortfallPct": 51
+   "segments": 178,
+   "shortfall": 100,
+   "shortfallPct": 56
   },
   {
    "minOverlap": 0.8,
-   "segments": 156,
-   "shortfall": 79,
-   "shortfallPct": 51
+   "segments": 178,
+   "shortfall": 100,
+   "shortfallPct": 56
   },
   {
    "minOverlap": 0.9,
-   "segments": 155,
-   "shortfall": 78,
-   "shortfallPct": 50
+   "segments": 177,
+   "shortfall": 99,
+   "shortfallPct": 56
   },
   {
    "minOverlap": 1,
-   "segments": 155,
-   "shortfall": 78,
-   "shortfallPct": 50
+   "segments": 177,
+   "shortfall": 99,
+   "shortfallPct": 56
   }
  ],
  "byClass": [
   {
    "facility": "Separated",
-   "segments": 83,
-   "metres": 16546,
-   "shortfall": 32,
+   "segments": 97,
+   "metres": 18463,
+   "shortfall": 45,
    "states": [
     {
      "state": "none",
      "label": "Nothing",
-     "segments": 7,
-     "metres": 1318,
+     "segments": 20,
+     "metres": 3168,
      "meets": false
     },
     {
@@ -8374,30 +8460,30 @@
     {
      "state": "meets",
      "label": "Separated lane or path",
-     "segments": 51,
-     "metres": 10995,
+     "segments": 52,
+     "metres": 11062,
      "meets": true
     }
    ]
   },
   {
    "facility": "Shared",
-   "segments": 70,
-   "metres": 11856,
-   "shortfall": 45,
+   "segments": 78,
+   "metres": 13522,
+   "shortfall": 53,
    "states": [
     {
      "state": "none",
      "label": "Nothing",
-     "segments": 32,
-     "metres": 4913,
+     "segments": 34,
+     "metres": 5206,
      "meets": false
     },
     {
      "state": "short",
      "label": "Sharrow only",
-     "segments": 13,
-     "metres": 2390,
+     "segments": 19,
+     "metres": 3763,
      "meets": false
     },
     {
@@ -8440,12 +8526,12 @@
   }
  ],
  "calming": {
-  "sharedSegments": 73,
+  "sharedSegments": 81,
   "onSlowStreet": 6,
   "calmingOnly": 6,
-  "neither": 61,
+  "neither": 69,
   "slowStreetsAsOf": "2023-09-20",
-  "calmingAsOf": "2026-12-07"
+  "calmingAsOf": "2026-12-26"
  },
  "segments": [
   {
@@ -8647,6 +8733,131 @@
    ]
   },
   {
+   "cnn": "549203",
+   "street": "13TH ST",
+   "limits": "ISIS ST to FOLSOM ST (70 - 98) -- NORTH --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [
+    "separated lane"
+   ],
+   "installedYears": [
+    2015
+   ],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 67,
+   "status": "meets",
+   "grade": "already",
+   "planNew": false,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways",
+    "SF MTA SS - Livable Streets"
+   ]
+  },
+  {
+   "cnn": "550101",
+   "street": "13TH ST",
+   "limits": "FOLSOM ST to SOUTH VAN NESS AVE (101 - 199) -- SOUTH --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 196,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "550201",
+   "street": "13TH ST",
+   "limits": "FOLSOM ST to SOUTH VAN NESS AVE (100 - 198) -- NORTH --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 193,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "551101",
+   "street": "13TH ST",
+   "limits": "SOUTH VAN NESS AVE to HWY 101 S ON RAMP (201 - 249) -- WEST --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 68,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "551102",
+   "street": "13TH ST",
+   "limits": "HWY 101 S ON RAMP to DUBOCE AVE \\ HWY 101 NORTHBOUND RAMP \\ MISSION ST \\ OTIS ST (251 - 299) -- SOUTH --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 169,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "551201",
+   "street": "13TH ST",
+   "limits": "SOUTH VAN NESS AVE to DUBOCE AVE \\ HWY 101 NORTHBOUND RAMP \\ MISSION ST \\ OTIS ST (200 - 298) -- NORTH --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 208,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
    "cnn": "1629000",
    "street": "29TH ST",
    "limits": "TIFFANY AVE to SAN JOSE AVE (63 - 99)",
@@ -8668,6 +8879,56 @@
    "planUpgrade": false,
    "scope": "unknown",
    "agencies": []
+  },
+  {
+   "cnn": "1741000",
+   "street": "34TH AVE",
+   "limits": "CLEMENT ST \\ LEGION OF HONOR DR to GEARY BLVD (400 - 499)",
+   "repaved": "2026-12-21",
+   "wants": "Shared",
+   "has": [
+    "sharrow"
+   ],
+   "installedYears": [
+    2010
+   ],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 429,
+   "status": "short",
+   "grade": "short",
+   "planNew": false,
+   "planUpgrade": false,
+   "scope": "documented-no-bike",
+   "agencies": [
+    "SF DPW IDC - Hydraulic",
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "1742000",
+   "street": "34TH AVE",
+   "limits": "GEARY BLVD to ANZA ST (500 - 599)",
+   "repaved": "2026-12-21",
+   "wants": "Shared",
+   "has": [
+    "sharrow"
+   ],
+   "installedYears": [
+    2010
+   ],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 429,
+   "status": "short",
+   "grade": "short",
+   "planNew": false,
+   "planUpgrade": false,
+   "scope": "documented-no-bike",
+   "agencies": [
+    "SF DPW IDC - Hydraulic",
+    "SF DPW IDC - Streets & Highways"
+   ]
   },
   {
    "cnn": "2190000",
@@ -9350,6 +9611,86 @@
    "agencies": []
   },
   {
+   "cnn": "4978101",
+   "street": "DUBOCE AVE",
+   "limits": "13TH ST \\ HWY 101 NORTHBOUND RAMP \\ MISSION ST \\ OTIS ST to WOODWARD ST (1 - 43) -- SOUTH --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 90,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "4978102",
+   "street": "DUBOCE AVE",
+   "limits": "WOODWARD ST to STEVENSON ST (45 - 63) -- SOUTH --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 57,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "4978201",
+   "street": "DUBOCE AVE",
+   "limits": "13TH ST \\ HWY 101 NORTHBOUND RAMP \\ MISSION ST \\ OTIS ST to STEVENSON ST (2 - 64) -- NORTH --",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 142,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "4979000",
+   "street": "DUBOCE AVE",
+   "limits": "STEVENSON ST to VALENCIA ST (65 - 99)",
+   "repaved": "2026-12-17",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 138,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
    "cnn": "4997000",
    "street": "DUNCAN ST",
    "limits": null,
@@ -9417,7 +9758,8 @@
     "separated lane"
    ],
    "installedYears": [
-    1997
+    1997,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9439,7 +9781,8 @@
     "separated lane"
    ],
    "installedYears": [
-    1997
+    1997,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9461,7 +9804,8 @@
     "separated lane"
    ],
    "installedYears": [
-    2000
+    2000,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9505,7 +9849,8 @@
     "separated lane"
    ],
    "installedYears": [
-    1997
+    1997,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9527,7 +9872,8 @@
     "separated lane"
    ],
    "installedYears": [
-    2000
+    2000,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9549,7 +9895,8 @@
     "separated lane"
    ],
    "installedYears": [
-    1997
+    1997,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9571,7 +9918,8 @@
     "separated lane"
    ],
    "installedYears": [
-    2003
+    2003,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9593,7 +9941,8 @@
     "separated lane"
    ],
    "installedYears": [
-    1997
+    1997,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9615,7 +9964,8 @@
     "separated lane"
    ],
    "installedYears": [
-    1997
+    1997,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9637,7 +9987,8 @@
     "separated lane"
    ],
    "installedYears": [
-    2000
+    2000,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9659,7 +10010,8 @@
     "separated lane"
    ],
    "installedYears": [
-    1997
+    1997,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9683,7 +10035,8 @@
     "separated lane"
    ],
    "installedYears": [
-    2000
+    2000,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9707,7 +10060,8 @@
     "separated lane"
    ],
    "installedYears": [
-    1999
+    1999,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9731,7 +10085,8 @@
     "separated lane"
    ],
    "installedYears": [
-    2005
+    2005,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9755,7 +10110,8 @@
     "separated lane"
    ],
    "installedYears": [
-    2005
+    2005,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9779,7 +10135,8 @@
     "separated lane"
    ],
    "installedYears": [
-    2003
+    2003,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9801,7 +10158,8 @@
     "separated lane"
    ],
    "installedYears": [
-    1997
+    1997,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9823,7 +10181,8 @@
     "separated lane"
    ],
    "installedYears": [
-    2002
+    2002,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9845,7 +10204,8 @@
     "separated lane"
    ],
    "installedYears": [
-    2005
+    2005,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9867,7 +10227,8 @@
     "separated lane"
    ],
    "installedYears": [
-    2005
+    2005,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9889,7 +10250,8 @@
     "separated lane"
    ],
    "installedYears": [
-    2005
+    2005,
+    2026
    ],
    "reportedBy": null,
    "overlapShare": 1,
@@ -9970,6 +10332,48 @@
     "SF DPW IDC - Hydraulic",
     "SF DPW IDC - Streets & Highways",
     "SF MTA SS - Livable Streets"
+   ]
+  },
+  {
+   "cnn": "6512000",
+   "street": "GREENWICH ST",
+   "limits": "FRANKLIN ST to IMPERIAL ALY (1600 - 1657)",
+   "repaved": "2026-12-24",
+   "wants": "Shared",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 140,
+   "status": "none",
+   "grade": "short",
+   "planNew": false,
+   "planUpgrade": true,
+   "scope": "documented-no-bike",
+   "agencies": [
+    "SF DPW IDC - Hydraulic",
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "6513000",
+   "street": "GREENWICH ST",
+   "limits": "IMPERIAL ALY to GOUGH ST (1646 - 1699)",
+   "repaved": "2026-12-24",
+   "wants": "Shared",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 153,
+   "status": "none",
+   "grade": "short",
+   "planNew": false,
+   "planUpgrade": true,
+   "scope": "documented-no-bike",
+   "agencies": [
+    "SF DPW IDC - Hydraulic",
+    "SF DPW IDC - Streets & Highways"
    ]
   },
   {
@@ -10847,6 +11251,116 @@
    "planUpgrade": false,
    "scope": "unknown",
    "agencies": []
+  },
+  {
+   "cnn": "9767000",
+   "street": "OAK ST",
+   "limits": "ASHBURY ST to CLAYTON ST (1700 - 1799)",
+   "repaved": "2026-12-21",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 147,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Hydraulic",
+    "SF DPW IDC - Streets & Highways",
+    "SF MTA SS - Livable Streets"
+   ]
+  },
+  {
+   "cnn": "9768000",
+   "street": "OAK ST",
+   "limits": "CLAYTON ST to COLE ST (1800 - 1899)",
+   "repaved": "2026-12-21",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 146,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Hydraulic",
+    "SF DPW IDC - Streets & Highways",
+    "SF MTA SS - Livable Streets"
+   ]
+  },
+  {
+   "cnn": "9769000",
+   "street": "OAK ST",
+   "limits": "COLE ST to SHRADER ST (1900 - 1999)",
+   "repaved": "2026-12-21",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 147,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "bike",
+   "agencies": [
+    "SF DPW IDC - Hydraulic",
+    "SF DPW IDC - Streets & Highways",
+    "SF MTA SS - Livable Streets"
+   ]
+  },
+  {
+   "cnn": "9770000",
+   "street": "OAK ST",
+   "limits": "SHRADER ST to OAK ACCESS RD \\ STANYAN ST (2000 - 2099)",
+   "repaved": "2026-12-21",
+   "wants": "Separated",
+   "has": [],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 149,
+   "status": "none",
+   "grade": "short",
+   "planNew": true,
+   "planUpgrade": false,
+   "scope": "documented-no-bike",
+   "agencies": [
+    "SF DPW IDC - Hydraulic",
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "9902000",
+   "street": "OCTAVIA ST",
+   "limits": "GREENWICH ST to LOMBARD ST (3000 - 3099)",
+   "repaved": "2026-12-24",
+   "wants": "Shared",
+   "has": [
+    "sharrow"
+   ],
+   "installedYears": [],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 200,
+   "status": "short",
+   "grade": "short",
+   "planNew": false,
+   "planUpgrade": true,
+   "scope": "documented-no-bike",
+   "agencies": [
+    "SF DPW IDC - Hydraulic",
+    "SF DPW IDC - Streets & Highways"
+   ]
   },
   {
    "cnn": "10142000",
@@ -12263,6 +12777,81 @@
    "agencies": []
   },
   {
+   "cnn": "13528001",
+   "street": "WEBSTER ST",
+   "limits": "FELL ST to LINDEN ST (500 - 549)",
+   "repaved": "2026-12-24",
+   "wants": "Shared",
+   "has": [
+    "sharrow"
+   ],
+   "installedYears": [
+    2010
+   ],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 105,
+   "status": "short",
+   "grade": "short",
+   "planNew": false,
+   "planUpgrade": true,
+   "scope": "documented-no-bike",
+   "agencies": [
+    "SF DPW IDC - Hydraulic",
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "13528002",
+   "street": "WEBSTER ST",
+   "limits": "LINDEN ST to HAYES ST (550 - 599)",
+   "repaved": "2026-12-24",
+   "wants": "Shared",
+   "has": [
+    "sharrow"
+   ],
+   "installedYears": [
+    2010
+   ],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 105,
+   "status": "short",
+   "grade": "short",
+   "planNew": false,
+   "planUpgrade": true,
+   "scope": "documented-no-bike",
+   "agencies": [
+    "SF DPW IDC - Hydraulic",
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
+   "cnn": "13529000",
+   "street": "WEBSTER ST",
+   "limits": "HAYES ST to IVY ST (600 - 625)",
+   "repaved": "2026-12-24",
+   "wants": "Shared",
+   "has": [
+    "sharrow"
+   ],
+   "installedYears": [
+    2010
+   ],
+   "reportedBy": null,
+   "overlapShare": 1,
+   "lengthM": 105,
+   "status": "short",
+   "grade": "short",
+   "planNew": false,
+   "planUpgrade": true,
+   "scope": "documented-no-bike",
+   "agencies": [
+    "SF DPW IDC - Hydraulic",
+    "SF DPW IDC - Streets & Highways"
+   ]
+  },
+  {
    "cnn": "13681000",
    "street": "WINSTON DR",
    "limits": "JUNIPERO SERRA BLVD \\ MERCEDES WAY to JUNIPERO SERRA BLVD (0 - 0)",
@@ -12303,8 +12892,10 @@
    "grade": "short",
    "planNew": false,
    "planUpgrade": true,
-   "scope": "unknown",
-   "agencies": []
+   "scope": "documented-no-bike",
+   "agencies": [
+    "SF DPW IDC - Hydraulic"
+   ]
   },
   {
    "cnn": "13683000",

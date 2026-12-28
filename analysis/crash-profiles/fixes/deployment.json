@@ -1225,7 +1225,7 @@
   "eligibility_rule": "side streets meeting an arterial with no signal (reach.json)",
   "source": "no inventory",
   "read": "2026-11-25",
-  "note": "No inventory, and not a standard SF treatment that the lane research found."
+  "note": "No inventory, and not a standard SF treatment that we found."
  },
  "random-breath-testing": {
   "unit": "citywide program, law or fleet",

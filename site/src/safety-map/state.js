@@ -258,6 +258,9 @@
     var c = s.chart;
     if (c && typeof c.id === "string" && (c.id === "none" || CHARTS[out.view].indexOf(c.id) >= 0)) out.chart = { id: c.id };
     if (out.chart && c.top && c.id === "by-cause" && out.filter.cause.length === 1 && out.filter.cause[0].indexOf("/") < 0) out.chart.top = true;
+    // A street plan's corners and blocks to outline, and whether to frame them as the address opens (src/plan-places.js).
+    // Only there when an address or a page names one.
+    if (root.PlanPlaces && root.PlanPlaces.parse(s.plan)) { out.plan = root.PlanPlaces.places(s.plan); if (s.fitPlan === true) out.fitPlan = true; }
     return out;
   }
 
@@ -301,6 +304,7 @@
     if (h && h.circle) q.push("ring=" + h.circle.center[0].toFixed(5) + "," + h.circle.center[1].toFixed(5) + "," + Math.round(h.circle.feet));
     if (s.crash) q.push("crash=" + encodeURIComponent(s.crash));
     if (s.card) q.push("card=" + encodeURIComponent(s.card));
+    if (s.plan) q.push("plan=" + s.plan);
     if (s.pin) q.push("pin=" + s.pin.map(function (v) { return v.toFixed(5); }).join(","));
     if (top) q.push("pick=" + encodeURIComponent(s.filter.cause[0]));
     else if (s.chart) q.push("chart=" + s.chart.id);
@@ -340,6 +344,7 @@
     else if (kv.ring) { var r = kv.ring.split(",").map(Number); s.highlight = { circle: { center: [r[0], r[1]], feet: r[2] } }; }
     if (kv.crash) s.crash = kv.crash;
     if (kv.card) s.card = kv.card;
+    if (kv.plan) { s.plan = kv.plan; s.fitPlan = kv.fit === "1"; }
     if (kv.pin) s.pin = kv.pin.split(",").map(Number);
     if (kv.chart) s.chart = { id: kv.chart };
     // pick=<cause>: that cause picked on the cause chart's top level (see `chart` above).
@@ -602,6 +607,25 @@
     return t;
   }
 
+  // The point halfway along a run by length: tools/street-safety/street-safety-map.py midpoint(), the same rule, so a
+  // drawn area counts the blocks a neighborhood would.
+  function mid(run) {
+    var k = Math.cos(37.76 * Math.PI / 180), seg = [], tot = 0, i;
+    for (i = 0; i + 1 < run.length; i++) { seg.push(Math.hypot((run[i + 1][0] - run[i][0]) * k, run[i + 1][1] - run[i][1])); tot += seg[i]; }
+    var half = tot / 2, t0 = 0;
+    for (i = 0; i < seg.length; i++) {
+      if (seg[i] && t0 + seg[i] >= half) { var t = (half - t0) / seg[i]; return [run[i][0] + (run[i + 1][0] - run[i][0]) * t, run[i][1] + (run[i + 1][1] - run[i][1]) * t]; }
+      t0 += seg[i];
+    }
+    return run[0];
+  }
+  // A run's length in miles, on the same flat-earth scale as mid() (69.05 miles a degree of latitude).
+  function runMiles(run) {
+    var k = Math.cos(37.76 * Math.PI / 180), d = 0;
+    for (var i = 0; i + 1 < run.length; i++) d += Math.hypot((run[i + 1][0] - run[i][0]) * k, run[i + 1][1] - run[i][1]);
+    return d * 69.05;
+  }
+
   // The area-based network is a prototype behind a flag (Bryan, 2026-12-04: "Leave it in a separate prototype or behind
   // a feature flag"). The page calls this unless its address carries ?flags=area-hin: the editions and the charts drop
   // it in place, so an old #hin=areas link opens with no network and the chart menu never lists it.
@@ -612,6 +636,6 @@
 
   root.SafetyMapState = { hideAreas: hideAreas, NEARS: NEARS, ENDS: ENDS, hinEdition: hinEdition, groupKey: groupKey, NEWEST_YEAR: NEWEST_YEAR, INLINE_FROM: INLINE_FROM, SEVERITIES: SEVERITIES, RANKS: RANKS, WORST_YEARS: WORST_YEARS, sevLevel: sevLevel, VIEWS: VIEWS, HINS: HINS, USERS: USERS, OTHERS: OTHERS, YEARS: YEARS, CRIME_YEARS: CRIME_YEARS, CRIME_KINDS: CRIME_KINDS, TIMES: TIMES, DAYS: DAYS, WEEK: WEEK, FILTERS: FILTERS, whenLabel: whenLabel, DAY_GROUPING: DAY_GROUPING, CHARTS: CHARTS, DEFAULTS: DEFAULTS, FILTER_VALUES: FILTER_VALUES,
     normalize: normalize, merge: merge, toHash: toHash, fromHash: fromHash, chartFor: chartFor, layersFor: layersFor, plan: plan,
-    inside: inside, areaGeom: areaGeom, areaSqMi: areaSqMi, hourIn: hourIn, dayIn: dayIn, weekdays: weekdays, yearList: yearList, timeOf: timeOf, timesOf: timesOf, timeExpr: timeExpr,
+    inside: inside, mid: mid, runMiles: runMiles, areaGeom: areaGeom, areaSqMi: areaSqMi, hourIn: hourIn, dayIn: dayIn, weekdays: weekdays, yearList: yearList, timeOf: timeOf, timesOf: timesOf, timeExpr: timeExpr,
     causeExpr: causeExpr, causeIn: causeIn, whenFilter: whenFilter, peopleFilter: peopleFilter, personShown: personShown, shownTest: shownTest, title: title, sortRows: sortRows };
 })(this);

@@ -106,10 +106,13 @@ class NoWorkShareAtTwiceTheCar(unittest.TestCase):
 class ListedMinutes(unittest.TestCase):
     def test_listed_kept(self):
         m = {"sched": 12.34, "ewt": 13.0, "crowd": 13.5, "ukdft": 13.2, "cov": {"x": 1}, "listed": [12, 480, 538]}
-        self.assertEqual(CM.itin_meta(m, adj=True), {"min": 12.3, "cov": {"x": 1}, "adj": [0.66, 0.5, 0.2],
+        self.assertEqual(CM.itin_meta(m, adj=True), {"min": 12.3, "cov": {"x": 1}, "adj": [0.66, 0.5, 0.2, 0.0],
                                                      "listed": [12, 480, 538]})
         self.assertEqual(CM.itin_meta(m, adj=False), {"min": 12.3, "listed": [12, 480, 538]})
         self.assertEqual(CM.itin_meta(None, adj=True), {})
+        # timed arrival (lib/timed_wait.py): the excess wait counts from the timed trip, the timing fourth
+        m["timed"] = 10.34
+        self.assertEqual(CM.itin_meta(m, adj=True)["adj"], [2.66, 0.5, 0.2, -2.0])
 
     def test_about_names_the_300_pair_check(self):
         self.assertIn("On 300 sampled trips (75 in each period", SRC)

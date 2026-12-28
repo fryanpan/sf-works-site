@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { pathShown } from "./features.mjs";
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const read = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, p), "utf8"));
 
@@ -40,6 +41,9 @@ export const STRESS_BANDS = [
 const META = read(STREETS_FILE).meta;
 const readOf = (tag) => (String(tag).match(/\d{4}-\d{2}-\d{2}/) || [""])[0];
 
+// A source on a page not yet released (src/features.mjs) is named without a link on sf-works.org, and linked on staging.
+const shown = (href) => (pathShown(href) ? href : undefined);
+
 export const SOURCES = [
   { label: "DataSF, street centerlines (the city's street classification)", href: "https://data.sfgov.org/d/3psu-pn9h", read: readOf(META.centerlines) },
   { label: "SFMTA and Toole Design, 2023 draft Bike Comfort Index (each block's bike level of traffic stress)", href: "https://services6.arcgis.com/bom7L4u7y1k0qkF1/arcgis/rest/services/Bike_Comfort_Index_Score/FeatureServer/4", read: readOf(META.bci) },
@@ -50,10 +54,10 @@ export const SOURCES = [
   { label: "DataSF, Census 2020 blocks (where residents live, for each trip's start)", href: "https://data.sfgov.org/d/p2fw-hsrv", read: "2026-09-22" },
   { label: "DataSF, speed limits", href: "https://data.sfgov.org/d/3t7b-gebn", read: readOf(META.speed) },
   { label: "U.S. Census Bureau, LODES 8 origin-destination data, 2023 (where SF residents work)", href: "https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/", read: "2026-11-06" },
-  { label: "SF Works comfort score (lib/comfort.py), the one How Residents Travel uses, on the same trips", href: "/transportation/how-residents-travel/about", read: COMFORT.data_read },
+  { label: "SF Works comfort score (lib/comfort.py), the one How Residents Travel uses, on the same trips", href: shown("/transportation/how-residents-travel/about"), read: COMFORT.data_read },
   { label: "EMC Research for SFMTA, 2023 survey of residents' comfort on bike facilities", href: "https://www.sfmta.com/media/36093/download?inline", read: "2026-11-29" },
   { label: "S. U. Jensen, Pedestrian and Bicycle Level of Service on Roadway Segments (2007), and at Intersections, Roundabouts and other Crossings", href: "https://trafitec.dk/wp-content/uploads/2023/11/68-Pedestrian-and-Bicyclist-Level-of-Service-on-Roadway-Segments.pdf", read: "2026-11-29" },
-  { label: "SF Works, Daily Trips map's places (schools, libraries, parks, grocery stores and commercial districts)", href: "/daily-trips/about", read: "2026-11-29" },
+  { label: "SF Works, Daily Trips map's places (schools, libraries, parks, grocery stores and commercial districts)", href: shown("/daily-trips/about"), read: "2026-11-29" },
   { label: "SFMTA, corridor counts (car speeds)", href: "https://www.sfmta.com/media/40635", read: "2026-11-29" },
   { label: "SFMTA, stop signs and traffic signals (DataSF)", href: "https://data.sfgov.org/d/4542-gpa3", read: "2026-12-01" },
   { label: "SFMTA, Slow Streets Evaluation Report, 2023 (traffic and speed on Slow Streets)", href: "https://www.sfmta.com/sites/default/files/reports-and-documents/2023/12/2023_slow_streets_evaluation_report_accessible.pdf", read: "2026-10-05" },

@@ -53,7 +53,8 @@ export const OPEN_MAP_CSS = `<style>
 /** The button, pointing at the story's first stop. */
 export function openMapLink(href, compact) {
   const hidden = href ? "" : " hidden";
-  return `<a class="open-map${compact ? " om-icon" : ""}" href="${esc(href || "")}" target="_blank" rel="noopener" data-base="${esc(BASE)}"${hidden}>${EXTERNAL_MARK}<span>${LABEL}</span></a>`;
+  const path = href ? ` data-path="${esc(href.split(/[?#]/)[0])}"` : "";
+  return `<a class="open-map${compact ? " om-icon" : ""}" href="${esc(href ? BASE + href : "")}" target="_blank" rel="noopener" data-base="${esc(BASE)}"${path}${hidden}>${EXTERNAL_MARK}<span>${LABEL}</span></a>`;
 }
 
 /** A step's stops, and their timed parts ("1.1"), as [[state JSON, address or null, compact], ...]: what data-map-hrefs carries. */
@@ -62,7 +63,9 @@ export const stepHrefs = (stops, href, compact) => stops.flatMap((s) => [s.state
 
 // window.sfOpenMap(box, state): point the story's button at the address of the stop showing `state` (the JSON the
 // flow story sends the map, which is the stop's own JSON), or hide it for a step that opts out. A state it doesn't
-// know (the map's opening view before the first step) leaves the button where it is. The addresses are root-relative,
+// know (the map's opening view before the first step) leaves the button where it is. window.sfOpenMap(box, null,
+// view), once the map has drawn the stop: the map's own address for exactly what it shows ("?..." or "#...", its
+// keys as the full map writes them and its camera as it is), on the stop's tool page; data-live="1" says it has come. The addresses are root-relative,
 // so a page served under a path prefix (the board's staging copy, SITE_BASE_PATH) adds its data-base.
 export const OPEN_MAP_JS = `<script>
 (function () {
@@ -77,13 +80,27 @@ export const OPEN_MAP_JS = `<script>
     tables.set(box, t);
     return t;
   }
-  window.sfOpenMap = function (box, state) {
+  window.sfOpenMap = function (box, state, view) {
     var a = box && box.querySelector(".sm-story-graphic > a.open-map");
-    if (!a || state == null) return;
+    if (!a) return;
+    if (state == null) {
+      // the map's own address for what it has drawn: the tool's page with the view's keys and camera
+      var cur = a.getAttribute("data-path");
+      if (view == null || !cur || a.hidden) return;
+      a.href = (a.getAttribute("data-base") || "") + cur + view;
+      a.setAttribute("data-live", "1");
+      return;
+    }
     var t = table(box), k = typeof state === "string" ? state : JSON.stringify(state);
     if (!(k in t)) return;
-    if (t[k][1] == null) { a.hidden = true; return; }
+    // the same stop again (the story resends a state on a resize or as it settles, with no new drawing to report)
+    // keeps the address the map gave for it
+    if (a.sfStop === k) return;
+    a.sfStop = k;
+    a.setAttribute("data-live", "0");
+    if (t[k][1] == null) { a.hidden = true; a.removeAttribute("data-path"); return; }
     a.href = (a.getAttribute("data-base") || "") + t[k][1];
+    a.setAttribute("data-path", t[k][1].split(/[?#]/)[0]);
     a.classList.toggle("om-icon", !!t[k][2]);
     a.hidden = false;
   };

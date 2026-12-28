@@ -30,6 +30,8 @@ export const flowStoryGlue = (o) => `<script>
       },
       // Each state the map is sent, to the Open Interactive Map button (src/open-map-link.mjs).
       onState: function (st) { if (window.sfOpenMap) window.sfOpenMap(box, st); },
+      // and, once the map has drawn it, the full map's address for exactly what it shows (its keys and its camera)
+      onView: function (v) { if (window.sfOpenMap) window.sfOpenMap(box, null, v); },
       // The written-in map's data, which this page can read for it.
       onMessage: function (e) {
         if (!boxed || e.data.type !== "sfworks:fetch" || !e.ports[0]) return;

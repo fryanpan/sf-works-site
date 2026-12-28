@@ -33,4 +33,16 @@ sdate,status,source,read,gtfs,trips_scheduled,trips_with_positions,visits_schedu
 20261211,ok,rt-archive,2026-12-13,20260829,9482,8876,341242,314477,314555,parquet+parquet+parquet+parquet,,0
 20261212,ok,rt-archive,2026-12-14,20260829,7861,7326,292722,263960,266334,parquet+parquet+parquet+parquet,,0
 20261213,ok,rt-archive,2026-12-15,20261208,7861,7402,292801,272020,273154,parquet+parquet+parquet+parquet,,0
-20261214,ok,rt-archive,2026-12-15,20261208,9541,8820,341863,317006,315381,parquet+raw+parquet+raw,,0
+20261214,ok,rt-archive,2026-12-16,20261208,9541,8828,341863,317486,315883,parquet+parquet+parquet+parquet,,0
+20261215,ok,rt-archive,2026-12-17,20261208,9541,9170,341863,323318,323331,parquet+parquet+parquet+parquet,,0
+20261216,ok,rt-archive,2026-12-18,20261208,9541,9016,341863,317114,317705,parquet+parquet+parquet+parquet,,0
+20261217,ok,rt-archive,2026-12-19,20261208,9541,9138,341863,321942,322406,parquet+parquet+parquet+parquet,,0
+20261218,ok,rt-archive,2026-12-20,20261208,9482,8899,341328,314438,314546,parquet+parquet+parquet+parquet,,0
+20261219,ok,rt-archive,2026-12-21,20261208,7861,7349,292801,271765,272117,parquet+parquet+parquet+parquet,,0
+20261220,ok,rt-archive,2026-12-22,20261208,7861,7386,292801,275904,276436,parquet+parquet+parquet+parquet,,0
+20261221,ok,rt-archive,2026-12-23,20261208,9464,8895,340771,313957,313883,parquet+parquet+parquet+parquet,,0
+20261222,ok,rt-archive,2026-12-24,20261208,9464,9056,340771,320958,321577,parquet+parquet+parquet+parquet,,0
+20261223,ok,rt-archive,2026-12-25,20261208,9464,8987,340771,317999,318274,parquet+parquet+parquet+parquet,,0
+20261224,ok,rt-archive,2026-12-26,20261208,9464,8926,340771,316929,317137,parquet+parquet+parquet+parquet,,0
+20261225,ok,rt-archive,2026-12-27,20261208,7861,7367,292801,271759,271150,parquet+parquet+parquet+parquet,,0
+20261226,ok,rt-archive,2026-12-27,20261208,7861,7451,292801,273725,273631,parquet+raw+parquet+raw,,0

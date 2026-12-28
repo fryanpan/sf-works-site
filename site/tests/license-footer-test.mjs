@@ -11,13 +11,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseHTML } from "linkedom";
 import { REPO, TOOL_FOLDERS, STORY_TOOLS, FRAME_TOOLS, toolAt, codeHref, codeLink, withCodeLinks } from "../src/tool-code.mjs";
+import { githubLink } from "../src/github-link.mjs";
 
 const SITE = path.resolve(import.meta.dirname, "..");
 const ROOT = path.resolve(SITE, "..");
 const DIST = path.resolve(process.argv[2] ?? path.join(SITE, "dist"));
 
 const WORDS = "Pages and charts free to reuse or remix with credit under CC BY 4.0 and code is free to use under MIT license";
-const LINKS = [["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"], ["code", REPO], ["MIT license", `${REPO}/blob/main/LICENSE`]];
+const LINKS = [["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"], ["MIT license", `${REPO}/blob/main/LICENSE`]];
+// and the repo itself, as the site's Open in GitHub button after the words (src/github-link.mjs)
+const REPO_BUTTON = githubLink(REPO);
 
 // Pages shown inside another page, which carries the line itself.
 const FRAMED = [
@@ -48,7 +51,7 @@ for (const name of ["hin-people-injuries", "speed-camera-rotation"]) if (TOOL_FO
 // An article's text: one Code link a tool, at its first link, and none in navigation, a note's mark or a gallery, on the
 // tool's own page, or beside one that's already there.
 {
-  const a = (t = "map") => `<a href="https://sf-works.org/transportation/comfort-map/?x=1">${t}</a>`, note = ` <span class="code-note">[${codeLink("/transportation/comfort-map")}]</span>`;
+  const a = (t = "map") => `<a href="https://sf-works.org/transportation/comfort-map/?x=1">${t}</a>`, note = ` <span class="code-note">${codeLink("/transportation/comfort-map")}</span>`;
   assert.equal(withCodeLinks(`<p>See the ${a()}, or ${a()}.</p><p>${a()}</p>`), `<p>See the ${a()}${note}, or ${a()}.</p><p>${a()}</p>`);
   assert.equal(withCodeLinks(`<nav>${a()}</nav><ul class="tool-gallery"><li>${a()}</li></ul><p>${a("<b>map</b>")}</p>`).split(note).length, 2);
   const line = `<p class="tool-code">${codeLink("/transportation/comfort-map")}</p>`;
@@ -68,7 +71,7 @@ assert.ok(fs.existsSync(path.join(DIST, "index.html")), `no built site at ${DIST
 let pages = 0, pairs = 0, texts = 0;
 const articles = new Set();
 // Where a shared component links to a tool: the link's own cell, and the Code link that must be in it.
-const CELLS = [["li.tg-item", "a.tg-thumb"], ["#menu-dashboards li", "a:not(.code-link)"], [".dir-list li", ":scope > a:not(.code-link)"], [".sm-legend", "a.es-open"]];
+const CELLS = [["li.tg-item", "a.tg-thumb"], ["#menu-dashboards li", "a:not(.gh-link)"], [".dir-list li", ":scope > a:not(.gh-link)"], [".sm-legend", "a.es-open"]];
 for (const f of pagesUnder(DIST)) {
   const rel = path.relative(DIST, f), html = fs.readFileSync(f, "utf8");
   if (/http-equiv="refresh"/.test(html.slice(0, 4000))) continue;   // only sends the reader on
@@ -77,13 +80,15 @@ for (const f of pagesUnder(DIST)) {
     const feet = [...html.matchAll(/<footer class="site-license">([\s\S]*?)<\/footer>/g)];
     if (feet.length !== 1) problems.push(`${rel}: ${feet.length} license lines, want 1`);
     else {
-      if (feet[0][1].replace(/<[^>]+>/g, "") !== WORDS) problems.push(`${rel}: the license line doesn't say "${WORDS}"`);
+      if (!feet[0][1].includes(REPO_BUTTON)) problems.push(`${rel}: the license line has no Open in GitHub button to the repo`);
+      if (feet[0][1].replace(REPO_BUTTON, "").replace(/<[^>]+>/g, "").trim() !== WORDS) problems.push(`${rel}: the license line doesn't say "${WORDS}"`);
       for (const [t, href] of LINKS) if (!feet[0][1].includes(`<a href="${href}">${t}</a>`)) problems.push(`${rel}: the license line's "${t}" doesn't link to ${href}`);
     }
   }
-  if (!/tg-item|menu-dashboards|dir-list|es-open|sm-story"|md-embed|code-link|<article class="post/.test(html)) continue;
+  if (!/tg-item|menu-dashboards|dir-list|es-open|sm-story"|md-embed|gh-link|<article class="post/.test(html)) continue;
   const { document: d } = parseHTML(html);
-  for (const a of d.querySelectorAll("a.code-link")) {
+  // A shared component's button goes to a tool's folder (a link to code in an article's prose may go anywhere in the repo).
+  for (const a of d.querySelectorAll(":is(.code-note, .tool-code, #menu-dashboards, .dir-list, .sm-legend) a.gh-link")) {
     const folder = a.getAttribute("href").replace(`${REPO}/tree/main/`, "");
     if (!Object.values(TOOL_FOLDERS).includes(folder)) problems.push(`${rel}: a Code link goes to ${a.getAttribute("href")}`);
   }
@@ -91,7 +96,7 @@ for (const f of pagesUnder(DIST)) {
     const a = c.querySelector(link), want = a && codeHref(a.getAttribute("href"));
     if (!want) continue;
     pairs++;
-    if (!c.querySelector(`a.code-link[href="${want}"]`)) problems.push(`${rel}: the link to ${a.getAttribute("href")} has no Code link`);
+    if (!c.querySelector(`a.gh-link[href="${want}"]`)) problems.push(`${rel}: the link to ${a.getAttribute("href")} has no Code link`);
   }
   // An article's first text link to each tool. One in navigation, a note, a gallery or a figure has its own or needs none.
   const own = `/${rel.replace(/\/?index\.html$/, "")}`, seen = new Set([toolAt(own)]);
@@ -101,7 +106,7 @@ for (const f of pagesUnder(DIST)) {
     seen.add(t);
     texts++;
     articles.add(rel);
-    const block = a.closest("p, li, h2, h3, h4, td, blockquote"), code = `a.code-link[href="${codeHref(t)}"]`;
+    const block = a.closest("p, li, h2, h3, h4, td, blockquote"), code = `a.gh-link[href="${codeHref(t)}"]`;
     const lines = [block, block?.previousElementSibling, block?.nextElementSibling].filter((e, n) => e && (!n || e.matches(".tool-code")));
     if (!lines.some((e) => e.querySelector(code))) problems.push(`${rel}: the text link to ${t} has no Code link beside it`);
   }
@@ -110,12 +115,12 @@ for (const f of pagesUnder(DIST)) {
     const t = FRAME_TOOLS[e.getAttribute("data-block")];
     if (!t) continue;
     pairs++;
-    if (!e.nextElementSibling?.querySelector(`a.code-link[href="${codeHref(t)}"]`)) problems.push(`${rel}: the framed ${e.getAttribute("data-block")} has no Code link under it`);
+    if (!e.nextElementSibling?.querySelector(`a.gh-link[href="${codeHref(t)}"]`)) problems.push(`${rel}: the framed ${e.getAttribute("data-block")} has no Code link under it`);
   }
   const want = [...d.querySelectorAll(".sm-story[data-story]")].map((e) => STORY_TOOLS[e.getAttribute("data-story")]);
   for (const t of want) {
     pairs++;
-    if (!d.querySelector(`.tool-code a.code-link[href="${codeHref(t)}"]`)) problems.push(`${rel}: the framed ${t} has no Code link under it`);
+    if (!d.querySelector(`.tool-code a.gh-link[href="${codeHref(t)}"]`)) problems.push(`${rel}: the framed ${t} has no Code link under it`);
   }
 }
 assert.ok(articles.size > 5 && texts > 5, `only ${articles.size} articles and ${texts} links to tools in their text found`);

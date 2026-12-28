@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FONTS, CSS } from "../layout.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
+import { storyPicture } from "../story-picture.mjs";
 import { LABEL, LABEL_HALO, CALLOUT_CSS, CALLOUT_JS } from "../map-callouts.mjs";
 import { areaControl, AREA_CSS, AREA_JS } from "../area-select.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, STATE, districtsData } from "../safety-map/index.mjs";
@@ -35,7 +36,8 @@ html, body { margin: 0; background: #fff; }
 .es { position: relative; height: 560px; }
 .es .es-map { position: absolute; inset: 0; }
 .es .es-map .sm-canvas { height: 100%; border-radius: 0; }
-.es .sm-legend .es-open, .es .sm-legend .code-link { display: inline-block; margin: 4px 10px 0 0; font-size: 0.75rem; }
+.es .sm-legend .es-open { display: inline-block; margin: 4px 10px 0 0; font-size: 0.75rem; }
+.es .sm-legend .gh-link { margin: 4px 10px 0 0; font-size: 0.75rem; }
 /* On a phone nothing covers the map: the headline and key, then the chart, sit below it. */
 @media (max-width: 760px) {
   .es { height: auto; display: flex; flex-direction: column; }
@@ -73,7 +75,7 @@ ${PAGE_CSS}
 <body>
 <div class="es sm-stage" data-es>
   <div class="es-map"></div>
-  <div class="sm-ov sm-legend"><p class="sm-head" data-headline aria-live="polite"></p><div class="sm-key" data-key></div><a class="es-open" target="_blank" rel="noopener" data-open href="${DASHBOARD}">Open the full map</a>${codeLink(DASHBOARD, { newTab: true })}</div>
+  <div class="sm-ov sm-legend"><p class="sm-head" data-headline aria-live="polite"></p><div class="sm-key" data-key></div><a class="es-open" target="_blank" rel="noopener" data-open href="${DASHBOARD}">Open the full map</a>${codeLink(DASHBOARD)}</div>
   <div class="sm-ov sm-chart" data-chart hidden><div class="sm-chart-slot"></div></div>
   <div class="sm-ov sm-cardslot" data-card></div>
 </div>
@@ -221,6 +223,7 @@ ${MAP_CSS}
 <style>${AREA_CSS}</style>
 ${CALLOUT_CSS}
 ${STORY_CSS}
+${storyPicture([".maplibregl-canvas"])}
 </head>
 <body>
 <div class="sst sm-stage" data-sst>
@@ -470,9 +473,16 @@ ${CALLOUT_JS}
       [].forEach.call(root.querySelectorAll(".sst-mark"), function (e) { e.classList.remove("sst-mark"); });
       if (marked === "factor") mark(n, 40);
       if (city) map.fitBounds(sfMap.CITY, { padding: 4, duration: ms, bearing: 0 });
-      map.once("idle", function () { if (n === seq) post({ type: "sfworks:sm-idle", n: n }); });
+      map.once("idle", function () { if (n === seq) post({ type: "sfworks:sm-idle", n: n, view: view() }); });
       map.triggerRepaint();
     });
+  }
+  // The full Street Safety map's address for the step on screen (its state as the map writes its own fragment, with the
+  // camera the map has drawn), for the story's Open Interactive Map button (src/open-map-link.mjs)
+  function view() {
+    var map = ctl.map(), s = ctl.getState(), c = map.getCenter();
+    s.camera = { center: [+c.lng.toFixed(5), +c.lat.toFixed(5)], zoom: +map.getZoom().toFixed(2), bearing: Math.round(map.getBearing()) };
+    return SafetyMapState.toHash(s);
   }
   window.addEventListener("message", function (e) {
     var m = e.data;

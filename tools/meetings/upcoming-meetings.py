@@ -57,6 +57,7 @@ import json
 import os
 import re
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = paths.ROOT
@@ -184,14 +185,29 @@ def sfmta_event(fetcher, ev):
     return page, agenda, items, projects
 
 
+def sfmta_upcoming(fetcher, today, tries=3, wait=20):
+    """The events on SFMTA's two listings, read again when neither shows one still to come.
+
+    On 2026-12-23 a read found no event to come, and the same pages listed five hours later. The hearings' own page still named
+    past hearings, so the read passed as "0 meetings" and stopped the refresh. A blank listing now raises, and
+    main() keeps the last good meetings."""
+    for n in range(tries):
+        seen, events = set(), []
+        for url in SFMTA_LISTINGS:
+            for ev in sfmta_listing(fetcher, url):
+                if ev["slug"] not in seen:
+                    seen.add(ev["slug"])
+                    events.append(ev)
+        if any(ev["date"] and ev["date"] > today for ev in events):
+            return events
+        if n + 1 < tries:
+            time.sleep(wait)
+    raise RuntimeError("sfmta.com listed no upcoming events; a listing that empties is a broken read")
+
+
 def read_sfmta(fetcher, today, until):
-    seen, events = set(), []
-    for url in SFMTA_LISTINGS:
-        for ev in sfmta_listing(fetcher, url):
-            if ev["slug"] in seen:
-                continue
-            seen.add(ev["slug"])
-            events.append(ev)
+    events = sfmta_upcoming(fetcher, today)
+    seen = {ev["slug"] for ev in events}
     raw = fetcher.get(HEARINGS_PAGE, cache=False)
     for slug_, mon, day, year in HEARING_SLUG.findall(raw):
         if slug_ in seen or mon not in MONTHS:
@@ -199,8 +215,6 @@ def read_sfmta(fetcher, today, until):
         seen.add(slug_)
         events.append({"date": "%s-%02d-%02d" % (year, MONTHS[mon], int(day)), "slug": slug_,
                        "title": "Engineering Public Hearing, %s %s, %s" % (mon.title(), day, year), "time": None})
-    if not events:
-        raise RuntimeError("sfmta.com listed no upcoming events; a listing that empties is a broken read")
     out = []
     for ev in events:
         if not ev["date"] or not (today < ev["date"] <= until):

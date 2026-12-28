@@ -107,7 +107,8 @@ def matrix(osm, zp, origins, dests, depart, window_min, walk_kmh, limit=60):
     import numpy
     import r5py
     import shapely
-    net = r5py.TransportNetwork(osm, [zp])
+    from lib import r5_inputs
+    net = r5_inputs.network(osm, [zp])
     O = geopandas.GeoDataFrame({"id": ["o%d" % i for i in range(len(origins))]},
                                geometry=[shapely.Point(*p) for p in origins], crs="EPSG:4326")
     D = geopandas.GeoDataFrame({"id": ["d%d" % i for i in range(len(dests))]},

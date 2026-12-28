@@ -52,11 +52,13 @@ const readArea = (slug) => fs.readFileSync(nodePath.join(DIR, `${slug}.json`), "
 const PLANS = Object.values(BUDGET.trips).flatMap((T) => [T.plans.city, ...Object.values(T.plans.hood), ...Object.values(T.plans.district)]);
 export const MAX = Math.ceil(Math.max(...PLANS.map((P) => P.reduce((a, b) => a + b[2], 0))) / BUDGET.step) * BUDGET.step;
 
+// the map key's steps, the same for both trip types since both count by the same rule
+const STEPS = [0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75];
 // the trip types (the planner's from its first version: commutes, and SFUSD high school trips), each with its people's
-// word and its map key's steps
+// word
 export const TRIPS = {
-  w: { label: "Commute", what: "commuters with a safe alternative", breaks: [0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75] },
-  h: { label: "High school", what: "high school students with a convenient trip by Muni", breaks: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7] },
+  w: { label: "Commute", what: "commuters who work in San Francisco have a safe alternative", breaks: STEPS },
+  h: { label: "High school", what: "high school students have a safe alternative", breaks: STEPS },
 };
 
 // ColorBrewer YlGnBu, 8 classes: one sequential ramp, so lightness carries the order under every colour-vision type
@@ -149,8 +151,8 @@ export const HOOD_DISTS = FACTS.hoodDists;
 export const LINE_HOODS = Object.fromEntries(FACTS.lines.map((l) => [l.name, Object.keys(l.in).sort()]));
 const ELASTICITY = JSON.parse(readArea(AREAS[0].slug)).elasticity;
 
-const MODEL_JS = [model.leverMaps, model.delta, model.muniBands, model.tenths, model.share, model.freeShare, model.lineParts,
-  model.pairMinutes, model.scenario, model.tallyFree, model.carTrips, model.busK, model.allocate, model.headline, model.groups, model.areaLabels,
+const MODEL_JS = [model.leverMaps, model.delta, model.pCurve, model.freeShare, model.anchor, model.pairShare, model.lineParts,
+  model.together, model.pairMinutes, model.scenario, model.tallyFree, model.carTrips, model.busK, model.allocate, model.costRange, model.headline, model.groups, model.areaLabels,
   model.planFor, model.editScenario, model.tallySplit, model.editDelta, model.editHoods, model.viewHoods, model.budgetRows,
   model.addEdits, model.viewRow]
   .map((f) => f.toString().replace(/^export /, "")).join("\n");
@@ -191,6 +193,10 @@ const CSS = `<style>
 .bp-crowd span { display: block; color: var(--muted); }
 .bp-what { font-size: 0.9rem; color: var(--ink); margin-top: 2px; }
 .bp-chg { font-size: 1rem; font-weight: 600; color: var(--seq-3); font-variant-numeric: tabular-nums; margin-top: 4px; }
+.bp-one { font-size: 0.85rem; line-height: 1.35; color: var(--muted); margin: 0; }
+.bp-one a { color: inherit; }
+.bp-one[hidden] { display: none; }
+.bp-chg small { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
 .bp-bar { margin: 8px 0 10px; }
 .bp-bar .t { display: flex; justify-content: space-between; font-size: 0.88rem; }
 .bp-bar .t b { font-variant-numeric: tabular-nums; }
@@ -269,6 +275,7 @@ export function render() {
       <div class="bp-main" id="bp-main"></div>
       <div class="bp-what" id="bp-what">${TRIPS.w.what}</div>
       <div class="bp-chg" id="bp-chg"></div>
+      <p class="bp-one" id="bp-one" hidden>Rough estimate. <a href="${path}/about#routed-whole">We're redoing our accuracy check.</a></p>
       <div class="bp-crowd" id="bp-crowd"></div>
     </div>
     <div class="bp-split">
@@ -363,7 +370,11 @@ ${MODEL_JS}
     var wait = waiting(), bad = wait.filter(function (h) { return failed[h]; });
     var chg = document.getElementById("bp-chg");
     chg.textContent = bad.length ? "Couldn't load the trips for " + bad.length + " neighborhood" + (bad.length > 1 ? "s" : "") + ". " : wait.length ? "Counting your line edits…" : H.change;
+    // R5 keeps every other line's times, so a faster line can miss a transfer: a real timetable would be redrawn
+    var quick = hasEdits() && Object.keys(st.edits).some(function (x) { return st.edits[x].p > 0; });
+    if (quick && H.change.charAt(0) === "−" && !wait.length) chg.innerHTML = chg.textContent + "<small>Other lines keep today's times here, so some transfers get worse.</small>";
     if (bad.length) { var tb = document.createElement("button"); tb.type = "button"; tb.className = "bp-reset"; tb.textContent = "Try again"; tb.addEventListener("click", retry); chg.appendChild(tb); }
+    document.getElementById("bp-one").hidden = !!wait.length || !(st.m > 0 || hasEdits());
     chg.dataset.pending = wait.length ? "1" : "0";
     document.getElementById("bp-what").textContent = TRIPS[st.trip].what;
     // today's transit commuters whose rush-hour commute rides a bus at standing room or fuller (the Muni dashboard's
@@ -388,7 +399,7 @@ ${MODEL_JS}
     var li = names.slice(0, 6).map(function (x) { return "<li>+" + a.buses[x] + " bus" + (a.buses[x] > 1 ? "es" : "") + " on the " + x + "</li>"; });
     if (names.length > 6) li.push('<li class="more">and ' + (names.length - 6) + " more lines</li>");
     document.getElementById("bp-buys").innerHTML = names.length ? li.join("") : '<li class="more">Nothing yet. Move the slider.</li>';
-    document.getElementById("bp-spent").textContent = n ? fmt(n) + " buses, $" + (a.spent / 1e6).toFixed(1) + "M a year" : "";
+    document.getElementById("bp-spent").textContent = n ? fmt(n) + " bus" + (n > 1 ? "es" : "") + ", " + costRange(a.spent, n, B.vehicle.yearly, B.vehicle.spare) + " a year" + (n > B.vehicle.spare ? ". Muni ran " + B.vehicle.spare + " more buses in 2019, so even the low cost includes buying the rest." : "") : "";
     paint();
     if (st.adv) drawAdv();
     saveUrl();
@@ -488,7 +499,7 @@ ${MODEL_JS}
         (stopsHere(name) ? '<div class="bp-row"><label for="bp-st">Fewer stops here</label><input type="checkbox" id="bp-st"' + (s.stops ? " checked" : "") + "></div>" : "") +
         "</details>" : "") +
       (local ? '<p class="bp-note">Faster riding or fewer stops set in ' + areaName("hood", s.in) + " count for its residents only.</p>" : "") +
-      '<div class="bp-ct">Buses on these lines: ' + buses + ", $" + (cost / 1e6).toFixed(1) + " million a year</div>" +
+      '<div class="bp-ct">Buses on these lines: ' + buses + ", " + costRange(cost, buses, B.vehicle.yearly, B.vehicle.spare) + " a year</div>" +
       '<div class="bp-ct" id="bp-cartrips">Car trips replaced daily, citywide: <b>' + fmt(ct) + "</b></div>" +
       (edited ? '<button class="bp-reset" type="button" id="bp-reseed">Back to the budget (' + edited + " line" + (edited > 1 ? "s" : "") + " edited)</button>" : "");
     function set(patch) {

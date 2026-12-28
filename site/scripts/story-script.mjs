@@ -30,6 +30,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { findDescriptions } from "../src/story-descriptions.mjs";
 import { CALLOUTS } from "../src/comfort-map/callouts.mjs";
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -85,20 +86,25 @@ function prop(tag, name) {
   return JSON.parse(braced(tag, at + name.length + 1).slice(1, -1));
 }
 
-/** The article's story: its open tag, and per step the tag's state and states, the title and the paragraphs. */
+/** The article's story: its open tag, and per step the tag's state and states, the title, the paragraphs and, as `show`,
+ * the comment saying what it should show (src/story-descriptions.mjs), where it has one. */
 export function parseArticle(text) {
-  const start = text.indexOf("<MapStory"), end = text.indexOf("</MapStory>");
+  // A description may name any tag, so the story's end is looked for with the descriptions blanked, their length kept.
+  const all = findDescriptions(text, "the article");
+  const plain = all.reduce((t, d) => t.slice(0, d.start) + " ".repeat(d.end - d.start) + t.slice(d.end), text);
+  const start = plain.indexOf("<MapStory"), end = plain.indexOf("</MapStory>");
   if (start < 0 || end < 0) throw new Error("no <MapStory> block");
   const block = text.slice(start, end + "</MapStory>".length);
   const open = block.slice(0, block.indexOf(">") + 1);
+  const shows = all.filter((d) => d.start > start && d.end < end).map((d) => ({ ...d, start: d.start - start, end: d.end - start }));
   const cards = [];
   let at = 0;
   while ((at = block.indexOf("<MapStep", at)) >= 0) {
     const tagEnd = (() => { let i = at, depth = 0; for (; i < block.length; i++) { if (block[i] === "{") depth++; else if (block[i] === "}") depth--; else if (block[i] === ">" && !depth) return i; } return -1; })();
-    const tag = block.slice(at, tagEnd + 1), close = block.indexOf("</MapStep>", tagEnd);
-    const paras = block.slice(tagEnd + 1, close).split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+    const tag = block.slice(at, tagEnd + 1), d = shows.find((x) => x.step === cards.length + 1), close = block.indexOf("</MapStep>", d ? d.end : tagEnd);
+    const paras = block.slice(d ? d.end : tagEnd + 1, close).split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
     const title = /^\*\*(.+)\*\*$/.test(paras[0] || "") ? paras.shift().slice(2, -2) : "";
-    cards.push({ state: prop(tag, "state") || {}, states: prop(tag, "states") || {}, title, paras });
+    cards.push({ state: prop(tag, "state") || {}, states: prop(tag, "states") || {}, title, paras, ...(d && { show: block.slice(d.start, d.end) }) });
     at = close;
   }
   return { block, open, cards };
@@ -114,7 +120,7 @@ export function json(v) {
 export function buildBlock(open, cards) {
   const steps = cards.map((c) => {
     const states = Object.keys(c.states || {}).length ? ` states={${json(c.states)}}` : "";
-    return `<MapStep state={${json(c.state)}}${states}>\n\n` + (c.title ? `**${c.title}**\n\n` : "") + c.paras.join("\n\n") + "\n\n</MapStep>";
+    return `<MapStep state={${json(c.state)}}${states}>\n\n` + (c.show ? `${c.show}\n\n` : "") + (c.title ? `**${c.title}**\n\n` : "") + c.paras.join("\n\n") + "\n\n</MapStep>";
   });
   return open + "\n" + steps.join("\n") + "\n</MapStory>";
 }
@@ -304,11 +310,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const articleText = fs.readFileSync(articleFile, "utf8"), article = parseArticle(articleText);
   const unmapped = script.flatMap((c) => c.unmapped.map((u) => `card ${c.n}: ${u}`).concat(c.ask.map((a) => `card ${c.n}: ask: ${a}`)));
   if (args.includes("--unmapped")) { console.log(unmapped.length ? unmapped.join("\n") : "every map line read"); process.exit(0); }
+  // A step's description lives only in the article, so it goes to the script's card of the same title.
+  const homeless = article.cards.filter((a) => {
+    const c = a.show && script.find((s) => !s.show && norm(s.title) === norm(a.title));
+    if (c) c.show = a.show;
+    return a.show && !c;
+  });
   const block = buildBlock(article.open, script);
   if (args.includes("--block")) { console.log(block); process.exit(unmapped.length ? 1 : 0); }
   if (args.includes("--apply-staging")) {
     if (unmapped.length) { console.error("not written: these map lines need reading or building first:\n" + unmapped.join("\n")); process.exit(1); }
-    fs.writeFileSync(articleFile, articleText.replace(article.block, block));
+    if (homeless.length) { console.error("not written: no card in the script has these steps' titles, so their descriptions would be lost:\n" + homeless.map((a) => a.title || "(no title)").join("\n")); process.exit(1); }
+    fs.writeFileSync(articleFile, articleText.replace(article.block, () => block));
     console.log(`wrote ${script.length} cards into ${path.relative(process.cwd(), articleFile)}`);
     process.exit(0);
   }

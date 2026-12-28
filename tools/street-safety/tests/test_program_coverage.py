@@ -20,8 +20,10 @@ t = R["table"]
 
 # The three figures the page leads with, by name.
 assert t["daylighting"]["ksiPct"] == 12.6, t["daylighting"]
-assert t["speedCameras"]["block"]["codedCause"]["ksiPct"] == 1.2, t["speedCameras"]["block"]["codedCause"]
+assert t["speedCameras"]["block"]["speedRelated"]["ksiPct"] == 1.7, t["speedCameras"]["block"]["speedRelated"]
 assert t["speedCameras"]["block"]["allCauses"]["ksiPct"] == 8.7, t["speedCameras"]["block"]["allCauses"]
+# The narrowest speed camera pool, which the page doesn't print.
+assert t["speedCameras"]["block"]["codedCause"]["ksiPct"] == 1.2, t["speedCameras"]["block"]["codedCause"]
 
 bad = [(k, v, PC.get(t, k)) for k, v in PC.PAGE.items() if PC.get(t, k) != v]
 assert not bad, "page figures differ from the tracked output: %s" % bad
@@ -53,4 +55,4 @@ assert [x[0] for x in PC.drift(R, grown)] == ["table/daylighting/note"]
 M = json.load(open(PC.MANIFEST))["reads"]
 assert {x["dataset"] for x in M} == {"3psu-pn9h", "8gtc-pjc6", "d5uh-bk84", "nwes-mmgh", "ubvf-ztfx"}, M
 assert all(re.fullmatch(r"[0-9a-f]{64}", x["sha256"]) and x["rows"] > 0 and x["fetched_on"] for x in M), M
-print("test_program_coverage: 12.6%%, 1.2%% and 8.7%% and the other %d page figures match the tracked output; checks pass" % (len(PC.PAGE) - 3))
+print("test_program_coverage: all %d page figures match the tracked output; checks pass" % len(PC.PAGE))

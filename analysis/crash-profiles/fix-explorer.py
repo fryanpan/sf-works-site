@@ -14,7 +14,7 @@ out/crash-augment/profiles), so the page can be rebuilt on revised numbers.
 
 --site also writes the page for sf-works.org into site/data/fix-explorer/
 (site/src/pages/transportation-fix-explorer.mjs publishes it), split so a phone
-loads the first view alone: page.html carries what the Stacking Fixes view
+loads the first view alone: page.html carries what the Combined Fixes view
 draws, and each other view fetches its own side file when it opens (a fix's
 Knowledge Base entry and photo, a grouping, a district or neighborhood, a stack
 the reader edits); split_data() says which. check_split() stops the build unless
@@ -35,6 +35,13 @@ counts each one's car-trip cut in its people avoided, and each step carries the
 car share after it, today's 53% times (1 - cut) over the fixes so far. There is
 no separate car-share control.
 
+One fix of each kind counts on each crash (one_per_kind.py): of the fixes that
+change the same thing, such as speed, the strongest counts, and the kinds
+multiply. customSteps() does the same in the page for a stack the reader edits,
+so a fix picked alone shows its own effect. The headline over the chart is the
+stack's end with its range, and what it would be without the rotating cameras,
+one study's result. Calm routes and car trips have their own rules, below and above.
+
 The Count choice "Calm routes" draws the same stacks as the share of walking
 and biking trip length on calm streets after each step, citywide. A stack's
 share is unioned block by block from outcomes.py's calm-blocks.json (CalmUnion):
@@ -47,8 +54,9 @@ its unrounded figures, or is above every fix's state merged and scored at once
 
 Each stack is shown in the order of the chosen count (fix-groups.json orders,
 fix-groups.py stack_orders()): added cheapest per calm route point, person hurt
-or KSI person first, each on what the steps before it left. Each count picks
-its own fix from each set of alternatives (fix-map.json conflicts), so the three
+or KSI person first, each on what the steps before it left, and every people hurt
+and KSI step adds someone. Each count picks its own fixes, one from each set of
+alternatives (fix-map.json conflicts), so the three
 counts can end on different fixes; KSI and calm routes then take a stronger
 alternative in place of a cheaper one where it raises their end (swap_pass()).
 A fix a count's stack leaves out is listed
@@ -106,6 +114,7 @@ import json
 import math
 import os
 import hashlib
+import importlib.util
 import re
 import shutil
 import subprocess
@@ -307,8 +316,116 @@ def plain(text):
     return text
 
 
+# Fix records cite this project's own notes, scripts and data files, which a reader can't open. reader() takes those
+# citations out of the text the page shows and keeps the study named beside them; build() stops on one it missed.
+_N = r"(?:[\w'\-]+ ){0,6}?[Nn]otes?\b(?: in sf-works)?(?: [\w\-]+\.mdx?)?"   # "the red-light note", "signal timing note in sf-works"
+_ID = r"[a-z]+(?:-[a-z0-9]+){2,}"                                           # a study's id in our evidence log
+_YID = r"[a-z]+(?:-[a-z0-9]+)*-(?:19|20)\d\d(?:-[a-z0-9]+)+"
+READER = [(re.compile(a), b) for a, b in [
+    (r"(?:(?:repo )?note )?research/notes/[\w./-]*[\w]", "an SF Works research note"),
+    (r"research/notes sf-now", "SF Works research"),
+    (r"[;,.]? *(?:[Gg]raded in )?data/evidence/studies\.json(?:: *%s(?: \([^()]*\))?(?:(?:, | and )%s(?: \([^()]*\))?)*)?" % (_ID, _ID), ""),
+    (r"\s*\(%s(?:, %s)*\)" % (_YID, _YID), ""),
+    (r"fix-map\.json sf_now(?:,? (?:\(?the lane research\)?|\(lane research\)|from the school lane's research))?", "SF Works' review of what SF has today"),
+    (r"^(?:[\w\-]+/)+[\w\-]+\.(?:json|csv) \(((?:DataSF|SFMTA)[^()]*)\)", r"\1"),
+    (r"^site/data/street-roles/streets\.json$", "SF Works' street map"),
+    (r"^risk_factor field; results\.json vehicle_weight$", "SF's crash records"),
+    (r",? ?(?:in )?repo (?:mirror|copy|archive) (?:data/[\w./\-]*|an SF Works research note)", ""),
+    (r", cached [\d\-]+ at \.cache/[\w./\-]+", ""),
+    (r", data/[\w./\-]+\.csv", ""),
+    (r"\bSF area-plans-before-after\.py\b", "our own before and after check of SF's area plans"),
+    (r"\bSF before-after scripts\b", "our own before and after check of SF's area plans"),
+    (r"(?:^|(?<=; ))SF methods(?:-by-intervention)? note", "our own before and after check of SF streets"),
+    (r"(?:^|(?<=; ))methods(?:-by-intervention)? note, Slow Streets", "our own before and after check of Slow Streets"),
+    (r",? both via studies\.json", ""),
+    (r",? as lib/\w+\.py reads it", ""),
+    (r"\s*\((?:[\w.\- ]*[\s,;])?[\w./\-]+\.(?:py|json|mdx?)\b[^()]*\)", ""),
+    (r"\s*\((?:speed|pedestrian|crosscut) lane\)|,? via (?:the )?crosscut(?: and pedestrian)? lanes?|\s*\((?:the )?lane research\)", ""),
+    (r"(?i)summarized in an SF Works research note", "SF Works research"),
+    (r" in repo mirror, counts mine", ", our count"),
+    (r",? per notes an SF Works research note, an SF Works research note", ", SF Works research"),
+    (r"^Repo what-we-know and road-diets notes, ", ""),
+    (r"[,;]? ?\b(?:via|per) (?!an SF Works)%s,?" % _N, ""),
+    (r" The LTN speed effects note of [\d\-]+ in sf-works; (?:We|Bryan) chose this range on [\d\-]+\.", ""),
+    (r",\s*(?:[\w\-]+ ){1,6}notes?(?: in sf-works)?(?=\))", ""),
+    (r"\((?:[\w\-]+ ){1,5}note, ", "("),
+    (r"\s*\((?:[\w\-]+ ){1,6}notes?,?(?: in sf-works)?\)", ""),
+    (r"(?:^|; ?)(?:DUI|ped-violation) note$|^prior-work note \(Wales\) and ", ""),
+    (r"^speed-cameras-2026-10/[\w\-]+\.mdx$", ""),
+    (r" in (?:our|SF's) notes\b", " that we found"),
+    (r",? this session\b", ""),
+    (r"\bA lower per se limit makes\b", "A lower legal limit makes"),
+    (r"make the crossing conspicuous and reduce multiple-threat masking", "make the crossing stand out, and keep a car stopped for someone crossing from hiding them from the next lane"),
+    (r"\bmultiple-threat crashes\b", "crashes where one stopped car hides a person from the next lane"),
+    (r"\bthe multiple-threat crash\b", "crashes where one stopped car hides a person from the next lane"),
+    (r"^Vertical deflection every few hundred feet", "A hump or raised table every few hundred feet"), (r"^A vertical deflection holds", "A raised crossing holds"),
+    (r"\bvia search\b", "seen only in search results"), (r"\bThe effect's own applies_to says\b", "Its own record says"),
+    (r"candidate low-traffic cells", "possible low-traffic neighborhoods"), (r"\bKSI\b", "killed or seriously hurt"),
+    (r"\(\s*(\x00\d+\x00)\s*\)", r"\1"), (r"\s*\(\s*[,;]?\s*\)", ""), (r" +([,;.])(?=\s|$)", r"\1"),
+]]
+INTERNAL = re.compile(r"\brepo\b|(?<![\w/]\w)\.(?:py|json|mdx?)\b|\w\.(?:py|json|mdx)\b|(?:speed|pedestrian|crosscut) lane\)|lane research|this session|crosscut|sf-works\b(?!\.org)|studies\.json"
+                      r"|(?<!research )(?<!fiscal )(?<!it )\bnotes?\b(?! (?:that|\"))", re.I)
+
+
+def reader(t):
+    """A text with this project's own files and notes taken out. Provenance tags in brackets are kept as written."""
+    tags = []
+    t = re.sub(r"\bper note research/notes/[\w./-]*\w", "SF Works research", t.replace(" in repo mirror, counts mine", ", our count"))
+    t = re.sub(r"\[[^\]]*\]", lambda m: tags.append(m.group(0)) or "\x00%d\x00" % (len(tags) - 1), t)
+    for a, b in READER:
+        t = a.sub(b, t)
+    return re.sub(r"\x00(\d+)\x00", lambda m: tags[int(m.group(1))], t).strip()
+
+
+_NUM = r"-?\d+(?:\.\d+)?"
+_UNIT = r"(km/h|kilomet(?:re|er)s?|km|met(?:re|er)s?|m)"
+METRIC = re.compile(r"(?<![$\w.,])(%s)(?:( to |-| and )(%s))?[ -]?%s(?![\w²³]|/s)" % (_NUM, _NUM, _UNIT))
+METRIC_WORDS = re.compile(r"\bkm/h\b|\bkilomet(?:re|er)s?\b|\bmetres?\b|(?<![$\w.,])\d[\d.]*[ -]?(?:km|m)(?![\w²³]|/s)|\d met(?:er|re)s?\b")
+
+
+def us_units(t):
+    """A text with its metres in feet, its kilometres in miles and its km/h in mph. Feet under 20 are whole, the rest to 10."""
+    t = re.sub(r"(%s) km/h \((%s) mph\)" % (_NUM, _NUM), r"\2 mph", t)
+    t = t.replace("mean speed -2 to -10 km/h, about 5 on average", "mean speed -1 to -6 mph, about 3 on average")
+    t = re.sub(r"(%s)%% per metre\b" % _NUM, lambda m: "%.1f%% per foot" % (float(m.group(1)) * 0.3048), t)
+
+    def one(m):
+        lo, mid, hi, unit = m.groups()
+        if unit == "km/h":
+            f, word = lambda v: "%d" % round(float(v) / 1.609344), "mph"
+        elif unit.startswith("k"):
+            f, word = lambda v: "%g" % (round(float(v) / 1.609344, 1) if float(v) < 1.6 else round(float(v) / 1.609344)), "miles"
+        else:
+            ft = lambda v: float(v) / 0.3048  # noqa: E731
+            f, word = lambda v: "%d" % (round(ft(v)) if ft(v) < 20 else round(ft(v), -1)), "feet"
+        return f(lo) + (mid + f(hi) if hi else "") + " " + word
+    return METRIC.sub(one, re.sub(r"\bkilomet(?:re|er)s\s+long", "miles long", t))
+
+
+def for_readers(data):
+    """The page's data with reader() over every text a reader can see. Stops if one still cites our own files."""
+    def walk(o, at):
+        if isinstance(o, dict):
+            return {k: v if k in ("slug", "u", "img") else walk(v, at + "." + str(k)) for k, v in o.items()}
+        if isinstance(o, list):
+            return [walk(v, at) for v in o]
+        if not isinstance(o, str) or o.startswith("http"):
+            return o
+        t = us_units(reader(o))
+        if METRIC_WORDS.search(t):
+            raise SystemExit("fix-explorer: %s is still metric: %r" % (at, METRIC_WORDS.sub(lambda m: ">>" + m.group(0), t)[-300:]))
+        m = INTERNAL.search(TAG_RE.sub("", t))
+        if m:
+            raise SystemExit("fix-explorer: %s cites our own notes or files: %r" % (at, t[max(0, m.start() - 80):m.end() + 40]))
+        return t
+    return {k: v if k in ("cells", "cb", "dist", "stacks", "slugs") else walk(v, k) for k, v in data.items()}
+
+
 # 7. A short display name for each fix: its name up to the first colon or parenthesis, unless this says otherwise.
 DISPLAY = {
+    "dilemma-zone-detection": "Signals that hold green when drivers can't stop in time",
+    "signal-head-visibility": "Bigger, brighter traffic signals with reflective borders",
+    "truncated-cycle-track": "Protected bike lanes that merge with cars before signals",
     "bar-hours-outlets-and-server-rules": "Bar closing time, outlet limits and server rules",
     "blind-spot-and-lane-keeping-assist": "Blind spot and lane departure warning",
     "citywide-speed-camera-network": "Citywide speed camera network",
@@ -990,6 +1107,8 @@ def build(profiles):
     year_k = fm["inputs"]["ksi_total"] / YEARS
 
     calm_union = CalmUnion(cb)
+    regroup = grouped_headline()
+    regroup_model, regroup_order, _, regroup_cg = regroup.read()
     conflicts = {(a, b) for a, b in fm["conflicts"]} | {(b, a) for a, b in fm["conflicts"]}
     stacks = {}
     for key, src, label in STACKS:
@@ -1026,7 +1145,7 @@ def build(profiles):
         # what each yearly budget buys: fix-map.py fills it with the cheapest fixes per person that fit, skipping one
         # that doesn't fit what is left and going on, so the spend is the package's own, at or under the budget
         budgets = [{"b": x["budget"], "spent": x["annual_cost"], "n": x["fixes"],
-                    "h": round(x["hurt_avoided"], 1), "k": round(x["ksi_avoided"], 2),
+                    "h": round(x["hurt_avoided"], 2), "k": round(x["ksi_avoided"], 2),
                     "c": calm_union.of(x["ids"])} for x in st["at_budgets"]]
         for x in budgets:
             if x["spent"] > x["b"] + 1:
@@ -1081,7 +1200,18 @@ def build(profiles):
                     covered[m].setdefault(by, []).append(fid)
                 else:
                     nothing[m].append(fid)
-        stacks[key] = {"label": label, "steps": by_m, "covered": covered, "nothing": nothing, "budgets": budgets}
+        # the headline: each count's people avoided at the stack's end, low, mid and high, and the cameras' part of it
+        o_ = fg["orders"][src]
+        e_ = st["steps"][-1]
+        end_ = {"h": [e_["cumulative_hurt_avoided_low"], e_["cumulative_hurt_avoided"], e_["cumulative_hurt_avoided_high"]],
+                "k": [o_["SF"]["k"][-1][5], sum(r[2] for r in o_["SF"]["k"]), o_["SF"]["k"][-1][6]]}
+        stacks[key] = {"label": label, "steps": by_m, "covered": covered, "nothing": nothing, "budgets": budgets,
+                       # two decimals: 1,809.49 kept as 1,809.5 would read as 1,810
+                       "end": {m: [round(x, 2) for x in v] for m, v in end_.items()},
+                       "regroup": [round(x) for x in regroup.regrouped(regroup_model, [x["id"] for x in st["steps"]], regroup_cg)],
+                       "cam": {m: round(v, 2) for m, v in o_["cameras"].items()},
+                       # the steps of the two vehicle rules, which SF can't make for all new cars
+                       "cars": {m: round(sum(r[j] for r in o_["SF"][m] if r[0] in CAR_RULES), 2) for m, j in (("h", 1), ("k", 2))}}
 
     # groups: every grouping in fix-groups.json, each row with the fixes that reach its crashes
     def where_of(names):
@@ -1414,6 +1544,8 @@ def build(profiles):
             "img": north_star_map("%d%% done: %s." % (round(100 * BUILT[f["id"]]["share"]), BUILT[f["id"]]["text"])) if f["id"] in BUILT else image_of(images.get(f["id"])),
         }
     # fixes/fix-steps.json: each parent card names the steps it needs and the parts and duplicates it includes
+    for fid, kind in fm["counting"]["change_groups"].items():
+        fx[fid]["kind"] = kind   # what it changes: a crash counts one fix of each kind
     for f in fm["fixes"]:
         fo = f.get("folded")
         if fo:
@@ -1440,6 +1572,7 @@ def build(profiles):
         "people_year": round(year_h), "ksi_year": round(year_k), "years": fm["inputs"]["years"],
         "fixes": len(fm["fixes"]), "computable": fm["summary"]["fixes_computable"], "ranked": len(ranking),
         "sf": sf_rows, "no_motor": [round(fm["no_motor"]["people_hurt"]), round(fm["no_motor"]["ksi"])],
+        "swaps": [round(x, d) for x, d in zip(regroup.swapped(regroup_model, regroup_order, fm), (1, 0, 0))],
         "gaps": sorted(([k, v] for k, v in reason_counts.items()), key=lambda x: (-x[1], x[0]))[:6],
         "values": [{"t": s["title"], "u": s["url"]} for s in fm["inputs"]["value_sources"]],
         "read": sorted(set(fr["sources"].values()))[-1],
@@ -1639,7 +1772,7 @@ PAGE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stacking Fixes for SF Crashes</title>
+<title>Effects of SF Crash Fixes</title>
 <style>
 :root { --ink:#15181c; --muted:#59626f; --line:#d9dde2; --soft:#f4f6f8; --teal:#2f7d76; --teal-soft:#d4e6e4; --brown:#9c5f3c; --gold:#efb118; --link:#b8322a; }
 * { box-sizing: border-box; }
@@ -1670,6 +1803,8 @@ svg text { font-family: inherit; }
 body.wait #mid .view, body.wait #right .view { opacity:.45; }
 .view { display:none; } .view.on { display:block; }
 .ctl { display:none; } .ctl.on { display:block; }
+#stackHead { margin:0 0 8px; font-size:15px; line-height:1.45; min-height:4.35em; }   /* three lines on every count, so the chart keeps its place */
+.steps .v small { display:block; color:var(--muted); font-weight:400; }
 /* stack list */
 .steps { list-style:none; margin:0; padding:0; }
 .steps li { display:grid; grid-template-columns: 24px 1fr auto auto; gap:6px; padding:6px 4px; border-bottom:1px solid var(--line); cursor:pointer; align-items:baseline; }
@@ -1790,6 +1925,7 @@ a.kb { display:inline-block; margin-top:4px; }
 @media (max-width: 760px) {
   header { height:auto; flex-wrap:wrap; gap:8px; padding:10px 12px; }
   nav { overflow-x:auto; max-width:100%; }
+  #stackHead { min-height:0; }
   main { display:block; height:auto; }
   #left, #mid, #right { border:0; overflow:visible; padding:10px 12px; }
   #left { padding-bottom:0; }
@@ -1815,9 +1951,9 @@ a.kb { display:inline-block; margin-top:4px; }
 </head>
 <body>
 <header>
-  <h1>Stacking Fixes for SF Crashes</h1>
+  <h1>Effects of SF Crash Fixes</h1>
   <nav aria-label="Views">
-    <button data-view="stack" aria-pressed="true">Stacking Fixes</button>
+    <button data-view="stack" aria-pressed="true">Combined Fixes</button>
     <button data-view="groups" aria-pressed="false">Crash Groups</button>
     <button data-view="rank" aria-pressed="false">Knowledge Base</button>
   </nav>
@@ -1851,6 +1987,7 @@ a.kb { display:inline-block; margin-top:4px; }
   <section id="mid">
     <p class="note" id="loadNote" role="status" aria-live="polite"></p>
     <div class="view on" data-for="stack">
+      <p id="stackHead"></p>
       <h2 id="stackTitle"></h2>
       <div id="stackChart"></div>
       <p class="note" id="stackNote"></p>
@@ -1871,7 +2008,7 @@ a.kb { display:inline-block; margin-top:4px; }
     </div>
   </section>
   <section id="right">
-    <div class="view on" data-for="stack"><h2 id="stepTitle">Fixes in the Order Added</h2><div id="stackEdit"></div><ol class="steps" id="stepList"></ol><div id="stepLegend"></div></div>
+    <div class="view on" data-for="stack"><h2 id="stepTitle">Fixes in the Order Added</h2><p class="note" id="stepTop"></p><div id="stackEdit"></div><ol class="steps" id="stepList"></ol><div id="stepLegend"></div></div>
     <div class="view" data-for="groups"><div id="groupDetail"></div></div>
     <div class="view" data-for="rank"><div id="fixDetail"></div></div>
   </section>
@@ -2031,6 +2168,10 @@ const NOT_SIZED = new Set(D.about.calm_not_sized.map(x => x[0]));
 const canStack = i => { const f = D.fixes[i]; return !!(f && f.cost && !f.merged && !f.removed && !f.done && !f.nst && !(f.ah && f.ah.mid < 0)
   && (CUTSET.has(i) || CALMSET.has(i))); };
 const MEMO = new Map();
+// one kind of fix on every cell: the fix that counts there, what it spares, the share of people it leaves [low, mid,
+// high][KSI, others], and the rises the low keeps from the kind's other fixes
+const oneKind = n => { const one = () => new Float64Array(n).fill(1);
+  return { id: new Array(n), s: new Float64Array(n), l: new Float64Array(n), keep: [0, 1, 2].map(() => [one(), one()]), rise: [one(), one()] }; };
 // withCalm: count calm routes too, which only the Calm routes count draws (and only it fetches their files)
 function customSteps(ids, withCalm) {
   const key = ids.join(',') + '|' + S.dist + '|' + (withCalm ? 1 : 0);
@@ -2038,22 +2179,37 @@ function customSteps(ids, withCalm) {
   const cells = S.dist ? PL.cells : got(U.cells), n = D.cells.n, Y = D.cells.years;
   const pk = placeKey(), dd = S.dist ? DD : null;
   const totH = dd ? dd.h : cells.reduce((a, c) => a + c[0], 0) / Y, totK = dd ? dd.k : cells.reduce((a, c) => a + c[1], 0) / Y;
-  const left = [0, 1, 2].map(() => [new Float64Array(n).fill(1), new Float64Array(n).fill(1)]);
+  const left = [0, 1, 2].map(() => [new Float64Array(n).fill(1), new Float64Array(n).fill(1)]), kinds = {};
   const cum = [[0, 0], [0, 0], [0, 0]], best = [new Map(), new Map()], csum = [0, 0];
   const base = [0, 1].map(j => 100 * D.cb.today[j] / D.cb.tf[j]), calmNow = () => [0, 1].map(j => base[j] + 100 * D.cb.q * csum[j]);
   let cost = 0, car = D.about.car_today;
   const steps = ids.map(id => {
     const f = D.fixes[id], cu = cutsOf(id), g = [[0, 0], [0, 0], [0, 0]], t = tScale(id);
-    if (cu) for (let q = 0; q < 3; q++) {
-      const [lk, lo] = left[q];
+    if (cu) {
+      // on each cell, the fix of this kind that spares the most people at the middle estimate counts alone. The low
+      // also keeps every rise in people hurt that the others' studies found (one_per_kind.py)
+      const G = kinds[f.kind] = kinds[f.kind] || oneKind(n), rest = Object.values(kinds).filter(x => x !== G), c = [0, 0, 0, 0, 0, 0];
       for (let j = 0; j < cu.c.length; j++) {
         const ci = cu.c[j], cell = cells[ci];
         if (pk && cell[pk[0]] !== pk[1]) continue;
-        const nk = lk[ci] * (1 - Math.min(1, cu.v[j][2 * q] * t)), no = lo[ci] * (1 - Math.min(1, cu.v[j][2 * q + 1] * t));
-        g[q][1] += cell[1] * (lk[ci] - nk);
-        g[q][0] += cell[1] * (lk[ci] - nk) + (cell[0] - cell[1]) * (lo[ci] - no);
-        lk[ci] = nk; lo[ci] = no;
+        for (let i = 0; i < 6; i++) c[i] = Math.min(1, cu.v[j][i] * t);
+        const K = cell[1], O = cell[0] - cell[1], s = K * c[2] + O * c[3], l = K * c[0] + O * c[1], was = G.id[ci];
+        const wins = !was || s > G.s[ci] || (s === G.s[ci] && (l < G.l[ci] || (l === G.l[ci] && id < was)));
+        for (let e = 0; e < 2; e++) G.rise[e][ci] *= Math.max(1, wins ? G.keep[0][e][ci] : 1 - c[e]);
+        if (wins) { G.id[ci] = id; G.s[ci] = s; G.l[ci] = l; }
+        for (let q = 0; q < 3; q++) {
+          if (q && !wins) break;
+          const now = [0, 1].map(e => { if (wins) G.keep[q][e][ci] = 1 - c[2 * q + e];
+            let x = G.keep[q][e][ci] * (q ? 1 : G.rise[e][ci]);
+            for (const r of rest) x *= r.keep[q][e][ci] * (q ? 1 : r.rise[e][ci]);
+            return x; });
+          const [lk, lo] = left[q], dk = K * (lk[ci] - now[0]);
+          g[q][1] += dk; g[q][0] += dk + O * (lo[ci] - now[1]);
+          lk[ci] = now[0]; lo[ci] = now[1];
+        }
       }
+    }
+    if (cu) for (let q = 0; q < 3; q++) {
       g[q][0] /= Y; g[q][1] /= Y;
       if (!dd) { g[q][0] -= cu.add[q][0]; g[q][1] -= cu.add[q][1]; }   // new transit riders' injuries, on no crash
       cum[q][0] += g[q][0]; cum[q][1] += g[q][1];
@@ -2063,7 +2219,8 @@ function customSteps(ids, withCalm) {
     if (f.ms) car *= 1 - f.ms.cut[1] / 100;
     const s = { id, add, cost: Math.max(cost, 1), dh: g[1][0], dk: g[1][1], car: Math.round(car * 10) / 10,
       // a place with no one killed or seriously hurt in the years counted has nothing to avoid (Seacliff)
-      h: [0, 1, 2].map(q => totH ? cum[q][0] / totH : 0), k: [0, 1, 2].map(q => totK ? cum[q][1] / totK : 0) };
+      h: [0, 1, 2].map(q => totH ? cum[q][0] / totH : 0), k: [0, 1, 2].map(q => totK ? cum[q][1] / totK : 0),
+      end: { h: cum.map(x => x[0]), k: cum.map(x => x[1]) } };
     if (!withCalm) return s;
     const before = calmNow(), ca = calmOf(id);
     if (ca) [0, 1].forEach(j => { const m = best[j]; for (const [i, d] of ca[j]) { const a = m.get(i);
@@ -2075,7 +2232,7 @@ function customSteps(ids, withCalm) {
   MEMO.set(key, steps);
   return steps;
 }
-// the stack being shown: the reader's own, or the highest-return one for the boxes ticked
+// the stack being shown: the reader's own, or the cheapest-first one for the boxes ticked
 const stepsOf = key => S.custom && key === S.stack ? customSteps(S.custom, S.measure === 'c') : baseSteps(key);
 const calmSteps = () => S.custom ? customSteps(S.custom, true) : D.stacks[S.stack].steps.c;
 // every stack the axes must hold, so they don't move when a chip is tapped
@@ -2098,8 +2255,44 @@ function baseSteps(key) {
   }
   return customSteps(ids, false).map(s => Object.assign({}, byId[s.id], s));
 }
+// the stack's end on people hurt or KSI: [low, mid, high] people a year, and what it loses without the rotating cameras,
+// whose effect is one study's
+const CAM = 'rotating-mobile-camera-coverage';
+function stackEnd(m) {
+  const built = !S.custom && !S.dist && D.stacks[S.stack];
+  if (built) return { n: built.end[m], cam: built.cam[m] || 0 };
+  const steps = stepsOf(S.stack), ids = steps.map(s => s.id), n = steps[steps.length - 1].end[m];
+  if (!ids.includes(CAM)) return { n, cam: 0 };
+  const w = ids.length > 1 ? customSteps(ids.filter(i => i !== CAM), false) : null;
+  return { n, cam: n[1] - (w ? w[w.length - 1].end[m][1] : 0) };
+}
+const count = v => Math.abs(v) >= 100 ? Math.round(v).toLocaleString('en-US') : num(v);   // a headline's own figure, unrounded
+// the two vehicle rules, which only the state or the federal government can make for all new cars
+const CAR_RULES = { 'isa-new-vehicles-mandate': 'speed assistance', 'aeb-fleet-and-mandate': 'automatic braking' };
+function carRules(m) {
+  const here = stepsOf(S.stack).filter(s => CAR_RULES[s.id]);
+  const v = !S.custom && !S.dist ? D.stacks[S.stack].cars[m] : here.reduce((a, s) => a + (m === 'h' ? s.dh : s.dk), 0);
+  if (!here.length || v < 0.05) return '';
+  return ` About ${count(v)} come from ${here.map(s => CAR_RULES[s.id]).join(' and ')}, which SF can't require on all new cars${here.some(s => s.id === 'aeb-fleet-and-mandate') ? ' (a federal braking rule starts in 2029)' : ''}.`;
+}
+const people = m => m === 'h' ? (S.dist ? DD.h : D.about.people_year) : (S.dist ? DD.k : D.about.ksi_year);
+const tally = v => `${count(Math.abs(v))} ${v < 0 ? 'more' : 'fewer'}`;
+function headline(m) {
+  const { n: [lo, mid, hi], cam } = stackEnd(m), who = m === 'h' ? 'hurt' : 'killed or seriously hurt';
+  const range = lo < 0 && hi > 0 ? `${tally(lo)} to ${tally(hi)}` : hi <= 0 ? `${count(-hi)} to ${tally(lo)}` : `${count(lo)} to ${count(hi)}`;
+  return `<b>About ${count(Math.abs(mid))} ${mid < 0 ? 'more' : 'fewer'} people ${who} a year</b>, out of ${count(people(m))} (range ${range}).` + carRules(m)
+    + (cam >= 0.05 ? ` Without rotating speed cameras (one study, in Canberra), it's about ${mid < cam ? tally(mid - cam) : count(mid - cam)}.` : '');
+}
+// what the shaded band holds, what it leaves out, and how far below zero it would go
+function bandNote(m, steps) {
+  const lo = Math.min(...steps.map(s => s[m][0])), end = stackEnd(m).n[0], last = steps[steps.length - 1][m][0];
+  const g = m === 'h' && !S.custom && !S.dist && D.stacks[S.stack].regroup;
+  return ` Shaded band: every study at its low, up to every study at its high.${-lo * people(m) >= 0.05 ? ` It's cut off at zero, but the low goes to ${count(lo === last ? -end : -lo * people(m))} more ${m === 'h' ? 'people hurt' : 'killed or seriously hurt'}.` : ''}`
+    + ` It doesn't cover which fixes we count as the same kind${g ? `: other groupings give about ${count(g[0])} to ${count(g[1])}` : ''}.`;
+}
 const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));
 const signed = v => v < 0 ? num(-v) + ' more' : num(v);   // people avoided; a rise says more, never a minus sign
+const fewer = (v, what) => [num(Math.abs(v)), `${v < 0 ? 'more' : 'fewer'} ${what}`];   // a big figure and the words under it
 const more = (v, unit) => v < 0 ? `${num(-v)} more${unit}` : `${num(v)} fewer${unit}`;
 const untag = s => String(s == null ? '' : s).replace(/\s*\[(?:[^\]]*(?:—|verify|inference|queried|read|unretrieved|settled|cite pending))[^\]]*\]/g, '').replace(/,\s*\)/g, ')');
 const esc = s => untag(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -2108,13 +2301,15 @@ function sig(x, n=2) { if (x === 0) return '0'; const a = Math.abs(x); const e =
 function num(x) { if (x == null) return ''; const a = Math.abs(x); if (a >= 100) return Number(sig(x)).toLocaleString('en-US'); if (a >= 10) return sig(x); if (a >= 1) return Number(sig(x)).toFixed(a < 10 && Number(sig(x)) % 1 ? 1 : 0); return Number(sig(x)).toString(); }
 function money2(x) { return x == null ? '' : '$' + (x >= 10 ? Math.round(x).toLocaleString('en-US') : x.toFixed(2)); }
 function money(x) { if (x == null) return ''; if (x === 0) return '$0'; const a = Math.abs(Number(sig(x)));
-  if (a >= 1e9) return '$' + sig(x / 1e9) + 'B'; if (a >= 1e6) return '$' + sig(x / 1e6) + 'M'; if (a >= 1e3) return '$' + Number(sig(x)).toLocaleString('en-US'); return '$' + sig(x); }
+  if (a >= 1e9) return '$' + sig(x / 1e9) + 'B'; if (a >= 1e6) return '$' + sig(x / 1e6) + 'M'; if (a >= 1e3) return '$' + Number(sig(x)).toLocaleString('en-US'); return '$' + (a >= 1 ? Math.round(x) : sig(x)); }
 function pct(x) { return (x == null) ? '' : (Math.round(x * 1000) / 10 >= 10 || Math.abs(x) < 0.001 ? Math.round(x * 100) : (Math.round(x * 1000) / 10)) + '%'; }
 function effText(e) { if (!e) return ''; if (e.pm) return `${pct(e.hm)} fewer people hurt and ${pct(e.m)} fewer killed or seriously hurt, from the power model on a ${e.pm}`; const f = v => v >= 0 ? pct(v) + ' fewer' : pct(-v) + ' more';
   if (e.sm != null) return effText({l: e.sl, m: e.sm, h: e.sh}) + ' people hurt, from SF\'s own check; ' + effText({l: e.l, m: e.m, h: e.h}) + ' killed or seriously hurt, from the study';
-  const lo = e.l, hi = e.h; if (pct(lo) === pct(hi)) return f(e.m) + (e.ksi_only ? ', killed or seriously hurt only' : ''); return f(e.m) + ' (' + (lo < 0 ? pct(-lo) + ' more' : pct(lo)) + ' to ' + (hi < 0 ? pct(-hi) + ' more' : pct(hi) + ' fewer') + ')' + (e.ksi_only ? ', killed or seriously hurt only' : ''); }
-// a range of people avoided; a low end below zero means the fix could add a few, and says so
-const span = q => num(q.low) === num(q.high) ? num(q.mid != null ? q.mid : q.low) : q.low < 0 ? `between ${num(-q.low)} more and ${num(q.high)} fewer` : `${num(q.low)} to ${num(q.high)}`;
+  const lo = e.l, hi = e.h; if (pct(lo) === pct(hi)) return f(e.m) + (e.ksi_only ? ', killed or seriously hurt only' : ''); if (hi < 0) return f(e.m) + ` (${pct(-hi)} to ${pct(-lo)} more)` + (e.ksi_only ? ', killed or seriously hurt only' : ''); return f(e.m) + ' (' + (lo < 0 ? pct(-lo) + ' more' : pct(lo)) + ' to ' + (hi < 0 ? pct(-hi) + ' more' : pct(hi) + ' fewer') + ')' + (e.ksi_only ? ', killed or seriously hurt only' : ''); }
+// a range of people avoided. A low end below zero adds people, and one wholly below zero says "more" once: a caller whose
+// own words say "fewer" passes nothing and gets the direction here
+const span = q => { const lo = num(q.low), hi = num(q.high); if (lo === hi) return num(Math.abs(q.mid != null ? q.mid : q.low)) + ((q.mid != null ? q.mid : q.low) < 0 ? ' more' : '');
+  return q.high < 0 ? `${num(-q.high)} to ${num(-q.low)} more` : q.low < 0 ? (hi === '0' ? `0 to ${num(-q.low)} more` : `between ${num(-q.low)} more and ${hi} fewer`) : `${lo} to ${hi}`; };
 const rg = (q, money_) => { if (!money_) return num(q.low) === num(q.high) ? '' : ` (${span(q)})`;
   if (q.high == null) return q.low == null ? '' : ` (${money(q.low)} or more)`;
   return money(q.low) === money(q.high) ? '' : ` (${money(q.low)} to ${money(q.high)})`; };
@@ -2128,7 +2323,7 @@ const coverOf = id => { const c = D.stacks.acr.covered[S.measure]; return Object
 function alone(i, m) {
   if (m === 'c') { const c = D.fixes[i].calm; return c && c.m > 0 ? `+${num(c.m)} points` : 'No change'; }
   const a = m === 'k' ? F[i].ak : F[i].ah;
-  return a ? more(a.mid, m === 'k' ? ' KSI' : ' hurt') : 'Not counted';
+  return a ? more(a.mid, m === 'k' ? '' : ' hurt') : 'Not counted';
 }
 const tags = () => '';   // no chips in any list (Bryan, 2026-12-03); what they said is in the row's detail
 const legend = () => '';
@@ -2145,10 +2340,11 @@ function chips(el, items, key, after) {
 function drawStack() {
   if (!ready()) return render();
   if (S.measure === 'c') return drawCalm();
-  document.getElementById('stackNote').textContent = `${S.custom ? 'Your stack, in your order.' : `Fixes are added cheapest per ${S.measure === 'h' ? 'person hurt' : 'person killed or seriously hurt'} avoided first.`}${S.measure === 'k' && !S.custom ? ' Where fixes are alternatives, a stronger one replaces a cheaper one where it reaches more.' : ''} Each acts only on the people the fixes before it left in each crash, so no one is counted twice. Shaded band: the studies' low to high effects.`;
+  document.getElementById('stackNote').textContent = `${S.custom ? 'Your stack, in your order.' : `Fixes are added cheapest per ${S.measure === 'h' ? 'person hurt' : 'person killed or seriously hurt'} avoided first.`}${S.measure === 'k' && !S.custom ? ' Where fixes are alternatives, a stronger one replaces a cheaper one where it reaches more.' : ''} Where two change the same thing, like speed, only the stronger one counts on each crash.` + bandNote(S.measure, stepsOf(S.stack));
   const m = S.measure, steps = stepsOf(S.stack);
   if (S.step >= steps.length) S.step = 0;
   const last = steps[steps.length - 1];
+  document.getElementById('stackHead').innerHTML = headline(m);
   document.getElementById('stackTitle').innerHTML = esc(m === 'h' ? `Share of ${distName()} People Hurt Avoided a Year` : `Share of ${distName()} People Killed or Seriously Hurt Avoided a Year`) + guess();
   const box = document.getElementById('stackChart');
   const W = Math.max(300, box.clientWidth || 600), ph = W < 520;
@@ -2189,10 +2385,10 @@ function drawStack() {
   lab.slice(1).concat([lab[0]]).forEach(p => { const sel = p.i === S.step;
     g += `<circle cx="${p.x}" cy="${p.y}" r="${sel ? 9 : 7.5}" fill="${sel ? '#15181c' : '#fff'}" stroke="${sel ? '#15181c' : '#2f7d76'}" stroke-width="1.6"/><text x="${p.x}" y="${p.y + 3.6}" text-anchor="middle" font-size="${p.i >= 9 ? 8.5 : 10}" font-weight="700" fill="${sel ? '#fff' : '#2f7d76'}">${p.i + 1}</text>`; });
   const ey = Y(last[m][1]);
-  const cnt = steps.reduce((a, s) => a + (m === 'h' ? s.dh : s.dk), 0);
+  const cnt = stackEnd(m).n[1];
   // a stack can end on a small rise where an area fix's displaced traffic is all a place's crashes see (fix-map.py's
   // boundary-street term): said as more, never as a negative share
-  g += `<text x="${ml + iw + 6}" y="${ey - 2}" font-size="${ph ? 15 : 18}" font-weight="700" fill="#2f7d76">${num(Math.abs(cnt))}</text><text x="${ml + iw + 6}" y="${ey + 13}" font-size="10.5" fill="#59626f">${cnt < 0 ? 'more' : `fewer, ${pct(last[m][1])}`}</text>`;
+  g += `<text x="${ml + iw + 6}" y="${ey - 2}" font-size="${ph ? 15 : 18}" font-weight="700" fill="#2f7d76">${count(Math.abs(cnt))}</text><text x="${ml + iw + 6}" y="${ey + 13}" font-size="10.5" fill="#59626f">${cnt < 0 ? 'more' : `fewer, ${pct(last[m][1])}`}</text>`;
   if (cnt < 0 && DD) { const ppl = Math.round((m === 'h' ? DD.h : DD.k) * D.cells.years), yrs = D.about.years[1] - D.about.years[0] + 1;
     document.getElementById('stackNote').textContent = `${num(-cnt)} more ${m === 'h' ? 'people hurt' : 'killed or seriously hurt'} a year (${ppl} ${ppl === 1 ? 'person' : 'people'} in ${yrs} years here), from traffic an area fix moves onto its boundary streets. ` + document.getElementById('stackNote').textContent; }
   // the band's top edge says what it is: the package with every study at its high
@@ -2200,9 +2396,7 @@ function drawStack() {
   if (Y(last[m][2]) < ey - 24) g += `<text x="${ml + iw - 4}" y="${hy}" text-anchor="end" font-size="11" fill="#59626f">Every study at its high: ${pct(last[m][2])}</text>`;
   g += `<rect class="hit" x="${ml}" y="${mt}" width="${iw}" height="${ih}" fill="transparent" style="cursor:pointer"/>`;
   box.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Share avoided against cost a year">${g}</svg>`;
-  // a tap anywhere on the plot picks the step nearest along x
-  box.querySelector('.hit').onclick = e => { const r = box.querySelector('svg').getBoundingClientRect(), x = e.clientX - r.left;
-    let best = 0; P.forEach(p => { if (Math.abs(p.x - x) < Math.abs(P[best].x - x)) best = p.i; });
+  box.querySelector('.hit').onclick = e => { const r = box.querySelector('svg').getBoundingClientRect(), best = tapped(P, lab, e.clientX - r.left, e.clientY - r.top);
     S.step = best; OPEN = best; drawStack(); drawSteps(true); writeHash();
     if (phone()) document.querySelector('#stepList .sel').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 }
@@ -2213,8 +2407,9 @@ const calmPts = x => x < 0.005 ? '0' : x < 0.1 ? x.toFixed(2) : x < 10 ? x.toFix
 function drawCalm() {
   const steps = calmSteps(), t0 = D.about.calm_today_x;
   if (S.step >= steps.length) S.step = 0;
+  document.getElementById('stackHead').innerHTML = `<b>Today ${D.about.comfort_today.bike}% of biking and ${D.about.comfort_today.walk}% of walking trip length is on calm streets.</b> That's every trip SF residents make by bike or within a 30-minute walk.`;
   document.getElementById('stackTitle').textContent = 'Share of SF Trip Length on Calm Streets';
-  document.getElementById('stackNote').textContent = `${S.custom ? 'Your stack, in your order.' : 'Fixes are added cheapest per point of calm trip length first, then the ones that add no calm, by people hurt; where fixes are alternatives, a stronger one replaces a cheaper one where it reaches more.'} Every trip SF residents make within a 30-minute walk or by bike, today ${D.about.comfort_today.bike}% of biking and ${D.about.comfort_today.walk}% of walking trip length on calm streets. A block two fixes calm counts once.${S.dist ? ' Calm routes are citywide only, so this chart is all of SF.' : ''}`;
+  document.getElementById('stackNote').textContent = `${S.custom ? 'Your stack, in your order.' : 'Fixes are added cheapest per point of calm trip length first, then the ones that add no calm, by people hurt; where fixes are alternatives, a stronger one replaces a cheaper one where it reaches more.'} A block two fixes calm counts once.${S.dist ? ' Calm routes are citywide only, so this chart is all of SF.' : ''}`;
   const box = document.getElementById('stackChart');
   const W = Math.max(300, box.clientWidth || 600), ph = W < 520;
   const H = ph ? 300 : Math.min(470, Math.max(320, window.innerHeight - 56 - 150));
@@ -2254,10 +2449,16 @@ function drawCalm() {
     g += `<text x="${ml + iw + 6}" y="${y + 2}" font-size="${ph ? 15 : 18}" font-weight="700" fill="${CALM_T[mode]}">${Math.round(ends[mode])}%</text><text x="${ml + iw + 6}" y="${y + 15}" font-size="10.5" fill="#59626f">${word}</text>`; });
   g += `<rect class="hit" x="${ml}" y="${mt}" width="${iw}" height="${ih}" fill="transparent" style="cursor:pointer"/>`;
   box.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Share of trip length on calm streets against cost a year">${g}</svg>`;
-  box.querySelector('.hit').onclick = e => { const r = box.querySelector('svg').getBoundingClientRect(), x = e.clientX - r.left;
-    let best = 0; P.forEach(p => { if (Math.abs(p.x - x) < Math.abs(P[best].x - x)) best = p.i; });
+  box.querySelector('.hit').onclick = e => { const r = box.querySelector('svg').getBoundingClientRect(), best = tapped(P, lab, e.clientX - r.left, e.clientY - r.top);
     S.step = best; OPEN = best; drawStack(); drawSteps(true); writeHash();
     if (phone()) document.querySelector('#stepList .sel').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+}
+// the step a tap picks: the numbered marker under it, or else the step nearest along the cost axis
+function tapped(P, lab, x, y) {
+  let hit = null; lab.forEach(p => { const d = Math.hypot(p.x - x, p.y - y); if (d <= 16 && (!hit || d < hit.d)) hit = { i: p.i, d }; });
+  if (hit) return hit.i;
+  let best = 0; P.forEach(p => { if (Math.abs(p.x - x) < Math.abs(P[best].x - x)) best = p.i; });
+  return best;
 }
 function drawBudgets() {
   if (!ready()) return render();
@@ -2276,48 +2477,73 @@ function drawBudgets() {
   const row = b => b;
   const all = b => b.n >= steps.length;
   const cols = cm ? [['Calm, biking', b => Math.round(b.c[0]) + '%'], ['Calm, walking', b => Math.round(b.c[1]) + '%']]
-    : [[hk ? 'People hurt avoided' : 'Killed or seriously hurt avoided', b => all(b) ? 'Every fix: the end of the line' : signed(hk ? b.h : b.k)]];
+    : [[hk ? 'People hurt avoided' : 'Killed or seriously hurt avoided', b => (v => v < 0 ? count(-v) + ' more' : count(v))(all(b) ? stackEnd(S.measure).n[1] : hk ? b.h : b.k) + (all(b) ? ', the whole stack' : '')]];
   document.getElementById('budTable').innerHTML = `<tr><th>Budget a year</th><th>Spent</th><th class="wideOnly">Fixes</th>${cols.map(([t]) => `<th>${t}</th>`).join('')}</tr>`
     + budgets.map((b, i) => `<tr><td>${money(b.b)}</td><td>${money(b.spent)}</td><td class="wideOnly">${b.n}</td>${cols.map(([, f]) => `<td>${f(row(b, i))}</td>`).join('')}</tr>`).join('');
-  document.getElementById('budNote').textContent = S.dist && !cm ? `${isN(S.dist) ? `The citywide budgets times ${S.dist}'s share of SF's people hurt, ${pct(budScale())}.` : "A tenth of the citywide budgets, about one district's part of SF's."} Each buys the stack's fixes in order, at their ${S.dist} cost, until the next would go over.`
+  document.getElementById('budNote').textContent = S.dist && !cm ? `${isN(S.dist) ? `The citywide budgets times ${S.dist}'s share of SF's people hurt, ${budScale() < 0.005 ? 'under 1%' : pct(budScale())}.` : "A tenth of the citywide budgets, about one district's part of SF's."} Each buys the stack's fixes in order, at their ${S.dist} cost, until the next would go over.`
     : !hk || S.custom ? 'Each buys the fixes in the order above until the next would go over.'
     : 'The cheapest fixes per person hurt avoided that fit, skipping any that would go over and going on to the next.';
 }
 // the step whose row is open: none until a row or the chart is tapped, so a row's details stay hidden until it opens
 let OPEN = -1;
+// why a fix adds no one where it joins: a stronger fix of its kind counts on its crashes. Injuries to its new transit
+// riders, and the crashes it adds where no fix of its kind helps (rear-end crashes at red-light cameras), still count
+const noGain = (s, m) => { const f = D.fixes[s.id], d = m === 'h' ? s.dh : s.dk;
+  return `A stronger fix for ${esc(f.kind)} already counts on the same crashes${d > -0.005 ? '' : f.ms ? ". Injuries to its new transit riders are still added" : ". The crashes its study found it adds still count"}.`; };
+// a fix's effect alone, beside a step that adds under half of it
+const byItself = (s, m) => { const a = m === 'k' ? F[s.id].ak : F[s.id].ah, d = m === 'h' ? s.dh : s.dk;
+  return a && a.mid >= 0.05 && d < a.mid / 2 ? `<small>${alone(s.id, m)} alone</small>` : ''; };
+// the cameras' step against what the whole stack loses without them
+const camNote = (s, m) => { const cam = stackEnd(m).cam;
+  return s.id !== CAM || !(cam >= 0.05) ? '' : `<br>They add ${count(m === 'h' ? s.dh : s.dk)} at this step. Without them the total drops by only ${count(cam)}, because other fixes that slow drivers would then count on many of the same crashes. Both rest on one study, of the mobile cameras in Canberra, Australia.`; };
+// the six fixes that add the most, in one line over a long list
+const SHORT = Object.assign({ 'rotating-mobile-camera-coverage': 'rotating cameras', 'twenty-mph-every-street-state-law': '20 mph limits', 'area-wide-engineered-20mph-zones': '20 mph zones with humps',
+  'ltn-cell-program-citywide': 'low traffic neighborhoods', 'protected-left-turn-phase': 'protected left turns', 'street-lighting-upgrade': 'street lighting', 'daylighting-hardened': 'hardened daylighting', 'citywide-daylighting-every-corner': 'daylighting',
+  'all-way-stop-conversion': 'all-way stops', 'signal-head-visibility': 'brighter signals', 'raised-crosswalk-or-intersection': 'raised crosswalks', 'stop-warning-beacons': 'stop sign beacons', 'lane-reduction-road-diet': 'road diets',
+  'red-transit-lanes': 'red transit lanes', 'vertical-calming-residential': 'speed humps', 'corridor-traffic-calming-through-roads': 'calmed High Injury streets', 'speed-feedback-signs': 'speed feedback signs' }, CAR_RULES);
+function topSix(steps, m) {
+  if (m === 'c' || steps.length < 9) return '';
+  const d = s => m === 'h' ? s.dh : s.dk, all = stackEnd(m).n[1];
+  if (all < 0.05) return '';
+  const six = steps.slice().sort((a, b) => d(b) - d(a)).slice(0, 6);
+  return `Six fixes add ${count(six.reduce((t, s) => t + d(s), 0))} of the ${count(all)}: ${six.map(s => SHORT[s.id] || D.fixes[s.id].name).join('; ')}.`;
+}
 function drawSteps(scroll) {
   if (!ready()) return render();
   const st = D.stacks[S.stack], m = S.measure, steps = stepsOf(S.stack), cu = !!S.custom;
   const inIds = new Set(steps.map(s => s.id));
   const opts = Object.keys(D.fixes).filter(i => canStack(i) && !inIds.has(i)).sort((a, b) => D.fixes[a].name.localeCompare(D.fixes[b].name));
   document.getElementById('stepTitle').textContent = cu ? 'Your Stack' : 'Fixes in the Order Added';
+  document.getElementById('stepTop').textContent = topSix(steps, m);
   const box = document.getElementById('stackEdit');
   const swaps = i => steps.filter(s => CONF.has(s.id + '|' + i)).map(s => D.fixes[s.id].name);
   box.innerHTML = `<select id="addSel" aria-label="Add a fix"><option value="">Add a fix</option>${opts.map(i => { const w = swaps(i);
       return `<option value="${esc(i)}">${esc(D.fixes[i].name)}${w.length ? ` (replaces ${esc(w.join(', '))})` : ''}</option>`; }).join('')}</select>`
-    + (cu ? '<button id="resetStack" title="Back to the highest-return stack">Reset</button>' : '');
+    + (cu ? '<button id="resetStack" title="Back to the stack we picked">Reset</button>' : '');
   box.querySelector('#addSel').onchange = e => { if (e.target.value) addFix(e.target.value); };
   if (cu) box.querySelector('#resetStack').onclick = () => { S.custom = null; S.step = 0; OPEN = -1; render(); };
   const ol = document.getElementById('stepList');
   const unit = m === 'h' ? ' hurt' : '';
   const nsWhy = Object.fromEntries(D.about.calm_not_sized);
-  ol.innerHTML = steps.map((s, i) => {
+  // in a place, the steps that add no one there share one line; a tap on the chart still opens one
+  const idle = (s, i) => m !== 'c' && !cu && i !== OPEN && Math.abs(m === 'h' ? s.dh : s.dk) < 0.005, idles = steps.filter(idle);
+  ol.innerHTML = steps.map((s, i) => { if (idle(s, i)) return '';
     const f = F[s.id], cf = D.fixes[s.id] && D.fixes[s.id].calm;
-    const v = m !== 'c' ? more(m === 'h' ? s.dh : s.dk, unit)
+    const v = m !== 'c' ? (Math.abs(m === 'h' ? s.dh : s.dk) < 0.005 ? 'Adds no one' : more(m === 'h' ? s.dh : s.dk, unit)) + byItself(s, m)
       : s.cn ? 'Not sized' : `biking +${calmPts(s.dc[0])}<br>walking +${calmPts(s.dc[1])}`;
     const per = m === 'c' ? (s.cn ? `Its effect on calm routes isn't sized: ${esc(nsWhy[s.id] || '')}.`
         : !cf || !(cf.m > 0) ? "It doesn't change a street's traffic, speed or crossings, so calm routes don't move."
         : s.dc[0] < 0.005 && s.dc[1] < 0.005 ? 'The streets it calms are already calm from the fixes before it.'
         : `After this step, ${calmPts(s.c[0])}% of biking and ${calmPts(s.c[1])}% of walking trip length is on calm streets.`)
-      : s.add === 0 ? 'No city cost at this step.' : 'About ' + (m === 'h' ? money(s.add / Math.max(s.dh, 1e-9)) + ' per person hurt avoided' : money(s.add / Math.max(s.dk, 1e-9)) + ' per person killed or seriously hurt avoided') + ' at this step.';
+      : (m === 'h' ? s.dh : s.dk) < 0.005 ? noGain(s, m) : s.add === 0 ? 'No city cost at this step.' : 'About ' + (m === 'h' ? money(s.add / Math.max(s.dh, 1e-9)) + ' per person hurt avoided' : money(s.add / Math.max(s.dk, 1e-9)) + ' per person killed or seriously hurt avoided') + ' at this step' + (f.out ? `, leaving out what ${esc(f.out.who.split(',')[0])} pay` : '') + '.';
     const ed = `<span class="ed"><button data-act="up" aria-label="Move up" title="Move up"${i ? '' : ' disabled'}>&uarr;</button><button data-act="dn" aria-label="Move down" title="Move down"${i < steps.length - 1 ? '' : ' disabled'}>&darr;</button><button data-act="rm" aria-label="Remove" title="Remove"${steps.length > 1 ? '' : ' disabled'}>&times;</button></span>`;
     return `<li data-i="${i}" class="${i === S.step ? 'sel' : ''}${i === OPEN ? ' open' : ''}" aria-expanded="${i === OPEN}"><span class="n">${i + 1}</span><span>${esc(f.name)}${tags(s.id)}</span><span class="v${m === 'c' && s.cn ? ' ns' : ''}">${v}</span>${ed}
-      <span class="more">${fullName(s.id)}${esc(f.how)}<br>${per}${f.ms ? ` Car trips fall to ${s.car}% of trips.` : ''}<br><a class="kb" href="#v=rank&amp;f=${esc(SLUG(s.id))}">Knowledge base entry</a>${infoBlock(s.id)}</span></li>`
-      + (cu ? [] : st.covered[m][s.id] || []).map(j => `<li class="aside cov"><span></span><span>${esc(F[j].name)}, already counted under the step above</span><span class="v">${alone(j, m)}</span></li>`).join(''); }).join('')
-    + (!cu && st.nothing[m].length ? `<li class="aside" style="display:block">Add no one on what's left: ${st.nothing[m].map(j => `${esc(F[j].name)} (alone, ${alone(j, m)})`).join('; ')}.</li>` : '');
+      <span class="more">${fullName(s.id)}${esc(f.how)}<br>${per}${m === 'c' ? '' : camNote(s, m)}${f.ms ? ` Car trips fall to ${s.car}% of trips.` : ''}<br><a class="kb" href="#v=rank&amp;f=${esc(SLUG(s.id))}">Knowledge base entry</a>${infoBlock(s.id)}</span></li>`
+      + (cu ? [] : st.covered[m][s.id] || []).map(j => `<li class="aside cov"><span></span><span>${esc(F[j].name)}. Not added: overlaps step ${i + 1}</span><span class="v">${alone(j, m)}${m === 'c' ? '' : ' alone'}</span></li>`).join(''); }).join('')
+    + (idles.length ? `<li class="aside idle" style="display:block">Add no one here: ${idles.map(s => `${esc(F[s.id].name)} (step ${steps.indexOf(s) + 1})`).join('; ')}.</li>` : '')
+    + (!cu && st.nothing[m].length ? `<li class="aside" style="display:block">${m === 'c' ? "Add no calm routes on what's left" : 'Left out, since on top of these fixes each would add no one, or add injuries'}: ${st.nothing[m].map(j => `${esc(F[j].name)} (alone, ${alone(j, m)})`).join('; ')}.</li>` : '');
   const endCar = steps.length ? steps[steps.length - 1].car : D.about.car_today;
-  document.getElementById('stepLegend').innerHTML = (endCar < D.about.car_today ? `<p class="legend">Car trips: ${D.about.car_today}% of trips today, ${endCar}% with every fix here, from the fixes that measured fewer car trips.</p>` : '') + legend(steps.map(s => s.id))
-    + (!cu && Object.keys(st.covered[m]).length ? `<p class="legend">Beside a fix already counted under the step above: its effect alone.</p>` : '');
+  document.getElementById('stepLegend').innerHTML = (endCar < D.about.car_today ? `<p class="legend">Car trips: ${D.about.car_today}% of trips today, ${endCar}% with every fix here, from the fixes that measured fewer car trips.</p>` : '') + legend(steps.map(s => s.id));
   // a tap inside a row's details block or on a link opens it; redrawing the list here would close it again
   ol.onclick = e => { const b = e.target.closest('button[data-act]');
     if (b) { const li_ = b.closest('li[data-i]'), j = +li_.dataset.i, ids = editable();
@@ -2356,14 +2582,14 @@ function groupDetail(g) {
   if (g.at) h += `<p class="note" style="margin:0 0 6px">${esc(g.at)}</p>`;
   const j = S.measure === 'k' ? 1 : 0;
   const sv = g.st[S.stack][j], base = S.measure === 'k' ? g.k : g.h;
-  const stackWho = 'every ' + D.stacks[S.stack].label.toLowerCase() + ' fix';
-  h += `<p class="note" style="margin:4px 0 0">Stacked, ${stackWho}: ${more(sv, S.measure === 'k' ? ' killed or seriously hurt' : ' people hurt')} a year${isN(S.dist) ? ' in SF' : ' here'}${base ? ', ' + pct(Math.abs(sv) / base) + ' of this group' : ''}.</p>`;
+  const stackWho = D.stacks[S.stack].label.toLowerCase();
+  h += `<p class="note" style="margin:4px 0 0">Our pick of ${stackWho} fixes together: ${more(sv, S.measure === 'k' ? ' killed or seriously hurt' : ' people hurt')} a year${isN(S.dist) ? ' in SF' : ' here'}${base ? ', ' + pct(Math.abs(sv) / base) + ' of this group' : ''}.</p>`;
   if (g.where) h += `<h3>Where These Crashes Happen</h3><p class="note" style="margin:0 0 4px">Places overlap, so the shares add to more than 100%.</p><div class="where">` + g.where.map(([l, v]) => `<span>${esc(l)}</span><div class="bar"><i style="width:${Math.round((v || 0) * 50)}px"></i><b>${pct(v)}</b></div>`).join('') + `</div>`;
   if (g.mix) { const w = v => (100 * (v || 0) / D.mix_max).toFixed(1), whole = v => Math.round(100 * (v || 0)) + '%';
     const kOrder = S.measure === 'k', rows = g.mix.slice().sort((a, b) => kOrder ? ((b[3] - b[4]) - (a[3] - a[4])) : ((b[1] - b[2]) - (a[1] - a[2])));
     const bar = (lab, v, c, cls) => `<div class="mrow"><small>${lab}</small><div class="track ${cls}"><i style="width:${w(v)}px"></i><u style="left:${w(c)}px"></u></div><span class="v"><b>${whole(v)}</b> <span>city ${whole(c)}</span></span></div>`;
-    h += `<h3>Crash Mix</h3><p class="note" style="margin:0 0 4px">Each kind of crash's share of the district's people hurt (top bar) and of its killed or seriously hurt (KSI, lower bar), furthest above the city first for the measure chosen. The dark tick is the citywide share.</p><div class="mix">`
-      + rows.map(([l, v, c, kv, kc]) => `<span>${esc(l)}</span><div>${bar('hurt', v, c, '')}${bar('KSI', kv, kc, 'k')}</div>`).join('') + `</div>`; }
+    h += `<h3>Crash Mix</h3><p class="note" style="margin:0 0 4px">Each kind of crash's share of the district's people hurt (top bar) and of its killed or seriously hurt (severe, lower bar), furthest above the city first for the measure chosen. The dark tick is the citywide share.</p><div class="mix">`
+      + rows.map(([l, v, c, kv, kc]) => `<span>${esc(l)}</span><div>${bar('hurt', v, c, '')}${bar('severe', kv, kc, 'k')}</div>`).join('') + `</div>`; }
   const mv = x => S.measure === 'k' ? x.k[1] : (x.h ? x.h[1] : -1);
   const shown = g.fixes.filter(x => !F[x.id] || !F[x.id].merged);
   const on = shown.filter(x => !x.why).sort((a, b) => mv(b) - mv(a)), off = shown.filter(x => x.why);
@@ -2494,12 +2720,12 @@ function credit(m) {
 function fixDetail(id) {
   const f = F[id], c = D.fixes[id], by = S.by === 'u' || S.by === 'r' ? 'h' : S.by;   // the return sorts show people hurt
   const BIG = {
-    h: f.ah ? [num(f.ah.mid), 'fewer people hurt a year'] : null,
-    k: f.ak ? [num(f.ak.mid), 'fewer killed or seriously hurt a year'] : null,
+    h: f.ah ? fewer(f.ah.mid, 'people hurt a year') : null,
+    k: f.ak ? fewer(f.ak.mid, 'killed or seriously hurt a year') : null,
     c: f.calm && f.calm.m > 0 ? ['+' + num(f.calm.m), `points of comfort over ${S.dist && !isN(S.dist) ? S.dist : 'SF'}'s walking and biking trip length`] : null,
     t: c.ms ? [num(c.ms.trips / 1e6) + 'M', `fewer car trips a year, ${c.ms.cut[1]}% of SF's`] : null,
     x: c.hl ? [num(c.hl.d.mid), 'premature deaths avoided a year from more walking and biking'] : null,
-  }[by] || (f.ah ? [num(f.ah.mid), 'fewer people hurt a year'] : null);
+  }[by] || (f.ah ? fewer(f.ah.mid, 'people hurt a year') : null);
   const rows = [];
   if (by !== 'h' && f.ah) rows.push(['People hurt', `${more(f.ah.mid, '')} a year${rg(f.ah)}`]);
   else if (by === 'h' && f.ah && num(f.ah.low) !== num(f.ah.high)) rows.push(['Range, people hurt', `${span(f.ah)} a year`]);
@@ -2533,8 +2759,8 @@ function fixDetail(id) {
     rows.push(["SF's weaker version", `${esc(sfv)}. ${esc(why)}`]); }
   else if (f.sf) rows.push(["SF's own result", esc(f.sf)]);
   if (S.custom) rows.push(['In the stack', S.custom.includes(id) ? 'In your stack' : 'Not in your stack']);
-  else if (coverOf(id)) rows.push(['In the stack', `Already counted under ${esc(F[coverOf(id)].name)}`]);
-  else if (!STACKED.has(id)) rows.push(['In the stack', "Left out: it can't be counted, or it helps no one the fixes before it left"]);
+  else if (coverOf(id)) rows.push(['In the stack', `Not added: overlaps ${esc(F[coverOf(id)].name)}`]);
+  else if (!STACKED.has(id)) rows.push(['In the stack', "Left out: it can't be counted, or it adds no one on top of the fixes that are in"]);
   if (f.phase) rows.push(['Full effect', 'Takes 15 to 20 years, once most cars on the road have it']);
   // its opposition and photo are in its own file, fetched when the entry first opens
   const xd = got(U.fix(id));
@@ -2555,21 +2781,22 @@ function fixDetail(id) {
 }
 
 /* ---------- about ---------- */
+const leftOut = () => D.stacks.acr.nothing.h.length + Object.values(D.stacks.acr.covered.h).reduce((n, v) => n + v.length, 0);
 function about() {
   const a = D.about;
   const h = `<p>Crashes are SF's injury crashes ${a.years[0]} to ${a.years[1]} from the Transportation Injury Mapping System and DataSF, about ${a.people_year.toLocaleString('en-US')} people hurt and ${a.ksi_year} killed or seriously hurt a year. Places come from DataSF street, signal, stop sign and High Injury Network data read ${esc(a.read)}.</p>
-  <p><b>What is stacked.</b> Whole-area fixes are everything that takes effect across the city, a district or a zone rather than at chosen corners or streets: laws and limits such as stop-as-yield for people biking and a 20 mph limit on every street (which needs a state law), vehicle and fleet rules such as automatic emergency braking, which federal rules require on new cars, and citywide programs and enforcement such as rotating mobile cameras. The vehicle rules cost the city nothing, and their effect is the one once most cars on the road have them. Corner fixes go at chosen intersections, such as signal timing, crossings and turn treatments; corridor fixes go along chosen streets, such as bike lanes, road diets and humps. The Which fixes boxes pick any mix of the three, and with all three ticked the stack holds every fix that can be counted. Where fixes are versions of one another, such as quick-build lanes on every main street and the connected bike network plan, a stack takes one: for Calm routes and KSI, cheapest first, then a stronger alternative replaces a cheaper one where it reaches more, so the three counts can end on different fixes.${a.hierarchy ? ` A street hierarchy that keeps through traffic on main streets would avoid about ${num(a.hierarchy[0])} people hurt a year if its sources hold, but SF has no cost for it, so it isn't stacked.` : ''}</p>
-  <p><b>Fewer trips by car.</b> Today ${esc(a.car_today)}% of trips to, from and within SF go by car (<a href="https://www.sfmta.com/sites/default/files/reports-and-documents/2020/01/sfmta_travel_decision_survey_2019.pdf" target="_blank" rel="noopener">SFMTA Travel Decision Survey 2019</a>). Where a study measured fewer car trips, cars or miles, as for a downtown charge, a per-mile charge, parking cash-out and low traffic neighborhoods, that cut is part of the fix's effect, and the car share falls by it, fix after fix. The trips that leave cars go to walking, transit and biking in the mix our model of a 30% car share uses. The trips that switch are short, so vehicle miles fall less than car trips. People in cars are hurt in step with vehicle miles. People walking and biking are hurt in step with about the square root of traffic, and per trip they're hurt less as more of them ride and walk, as London's and New York's riders were while their networks grew. New transit riders add a few injuries, which are on no crash, so a crash group's figure leaves them out. Where a fix's own study already counted its area's fall in traffic, the cut counts only outside that area. Its sources: ${a.traffic_sources.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join('; ')}.</p>
-  <p><b>Calm routes.</b> Calm routes is the comfort score over trip length: on each trip's shortest route, over every trip SF residents make in the city in SF's ActivitySim travel model (the ${a.calm_trips.walk.toLocaleString('en-US')} trips a day within a 30-minute walk and the ${a.calm_trips.bike.toLocaleString('en-US')} from half a mile to 8 miles by bike), each block counts by the share of people who would be comfortable walking or biking it, and a trip that goes straight across a street at the block's end counts by the lower of that and the crossing's share. Today that's ${a.comfort_today.bike}% for biking and ${a.comfort_today.walk}% for walking. A block's share comes from its traffic, speed, lanes, sidewalk, parking and bike facility (Jensen's Danish rating models), and for biking each kind of street takes the share SF residents gave a picture of it in SFMTA's 2023 survey: a lane with flex posts 74%, a rigid barrier 80%, a painted lane 53%, on a busy street 24%, a Slow Street 55%, sharing the lane 24%, and 42% for a quiet street with no lane. Crossings at a signal count by the Highway Capacity Manual's signal models, so a signal on a wide, busy street isn't comfortable; other corners count by their control and whether the street crossed carries 90 or more cars an hour. A point is one percentage point of that share, averaged over biking and walking. The pass or fail calm test of earlier builds (under 100 cars at the peak hour, 20 mph) stays in the build's outcomes file as a summary.</p>
+  <p><b>What is stacked.</b> Whole-area fixes are everything that takes effect across the city, a district or a zone rather than at chosen corners or streets: laws and limits such as stop-as-yield for people biking and a 20 mph limit on every street (which needs a state law), vehicle and fleet rules such as automatic emergency braking, which federal rules require on new cars, and citywide programs and enforcement such as rotating mobile cameras. The vehicle rules cost the city nothing, and their effect is the one once most cars on the road have them. Corner fixes go at chosen intersections, such as signal timing, crossings and turn treatments; corridor fixes go along chosen streets, such as bike lanes, road diets and humps. The Which fixes boxes pick any mix of the three, and with all three ticked the people hurt stack holds ${D.stacks.acr.steps.h.length} of the ${D.stacks.acr.steps.h.length + leftOut()} fixes we could count and price: the cheapest first, one from each set of alternatives, as long as it still adds someone. Costlier versions could prevent more: ${a.swaps[2]} swaps would bring it to about ${count(a.swaps[0])} fewer people hurt, at ${money(a.swaps[1])} a year. Where fixes are versions of one another, such as quick-build lanes on every main street and the connected bike network plan, a stack takes one: for calm routes and for people killed or seriously hurt, cheapest first, then a stronger alternative replaces a cheaper one where it reaches more, so the three counts can end on different fixes.${a.hierarchy ? ` A street hierarchy that keeps through traffic on main streets would avoid about ${num(a.hierarchy[0])} people hurt a year if its sources hold, but SF has no cost for it, so it isn't stacked.` : ''}</p>
+  <p><b>Fewer trips by car.</b> Today ${esc(a.car_today)}% of trips to, from and within SF go by car (<a href="https://www.sfmta.com/sites/default/files/reports-and-documents/2020/01/sfmta_travel_decision_survey_2019.pdf" target="_blank" rel="noopener">SFMTA Travel Decision Survey 2019</a>). Where a study measured fewer car trips, cars or miles, as for a downtown charge, a per-mile charge, parking cash-out and low traffic neighborhoods, that cut is part of the fix's effect, and the car share falls by it, fix after fix. So car trips add up every fix in the stack, while injuries count only the strongest fix of each kind on a crash. The trips that leave cars go to walking, transit and biking in the mix our model of a 30% car share uses. The trips that switch are short, so vehicle miles fall less than car trips. People in cars are hurt in step with vehicle miles. People walking and biking are hurt in step with about the square root of traffic, and per trip they're hurt less as more of them ride and walk, as London's and New York's riders were while their networks grew. New transit riders add a few injuries, which are on no crash, so a crash group's figure leaves them out. Where a fix's own study already counted its area's fall in traffic, the cut counts only outside that area. Its sources: ${a.traffic_sources.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join('; ')}.</p>
+  <p><b>Calm routes.</b> Calm routes is the comfort score over trip length: on each trip's shortest route, over every trip SF residents make in the city in SF's ActivitySim travel model (the ${a.calm_trips.walk.toLocaleString('en-US')} trips a day within a 30-minute walk and the ${a.calm_trips.bike.toLocaleString('en-US')} from half a mile to 8 miles by bike), each block counts by the share of people who would be comfortable walking or biking it, and a trip that goes straight across a street at the block's end counts by the lower of that and the crossing's share. Today that's ${a.comfort_today.bike}% for biking and ${a.comfort_today.walk}% for walking. A block's share comes from its traffic, speed, lanes, sidewalk, parking and bike facility (Jensen's Danish rating models), and for biking each kind of street takes the share SF residents gave a picture of it in SFMTA's 2023 survey: a lane with flex posts 74%, a rigid barrier 80%, a painted lane 53%, on a busy street 24%, a Slow Street 55%, sharing the lane 24%, and 42% for a quiet street with no lane. Crossings at a signal count by the Highway Capacity Manual's signal models, so a signal on a wide, busy street isn't comfortable; other corners count by their control and whether the street crossed carries 90 or more cars an hour. A point is one percentage point of that share, averaged over biking and walking.</p>
   <p><b>What earns calm points.</b> A fix earns points where it changes a block's traffic, speed, lanes or bike facility, or a corner's control, on the streets it's priced on, and the comfort score is rerun with that change. Filters in low-traffic cells cut a cell street's traffic by 32% (London's median) and slow it 0 to 3.5 mph; speed fixes cut the 85th percentile by what their studies measured. The comfort score reads a shared street by its posted limit, lanes and traffic, so a speed cut counts on walking and on streets with a bike lane, not on a shared street. An exclusive pedestrian phase (scramble), no turn on red and a protected left phase take turning cars out of the walk, which the signal model's turning term counts. Some fixes score below zero: walking across an all-way stop or a busy signal scores below an uncontrolled crossing of the same street, so all-way stops, new signals and beacons make walking less comfortable on this score, and they're listed, not ranked. In a district, a fix's points are on the district's own trips, and its cost is the district's share of the street length it changes. The effects: ${Object.entries(a.calm_effects).map(([k, v]) => `${esc(k)}, ${esc(v)}`).join('; ')}. The filter, speed limit and hump rows overlap, so their points don't add.</p>
   <p><b>Health.</b> Health is the premature deaths a year that the walking and biking in a fix's new trips avoid, by the WHO's HEAT method: ${a.heat.rate.walk} deaths a year per 100,000 people aged 25 to 74 and ${a.heat.rate.bike} aged 25 to 64 in SF, each death valued at ${money(a.heat.vsl)}. Sources: ${a.calm_sources.concat(a.heat.sources).map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join('; ')}.</p>
-  <p><b>Counting rule.</b> A fix's effect comes from its studies, applied to the crashes it reaches. In a stack, each fix acts only on the people the fixes before it left in each crash (TRL PPR844), which assumes the effects are independent. An effect measured on deaths and serious injuries only counts those people, who are also people hurt. About ${num(a.no_motor[0])} people a year (${num(a.no_motor[1])} killed or seriously hurt) are hurt in crashes with no motor vehicle, such as a bike fall or a bike hitting someone walking. A fix that works on drivers or vehicles, like a camera, a lower limit or fewer car trips, can't prevent those, so only fixes to the street surface, the lighting, the rider or the bike count them. Where a study's reach is a share of a group that the crash data can't pick out, such as the downtown charging zone, it is spread over the whole group. A study measured at sites reaches only the kind of place it counted: mobile cameras the crashes within 0.5 km of a site on the High Injury Network or at a school, the camera network the stretches of main street its cameras cover, and the street hierarchy residential streets, not collectors. A fix whose study compared equipped riders or vehicles with unequipped ones has no figure until we know how many would be equipped, and a step, such as a plan or a law, has none of its own: its benefit is the fixes it leads to. Costs are a year: a build cost is spread over its service life, the one-off cost of passing a law or rule over 20 years, the life most builds take, and a fix is priced at every place of its kind in SF. Dollar years are as each source gives them. In a supervisor district, every fix, placed or citywide, costs its citywide cost times the district's share of the people hurt in the crashes the fix reaches citywide, and the district's budgets are a tenth of the city's. The 11 districts add to more than the city: for Both by people hurt, ${a.dist_sum[0].toLocaleString('en-US')} across the districts, plus ${a.dist_sum[1].toLocaleString('en-US')} in crashes with no district stated, less ${a.dist_sum[2].toLocaleString('en-US')} hurt among new transit riders, who are on no crash, is about the citywide ${a.dist_sum[3].toLocaleString('en-US')}.</p>
-  <p><b>Your own stack.</b> The stack opens on the highest-return order for the boxes ticked: fixes added cheapest per unit of the chosen count first. Add, remove or move fixes and the chart, the budgets and the list recount in your order, with the same rule as the built-in stacks: each fix acts only on the people the fixes before it left in each crash, so no one is counted twice, and a block two fixes calm counts once. Adding a fix that is a version of one already in the stack, such as a raised and a high-visibility crosswalk at the same crossing, takes the other out. The page recounts from every fix's effect on each group of crashes it treats alike, kept to four significant figures, which matches the built-in stacks to within 1%. The link Copy link makes carries the stack as a list of each fix's short name (its slug), which never changes; a renamed fix's old name still opens it.</p>
+  <p><b>Counting rule.</b> A fix's effect comes from its studies, applied to the crashes it reaches. In a stack, fixes are grouped by what they change (speed, traffic volume, turning conflicts, visibility, separation, signals and stops, automatic braking, impairment), and only the strongest fix in each group counts on a crash. The groups then multiply, each on the people the others left (TRL PPR844), which assumes they work independently. The low end also keeps every rise in people hurt that a study found. An effect measured on deaths and serious injuries only counts those people, who are also people hurt. About ${num(a.no_motor[0])} people a year (${num(a.no_motor[1])} killed or seriously hurt) are hurt in crashes with no motor vehicle, such as a bike fall or a bike hitting someone walking. A fix that works on drivers or vehicles, like a camera, a lower limit or fewer car trips, can't prevent those, so only fixes to the street surface, the lighting, the rider or the bike count them. Where a study's reach is a share of a group that the crash data can't pick out, such as the downtown charging zone, it is spread over the whole group. A study measured at sites reaches only the kind of place it counted: mobile cameras the crashes within 0.3 miles of a site on the High Injury Network or at a school, the camera network the stretches of main street its cameras cover, and the street hierarchy residential streets, not collectors. A fix whose study compared equipped riders or vehicles with unequipped ones has no figure until we know how many would be equipped, and a step, such as a plan or a law, has none of its own: its benefit is the fixes it leads to. Costs are a year: a build cost is spread over its service life, the one-off cost of passing a law or rule over 20 years, the life most builds take, and a fix is priced at every place of its kind in SF. Dollar years are as each source gives them. In a supervisor district, every fix, placed or citywide, costs its citywide cost times the district's share of the people hurt in the crashes the fix reaches citywide, and the district's budgets are a tenth of the city's. The 11 districts add to more than the city: for Both by people hurt, ${a.dist_sum[0].toLocaleString('en-US')} across the districts, plus ${a.dist_sum[1].toLocaleString('en-US')} in crashes with no district stated, less ${a.dist_sum[2].toLocaleString('en-US')} hurt among new transit riders, who are on no crash, is about the citywide ${a.dist_sum[3].toLocaleString('en-US')}.</p>
+  <p><b>Your own stack.</b> The stack opens on our pick for the boxes ticked: fixes added cheapest per unit of the chosen count first. Add, remove or move fixes and the chart, the budgets and the list recount in your order, with the same rules as the built-in stacks. Adding a fix that is a version of one already in the stack, such as a raised and a high-visibility crosswalk at the same crossing, takes the other out. The page recounts from every fix's effect on each group of crashes it treats alike, kept to four significant figures, which matches the built-in stacks to within 1%. The link Copy link makes carries the stack as a list of each fix's short name (its slug), which never changes; a renamed fix's old name still opens it.</p>
   <p><b>A district or neighborhood: a best guess.</b> Under Where, pick a supervisor district or one of DataSF's 41 <a href="https://data.sfgov.org/d/j2bu-swwd" target="_blank" rel="noopener">analysis neighborhoods</a>. A fix's people hurt and killed or seriously hurt there are its effect on that place's own crashes: the same study effect, counted only on the crashes it treats that happened there. So a fix aimed at a crash type the place has few of does little there. Its cost is its citywide cost times the place's share of the people hurt in the crashes it reaches. Transit fixes (${D.transit.fixes.map(i => esc(D.fixes[i].name)).join(', ')}) also scale with transit stress: how many minutes past the schedule Muni riders wait at the place's frequent stops, from our <a href="https://sf-works.org/transportation/muni/about" target="_blank" rel="noopener">Muni wait measure</a> over ${monthSpan(D.transit.months)}, against ${num(D.transit.city)} minutes across SF. Where riders wait twice as long past the schedule, the fix prevents twice the share of crashes there. That's our assumption, not a study's: better service should win back more car trips where service is worse. Crowding isn't counted. An area fix such as low-traffic cells can push traffic onto its boundary streets, so a place whose crashes are all on boundary streets can show a small rise. New transit riders add a few injuries of their own, and we take those off the citywide figures only, so the places add up to slightly more than the city. In a district, each stack keeps the district's own order and its own calm routes figure. In a neighborhood, the stack's fixes go in order of cost per person avoided there, and calm routes and crash groups are citywide. These are best guesses at how a fix would work in a place, not a plan for it.</p>
-  <p><b>The shaded band.</b> It runs from the studies' low to high effects. A fix's low end can be no effect, or even a few more crashes, so the band is cut off at zero rather than drawn below it.</p>
+  <p><b>The shaded band.</b> It runs from the studies' low to high effects. A fix's low end can be no effect, or even a few more crashes, so the band is cut off at zero and the note under the chart says how far below it goes. The band keeps our choice of which fixes are the same kind.</p>
   <p><b>What SF's own results did.</b> Where SF tested a fix against comparison streets that passed a placebo check, with two years or more before and after, enough crashes to detect the study's effect and 2020 and 2021 left out, its result sets the middle and the study's middle sets the high. Where SF's test falls short of that, the study sets the middle and SF's result sets the low end where the studies were more hopeful:</p>
   <ul>${a.sf.map(s => `<li>${esc(s.fixes.join('; '))}: ${esc(s.what)}. ${s.mid != null ? 'Middle set to ' + (s.mid < 0 ? pct(-s.mid) + ' more crashes' : s.mid === 0 ? 'no effect' : pct(s.mid) + ' fewer') : 'Low end set to ' + (s.low < 0 ? pct(-s.low) + ' more crashes' : s.low === 0 ? 'no effect' : pct(s.low) + ' fewer')}.</li>`).join('')}</ul>
-  <p><b>Done so far.</b> The share of the places a fix could go that SF already has, from fixes/fix-status.json (each fix's count, source and since-year are in its detail). Where that count covers the places a fix is priced on, its figures count only the places left, and the detail says when they don't; one at 90% or more is listed as already in place and is not ranked.</p>
+  <p><b>Done so far.</b> The share of the places a fix could go that SF already has (each fix's count, source and since-year are in its detail). Where that count covers the places a fix is priced on, its figures count only the places left, and the detail says when they don't; one at 90% or more is listed as already in place and is not ranked.</p>
   <p><b>Place and bike traffic stress.</b> ${a.tech.map(esc).join(' ')}</p>
   <p><b>Study terms.</b> ${a.glossary}</p>
   <p><b>Gaps.</b> ${a.computable} of ${a.fixes} fixes can be counted and ${a.ranked} ranked, so the stacks understate what a full package could do. The most common reasons a fix and group can't be counted:</p>
@@ -2778,6 +3005,17 @@ def place_file(cells, cuts, field, index):
     return {"cells": [[g] + cells[i] for g, i in zip(gaps(keep), keep)], "cuts": out, "all": total}
 
 
+CAR_RULES = ("isa-new-vehicles-mandate", "aeb-fleet-and-mandate")
+
+
+def grouped_headline():
+    """grouped-headline.py, for what other groupings of the fixes would give."""
+    spec = importlib.util.spec_from_file_location("grouped_headline", os.path.join(os.path.dirname(os.path.abspath(__file__)), "grouped-headline.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
 def split_data(data):
     """The page's data as what its first view needs, inline, and side files keyed by their path beside the page.
 
@@ -2976,7 +3214,7 @@ def main():
     ap.add_argument("--site", nargs="?", const=os.path.join(ROOT, "site", "data", "fix-explorer"), default=None,
                     help="also write the page for the site, its side files beside it (default site/data/fix-explorer)")
     a = ap.parse_args()
-    data = build(a.profiles)
+    data = for_readers(build(a.profiles))
     core, files = split_data(data)
     # the date the crash data was read, which the site lists as the page's "Data updated"
     core["read_on"] = load(os.path.join(a.profiles, "results.json"))["inputs_read_on"]

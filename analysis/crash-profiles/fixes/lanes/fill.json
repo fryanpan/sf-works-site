@@ -495,7 +495,7 @@
     "tag": "[secondary — verify] (repo note citing SFCTA [primary — read 2026-11-09 and 2026-10-22]); totals summed from candidates.json today [inference — mine]"
    },
    "life_years": 10,
-   "sf_now": "None built as a cell. Duboce Triangle has an SFCTA-funded study ($250,000, 2025) that stalled on turn-ban objections; Page Street and the Slow Streets are corridor filters. Four trial cells (Duboce, two Bayview, Outer Sunset) are sketched in the repo's LTN designer.",
+   "sf_now": "None built as a cell. Duboce Triangle has an SFCTA-funded study ($250,000, 2025) that stalled on turn-ban objections; Page Street and the Slow Streets are corridor filters.",
    "sf_evidence": "None for a cell. Slow Streets (corridor filters) on 19 streets: injury crashes 0.73 (0.58 to 0.88), 0.88 (0.64 to 1.12) without those with other changes, with traffic at 0.38 of before, so the fall looks like less traffic (2026-11-24-methods-by-intervention.mdx).",
    "who_decides": "City Traffic Engineer and SFMTA Board (Vehicle Code §21101(f) findings, as for Slow Streets); SFFD reviews every filter; Board of Supervisors through SFCTA Prop L allocations.",
    "evidence_grade": "moderate: one large controlled before-and-after study (113 London LTNs, 2012-2024, rest of London as control), with injuries returning when LTNs were removed; but nothing tests SF's hills, and the large-LTN stratum, the size SF's cells fall in, did -22% (-37% to -4%), so the low is its far end.",
@@ -1375,7 +1375,7 @@
     "tag": null
    },
    "life_years": null,
-   "sf_now": "SF's General Plan classifies streets and the Biking and Rolling Plan picks bikeways, but no plan says which streets may carry through traffic and which may not. The repo's ltc-candidate-cells.py draws the through network as arterials, bus streets and the HIN.",
+   "sf_now": "SF's General Plan classifies streets and the Biking and Rolling Plan picks bikeways, but no plan says which streets may carry through traffic and which may not. We draw the through network as arterials, bus streets and the HIN.",
    "sf_evidence": "None.",
    "who_decides": "Planning (General Plan Transportation Element), SFMTA Board, Board of Supervisors.",
    "evidence_grade": "low: national before-and-after results for a package, figures only through search this session; no city-level controlled study opened.",
@@ -4748,7 +4748,7 @@
     "tag": "[secondary — verify] (repo note citing SFCTA [primary — read 2026-11-09 and 2026-10-22]); totals summed from candidates.json today [inference — mine]"
    },
    "life_years": 10,
-   "sf_now": "None built as a cell. Duboce Triangle has an SFCTA-funded study ($250,000, 2025) that stalled on turn-ban objections; Page Street and the Slow Streets are corridor filters. Four trial cells (Duboce, two Bayview, Outer Sunset) are sketched in the repo's LTN designer.",
+   "sf_now": "None built as a cell. Duboce Triangle has an SFCTA-funded study ($250,000, 2025) that stalled on turn-ban objections; Page Street and the Slow Streets are corridor filters.",
    "sf_evidence": "None for a cell. Slow Streets (corridor filters) on 19 streets: injury crashes 0.73 (0.58 to 0.88), 0.88 (0.64 to 1.12) without those with other changes, with traffic at 0.38 of before, so the fall looks like less traffic (2026-11-24-methods-by-intervention.mdx).",
    "who_decides": "City Traffic Engineer and SFMTA Board (Vehicle Code §21101(f) findings, as for Slow Streets); SFFD reviews every filter; Board of Supervisors through SFCTA Prop L allocations.",
    "evidence_grade": "moderate: one large controlled before-and-after study (113 London LTNs, 2012-2024, rest of London as control), with injuries returning when LTNs were removed; but nothing tests SF's hills, and the large-LTN stratum, the size SF's cells fall in, did -22% (-37% to -4%), so the low is its far end.",
@@ -7173,7 +7173,7 @@
     "tag": "[secondary — repo lever model, verify]"
    },
    "life_years": null,
-   "sf_now": "SFMTA has equipped many signals on its frequent lines; the lever model counts the rest from data/muni-ewt/lever/signals.json. [inference — mine]",
+   "sf_now": "SFMTA has equipped many signals on its frequent lines; we count the rest from SFMTA's signal list. [inference — mine]",
    "sf_evidence": "The lever model's speed and wait effects are measured on SF lines where it says so (lever_roi.py's docstring).",
    "who_decides": "SFMTA Board: the Charter gives SFMTA exclusive power over Muni's operation and assets, and over street rules that limit lanes to certain vehicles (Charter §8A.102(b)) [primary — read 2026-11-28]. Board of Supervisors: the budget it adopts [inference — mine].",
    "evidence_grade": "low: the crash effect comes only through fewer car trips, from ridership elasticities and a 10% to 50% share of new riders who would have driven.",

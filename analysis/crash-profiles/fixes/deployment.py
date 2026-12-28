@@ -505,7 +505,7 @@ def main():
         "every intersection with no signal (reach.json)", ix_tag, ix_read,
         "Raised crosswalks in the intersection calming layer only; ones built in corridor projects outside the calming program are missing, so this is a floor.")
     P["raised-side-street-crossing"] = none_known("unsignalized arterial intersections", u("unsignalized_arterial_intersections"), "side streets meeting an arterial with no signal (reach.json)",
-                                                  "No inventory, and not a standard SF treatment that the lane research found.", reach_read)
+                                                  "No inventory, and not a standard SF treatment that we found.", reach_read)
     P["high-visibility-crosswalk"] = place(
         "intersections", len(cw_ix), cw_yes, "every node SFMTA's own crosswalk layer lists as an intersection (nodelayer INTERSECTIONS)", cw_tag, cw_read,
         "An intersection counts with at least one continental crosswalk on any leg; the DataSF copy's data_as_of is 2023-07-27, so later markings are missing.")

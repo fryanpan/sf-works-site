@@ -13,7 +13,8 @@
 //   - the map stays pinned to the top of the column and fills it, and nothing is wider than the screen.
 // Then that the comfort map's story mode takes a state from a parent of another origin, which a board frame always is.
 //
-// Run: node tests/board-map-story-browser-test.mjs. Needs Playwright's Chromium (npx playwright install chromium) and
+// Run: node tests/board-map-story-browser-test.mjs [--motion] [--shard i/n]. --shard runs every nth of the parts in PARTS
+// from the ith, so CI can split them over n machines; the n shards together run every part. Needs Playwright's Chromium (npx playwright install chromium) and
 // the network (Scrollama from esm.sh, MapLibre and the basemap).
 
 import fs from "node:fs";
@@ -119,6 +120,11 @@ function expected(st) {
 
 // --motion runs only the no-blank-frame check.
 const ONLY_MOTION = process.argv.includes("--motion");
+const PARTS = ["1366", "1180", "390", "motion", "full map"];
+const [shardI, shardN] = process.argv.includes("--shard") ? process.argv[process.argv.indexOf("--shard") + 1].split("/").map(Number) : [1, 1];
+if (!(shardI >= 1 && shardI <= shardN && shardN <= PARTS.length)) throw new Error(`--shard wants i/n with 1 <= i <= n <= ${PARTS.length}`);
+const mine = PARTS.filter((p, j) => (ONLY_MOTION ? p === "motion" : j % shardN === shardI - 1));
+console.log(`parts: ${mine.join(", ")}`);
 const browser = await chromium.launch();
 try {
   if (!ONLY_MOTION) {
@@ -131,7 +137,7 @@ try {
     check(got === "One. / Two. | Three. | Four. / Five.", `a card's "[2]" parts are panels in the doc, and its other paragraphs stay paragraphs in their panel, as on the site (${got})`);
     await page.close();
   }
-  for (const [w, h] of ONLY_MOTION ? [] : [[1366, 768], [1180, 820], [390, 844]]) {
+  for (const [w, h] of [[1366, 768], [1180, 820], [390, 844]].filter(([w]) => mine.includes(String(w)))) {
     // Reduced motion: the map jumps rather than flies, and the words swap at once, so each step settles quickly.
     const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
     const errors = [];
@@ -246,7 +252,7 @@ try {
   // basemap left it, and the finished frame is compared with it, so a pale mark counts (walking's grade B, #d9d2c3, is
   // close to grey) and a frame with nothing drawn over the basemap counts none. And no step calls setStyle or removes
   // a source or layer.
-  {
+  if (mine.includes("motion")) {
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
     await page.goto(url, { waitUntil: "load" });
     await page.waitForFunction(() => document.querySelector(".ms-flow iframe"), null, { timeout: 15000 });
@@ -309,7 +315,7 @@ try {
   // The full map's one view-state API (window.comfortMap), which its controls, its URL and the story all go through:
   // a URL's view read back writes the same URL, a state set writes that state's URL, and each story step's state
   // draws its layers on the full map too.
-  if (!ONLY_MOTION) {
+  if (mine.includes("full map")) {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, reducedMotion: "reduce" });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));

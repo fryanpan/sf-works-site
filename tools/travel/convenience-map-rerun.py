@@ -3,7 +3,7 @@
 
     # on a VM, from the repo root (never the Mac): every period, every step
     python tools/travel/convenience-map-rerun.py --osm ~/sf.osm.pbf --gtfs ~/muni.zip --gtfs-sha 83902acaa5964eb0 \
-        --gtfs-fetched 2026-11-15 --osm-timestamp 2026-12-03T23:00:51Z --cores 16
+        --osm-timestamp 2026-12-03T23:00:51Z --cores 16
     # a comfort change (lib/comfort.py, the period factors): the same command; or skip to a step
     ... --from muniwalk          # walk legs' comfort, the waits and crowding, and the build
     ... --from build --periods pm,md,ev
@@ -17,8 +17,7 @@ The steps, per period, in order (tod-periods.sh's chain, which this replaces):
                chains start, since every period reads extra-places.json and assigned.json; --assigned's R5 matrix is
                kept like transit-only's)
     transit    convenience-map.py --transit-only   R5: the Muni matrix and itineraries
-    keys       muni-actual-waits.py --keys      the high school and commute pairs Muni could decide
-    legs       convenience-map.py --muni-legs   R5: those pairs' legs
+    legs       convenience-map.py --muni-legs   R5: every high school and commute pair's legs, with no cut
     muniwalk   convenience-map.py --muni-walk   the comfort of each Muni trip's walk legs
     adjust     muni-actual-waits.py --gtfs      each line's measured excess wait and crowding (muni-adjust.json)
     build      convenience-map.py               map.json (with --compare, map-schedule.json, map-ewt.json and
@@ -60,7 +59,7 @@ import time
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())
 C = "tools/travel/convenience-map.py"
 W = "tools/travel/muni-actual-waits.py"
-STEPS = ["routes", "high", "nth", "assigned", "transit", "keys", "legs", "muniwalk", "adjust", "build", "paths", "page"]
+STEPS = ["routes", "high", "nth", "assigned", "transit", "legs", "muniwalk", "adjust", "build", "paths", "page"]
 JVM_GB = 3   # each R5 worker's heap (--max-memory), as tod-periods.sh
 MAX_JVMS = 12   # R5 workers at once across the periods (about 3.6 GB each resident; tod-periods.sh ran 12 on 62 GB)
 
@@ -139,10 +138,9 @@ def chain(p, a, start, log_dir, stop=None):
         "high": py + [C] + per + ["--high", "--workers", str(w)],
         "nth": py + [C] + per + ["--nth", "--workers", str(w)],
         "assigned": None,   # main() runs it first: every period's build reads the AM peak's assigned.json
-        "transit": pr + [C] + per + ["--transit-only", "--muni-timing", a.muni_timing] + r5 + ["--gtfs-fetched", a.gtfs_fetched, "--workers", str(jw),
+        "transit": pr + [C] + per + ["--transit-only", "--muni-timing", a.muni_timing] + r5 + (["--gtfs-fetched", a.gtfs_fetched] if a.gtfs_fetched else []) + ["--workers", str(jw),
                                                              "--max-memory", "%dG" % JVM_GB],
-        "keys": py + [W] + per + ["--keys"],
-        "legs": pr + [C] + per + ["--muni-legs", "--legs-keys", out + "/muni-legs-keys.json", "--muni-timing", a.muni_timing] + r5 +
+        "legs": pr + [C] + per + ["--muni-legs", "--muni-timing", a.muni_timing] + r5 +
                 ["--workers", str(jw), "--max-memory", "%dG" % JVM_GB],
         "muniwalk": py + [C] + per + ["--muni-walk", "--workers", str(w)],
         "adjust": py + [W] + per + ["--gtfs", a.gtfs],
@@ -193,7 +191,7 @@ def main():
                     help="convenience-map.py --rail: the feeds R5 routes on besides Muni's (tools/travel/rail-gtfs.py)")
     ap.add_argument("--rail-dir", help="convenience-map.py --rail-dir: the cleaned BART and Caltrain zips")
     ap.add_argument("--gtfs-sha", required=True)
-    ap.add_argument("--gtfs-fetched", required=True)
+    ap.add_argument("--gtfs-fetched", help="only where no meta.json beside --gtfs says the day it was downloaded")
     ap.add_argument("--osm-timestamp", required=True)
     ap.add_argument("--logs", default="scratch/runs/convenience-map-rerun")
     ap.add_argument("--r5-python", default=sys.executable, help="the Python with r5py, for the R5 steps")

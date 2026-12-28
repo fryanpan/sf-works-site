@@ -24,10 +24,10 @@ import { CREDIT_CSS } from "./data-credits.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
-/** MapLibre GL JS, pinned. The hashes are of the files at these addresses (unpkg, 2026-09-30). */
-const VERSION = "5.24.0";
+/** MapLibre GL JS, pinned. The hashes are of the files at these addresses (unpkg, 2026-12-18; the script also matches the npm package). */
+const VERSION = "5.24.2";
 export const CDN = `https://unpkg.com/maplibre-gl@${VERSION}/dist`;
-export const JS_SRI = "sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp";
+export const JS_SRI = "sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF";
 export const CSS_SRI = "sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK";
 
 /**
@@ -737,6 +737,9 @@ ${CREDIT_CSS}
 .map-title .map-hint { display: none; }
 .map-title .early-preview, .map-title button, .map-title a, .map-title .share-wrap { pointer-events: auto; }
 .map-title .share-wrap { position: relative; display: flex; gap: 8px; }
+/* The open Share popover is inside the title, so while it's open the title rises over the map's boxes (z-index 5 at
+   most) and stays under a popup the reader opened on the map (7). */
+.map-title:has(.share-pop:not([hidden])) { z-index: 6; }
 .map-share { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border: 1px solid var(--grey-dark, #4a4f57); border-radius: 6px; background: var(--paper, #fff); color: var(--ink, #1d232b); cursor: pointer; }
 .map-share:focus-visible { outline: 3px solid var(--seq-3, #2f7d76); outline-offset: 2px; }
 @media (max-width: 760px) {

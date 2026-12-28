@@ -32,14 +32,15 @@ for (const c of cards) {
 const dates = cards.map((c) => c.querySelector("time").getAttribute("datetime"));
 assert.deepEqual(dates, [...dates].sort().reverse(), "newest first");
 
-// Two menus in the header, closed to start, and no rows of links left in the page.
+// The Dashboards menu in the header, closed to start, and no rows of links left in the page. Production has no Topics
+// menu, since transportation is the only topic (Bryan, 2026-12-16); staging keeps it (SITE_SHOW_HIDDEN=1).
 const menus = [...d.querySelectorAll("header.masthead nav .hm")];
-assert.deepEqual(menus.map((m) => m.querySelector("button").textContent), ["Dashboards", "Topics"]);
+assert.deepEqual(menus.map((m) => m.querySelector("button").textContent), process.env.SITE_SHOW_HIDDEN === "1" ? ["Dashboards", "Topics"] : ["Dashboards"]);
 for (const m of menus) {
   const b = m.querySelector("button"), list = d.getElementById(b.getAttribute("aria-controls"));
   assert.equal(b.getAttribute("aria-expanded"), "false");
   assert.ok(list.hasAttribute("hidden"), "a menu starts closed");
-  assert.equal(list.querySelectorAll("a[href]:not(.code-link)").length, 6);
+  assert.equal(list.querySelectorAll("a[href]:not(.gh-link)").length, 6);
 }
 assert.equal(d.querySelector("title").textContent, "SF Works: Research and Open Source Tools for Improving Our City");
 assert.doesNotMatch(html, /Mobility/, "the front page doesn't mention the unpublished Mobility page");

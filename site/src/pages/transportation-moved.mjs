@@ -4,7 +4,7 @@
 // page, project pages included, so no published link stops working. The
 // worker sends the same addresses on with a 301 as well.
 import { redirectPage } from "../redirect.mjs";
-import { pages as projectPages } from "./transportation-projects.mjs";
+import { projectAddresses } from "./transportation-projects.mjs";
 
 export const path = "/transportation/bike-network";
 export const file = "transportation/bike-network/index.html";
@@ -24,7 +24,7 @@ export function pages() {
     sitemap: false,
     html: redirectPage(`/transportation/bike/${slug}/`, name),
   }));
-  const projects = projectPages().map((p) => ({
+  const projects = projectAddresses().map((p) => ({
     path: p.path.replace("/transportation/bike/projects/", "/transportation/projects/"),
     file: p.file.replace("transportation/bike/projects/", "transportation/projects/"),
     sitemap: false,

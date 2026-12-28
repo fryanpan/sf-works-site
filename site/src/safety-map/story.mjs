@@ -44,6 +44,7 @@ import { esc } from "../html.mjs";
 import { codeLine, STORY_TOOLS } from "../tool-code.mjs";
 import { BOXES, markBeats, splitThen, beatStops } from "./frame-story.mjs";
 import { flowStoryGlue, FLOW_STORY_CSS } from "./flow-story.mjs";
+import { stripDescriptions } from "../story-descriptions.mjs";
 import { WHOLE_BOX_JS } from "../story-whole-box.mjs";
 import { openMapLink, stepHrefs, OPEN_MAP_CSS, OPEN_MAP_JS } from "../open-map-link.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
@@ -121,6 +122,7 @@ export const ownLines = (md) => String(md).replace(/([^\n])[ \t]*\n(?=[ \t]*\S)/
 
 /** The steps of one story's inner text, as [{state, html}]. Throws, naming the page, on a step it cannot read. */
 export function parseSteps(inner, owner) {
+  inner = stripDescriptions(inner, owner);
   const steps = [];
   let i = 0;
   for (;;) {
@@ -207,6 +209,7 @@ const STORY = /^<MapStory\s+map="([\w-]+)"([^\n]*?)\s*>[ \t]*\n([\s\S]*?)^<\/Map
  * how many stories it drew, and the maps they name (the page then carries each map's scripts once, storyAssets).
  */
 export function mapStories(text, owner) {
+  text = stripDescriptions(text, owner);
   let n = 0;
   const staged = new Set();
   const out = text.replace(STORY, (_, named, _attrs, inner) => {
@@ -341,7 +344,17 @@ const STORY_SCRIPT = `${WHOLE_BOX_JS}<script>
       dock(i);
       steps.forEach(function (s, k) { s.classList.toggle("is-active", k === i); });
       ctl.setState(stateOf(steps[i]), { duration: 1400, replace: true });
-      if (window.sfOpenMap) window.sfOpenMap(boxes[boxOf[i]], steps[i].getAttribute("data-state"));
+      if (window.sfOpenMap) {
+        window.sfOpenMap(boxes[boxOf[i]], steps[i].getAttribute("data-state"));
+        // once the map has drawn the step, the full map's address for exactly what it shows: its state and its camera
+        var m = ctl.map(), at = i;
+        if (m) m.once("idle", function () {
+          if (active !== at) return;
+          var s = ctl.getState(), c = m.getCenter();
+          s.camera = { center: [+c.lng.toFixed(5), +c.lat.toFixed(5)], zoom: +m.getZoom().toFixed(2), bearing: Math.round(m.getBearing()) };
+          window.sfOpenMap(boxes[boxOf[at]], null, SafetyMapState.toHash(s));
+        });
+      }
       // In a card the chart is short and scrolls, so it opens on the bar the step picked.
       if (chartBox.parentNode !== stage) setTimeout(function () {
         var on = chartBox.querySelector(".sm-hit.on");

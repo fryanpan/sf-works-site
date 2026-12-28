@@ -26,12 +26,11 @@ WORK  Each LODES 2023 SF-to-SF commute pair between block groups with different 
   terminal time plus the home end's, here the block group's population-weighted mean over its blocks.
 HIGH SCHOOL  Each block and each SFUSD high school its zip sends 9-12 students to (high-schools.json), n the zip's
   students there shared by the block's residents, as convenience-map.py does. Car: drive plus the home end's terminal
-  (muni-actual-waits.py keys()).
+  (as muni-actual-waits.py took it).
 MUNI  Every pair's minutes on the schedule are the convenience map's (transit-only.json, R5's median over departures
   every minute from 8:00 to 8:59 AM, door to door; none past 60 minutes). The itinerary behind them, which names the
-  lines for the delay, the standing share and the split (convenience-map.py --muni-legs), exists for the pairs the
-  convenience map routed, those where Muni can compete with the car (muni-actual-waits.py --keys: within 1.5x for
-  work, 2x for school, on the schedule), and this script routes one in SAMPLE_WORK or SAMPLE_HIGH of the rest by a hash
+  lines for the delay, the standing share and the split (convenience-map.py --muni-legs), exists for every pair
+  the convenience map routed (all of them since 2026-12-14), and this script routes one in SAMPLE_WORK or SAMPLE_HIGH of any rest by a hash
   of the pair (sample_weights()), weighted up to each tract's people (post-stratification). Each bus ride is matched
   to SFMTA's GTFS stops and direction (muni-actual-waits.py's Gtfs), and its stops written as SFMTA stop codes, the
   key the crowding files use.

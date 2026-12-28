@@ -20,6 +20,14 @@ kept in data/project-ids.json, which is tracked and only ever grows:
   - an address from before the hash scheme (the name slugs of 2026-09-22 to
     09-24) is an alias, `{"alias": <slug>}`, and redirects there for good.
 
+A City program, such as Slow Streets or Quick-Build, is an entry too, with
+`"type": "program"`, an id like `sfmta-program:slow-streets`, its own page and
+the date that page was read. It has no project page on the site, so a project
+run never lists it, retires it or hands its slug to a project. Add one with
+add_program(), or
+
+    python3 lib/project_ids.py --add-program sfmta-program:slow-streets "Slow Streets Program" https://www.sfmta.com/... 2026-12-18
+
 `pipeline/transportation-audit.py` (check S1) fails when a slug published at
 HEAD is missing from the file, or points at a different project without the
 old id in `formerIds`.
@@ -51,6 +59,38 @@ def load(path=PATH):
         return json.load(open(path, encoding="utf-8"))
     except FileNotFoundError:
         return {}
+
+
+def is_program(entry):
+    return entry.get("type") == "program"
+
+
+def project_rows(reg):
+    """The registry without its programs: the addresses the site answers for."""
+    return {slug: e for slug, e in reg.items() if not is_program(e)}
+
+
+def fresh_slug(pid, reg):
+    digest = hashlib.sha1(pid.encode()).hexdigest()
+    n = 6
+    while digest[:n] in reg:
+        n += 1
+    return digest[:n]
+
+
+def add_program(pid, name, page, checked, path=PATH):
+    """Add a City program, or update its name and page; return its slug, which never changes."""
+    if not re.fullmatch(r"[a-z]+-program:[a-z0-9]+(-[a-z0-9]+)*", pid):
+        raise ValueError("a program id looks like sfmta-program:slow-streets, not %r" % pid)
+    if not name or not page.startswith("https://") or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", checked):
+        raise ValueError("a program needs a name, its own page and the date the page was read")
+    reg = load(path)
+    slug = next((s for s, e in reg.items() if e.get("id") == pid), None) or fresh_slug(pid, reg)
+    entry = {"id": pid, "type": "program", "name": name, "pages": [page], "checked": checked}
+    if reg.get(slug) != entry:
+        reg[slug] = entry
+        save(reg, path)
+    return slug
 
 
 def same_page(url):
@@ -85,13 +125,6 @@ def assign(projects, path=PATH):
     current = {p["id"] for p in projects}
     claimed = set()
 
-    def fresh(pid):
-        digest = hashlib.sha1(pid.encode()).hexdigest()
-        n = 6
-        while digest[:n] in reg:
-            n += 1
-        return digest[:n]
-
     # Known ids first, so a new id can only take a slug nobody listed holds.
     new = []
     for p in sorted(projects, key=lambda p: p["id"]):
@@ -108,7 +141,7 @@ def assign(projects, path=PATH):
         mine = {same_page(u) for u in pages(p)}
         heir = None
         for slug, e in sorted(reg.items()):
-            if slug in claimed or "alias" in e or e["id"] in current:
+            if slug in claimed or "alias" in e or is_program(e) or e["id"] in current:
                 continue
             if mine & {same_page(u) for u in e.get("pages", ())}:
                 heir = slug
@@ -119,7 +152,7 @@ def assign(projects, path=PATH):
             e["id"] = p["id"]
             p["slug"] = heir
         else:
-            p["slug"] = fresh(p["id"])
+            p["slug"] = fresh_slug(p["id"], reg)
             reg[p["slug"]] = {"id": p["id"]}
         claimed.add(p["slug"])
 
@@ -138,7 +171,7 @@ def assign(projects, path=PATH):
         for u in e["pages"]:
             listed_pages.setdefault(same_page(u), p["slug"])
     for slug, e in reg.items():
-        if slug in claimed or "alias" in e:
+        if slug in claimed or "alias" in e or is_program(e):
             continue
         e["listed"] = False
         heirs = sorted({listed_pages[same_page(u)] for u in e.get("pages", ()) if same_page(u) in listed_pages})
@@ -154,3 +187,9 @@ def assign(projects, path=PATH):
 def save(reg, path=PATH):
     from lib import stable
     stable.write_json(path, {k: reg[k] for k in sorted(reg)}, indent=1, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 6 or sys.argv[1] != "--add-program":
+        sys.exit("usage: project_ids.py --add-program <id> <name> <page> <date read>")
+    print(add_program(*sys.argv[2:]))

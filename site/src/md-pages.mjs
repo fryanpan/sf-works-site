@@ -83,10 +83,12 @@ import { postCredits, sfwCss } from "./bike-blocks.mjs";
 import { sfworksBlocks } from "./sfworks-blocks.mjs";
 import { pathShown } from "./features.mjs";
 import { BIKE_DATA_READ } from "./transportation.mjs";
+import { stripDescriptions } from "./story-descriptions.mjs";
 import { mdComponents, EMBED_SCRIPT, GALLERY_SCRIPT, COMPONENT_CSS } from "./md-components.mjs";
 import { embedNames, embedHTML, embedPath } from "./doc-embeds.mjs";
 import { storyAssets } from "./safety-map/story.mjs";
 import { readVersions, versionDir, pageFileIn, versionLine, olderLine, longDate } from "./page-versions.mjs";
+import { MERMAID_SCRIPT } from "./mermaid.mjs";
 import { draftTitle } from "./directory.mjs";
 import { withCodeLinks } from "./tool-code.mjs";
 import { sectionsOf, sectionNav, SECTIONED, SECTION_NAV_CSS, PAGER_CSS } from "./section-nav.mjs";
@@ -197,7 +199,13 @@ export function loadPages({ dir = CONTENT, showDrafts = process.env.SITE_SHOW_HI
     }
     // A field the editor left blank is the same as no field.
     for (const k of Object.keys(front)) if (front[k] === null || front[k] === "") delete front[k];
-    return { front, body: m[2] ?? "" };
+    // What each story step should show is the author's note, not the page's: out before anything reads the body.
+    try {
+      return { front, body: stripDescriptions(m[2] ?? "", `content/${rel}`) };
+    } catch (e) {
+      errors.push(e.message);
+      return null;
+    }
   };
   for (const rel of markdownFiles(dir)) {
     const src = nodePath.join(dir, rel);
@@ -241,7 +249,7 @@ export function loadPages({ dir = CONTENT, showDrafts = process.env.SITE_SHOW_HI
       const vrel = nodePath.relative(dir, nodePath.join(vdir, name));
       const vr = read(vrel);
       if (!vr) {
-        errors.push(`content/${vrel}: has no front matter`);
+        if (!errors.some((e) => e.startsWith(`content/${vrel}: `))) errors.push(`content/${vrel}: has no front matter`);
         continue;
       }
       const vstatus = vr.front.status || "draft";
@@ -479,15 +487,6 @@ export function dropDraftSections(text) {
 // and the page show the same line:
 // "Last updated November 19, 2026. Version 1. See the [changelog](changelog.mdx)."
 export const VERSION_LINE = /^Last updated ([A-Z][a-z]+ \d{1,2}, \d{4})\. Version (\d+)\./m;
-
-// Mermaid, pinned to a major version and themed as on the About page
-// (src/pages/transportation-about.mjs), for a page with a diagram.
-const MERMAID_SCRIPT = `<script type="module">
-import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-mermaid.initialize({ startOnLoad: true, theme: "base", flowchart: { curve: "basis", useMaxWidth: true, wrappingWidth: 340 },
-  themeVariables: { fontFamily: getComputedStyle(document.body).fontFamily, fontSize: "14px",
-    primaryColor: "#ffffff", primaryBorderColor: "#4a5560", primaryTextColor: "#1d2a36", lineColor: "#7a8590" } });
-</script>`;
 
 const scrollTables = (html) => html.replace(/<table>/g, '<div class="scroll"><table>').replace(/<\/table>/g, "</table></div>");
 

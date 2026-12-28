@@ -126,3 +126,23 @@ console.log(`map-gestures-test: ${cases.length} option cases and ${fullScreen.le
   assert.deepEqual(stale, [], `embeds with the board-frame guard but no wheel guard: ${stale.join(", ")}`);
   console.log("ok every embed with the board-frame guard carries the wheel guard");
 }
+// Committed pages also carry their own MapLibre address and hash. Each must be the pinned copy, because versions before
+// 5.24.1 let attribution text run scripts (GHSA-jrc7-96c5-q579).
+{
+  const fs = await import("node:fs");
+  const { CDN, JS_SRI } = await import(pathToFileURL(path.join(SITE, "src/maplibre.mjs")).href);
+  const [a, b, c] = CDN.match(/@(\d+)\.(\d+)\.(\d+)\//).slice(1).map(Number);
+  assert.ok(a * 1e6 + b * 1e3 + c >= 5024001, `MapLibre ${a}.${b}.${c} is older than the patched 5.24.1`);
+  const list = (d, ext) => fs.readdirSync(path.join(SITE, d)).filter((f) => f.endsWith(ext)).map((f) => `${d}/${f}`);
+  const files = [...list("data/embeds", ".html"), "data/through-streets/page.html", ...list("export/sf-bike-network/blocks", ".js")];
+  let seen = 0;
+  for (const f of files) {
+    const text = fs.readFileSync(path.join(SITE, f), "utf8"), urls = text.match(/https:\/\/unpkg\.com\/maplibre-gl@[^/"]+\/dist/g) || [];
+    if (!urls.length) continue;
+    seen++;
+    assert.deepEqual(urls.filter((u) => u !== CDN), [], `${f} loads another MapLibre than ${CDN}`);
+    if (text.includes(`${CDN}/maplibre-gl.js`)) assert.ok(text.includes(JS_SRI), `${f} loads the pinned MapLibre with another hash`);
+  }
+  assert.ok(seen >= 12, `expected at least 12 committed pages that load MapLibre, found ${seen}`);
+  console.log(`ok ${seen} committed pages load the pinned MapLibre`);
+}

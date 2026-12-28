@@ -41,19 +41,20 @@ def _cm():
 
 
 def _init(osm, gtfs, depart, mode, window, threads):
-    from lib import r5_fast
+    from lib import r5_fast, r5_inputs
     if mode == "nojni":
         r5_fast.no_jni_check()
     import r5py
     if threads:
         from r5py.r5.detailed_itineraries import DetailedItineraries
-        DetailedItineraries.NUM_THREADS = threads
+        DetailedItineraries.NUM_THREADS = r5_fast.THREADS = threads   # r5py's own itineraries, and the fast ones
     cm = _cm()
     if mode in ("fast", "nojni"):
         r5_fast.patch()
+        r5_fast.fast_router()
         r5_fast.STAY_ON = False   # the check is that the speed-up gives r5py's own answers; stay_on() changes them
     cm.W["r5_orig"] = mode == "orig"
-    cm.W.update(net=r5py.TransportNetwork(osm, [gtfs]), depart=dt.datetime.fromisoformat(depart),
+    cm.W.update(net=r5_inputs.network(osm, [gtfs]), depart=dt.datetime.fromisoformat(depart),
                 **({"legs_window": window} if window else {}))
 
 
@@ -88,7 +89,8 @@ def main():
     ap.add_argument("--sample", type=int, default=600)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--step", type=int, default=25)
-    ap.add_argument("--threads", type=int, help="joblib threads per worker (r5py default: half the cores)")
+    ap.add_argument("--threads", type=int, help="pairs routed at once per worker (default: half the cores for --mode orig, "
+                                                  "lib/r5_fast.py THREADS for the others)")
     ap.add_argument("--mode", choices=["orig", "fast", "nojni"], default="fast")
     ap.add_argument("--windows", default="60,30,20,10")
     ap.add_argument("--out")

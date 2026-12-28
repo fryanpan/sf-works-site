@@ -85,10 +85,12 @@ export function stepProgress(top, bottom, T, H) {
  *                                      column, and the button that opens a closed story again
  *   cards      [{ card, state, states }]: each step's words, its map state and the states of its later "[n]" parts
  *   stops      frame-story.mjs's beatStops
- *   frame      makes the map's iframe (not yet in the page), or a promise of it
+ *   frame      makes the map's iframe (not yet in the page), or a promise of it; one already in the slot has its map up
  *   messages   { state, ready, idle }: the map's message names
  *   origin     where messages to the map may go
  *   onMessage  anything else the map's frame says
+ *   onState    each state the map is sent; onView: the view string an idle message carries (the full map's address
+ *              for what the frame drew), both for the page's Open Interactive Map button
  *   scroller   the element the page scrolls in; nothing for the window
  *   fill       true where the box isn't already as wide as the screen: it is laid out to fill the scroller
  *   photos     every photo its steps show ({ label, mapillary or img, by, license, href }), loaded in the background
@@ -493,13 +495,14 @@ export function flowStory(o) {
       frame = f;
       frame.setAttribute("tabindex", "-1");
       frame.setAttribute("aria-hidden", "true");
-      o.slot.appendChild(frame);
+      if (f.parentNode === o.slot) { ready = true; send(0); arm(); } else o.slot.appendChild(frame);
       if (collapsed) thumb();
     });
   }
   on(window, "message", function (e) {
     if (!frame || e.source !== frame.contentWindow || !e.data) return;
     if (e.data.type === o.messages.ready) { ready = true; send(0); arm(); }
+    if (e.data.type === o.messages.idle && o.onView && typeof e.data.view === "string") o.onView(e.data.view);   // the map's own address for what it drew
     if (e.data.type === o.messages.idle) { box.sfShown = e.data.n; window.__ready = 2; busy = false; clearTimeout(busyT); arm(); if (!mapDrawn) { mapDrawn = true; preload(held); held = []; } }
     if (e.data.type === "sfworks:story-photos" && Array.isArray(e.data.photos)) drawPhotos(collapsed ? [] : e.data.photos);
     if (e.data.type === "sfworks:story-preload" && Array.isArray(e.data.photos)) preload(e.data.photos);
@@ -597,6 +600,7 @@ export const FLOW_CSS = `
 .fl-panel.fl-near { margin-bottom: calc(var(--fl-h, 100svh) / 4); }
 .fl-panel:last-child { margin-bottom: 0 !important; }
 .fl-panel > * { margin: 0 !important; color: #fff !important; font: inherit !important; }
+.fl-panel code { padding: 1px 5px; border-radius: 4px; background: rgba(255,255,255,.16) !important; color: #fff !important; font: .9em/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .fl-panel > * + * { margin-top: .6em !important; }
 .fl-panel a, .fl-panel a:visited { color: #fff !important; text-decoration: underline !important; }
 .fl-on.fl-narrow > .fl-list > .fl-panel { width: auto; max-width: none; margin-left: 12px; margin-right: 12px; padding: 14px 16px; }

@@ -9,7 +9,7 @@
 //    between switching to the next filtered item (e.g. pederstrian violation). That causes change blindness. ... Built
 //    all transition in a way where there's no intermediate step." Every frame the map renders while it goes from one
 //    hovered cause to the next is checked: its people are drawn (some feature on screen) and the map shows one of the
-//    two causes, never all of them.
+//    two causes, never all of them. The count over the key is that cause's people, the ones the map shows.
 // 2. The callout. Bryan, 2026-12-12: "Add a callout on Pedestrian violation just slightly after the text appears". On
 //    the Pedestrian Violations step a label comes in about a second after the step's map has drawn, not at once, to the
 //    left of the chart and level with the Pedestrian violation bar, with a line ending at that bar; it holds still once
@@ -152,6 +152,14 @@ try {
       check(arrived && frames.length > 0, `${w}: ${a.hover} to ${b.hover}: the map gets the step and renders (${frames.length} frames)`);
       check(!blank && !all, `${w}: ${a.hover} to ${b.hover}: no frame is empty (${blank}) or shows every cause (${all}) on the way`);
       check(frames.length > 0 && hovers.slice(1).some((k) => frames[frames.length - 1].props.includes(`"${k}"`)), `${w}: ${a.hover} to ${b.hover}: the map ends on the panel's cause`);
+      // The count over the key is of the people on the map: the hovered bar's, not everyone's.
+      const count = await frame().evaluate(() => {
+        const bar = document.querySelector(".sm-hit.sst-hot"), line = document.querySelector("[data-headline]").textContent;
+        const num = (t) => Number(t.replace(/,/g, "")), all = window.__ctl.figures().people;
+        return { line, all, shown: (line.match(/[\d,]+/g) || []).reduce((n, t) => n + num(t), 0), bar: bar ? num(bar.getAttribute("aria-label").match(/: ([\d,]+)/)[1]) : 0 };
+      });
+      check(count.bar > 0 && count.bar < count.all && count.shown === count.bar, `${w}: ${a.hover} to ${b.hover}: the count is the hovered bar's ${count.bar} people, not all ${count.all} ("${count.line}")`);
+      if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `injury-hover-${b.hover}-${w}.png`) });
     }
 
     // 2. The callout on Pedestrian Violations.

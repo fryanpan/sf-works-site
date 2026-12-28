@@ -1,4 +1,5 @@
-// The front page: four recent articles, each with a graphic, and two menus in the header, Dashboards and Topics.
+// The front page: four recent articles, each with a graphic, and in the header two menus, Dashboards and Topics, and a
+// link to every article (pages/articles.mjs).
 //
 // Bryan, 2026-12-09: "I want to include a key photo or especially engaging chart as the graphic for each article. And
 // have the front page be more of a gallery of ~5 recent articles and have clean navigation access to dashboards and
@@ -13,6 +14,7 @@ import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { esc } from "../html.mjs";
 import { codeLink } from "../tool-code.mjs";
+import { pathShown, SHOW_HIDDEN } from "../features.mjs";
 
 export const path = "/";
 export const file = "index.html";
@@ -35,7 +37,8 @@ export const CARDS = [
     alt: "Eight small maps of San Francisco showing the share of people with a competitive option to driving for each kind of trip" },
 ];
 
-// The header's menus. Dashboards are the tools, each with a Code link to its folder in the repo (src/tool-code.mjs); a topic opens its main article.
+// The header's menus. Production shows only Dashboards, since transportation is the only topic (Bryan, 2026-12-16:
+// "take off the topics from the SF Works site"); staging keeps Topics. Dashboards are the tools, each with a Code link to its folder in the repo (src/tool-code.mjs); a topic opens its main article.
 export const MENUS = [
   ["Dashboards", [
     ["Street Safety", `${T}/street-safety/`],
@@ -59,7 +62,7 @@ export const MENUS = [
 const menu = ([label, links]) => {
   const id = `menu-${label.toLowerCase()}`;
   return `<div class="hm"><button type="button" class="hm-btn" aria-expanded="false" aria-controls="${id}">${label}</button><ul class="hm-list" id="${id}" hidden>${links
-    .map(([t, href]) => `<li><a href="${href}">${esc(t)}</a>${label === "Dashboards" ? codeLink(href) : ""}</li>`).join("")}</ul></div>`;
+    .filter(([, href]) => pathShown(href)).map(([t, href]) => `<li><a href="${href}">${esc(t)}</a>${label === "Dashboards" ? codeLink(href) : ""}</li>`).join("")}</ul></div>`;
 };
 
 const shortDate = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -74,6 +77,9 @@ const CSS = `<style>
 .masthead nav { gap: 4px; }
 .hm { position: relative; }
 .hm-btn { font: inherit; color: var(--ink); background: none; border: 0; border-radius: 6px; padding: 0 10px; min-height: 44px; cursor: pointer; }
+.hm-link { display: inline-flex; align-items: center; color: var(--ink); text-decoration: none; border-radius: 6px; padding: 0 10px; min-height: 44px; }
+.hm-link:hover { background: var(--raised); }
+.hm-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .hm-btn::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 0 3px 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .hm-btn[aria-expanded="true"]::after { transform: rotate(225deg); margin-bottom: 0; }
 .hm-btn:hover, .hm-btn[aria-expanded="true"] { background: var(--raised); }
@@ -83,7 +89,8 @@ const CSS = `<style>
 .hm-list a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px; color: var(--ink); text-decoration: none; }
 .hm-list li { display: flex; }
 .hm-list li > a:first-child { flex: 1; }
-.hm-list a.code-link { color: var(--muted); }
+.hm-list a.gh-link { align-self: center; min-height: 0; padding: 0 0.5em; margin-right: 6px; }
+.hm-list a.gh-link:hover { background: var(--raised); }
 .hm-list a:hover { background: var(--raised); }
 .hm-list a:focus-visible { outline-offset: -2px; }
 h1.intro { font-size: clamp(1.15rem, 2vw, 1.35rem); line-height: 1.3; margin: 0 0 18px; font-weight: 600; text-wrap: pretty; }
@@ -108,6 +115,7 @@ h1.intro { font-size: clamp(1.15rem, 2vw, 1.35rem); line-height: 1.3; margin: 0 
   .masthead nav { gap: 0; flex-wrap: nowrap; }
   .hm { position: static; }
   .hm-btn { padding: 0 5px; font-size: 0.9rem; white-space: nowrap; }
+  .hm-link { padding: 0 5px; font-size: 0.9rem; }
   .hm-list { left: 0; right: 0; min-width: 0; }
   .gallery { grid-template-columns: 1fr; gap: 24px; }
   .card.lead { display: block; }
@@ -152,7 +160,7 @@ export function render() {
     title: HEADLINE,
     description: "We use San Francisco's public data to show how well the city works and what could make it better.",
     path,
-    nav: MENUS.map(menu).join(""),
+    nav: MENUS.filter(([label]) => label !== "Topics" || SHOW_HIDDEN).map(menu).join("") + `<a class="hm-link" href="/transportation/articles/">Articles</a>`,
     directory: false,
     body: `${CSS}
 <h1 class="intro">${HEADLINE}</h1>

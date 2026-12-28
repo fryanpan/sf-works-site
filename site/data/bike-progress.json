@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-11",
+ "generated": "2026-12-23",
  "adopted": "2025-03-04",
  "window": {
   "from": "2025-03",
@@ -343,12 +343,12 @@
   }
  ],
  "layer": {
-  "tag": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-11]",
-  "queried": "2026-12-11",
+  "tag": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-23]",
+  "queried": "2026-12-23",
   "rows": 5480,
-  "lastEdited": "2026-12-10",
+  "lastEdited": "2026-12-22",
   "service": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0",
-  "latestInstall": "2026-09",
+  "latestInstall": "2026-10",
   "undatedRows": 1142,
   "undatedRowsPct": 20.8,
   "undatedMilesPct": 33.0
@@ -375,12 +375,12 @@
     "centerline one-way": 614
    },
    "layer": {
-    "queried": "2026-12-11"
+    "queried": "2026-12-23"
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-11]",
-    "queried": "2026-12-11"
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-21]",
+    "queried": "2026-12-21"
    }
   }
  },

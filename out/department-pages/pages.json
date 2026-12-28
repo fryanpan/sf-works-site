@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-12",
+ "generated": "2026-12-25",
  "pages": [
   {
    "department": "Public Works",
@@ -183,6 +183,15 @@
   },
   {
    "department": "Public Works",
+   "url": "https://bidopportunities.apps.sfdpw.org/CaseLoad/Details/2706",
+   "title": "29 Sunset Improvements Project Phase One",
+   "status": "Out to bid",
+   "location": null,
+   "listed": false,
+   "kind": "contract"
+  },
+  {
+   "department": "Public Works",
    "url": "https://sfpublicworks.org/1172I",
    "title": "Golden Gate Avenue and Laguna Street Pavement Renovation and Sewer Replacement",
    "status": "Completed",
@@ -255,7 +264,7 @@
    "department": "Public Works",
    "url": "https://sfpublicworks.org/FolsomSOMA",
    "title": "Folsom Streetscape/SOMA",
-   "status": "In progress",
+   "status": "Completed",
    "location": "Folsom Street (2nd St. to 11th St.)",
    "listed": true,
    "start": "Spring, 2024",
@@ -326,7 +335,7 @@
    "department": "Public Works",
    "url": "https://sfpublicworks.org/Innes_Avenue_Sidewalk",
    "title": "Innes Avenue Sidewalk Improvement Project",
-   "status": "In progress",
+   "status": "Completed",
    "location": "Innes Avenue from Arelious Walker to Donahue Street",
    "listed": true,
    "kind": "project"
@@ -530,7 +539,7 @@
    "department": "Public Works",
    "url": "https://sfpublicworks.org/VL79",
    "title": "Various Locations Pavement Renovation No. 79 and Sewer Replacement.",
-   "status": null,
+   "status": "Completed",
    "location": "Various Locations throughout San Francisco",
    "listed": false,
    "start": "Winter, 2026",
@@ -1039,7 +1048,7 @@
    "department": "Public Works",
    "url": "https://sfpublicworks.org/index.php/VL17",
    "title": "Various Locations Curb Ramps #17",
-   "status": "In progress",
+   "status": "Completed",
    "location": "Various Locations throughout San Francisco",
    "listed": true,
    "start": "Winter, 2025",
@@ -1251,7 +1260,7 @@
    "department": "Public Works",
    "url": "https://sfpublicworks.org/index.php/VL67",
    "title": "Various Locations Pavement Renovation #67A",
-   "status": "In progress",
+   "status": "Completed",
    "location": "Various locations throughout the Inner Richmond, Lower Pacific Heights, Corona Heights, and Duboce Triangle neighborhoods",
    "listed": true,
    "start": "Summer, 2024",
@@ -1271,7 +1280,7 @@
    "department": "Public Works",
    "url": "https://sfpublicworks.org/index.php/VL68",
    "title": "Various Locations Pavement Renovation Project #68",
-   "status": "In progress",
+   "status": "Completed",
    "location": "Various Locations throughout San Francisco",
    "listed": true,
    "start": "Winter, 2024",
@@ -1282,7 +1291,7 @@
    "department": "Public Works",
    "url": "https://sfpublicworks.org/index.php/VL74",
    "title": "Various Locations Pavement Renovation and Sewer Replacement No. 74",
-   "status": "In progress",
+   "status": "Completed",
    "location": "Various Locations throughout San Francisco",
    "listed": true,
    "kind": "project"
@@ -2487,15 +2496,6 @@
   },
   {
    "department": "Public Works",
-   "url": "https://sfpublicworks.org/loveourcity",
-   "title": "Love Our City",
-   "status": null,
-   "location": null,
-   "listed": false,
-   "kind": "project"
-  },
-  {
-   "department": "Public Works",
    "url": "https://sfpublicworks.org/mansell",
    "title": "Mansell Streetscape Improvements Project",
    "status": "Completed",
@@ -2699,6 +2699,15 @@
    "department": "Public Works",
    "url": "https://sfpublicworks.org/node/35787",
    "title": "Public Works Commission - October 8, 2026",
+   "status": null,
+   "location": null,
+   "listed": false,
+   "kind": "project"
+  },
+  {
+   "department": "Public Works",
+   "url": "https://sfpublicworks.org/node/35863",
+   "title": "Public Works Commission Meeting - December 10, 2026",
    "status": null,
    "location": null,
    "listed": false,
@@ -3385,15 +3394,6 @@
   },
   {
    "department": "Public Works",
-   "url": "https://sfpublicworks.org/project/press-release-public-works-week-2017-open-houses-project-tours",
-   "title": "PRESS RELEASE - Public Works Week 2017 - Open Houses & Project Tours",
-   "status": null,
-   "location": null,
-   "listed": false,
-   "kind": "project"
-  },
-  {
-   "department": "Public Works",
    "url": "https://sfpublicworks.org/project/press-release-redesign-san-francisco%E2%80%99s-jcdecaux-public-toilets-and-kiosks-narrowed-three",
    "title": "PRESS RELEASE - Redesign of San Francisco’s JCDecaux Public Toilets and Kiosks Narrowed to Three Finalists in Juried Design Competition - 4/25/2018",
    "status": null,
@@ -3412,7 +3412,7 @@
   },
   {
    "department": "Public Works",
-   "url": "https://sfpublicworks.org/project/press-release-volunteers-clean-and-green-mayor%25E2%2580%2599s-day-service-1916",
+   "url": "https://sfpublicworks.org/project/press-release-volunteers-clean-and-green-mayor%E2%80%99s-day-service-1916",
    "title": "PRESS RELEASE: Volunteers Clean and Green on Mayor’s Day of Service - 1/9/16",
    "status": null,
    "location": null,
@@ -3511,15 +3511,6 @@
   },
   {
    "department": "Public Works",
-   "url": "https://sfpublicworks.org/services/OET",
-   "title": "Office of Emerging Technology",
-   "status": null,
-   "location": null,
-   "listed": false,
-   "kind": "project"
-  },
-  {
-   "department": "Public Works",
    "url": "https://sfpublicworks.org/services/graffiti-abatement-tips",
    "title": "Graffiti Abatement Tips",
    "status": null,
@@ -3558,6 +3549,15 @@
    "department": "Public Works",
    "url": "https://sfpublicworks.org/services/public-toilets",
    "title": "Public Toilets",
+   "status": null,
+   "location": null,
+   "listed": false,
+   "kind": "project"
+  },
+  {
+   "department": "Public Works",
+   "url": "https://sfpublicworks.org/services/standards-specifications-and-plans",
+   "title": "Standards Specifications and Plans",
    "status": null,
    "location": null,
    "listed": false,
@@ -4514,7 +4514,7 @@
    "department": "SFMTA",
    "url": "https://www.sfmta.com/projects/clarendon-quick-build",
    "title": "Clarendon Quick-Build",
-   "status": null,
+   "status": "Waiting for sewer repairs ahead of paving 12/2026",
    "location": null,
    "listed": true,
    "kind": "project"
@@ -4766,6 +4766,15 @@
    "department": "SFMTA",
    "url": "https://www.sfmta.com/projects/embarcadero-connectivity-plan",
    "title": "Embarcadero Connectivity Plan",
+   "status": null,
+   "location": null,
+   "listed": true,
+   "kind": "project"
+  },
+  {
+   "department": "SFMTA",
+   "url": "https://www.sfmta.com/projects/embarcadero-station-escalator-rehabilitation-project",
+   "title": "Embarcadero Station Escalator Rehabilitation Project",
    "status": null,
    "location": null,
    "listed": true,
@@ -7005,6 +7014,15 @@
   },
   {
    "department": "SFMTA",
+   "url": "https://www.sfmta.com/projects/turk-boulevard-pedestrian-safety-project",
+   "title": "Turk Boulevard Pedestrian Safety Project",
+   "status": null,
+   "location": null,
+   "listed": true,
+   "kind": "project"
+  },
+  {
+   "department": "SFMTA",
    "url": "https://www.sfmta.com/projects/turk-street-safety-project",
    "title": "Turk Street Safety Project",
    "status": null,
@@ -7410,6 +7428,15 @@
   },
   {
    "department": "SFPUC",
+   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4509",
+   "title": "WD-2876 8-Inch Ductile Iron Water Main Replacement and 16-Inch Ductile Iron Water Main Installation on San Bruno Ave. from Campbell Ave. to Paul Ave. and on Blanken Ave. from Bayshore Blvd...",
+   "status": "Bid posted",
+   "location": null,
+   "listed": false,
+   "kind": "contract"
+  },
+  {
+   "department": "SFPUC",
    "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4513",
    "title": "WW-727 Various Locations Sewer Replacement No. 16",
    "status": "Bid posted",
@@ -7437,8 +7464,26 @@
   },
   {
    "department": "SFPUC",
+   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4529",
+   "title": "WW-754 West SOMA, Panhandle, and Inner Sunset Sewer Improvements",
+   "status": "Bid posted",
+   "location": null,
+   "listed": false,
+   "kind": "contract"
+  },
+  {
+   "department": "SFPUC",
    "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4531",
    "title": "WW-727R Various Locations Sewer Replacement No.16",
+   "status": "Bid posted",
+   "location": null,
+   "listed": false,
+   "kind": "contract"
+  },
+  {
+   "department": "SFPUC",
+   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4552",
+   "title": "WW-784 As-Needed Spot Sewer Replacement No. 48",
    "status": "Bid posted",
    "location": null,
    "listed": false,
@@ -7618,7 +7663,7 @@
   {
    "department": "SFPUC",
    "url": "https://www.sfpuc.gov/construction-contracts/construction-projects/MissionSOMA",
-   "title": "Mission SoMa Improvement and Pavement Restoration Project",
+   "title": "Mission SoMa Improvements and Pavement Renovation Project",
    "status": null,
    "location": null,
    "listed": true,

@@ -25,6 +25,7 @@ import { SITE } from "../scripts/lib/repo.mjs";
 import { parseSteps } from "../src/safety-map/story.mjs";
 import * as ct from "../src/muni-crowded-trips.mjs";
 import { crowdedCommutes } from "../src/muni-crowded-commutes.mjs";
+import { withStoryData } from "../src/muni-story-data.mjs";
 
 const failures = [];
 const check = (ok, msg) => { console.log(`${ok ? "ok  " : "FAIL"} ${msg}`); if (!ok) failures.push(msg); };
@@ -272,8 +273,9 @@ check(steps.every((s) => s.md && !/[—–;]/.test(s.md)), "every step has words
 const sentences = (md) => md.replace(/\*\*.+?\*\*/, "").trim().split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean).length;
 check(steps.every((s) => sentences(s.md) >= 1 && sentences(s.md) <= 3), `every step is one to three sentences (${steps.map((s) => sentences(s.md))})`);
 
-// every figure in the words, from the data
-const F = ct.figures(D);
+// every figure in the words, from the data the story draws: its own copy in site/data/stories/crowding, which the
+// daily refresh leaves alone (src/muni-story-data.mjs), so a refresh moving the live files does not fail the words
+const F = withStoryData(() => ct.figures(crowdedCommutes()));
 const n = (k) => F[k].toLocaleString("en-US");
 const hundreds = (v) => (Math.round(v / 100) * 100).toLocaleString("en-US");
 const words = [

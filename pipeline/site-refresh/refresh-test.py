@@ -88,6 +88,40 @@ raises(lambda: R.wait_for_checks("pr", read=read, sleep=sleep, clock=clock), "st
 assert R.CHECKS_TIMEOUT <= clock() < R.CHECKS_TIMEOUT + R.CHECKS_POLL + 1
 n += 1
 
+# One flaky check (2026-12-18, "pages (--timed-only)"): its jobs rerun once, after the others finish, and the gate
+# passes. The first readings after the rerun can still show the old failure.
+reruns = []
+fail, ok, run = c("pages", "fail", "FAILURE"), c("unit", "pass"), c("unit", "pending")
+read, sleep, clock, t = fake([[fail, run], [fail, ok], [fail, ok], [c("pages", "pending"), ok], [c("pages", "pass"), ok]])
+got = R.wait_for_checks("pr", read=read, sleep=sleep, clock=clock, rerun=lambda ch: reruns.append(ch) or True)
+assert len(reruns) == 1 and reruns[0] == [fail, ok] and t["i"] == 5, (reruns, t)
+n += 1
+
+# A real fault fails the rerun too: the gate raises, having rerun only once.
+reruns = []
+read, sleep, clock, t = fake([[fail, ok], [c("pages", "pending"), ok], [fail, ok]])
+raises(lambda: R.wait_for_checks("pr", read=read, sleep=sleep, clock=clock,
+                                 rerun=lambda ch: reruns.append(ch) or True), "again on a rerun")
+assert len(reruns) == 1, reruns
+n += 1
+
+# GitHub refuses the rerun, or the rerun never starts: the gate raises rather than passing.
+read, sleep, clock, t = fake([[fail, ok]])
+raises(lambda: R.wait_for_checks("pr", read=read, sleep=sleep, clock=clock, rerun=lambda ch: False), "pages (FAILURE)")
+read, sleep, clock, t = fake([[fail, ok]])
+raises(lambda: R.wait_for_checks("pr", read=read, sleep=sleep, clock=clock, rerun=lambda ch: True), "pages (FAILURE)")
+n += 2
+
+# rerun_failed(): one rerun for each workflow run with a failed job, and none for a check with no run behind it.
+ran, real_sh = [], R.sh
+R.sh = lambda *cmd, **kw: (ran.append(cmd), (0, ""))[1]
+link = "https://github.com/o/r/actions/runs/%d/job/%d"
+assert R.rerun_failed([dict(fail, link=link % (7, 1)), dict(fail, link=link % (7, 2)), dict(ok, link=link % (8, 3))])
+assert ran == [("gh", "run", "rerun", "7", "--failed", "-R", "o/r")], ran
+assert not R.rerun_failed([dict(fail, link="https://example.com/status")]) and len(ran) == 1
+R.sh = real_sh
+n += 2
+
 # restage_on_main(): the refresh's branch is cut from the newest origin/main, not the commit the run started on. The
 # 2026-12-05 refresh cut it from a 3.6-hour-old main whose workflow file main had since changed, and GitHub refused
 # the push for want of the token's workflow scope. A file main changed meanwhile keeps main's copy.
@@ -265,7 +299,7 @@ def _run_with(fresh_code, write_fresh=True):
                                             "gh_ok")}
         saved_load, saved_record = R.paths.load, R.pipeline_state.record
         R.ROOT = work
-        R.alert = lambda title, body: alerts.append((title, body))
+        R.alert = lambda title, body, marker="": alerts.append((title, body))
         R.ship = lambda files, summary, refresh_failed, stale="": shipped.append((list(files), stale))
         R.heartbeat = lambda: None
         R.previous_pr_open = lambda: None
@@ -368,5 +402,40 @@ for path, want in [
     n += 1
 assert R.is_output("x/y.json", declared=("x/*",)) and not R.is_output("x/y.json", declared=())
 n += 1
+
+# The convenience map's rerun gets days, not hours: 30 hours would have killed the 2026-12-18 run before it finished.
+import re  # noqa: E402
+unit = open(os.path.join(HERE, "sf-works-convenience.service")).read()
+limit = re.findall(r"^TimeoutStartSec=(\d+)h$", unit, re.M)
+assert len(limit) == 1 and int(limit[0]) >= 72, limit
+n += 1
+
+# The rerun gives way to the daily refresh: sharing the CPU equally, it made the 2026-12-19 refresh hit its time limit.
+def cpu_weight(name):
+    found = re.findall(r"^CPUWeight=(\d+)$", open(os.path.join(HERE, name)).read(), re.M)
+    return int(found[0]) if found else 100  # systemd's default
+assert cpu_weight("sf-works-convenience.service") * 5 <= cpu_weight("sf-works-refresh.service")
+n += 1
+
+# A source that stays blocked is reported once a week, not on every run: Legistar's refusal put the same comment on the open
+# issue each day from 2026-12-06. A new stale source, an older report or an unreadable report is always reported.
+import datetime as dt  # noqa: E402
+REPORT = """freshness FAILED: 2 step(s) or source(s) past their update interval:
+  legistar:bos-search            interval 1d, last good check 14.6 days ago
+    stale: upstream did not answer (403)
+  legistar:bos-calendar          interval 1d, last good check 14.6 days ago"""
+assert R.stale_names(REPORT) == ["legistar:bos-calendar", "legistar:bos-search"]
+mark, now = R.stale_marker(R.stale_names(REPORT)), dt.datetime(2026, 12, 21, tzinfo=dt.timezone.utc)
+posted = lambda day, body: {"createdAt": "2026-12-%02dT16:00:00Z" % day, "body": body}  # noqa: E731
+issue = lambda *cs: {**posted(1, "first report"), "comments": list(cs)}  # noqa: E731
+for iss, m, want in [
+        (issue(posted(20, "x " + mark)), mark, True),
+        (issue(posted(10, "x " + mark)), mark, False),
+        (issue(posted(20, "x " + mark)), R.stale_marker(["legistar:bos-calendar", "legistar:bos-search", "telraam:segments"]), False),
+        (issue(posted(20, "another failure")), mark, False),
+        ({**posted(20, mark), "comments": []}, mark, True),
+        (issue(posted(20, "x")), "", False)]:
+    assert R.already_told(m, iss, now) is want, (iss, m, want)
+    n += 1
 
 print("refresh-test: %d passed" % n)

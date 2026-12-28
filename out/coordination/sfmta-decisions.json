@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-11",
+ "generated": "2026-12-25",
  "rule": "An SFMTA project is listed when SFMTA tags it Bike, Walk, Vision Zero or Quick-Build, or its name or page names bike, slow street, quick-build, pedestrian, crossing, signal, traffic calming, safety or streetscape work, and it is not finished (by the layer's phase or its own page), not station, fleet or parking work, and, if SFMTA does not map it, its page shows something dated this year or last. A mapped project with no phase on the layer or its page whose timeline ends before last year, or one whose only walking or safety scope is in its page's words, is listed while its page dates work in the last year or to come, or the coordination feed carries its job. Any other project SFMTA maps on a plan block (transit, parking or wiring work on the same streets) is listed too, as transit or parking work, while its page dates a milestone, notice or construction date in the last two years or to come, or the coordination feed carries its job, unless it is a study, a plan, a pilot or work inside a station, tunnel, transit center, yard or vehicle.",
  "decisions": [
   {
@@ -1437,7 +1437,7 @@
     "Walk"
    ],
    "layerPhase": "Detailed Design",
-   "pagePhase": null,
+   "pagePhase": "Waiting for sewer repairs ahead of paving 12/2026",
    "listed": true,
    "reason": "SFMTA tags it Quick-Build, Vision Zero, Walk"
   },
@@ -1804,6 +1804,17 @@
    "pagePhase": null,
    "listed": true,
    "reason": "its page names bike, streetscape"
+  },
+  {
+   "id": "sfmta-page:embarcadero-station-escalator-rehabilitation-project",
+   "name": "Embarcadero Station Escalator Rehabilitation Project",
+   "page": "https://www.sfmta.com/projects/embarcadero-station-escalator-rehabilitation-project",
+   "onLayer": false,
+   "tags": [],
+   "layerPhase": null,
+   "pagePhase": null,
+   "listed": false,
+   "reason": "no bike or pedestrian scope"
   },
   {
    "id": "sfmta-page:eureka-curve-tunnel-work",
@@ -3935,7 +3946,7 @@
    "layerPhase": null,
    "pagePhase": null,
    "listed": false,
-   "reason": "transit facility, fleet or parking work, not a street (its page names bike, pedestrian, streetscape)"
+   "reason": "transit facility, fleet or parking work, not a street (its page names bike, crossing, pedestrian, safety project, streetscape)"
   },
   {
    "id": "sfmta-page:powell-street-safety-project",
@@ -5044,6 +5055,19 @@
    "pagePhase": null,
    "listed": true,
    "reason": "SFMTA tags it Bike, Walk"
+  },
+  {
+   "id": "sfmta:46061",
+   "name": "Turk Boulevard Pedestrian Safety Project",
+   "page": "https://www.sfmta.com/node/46061",
+   "onLayer": true,
+   "tags": [
+    "Walk"
+   ],
+   "layerPhase": null,
+   "pagePhase": null,
+   "listed": true,
+   "reason": "SFMTA tags it Walk"
   },
   {
    "id": "sfmta:851",

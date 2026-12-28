@@ -1646,14 +1646,14 @@
    "url": "https://www.sfmta.com/projects/33-ashbury-overhead-wiring-and-pole-replacement-project"
   },
   "15300": {
-   "asked": "2026-12-12",
-   "candidates": 25,
+   "asked": "2026-12-25",
+   "candidates": 27,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.028636,
+   "costUsd": 0.029516,
    "fields": {
     "construction_end": {
-     "answer": "c6",
+     "answer": "c8",
      "confidence": 0.85,
      "first": "2028-01-01",
      "inCards": false,
@@ -1665,7 +1665,7 @@
      "value": "2028"
     },
     "construction_start": {
-     "answer": "c5",
+     "answer": "c7",
      "confidence": 0.7,
      "first": "2023-10-01",
      "inCards": false,
@@ -1677,7 +1677,7 @@
      "value": "2023-10"
     },
     "consultation": {
-     "answer": "c15",
+     "answer": "c17",
      "confidence": 0.5,
      "first": "2026-11-17",
      "flags": [
@@ -1692,13 +1692,13 @@
      "value": "2026-11-17"
     }
    },
-   "hash": "506596c013da99abab3f8810a7f046524736bb84d43209649bfb902bb81c9b9a",
-   "inputTokens": 4184,
+   "hash": "5e2c02fcd9a62ed8d025d88a53bad8e08d11244a52cf20af2151a82aa3d20e04",
+   "inputTokens": 4264,
    "latestDate": "2028-04-30",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "15300",
-   "outputTokens": 595,
+   "outputTokens": 623,
    "predictedCompletion": "Early 2028. See \"Project Timeline\" below for details.",
    "projectStatus": [
     "Implementation / Construction"
@@ -2634,15 +2634,15 @@
    "url": "https://www.sfmta.com/projects/two-car-trains-k-and-t-routes"
   },
   "17831": {
-   "asked": "2026-12-03",
+   "asked": "2026-12-23",
    "candidates": 29,
    "conflicts": [],
    "constructionStage": "“2026” (Construction (Pending))",
-   "costUsd": 0.0331,
+   "costUsd": 0.0314,
    "fields": {
     "construction_end": {
      "answer": "c23",
-     "confidence": 0.7,
+     "confidence": 0.75,
      "first": "2030-01-01",
      "inCards": false,
      "iso": "2030-12-31",
@@ -2655,7 +2655,7 @@
     },
     "construction_start": {
      "answer": "c22",
-     "confidence": 0.75,
+     "confidence": 0.8,
      "first": "2026-01-01",
      "inCards": false,
      "iso": "2026-01-01",
@@ -2668,28 +2668,24 @@
     },
     "consultation": {
      "answer": "c26",
-     "confidence": 0.6,
+     "confidence": 0.7,
      "first": "2026-10-21",
      "inCards": true,
      "iso": "2026-10-21",
      "label": "sidebar card",
      "last": "2026-10-21",
      "line": "Meeting on October 21, 2026: Potrero Yard Virtual Community Construction Update",
-     "picked": {
-      "answer": "c2",
-      "span": "October 21"
-     },
      "span": "October 21, 2026",
      "value": "2026-10-21"
     }
    },
-   "hash": "b8c5129295474f846eb6cd546b7d75867f93c83603ed5bb2c0bddd912a7cd16a",
-   "inputTokens": 5885,
+   "hash": "581dcd24eca281f8362acc6d29491330abf95b3124a546915d3cb447bc8a6198",
+   "inputTokens": 5530,
    "latestDate": "2040-12-31",
    "latestStageDate": "2030-12-31",
    "model": "claude-opus-5-5",
    "node": "17831",
-   "outputTokens": 478,
+   "outputTokens": 464,
    "predictedCompletion": null,
    "projectStatus": [],
    "status": "answered",
@@ -5920,15 +5916,15 @@
    "url": "https://www.sfmta.com/projects/hyde-street-quick-build"
   },
   "26713": {
-   "asked": "2026-10-01",
-   "candidates": 7,
+   "asked": "2026-12-17",
+   "candidates": 6,
    "conflicts": [],
    "constructionStage": "“Fall 2023” (Final Design Approval and Construction (Completed))",
-   "costUsd": 0.023164,
+   "costUsd": 0.021432,
    "fields": {
     "construction_end": {
-     "answer": "c7",
-     "confidence": 0.75,
+     "answer": "c6",
+     "confidence": 0.85,
      "first": "2024-04-01",
      "inCards": false,
      "iso": "2024-05-31",
@@ -5940,8 +5936,8 @@
      "value": "2024-04"
     },
     "construction_start": {
-     "answer": "c6",
-     "confidence": 0.6,
+     "answer": "c5",
+     "confidence": 0.8,
      "first": "2023-10-01",
      "inCards": false,
      "iso": "2023-10-01",
@@ -5953,8 +5949,8 @@
      "value": "2023-10"
     },
     "consultation": {
-     "answer": "c4",
-     "confidence": 0.7,
+     "answer": "c3",
+     "confidence": 0.8,
      "first": "2023-01-01",
      "inCards": false,
      "iso": "2023-05-31",
@@ -5966,13 +5962,13 @@
      "value": "2023-01"
     }
    },
-   "hash": "012b483026518c8531a314327125a643a032bdee1af91250ac1312a1f58fe7e8",
-   "inputTokens": 3101,
+   "hash": "7d8450ece9c5c16bfa6946f7e77d6ed33248bd4bf70b614954c2cb99a26647fa",
+   "inputTokens": 2928,
    "latestDate": "2024-05-31",
    "latestStageDate": "2024-05-31",
    "model": "claude-opus-5-5",
    "node": "26713",
-   "outputTokens": 538,
+   "outputTokens": 486,
    "predictedCompletion": null,
    "projectStatus": [
     "Project Evaluation",
@@ -7464,28 +7460,27 @@
    "url": "https://www.sfmta.com/projects/beach-street-quick-build-project"
   },
   "29082": {
-   "asked": "2026-10-01",
-   "candidates": 24,
+   "asked": "2026-12-18",
+   "candidates": 26,
    "conflicts": [],
    "constructionStage": "“Spring/Summer 2027” (Installation (after completion of utility and paving work) (Completed))",
-   "costUsd": 0.025312,
+   "costUsd": 0.024096,
    "fields": {
     "construction_end": {
-     "answer": "c8",
-     "confidence": 0.75,
-     "first": "2027-04-01",
+     "answer": "c10",
+     "confidence": 0.85,
+     "first": "2027-09-01",
      "inCards": false,
-     "iso": "2027-08-31",
-     "label": "timeline stage: Installation (after completion of utility and paving work) (Completed)",
-     "last": "2027-08-31",
-     "line": "Spring/Summer 2027",
-     "span": "Spring/Summer 2027",
-     "stage": "Spring/Summer 2027",
-     "value": "2027-04"
+     "iso": "2027-12-31",
+     "label": "line above: Predicted Completion / line below: Project Success",
+     "last": "2027-12-31",
+     "line": "Late 2027",
+     "span": "Late 2027",
+     "value": "2027"
     },
     "construction_start": {
      "answer": "c8",
-     "confidence": 0.72,
+     "confidence": 0.75,
      "first": "2027-04-01",
      "inCards": false,
      "iso": "2027-04-01",
@@ -7498,7 +7493,7 @@
     },
     "consultation": {
      "answer": "c4",
-     "confidence": 0.8,
+     "confidence": 0.75,
      "first": "2024-01-01",
      "inCards": false,
      "iso": "2024-12-31",
@@ -7510,14 +7505,14 @@
      "value": "2024"
     }
    },
-   "hash": "39a23dd0a3b8a42ae0e0f014525115d497dc57e330b0e072133815d6359dab79",
-   "inputTokens": 4393,
-   "latestDate": "2027-08-31",
-   "latestStageDate": "2027-08-31",
+   "hash": "64b55badd8dada217704af332ed8b0abe39e511184254094a439a65181a43945",
+   "inputTokens": 4509,
+   "latestDate": "2027-12-31",
+   "latestStageDate": "2027-12-31",
    "model": "claude-opus-5-5",
    "node": "29082",
-   "outputTokens": 387,
-   "predictedCompletion": null,
+   "outputTokens": 303,
+   "predictedCompletion": "Late 2027",
    "projectStatus": [
     "Detailed Design",
     "Legislated"
@@ -7812,47 +7807,47 @@
    "url": "https://www.sfmta.com/projects/contract-35-traffic-signal-modifications-0"
   },
   "29722": {
-   "asked": "2026-10-01",
-   "candidates": 6,
+   "asked": "2026-12-22",
+   "candidates": 5,
    "conflicts": [],
-   "constructionStage": "“Spring 2027” (Construction (Pending))",
-   "costUsd": 0.012044,
+   "constructionStage": "“Late 2027” (Construction (Pending))",
+   "costUsd": 0.01214,
    "fields": {
     "construction_end": {
-     "answer": "c6",
-     "confidence": 0.93,
-     "first": "2029-07-01",
-     "inCards": false,
-     "iso": "2029-08-31",
-     "label": "timeline stage: Construction (Pending)",
-     "last": "2029-08-31",
-     "line": "Spring 2027 - Summer 2029",
-     "span": "Summer 2029",
-     "stage": "Spring 2027 - Summer 2029",
-     "value": "2029-07"
-    },
-    "construction_start": {
      "answer": "c5",
      "confidence": 0.95,
-     "first": "2027-04-01",
+     "first": "2029-01-01",
      "inCards": false,
-     "iso": "2027-04-01",
+     "iso": "2029-04-30",
      "label": "timeline stage: Construction (Pending)",
-     "last": "2027-05-31",
-     "line": "Spring 2027 - Summer 2029",
-     "span": "Spring 2027",
-     "stage": "Spring 2027 - Summer 2029",
-     "value": "2027-04"
+     "last": "2029-04-30",
+     "line": "Late 2027 - Early 2029",
+     "span": "Early 2029",
+     "stage": "Late 2027 - Early 2029",
+     "value": "2029"
+    },
+    "construction_start": {
+     "answer": "c4",
+     "confidence": 0.95,
+     "first": "2027-09-01",
+     "inCards": false,
+     "iso": "2027-09-01",
+     "label": "timeline stage: Construction (Pending)",
+     "last": "2027-12-31",
+     "line": "Late 2027 - Early 2029",
+     "span": "Late 2027",
+     "stage": "Late 2027 - Early 2029",
+     "value": "2027"
     },
     "consultation": {
      "answer": "none",
-     "confidence": 0.93
+     "confidence": 0.9
     }
    },
-   "hash": "24b42382f2ae82c3d4d42089894168a09cf0d267207fd868b660e3986b1e9aa1",
-   "inputTokens": 2381,
-   "latestDate": "2029-08-31",
-   "latestStageDate": "2029-08-31",
+   "hash": "94b75addb196058907d1cf244a2ad03777c3f21254f55a920c10f4523e6198cf",
+   "inputTokens": 2405,
+   "latestDate": "2029-04-30",
+   "latestStageDate": "2029-04-30",
    "model": "claude-opus-5-5",
    "node": "29722",
    "outputTokens": 126,
@@ -8305,11 +8300,11 @@
    "url": "https://www.sfmta.com/projects/bayview-community-pathway"
   },
   "30045": {
-   "asked": "2026-10-01",
-   "candidates": 24,
+   "asked": "2026-12-16",
+   "candidates": 25,
    "conflicts": [],
    "constructionStage": "“Fall 2024” (Quick-build implementation of improvements. (Completed))",
-   "costUsd": 0.03084,
+   "costUsd": 0.03326,
    "fields": {
     "construction_end": {
      "answer": "c8",
@@ -8338,26 +8333,29 @@
      "value": "2024-10"
     },
     "consultation": {
-     "answer": "c5",
-     "confidence": 0.6,
-     "first": "2024-04-01",
-     "inCards": false,
-     "iso": "2024-05-31",
-     "label": "timeline stage: Collect feedback from the community. (Completed)",
-     "last": "2024-05-31",
-     "line": "Spring 2024",
-     "span": "Spring 2024",
-     "stage": "Spring 2024",
-     "value": "2024-04"
+     "answer": "c15",
+     "confidence": 0.5,
+     "first": "2027-01-11",
+     "flags": [
+      "the reader's confidence is 0.50",
+      "this consultation date is after the day the page was read"
+     ],
+     "inCards": true,
+     "iso": "2027-01-11",
+     "label": "sidebar card",
+     "last": "2027-01-11",
+     "line": "Meeting on January 11, 2027: West Portal Horseshoe Improvement Project - Office Hours",
+     "span": "January 11, 2027",
+     "value": "2027-01-11"
     }
    },
-   "hash": "c8c52f5e809c0f29c865a3a45936efb198b1b4b89b17f7b13d6f89daebe33a24",
-   "inputTokens": 4965,
-   "latestDate": "2026-08-31",
+   "hash": "ae6f0706f21d946a9db5ddb5f664969ae49436ef3496f39bc9de87edc9388b26",
+   "inputTokens": 5015,
+   "latestDate": "2027-01-11",
    "latestStageDate": "2026-08-31",
    "model": "claude-opus-5-5",
    "node": "30045",
-   "outputTokens": 549,
+   "outputTokens": 660,
    "predictedCompletion": null,
    "projectStatus": [
     "Completed"
@@ -9422,44 +9420,41 @@
    "url": "https://www.sfmta.com/projects/muni-subway-expansion-project"
   },
   "43636": {
-   "asked": "2026-12-03",
-   "candidates": 12,
+   "asked": "2026-12-16",
+   "candidates": 11,
    "conflicts": [],
-   "constructionStage": "“2026” (Implementation (Pending))",
-   "costUsd": 0.022216,
+   "constructionStage": "“Late 2026” (Implementation (Pending))",
+   "costUsd": 0.022712,
    "fields": {
     "construction_end": {
      "answer": "c6",
-     "confidence": 0.5,
-     "first": "2026-01-01",
-     "flags": [
-      "the reader's confidence is 0.50"
-     ],
+     "confidence": 0.75,
+     "first": "2027-01-01",
      "inCards": false,
-     "iso": "2026-12-31",
+     "iso": "2027-04-30",
      "label": "timeline stage: Implementation (Pending)",
-     "last": "2026-12-31",
-     "line": "2026",
-     "span": "2026",
-     "stage": "2026",
-     "value": "2026"
+     "last": "2027-04-30",
+     "line": "Late 2026/Early 2027",
+     "span": "Early 2027",
+     "stage": "Late 2026/Early 2027",
+     "value": "2027"
     },
     "construction_start": {
      "answer": "c6",
-     "confidence": 0.7,
-     "first": "2026-01-01",
+     "confidence": 0.55,
+     "first": "2027-01-01",
      "inCards": false,
-     "iso": "2026-01-01",
+     "iso": "2027-01-01",
      "label": "timeline stage: Implementation (Pending)",
-     "last": "2026-12-31",
-     "line": "2026",
-     "span": "2026",
-     "stage": "2026",
-     "value": "2026"
+     "last": "2027-04-30",
+     "line": "Late 2026/Early 2027",
+     "span": "Early 2027",
+     "stage": "Late 2026/Early 2027",
+     "value": "2027"
     },
     "consultation": {
-     "answer": "c4",
-     "confidence": 0.8,
+     "answer": "c3",
+     "confidence": 0.85,
      "first": "2026-04-01",
      "inCards": false,
      "iso": "2026-05-31",
@@ -9471,13 +9466,13 @@
      "value": "2026-04"
     }
    },
-   "hash": "f076f8b37350814de8cbf316641f71c62a8bc1cc280c6768be9f50f9f7968a99",
-   "inputTokens": 3209,
+   "hash": "adc4c8c0c08b578a26937e9546bfe61863c39504cd4ff3c8bf4fd145fb300738",
+   "inputTokens": 2983,
    "latestDate": "2027-12-31",
    "latestStageDate": "2027-12-31",
    "model": "claude-opus-5-5",
    "node": "43636",
-   "outputTokens": 469,
+   "outputTokens": 539,
    "predictedCompletion": null,
    "projectStatus": [
     "Planning"
@@ -9970,15 +9965,15 @@
    "url": "https://www.sfmta.com/projects/monterey-boulevard-pedestrian-safety-improvement-project"
   },
   "45035": {
-   "asked": "2026-12-03",
+   "asked": "2026-12-22",
    "candidates": 3,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.0157,
+   "costUsd": 0.017108,
    "fields": {
     "construction_end": {
      "answer": "c1",
-     "confidence": 0.9,
+     "confidence": 0.88,
      "first": "2026-10-01",
      "inCards": false,
      "iso": "2026-10-31",
@@ -9994,16 +9989,16 @@
     },
     "consultation": {
      "answer": "none",
-     "confidence": 0.85
+     "confidence": 0.88
     }
    },
-   "hash": "19de7e6f3a5a9a82409d2d603260bf0834850ad4452de70136810cfaa6d4c86b",
-   "inputTokens": 2550,
+   "hash": "f328b49c149b7791467786b8dc75bc6d69c94affa3097a40a54ff2156679fa5c",
+   "inputTokens": 2547,
    "latestDate": "2026-10-31",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "45035",
-   "outputTokens": 275,
+   "outputTokens": 346,
    "predictedCompletion": null,
    "projectStatus": [
     "Completed"
@@ -10233,6 +10228,57 @@
    "status": "answered",
    "title": "West Broadway Tunnel Safety Project",
    "url": "https://www.sfmta.com/projects/west-broadway-tunnel-safety-project"
+  },
+  "46061": {
+   "asked": "2026-12-25",
+   "candidates": 11,
+   "conflicts": [],
+   "constructionStage": "“April 2027” (Project Construction (Pending))",
+   "costUsd": 0.011836,
+   "fields": {
+    "construction_end": {
+     "answer": "c11",
+     "confidence": 0.93,
+     "first": "2027-08-01",
+     "inCards": false,
+     "iso": "2027-08-31",
+     "label": "timeline stage: Project Construction (Pending)",
+     "last": "2027-08-31",
+     "line": "April 2027-August 2027",
+     "span": "August 2027",
+     "stage": "April 2027-August 2027",
+     "value": "2027-08"
+    },
+    "construction_start": {
+     "answer": "c10",
+     "confidence": 0.93,
+     "first": "2027-04-01",
+     "inCards": false,
+     "iso": "2027-04-01",
+     "label": "timeline stage: Project Construction (Pending)",
+     "last": "2027-04-30",
+     "line": "April 2027-August 2027",
+     "span": "April 2027",
+     "stage": "April 2027-August 2027",
+     "value": "2027-04"
+    },
+    "consultation": {
+     "answer": "none",
+     "confidence": 0.9
+    }
+   },
+   "hash": "802fe93974b71f7b386b61d4a3369f9158adcd2cc325773b39d313b9146a1ac2",
+   "inputTokens": 2324,
+   "latestDate": "2027-08-31",
+   "latestStageDate": "2027-08-31",
+   "model": "claude-opus-5-5",
+   "node": "46061",
+   "outputTokens": 127,
+   "predictedCompletion": null,
+   "projectStatus": [],
+   "status": "answered",
+   "title": "Turk Boulevard Pedestrian Safety Project",
+   "url": "https://www.sfmta.com/projects/turk-boulevard-pedestrian-safety-project"
   },
   "632": {
    "asked": "2026-10-01",
@@ -14069,6 +14115,57 @@
    "title": "Embarcadero Connectivity Plan",
    "url": "https://www.sfmta.com/projects/embarcadero-connectivity-plan"
   },
+  "slug:embarcadero-station-escalator-rehabilitation-project": {
+   "asked": "2026-12-24",
+   "candidates": 8,
+   "conflicts": [],
+   "constructionStage": null,
+   "costUsd": 0.018088,
+   "fields": {
+    "construction_end": {
+     "answer": "c8",
+     "confidence": 0.9,
+     "first": "2029-07-01",
+     "inCards": false,
+     "iso": "2029-08-31",
+     "label": "timeline stage: Project Completion (Pending)",
+     "last": "2029-08-31",
+     "line": "Summer 2029",
+     "span": "Summer 2029",
+     "stage": "Summer 2029",
+     "value": "2029-07"
+    },
+    "construction_start": {
+     "answer": "c4",
+     "confidence": 0.6,
+     "first": "2027-04-01",
+     "inCards": false,
+     "iso": "2027-04-01",
+     "label": "timeline stage: Begin Escalator #1 Upgrade (Pending)",
+     "last": "2027-05-31",
+     "line": "Spring 2027",
+     "span": "Spring 2027",
+     "stage": "Spring 2027",
+     "value": "2027-04"
+    },
+    "consultation": {
+     "answer": "none",
+     "confidence": 0.95
+    }
+   },
+   "hash": "c385368ff49936dc399eebebf0302c8fea1aa1c09a1f6bc819a0dc3372fa99b2",
+   "inputTokens": 3007,
+   "latestDate": "2029-08-31",
+   "latestStageDate": "2029-08-31",
+   "model": "claude-opus-5-5",
+   "node": "slug:embarcadero-station-escalator-rehabilitation-project",
+   "outputTokens": 303,
+   "predictedCompletion": null,
+   "projectStatus": [],
+   "status": "answered",
+   "title": "Embarcadero Station Escalator Rehabilitation Project",
+   "url": "https://www.sfmta.com/projects/embarcadero-station-escalator-rehabilitation-project"
+  },
   "slug:eureka-curve-tunnel-work": {
    "asked": "2026-10-01",
    "candidates": 6,
@@ -14122,23 +14219,23 @@
    "url": "https://www.sfmta.com/projects/eureka-curve-tunnel-work"
   },
   "slug:excelsior-residential-parking-expansion": {
-   "asked": "2026-10-01",
-   "candidates": 9,
+   "asked": "2026-12-24",
+   "candidates": 14,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.019616,
+   "costUsd": 0.023872,
    "fields": {
     "construction_end": {
      "answer": "none",
-     "confidence": 0.93
+     "confidence": 0.9
     },
     "construction_start": {
      "answer": "none",
-     "confidence": 0.93
+     "confidence": 0.9
     },
     "consultation": {
-     "answer": "c9",
-     "confidence": 0.75,
+     "answer": "c14",
+     "confidence": 0.55,
      "first": "2019-11-21",
      "inCards": true,
      "iso": "2019-11-21",
@@ -14149,13 +14246,13 @@
      "value": "2019-11-21"
     }
    },
-   "hash": "816d4cdd9d50a80749f64256f14d9804345e877e151e443d3953d6ab5be04231",
-   "inputTokens": 3689,
-   "latestDate": "2025-12-31",
+   "hash": "af91a89de641de4d7f0a501a2dc87dc7a20efbefeda033d4d6d7c23f1b4105bc",
+   "inputTokens": 4013,
+   "latestDate": "2026-12-31",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "slug:excelsior-residential-parking-expansion",
-   "outputTokens": 243,
+   "outputTokens": 391,
    "predictedCompletion": null,
    "projectStatus": [],
    "status": "answered",
@@ -17313,32 +17410,32 @@
    "url": "https://www.sfmta.com/projects/paying-your-fares-keeps-us-moving"
   },
   "slug:planning-and-engineering-internship-program": {
-   "asked": "2026-12-03",
+   "asked": "2026-12-18",
    "candidates": 8,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.01872,
+   "costUsd": 0.018172,
    "fields": {
     "construction_end": {
      "answer": "none",
-     "confidence": 0.8
+     "confidence": 0.7
     },
     "construction_start": {
      "answer": "none",
-     "confidence": 0.8
+     "confidence": 0.7
     },
     "consultation": {
      "answer": "none",
-     "confidence": 0.93
+     "confidence": 0.9
     }
    },
-   "hash": "555eb55da8d7184aaf562e888cafff7599717eecacef2ebf52d1758ea9401468",
-   "inputTokens": 3390,
+   "hash": "bdd1fe17804bf9d6ae2fccd551d061961b6016a7815331c13d691f446af3717d",
+   "inputTokens": 3388,
    "latestDate": "2027-12-31",
    "latestStageDate": "2027-09-30",
    "model": "claude-opus-5-5",
    "node": "slug:planning-and-engineering-internship-program",
-   "outputTokens": 258,
+   "outputTokens": 231,
    "predictedCompletion": null,
    "projectStatus": [],
    "status": "answered",
@@ -17823,43 +17920,32 @@
    "url": "https://www.sfmta.com/projects/proposed-transit-improvements-geary-park-presidio"
   },
   "slug:rail-work": {
-   "asked": "2026-12-03",
+   "asked": "2026-12-16",
    "candidates": 4,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.024012,
+   "costUsd": 0.022248,
    "fields": {
     "construction_end": {
      "answer": "none",
      "confidence": 0.8
     },
     "construction_start": {
-     "answer": "c1",
-     "confidence": 0.4,
-     "first": "2022-04-14",
-     "flags": [
-      "the reader's confidence is 0.40"
-     ],
-     "inCards": false,
-     "iso": "2022-04-14",
-     "label": "section: What Happened During Fix It Week in July?",
-     "last": "2022-04-14",
-     "line": "Maintenance of Way Signal technicians upgrade a legacy control system at Castro Station on Thursday night, April 14, 2022, the first day of Fix It Week.",
-     "span": "April 14, 2022",
-     "value": "2022-04-14"
+     "answer": "none",
+     "confidence": 0.6
     },
     "consultation": {
      "answer": "none",
      "confidence": 0.95
     }
    },
-   "hash": "4ddd5a612ba99c172468c77a52df886d9bb5ee08442055793266197322023d80",
-   "inputTokens": 4258,
+   "hash": "6119c611248a58eee51fbf612a0898b53388d62aa06cc0b60ce8991ab9dbdef0",
+   "inputTokens": 4267,
    "latestDate": "2022-08-31",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "slug:rail-work",
-   "outputTokens": 349,
+   "outputTokens": 259,
    "predictedCompletion": null,
    "projectStatus": [],
    "status": "answered",
@@ -17867,11 +17953,11 @@
    "url": "https://www.sfmta.com/projects/rail-work"
   },
   "slug:residential-parking-permit-evaluation-reform-project": {
-   "asked": "2026-12-03",
+   "asked": "2026-12-17",
    "candidates": 13,
    "conflicts": [],
    "constructionStage": "“2017” (Legislation & Implementation (Pending))",
-   "costUsd": 0.021428,
+   "costUsd": 0.020224,
    "fields": {
     "construction_end": {
      "answer": "c7",
@@ -17901,7 +17987,7 @@
     },
     "consultation": {
      "answer": "c1",
-     "confidence": 0.85,
+     "confidence": 0.8,
      "first": "2018-05-03",
      "inCards": false,
      "iso": "2018-05-03",
@@ -17912,13 +17998,13 @@
      "value": "2018-05-03"
     }
    },
-   "hash": "49fe53cf9ed278ae2eb809f074534cb1d1edd9195ae9c3df0a04eeaeb11e4977",
-   "inputTokens": 3822,
+   "hash": "54afd60b6ee600437ee142433e222f25401631cc9da697eb22c7a26d9389e5cb",
+   "inputTokens": 3796,
    "latestDate": "2040-12-31",
    "latestStageDate": "2018-12-31",
    "model": "claude-opus-5-5",
    "node": "slug:residential-parking-permit-evaluation-reform-project",
-   "outputTokens": 307,
+   "outputTokens": 252,
    "predictedCompletion": null,
    "projectStatus": [
     "Completed"
@@ -18592,11 +18678,11 @@
    "url": "https://www.sfmta.com/projects/shared-rides-pilot"
   },
   "slug:shared-spaces": {
-   "asked": "2026-10-01",
-   "candidates": 37,
+   "asked": "2026-12-20",
+   "candidates": 41,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.024556,
+   "costUsd": 0.026316,
    "fields": {
     "construction_end": {
      "answer": "none",
@@ -18611,13 +18697,13 @@
      "confidence": 0.9
     }
    },
-   "hash": "24696fcbab9b64904ae90ce7e17f86c1505640ea75c85629d1fa14336d6395dc",
-   "inputTokens": 5259,
-   "latestDate": "2027-08-05",
+   "hash": "6959216fadbaf80bb78a3329138d25a5d14abb7489688de77f52e2e70e958d0a",
+   "inputTokens": 5574,
+   "latestDate": "2029-12-06",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "slug:shared-spaces",
-   "outputTokens": 176,
+   "outputTokens": 201,
    "predictedCompletion": null,
    "projectStatus": [],
    "status": "answered",
@@ -19785,15 +19871,15 @@
    "url": "https://www.sfmta.com/projects/train-control-upgrade-project"
   },
   "slug:transit-delay-hot-spots-program": {
-   "asked": "2026-12-11",
+   "asked": "2026-12-25",
    "candidates": 2,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.014996,
+   "costUsd": 0.013708,
    "fields": {
     "construction_end": {
      "answer": "c2",
-     "confidence": 0.65,
+     "confidence": 0.7,
      "first": "2024-01-01",
      "inCards": false,
      "iso": "2024-12-31",
@@ -19820,13 +19906,13 @@
      "confidence": 0.95
     }
    },
-   "hash": "4ac26f1891fd89d07a00a59f962bd99a66b6ae90fd87d33a9b413a4ed3cd9721",
-   "inputTokens": 2754,
+   "hash": "42e3b87e11167e5a778821f6c5da37d5c27e72649ea7bf1f0b5cbe5a565fdfeb",
+   "inputTokens": 2797,
    "latestDate": "2024-12-31",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "slug:transit-delay-hot-spots-program",
-   "outputTokens": 199,
+   "outputTokens": 126,
    "predictedCompletion": null,
    "projectStatus": [],
    "status": "answered",
@@ -20470,21 +20556,21 @@
  "script": "tools/projects/sfmta-page-dates.py",
  "source": "Claude (claude-opus-5-5) reading every sfmta.com /projects/ page in data/extract/sfmta-pages/sitemap.json",
  "summary": {
-  "answered": 398,
+  "answered": 400,
   "byField": {
-   "construction_end": 230,
-   "construction_start": 240,
+   "construction_end": 232,
+   "construction_start": 241,
    "consultation": 210
   },
   "confirmed": 4,
-  "costUsd": 8.120968,
-  "flagged": 113,
-  "inputTokens": 1309832,
+  "costUsd": 8.152756,
+  "flagged": 112,
+  "inputTokens": 1315339,
   "noDatesOnPage": 19,
   "notAsked": 0,
   "otherModel": 0,
-  "outputTokens": 144082,
-  "pages": 417,
-  "withAnyDate": 319
+  "outputTokens": 144570,
+  "pages": 419,
+  "withAnyDate": 320
  }
 }

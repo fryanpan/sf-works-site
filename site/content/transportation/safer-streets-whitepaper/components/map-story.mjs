@@ -32,6 +32,9 @@
 // for a frame a component makes, so this answers it, for addresses under the door only.
 
 import { flowStory, FLOW_CSS } from './flow-story.mjs';
+import { storyEditor, EDITOR_CSS } from './story-editor.mjs';
+import { stepPictures } from './step-pictures.mjs';
+import { imageUrl } from './map-step.mjs';
 
 // The maps a board story may name: the tool's story-mode address and the messages its story mode speaks. A map with flow: true runs the story whose words
 // scroll over the map (flow-story.mjs, which the site's page runs too); the others keep the stepped story below.
@@ -50,6 +53,7 @@ const SITE = 'https://sf-works.org';
 const NARROW = 640; // the story's own width below which the text box goes to the foot of the map
 const BOX_W = 320;
 const FADE_MS = 350;
+const KEEP_MS = 4000; // how long a map waits for the story to be drawn again
 const STEP_H = 1; // each step's scroll, in heights of the visible area
 // Where a step's words box sits on a wide screen: "box" in its state, one of BOXES, "middle-left" by default (Bryan,
 // 2026-12-07: "probably better layout to put these boxes up top, or move them around to highlight what we're talking
@@ -327,18 +331,24 @@ async function relayFetch(e, door) {
 // Each <MapStep>'s paragraphs in a <MapStory> tag's source: every line its own, a blank line between them or not
 // (Bryan, 2026-12-12: "please keep the paragraphs separate in the textbox instead of jumbling them together").
 function typedSteps(src) {
-  return src.split(/<MapStep\b/).slice(1).map((s) => {
+  // Less each step's comment saying what to show (site/src/story-descriptions.mjs), which may hold anything, tags included.
+  const words = src.replace(/(>\s*)\{\/\*[ \t]*show\b[\s\S]*?\*\/\}/g, '$1');
+  // A character typed in the words may be stored as an entity ("<", ">", a brace, a mark that would start markdown),
+  // which this source still has. One pass, so a typed "&lt;", stored "&amp;lt;", stays as it was typed.
+  const named = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'", nbsp: '\u00a0' };
+  const typed = (t) => t.replace(/&(?:#(\d{1,7})|(lt|gt|amp|quot|apos|nbsp));/g, (_, n, name) => (name ? named[name] : String.fromCodePoint(Math.min(+n, 0x10ffff))));
+  return words.split(/<MapStep\b/).slice(1).map((s) => {
     const from = s.indexOf('}}>'), to = s.indexOf('</MapStep>');
-    return from < 0 || to < from ? [] : s.slice(from + 3, to).split(/\n/).filter((t) => t.trim());
+    return from < 0 || to < from ? [] : s.slice(from + 3, to).split(/\n/).filter((t) => t.trim()).map(typed);
   });
 }
 
 // The board's adapter for flow-story.mjs: the cards are the <MapStep>s, and the map comes through the board's door.
-function mountFlow(el, props, spec) {
+function mountFlow(el, props, spec, source) {
   const make = (tag, cls) => { const n = document.createElement(tag); n.className = cls; return n; };
   const box = make('div', 'ms-flow'), style = document.createElement('style'), graphic = make('div', 'ms-flow-graphic'), list = make('div', 'ms-flow-list'), replay = make('button', 'ms-flow-replay');
   box.dataset.story = props.map;
-  style.textContent = `${FLOW_CSS}\n.ms-flow { margin: 16px 0; }\n.ms-flow-graphic iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }`;
+  style.textContent = `${FLOW_CSS}\n.ms-flow { margin: 16px 0; }\n.ms-flow-graphic iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }\n.ms-cover { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; background: #f4f6f8; color: #57606a; font: 400 16px/1.4 "Public Sans", system-ui, sans-serif; }${source ? EDITOR_CSS : ''}`;
   replay.type = 'button';
   replay.textContent = 'Replay the analysis';
   box.append(graphic, list, replay);
@@ -359,27 +369,132 @@ function mountFlow(el, props, spec) {
     return kids.map((k) => ({ card: k.querySelector('.ms-card'), state: JSON.parse(stepOf(k).dataset.state || '{}'), states: JSON.parse(stepOf(k).dataset.states || '{}') }));
   }
   const stepOf = (k) => (k.dataset.state ? k : k.querySelector('.ms-step') ?? k);
-  let story = null, gone = false, door = null;
-  // Started once the doc has placed the story, so its scroller and width are known.
-  requestAnimationFrame(() => {
+  let story = null, editor = null, gone = false, host = null, frame = null, cover = null;
+  // As soon as the board has put the story in its place, the last drawing's map: { path, frame, holder }.
+  queueMicrotask(() => {
     if (gone) return;
-    story = flowStory({
-      box, graphic, slot: graphic, list, replay, cards: retype(), stops: beatStops, messages: spec, origin: '*', scroller: scrollerOf(el), fill: true,
-      frame: () => siteBase().then((base) => {
-        door = base.door ?? null;
-        const f = document.createElement('iframe');
-        f.title = 'Map set by the step being read';
-        f.src = door ? `${door}${spec.path}&cw-frame=1&cw-embed=1` : base.origin + spec.path;
-        return f;
-      }),
-      onMessage: (e) => { if (e.data.cw === 'relay') relayFetch(e, door); },
-    });
+    host = el.closest('.mdx-live');
+    // A story drawn again starts at once: a frame later, the browser may paint the map in a story not laid out yet, at
+    // a fraction of its size, which a map can take seconds to grow back from.
+    if (host?.sfMap) { takeMap(host.sfMap); delete host.sfMap; start(); } else requestAnimationFrame(start);
   });
-  return () => { gone = true; story?.stop(); };
+  // Started once the doc has placed the story, so its scroller and width are known.
+  function start() {
+    if (gone) return;
+    const cards = retype(), scroller = scrollerOf(el);
+    // Each paragraph says whose step it is, which its panel keeps, so a panel's Edit button opens the right one.
+    cards.forEach((c, n) => [...c.card.children].forEach((p) => { p.dataset.step = n; }));
+    story = flowStory({
+      box, graphic, slot: graphic, list, replay, cards, stops: beatStops, messages: spec, origin: '*', scroller, fill: true,
+      frame: () => frame ?? mapFrame(spec.path).then((f) => { if (gone) f.sfStop(); return (frame = f); }),
+      // Its first word that a step has drawn: from here on its picture is the step's own.
+      onMessage: (e) => { if (e.data.type === spec.idle) { frame.sfDrawn = true; uncover(); } },
+    });
+    if (host) host.style.minHeight = '';
+    if (!source?.richText) return;
+    // Drawn again after an edit, the story is where the writer left it.
+    const top = source.resume?.top;
+    if (Number.isFinite(top)) (scroller ?? window).scrollBy({ top: box.getBoundingClientRect().top - top, behavior: 'instant' });
+    editor = storyEditor({ box, list, source, name: props.map, host, go: (i, clear) => {
+      story.step(i);
+      if (clear && box.classList.contains('fl-narrow')) (scroller ?? window).scrollBy({ top: 80, behavior: 'instant' });
+    }, top: () => scroller?.getBoundingClientRect().top ?? 0, endState,
+    pictures: { want: pictureOf, open: (at, onPicture) => stepPictures({ host: at, messages: spec, onPicture, frame: () => mapFrame(`${spec.path}&picture`) }) } });
+  }
+  // The board draws the whole story again after an edit. The page keeps the story's height meanwhile, so it doesn't
+  // jump, and the map stays loaded on the picture it has: a frame taken out of the page loads again from the start, but
+  // moveBefore() moves one that is still in it. So the map waits beside the story for the next drawing, which takes it in
+  // before the browser paints. Without moveBefore() the map loads again, covered until it has drawn the step on screen.
+  function keepMap() {
+    const kept = host.sfMap = { path: spec.path }, since = Date.now(), at = location.pathname;
+    // Until the next drawing takes it. Where none comes (the story was taken out of the file, or no longer reads as one),
+    // the map would stay over the page and go on answering for ever.
+    const watch = setInterval(() => {
+      if (host.sfMap === kept && host.isConnected && location.pathname === at && Date.now() - since < KEEP_MS) return;
+      clearInterval(watch);
+      if (kept.taken) return;
+      if (host.sfMap === kept) host.sfMap = {};   // the next drawing still covers its map until it has drawn
+      kept.frame?.sfStop();
+      kept.holder?.remove();
+      host.style.minHeight = '';
+    }, 250);
+    if (!frame?.sfDrawn || !frame.isConnected || !frame.moveBefore || !host.parentNode) { frame?.sfStop(); return; }
+    const holder = kept.holder = make('div', ''), size = graphic.getBoundingClientRect();
+    holder.style.cssText = `position:absolute;top:0;left:0;width:${size.width}px;height:${size.height}px;overflow:hidden;visibility:hidden;pointer-events:none`;
+    host.after(holder);
+    holder.moveBefore(frame, null);
+    kept.frame = frame;
+    // The next drawing usually comes in the same breath. After a change on disk it takes a moment, and until then the
+    // map shows where it was.
+    requestAnimationFrame(() => {
+      if (host.sfMap !== kept || !graphic.isConnected) return;
+      const now = graphic.getBoundingClientRect(), clip = scrollerOf(el)?.getBoundingClientRect().top ?? 0;
+      holder.style.cssText = `position:fixed;top:${now.top}px;left:${now.left}px;width:${size.width}px;height:${size.height}px;overflow:hidden;z-index:4;pointer-events:none;clip-path:inset(${Math.max(0, clip - now.top)}px 0 0 0)`;
+    });
+  }
+  function takeMap(kept) {
+    kept.taken = true;
+    if (kept.frame?.isConnected && kept.path === spec.path) {
+      frame = kept.frame;
+      graphic.moveBefore(frame, null);
+      frame.removeAttribute('style');   // a closed story's thumbnail
+    } else {
+      kept.frame?.sfStop();
+      cover = make('div', 'ms-cover');
+      cover.textContent = 'Loading the map';
+      graphic.append(cover);
+      setTimeout(uncover, 20000);   // a map that never says so doesn't stay covered
+    }
+    kept.holder?.remove();
+  }
+  function uncover() { cover?.remove(); cover = null; }
+  return () => {
+    gone = true;
+    if (host) { if (box.offsetHeight) host.style.minHeight = `${box.offsetHeight}px`; keepMap(); } else frame?.sfStop();
+    editor?.stop();
+    story?.stop();
+  };
 }
 
-export default function mount(el, props) {
-  if (MAPS[props.map]?.flow) return mountFlow(el, props, MAPS[props.map]);
+// A frame on a map's story page, not in the page yet: through the board's door, whose page asks this one for its fetches.
+// They are answered until sfStop(), as a frame may outlive the drawing of the story it was made for.
+async function mapFrame(path) {
+  const base = await siteBase(), door = base.door ?? null, f = document.createElement('iframe');
+  f.title = 'Map set by the step being read';
+  f.src = door ? `${door}${path}&cw-frame=1&cw-embed=1` : base.origin + path;
+  const answer = (e) => { if (e.source === f.contentWindow && e.data?.cw === 'relay') relayFetch(e, door); };
+  window.addEventListener('message', answer);
+  f.sfStop = () => window.removeEventListener('message', answer);
+  return f;
+}
+
+// The stops of a step, from its tag.
+function stopsOf(step, text) {
+  const tag = text.slice(step.start, step.open);
+  const prop = (name) => {
+    const at = tag.search(new RegExp(`\\s${name}=\\{`));
+    if (at < 0) return {};
+    const from = tag.indexOf('{', at) + 1;
+    for (let to = tag.indexOf('}', from); to > 0; to = tag.indexOf('}', to + 1)) try { return JSON.parse(tag.slice(from, to + 1)); } catch {}
+    return {};
+  };
+  return beatStops(prop('state'), prop('states'), { max: 1, after: {} });
+}
+
+// The map a step leaves behind it, with every later part's changes made: what a step added after it opens on.
+function endState(step, text) {
+  const stops = stopsOf(step, text), last = stops[stops.length - 1];
+  return last.subs ? last.subs[last.subs.length - 1].state : last.state;
+}
+
+// What a step's picture is of: the map it opens on, or a slide's own image.
+function pictureOf(step, text) {
+  const { state } = stopsOf(step, text)[0], own = /^[ \t]*!\[[^\]\n]*\]\(([^)\s]*)\)[ \t]*$/m.exec(text.slice(step.show?.to ?? step.open, step.close));
+  return state.slide && own ? { url: imageUrl(own[1]) } : { state };
+}
+
+export default function mount(el, props, state, source) {
+  if (MAPS[props.map]?.flow) return mountFlow(el, props, MAPS[props.map], source);
   const spec = MAPS[props.map];
   const cards = (props.children ?? []).filter((n) => n.nodeType === 1), steps = [];   // a card's first stop is the card itself; each beat adds one
   const cardOf = [], beatOf = [], afterOf = [], thenOf = cards.map((s) => s.dataset.then || 'fly');

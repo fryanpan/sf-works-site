@@ -1,0 +1,617 @@
+{
+ "pages": {
+  "dw-1.html": {
+   "months": {
+    "2025-05": {
+     "bike_off": 5.0,
+     "cell_phone": 45.0,
+     "f5": 650.0,
+     "fty_turning": 187.0,
+     "nontraffic": 176.0,
+     "other": 704.0,
+     "ped_off": 2.0,
+     "ped_row": 13.0,
+     "red_light": 66.0,
+     "speeding": 160.0,
+     "stop_sign": 224.0,
+     "suspended": 5.0,
+     "total": 1442.0,
+     "unlicensed": 31.0
+    },
+    "2025-06": {
+     "bike_off": 2.0,
+     "cell_phone": 64.0,
+     "f5": 658.0,
+     "fty_turning": 219.0,
+     "nontraffic": 182.0,
+     "other": 684.0,
+     "ped_off": 3.0,
+     "ped_row": 44.0,
+     "red_light": 95.0,
+     "speeding": 67.0,
+     "stop_sign": 233.0,
+     "suspended": 6.0,
+     "total": 1475.0,
+     "unlicensed": 58.0
+    }
+   },
+   "sha256": "a04a4432834a97062a8dddf8bf1f8eb5dd356e8d29048ae472e917229cf856a8",
+   "url": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and-1"
+  },
+  "dw-10.html": {
+   "months": {
+    "2026-02": {
+     "bike_off": 15.0,
+     "cell_phone": 68.0,
+     "f5": 729.0,
+     "fty_turning": 151.0,
+     "nontraffic": 465.0,
+     "other": 821.0,
+     "ped_off": 3.0,
+     "ped_row": 20.0,
+     "red_light": 133.0,
+     "speeding": 197.0,
+     "stop_sign": 228.0,
+     "suspended": 11.0,
+     "total": 1712.0,
+     "unlicensed": 65.0
+    },
+    "2026-03": {
+     "bike_off": 26.0,
+     "cell_phone": 141.0,
+     "f5": 912.0,
+     "fty_turning": 247.0,
+     "nontraffic": 663.0,
+     "other": 1101.0,
+     "ped_off": 5.0,
+     "ped_row": 71.0,
+     "red_light": 110.0,
+     "speeding": 193.0,
+     "stop_sign": 291.0,
+     "suspended": 23.0,
+     "total": 2248.0,
+     "unlicensed": 40.0
+    }
+   },
+   "sha256": "50973fb65f96ef081d10720f847898358e6d0d21b57ea42ab5456567f5524268",
+   "url": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and-10"
+  },
+  "dw-11.html": {
+   "months": {
+    "2026-03": {
+     "bike_off": 26.0,
+     "cell_phone": 141.0,
+     "f5": 912.0,
+     "fty_turning": 247.0,
+     "nontraffic": 663.0,
+     "other": 1101.0,
+     "ped_off": 5.0,
+     "ped_row": 71.0,
+     "red_light": 110.0,
+     "speeding": 193.0,
+     "stop_sign": 291.0,
+     "suspended": 23.0,
+     "total": 2248.0,
+     "unlicensed": 40.0
+    },
+    "2026-04": {
+     "bike_off": 50.0,
+     "cell_phone": 165.0,
+     "f5": 1275.0,
+     "fty_turning": 296.0,
+     "nontraffic": 698.0,
+     "other": 1172.0,
+     "ped_off": 19.0,
+     "ped_row": 94.0,
+     "red_light": 87.0,
+     "speeding": 211.0,
+     "stop_sign": 587.0,
+     "suspended": 11.0,
+     "total": 2741.0,
+     "unlicensed": 49.0
+    }
+   },
+   "sha256": "20103e11816a178454a75db433fabeac2032b1ea1b43ccae7f12e42d1edee05e",
+   "url": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and-11"
+  },
+  "dw-12.html": {
+   "months": {
+    "2026-04": {
+     "bike_off": 50.0,
+     "cell_phone": 165.0,
+     "f5": 1275.0,
+     "fty_turning": 296.0,
+     "nontraffic": 698.0,
+     "other": 1172.0,
+     "ped_off": 19.0,
+     "ped_row": 94.0,
+     "red_light": 87.0,
+     "speeding": 211.0,
+     "stop_sign": 587.0,
+     "suspended": 11.0,
+     "total": 2741.0,
+     "unlicensed": 49.0
+    },
+    "2026-05": {
+     "bike_off": 17.0,
+     "cell_phone": 171.0,
+     "f5": 1112.0,
+     "fty_turning": 198.0,
+     "nontraffic": 590.0,
+     "other": 961.0,
+     "ped_off": 9.0,
+     "ped_row": 84.0,
+     "red_light": 84.0,
+     "speeding": 170.0,
+     "stop_sign": 576.0,
+     "suspended": 11.0,
+     "total": 2329.0,
+     "unlicensed": 48.0
+    }
+   },
+   "sha256": "86216c275d95579292b67f9f0816c2ddc33824a5bc0ffb9c7e5aecf4fa03d33f",
+   "url": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and-12"
+  },
+  "dw-13.html": {
+   "months": {
+    "2026-05": {
+     "bike_off": 17.0,
+     "cell_phone": 171.0,
+     "f5": 1112.0,
+     "fty_turning": 198.0,
+     "nontraffic": 590.0,
+     "other": 961.0,
+     "ped_off": 9.0,
+     "ped_row": 84.0,
+     "red_light": 84.0,
+     "speeding": 170.0,
+     "stop_sign": 576.0,
+     "suspended": 11.0,
+     "total": 2329.0,
+     "unlicensed": 48.0
+    },
+    "2026-06": {
+     "bike_off": 17.0,
+     "cell_phone": 106.0,
+     "f5": 830.0,
+     "fty_turning": 181.0,
+     "nontraffic": 568.0,
+     "other": 834.0,
+     "ped_off": 4.0,
+     "ped_row": 48.0,
+     "red_light": 60.0,
+     "speeding": 170.0,
+     "stop_sign": 371.0,
+     "suspended": 4.0,
+     "total": 1838.0,
+     "unlicensed": 43.0
+    }
+   },
+   "sha256": "83cef0ed4cb2216badbe6cc0715d78d12546136e4a7d35e84863a67ac5ddfc07",
+   "url": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and-13"
+  },
+  "dw-14.html": {
+   "months": {
+    "2026-06": {
+     "bike_off": 17.0,
+     "cell_phone": 106.0,
+     "f5": 830.0,
+     "fty_turning": 181.0,
+     "nontraffic": 568.0,
+     "other": 834.0,
+     "ped_off": 4.0,
+     "ped_row": 48.0,
+     "red_light": 60.0,
+     "speeding": 170.0,
+     "stop_sign": 371.0,
+     "suspended": 4.0,
+     "total": 1838.0,
+     "unlicensed": 43.0
+    },
+    "2026-07": {
+     "bike_off": 32.0,
+     "cell_phone": 154.0,
+     "f5": 983.0,
+     "fty_turning": 194.0,
+     "nontraffic": 547.0,
+     "other": 789.0,
+     "ped_off": 9.0,
+     "ped_row": 18.0,
+     "red_light": 104.0,
+     "speeding": 201.0,
+     "stop_sign": 466.0,
+     "suspended": 7.0,
+     "total": 2028.0,
+     "unlicensed": 54.0
+    }
+   },
+   "sha256": "2b00810147bbd9e3276e1df427148e2b60117172141244c68f6fb839faa34730",
+   "url": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and-14"
+  },
+  "dw-15.html": {
+   "months": {
+    "2026-07": {
+     "bike_off": 32.0,
+     "cell_phone": 154.0,
+     "f5": 983.0,
+     "fty_turning": 194.0,
+     "nontraffic": 547.0,
+     "other": 789.0,
+     "ped_off": 9.0,
+     "ped_row": 18.0,
+     "red_light": 104.0,
+     "speeding": 201.0,
+     "stop_sign": 466.0,
+     "suspended": 7.0,
+     "total": 2028.0,
+     "unlicensed": 54.0
+    },
+    "2026-08": {
+     "bike_off": 32.0,
+     "cell_phone": 144.0,
+     "f5": 908.0,
+     "fty_turning": 170.0,
+     "nontraffic": 607.0,
+     "other": 672.0,
+     "ped_off": 11.0,
+     "ped_row": 63.0,
+     "red_light": 81.0,
+     "speeding": 156.0,
+     "stop_sign": 438.0,
+     "suspended": 10.0,
+     "total": 1820.0,
+     "unlicensed": 43.0
+    }
+   },
+   "sha256": "76086130d1fbc5155df35db01f42f8c2296e94cf5e2c6e0824e546bc221fd3d6",
+   "url": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and-15"
+  },
+  "dw-16.html": {
+   "months": {
+    "2026-08": {
+     "bike_off": 32.0,
+     "cell_phone": 144.0,
+     "f5": 908.0,
+     "fty_turning": 170.0,
+     "nontraffic": 607.0,
+     "other": 672.0,
+     "ped_off": 11.0,
+     "ped_row": 63.0,
+     "red_light": 81.0,
+     "speeding": 156.0,
+     "stop_sign": 438.0,
+     "suspended": 10.0,
+     "total": 1820.0,
+     "unlicensed": 43.0
+    },
+    "2026-09": {
+     "bike_off": 33.0,
+     "cell_phone": 187.0,
+     "f5": 874.0,
+     "fty_turning": 223.0,
+     "nontraffic": 629.0,
+     "other": 819.0,
+     "ped_off": 4.0,
+     "ped_row": 51.0,
+     "red_light": 81.0,
+     "speeding": 71.0,
+     "stop_sign": 448.0,
+     "suspended": 7.0,
+     "total": 1960.0,
+     "unlicensed": 36.0
+    }
+   },
+   "sha256": "9f7c2426620d8cba7cf38c80924226f0d0a793811fd482cfb924ffb186c01f65",
+   "url": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and-16"
+  },
+  "dw-2.html": {
+   "months": {
+    "2025-06": {
+     "bike_off": 2.0,
+     "cell_phone": 64.0,
+     "f5": 658.0,
+     "fty_turning": 219.0,
+     "nontraffic": 182.0,
+     "other": 684.0,
+     "ped_off": 3.0,
+     "ped_row": 44.0,
+     "red_light": 95.0,
+     "speeding": 67.0,
+     "stop_sign": 233.0,
+     "suspended": 6.0,
+     "total": 1475.0,
+     "unlicensed": 58.0
+    },
+    "2025-07": {
+     "bike_off": 5.0,
+     "cell_phone": 97.0,
+     "f5": 745.0,
+     "fty_turning": 192.0,
+     "nontraffic": 263.0,
+     "other": 986.0,
+     "ped_off": 3.0,
+     "ped_row": 35.0,
+     "red_light": 83.0,
+     "speeding": 186.0,
+     "stop_sign": 249.0,
+     "suspended": 6.0,
+     "total": 1887.0,
+     "unlicensed": 45.0
+    }
+   },
+   "sha256": "f3776195f4f79bc92c00afd2dee7433a1919982d5c3da842545a579967bbd13e",
+   "url": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and-2"
+  },
+  "dw-3.html": {
+   "months": {
+    "2025-07": {
+     "bike_off": 5.0,
+     "cell_phone": 97.0,
+     "f5": 745.0,
+     "fty_turning": 192.0,
+     "nontraffic": 263.0,
+     "other": 986.0,
+     "ped_off": 3.0,
+     "ped_row": 35.0,
+     "red_light": 83.0,
+     "speeding": 186.0,
+     "stop_sign": 249.0,
+     "suspended": 6.0,
+     "total": 1887.0,
+     "unlicensed": 45.0
+    },
+    "2025-08": {
+     "bike_off": 31.0,
+     "cell_phone": 88.0,
+     "f5": 677.0,
+     "fty_turning": 209.0,
+     "nontraffic": 341.0,
+     "other": 764.0,
+     "ped_off": 3.0,
+     "ped_row": 27.0,
+     "red_light": 80.0,
+     "speeding": 132.0,
+     "stop_sign": 229.0,
+     "suspended": 14.0,
+     "total": 1617.0,
+     "unlicensed": 40.0
+    }
+   },
+   "sha256": "01fc7a50137caef3347d7d502080476de743286ac42cd70c7d85aa78a7f5d8a7",
+   "url": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and-3"
+  },
+  "dw-4.html": {
+   "months": {
+    "2025-08": {
+     "bike_off": 31.0,
+     "cell_phone": 88.0,
+     "f5": 677.0,
+     "fty_turning": 209.0,
+     "nontraffic": 341.0,
+     "other": 764.0,
+     "ped_off": 3.0,
+     "ped_row": 27.0,
+     "red_light": 80.0,
+     "speeding": 132.0,
+     "stop_sign": 229.0,
+     "suspended": 14.0,
+     "total": 1617.0,
+     "unlicensed": 40.0
+    },
+    "2025-09": {
+     "bike_off": 5.0,
+     "cell_phone": 80.0,
+     "f5": 797.0,
+     "fty_turning": 182.0,
+     "nontraffic": 416.0,
+     "other": 832.0,
+     "ped_off": 5.0,
+     "ped_row": 59.0,
+     "red_light": 71.0,
+     "speeding": 164.0,
+     "stop_sign": 321.0,
+     "suspended": 4.0,
+     "total": 1783.0,
+     "unlicensed": 60.0
+    }
+   },
+   "sha256": "8cf0f70da1d56bda4658e45822ecba3c1abd258f4ce2e891c4fc0b97942a8407",
+   "url": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and-4"
+  },
+  "dw-5.html": {
+   "months": {
+    "2025-09": {
+     "bike_off": 5.0,
+     "cell_phone": 80.0,
+     "f5": 797.0,
+     "fty_turning": 182.0,
+     "nontraffic": 416.0,
+     "other": 832.0,
+     "ped_off": 5.0,
+     "ped_row": 59.0,
+     "red_light": 71.0,
+     "speeding": 164.0,
+     "stop_sign": 321.0,
+     "suspended": 4.0,
+     "total": 1783.0,
+     "unlicensed": 60.0
+    },
+    "2025-10": {
+     "bike_off": 13.0,
+     "cell_phone": 83.0,
+     "f5": 1179.0,
+     "fty_turning": 246.0,
+     "nontraffic": 615.0,
+     "other": 895.0,
+     "ped_off": 4.0,
+     "ped_row": 130.0,
+     "red_light": 94.0,
+     "speeding": 229.0,
+     "stop_sign": 480.0,
+     "suspended": 18.0,
+     "total": 2261.0,
+     "unlicensed": 69.0
+    }
+   },
+   "sha256": "0ee42830b401afe445992cd2523836054ca0dc73f93c56ab08239c5da68f5284",
+   "url": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and-5"
+  },
+  "dw-6.html": {
+   "months": {
+    "2025-10": {
+     "bike_off": 13.0,
+     "cell_phone": 83.0,
+     "f5": 1179.0,
+     "fty_turning": 246.0,
+     "nontraffic": 615.0,
+     "other": 895.0,
+     "ped_off": 4.0,
+     "ped_row": 130.0,
+     "red_light": 94.0,
+     "speeding": 229.0,
+     "stop_sign": 480.0,
+     "suspended": 18.0,
+     "total": 2261.0,
+     "unlicensed": 69.0
+    },
+    "2025-11": {
+     "bike_off": 6.0,
+     "cell_phone": 55.0,
+     "f5": 766.0,
+     "fty_turning": 208.0,
+     "nontraffic": 505.0,
+     "other": 752.0,
+     "ped_off": 4.0,
+     "ped_row": 32.0,
+     "red_light": 73.0,
+     "speeding": 146.0,
+     "stop_sign": 307.0,
+     "suspended": 14.0,
+     "total": 1628.0,
+     "unlicensed": 31.0
+    }
+   },
+   "sha256": "6d93e9fbaa8fab5700a5984d89af348da269e4516176554a07ba05c2e9fdb37e",
+   "url": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and-6"
+  },
+  "dw-7.html": {
+   "months": {
+    "2025-11": {
+     "bike_off": 6.0,
+     "cell_phone": 55.0,
+     "f5": 766.0,
+     "fty_turning": 208.0,
+     "nontraffic": 505.0,
+     "other": 752.0,
+     "ped_off": 4.0,
+     "ped_row": 32.0,
+     "red_light": 73.0,
+     "speeding": 146.0,
+     "stop_sign": 307.0,
+     "suspended": 14.0,
+     "total": 1628.0,
+     "unlicensed": 31.0
+    },
+    "2025-12": {
+     "bike_off": 11.0,
+     "cell_phone": 56.0,
+     "f5": 747.0,
+     "fty_turning": 168.0,
+     "nontraffic": 527.0,
+     "other": 988.0,
+     "ped_off": 5.0,
+     "ped_row": 32.0,
+     "red_light": 99.0,
+     "speeding": 183.0,
+     "stop_sign": 265.0,
+     "suspended": 15.0,
+     "total": 1882.0,
+     "unlicensed": 60.0
+    }
+   },
+   "sha256": "07abf28e4bda79a7cb086f25a30bf3339dcb9dd95b0465da54de15cd7e32c007",
+   "url": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and-7"
+  },
+  "dw-8.html": {
+   "months": {
+    "2025-12": {
+     "bike_off": 11.0,
+     "cell_phone": 56.0,
+     "f5": 747.0,
+     "fty_turning": 168.0,
+     "nontraffic": 527.0,
+     "other": 988.0,
+     "ped_off": 5.0,
+     "ped_row": 32.0,
+     "red_light": 99.0,
+     "speeding": 183.0,
+     "stop_sign": 265.0,
+     "suspended": 15.0,
+     "total": 1882.0,
+     "unlicensed": 60.0
+    },
+    "2026-01": {
+     "bike_off": 8.0,
+     "cell_phone": 72.0,
+     "f5": 1021.0,
+     "fty_turning": 282.0,
+     "nontraffic": 559.0,
+     "other": 1094.0,
+     "ped_off": 7.0,
+     "ped_row": 27.0,
+     "red_light": 120.0,
+     "speeding": 219.0,
+     "stop_sign": 373.0,
+     "suspended": 12.0,
+     "total": 2280.0,
+     "unlicensed": 66.0
+    }
+   },
+   "sha256": "796d9a5f1ed747ae29bf724a535eff65c55f93b33f59fd7646e329dc11414693",
+   "url": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and-8"
+  },
+  "dw-9.html": {
+   "months": {
+    "2026-01": {
+     "bike_off": 8.0,
+     "cell_phone": 72.0,
+     "f5": 1021.0,
+     "fty_turning": 282.0,
+     "nontraffic": 559.0,
+     "other": 1094.0,
+     "ped_off": 7.0,
+     "ped_row": 27.0,
+     "red_light": 120.0,
+     "speeding": 219.0,
+     "stop_sign": 373.0,
+     "suspended": 12.0,
+     "total": 2280.0,
+     "unlicensed": 66.0
+    },
+    "2026-02": {
+     "bike_off": 15.0,
+     "cell_phone": 68.0,
+     "f5": 729.0,
+     "fty_turning": 151.0,
+     "nontraffic": 465.0,
+     "other": 821.0,
+     "ped_off": 3.0,
+     "ped_row": 20.0,
+     "red_light": 133.0,
+     "speeding": 197.0,
+     "stop_sign": 228.0,
+     "suspended": 11.0,
+     "total": 1712.0,
+     "unlicensed": 65.0
+    }
+   },
+   "sha256": "a7e15ecaf39c813d8ba686ab928555350669034761a5ea6979562dcbbb6ce05d",
+   "url": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and-9"
+  },
+  "dw.html": {
+   "months": {},
+   "sha256": "9a16e7b8bd7d3970aef9540d8ae831e7e1f7ce7e05f0ca3e38e3e46f8d5e36aa",
+   "url": "https://www.sanfranciscopolice.org/department-wide-traffic-violations-issuance-division-and"
+  }
+ }
+}

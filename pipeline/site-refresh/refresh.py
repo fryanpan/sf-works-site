@@ -43,6 +43,7 @@ import fnmatch
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -126,10 +127,36 @@ def gh_alert(*args):
     return ("gh", *args, *(("-R", ALERT_REPO) if ALERT_REPO else ()))
 
 
-def alert(title, body):
-    """Open the data-refresh issue, or comment on the open one, so one outage is one issue."""
+REMIND_DAYS = 7  # a source that stays blocked is reported again this often
+
+
+def stale_names(report):
+    """The steps and sources a refresh-freshness.py report lists as past their interval, sorted."""
+    return sorted(re.findall(r"^  (\S+)\s+interval ", report, re.M))
+
+
+def stale_marker(names):
+    return "<!-- stale: %s -->" % " ".join(names) if names else ""
+
+
+def already_told(marker, issue, now):
+    """Whether the open issue's body or a comment from the last REMIND_DAYS already carries this marker."""
+    if not marker:
+        return False
+    for post in [issue, *(issue.get("comments") or [])]:
+        if marker not in (post.get("body") or ""):
+            continue
+        when = dt.datetime.fromisoformat(post["createdAt"].replace("Z", "+00:00"))
+        if now - when < dt.timedelta(days=REMIND_DAYS):
+            return True
+    return False
+
+
+def alert(title, body, marker=""):
+    """Open the data-refresh issue, or comment on the open one, so one outage is one issue. With a marker, the comment is
+    skipped when the issue already carries the same one from the last REMIND_DAYS."""
     say("ALERT: " + title)
-    text = "%s\n\nFrom the scheduled site refresh (pipeline/site-refresh/refresh.py).\n\n```\n%s\n```" % (title, body[-6000:])
+    text = "%s\n\nFrom the scheduled site refresh (pipeline/site-refresh/refresh.py).\n\n```\n%s\n```" % (title, body[-6000:]) + ("\n\n" + marker if marker else "")
     if not gh_ok():
         say("gh is not authenticated on this VM, so the alert stays in the run log only")
         return
@@ -141,6 +168,15 @@ def alert(title, body):
         open_issue = (json.loads(out) or [{}])[0].get("number")
     except ValueError:
         open_issue = None
+    if open_issue and marker:
+        code, out = sh(*gh_alert("issue", "view", str(open_issue), "--json", "body,createdAt,comments"), check=False, quiet=True)
+        try:
+            told = code == 0 and already_told(marker, json.loads(out), dt.datetime.now(dt.timezone.utc))
+        except (ValueError, KeyError):
+            told = False  # can't tell, so say it again
+        if told:
+            say("issue #%s already lists these from the last %d days: no new comment" % (open_issue, REMIND_DAYS))
+            return
     if open_issue:
         sh(*gh_alert("issue", "comment", str(open_issue), "--body", text), check=False)
     else:
@@ -333,7 +369,7 @@ def checks_verdict(checks):
 
 def read_checks(url):
     """The PR's checks as a list, or None when gh could not read them (counted as still pending)."""
-    p = subprocess.run(["gh", "pr", "checks", url, "--json", "name,bucket,state"], cwd=ROOT, capture_output=True,
+    p = subprocess.run(["gh", "pr", "checks", url, "--json", "name,bucket,state,link"], cwd=ROOT, capture_output=True,
                        text=True)
     # gh exits 8 while checks are pending and 1 when one failed; the JSON is printed either way.
     try:
@@ -342,20 +378,51 @@ def read_checks(url):
         return None
 
 
+def rerun_failed(checks):
+    """Rerun the failed jobs of each workflow run behind these checks. True when GitHub accepted every rerun."""
+    runs = set()
+    for c in checks:
+        if c.get("bucket") in ("fail", "cancel"):
+            m = re.search(r"github\.com/([^/]+/[^/]+)/actions/runs/(\d+)", c.get("link") or "")
+            if not m:
+                return False  # not a workflow check, so there is nothing to rerun
+            runs.add(m.groups())
+    return bool(runs) and all([sh("gh", "run", "rerun", run, "--failed", "-R", repo, check=False)[0] == 0
+                               for repo, run in sorted(runs)])
+
+
 def wait_for_checks(url, read=read_checks, sleep=time.sleep, clock=time.monotonic,
-                    timeout=CHECKS_TIMEOUT, poll=CHECKS_POLL, appear=CHECKS_APPEAR):
-    """Block until every check on the PR has passed. Raises ChecksNotPassed when one fails, when none has appeared
-    after `appear` seconds, or when some are still running after `timeout` seconds."""
-    start = clock()
+                    timeout=CHECKS_TIMEOUT, poll=CHECKS_POLL, appear=CHECKS_APPEAR, rerun=rerun_failed):
+    """Block until every check on the PR has passed. Raises ChecksNotPassed when one fails twice, when none has
+    appeared after `appear` seconds, or when some are still running after `timeout` seconds.
+
+    The first failure reruns the failed jobs once, after every other check has finished: refresh PRs on 2026-12-17 and
+    2026-12-18 were each left open by one browser or timing check that passed on the next run. A real fault fails
+    the rerun too."""
+    start, rerun_at, restarted = clock(), None, False
     while True:
         checks = read(url)
         verdict, names = checks_verdict(checks or [])
         if verdict == "pass":
             say("every check passed on %s: %s" % (url, ", ".join(sorted(c.get("name") for c in checks))))
             return checks
-        if verdict == "fail":
-            raise ChecksNotPassed("checks failed on %s: %s" % (url, ", ".join(names)))
         waited = clock() - start
+        running = any(c.get("bucket") not in ("pass", "skipping", "fail", "cancel") for c in checks or [])
+        if rerun_at is not None and running:
+            restarted = True
+        if verdict == "fail":
+            failed = "checks failed on %s: %s" % (url, ", ".join(names))
+            if rerun_at is None:
+                # GitHub reruns a workflow run only once all of it has finished.
+                if not running:
+                    if not rerun(checks):
+                        raise ChecksNotPassed(failed)
+                    say(failed + "; rerunning them once")
+                    start = rerun_at = clock()
+                    waited = 0
+            elif restarted or clock() - rerun_at >= appear:
+                # Until the rerun shows as running, the checks still read as the first run's failure.
+                raise ChecksNotPassed(failed + ", and again on a rerun")
         if not checks and waited >= appear:
             raise ChecksNotPassed("no checks appeared on %s in %d minutes" % (url, appear // 60))
         if waited >= timeout:
@@ -554,7 +621,8 @@ def run(a, lock, killed):
     if fp.returncode:
         stale = fp.stdout.strip()
         alert("freshness check failed",
-              "%s\n\nThese keep their last good copy; every other source's new data still ships." % stale)
+              "%s\n\nThese keep their last good copy; every other source's new data still ships." % stale,
+              stale_marker(stale_names(stale)))
 
     files = changed_files()
     stray = [f for f in files if not is_output(f) and not (f == ATTRS and lfs_lines_only(attrs_diff()))]

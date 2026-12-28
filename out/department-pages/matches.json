@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-12",
+ "generated": "2026-12-26",
  "method": "url, contract number, contract series with a shared street, name, the streets a title names, an acronym, or a contract number shared with another feed job; high and medium are linked. pageKind project is the job's own page, contract the department's page for its contract (a bid page), program a programme page listing it; only project and contract count as the job's page, and a job with neither may carry its closest official source",
  "published": {
   "Public Works": {
@@ -127,13 +127,6 @@
    "series": []
   },
   {
-   "id": "dotmaps:12497",
-   "name": "Amador Street Improvements Phase 2",
-   "department": "Public Works",
-   "contracts": [],
-   "series": []
-  },
-  {
    "id": "dotmaps:12747",
    "name": "PW SEP Power Feed and Primary SWGR Upgrades",
    "department": "Public Works",
@@ -167,8 +160,8 @@
    "pavingMap": {
     "contract": "13th St Safety Improvement Project",
     "jo": "10039453",
-    "phase": "Under Construction",
-    "projectedYear": "FY24-25",
+    "phase": "Complete",
+    "projectedYear": "FY26-27",
     "estStart": "Winter 2025",
     "estEnd": "Winter 2027",
     "blocks": 16,
@@ -960,13 +953,13 @@
    "pageStatus": null,
    "method": "series",
    "confidence": "high",
-   "detail": "same contract series pavement No. 78, and the page names ashburyst, buchananst, colest",
+   "detail": "same contract series pavement No. 78, and the page names ashburyst, oakst",
    "ownDepartment": true,
    "pageKind": "project",
    "pavingMap": {
     "contract": "Various Locations Pavement Renovation No 78",
     "jo": "10037893",
-    "phase": "Planning",
+    "phase": "Under Construction",
     "projectedYear": "FY25-26",
     "estStart": "Spring 2026",
     "estEnd": "Summer 2027",
@@ -1543,7 +1536,7 @@
     "contract": "Various Locations Pavement Renovation Under Overhead Contact System No 2",
     "jo": "10042206",
     "phase": "Planning",
-    "projectedYear": "FY31-32",
+    "projectedYear": "FY28-29",
     "estStart": "Winter 2029",
     "estEnd": "Spring 2030",
     "blocks": 70,
@@ -1553,7 +1546,7 @@
     "url": "https://sfpublicworks.org/street-resurfacing",
     "title": "Public Works paving map",
     "department": "Public Works",
-    "why": "the map lists this contract as “Various Locations Pavement Renovation Under Overhead Contact System No 2” (Planning, projected for FY31-32)"
+    "why": "the map lists this contract as “Various Locations Pavement Renovation Under Overhead Contact System No 2” (Planning, projected for FY28-29)"
    }
   },
   {
@@ -2165,13 +2158,13 @@
    "pageStatus": null,
    "method": "series",
    "confidence": "high",
-   "detail": "same contract series pavement No. 78, and the page names ashburyst, bakerst, broderickst",
+   "detail": "same contract series pavement No. 78, and the page names ashburyst, bakerst, lyonst",
    "ownDepartment": true,
    "pageKind": "project",
    "pavingMap": {
     "contract": "Various Locations Pavement Renovation No 78",
     "jo": "10037893",
-    "phase": "Planning",
+    "phase": "Under Construction",
     "projectedYear": "FY25-26",
     "estStart": "Spring 2026",
     "estEnd": "Summer 2027",
@@ -2326,26 +2319,20 @@
    "series": []
   },
   {
-   "id": "dotmaps:31716",
-   "name": "Mariposa, Lake Merced and Evans CSD Improvements",
-   "department": "Public Works",
-   "contracts": [
-    "2312I"
-   ],
-   "series": [],
-   "closest": {
-    "url": "https://www.sfpuc.gov/construction-contracts/construction-projects/outfallprojects",
-    "title": "Outfall Rehabilitation Projects",
-    "department": "SFPUC",
-    "why": "SFPUC's page for its combined sewer discharge outfall rehabilitation projects. Its section “Evans and Mariposa Outfall Improvement Project” (“Status : In construction”, read 2026-09-29) covers two of this job's three structures. It does not name Lake Merced, which SFPUC's Wastewater CIP quarterly report (Q4 FY2025-26) lists with Mariposa and Evans under “CSD Structure Rehab & Upgrades - Part 1”"
-   }
-  },
-  {
    "id": "dotmaps:31731",
    "name": "PW 29 Sunset Improvement Project Phase 1",
    "department": "Public Works",
    "contracts": [],
    "series": [],
+   "url": "https://bidopportunities.apps.sfdpw.org/CaseLoad/Details/2706",
+   "title": "29 Sunset Improvements Project Phase One",
+   "pageDepartment": "Public Works",
+   "pageStatus": "Out to bid",
+   "method": "name",
+   "confidence": "low",
+   "detail": "names share 2 of 4 distinctive words",
+   "ownDepartment": true,
+   "pageKind": "contract",
    "pavingMap": {
     "contract": "PW 29 Sunset Improvement Project Phase 1",
     "jo": "10040527",
@@ -3881,8 +3868,8 @@
     "projectedYear": "FY27-28",
     "estStart": "Fall 2028",
     "estEnd": "Winter 2030",
-    "blocks": 58,
-    "matchedBy": "PeopleSoft id 10043824, 78% of the job's blocks"
+    "blocks": 56,
+    "matchedBy": "PeopleSoft id 10043824, 76% of the job's blocks"
    },
    "closest": {
     "url": "https://sfpublicworks.org/street-resurfacing",
@@ -4012,7 +3999,7 @@
     "contract": "Cesar Chavez St from Hampshire St to Guerrero St Pavement Renovation",
     "jo": null,
     "phase": "Planning",
-    "projectedYear": "FY30-31",
+    "projectedYear": "FY28-29",
     "estStart": "Fall 2029",
     "estEnd": "Winter 2031",
     "blocks": 34,
@@ -4022,7 +4009,7 @@
     "url": "https://sfpublicworks.org/street-resurfacing",
     "title": "Public Works paving map",
     "department": "Public Works",
-    "why": "the map lists this contract as “Cesar Chavez St from Hampshire St to Guerrero St Pavement Renovation” (Planning, projected for FY30-31)"
+    "why": "the map lists this contract as “Cesar Chavez St from Hampshire St to Guerrero St Pavement Renovation” (Planning, projected for FY28-29)"
    }
   },
   {
@@ -4925,7 +4912,7 @@
     "contract": "Various Locations Pavement Renovation No 105",
     "jo": null,
     "phase": "Planning",
-    "projectedYear": "FY32-33",
+    "projectedYear": "FY28-29",
     "estStart": "Fall 2029",
     "estEnd": "Winter 2031",
     "blocks": 52,
@@ -4935,7 +4922,7 @@
     "url": "https://sfpublicworks.org/street-resurfacing",
     "title": "Public Works paving map",
     "department": "Public Works",
-    "why": "the map lists this contract as “Various Locations Pavement Renovation No 105” (Planning, projected for FY32-33)"
+    "why": "the map lists this contract as “Various Locations Pavement Renovation No 105” (Planning, projected for FY28-29)"
    }
   },
   {
@@ -5007,9 +4994,9 @@
     "contract": "Various Locations Pavement Renovation No 104",
     "jo": null,
     "phase": "Planning",
-    "projectedYear": "FY32-33",
-    "estStart": "Fall 2033",
-    "estEnd": "Winter 2034",
+    "projectedYear": "FY28-29",
+    "estStart": "Spring 2029",
+    "estEnd": "Summer 2030",
     "blocks": 52,
     "matchedBy": "same contract name"
    },
@@ -5017,7 +5004,7 @@
     "url": "https://sfpublicworks.org/street-resurfacing",
     "title": "Public Works paving map",
     "department": "Public Works",
-    "why": "the map lists this contract as “Various Locations Pavement Renovation No 104” (Planning, projected for FY32-33)"
+    "why": "the map lists this contract as “Various Locations Pavement Renovation No 104” (Planning, projected for FY28-29)"
    }
   },
   {
@@ -5128,6 +5115,25 @@
    ]
   },
   {
+   "id": "dotmaps:69184",
+   "name": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+   "department": "Public Works",
+   "contracts": [
+    "1223I",
+    "WW-754"
+   ],
+   "series": [],
+   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4529",
+   "title": "WW-754 West SOMA, Panhandle, and Inner Sunset Sewer Improvements",
+   "pageDepartment": "SFPUC",
+   "pageStatus": "Bid posted",
+   "method": "contract",
+   "confidence": "high",
+   "detail": "the page is contract WW-754's bid",
+   "ownDepartment": false,
+   "pageKind": "contract"
+  },
+  {
    "id": "dotmaps:69185",
    "name": "K Ingleside Project",
    "department": "SFMTA",
@@ -5178,7 +5184,7 @@
     "contract": "Various Locations Pavement Renovation No 107",
     "jo": null,
     "phase": "Planning",
-    "projectedYear": "FY32-33",
+    "projectedYear": "FY33-34",
     "estStart": "Spring 2034",
     "estEnd": "Summer 2035",
     "blocks": 19,
@@ -5188,7 +5194,7 @@
     "url": "https://sfpublicworks.org/street-resurfacing",
     "title": "Public Works paving map",
     "department": "Public Works",
-    "why": "the map lists this contract as “Various Locations Pavement Renovation No 107” (Planning, projected for FY32-33)"
+    "why": "the map lists this contract as “Various Locations Pavement Renovation No 107” (Planning, projected for FY33-34)"
    }
   },
   {
@@ -5204,6 +5210,51 @@
    "department": "Public Works",
    "contracts": [],
    "series": []
+  },
+  {
+   "id": "dotmaps:69846",
+   "name": "Various Locations Curb Ramp and Intersection Paving No 2",
+   "department": "Public Works",
+   "contracts": [],
+   "series": [
+    "curb ramps 2",
+    "pavement 2"
+   ],
+   "pavingMap": {
+    "contract": "Various Locations Curb Ramp and Intersection Paving No 2",
+    "jo": null,
+    "phase": "Planning",
+    "projectedYear": "FY26-27",
+    "estStart": "Winter 2027",
+    "estEnd": "Winter 2027",
+    "blocks": 1,
+    "matchedBy": "same contract name"
+   },
+   "closest": {
+    "url": "https://sfpublicworks.org/street-resurfacing",
+    "title": "Public Works paving map",
+    "department": "Public Works",
+    "why": "the map lists this contract as “Various Locations Curb Ramp and Intersection Paving No 2” (Planning, projected for FY26-27)"
+   }
+  },
+  {
+   "id": "dotmaps:69940",
+   "name": "PW As Needed Spot Sewer Replacement No 48",
+   "department": "Public Works",
+   "contracts": [
+    "2575I",
+    "WW-784"
+   ],
+   "series": [],
+   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4552",
+   "title": "WW-784 As-Needed Spot Sewer Replacement No. 48",
+   "pageDepartment": "SFPUC",
+   "pageStatus": "Bid posted",
+   "method": "contract",
+   "confidence": "high",
+   "detail": "the page is contract WW-784's bid",
+   "ownDepartment": false,
+   "pageKind": "contract"
   },
   {
    "id": "dotmaps:7980",
@@ -5844,6 +5895,24 @@
    "method": "contract",
    "confidence": "high",
    "detail": "the page is contract WD-2780's bid",
+   "ownDepartment": true,
+   "pageKind": "contract"
+  },
+  {
+   "id": "dotmaps:8811",
+   "name": "WD-2876 16-inch Ductile Iron Water Main Installation and 8-inch Ductile Iron Water Main Replacement on San Bruno Avenue from Campbell Avenue to Mansell Street and on Blanken Avenue from Tunnel Avenue",
+   "department": "SFPUC",
+   "contracts": [
+    "WD-2876"
+   ],
+   "series": [],
+   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4509",
+   "title": "WD-2876 8-Inch Ductile Iron Water Main Replacement and 16-Inch Ductile Iron Water Main Installation on San Bruno Ave. from Campbell Ave. to Paul Ave. and on Blanken Ave. from Bayshore Blvd...",
+   "pageDepartment": "SFPUC",
+   "pageStatus": "Bid posted",
+   "method": "contract",
+   "confidence": "high",
+   "detail": "the page is contract WD-2876's bid",
    "ownDepartment": true,
    "pageKind": "contract"
   },

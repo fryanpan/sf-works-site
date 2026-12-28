@@ -23,8 +23,10 @@ import { draftTitle } from "../directory.mjs";
 import { EARLY_PREVIEW, licenseLine } from "../layout.mjs";
 import { liteData } from "../convenience-lite.mjs";
 import { STORY_HEAD, STORY_HOOK } from "../convenience-map/story.mjs";
+import { storyPicture } from "../story-picture.mjs";
 import { routeBadges } from "../muni-riders.mjs";
 import { SEQ_KEY_HEAD } from "../seq-key.mjs";
+import { githubLinks } from "../github-link.mjs";
 
 export const path = "/transportation/convenience-map";
 export const file = "transportation/convenience-map/index.html";
@@ -56,6 +58,8 @@ if (routesOn) {
 // each block's street, for the ride's callout (streetsFile() below), at an address that changes with the file
 const STREETS = streetsFile();
 LITE.data.streets = "streets.json?h=" + crypto.createHash("sha256").update(STREETS).digest("hex").slice(0, 12);
+// the generator's links to our code, as the site's Open in GitHub button (src/github-link.mjs)
+if (typeof LITE.data.about === "string") LITE.data.about = githubLinks(LITE.data.about);
 const RAW = JSON.stringify(LITE.data);
 // The data loads beside the page (data.json) rather than inline, so the page's heading and controls draw while it
 // arrives, and the map starts when it lands. The address carries a hash of it, so a cached copy never outlives a build.
@@ -126,7 +130,7 @@ export function render() {
       // steps (src/convenience-map/story.mjs)
       [END, STORY_HOOK + VIEW_LINE + "});\n" + START + "\n</script>\n</body></html>"],
       // story mode's class and layout, for a story page that frames this one with ?story=1
-      ["</head>", STORY_HEAD + "\n</head>"],
+      ["</head>", STORY_HEAD + "\n" + storyPicture([".app.multi #multi canvas", "#map canvas"]) + "\n</head>"],
       // the share scale is the site's range key (C.scaleHTML), with Web Awesome's range slider on one trip's map, so the
       // page carries its styles, script and Web Awesome (here when page.html has no __SEQ_KEY__ slot)
       ...(SEQ_SLOT ? [] : [["</head>", SEQ_KEY_HEAD + "\n</head>"]]),

@@ -28,7 +28,7 @@ export const ROLE_LABELS = { through: "Through", local: "Local", bike: "Bike", w
 // main class dark and the next lighter. Compared with ours the classes are an unordered set, through on both, only on
 // theirs and only on ours, in three hues clear of the role colours' gold and green.
 export const OFFICIAL_FILE = "site/data/street-roles/official-sources.json";
-export const OFFICIAL = read(OFFICIAL_FILE).sources;
+
 export const OFFICIAL_COLOURS = ["#1b2f6b", "#4269d0"];
 export const COMPARE_COLOURS = ["#4269d0", "#b4532a", "#8a1c7c"];
 export const ROLE_LINES = {
@@ -46,7 +46,17 @@ export const STRESS_BANDS = [
 
 // Each source's read date, from the tags the build wrote into streets.json's meta ("[... — queried YYYY-MM-DD]").
 const META = read(STREETS_FILE).meta;
+const longDate = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 const readOf = (tag) => (String(tag).match(/\d{4}-\d{2}-\d{2}/) || [""])[0];
+const newest = (...d) => d.filter(Boolean).sort().at(-1);
+
+// The official maps (tools/street-roles/official-sources.py): when each was made, or for one with no date of its own
+// (Public Works' classes, a column of the street centerlines) the day we read it.
+const OFFICIAL_DATA = read(OFFICIAL_FILE);
+export const OFFICIAL_READ = OFFICIAL_DATA.read;
+export const OFFICIAL = OFFICIAL_DATA.sources.map((o) => (o.when ? o : { ...o, when: `read ${longDate(readOf(META.centerlines))}` }));
+// The page's "Data updated" date: the newest read of anything it shows, the official maps included.
+export const DATA_UPDATED = newest(SUMMARY.data_read, OFFICIAL_READ);
 
 // A source on a page not yet released (src/features.mjs) is named without a link on sf-works.org, and linked on staging.
 const shown = (href) => (pathShown(href) ? href : undefined);
@@ -77,7 +87,7 @@ export const SOURCES = [
   { label: "Furlong and others, Injury Prevention, 2025, reporting Thomas and Aldred 2024 on motor traffic inside London's low traffic neighborhoods and on their boundary roads", href: "https://researchonline.lshtm.ac.uk/id/eprint/4676732/1/Furlong-etal-2025-Low-traffic-neighbourhoods.pdf", read: "2026-11-29" },
   { label: "Mekuria, Furth and Nixon, Low-Stress Bicycling and Network Connectivity, Mineta Transportation Institute, 2012 (the stress and connectivity method)", href: "https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf", read: "2026-11-27" },
   // Public Works' classes are the street centerlines', the first source above
-  ...OFFICIAL.filter((o) => OFFICIAL_LABEL[o.id]).map((o) => ({ label: OFFICIAL_LABEL[o.id], href: o.url, read: "2026-12-25" })),
+  ...OFFICIAL.filter((o) => OFFICIAL_LABEL[o.id]).map((o) => ({ label: OFFICIAL_LABEL[o.id], href: o.url, read: OFFICIAL_READ })),
 ];
 
 /** Two significant figures, as the tool rules ask (tool UX rule 30). */
@@ -111,8 +121,9 @@ export function model() {
   function stress(role, B, i) {
     var t = B.today[i], plan = B.plan[i], sep = plan === "S" || plan === "C" || plan === "P", v;
     if (role === "walk") return null;
-    if (role === "through") return sep ? 1 : t;
-    if (role === "bike" && plan && plan !== "U") v = sep ? 1 : plan === "H" && !B.muni[i] && B.dir[i] < 2 ? 1 : mixed(B.mph[i], B.lanes[i], B.dir[i], false);
+    if (sep) return 1;   // the plan builds its separated bikeway whatever the street's role
+    if (role === "through") return t;
+    if (role === "bike" && plan && plan !== "U") v = plan === "H" && !B.muni[i] && B.dir[i] < 2 ? 1 : mixed(B.mph[i], B.lanes[i], B.dir[i], false);
     else v = mixed(B.mph[i], B.lanes[i], B.dir[i], true);
     return Math.min(t, v);
   }
@@ -245,11 +256,11 @@ export function model() {
     for (i = 0; i < w.length; i++) out += w[i] * (Math.floor((lo1[st[i]] + 50) / 100) - Math.floor((lo0[st[i]] + 50) / 100));
     return Q.figures[mode].network + out / 100;
   }
-  // A divided street is two lines, each counted at half its length (O.half), so its miles count once.
+  // A divided street is two lines, each counted at half its length (S.half), so its miles count once.
   function official(S, O, src, roleOf) {
     var B = S.blocks, k = O.class[src], n = B.cnn.length, own = new Array(n), of = new Array(n), ownMiles = [0, 0, 0], ofMiles = [0, 0, 0, 0];
     for (var i = 0; i < n; i++) {
-      var ours = roleOf(i) === "through", mi = B.ft[i] / (O.half.charAt(i) === "1" ? 2 : 1) / MILE;
+      var ours = roleOf(i) === "through", mi = B.ft[i] / (S.half.charAt(i) === "1" ? 2 : 1) / MILE;
       own[i] = +k.charAt(i);
       of[i] = own[i] ? (ours ? 1 : 2) : ours ? 3 : 0;
       ownMiles[own[i]] += mi; ofMiles[of[i]] += mi;

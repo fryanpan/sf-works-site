@@ -61,7 +61,8 @@ ROLES, the default, in this order (ROLE_RULES below carries the sentence the pag
   lists each street thinned, the feet made local and the street that shadowed it, and each street kept and why.
   Last, rulings.json sets some stretches by hand (apply_rulings()). It runs after thin_parallel, so a ruling changes the
   blocks inside its limits and no others: a street thinned beside one that a ruling makes local stays local, and
-  unserved_par() names those blocks. A ruling never covers a bike street or a stairway; the build stops if one would.
+  unserved_par() names those blocks, whose reason becomes
+  "par-set". streets.json "parallel" is the table after the rows, with the rules' own under by_rule (parallel_now()). A ruling never covers a bike street or a stairway; the build stops if one would.
   Nothing here models buses. A local street's filters take the same share of car traffic off a block with Muni as
   off any other, and no bus is slowed or rerouted, so a local street with a bus line needs filters buses can pass.
   Collectors are through so that through streets sit closer together: with arterials alone (classcode 2 and 3), 47% of the other
@@ -74,10 +75,11 @@ STRESS WITH THE NETWORK, by role (stress_with below), with Mekuria, Furth and Ni
 (MTI Report 11-19, 2012, mixed() below) read at each block's posted speed and lanes. The table's lower value needs
 fewer than 3 lanes and low traffic, and "LTS 2 can be achieved with mixed traffic only on streets with one lane per
 direction" (p. 21):
-  through  today's stress, or 1 where the plan puts a separated bikeway on the block.
+  any      1 where the plan puts a separated bikeway on the block, whatever its role: the plan builds it either way.
+  through  otherwise, today's stress.
   local    the table with low traffic, since we assume a local street's filters keep through drivers off it
            [inference -- mine]. A two-lane 25 mph street is 1, a 30 mph one 2, and two lanes a direction 3 or more.
-  bike     a separated plan facility 1. Shared, off a Muni line and one lane a direction, a Slow Street with
+  bike     Shared, off a Muni line and one lane a direction, a Slow Street with
            filters, 1 (the plan calls its Level I and II shared streets "All Ages and Abilities"). Other Shared, and
            Shared L3 ("manage motor vehicle speed not volume"), the table without the low-traffic value. Undecided as
            a local street.
@@ -153,7 +155,7 @@ import json
 import math
 import os
 
-from lib import stable  # noqa: E402
+from lib import divided_streets, stable  # noqa: E402
 
 ROOT = paths.ROOT
 SITE_DATA = os.path.join(ROOT, "site", "data", "street-roles")
@@ -258,12 +260,12 @@ def stress_with(role, b):
     sep = p in ("S", "C", "P")
     if role == "walk":
         return None
+    if sep:
+        return 1
     if role == "through":
-        return 1 if sep else t
+        return t
     if role == "bike" and p and p != "U":
-        if sep:
-            v = 1
-        elif p == "H" and not b["m"] and b["d"] < 2:
+        if p == "H" and not b["m"] and b["d"] < 2:
             v = 1
         else:
             v = mixed(b["s"], b["l"], b["d"], False)
@@ -342,6 +344,11 @@ def through_parts(cols, thr, n, keep):
             if u != v:
                 par[u] = v
     return find, {find(cols["a"][i]) for i, t in enumerate(thr) if t and (cols["name"][i] != n or i in keep)}
+
+
+# The card's reason on a "par" block whose bigger parallel street rulings.json then made local (unserved_par()).
+PAR_SET = ("A main street in the city's street classification. The bigger street a block away is one we've since made local "
+           "by hand, and we kept this one local too.")
 
 
 def thin_parallel(cols, runs, ramp_nodes):
@@ -509,7 +516,12 @@ def apply_rulings(streets, rows):
         for i, (role, why) in zip(old["blocks"], old["was"]):
             cols["role"][i], cols["why"][i] = role, why
         streets["rules"].pop("set-" + old["id"], None)
+    for i, w in enumerate(cols["why"]):
+        if w == "par-set":
+            cols["why"][i] = "par"
+    streets["rules"].pop("par-set", None)
     streets["rulings"] = []
+    by_rule = streets["parallel"].get("by_rule") or {k: dict(v) for k, v in streets["parallel"].items()}
     runs = decode_runs(streets["lines"])
     taken = {}
     for r in rows:
@@ -525,7 +537,25 @@ def apply_rulings(streets, rows):
         streets["rules"]["set-" + r["id"]] = r["reason"]
         for i in ix:
             cols["role"][i], cols["why"][i] = ROLES.index(r["role"]), "set-" + r["id"]
+    # A "par" block whose bigger street a row made local no longer has one, so its card says so.
+    for i in unserved_par(streets):
+        cols["why"][i] = "par-set"
+        streets["rules"]["par-set"] = PAR_SET
+    streets["parallel"] = parallel_now(cols, by_rule)
     return streets
+
+
+def parallel_now(cols, by_rule):
+    """thin_parallel()'s table after the rows: a street leaves demoted when none of its blocks is local beside a bigger
+    street any more, and leaves kept when none of its blocks is through. by_rule holds the table as the rules gave it."""
+    feet, thr = collections.Counter(), set()
+    for i, n in enumerate(cols["name"]):
+        if cols["why"][i] == "par":
+            feet[n] += cols["ft"][i]
+        if ROLES[cols["role"][i]] == "through":
+            thr.add(n)
+    return {"demoted": {k: [feet[k], v[1]] for k, v in by_rule["demoted"].items() if feet[k]},
+            "kept": {k: v for k, v in by_rule["kept"].items() if k in thr}, "by_rule": by_rule}
 
 
 def unserved_par(streets):
@@ -567,7 +597,7 @@ def role_effect(role, b, slow_today, ltn, slow_f):
         return None
     p = b["p"]
     # The plan's separated bikeway is built whatever the street's role, as outcomes.py's connected-network-plan
-    # credits it, so a parallel street made local keeps it (the stress map's stress_with() doesn't, on 168 blocks).
+    # credits it, so a street made local keeps it, as in stress_with().
     sep = p in ("S", "C", "P")
     # A new Slow Street: outcomes.py's slow_new() rule (one lane a direction, posted 25 mph or less) on a shared plan
     # street off a Muni line; the explorer also asks for an LTN cell, which the roles don't use.
@@ -582,7 +612,7 @@ def role_effect(role, b, slow_today, ltn, slow_f):
         f = 1.0
     if slow_today and role != "through":
         f, slow = 1.0, False
-    return f, 1 if sep else stress_with(role, b), walk_stress(role, b, True), sep, slow
+    return f, stress_with(role, b), walk_stress(role, b, True), sep, slow
 
 
 def calm_state(C, effects, loads, cut_mph):
@@ -891,6 +921,7 @@ def prepare(args):
                "roles": list(ROLES), "rules": ROLE_RULES, "plan_codes": {v: k for k, v in PLAN_CODE.items()},
                "nodes": len(node_xy), "meta": meta, "parallel": thinned, "blocks": cols, "lines": encode_runs(runs)}
     streets["rules"] = dict(ROLE_RULES)
+    streets["half"] = divided_streets.halves(streets)
     apply_rulings(streets, load_rulings())
     commutes = {"about": "SF residents who work in SF, LEHD LODES 8 OD 2023 (S000), by home and work 2020 block "
                          "group. home[g] and work[g]: the network node a block group's homes and jobs meet "
@@ -913,6 +944,7 @@ def rulings(args):
     """Apply rulings.json to the held streets.json, with no fetch: the same roles prepare would write."""
     streets = json.load(open(STREETS, encoding="utf-8"))
     before = list(streets["blocks"]["role"])
+    streets["half"] = divided_streets.halves(streets)
     apply_rulings(streets, load_rulings())
     stable.write_json(STREETS, streets, separators=(",", ":"))
     B = streets["blocks"]
@@ -922,8 +954,21 @@ def rulings(args):
             r["street"], r["from"], r["to"], r["role"], len(r["blocks"]), sum(B["ft"][i] for i in r["blocks"]) / MILE,
             len(moved), sum(B["ft"][i] for i in moved) / MILE))
     print("rulings: %d blocks differ from the last streets.json" % sum(a != b for a, b in zip(before, B["role"])))
-    for i in unserved_par(streets):
-        print("rulings: %s block %s stays local, though no through street runs beside it now" % (B["name"][i], B["cnn"][i]))
+    for i, w in enumerate(B["why"]):
+        if w == "par-set":
+            print("rulings: %s block %s stays local, though no through street runs beside it now" % (B["name"][i], B["cnn"][i]))
+
+
+def through_kinds(B):
+    """Through miles: with the plan's separated bikeway, then of the rest major streets, arterials and tunnels,
+    collectors, and residential streets (only by hand)."""
+    m = {"separated": 0, "major": 0, "collector": 0, "residential": 0}
+    for i, r in enumerate(B["role"]):
+        if ROLES[r] == "through":
+            k = ("separated" if B["plan"][i] in ("S", "C", "P") else "major" if B["cls"][i] in (2, 3) or B["why"][i] == "tunnel"
+                 else "collector" if B["cls"][i] == 4 else "residential")
+            m[k] += B["ft"][i] / MILE
+    return {k: round(v, 1) for k, v in m.items()}
 
 
 # ---- route --------------------------------------------------------------------------------------------------------
@@ -1135,7 +1180,11 @@ def route(args):
         "local_far_from_through": through_reach(streets, lambda i: ROLES[B["role"][i]] == "through"),
         "local_far_arterials_only": through_reach(streets, lambda i: ROLES[B["role"][i]] == "through" and B["cls"][i] in (2, 3)),
         "rulings": [{**{k: r[k] for k in ("id", "street", "from", "to", "role")},
-                     "miles": round(sum(B["ft"][i] for i in r["blocks"]) / MILE, 1)} for r in streets["rulings"]],
+                     "miles": round(sum(B["ft"][i] for i in r["blocks"]) / MILE, 2)} for r in streets["rulings"]],
+        # The through miles by what the plan and the city's classification say of them, stretches set by hand included
+        "through_miles": through_kinds(B),
+        "set_by_hand_miles": {role: round(sum(B["ft"][i] for r in streets["rulings"] if r["role"] == role for i in r["blocks"]) / MILE, 2)
+                              for role in ("through", "local")},
         "walk_blocks": sum(1 for r in B["role"] if r == walk),
         "blocks": n,
         "unrated_blocks": n - sum(B["rated"]),

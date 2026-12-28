@@ -9,6 +9,8 @@
    "reason": "Guerrero Street and San Jose Avenue carry through traffic a block away, so this street serves local trips and stays calmer beside Dolores Park."},
   {"id": "oak", "street": "OAK ST", "from": "STANYAN ST", "to": "FRANKLIN ST", "role": "through", "date": "2026-12-28",
    "reason": "Eastbound drivers don't have enough other through streets nearby. Fell Street, a block away, mostly runs west."},
+  {"id": "oak-gap", "street": "OAK ST", "from": "FRANKLIN ST", "to": "VAN NESS AVE", "role": "through", "date": "2026-12-28", "basis": "our choice",
+   "reason": "Our choice: it joins Oak Street's through stretch to Van Ness Avenue."},
   {"id": "golden-gate", "street": "GOLDEN GATE AVE", "from": "DIVISADERO ST", "to": "MARKET ST", "role": "through", "date": "2026-12-28",
    "reason": "Eastbound drivers don't have enough other through streets nearby. Turk Street, a block away, mostly runs west."},
   {"id": "ninth", "street": "09TH ST", "from": "HARRISON ST", "to": "MARKET ST", "role": "through", "date": "2026-12-28",

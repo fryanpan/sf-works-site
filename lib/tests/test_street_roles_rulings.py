@@ -33,6 +33,7 @@ WANT = {
     "mission": ("MISSION ST", "local", 22, ["9128000", "9110000"], ["9129000", "9109101", "9109102", "9109201"]),
     "dolores": ("DOLORES ST", "local", 62, ["4890101", "4890201", "4861101", "4861201"], []),
     "oak": ("OAK ST", "through", 22, ["9770000", "12952000", "9751000"], ["9750000"]),
+    "oak-gap": ("OAK ST", "through", 1, ["9750000"], ["9751000"]),   # our choice, to reach Van Ness
     "golden-gate": ("GOLDEN GATE AVE", "through", 18, ["6275000", "6269001", "6269002", "6259000"], ["6276000"]),
     "ninth": ("09TH ST", "through", 11, ["456000", "446000"], ["457000"]),
     "ninth-gap": ("09TH ST", "through", 1, ["457000"], ["456000"]),   # our choice, to fill the gap
@@ -82,9 +83,51 @@ class Rulings(unittest.TestCase):
                 beside = {ROLE[j] for j in range(len(ROLE)) if B["name"][j] == "09TH ST" and j != i and end in (B["a"][j], B["b"][j])}
                 self.assertEqual(beside, {"through"}, c)
             self.assertEqual(ROLE[i], "through", c)
-        row = next(r for r in SR.load_rulings() if r["id"] == "ninth-gap")
-        self.assertEqual(row["basis"], "our choice")
-        self.assertTrue(STREETS["rules"]["set-ninth-gap"].startswith("Our choice"))
+
+    def test_oak_reaches_a_through_street(self):
+        i = AT["9750000"]
+        at = {ROLE[j] for j in range(len(ROLE)) if B["name"][j] == "VAN NESS AVE" and {B["a"][i], B["b"][i]} & {B["a"][j], B["b"][j]}}
+        self.assertEqual((ROLE[i], at), ("through", {"through"}))
+
+    def test_a_block_we_added_says_so(self):
+        ours = {r["id"]: r for r in SR.load_rulings() if r["id"].endswith("-gap")}
+        self.assertEqual(set(ours), {"ninth-gap", "oak-gap"})
+        for k, r in ours.items():
+            self.assertEqual(r["basis"], "our choice")
+            self.assertTrue(STREETS["rules"]["set-" + k].startswith("Our choice"), k)
+
+    def test_the_parallel_table_drops_the_streets_we_set(self):
+        """demoted names only streets with a block still local beside a bigger one, and kept only streets still through."""
+        P = STREETS["parallel"]
+        for n in ("SOUTH VAN NESS AVE", "OAK ST", "GOLDEN GATE AVE"):
+            self.assertNotIn(n, P["demoted"])
+            self.assertIn(n, P["by_rule"]["demoted"])
+        self.assertNotIn("DOLORES ST", P["kept"])
+        for n, (feet, _) in P["demoted"].items():
+            self.assertEqual(feet, sum(f for f, m, w in zip(B["ft"], B["name"], B["why"]) if m == n and w == "par"), n)
+
+    def test_a_card_never_names_a_through_street_that_is_local(self):
+        self.assertEqual(SR.unserved_par(STREETS), [])
+        self.assertEqual({B["cnn"][i] for i, w in enumerate(B["why"]) if w == "par-set"}, {"4030000", "4031000", "3899000", "7059000"})
+        self.assertIn("par-set", STREETS["rules"])
+
+    def test_a_planned_separated_bikeway_counts_whatever_the_role(self):
+        """Table 4 alone would rate this local block 3; the plan builds its bikeway either way."""
+        b = {"t": 4, "l": 4, "d": 2, "s": 25, "p": "S", "m": 0}
+        self.assertEqual([SR.stress_with(r, b) for r in ("through", "local", "bike")], [1, 1, 1])
+        self.assertEqual(SR.stress_with("local", dict(b, p="")), 3)
+
+    def test_oaks_bikeway_is_on_oak(self):
+        """The plan's index lists Oak, Stanyan to Scott, as a new separated bikeway, apart from the Panhandle Path, so the
+        credit on Oak's blocks isn't the path's."""
+        with open(os.path.join(ROOT, "out", "north-star", "index.csv"), encoding="utf-8") as f:
+            rows = {tuple(x.rstrip("\n").split(",")[:3]): x.rstrip("\n").split(",")[3:] for x in f}
+        self.assertEqual(rows[("Oak", "Stanyan", "Scott")][:2], ["None", "Separated"])
+        self.assertIn(("Panhandle Path", "Stanyan", "Baker"), rows)
+
+    def test_a_divided_street_counts_once(self):
+        miles = sum(f / (2 if h == "1" else 1) for f, n, h in zip(B["ft"], B["name"], STREETS["half"]) if n == "DOLORES ST") / SR.MILE
+        self.assertAlmostEqual(miles, 2.05, delta=0.02)
 
     def test_applying_twice_changes_nothing(self):
         again = SR.apply_rulings(copy.deepcopy(STREETS), SR.load_rulings())

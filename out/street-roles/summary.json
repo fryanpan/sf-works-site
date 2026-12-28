@@ -5,13 +5,13 @@
  "bike_max_mi": 6.8,
  "walk_max_mi": 1.53,
  "connected_today": 36830,
- "connected_network": 123828,
+ "connected_network": 124001,
  "share_today": 0.1634,
- "share_network": 0.5493,
+ "share_network": 0.5501,
  "sf_to_sf_jobs": 257933,
  "miles_by_role": {
-  "through": 242.8,
-  "local": 707.1,
+  "through": 242.9,
+  "local": 707.0,
   "bike": 175.0,
   "walk": 7.2
  },
@@ -23,13 +23,15 @@
   "carfree": 4.0,
   "col": 88.9,
   "loc": 673.2,
-  "par": 25.5,
+  "par": 25.2,
+  "par-set": 0.3,
   "set-dolores": 4.1,
   "set-golden-gate": 1.6,
   "set-mission": 1.8,
   "set-ninth": 0.5,
   "set-ninth-gap": 0.1,
   "set-oak": 1.9,
+  "set-oak-gap": 0.1,
   "set-seventh": 0.5,
   "set-south-van-ness": 2.4,
   "tunnel": 1.4,
@@ -43,16 +45,16 @@
    "4": 253.5
   },
   "network": {
-   "1": 879.0,
+   "1": 880.0,
    "2": 22.9,
-   "3": 56.4,
-   "4": 166.6
+   "3": 55.6,
+   "4": 166.4
   }
  },
  "trip_low_share": {
   "bike": {
    "today": 0.3961,
-   "network": 0.606,
+   "network": 0.6124,
    "network_without_filters": 0.5215,
    "commuters": 225424
   },
@@ -73,7 +75,7 @@
    "from": "CESAR CHAVEZ ST",
    "to": "MARKET ST",
    "role": "through",
-   "miles": 2.4
+   "miles": 2.38
   },
   {
    "id": "mission",
@@ -81,7 +83,7 @@
    "from": "CESAR CHAVEZ ST",
    "to": "SOUTH VAN NESS AVE",
    "role": "local",
-   "miles": 1.8
+   "miles": 1.82
   },
   {
    "id": "dolores",
@@ -89,7 +91,7 @@
    "from": "SAN JOSE AVE",
    "to": "MARKET ST",
    "role": "local",
-   "miles": 4.1
+   "miles": 4.11
   },
   {
    "id": "oak",
@@ -97,7 +99,15 @@
    "from": "STANYAN ST",
    "to": "FRANKLIN ST",
    "role": "through",
-   "miles": 1.9
+   "miles": 1.92
+  },
+  {
+   "id": "oak-gap",
+   "street": "OAK ST",
+   "from": "FRANKLIN ST",
+   "to": "VAN NESS AVE",
+   "role": "through",
+   "miles": 0.09
   },
   {
    "id": "golden-gate",
@@ -105,7 +115,7 @@
    "from": "DIVISADERO ST",
    "to": "MARKET ST",
    "role": "through",
-   "miles": 1.6
+   "miles": 1.56
   },
   {
    "id": "ninth",
@@ -113,7 +123,7 @@
    "from": "HARRISON ST",
    "to": "MARKET ST",
    "role": "through",
-   "miles": 0.5
+   "miles": 0.48
   },
   {
    "id": "ninth-gap",
@@ -121,7 +131,7 @@
    "from": "MCLEA CT",
    "to": "HARRISON ST",
    "role": "through",
-   "miles": 0.1
+   "miles": 0.08
   },
   {
    "id": "seventh",
@@ -129,9 +139,19 @@
    "from": "HARRISON ST",
    "to": "MARKET ST",
    "role": "local",
-   "miles": 0.5
+   "miles": 0.48
   }
  ],
+ "through_miles": {
+  "separated": 66.0,
+  "major": 86.8,
+  "collector": 89.9,
+  "residential": 0.2
+ },
+ "set_by_hand_miles": {
+  "through": 6.51,
+  "local": 6.41
+ },
  "walk_blocks": 170,
  "blocks": 15165,
  "unrated_blocks": 469

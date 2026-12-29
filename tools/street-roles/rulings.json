@@ -4,7 +4,7 @@
   {"id": "south-van-ness", "street": "SOUTH VAN NESS AVE", "from": "CESAR CHAVEZ ST", "to": "MARKET ST", "role": "through", "date": "2026-12-28",
    "reason": "We picked this street for through traffic instead of Mission Street, a block away, to keep cars off the street the 14, 14R and 49 buses use."},
   {"id": "mission", "street": "MISSION ST", "from": "CESAR CHAVEZ ST", "to": "SOUTH VAN NESS AVE", "role": "local", "beside": "SOUTH VAN NESS AVE", "date": "2026-12-28",
-   "reason": "The 14, 14R and 49 buses run here, so South Van Ness Avenue, a block away, carries the through traffic. The diverters here have to let buses pass."},
+   "reason": "The 14, 14R and 49 buses run here, so South Van Ness Avenue, a block away, carries the through traffic. Diverters, the barriers that make cars turn off here, have to let buses pass."},
   {"id": "dolores", "street": "DOLORES ST", "from": "SAN JOSE AVE", "to": "MARKET ST", "role": "local", "beside": "GUERRERO ST", "date": "2026-12-28",
    "reason": "Guerrero Street and San Jose Avenue carry through traffic a block away, so this street serves local trips and stays calmer beside Dolores Park."},
   {"id": "oak", "street": "OAK ST", "from": "STANYAN ST", "to": "FRANKLIN ST", "role": "through", "date": "2026-12-28",
@@ -18,6 +18,6 @@
   {"id": "ninth-gap", "street": "09TH ST", "from": "MCLEA CT", "to": "HARRISON ST", "role": "through", "date": "2026-12-28", "basis": "our choice",
    "reason": "Our choice: it joins the through blocks on either side."},
   {"id": "seventh", "street": "07TH ST", "from": "HARRISON ST", "to": "MARKET ST", "role": "local", "beside": "09TH ST", "date": "2026-12-28",
-   "reason": "9th Street, two blocks away, carries the through traffic toward Market Street. The protected bike lane stays, and the diverters here have to let the 19 and 27 buses pass."}
+   "reason": "9th Street, two blocks away, carries the through traffic toward Market Street. The protected bike lane stays, and diverters, the barriers that make cars turn off here, have to let the 19 and 27 buses pass."}
  ]
 }

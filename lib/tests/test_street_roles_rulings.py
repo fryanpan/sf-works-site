@@ -125,6 +125,18 @@ class Rulings(unittest.TestCase):
         self.assertEqual(rows[("Oak", "Stanyan", "Scott")][:2], ["None", "Separated"])
         self.assertIn(("Panhandle Path", "Stanyan", "Baker"), rows)
 
+    def test_one_rule_for_miles(self):
+        with open(SR.SUMMARY, encoding="utf-8") as f:
+            m = json.load(f)
+        B, half = STREETS["blocks"], STREETS["half"]
+        miles = [ft / (2 if h == "1" else 1) / 5280 for ft, h in zip(B["ft"], half)]
+        through = sum(x for x, r in zip(miles, B["role"]) if SR.ROLES[r] == "through")
+        self.assertAlmostEqual(m["miles_by_role"]["through"], through, delta=0.06)
+        self.assertAlmostEqual(sum(m["through_miles"].values()), through, delta=0.25)
+        for r in STREETS["rulings"]:
+            want = sum(miles[i] for i in r["blocks"])
+            self.assertAlmostEqual(next(x["miles"] for x in m["rulings"] if x["id"] == r["id"]), want, delta=0.006)
+
     def test_a_divided_street_counts_once(self):
         miles = sum(f / (2 if h == "1" else 1) for f, n, h in zip(B["ft"], B["name"], STREETS["half"]) if n == "DOLORES ST") / SR.MILE
         self.assertAlmostEqual(miles, 2.05, delta=0.02)

@@ -206,7 +206,7 @@ ROLE_RULES = {
                "bikeway. It carries through traffic, with bikes kept apart.",
     "art-brp": "A main street in the city's street classification, but the Biking and Rolling Plan routes bikes on it "
                "without a separated bikeway, so we make it a bike street.",
-    "brp": "On the Biking and Rolling Plan's North Star network.",
+    "brp": "On the North Star network, the bike routes the City's Biking and Rolling Plan aims to build.",
     "loc": "A residential street in the city's street classification, so it serves local trips.",
     "walk": "A stairway or path for people on foot. It shows as a local street and isn't ridden.",
     "tunnel": "A road tunnel. There's no other way through the hill, so it carries through traffic.",
@@ -922,6 +922,7 @@ def prepare(args):
                "nodes": len(node_xy), "meta": meta, "parallel": thinned, "blocks": cols, "lines": encode_runs(runs)}
     streets["rules"] = dict(ROLE_RULES)
     streets["half"] = divided_streets.halves(streets)
+    streets["slow"] = slow_now(streets)
     apply_rulings(streets, load_rulings())
     commutes = {"about": "SF residents who work in SF, LEHD LODES 8 OD 2023 (S000), by home and work 2020 block "
                          "group. home[g] and work[g]: the network node a block group's homes and jobs meet "
@@ -941,33 +942,55 @@ def prepare(args):
 
 
 def rulings(args):
-    """Apply rulings.json to the held streets.json, with no fetch: the same roles prepare would write."""
+    """Apply rulings.json to the held streets.json, with no fetch: the same roles and card reasons prepare would write."""
     streets = json.load(open(STREETS, encoding="utf-8"))
     before = list(streets["blocks"]["role"])
+    streets["rules"].update(ROLE_RULES)
     streets["half"] = divided_streets.halves(streets)
+    streets["slow"] = slow_now(streets)
     apply_rulings(streets, load_rulings())
     stable.write_json(STREETS, streets, separators=(",", ":"))
-    B = streets["blocks"]
+    B, mi = streets["blocks"], street_miles(streets)
     for r in streets["rulings"]:
         moved = [i for i, w in zip(r["blocks"], r["was"]) if w[0] != ROLES.index(r["role"])]
         print("rulings: %s, %s to %s: %s, %d blocks, %.2f miles; the rules gave %d of them, %.2f miles, another role" % (
-            r["street"], r["from"], r["to"], r["role"], len(r["blocks"]), sum(B["ft"][i] for i in r["blocks"]) / MILE,
-            len(moved), sum(B["ft"][i] for i in moved) / MILE))
+            r["street"], r["from"], r["to"], r["role"], len(r["blocks"]), sum(mi[i] for i in r["blocks"]),
+            len(moved), sum(mi[i] for i in moved)))
     print("rulings: %d blocks differ from the last streets.json" % sum(a != b for a, b in zip(before, B["role"])))
     for i, w in enumerate(B["why"]):
         if w == "par-set":
             print("rulings: %s block %s stays local, though no through street runs beside it now" % (B["name"][i], B["cnn"][i]))
 
 
-def through_kinds(B):
+def street_miles(streets):
+    """Each block's miles, a divided street's two lines at half each, so a street's miles count once: the one rule for
+    every street mile the page, its About page and summary.json give."""
+    return [f / (2 if h == "1" else 1) / MILE for f, h in zip(streets["blocks"]["ft"], streets["half"])]
+
+
+def slow_streets():
+    """The CNNs that are a Slow Street today, by the bikeway data."""
+    return {str(k).split(".")[0] for k, v in json.load(open(COMPONENTS, encoding="utf-8"))["blocks"].items()
+            if v.get("s") is not None}
+
+
+def slow_now(streets):
+    """A string of one digit a block, 1 where it's a Slow Street today, so the page can say a role leaves its traffic
+    as it is (role_effect())."""
+    slow = slow_streets()
+    return "".join("1" if str(c).split(".")[0] in slow else "0" for c in streets["blocks"]["cnn"])
+
+
+def through_kinds(streets):
     """Through miles: with the plan's separated bikeway, then of the rest major streets, arterials and tunnels,
     collectors, and residential streets (only by hand)."""
+    B, mi = streets["blocks"], street_miles(streets)
     m = {"separated": 0, "major": 0, "collector": 0, "residential": 0}
     for i, r in enumerate(B["role"]):
         if ROLES[r] == "through":
             k = ("separated" if B["plan"][i] in ("S", "C", "P") else "major" if B["cls"][i] in (2, 3) or B["why"][i] == "tunnel"
                  else "collector" if B["cls"][i] == 4 else "residential")
-            m[k] += B["ft"][i] / MILE
+            m[k] += mi[i]
     return {k: round(v, 1) for k, v in m.items()}
 
 
@@ -1075,12 +1098,12 @@ def through_reach(streets, through):
     adj = adjacency(streets, lambda i: roles[i] != "walk")
     src = sorted({n for i in range(len(roles)) if through(i) for n in (B["a"][i], B["b"][i])})
     dist = dijkstra(adj, src, float("inf"))
-    tot = far = 0
+    tot, far, mi = 0, 0, street_miles(streets)
     for i, r in enumerate(roles):
         if r != "walk" and not through(i):
-            tot += B["ft"][i]
+            tot += mi[i]
             if min(dist.get(B["a"][i], 1e12), dist.get(B["b"][i], 1e12)) > MILE / 4:
-                far += B["ft"][i]
+                far += mi[i]
     return round(far / tot, 4)
 
 
@@ -1134,17 +1157,17 @@ def route(args):
     c0, tot = figure(streets, commutes, today)
     c1, tot1 = figure(streets, commutes, net)
     assert tot == tot1
-    miles = collections.Counter()
+    miles, mi = collections.Counter(), street_miles(streets)
     for i in range(n):
-        miles[ROLES[B["role"][i]]] += B["ft"][i] / MILE
+        miles[ROLES[B["role"][i]]] += mi[i]
     stress_miles = {"today": collections.Counter(), "network": collections.Counter()}
     for i in range(n):
         if today[i] is not None:
-            stress_miles["today"][str(today[i])] += B["ft"][i] / MILE
-            stress_miles["network"][str(net[i])] += B["ft"][i] / MILE
+            stress_miles["today"][str(today[i])] += mi[i]
+            stress_miles["network"][str(net[i])] += mi[i]
     why = collections.Counter()
     for i in range(n):
-        why[B["why"][i]] += B["ft"][i] / MILE
+        why[B["why"][i]] += mi[i]
     def bk(i):
         return {"t": B["today"][i], "l": B["lanes"][i], "d": B["dir"][i], "s": B["mph"][i], "p": B["plan"][i],
                 "m": B["muni"][i]}
@@ -1180,10 +1203,10 @@ def route(args):
         "local_far_from_through": through_reach(streets, lambda i: ROLES[B["role"][i]] == "through"),
         "local_far_arterials_only": through_reach(streets, lambda i: ROLES[B["role"][i]] == "through" and B["cls"][i] in (2, 3)),
         "rulings": [{**{k: r[k] for k in ("id", "street", "from", "to", "role")},
-                     "miles": round(sum(B["ft"][i] for i in r["blocks"]) / MILE, 2)} for r in streets["rulings"]],
+                     "miles": round(sum(mi[i] for i in r["blocks"]), 2)} for r in streets["rulings"]],
         # The through miles by what the plan and the city's classification say of them, stretches set by hand included
-        "through_miles": through_kinds(B),
-        "set_by_hand_miles": {role: round(sum(B["ft"][i] for r in streets["rulings"] if r["role"] == role for i in r["blocks"]) / MILE, 2)
+        "through_miles": through_kinds(streets),
+        "set_by_hand_miles": {role: round(sum(mi[i] for r in streets["rulings"] if r["role"] == role for i in r["blocks"]), 2)
                               for role in ("through", "local")},
         "walk_blocks": sum(1 for r in B["role"] if r == walk),
         "blocks": n,
@@ -1236,8 +1259,7 @@ def calm(args):
     turns = {m: C.turns(m) for m in ("bike", "walk")}
     ix = {c: i for i, c in enumerate(B["cnn"])}
     loads = {ix[c]: v[0] for c, v in N["traffic"].items() if c in ix}
-    slow_today = {str(k).split(".")[0] for k, v in json.load(open(COMPONENTS, encoding="utf-8"))["blocks"].items()
-                  if v.get("s") is not None}
+    slow_today = slow_streets()
     ltn, slow_f, cut_mph = O.FILTER_TRAFFIC["ltn"][0], O.FILTER_TRAFFIC["slow"][0], O.SLOW["mph"][1]
     role_of = [ROLES[r] for r in B["role"]]
 
@@ -1446,8 +1468,7 @@ def comfort(args):
         net.tod_factor = list(f_tod)
         return net
     today = at_period()
-    slow_today = {str(k).split(".")[0] for k, v in json.load(open(COMPONENTS, encoding="utf-8"))["blocks"].items()
-                  if v.get("s") is not None}
+    slow_today = slow_streets()
     ltn, slow_f, cut_mph = O.FILTER_TRAFFIC["ltn"][0], O.FILTER_TRAFFIC["slow"][0], O.SLOW["mph"][1]
     role_of = [ROLES[r] for r in B["role"]]
     maps = {"network": role_of}

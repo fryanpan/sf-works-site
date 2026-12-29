@@ -39,7 +39,7 @@ for (const k of ["bike", "walk"]) for (const w of ["today", "network"]) {
   if (Math.abs(shares[k][w] - want) > 0.0001) fails.push(`${k} trips on low-stress streets ${w}: browser ${shares[k][w].toFixed(4)}, build ${want}`);
 }
 const miles = {};
-for (let i = 0; i < B.cnn.length; i++) { const s = net(i); if (s !== null) miles[s] = (miles[s] || 0) + B.ft[i] / 5280; }
+for (let i = 0; i < B.cnn.length; i++) { const s = net(i); if (s !== null) miles[s] = (miles[s] || 0) + B.ft[i] / (S.half[i] === "1" ? 2 : 1) / 5280; }
 for (const [k, v] of Object.entries(SUMMARY.miles_by_stress.network)) {
   if (Math.abs((miles[k] || 0) - v) > 0.1) fails.push(`stress ${k} with the network: browser ${(miles[k] || 0).toFixed(1)} mi, build ${v}`);
 }

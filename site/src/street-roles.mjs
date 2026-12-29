@@ -97,9 +97,9 @@ export const SOURCES = [
   { label: "SFMTA, traffic lanes (lanes on each block)", href: "https://services.sfmta.com/arcgis/rest/services/DataSF/master/MapServer/54", read: readOf(META.lanes) },
   { label: "SF Works, bikeway data (SFMTA's bikeway layer plus work its project pages report; blocks with a path, protected lane or Slow Street)", href: "/transportation/bike/about", read: "2026-11-21" },
   { label: "SFMTA, Muni GTFS feed (the streets a Muni route runs along)", href: "https://muni-gtfs.apps.sfmta.com/data/muni_gtfs-current.zip", read: "2026-11-21" },
-  { label: "DataSF, Census 2020 blocks (where residents live, for each trip's start)", href: "https://data.sfgov.org/d/p2fw-hsrv", read: "2026-09-22" },
+  { label: "DataSF, Census 2020 blocks (the block each trip starts and ends on)", href: "https://data.sfgov.org/d/p2fw-hsrv", read: "2026-09-22" },
   { label: "DataSF, speed limits", href: "https://data.sfgov.org/d/3t7b-gebn", read: readOf(META.speed) },
-  { label: "U.S. Census Bureau, LODES 8 origin-destination data, 2023 (where SF residents work)", href: "https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/", read: "2026-11-06" },
+  { label: "U.S. Census Bureau, LODES 8 origin-destination data, 2023 (jobs in SF held by SF residents, by home and work block)", href: "https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/", read: "2026-11-06" },
   { label: "SF Works comfort score (lib/comfort.py), the one How Residents Travel uses, on the same trips", href: shown("/transportation/how-residents-travel/about"), read: COMFORT.data_read },
   { label: "EMC Research for SFMTA, 2023 survey of residents' comfort on bike facilities", href: "https://www.sfmta.com/media/36093/download?inline", read: "2026-11-29" },
   { label: "S. U. Jensen, Pedestrian and Bicycle Level of Service on Roadway Segments (2007), and at Intersections, Roundabouts and other Crossings", href: "https://trafitec.dk/wp-content/uploads/2023/11/68-Pedestrian-and-Bicyclist-Level-of-Service-on-Roadway-Segments.pdf", read: "2026-11-29" },
@@ -126,7 +126,7 @@ export const thousands = (n) => (Math.round(n / 1000) * 1000).toLocaleString("en
 /**
  * The model. ES5, because the page inlines its source as it stands.
  *   stress(role, B, i)                        block i's stress with the network as role; null where it isn't ridden
- *   connected(S, C, stressOf)                [commuters connected at stress 2 or lower, commuters counted]
+ *   connected(S, C, stressOf)                [commutes connected at stress 2 or lower, commutes counted]
  *   lowShare(S, use, stressOf)               share of trip length on blocks of stress 2 or lower
  *   comfortable(S, Q, mode, roleOf)          expected trips comfortable with the roles as roleOf gives them
  *   official(S, O, src, roleOf)              official map src: own, its class for each block (0 not on it, else its place
@@ -175,8 +175,8 @@ export function model() {
     }
     return { n: n, off: deg, to: to, w: w };
   }
-  // Shortest feet from a set of sources, out to limit, with a binary heap.
-  function dijkstra(G, sources, limit, dist) {
+  // Shortest feet from a set of ends ([node, feet it starts with]), out to limit, with a binary heap.
+  function dijkstra(G, ends, limit, dist) {
     var hk = [], hv = [], seen = new Uint8Array(G.n), i;
     for (i = 0; i < G.n; i++) dist[i] = Infinity;
     function push(k, v) {
@@ -198,7 +198,7 @@ export function model() {
       }
       return top;
     }
-    for (i = 0; i < sources.length; i++) { dist[sources[i]] = 0; push(0, sources[i]); }
+    for (i = 0; i < ends.length; i++) { dist[ends[i][0]] = ends[i][1]; push(ends[i][1], ends[i][0]); }
     while (hk.length) {
       var d = hk[0], u = pop();
       if (seen[u]) continue;
@@ -212,6 +212,7 @@ export function model() {
     for (i = 0; i < G.n; i++) if (!seen[i]) dist[i] = Infinity;
     return dist;
   }
+  // A trip leaves its home block and reaches its work block through any corner around them (C.ends).
   function connected(S, C, stressOf) {
     var G = graph(S, function (i) { var s = stressOf(i); return s !== null && s <= LOW; });
     var dist = new Float64Array(G.n), conn = 0, tot = 0;
@@ -219,12 +220,13 @@ export function model() {
       var row = C.pairs[o], any = false, r;
       for (r = 0; r < row.length; r++) if (row[r][2] !== null && row[r][2] >= MIN_FT && row[r][2] <= MAX_FT) { any = true; break; }
       if (!any) continue;
-      dijkstra(G, [C.home[o]], MAX_FT * RATIO + EXTRA, dist);
+      dijkstra(G, C.ends.home[o], MAX_FT * RATIO + EXTRA, dist);
       for (r = 0; r < row.length; r++) {
         var l4 = row[r][2];
         if (l4 === null || l4 < MIN_FT || l4 > MAX_FT) continue;
         tot += row[r][1];
-        var lk = dist[C.work[row[r][0]]];
+        var to = C.ends.work[row[r][0]], lk = Infinity, k;
+        for (k = 0; k < to.length; k++) lk = Math.min(lk, dist[to[k][0]] + to[k][1]);
         if (lk < RATIO * l4 || lk - l4 < EXTRA) conn += row[r][1];
       }
     }

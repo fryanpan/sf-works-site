@@ -227,7 +227,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const two = await page.evaluate(() => [...document.querySelectorAll(".sr-card > p")].map((n) => n.textContent)); await clear("a second change"); await shot("changed-two");
   check(/^Citywide, .*[Tt]his change: .* All your changes: /.test(two[3] || ""), `${w}: from the second change, the latest and all (${two[3]})`);
   check(/calmer: diverters \(barriers that make cars turn\).*about a third fewer cars/.test(two[1] || ""), `${w}: a street made local says how (${two[1]})`);
-  check(/doesn't show where those cars go\. Some may use nearby streets\./.test(two[2] || ""), `${w}: and that nearby streets may take the cars (${two[2]})`);
+  check(/Going local never lowers our commute count, because we don't add its cars to nearby streets\./.test(two[2] || ""), `${w}: and why that always scores well (${two[2]})`);
   if (w < 500) for (const s of [".sr-card .sr-pick .sr-opt", "[data-reset]", ".maplibregl-ctrl-zoom-in", ".maplibregl-ctrl-zoom-out", ".sf-reset button", ".sr-title .share-btn"]) {
     const b = await page.locator(s).first().boundingBox();
     check(b.width >= 43.5 && b.height >= 43.5, `${w}: ${s} is ${Math.round(b.width)} by ${Math.round(b.height)} px to tap`);

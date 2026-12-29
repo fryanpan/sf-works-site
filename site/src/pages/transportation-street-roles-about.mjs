@@ -1,5 +1,5 @@
 // About the data for the Street Roles Map: the role rules with their reasons, how bike stress is rated today and
-// with the network, what "short" and "connected" mean, how many residents would be comfortable walking or biking to
+// with the network, which commutes count and what "connected" means, how many residents would be comfortable walking or biking to
 // daily places, the sources and the limits. The long form is the docstring of tools/street-roles/street-roles.py,
 // and every number here is read from out/street-roles/summary.json or site/data/street-roles/comfort.json.
 
@@ -25,6 +25,7 @@ const par = R.par + (R["par-set"] || 0);   // a street kept local beside one we 
 const RULES = JSON.parse(fs.readFileSync(path_.resolve(import.meta.dirname, "..", "..", "..", "tools/street-roles/rulings.json"), "utf8")).rulings;
 const street = (s) => s.toLowerCase().replace(/^0/, "").replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/ St$/, " Street").replace(/ Ave$/, " Avenue").replace(/^Mclea Ct$/, "McLea Court");
 const setRows = SET.map((r) => `<tr><td>${street(r.street)}</td><td>${street(r.from)} to ${street(r.to)}</td><td>${r.role === "local" ? "Local" : "Through"}</td><td>${RULES.find((x) => x.id === r.id).reason}</td></tr>`).join("\n");
+const E = SUMMARY.every_block;   // the same count from every home block to every work block (street-roles.py trip_ends())
 const chg = (f) => `${Math.round(100 * Math.abs(1 - f))}%`;
 
 export function render() {
@@ -72,10 +73,10 @@ ${setRows}
 </table>
 <p>We never rate a block worse than today. When you change a street's role, the map rerates it with the same rules.</p>
 
-<h2>Short and Connected Commutes</h2>
-<p>We count jobs held by San Francisco residents in San Francisco, from the Census Bureau's <a href="https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/">LODES 2023</a> data. Each job has a home and a work Census block group, an area of a few city blocks. The Biking and Rolling Plan doesn't define short or connected, so we start from the <a href="https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf">2012 report's</a> definitions.</p>
-<p>The report counts commutes of half a mile to 6 miles. We keep its half-mile floor and end the window at a 30-minute e-bike ride. At 13.6 mph (21.9 km/h), the average e-bike speed in <a href="https://www.swissinfo.ch/eng/various/e-bike-riders-regularly-break-speed-limit-in-residential-areas/89734992">ETH Zurich's GPS study of 17,000 rides</a>, that's ${SUMMARY.bike_max_mi.toFixed(1)} miles (Maurer and others, Journal of Cycling and Micromobility Research, 2025, as swissinfo.ch reported it on July 25, 2025). That window holds ${thousands(SUMMARY.commuters_in_window)} of the ${thousands(SUMMARY.sf_to_sf_jobs)} jobs. The study measured speed along stretches of route, and whole trips door to door were slower, so ${SUMMARY.bike_max_mi.toFixed(1)} miles is on the long side. It doesn't adjust for hills, and neither do we.</p>
-<p>A commute is connected when a route on only level 1 or 2 streets is less than 25% longer than the shortest, or less than 1,760 feet (a third of a mile) longer, whichever allows more. Each trip runs from the street corner nearest the middle of a block group's residents to the corner nearest the middle of its jobs. That's our approximation, not anyone's real address.</p>
+<h2>Connected Commutes</h2>
+<p>We count jobs held by San Francisco residents in San Francisco, from the Census Bureau's <a href="https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/">LODES 2023</a> data. Each job is one commute, so someone with two jobs counts twice. Each has a home and a work Census block group, an area of a few city blocks. The Biking and Rolling Plan doesn't define a connected commute, so we start from the <a href="https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf">2012 report's</a> definitions.</p>
+<p>The report counts commutes of half a mile to 6 miles. We keep its half-mile floor and end the window at a 30-minute e-bike ride. At 13.6 mph (21.9 km/h), the average e-bike speed in <a href="https://www.swissinfo.ch/eng/various/e-bike-riders-regularly-break-speed-limit-in-residential-areas/89734992">ETH Zurich's GPS study of 17,000 rides</a>, that's ${SUMMARY.bike_max_mi.toFixed(1)} miles (Maurer and others, Journal of Cycling and Micromobility Research, 2025, as swissinfo.ch reported it on July 25, 2025). That window holds ${thousands(SUMMARY.commuters_in_window)} of the ${thousands(SUMMARY.sf_to_sf_jobs)} jobs (${pc(SUMMARY.commuters_in_window / SUMMARY.sf_to_sf_jobs)}), so it's most commutes inside SF, not only the short ones. The study measured speed along stretches of route, and whole trips door to door were slower, so ${SUMMARY.bike_max_mi.toFixed(1)} miles is on the long side. It doesn't adjust for hills, and neither do we.</p>
+<p>A commute is connected when a route on only level 1 or 2 streets is less than 25% longer than the shortest, or less than 1,760 feet (a third of a mile) longer, whichever allows more. One Census block stands for all the homes in a block group, and one for all its jobs: the block closest to the rest. That's our approximation, not anyone's real address. As in the 2012 report, a trip can use any corner around its block, so someone on a busy street can walk their bike to a calmer corner. Counting from every home block to every work block gives nearly the same share with our network, ${pc(E.network / E.window)} against ${pc(SUMMARY.connected_network / SUMMARY.commuters_in_window)}.</p>
 
 <h2 id="comfort">Comfortable Trips to Daily Places</h2>
 <p>The table on the <a href="/transportation/street-roles">map page</a> uses the comfort score from ${pathShown("/transportation/how-residents-travel/about") ? `<a href="/transportation/how-residents-travel/about">How Residents Travel</a>` : "How Residents Travel"}, on the same trips: every resident's walk or ride of up to ${P.short_min} minutes to the nearest grocery store, library, park, commercial district, elementary school and high school. Each block gets the share of people who'd be comfortable biking it, a ride scores as its least comfortable block on its best route within the time limit, and the table gives the residents expected to be comfortable, averaged over the six kinds of place. Walking counts by time alone, so a role never changes it. Today's figures are How Residents Travel's.</p>
@@ -88,8 +89,8 @@ ${setRows}
 <li>The connected counts route bikes both ways on every street, one-way or not, so they run high. The comfort figures ride one-way streets only with traffic, unless there's a lane both ways. Bike paths that aren't in the city's centerlines, such as some in Golden Gate Park, aren't in the network.</li>
 <li>SFMTA's <a href="https://services.sfmta.com/arcgis/rest/services/DataSF/master/MapServer/54">lane layer</a> gives lanes in one direction, so we double it on two-way streets. A block with no count gets one lane each way. We don't remove lanes, so a local street with two lanes each way stays level 3 or 4.</li>
 <li>A divided street drawn as two lines can have sides with different ratings, and a shortest route takes just one side.</li>
-<li>LODES counts jobs, so someone with two jobs counts twice. It puts a job where the employer reports it, which can be a head office. The connected counts are commutes only; the comfort figures are trips to daily places.</li>
-<li>We don't move traffic from a local street onto the streets beside it. Every through street gets the same ${chg(F.through)} more, whichever streets near it go local.</li>
+<li>LODES puts a job where the employer reports it, which can be a head office. The connected counts are commutes only; the comfort figures are trips to daily places.</li>
+<li>We don't move traffic from a local street onto the streets beside it, so making a street local never lowers our commute count. With every street local, ${thousands(SUMMARY.connected_all_local)} commutes would connect, more than the ${thousands(SUMMARY.connected_network)} with our network. That comes from what we leave out, and it isn't a better plan. Every through street gets the same ${chg(F.through)} more, whichever streets near it go local.</li>
 <li>We don't model buses. We assume diverters on a street with a Muni line let buses pass, so we count no gain or delay for riders.</li>
 <li>We ignore hills.</li>
 <li>This map is a snapshot of the sources below, read on the dates given.</li>
@@ -97,7 +98,7 @@ ${setRows}
 </div>`;
   return page({
     title: "About the Street Roles Map",
-    description: "How the Street Roles Map picks each San Francisco street's role, rates traffic stress, counts connected short commutes and counts the residents who'd be comfortable walking or biking to daily places.",
+    description: "How the Street Roles Map picks each San Francisco street's role, rates traffic stress, counts connected commutes and counts the residents who'd be comfortable walking or biking to daily places.",
     path,
     body,
     sources: SOURCES,

@@ -1,13 +1,19 @@
 {
  "about": "Street Roles Map default figures, by tools/street-roles/street-roles.py route.",
  "data_read": "2026-11-27",
- "commuters_in_window": 225424,
+ "commuters_in_window": 224061,
  "bike_max_mi": 6.8,
  "walk_max_mi": 1.53,
- "connected_today": 36830,
- "connected_network": 124001,
- "share_today": 0.1634,
- "share_network": 0.5501,
+ "connected_today": 56791,
+ "connected_network": 170257,
+ "share_today": 0.2535,
+ "share_network": 0.7599,
+ "connected_all_local": 185448,
+ "every_block": {
+  "window": 224599,
+  "today": 55378,
+  "network": 169175
+ },
  "sf_to_sf_jobs": 257933,
  "miles_by_role": {
   "through": 175.3,

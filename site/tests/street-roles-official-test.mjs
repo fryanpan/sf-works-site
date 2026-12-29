@@ -111,7 +111,25 @@ assert.match(S.rules.brp, /bike routes/); for (const r of S.rulings) if (/iverte
 
 // Every percent on the page is what the two counts beside it divide to.
 const figs = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ""), num = (x) => +x.replace(/,/g, "");
-const total = num(/Of about ([\d,]+) SF residents/.exec(figs)[1]);
+const total = num(/Of about ([\d,]+) commutes inside SF, up to 6\.8 miles/.exec(figs)[1]);   // jobs, not people, and most of them
+for (const [k, t] of [["map", html], ["About", await about.render()]]) assert.ok(!/SF residents with a (short )?commute|short commute|where (SF )?residents work/i.test(t), `${k}: commutes aren't people, and aren't called short`);
+const Y = JSON.parse(fs.readFileSync(path.join(ROOT, "out/street-roles/summary.json"), "utf8")), k = (n) => (Math.round(n / 1000) * 1000).toLocaleString("en-US");
+assert.ok(say.includes(`${k(Y.commuters_in_window)} of the ${k(Y.sf_to_sf_jobs)} jobs (${Math.round(100 * Y.commuters_in_window / Y.sf_to_sf_jobs)}%)`), "About says what share of the jobs count");
+// A trip can use any corner around its block, as in the 2012 report, so few fail at the door.
+const C = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/street-roles/commutes.json"), "utf8")), many = C.ends.work.filter((e) => e.length > 2).length;
+assert.ok(many > 0.8 * C.bg.length, `${many} of ${C.bg.length} work ends have three corners or more`);
+{
+  // One stressful street, 1 to 2, with a calm way round from the block's other corner, 0: connected, though corner 1 is not.
+  const S = { nodes: 4, blocks: { cnn: [0, 1, 2], a: [0, 1, 0], b: [3, 3, 1], ft: [4000, 4000, 300] } }, stress = [1, 4, 4];
+  const trips = (home) => ({ ends: { home: [home, []], work: [[], [[3, 100]]] }, pairs: [[[1, 10, 4200]], []] });
+  assert.deepEqual(M.connected(S, trips([[1, 100]]), (i) => stress[i]), [0, 10], "stuck at its one corner");
+  assert.deepEqual(M.connected(S, trips([[1, 100], [0, 150]]), (i) => stress[i]), [10, 10], "out by the other");
+}
+// The commute count can't fall when a street goes local, since no traffic moves to nearby streets: the card and About say so.
+B.cnn.forEach((c, i) => { for (const r of ["through", "bike"]) assert.ok(M.stress("local", B, i) <= Math.max(2, M.stress(r, B, i)), `${c}: local rates worse than ${r}`); });
+assert.ok(Y.connected_all_local > Y.connected_network, "every street local connects more than our map");
+assert.ok(say.includes(`With every street local, ${k(Y.connected_all_local)} commutes would connect, more than the ${k(Y.connected_network)} with our network`), "About says so");
+assert.match(html, /Going local never lowers our commute count, because we don't add its cars to nearby streets\./);
 const cards = [...figs.matchAll(/class="big"[^>]*>([\d,]+)<\/span><span class="pct"[^>]*>(\d+)%/g)];
 assert.equal(cards.length, 2);
 for (const [, n, p] of cards) assert.equal(Math.round(100 * num(n) / total), +p, `${n} of ${total} beside ${p}%`);

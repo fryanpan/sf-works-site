@@ -1,9 +1,10 @@
 # tools/street-roles
 
-The Street Roles Map (`/transportation/street-roles`): a role for every street block, its bike traffic stress today and with the network, the short commutes connected at stress level 2 or better, and the residents comfortable walking and biking to daily places (lib/comfort.py on tools/travel/residents-travel.py's trips, the comfort score How Residents Travel shows) today and with the roles. The older calm share (lib/calm.py's test) is still built for the files that read it.
+The Street Roles Map (`/transportation/street-roles`): a role for every street block, its bike traffic stress today and with the network, the commutes inside SF, up to a 30-minute e-bike ride, connected at stress level 2 or better, and the residents comfortable walking and biking to daily places (lib/comfort.py on tools/travel/residents-travel.py's trips, the comfort score How Residents Travel shows) today and with the roles. The older calm share (lib/calm.py's test) is still built for the files that read it.
 
     python3 tools/street-roles/street-roles.py prepare --lodes <ca_od_main_JT00_2023.csv.gz>
     python3 tools/street-roles/street-roles.py rulings   # after an edit to rulings.json: the roles alone, from the held streets.json
+    python3 tools/street-roles/street-roles.py ends --lodes <ca_od_main_JT00_2023.csv.gz>   # after a change to the blocks: the corners each trip starts and ends at, from held files (about 80 seconds)
     tools/street-roles/street-roles-vm.sh          # the route stage, on the GCP VM
     analysis/crash-profiles/trip-pairs-vm.sh       # only after a change to the blocks themselves, not their roles: the calm stage's trip weights, on the VM
     python3 tools/street-roles/street-roles.py calm      # the calm shares, on the laptop: site/data/street-roles/calm.json

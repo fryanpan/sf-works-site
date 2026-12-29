@@ -1,6 +1,6 @@
 // Street Roles Map: every San Francisco street gets one job (through traffic, local trips or bikes), its bike
-// traffic stress today and with those roles and the Biking and Rolling Plan network built, one stat row (SF
-// residents' short commutes connected on streets most adults will bike, today and with the network), and how many
+// traffic stress today and with those roles and the Biking and Rolling Plan network built, one stat row (commutes
+// inside SF connected on streets most adults will bike, today and with the network), and how many
 // residents would be comfortable walking or biking to daily places, today and with the network (lib/comfort.py, the
 // comfort score How Residents Travel uses, on its trips: tools/street-roles/street-roles.py comfort).
 //
@@ -483,7 +483,8 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   function elsewhere(role) {
     var k = traffic(role);
     return k === "through" ? "Our estimate doesn't show where those cars come from. " : k === "same" ? ""
-      : "Our estimate doesn't show where those cars go. Some may use nearby streets. ";
+      : role === "local" ? "Going local never lowers our commute count, because we don't add its cars to nearby streets. "
+      : "Our figures look too good here, because we don't add those cars to nearby streets. ";
   }
   // Its bike rating with our network, as its default role and as the new one.
   function ride(def) {
@@ -682,7 +683,7 @@ export function render() {
     <div class="sr-card" hidden aria-live="polite"></div>
   </div>
   <div class="sr-out">
-    <p class="sr-q">Of about ${thousands(S0.commuters_in_window)} SF residents with a short commute in SF, how many could bike it on streets most adults will ride?</p>
+    <p class="sr-q">Of about ${thousands(S0.commuters_in_window)} commutes inside SF, up to ${S0.bike_max_mi.toFixed(1)} miles, how many could be biked on streets most adults will ride?</p>
     <div class="sr-stats" aria-live="polite">
       <div class="sr-stat lead" data-card="network"><span class="when">With our network</span><span class="big" data-net>${thousands(S0.connected_network)}</span><span class="pct" data-net-pct>${pct(S0.connected_network, S0.commuters_in_window)}</span></div>
       <div class="sr-stat" data-card="today"><span class="when">Today</span><span class="big">${thousands(S0.connected_today)}</span><span class="pct">${pct(S0.connected_today, S0.commuters_in_window)}</span></div>
@@ -703,7 +704,7 @@ export function render() {
 <ul class="cite" data-for="Street Roles Map" data-how="${ABOUT}">
   <li><a href="https://data.sfgov.org/d/3psu-pn9h">DataSF street centerlines</a>, the city's street classification</li>
   <li><a href="https://www.sfmta.com/media/41810/download">Biking and Rolling Plan</a>, North Star network</li>
-  <li><a href="https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/">Census LODES 2023</a>, where residents work</li>
+  <li><a href="https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/">Census LODES 2023</a>, SF residents' jobs in SF</li>
   <li><a href="https://www.sfmta.com/media/36093/download?inline">SFMTA's 2023 survey</a> and <a href="https://trafitec.dk/wp-content/uploads/2023/11/68-Pedestrian-and-Bicyclist-Level-of-Service-on-Roadway-Segments.pdf">Jensen's models</a>, the comfort score</li>
 </ul>
 ${infoPopover("sr-off-i", OFFICIAL.map((o) => `<a href="${esc(o.url)}">${esc(o.name)}</a>: ${esc(o.when)}`))}
@@ -712,7 +713,7 @@ ${MAP_HEAD}
 ${SCRIPT}`;
   return page({
     title: "Street Roles Map",
-    description: "Every San Francisco street given one role, through, local or bike, with its traffic stress today and with our network, how many short commutes it connects, and how many residents would be comfortable walking or biking to daily places.",
+    description: "Every San Francisco street given one role, through, local or bike, with its traffic stress today and with our network, how many commutes inside SF it connects, and how many residents would be comfortable walking or biking to daily places.",
     path,
     body,
     mapTool: true,

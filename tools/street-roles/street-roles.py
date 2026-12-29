@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Street Roles Map's data: a role for every San Francisco street block (through, local, bike or walk), its bike level of traffic stress today and with the roles and the Biking and Rolling Plan network built, and how many SF residents' short commutes are connected at stress level 2 or better each way.
+"""The Street Roles Map's data: a role for every San Francisco street block (through, local, bike or walk), its bike level of traffic stress today and with the roles and the Biking and Rolling Plan network built, and how many commutes inside SF, up to a 30-minute e-bike ride, are connected at stress level 2 or better each way.
 
     python3 tools/street-roles/street-roles.py prepare --lodes <ca_od_main_JT00_2023.csv.gz>
     python3 tools/street-roles/street-roles.py rulings      # after an edit to rulings.json: the roles alone, no fetch
@@ -93,9 +93,17 @@ street, or less than 1,760 ft longer. Trips counted: jobs held by SF residents i
 person with two jobs counts twice), whose home and work block groups differ and whose shortest path on every
 street is half a mile to a 30-minute e-bike ride (TRIP_MAX_FT, 6.8 miles). The report's own window is 0.5 to 6
 miles ("not more than six miles ... not less than 0.5 miles", p. 3); we keep its floor and set the ceiling by time.
-A block group's trips start at the street corner nearest its residents' centre (2020 block populations) and end at
-the corner nearest its jobs' centre (LODES work blocks), as the report attaches demand to one point per zone
-[inference -- mine]. The street network is two-way for bikes, and crossings are not rated, as the Bike Comfort
+TRIP ENDS. The report moves each zone's trips to its Census blocks and joins a block to every corner around it: two
+blocks are connected when any corner of one reaches any corner of the other. We do the same with one block standing for
+each block group (trip_ends()): for homes, the block nearest all the block group's workers' homes, and for jobs, the
+block nearest all its jobs (LODES blocks, least total distance). It joins every ridden corner within END_FT of its
+outline, at the straight-line feet from its middle, and a trip's length runs middle to middle. commutes.json "ends"
+holds those corners. The ends stage also counts every home block against every work block, the report's own way, into
+"every_block", and check() stops if the two shares differ by more than END_GAP. One corner per block group, the older
+rule, failed any trip whose one corner had only stressful blocks: 69,600 commutes today and 39,131 with the roles.
+"home" and "work" still hold that one corner, which trip_use(), and calm-inputs.py's turns after it, route commutes
+from. Those need one route per trip, not a connection.
+The street network is two-way for bikes, and crossings are not rated, as the Bike Comfort
 Index rates blocks, not crossings, so both figures are the upper end of what the method gives.
 
 CALM, the share of trip length on calm streets through calm crossings, the crash fix explorer's measure
@@ -167,6 +175,7 @@ BCI = os.path.join(ROOT, "data", "extract", "sfmta-bci", "scores.json")
 COMPONENTS = os.path.join(ROOT, "site", "data", "bike-history", "components.json")
 TRACED = os.path.join(ROOT, "site", "data", "north-star", "traced.geojson")
 MUNI = os.path.join(ROOT, "data", "muni-streets", "blocks.json")
+OUTLINES = os.path.join(ROOT, "data", "extract", "census-blocks", "outlines-2020.json")
 BLOCKS = os.path.join(ROOT, "data", "extract", "census-blocks", "2020.json")
 CAR_FREE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "car-free.json")
 ONE_WAY_LANES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "one-way-lanes.json")
@@ -192,6 +201,8 @@ MILE = 5280
 EBIKE_FT_PER_MIN = 21.9 * 1000 * FT_PER_M / 60
 TRIP_MIN_FT, TRIP_MAX_FT = 0.5 * MILE, round(30 * EBIKE_FT_PER_MIN)
 DETOUR_RATIO, DETOUR_FT = 1.25, 1760
+END_FT = 75                 # a corner this close to a Census block's outline is on the block (centerlines run beside the outline)
+END_GAP = 0.02              # how far one block per block group may sit from every block, as a share of commutes
 LOW = 2                     # the stat's stress level: LTS 2, "tolerated by the mainstream adult population"
 SEPARATED = ("Separated", "Car-free", "Shared-use Path")
 # The plan's facility per block, as one letter the page reads.
@@ -737,6 +748,14 @@ def plan_blocks():
     return out
 
 
+COMMUTES_ABOUT = (
+    "Jobs in SF held by SF residents, LEHD LODES 8 OD 2023 (S000), by home and work 2020 block group. ends.home[g] and "
+    "ends.work[g]: the corners of the Census block standing for block group g's homes and jobs, each [network node, feet "
+    "from the block's middle]. pairs[o]: [work bg, jobs, shortest feet on every street, middle to middle] (feet added by "
+    "route). every_block: the same count from every home block to every work block. home[g] and work[g]: the one node "
+    "nearest the middle of all its homes or jobs, which the use lists route from (null where it has none).")
+
+
 def read_lodes(path):
     """({(home bg, work bg): jobs}, SF-to-SF jobs, {work block: jobs}) for SF home and SF work blocks, S000."""
     pairs = collections.Counter()
@@ -925,14 +944,12 @@ def prepare(args):
     streets["half"] = divided_streets.halves(streets)
     streets["slow"] = slow_now(streets)
     apply_rulings(streets, load_rulings())
-    commutes = {"about": "SF residents who work in SF, LEHD LODES 8 OD 2023 (S000), by home and work 2020 block "
-                         "group. home[g] and work[g]: the network node a block group's homes and jobs meet "
-                         "(null where it has none). pairs[o]: [work bg, commuters, shortest feet on every street "
-                         "from o's home node to the work bg's work node] (feet added by route).",
+    commutes = {"about": COMMUTES_ABOUT,
                 "lodes": {"file": "ca_od_main_JT00_2023.csv.gz", "sf_to_sf_jobs": lodes_total,
                           "jobs_in_unplaced_block_groups": lodes_missing},
                 "bg": bgs, "home": [access["home"].get(g) for g in bgs], "work": [access["work"].get(g) for g in bgs],
                 "pairs": [by_origin.get(i, []) for i in range(len(bgs))]}
+    trip_ends(streets, commutes, args.lodes)
     os.makedirs(SITE_DATA, exist_ok=True)
     stable.write_json(STREETS, streets, separators=(",", ":"))
     stable.write_json(COMMUTES, commutes, separators=(",", ":"))
@@ -1024,9 +1041,10 @@ def adjacency(streets, keep):
     return adj
 
 
-def dijkstra(adj, sources, limit):
+def dijkstra(adj, sources, limit, feet=None):
+    """Shortest feet from the sources, each starting at its own feet (0 unless given), out to limit."""
     dist = {}
-    h = [(0, s) for s in sources]
+    h = list(zip(feet or [0] * len(sources), sources))
     heapq.heapify(h)
     while h:
         d, u = heapq.heappop(h)
@@ -1123,22 +1141,51 @@ def through_reach(streets, through):
     return round(far / tot, 4)
 
 
+def from_end(adj, end, limit):
+    """Shortest feet to every corner from a block's middle, out through any of its corners (end: [[corner, feet], ...])."""
+    return dijkstra(adj, [n for n, _ in end], limit, [ft for _, ft in end])
+
+
+def to_end(dist, end):
+    """Shortest feet on to a block's middle, in through any of its corners. None where no corner is reached."""
+    return min((dist[n] + ft for n, ft in end if n in dist), default=None)
+
+
 def figure(streets, commutes, stress):
-    """(commuters connected at LOW, commuters in the window) for a list of block stress values (None: not ridden)."""
+    """(commutes connected at LOW, commutes in the window) for a list of block stress values (None: not ridden)."""
     adj = adjacency(streets, lambda i: stress[i] is not None and stress[i] <= LOW)
+    ends = commutes["ends"]
     conn = tot = 0
     for o, row in enumerate(commutes["pairs"]):
         if not any(r[2] is not None and TRIP_MIN_FT <= r[2] <= TRIP_MAX_FT for r in row):
             continue
-        dist = dijkstra(adj, [commutes["home"][o]], TRIP_MAX_FT * DETOUR_RATIO + DETOUR_FT)
+        dist = from_end(adj, ends["home"][o], TRIP_MAX_FT * DETOUR_RATIO + DETOUR_FT)
         for d, n, l4 in row:
             if l4 is None or not (TRIP_MIN_FT <= l4 <= TRIP_MAX_FT):
                 continue
             tot += n
-            lk = dist.get(commutes["work"][d])
+            lk = to_end(dist, ends["work"][d])
             if lk is not None and (lk < DETOUR_RATIO * l4 or lk - l4 < DETOUR_FT):
                 conn += n
     return conn, tot
+
+
+def trip_feet(adj, commutes):
+    """Writes each pair's shortest feet on every street, as its third value."""
+    for o, row in enumerate(commutes["pairs"]):
+        dist = from_end(adj, commutes["ends"]["home"][o], TRIP_MAX_FT * 2) if row else {}
+        for r in row:
+            r[2:] = [to_end(dist, commutes["ends"]["work"][r[0]])]
+
+
+def block_stress(streets):
+    """(today, with the roles): each block's bike stress, None on a stairway or path."""
+    B = streets["blocks"]
+    role = [ROLES[r] for r in B["role"]]
+    today = [None if role[i] == "walk" else t for i, t in enumerate(B["today"])]
+    net = [stress_with(role[i], {"t": B["today"][i], "l": B["lanes"][i], "d": B["dir"][i], "s": B["mph"][i],
+                                 "p": B["plan"][i], "m": B["muni"][i]}) for i in range(len(role))]
+    return today, net
 
 
 def route(args):
@@ -1147,11 +1194,7 @@ def route(args):
     B = streets["blocks"]
     walk = ROLES.index("walk")
     all_adj = adjacency(streets, lambda i: B["role"][i] != walk)
-    for o, row in enumerate(commutes["pairs"]):
-        dist = dijkstra(all_adj, [commutes["home"][o]], TRIP_MAX_FT * 2) if row else {}
-        for r in row:
-            l4 = dist.get(commutes["work"][r[0]])
-            r[2:] = [None if l4 is None else int(round(l4))]
+    trip_feet(all_adj, commutes)
     # Commuters along each block on their shortest route: bike trips in the commute window on rideable blocks,
     # walking trips up to WALK_MAX_FT on every block, stairways and paths included.
     # Walking pairs are between different block groups only, so jobs in the home block group, the shortest walks,
@@ -1167,9 +1210,7 @@ def route(args):
     stable.write_json(COMMUTES, commutes, separators=(",", ":"))
 
     n = len(B["cnn"])
-    today = [None if B["role"][i] == walk else B["today"][i] for i in range(n)]
-    net = [stress_with(ROLES[B["role"][i]], {"t": B["today"][i], "l": B["lanes"][i], "d": B["dir"][i], "s": B["mph"][i],
-                                             "p": B["plan"][i], "m": B["muni"][i]}) for i in range(n)]
+    today, net = block_stress(streets)
     c0, tot = figure(streets, commutes, today)
     c1, tot1 = figure(streets, commutes, net)
     assert tot == tot1
@@ -1210,6 +1251,9 @@ def route(args):
         "walk_max_mi": round(WALK_MAX_FT / MILE, 2),
         "connected_today": c0, "connected_network": c1,
         "share_today": round(c0 / tot, 4), "share_network": round(c1 / tot, 4),
+        # Every ridden street local: the most commutes a change of roles can connect, as no traffic moves to nearby streets
+        "connected_all_local": figure(streets, commutes, [None if t is None else stress_with("local", bk(i)) for i, t in enumerate(today)])[0],
+        "every_block": commutes["every_block"],
         "sf_to_sf_jobs": commutes["lodes"]["sf_to_sf_jobs"],
         "miles_by_role": {k: round(miles[k], 1) for k in ROLES},
         "miles_by_rule": {k: round(why[k], 1) for k in sorted(why)},
@@ -1232,6 +1276,102 @@ def route(args):
     stable.write_json(SUMMARY, summary, indent=1)
     print(json.dumps(summary, indent=1))
     check("route")
+
+
+# ---- trip ends ----------------------------------------------------------------------------------------------------
+
+def corners(streets):
+    """The ridden network's corners as {node: (x, y)} in feet, read from the blocks' own lines."""
+    B, L = streets["blocks"], streets["lines"]
+    walk = ROLES.index("walk")
+    kx, ky = 364567 * math.cos(math.radians(37.76)) / 1e5, 364000 / 1e5
+    out, k, x, y = {}, 0, 0, 0
+    for i, n in enumerate(L["n"]):
+        pts = []
+        for _ in range(n):
+            x += L["d"][k]
+            y += L["d"][k + 1]
+            k += 2
+            pts.append((x * kx, y * ky))
+        if B["role"][i] != walk:
+            out.setdefault(B["a"][i], pts[0])
+            out.setdefault(B["b"][i], pts[-1])
+    return out, lambda lon, lat: (lon * 1e5 * kx, lat * 1e5 * ky)
+
+
+def off_line(p, a, b):
+    """Feet from a point to a segment."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    n = dx * dx + dy * dy
+    t = 0 if n == 0 else max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / n))
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+
+def block_corners(xy, rings, middle):
+    """[[corner, feet from the block's middle], ...] for the corners within END_FT of a Census block's outline, or the
+    one nearest its middle where none is."""
+    xs, ys = [c[0] for r in rings for c in r], [c[1] for r in rings for c in r]
+    near = [n for n, p in sorted(xy.items())
+            if min(xs) - END_FT <= p[0] <= max(xs) + END_FT and min(ys) - END_FT <= p[1] <= max(ys) + END_FT
+            and any(off_line(p, r[i], r[i + 1]) <= END_FT for r in rings for i in range(len(r) - 1))]
+    far = lambda n: math.hypot(xy[n][0] - middle[0], xy[n][1] - middle[1])  # noqa: E731
+    return [[n, int(round(far(n)))] for n in near or [min(xy, key=lambda n: (far(n), n))]]
+
+
+def typical_block(blocks, at):
+    """The block with the least total distance to the rest, each weighted by its jobs. blocks: {block: jobs}."""
+    return min(sorted(blocks), key=lambda b: sum(n * math.hypot(at[b][0] - at[o][0], at[b][1] - at[o][1]) for o, n in blocks.items()))
+
+
+def trip_ends(streets, commutes, lodes):
+    """Writes commutes "ends" (the corners of the block standing for each block group's homes and jobs) and "every_block"
+    (the same count from every home block to every work block)."""
+    xy, feet = corners(streets)
+    at = {r["geoid"]: feet(r["lon"], r["lat"]) for r in json.load(open(BLOCKS, encoding="utf-8"))["records"]}
+    rings = {r["geoid"]: [[feet(*c) for c in ring] for ring in r["rings"]]
+             for r in json.load(open(OUTLINES, encoding="utf-8"))["records"]}
+    od = collections.Counter()
+    with gzip.open(lodes, "rt", newline="") as fh:
+        for row in csv.DictReader(fh):
+            if row["h_geocode"].startswith(SF) and row["w_geocode"].startswith(SF):
+                od[(row["h_geocode"], row["w_geocode"])] += int(row["S000"])
+    if sum(od.values()) != commutes["lodes"]["sf_to_sf_jobs"]:
+        raise SystemExit("ends: %s holds %d SF-to-SF jobs, commutes.json %d" % (lodes, sum(od.values()), commutes["lodes"]["sf_to_sf_jobs"]))
+    lost = {b for k in od for b in k} - set(rings)
+    if lost:
+        raise SystemExit("ends: %d LODES blocks have no outline" % len(lost))
+    held = {}
+    def end(b):
+        if b not in held:
+            held[b] = block_corners(xy, rings[b], at[b])
+        return held[b]
+    side = {"home": collections.defaultdict(collections.Counter), "work": collections.defaultdict(collections.Counter)}
+    for (h, w), n in od.items():
+        side["home"][h[:12]][h] += n
+        side["work"][w[:12]][w] += n
+    commutes["ends"] = {k: [end(typical_block(side[k][g], at)) if side[k].get(g) else [] for g in commutes["bg"]] for k in side}
+    # Every home block to every work block, in the same shape figure() reads
+    blocks = sorted({b for k in od for b in k})
+    ix = {b: i for i, b in enumerate(blocks)}
+    every = {"ends": {k: [end(b) for b in blocks] for k in side}, "pairs": [[] for _ in blocks]}
+    for (h, w), n in sorted(od.items()):
+        if h != w:
+            every["pairs"][ix[h]].append([ix[w], n])
+    walk = ROLES.index("walk")
+    trip_feet(adjacency(streets, lambda i: streets["blocks"]["role"][i] != walk), every)
+    today, net = block_stress(streets)
+    (c0, tot), (c1, _) = figure(streets, every, today), figure(streets, every, net)
+    commutes["every_block"] = {"window": tot, "today": c0, "network": c1}
+    print("ends: %d block groups; every block to every block gives %d of %d commutes connected today, %d with the roles" % (
+        len(commutes["bg"]), c0, tot, c1))
+
+
+def ends(args):
+    """The trip ends alone, from the held streets.json and a LODES file, with no fetch. Run route after it."""
+    streets, commutes = (json.load(open(p, encoding="utf-8")) for p in (STREETS, COMMUTES))
+    trip_ends(streets, commutes, args.lodes)
+    commutes["about"] = COMMUTES_ABOUT
+    stable.write_json(COMMUTES, commutes, separators=(",", ":"))
 
 
 # ---- calm ---------------------------------------------------------------------------------------------------------
@@ -1629,6 +1769,11 @@ def check(stage="comfort"):
         fails.append("block group lists disagree or are short (%d)" % len(c["bg"]))
     placed = c["lodes"]["sf_to_sf_jobs"] - c["lodes"]["jobs_in_unplaced_block_groups"]
     paired = sum(r[1] for row in c["pairs"] for r in row)
+    e = c.get("ends") or {"home": [], "work": []}
+    if any(len(e[k]) != len(c["bg"]) for k in e):
+        fails.append("the trip ends don't cover the block groups; rerun ends")
+    elif any(not e["home"][o] or not all(e["work"][r[0]] for r in row) for o, row in enumerate(c["pairs"]) if row):
+        fails.append("a commute has no corner at one end")
     if c["lodes"]["sf_to_sf_jobs"] < 200000:
         fails.append("only %d SF-to-SF commuters in LODES" % c["lodes"]["sf_to_sf_jobs"])
     if paired > placed:
@@ -1651,6 +1796,11 @@ def check(stage="comfort"):
         if not (0 < m["connected_today"] <= m["connected_network"] <= m["commuters_in_window"] <= placed):
             fails.append("figures out of order: today %d, network %d, window %d, placed %d" % (
                 m["connected_today"], m["connected_network"], m["commuters_in_window"], placed))
+        every = c.get("every_block")
+        for k in ("today", "network"):
+            if not every or abs(m["connected_" + k] / m["commuters_in_window"] - every[k] / every["window"]) > END_GAP:
+                fails.append("commutes connected %s, %d of %d, sit more than %d points from the count by every block, %s" % (
+                    k, m["connected_" + k], m["commuters_in_window"], 100 * END_GAP, every))
     if os.path.exists(CALM_FILE):
         k = json.load(open(CALM_FILE, encoding="utf-8"))
         import hashlib
@@ -1714,12 +1864,14 @@ def main():
     p = sub.add_parser("prepare")
     p.add_argument("--lodes", required=True, help="ca_od_main_JT00_2023.csv.gz")
     sub.add_parser("rulings")
+    p = sub.add_parser("ends")
+    p.add_argument("--lodes", required=True, help="ca_od_main_JT00_2023.csv.gz")
     sub.add_parser("route")
     sub.add_parser("calm")
     sub.add_parser("comfort")
     sub.add_parser("check")
     a = ap.parse_args()
-    {"prepare": prepare, "rulings": rulings, "route": route, "calm": calm, "comfort": comfort, "check": lambda _a: check()}[a.cmd](a)
+    {"prepare": prepare, "rulings": rulings, "ends": ends, "route": route, "calm": calm, "comfort": comfort, "check": lambda _a: check()}[a.cmd](a)
 
 
 if __name__ == "__main__":

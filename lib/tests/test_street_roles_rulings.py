@@ -215,5 +215,39 @@ class Rulings(unittest.TestCase):
                 SR.CALM_FILE = old
 
 
+class TripEnds(unittest.TestCase):
+    """Commutes start and end on a Census block, through any corner around it (trip_ends())."""
+    C = json.load(open(SR.COMMUTES, encoding="utf-8"))
+    today, net = SR.block_stress(STREETS)
+
+    def test_few_commutes_fail_at_the_door(self):
+        calm = [{n for i, s in enumerate(st) if s is not None and s <= SR.LOW for n in (B["a"][i], B["b"][i])} for st in (self.today, self.net)]
+        for name, ok, most in (("today", calm[0], 20000), ("with the roles", calm[1], 6000)):
+            stuck = {k: [not any(n in ok for n, _ in e) for e in self.C["ends"][k]] for k in ("home", "work")}
+            lost = sum(r[1] for o, row in enumerate(self.C["pairs"]) for r in row
+                       if r[2] is not None and SR.TRIP_MIN_FT <= r[2] <= SR.TRIP_MAX_FT and (stuck["home"][o] or stuck["work"][r[0]]))
+            self.assertLess(lost, most, name)   # one corner each failed 69,600 today and 39,131 with the roles
+
+    def test_near_the_count_by_every_block(self):
+        m, e = json.load(open(SR.SUMMARY, encoding="utf-8")), self.C["every_block"]
+        for k in ("today", "network"):
+            self.assertLess(abs(m["connected_" + k] / m["commuters_in_window"] - e[k] / e["window"]), SR.END_GAP)
+
+    def test_the_hand_set_stretches_connect_no_more_commutes(self):
+        """The rise since they were set comes from rating planned separated bikeways on local streets, not from the roles."""
+        rules = SR.block_stress(SR.apply_rulings(copy.deepcopy(STREETS), []))[1]
+        got, _ = SR.figure(STREETS, self.C, rules)
+        self.assertEqual(got, json.load(open(SR.SUMMARY, encoding="utf-8"))["connected_network"])
+
+    def test_a_block_joins_every_corner_beside_its_outline(self):
+        xy = {0: (0, 0), 1: (300, 0), 2: (300, 300), 3: (900, 0)}
+        ring = [(0, 0), (300, 0), (300, 300), (0, 300), (0, 0)]
+        self.assertEqual(SR.block_corners(xy, [ring], (150, 150)), [[0, 212], [1, 212], [2, 212]])
+        self.assertEqual(SR.block_corners({3: (900, 0)}, [ring], (150, 150)), [[3, 765]])
+
+    def test_the_typical_block_is_nearest_the_jobs(self):
+        self.assertEqual(SR.typical_block({"a": 1, "b": 1, "c": 9}, {"a": (0, 0), "b": (100, 0), "c": (1000, 0)}), "c")
+
+
 if __name__ == "__main__":
     unittest.main()

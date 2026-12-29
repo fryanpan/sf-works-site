@@ -1701,11 +1701,12 @@ def slow_counts():
     return {k: v for k, v in sorted(out.items()) if v[0]}
 
 
-def slow_shares(streets, cars):
+def slow_shares(streets, cars, drift=0):
     """{CNN: share comfortable biking, 1e-4} for the Slow Street blocks SFMTA counted before and after, made through
     streets, with today's traffic scaled back to the count from before. comfort.json's own through table, which every
     other Slow Street uses, scales by the average of SF's Slow Streets instead (role_changes()). Stops unless this
-    gives comfort.json's own shares when it takes that average."""
+    gives comfort.json's own shares when it takes that average, on all but a share `drift` of the blocks: the bikeway
+    layer refreshes daily and comfort.json doesn't, so between rebuilds a block with a new bike lane can differ."""
     sys.path.insert(0, os.path.join(ROOT, "lib"))
     import comfort as CF
     RT = paths.load("residents-travel.py", "residents_travel")
@@ -1726,7 +1727,8 @@ def slow_shares(streets, cars):
         acc += step
         block.append(acc)
     held = {i: el["d"][x] + el["dt"]["through"][x] for x, i in enumerate(block)}
-    if shares(factor, held) != held:
+    again = shares(factor, held)
+    if sum(again[i] != held[i] for i in held) > drift * len(held):
         raise SystemExit("slow: the comfort score no longer gives comfort.json's through shares; rerun comfort")
     measured = list(factor)
     back = [i for i in off if all(cars.get(B["name"][i], (None, None)))]

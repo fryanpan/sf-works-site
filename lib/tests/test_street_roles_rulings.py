@@ -358,7 +358,7 @@ class SlowStreetsMadeThrough(unittest.TestCase):
         cars = SR.slow_counts()
         self.assertEqual(cars["LAKE ST"], [5310, 820])
         self.assertEqual(held["cars"], {k: v for k, v in cars.items() if k in held["cars"]})
-        self.assertEqual(held["shares"], SR.slow_shares(STREETS, held["cars"]))
+        self.assertEqual(held["shares"], SR.slow_shares(STREETS, held["cars"], drift=0.005))
 
     def test_rule(self):
         b = {"t": 1, "l": 2, "d": 1, "s": 25, "p": "H", "m": 0, "x": 4}

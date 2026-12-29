@@ -15,9 +15,9 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { parseHTML } from "linkedom";
 import { ROOT } from "../scripts/lib/repo.mjs";
-import { build } from "../scripts/muni-routed-plans.mjs";
+import { build, districtPlansOf } from "../scripts/muni-routed-plans.mjs";
 import {
-  costRange, spedUp, fasterMakeup, twoFigures, lineNote, leftOver, fleetNote, overBudget, buyLine, costLine, faster, aboutCount, checksOf, delta, scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, groups,
+  costRange, spedUp, fasterMakeup, countNote, twoFigures, lineNote, leftOver, fleetNote, overBudget, buyLine, costLine, faster, aboutCount, checksOf, delta, scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, groups,
   areaLabels, greedyPlan, planFor, replayer, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow, routedGap, ownCheck, checkRange, checkedAt, wholeParts, gainView, sliderStops, stopOf, purchases, studentsChecked, together,
 } from "../src/muni-area-model.mjs";
 
@@ -55,7 +55,7 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
   const at = ["Citywide, our gains came out 0% to 4% higher than a fuller check for commuters, and 3% lower to 3% higher for students.", "The gain adds up many small shifts. At $22 million citywide, +294 comes from about 32,200 commuters whose trip gets faster at all, by about 1.3 minutes on average.", 'id="full-check"', 'id="own-check"', 'id="three-check"', "The full check.</strong>", "Near BART.</strong>", "Different starts.</strong>", "Several lines on one trip.</strong>"].map((s) => { assert.ok(about.includes(s), s); return about.indexOf(s); });
   assert.deepEqual(at, at.slice().sort((a, b) => a - b), "in that order");
   // what the check didn't cover, and the one neighborhood mostly counted on the starts that chose its lines
-  for (const s of ["Any line edit in Advanced: faster riding, fewer stops, or buses you add by hand.", "New routes, trains and cable cars.", "One neighborhood's plan under $5 million or over $22 million.", "The city's plan under $22 million or over $300 million.", "In Bayview Hunters Point only the 15, 19, 23 and 24 have a second set. Its other 10 lines were chosen and counted on the same four starts", "In 13 neighborhoods where trips lean on BART most", "In the other 28 we use Muni alone, and their commuter gains, added up, still came out within 7% of the full check.", "Trains and cable cars are routed only at two and three times.", "Plans for a district, and plans for one neighborhood's students.", "It leaves out other kinds of trips, which would add to the gain.", "Advanced edits any line, citywide or in the neighborhood or district you pick"]) assert.ok(about.includes(s), s);
+  for (const s of ["Any line edit in Advanced: faster riding, fewer stops, or buses you add by hand.", "New routes, trains and cable cars.", "One neighborhood's plan under $5 million or over $22 million.", "The city's plan under $22 million or over $300 million.", "In Bayview Hunters Point only the 15, 19, 23 and 24 have a second set. Its other 10 lines were chosen and counted on the same four starts", "In 13 neighborhoods where trips lean on BART most", "In the other 28 we use Muni alone, and their commuter gains, added up, still came out within 7% of the full check.", "Trains and cable cars are routed only at two and three times.", "A district's plan at budgets that aren't in", "It leaves out other kinds of trips, which would add to the gain.", "Advanced edits any line, citywide or in the neighborhood or district you pick"]) assert.ok(about.includes(s), s);
   assert.ok(!/Changes to different lines add up|gain is a floor|for that neighborhood only|<th>Routed Whole|redoing|may also be too high/.test(about), "the lines it replaces are gone");
   // Bayview's lines on two sets of starts are the ones the page names
   const two = JSON.parse(fs.readFileSync(path.join(ROOT, "out/muni-area-scenarios/library/bayview-hunters-point.json"), "utf8")).lines;
@@ -75,6 +75,24 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
   const own = ownCheck(R);
   assert.deepEqual(own.map((r) => [r.middle, r.half, r.quarter, r.of]), [[10, 3, 23, 29], [8, 1, 31, 35], [5, 0, 37, 37]]);
   for (const r of own) assert.ok(about.includes(`<td>${r.middle}%</td><td>${r.half} of ${r.of}</td>`));
+  // the plans made for one district: all 11 at $50 million and District 10's at $22 million, still the plans the page buys, and
+  // the page's own counts beside the check's
+  assert.deepEqual(Object.keys(R.district.w).map(Number).sort((a, b) => a - b), B.districts.map((d) => +d.id));
+  assert.deepEqual(R.district.w["10"].map((c) => c.budget), [22e6, 50e6]);
+  for (const t of ["w", "h"]) for (const [d, L] of Object.entries(R.district[t])) for (const c of L) {
+    const i = B.districts.findIndex((x) => x.id === d), P = B.trips[t].plans.district[d], a = allocate(P, c.budget), v = budgetRows(B.trips[t].today, P, a.n).district[i];
+    assert.deepEqual(Object.entries(c.buses).sort(), Object.entries(a.buses).sort(), `District ${d}: route its plan again`);
+    assert.ok(near(v[4], c.faster[0], 1.5) && near(v[0] - B.trips[t].today.district[i][0], c.page, 0.6) && c.routed.length === 8, `${t} District ${d}: ${v[4]} faster on the page, ${c.faster[0]} in the file`);
+    assert.ok(about.includes(`<td>${c.faster[0].toLocaleString("en-US")}</td><td>${c.faster[1].toLocaleString("en-US")}</td>`), `District ${d} is in the table`);
+  }
+  assert.ok(about.includes("We checked all 11 at $50 million a year for commuters. In 9 of them the count of faster trips came out within 5% of the full check. The two disagree most in District 2, where it counted 3,930 and this page counts 3,015, and in District 5, where it counted 3,848 and this page counts 4,554."));
+  { const C = checksOf(R, B).district.w, P = (d) => B.trips.w.plans.district[d];
+    assert.equal(countNote(C["2"], P("2"), 50e6), " A fuller check says 3,900."); assert.equal(countNote(C["10"], P("10"), 50e6), ""); assert.equal(countNote(C["2"], P("2"), 20e6), ""); assert.equal(countNote(null, P("2"), 50e6), "");
+    const H = checksOf(R, B).hood, Q = (s) => B.trips.w.plans.hood[s]; assert.equal(countNote(H.excelsior, Q("excelsior"), 22e6), " A fuller check says 1,700."); assert.equal(countNote(H.portola, Q("portola"), 22e6), "");
+    assert.equal(countNote([{ budget: 22e6, fast: [40, 80] }], Q("excelsior"), 22e6), "", "too few to say");
+    assert.match(about, /At \$22 million it's more than a tenth from the full check in 17 of \d+ neighborhoods, most of all in Excelsior, with 491 on this page and 1,660 in the check/);
+    assert.equal(checksOf({ ...R, wait: "timed" }, B).district.w["2"], null, "a check on another wait rule doesn't count"); }
+  { const own = districtPlansOf(B, slugs.map((slug) => ({ slug, D: read(slug) }))).own; assert.deepEqual(Object.keys(own["bayview-hunters-point"]), ["w22d10", "w50d10", "h50d10"]); }
   // a gain above every run of the check is named when there is one, and the uncovered list comes before the method
   const above = ["w", "h"].flatMap((t) => R[t].filter((r) => Math.round(r.page) > Math.round(Math.max(...r.routed)))); assert.equal(/sits? just above the highest check/.test(about), above.length > 0);
   assert.ok(about.indexOf('id="not-checked"') > 0 && about.indexOf('id="not-checked"') < about.indexOf("The full check.</strong>") && about.indexOf('id="not-checked"') < about.indexOf('id="own-check"'));

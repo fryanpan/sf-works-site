@@ -1,5 +1,5 @@
 {
- "about": "People newly free to choose under the plans: the page's figure, from each line's change on its own put together by together() in site/src/muni-area-model.mjs, and the same plan routed whole in R5. routed: 8 runs. In each, every line with more buses runs its own timetable more often and starts at its own random minute, with BART and Caltrain running. faster: people whose Muni trip is a minute or more faster, on the page and in the full check, a trip's saving there being its average over the 8 runs. areas: by home neighborhood, [the page's gain, the average run's, its lowest run, its highest]. w and h are the citywide plans; own is the commuter plan made for each neighborhood alone, its own residents, added up over them all. buses: what the checked plan buys; the page uses a check only for a plan that buys the same. wait: how the first wait counted. students: today's school trips in the check, and how many of them match the map's minutes within a minute; under 95% the page doesn't use h. rail: the neighborhoods whose line runs had BART and Caltrain.",
+ "about": "People newly free to choose under the plans: the page's figure, from each line's change on its own put together by together() in site/src/muni-area-model.mjs, and the same plan routed whole in R5. routed: 8 runs. In each, every line with more buses runs its own timetable more often and starts at its own random minute, with BART and Caltrain running. faster: people whose Muni trip is a minute or more faster, on the page and in the full check, a trip's saving there being its average over the 8 runs. areas: by home neighborhood, [the page's gain, the average run's, its lowest run, its highest]; fast, its people with a faster trip, [the page's, the check's]. w and h are the citywide plans; own is the commuter plan made for each neighborhood alone, its own residents, added up over them all. district is the plans made for one supervisor district, its own residents, by trip type, district and budget. buses: what the checked plan buys; the page uses a check only for a plan that buys the same. wait: how the first wait counted. students: today's school trips in the check, and how many of them match the map's minutes within a minute; under 95% the page doesn't use h. rail: the neighborhoods whose line runs had BART and Caltrain.",
  "rule": {
   "bikeStart": 0.41,
   "centres": {
@@ -713,6 +713,48 @@
     "visitacion-valley": [9.72, 6.29, 1.06, 17.66],
     "west-of-twin-peaks": [7.12, 6.58, -6.98, 14.56],
     "western-addition": [8.45, 8.11, 6.1, 9.42]
+   },
+   "fast": {
+    "bayview-hunters-point": [1485, 1690],
+    "bernal-heights": [1944, 1657],
+    "castro-upper-market": [288, 253],
+    "chinatown": [67, 67],
+    "excelsior": [0, 1],
+    "financial-district-south-beach": [710, 721],
+    "glen-park": [372, 333],
+    "golden-gate-park": [0, 0],
+    "haight-ashbury": [423, 146],
+    "hayes-valley": [74, 116],
+    "inner-richmond": [0, 25],
+    "inner-sunset": [609, 609],
+    "japantown": [0, 6],
+    "lakeshore": [936, 947],
+    "lone-mountain-usf": [32, 84],
+    "marina": [135, 318],
+    "mclaren-park": [0, 1],
+    "mission": [328, 169],
+    "mission-bay": [352, 338],
+    "nob-hill": [126, 313],
+    "noe-valley": [306, 280],
+    "north-beach": [111, 183],
+    "oceanview-merced-ingleside": [42, 43],
+    "outer-mission": [6, 109],
+    "outer-richmond": [30, 149],
+    "pacific-heights": [0, 47],
+    "portola": [210, 201],
+    "potrero-hill": [662, 737],
+    "presidio": [30, 116],
+    "presidio-heights": [0, 11],
+    "russian-hill": [2, 134],
+    "seacliff": [0, 19],
+    "south-of-market": [398, 393],
+    "sunset-parkside": [1363, 1475],
+    "tenderloin": [173, 126],
+    "treasure-island": [523, 522],
+    "twin-peaks": [1063, 789],
+    "visitacion-valley": [333, 232],
+    "west-of-twin-peaks": [267, 38],
+    "western-addition": [81, 86]
    }
   },
   {
@@ -917,6 +959,48 @@
     "visitacion-valley": [14.63, 14.8, 0.57, 28.2],
     "west-of-twin-peaks": [33.25, 30.93, 11.23, 56.97],
     "western-addition": [15.99, 15.37, 14.04, 18.22]
+   },
+   "fast": {
+    "bayview-hunters-point": [2532, 2504],
+    "bernal-heights": [2661, 2404],
+    "castro-upper-market": [649, 601],
+    "chinatown": [204, 196],
+    "excelsior": [34, 1464],
+    "financial-district-south-beach": [1058, 1065],
+    "glen-park": [797, 682],
+    "golden-gate-park": [0, 0],
+    "haight-ashbury": [880, 398],
+    "hayes-valley": [217, 227],
+    "inner-richmond": [254, 198],
+    "inner-sunset": [985, 917],
+    "japantown": [112, 55],
+    "lakeshore": [1365, 1353],
+    "lone-mountain-usf": [126, 180],
+    "marina": [271, 578],
+    "mclaren-park": [31, 31],
+    "mission": [357, 332],
+    "mission-bay": [584, 562],
+    "nob-hill": [770, 992],
+    "noe-valley": [1646, 1791],
+    "north-beach": [419, 327],
+    "oceanview-merced-ingleside": [700, 878],
+    "outer-mission": [120, 163],
+    "outer-richmond": [234, 396],
+    "pacific-heights": [241, 287],
+    "portola": [273, 253],
+    "potrero-hill": [1766, 1688],
+    "presidio": [287, 351],
+    "presidio-heights": [98, 108],
+    "russian-hill": [166, 378],
+    "seacliff": [23, 35],
+    "south-of-market": [1049, 1032],
+    "sunset-parkside": [2641, 2931],
+    "tenderloin": [200, 192],
+    "treasure-island": [524, 524],
+    "twin-peaks": [1272, 1239],
+    "visitacion-valley": [505, 558],
+    "west-of-twin-peaks": [1824, 1676],
+    "western-addition": [276, 395]
    }
   },
   {
@@ -1153,7 +1237,409 @@
     "visitacion-valley": [29.28, 31.34, 25.05, 37.04],
     "west-of-twin-peaks": [72.05, 74.25, 55.5, 96.78],
     "western-addition": [31.03, 29.6, 24.21, 33.1]
+   },
+   "fast": {
+    "bayview-hunters-point": [3784, 3734],
+    "bernal-heights": [3117, 2940],
+    "castro-upper-market": [1151, 1131],
+    "chinatown": [273, 326],
+    "excelsior": [491, 1660],
+    "financial-district-south-beach": [1566, 1524],
+    "glen-park": [1135, 909],
+    "golden-gate-park": [4, 4],
+    "haight-ashbury": [1887, 1494],
+    "hayes-valley": [546, 689],
+    "inner-richmond": [1292, 1138],
+    "inner-sunset": [1497, 1221],
+    "japantown": [298, 327],
+    "lakeshore": [1638, 1645],
+    "lincoln-park": [1, 1],
+    "lone-mountain-usf": [883, 1087],
+    "marina": [1236, 1634],
+    "mclaren-park": [198, 199],
+    "mission": [1056, 1181],
+    "mission-bay": [1177, 1070],
+    "nob-hill": [1387, 1272],
+    "noe-valley": [3281, 2909],
+    "north-beach": [771, 794],
+    "oceanview-merced-ingleside": [2748, 2745],
+    "outer-mission": [412, 451],
+    "outer-richmond": [2969, 3097],
+    "pacific-heights": [1161, 913],
+    "portola": [2148, 2027],
+    "potrero-hill": [2874, 2995],
+    "presidio": [383, 398],
+    "presidio-heights": [528, 654],
+    "russian-hill": [660, 841],
+    "seacliff": [152, 164],
+    "south-of-market": [1371, 1488],
+    "sunset-parkside": [3651, 4373],
+    "tenderloin": [364, 284],
+    "treasure-island": [524, 524],
+    "twin-peaks": [1661, 1680],
+    "visitacion-valley": [2096, 2497],
+    "west-of-twin-peaks": [3010, 3171],
+    "western-addition": [1151, 1200]
    }
   }
- ]
+ ],
+ "district": {
+  "w": {
+   "1": [
+    {
+     "budget": 50000000,
+     "page": 135.3,
+     "routed": [
+      124.5,
+      136,
+      142.9,
+      130.1,
+      115.7,
+      136.6,
+      130.1,
+      132.1
+     ],
+     "faster": [10381, 10890],
+     "buses": {
+      "31": 12,
+      "38R": 15,
+      "28R": 2,
+      "5R": 10
+     }
+    }
+   ],
+   "2": [
+    {
+     "budget": 50000000,
+     "page": 78.1,
+     "routed": [
+      84.2,
+      67.8,
+      85.8,
+      86.1,
+      90.5,
+      91,
+      102.1,
+      87
+     ],
+     "faster": [3015, 3930],
+     "buses": {
+      "1": 10,
+      "43": 6,
+      "45": 3,
+      "49": 8,
+      "38R": 7
+     }
+    }
+   ],
+   "3": [
+    {
+     "budget": 50000000,
+     "page": 103.6,
+     "routed": [
+      105,
+      114.1,
+      94.9,
+      96.8,
+      103.9,
+      111.7,
+      112,
+      106.7
+     ],
+     "faster": [4678, 4598],
+     "buses": {
+      "1": 6,
+      "2": 10,
+      "12": 16,
+      "45": 3,
+      "8BX": 3
+     }
+    }
+   ],
+   "4": [
+    {
+     "budget": 50000000,
+     "page": 187.5,
+     "routed": [
+      178.4,
+      201.2,
+      163.2,
+      190.3,
+      185.2,
+      179.1,
+      174.2,
+      189.5
+     ],
+     "faster": [8290, 8465],
+     "buses": {
+      "7": 5,
+      "18": 9,
+      "23": 16,
+      "66": 4,
+      "28R": 1
+     }
+    }
+   ],
+   "5": [
+    {
+     "budget": 50000000,
+     "page": 96.5,
+     "routed": [
+      91.9,
+      80.9,
+      92.6,
+      88.9,
+      83.1,
+      78.8,
+      95.8,
+      83.8
+     ],
+     "faster": [4554, 3848],
+     "buses": {
+      "7": 18,
+      "5R": 16,
+      "38R": 2
+     }
+    }
+   ],
+   "6": [
+    {
+     "budget": 50000000,
+     "page": 111.8,
+     "routed": [
+      115.9,
+      103.7,
+      98.7,
+      102.7,
+      99.1,
+      113.2,
+      108.1,
+      113.4
+     ],
+     "faster": [5197, 5158],
+     "buses": {
+      "12": 7,
+      "15": 9,
+      "19": 5,
+      "25": 2,
+      "8BX": 24,
+      "8AX": 6
+     }
+    }
+   ],
+   "7": [
+    {
+     "budget": 50000000,
+     "page": 172.1,
+     "routed": [
+      153.4,
+      156.2,
+      186.1,
+      169,
+      172.2,
+      180.4,
+      194.5,
+      152.6
+     ],
+     "faster": [7529, 7532],
+     "buses": {
+      "23": 13,
+      "36": 6,
+      "57": 6,
+      "66": 4,
+      "28R": 7
+     }
+    }
+   ],
+   "8": [
+    {
+     "budget": 50000000,
+     "page": 157.1,
+     "routed": [
+      146.5,
+      161.9,
+      147.9,
+      161.2,
+      177.6,
+      151.7,
+      155.8,
+      151.6
+     ],
+     "faster": [8388, 8305],
+     "buses": {
+      "24": 14,
+      "33": 2,
+      "37": 8,
+      "52": 8
+     }
+    }
+   ],
+   "9": [
+    {
+     "budget": 50000000,
+     "page": 132.3,
+     "routed": [
+      135.2,
+      160.3,
+      96.2,
+      133,
+      130,
+      129.3,
+      132.3,
+      119.4
+     ],
+     "faster": [5293, 5146],
+     "buses": {
+      "23": 15,
+      "27": 10,
+      "44": 2,
+      "67": 4,
+      "8AX": 3,
+      "14R": 5
+     }
+    }
+   ],
+   "10": [
+    {
+     "budget": 22000000,
+     "page": 104,
+     "routed": [
+      119.8,
+      103.2,
+      113.3,
+      92.7,
+      129.7,
+      77.4,
+      94.1,
+      111.4
+     ],
+     "faster": [5776, 5744],
+     "buses": {
+      "15": 8,
+      "55": 5,
+      "8BX": 12
+     }
+    },
+    {
+     "budget": 50000000,
+     "page": 175.5,
+     "routed": [
+      187.8,
+      177.4,
+      164.5,
+      168.4,
+      179.3,
+      172.3,
+      180.7,
+      195.8
+     ],
+     "faster": [9256, 9042],
+     "buses": {
+      "15": 17,
+      "19": 5,
+      "55": 6,
+      "56": 3,
+      "8BX": 12,
+      "8AX": 2
+     }
+    }
+   ],
+   "11": [
+    {
+     "budget": 50000000,
+     "page": 126.8,
+     "routed": [
+      168.3,
+      110.6,
+      163.5,
+      129.3,
+      115,
+      149.1,
+      125,
+      132.4
+     ],
+     "faster": [6581, 6721],
+     "buses": {
+      "8": 10,
+      "29": 3,
+      "52": 1,
+      "54": 18,
+      "8BX": 10
+     }
+    }
+   ]
+  },
+  "h": {
+   "4": [
+    {
+     "budget": 50000000,
+     "page": 27.5,
+     "routed": [
+      30.2,
+      24.9,
+      26.3,
+      28.3,
+      28,
+      27.2,
+      31.3,
+      29.8
+     ],
+     "faster": [837, 806],
+     "buses": {
+      "18": 10,
+      "29": 6,
+      "48": 14,
+      "66": 4
+     }
+    }
+   ],
+   "10": [
+    {
+     "budget": 50000000,
+     "page": 18.5,
+     "routed": [
+      17.7,
+      19.9,
+      16.4,
+      16.1,
+      17.6,
+      14.3,
+      16,
+      16.9
+     ],
+     "faster": [996, 975],
+     "buses": {
+      "23": 15,
+      "29": 4,
+      "44": 16,
+      "56": 3,
+      "8BX": 2
+     }
+    }
+   ],
+   "11": [
+    {
+     "budget": 50000000,
+     "page": 19.9,
+     "routed": [
+      18.9,
+      18.8,
+      18.4,
+      20.9,
+      17.7,
+      19.9,
+      18.5,
+      21.6
+     ],
+     "faster": [1143, 1189],
+     "buses": {
+      "23": 1,
+      "29": 19,
+      "54": 11,
+      "28R": 8
+     }
+    }
+   ]
+  }
+ }
 }

@@ -22,7 +22,8 @@ Muni Planner by Budget (`/transportation/muni/area-planner`): how many San Franc
     # the full check: the budget's plans routed whole with rail, on a VM, then scored into site/data/muni-area-planner/routed-plans.json
     node site/scripts/muni-routed-plans.mjs --plans PLANS.json
     python tools/muni/area-scenarios/area-scenario-rail.py route bart.zip,caltrain.zip area-scenario-plans.py PLANS.json RUNS ...
-    node site/scripts/muni-routed-plans.mjs RUNS KEYS STAMP.json   # stops when a plan isn't the one the page buys now
+    node site/scripts/muni-routed-plans.mjs --district-plans PLANS.json   # the same for the plans made for one district, routed into DISTRICT_RUNS
+    node site/scripts/muni-routed-plans.mjs RUNS KEYS STAMP.json [DISTRICT_RUNS]   # stops when a plan isn't the one the page buys now
 
 All of it is about 12 to 13 VM hours. The line runs are matched to a saved run by the line's own timetable only, so after any change to Muni's schedule start from an empty PIECES folder.
 

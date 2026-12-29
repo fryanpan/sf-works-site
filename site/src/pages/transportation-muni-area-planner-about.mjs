@@ -68,6 +68,26 @@ function ownTable() {
   return `<div style="overflow-x: auto"><table class="tbl fit" id="own-check"><thead><tr><th>Million a Year</th><th>This Page</th><th>Full Check</th><th>Middle Gap</th><th>Off by Half or More</th></tr></thead><tbody>${OWN.map((r) => `<tr><td>$${r.budget / 1e6}</td><td>+${n(r.page)}</td><td>+${n(r.routed)}</td><td>${r.middle}%</td><td>${r.half} of ${r.of}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
+/** How often one neighborhood's count of faster trips sits over a tenth from the full check's, at the largest budget checked. */
+function ownFaster() {
+  const r = ROUTED.own[ROUTED.own.length - 1], F = Object.entries(r.fast || {}).filter(([, f]) => Math.max(...f) >= 100), off = F.filter(([, f]) => Math.abs(f[1] - f[0]) > 0.1 * f[0]);
+  if (!off.length) return "";
+  const ratio = ([, f]) => Math.max(f[1] / f[0], f[0] / f[1]), [slug, f] = off.sort((a, b) => ratio(b) - ratio(a))[0];
+  return ` The count of faster trips can be off too. At $${r.budget / 1e6} million it's more than a tenth from the full check in ${off.length} of ${F.length} neighborhoods, most of all in ${INDEX.areas.find((a) => a.slug === slug).area}, with ${n(f[0])} on this page and ${n(f[1])} in the check. The planner says so beside its count.`;
+}
+
+/** The plans made for one district, against the full check: faster trips, then the gain with its lowest and highest run. */
+const DIST = ["w", "h"].flatMap((t) => Object.entries(CHECKS.district[t]).flatMap(([d, L]) => (L || []).map((c) => ({ t, d, ...c }))).sort((a, b) => a.d - b.d || a.budget - b.budget));
+const DIST_OFF = DIST.filter((c) => Math.abs(c.fast[1] / c.fast[0] - 1) > 0.1);
+function districtTable() {
+  return `<div style="overflow-x: auto"><table class="tbl fit" id="district-check"><thead><tr><th>District</th><th>$M</th><th>Faster Trips</th><th>Full Check</th><th>Gain</th><th>Full Check</th></tr></thead><tbody>${DIST.map((c) => `<tr><td>${c.d}${c.t === "h" ? " students" : ""}</td><td>${c.budget / 1e6}</td><td>${n(c.fast[0])}</td><td>${n(c.fast[1])}</td><td>${signed(c.v[0])}</td><td>${signed(c.v[2])} to ${signed(c.v[3])}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function districtText() {
+  const W = DIST.filter((c) => c.t === "w" && c.budget === 50e6), near = W.filter((c) => !DIST_OFF.includes(c)), off = near.map((c) => Math.abs(Math.round(100 * (c.fast[1] / c.fast[0] - 1))));
+  const one = (c) => `District ${c.d}, where it counted ${n(c.fast[1])} and this page counts ${n(c.fast[0])}`;
+  return `<p>Pick a district and the planner makes a plan for its residents alone. We checked all ${W.length} at $50 million a year for commuters. In ${near.length} of them the count of faster trips came out within ${Math.max(...off)}% of the full check.${DIST_OFF.length ? ` The two disagree most in ${DIST_OFF.map(one).join(", and in ")}. The planner says so beside its count.` : ""} Gain is how many more would have a safe alternative, and its full check is the lowest and highest run.</p>`;
+}
+
 /** Three neighborhoods' own plans beside the full check, with its lowest and highest run. */
 function threeTable() {
   const rows = ["bayview-hunters-point", "visitacion-valley", "portola"].map((slug) => ROUTED.own.filter((r) => r.budget >= 10e6).map((r, i, R) => {
@@ -172,18 +192,22 @@ ${routedTable()}
 <ul>
 <li>Any line edit in Advanced: faster riding, fewer stops, or buses you add by hand.</li>
 <li>New routes, trains and cable cars.</li>
-<li>Plans for a district, and plans for one neighborhood's students.</li>
+${DIST.length ? `<li>A district's plan at budgets that aren't in <a href="#district">its table</a>, and plans for one neighborhood's students.</li>` : `<li>Plans for a district, and plans for one neighborhood's students.</li>`}
 ${CHECKED ? `<li>One neighborhood's plan under $${OWN[0].budget / 1e6} million or over $${OWN[OWN.length - 1].budget / 1e6} million.</li>
 <li>The city's plan under $${ROUTED.w[0].budget / 1e6} million or over $${ROUTED.w[ROUTED.w.length - 1].budget / 1e6} million.</li>` : ""}
 </ul>
 <p>The planner calls those gains "a rough estimate".</p>
 
 ${CHECKED ? `<h3>One Neighborhood's Plan</h3>
-<p>Pick one neighborhood and the planner makes a plan for it alone. We checked those for commuters. Added up, their gains came out within ${Math.max(...OWN_GAP)}% of the full check, but one neighborhood can be further off. So the planner shows a range, and says "Too uncertain to tell" where the range goes below zero.</p>
+<p>Pick one neighborhood and the planner makes a plan for it alone. We checked those for commuters. Added up, their gains came out within ${Math.max(...OWN_GAP)}% of the full check, but one neighborhood can be further off. So the planner shows a range, and says "Too uncertain to tell" where the range goes below zero.${ownFaster()}</p>
 ${ownTable()}
 <p style="margin-top: 1rem">The last two columns leave out neighborhoods where both gains are under 5 people. A budget that buys the same buses as one we checked has the same range. Between two of them, the planner reads the range off a straight line by the money each plan spends. Any range stretches to take in our own gain. Here are three neighborhoods up close:</p>
 ${threeTable()}
 
+${DIST.length ? `<h3 id="district">One District's Plan</h3>
+${districtText()}
+${districtTable()}
+` : ""}
 <h3>How We Checked</h3>
 <p><strong>The full check.</strong> The planner finds how each line's change affects trips on its own. The full check changes every line in a plan at once and finds each trip again, with BART and Caltrain running. Nobody knows which minute a new timetable would start on, so we ran it ${ROUTED.w[0].routed.length} times with different starts. Full Check is the average, and Range is the lowest and highest. It covers added buses only.</p>
 <p><strong>Near BART.</strong> In ${ROUTED.rail.length} neighborhoods where trips lean on BART most, we work out what more buses save with BART and Caltrain running. In the other ${MUNI_ONLY.length} we use Muni alone, and their commuter gains, added up, still came out within ${MUNI_ONLY_GAP}% of the full check.</p>` : "<h3>How We Work Out a Gain</h3>"}

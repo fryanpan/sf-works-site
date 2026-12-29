@@ -194,20 +194,30 @@ export function ownCheck(R) {
       half: gaps.filter((g) => g >= 50).length, quarter: gaps.filter((g) => g <= 25).length };
   });
 }
-/** The full checks the page can use, {city: {w, h}, hood: {slug: ...}}, each a list of {budget, v: [the page's gain, the
- * check's average, its lowest run, its highest]}, or null for none. R: routed-plans.json; B: budget.json. A check counts only
+/** The full checks the page can use, {city: {w, h}, hood: {slug: ...}, district: {w: {district: ...}, h}}, each a list of {budget,
+ * v: [the page's gain, the check's average, its lowest run, its highest]}, or null for none. One area's also has fast, the
+ * people with a faster trip [on the page, in the check]. R: routed-plans.json; B: budget.json. A check counts only
  * where the plan still buys what the checked one did and the first wait counts the same way. */
 export function checksOf(R, B) {
   const same = (x, plan, d) => JSON.stringify(Object.entries(x || {}).sort()) === JSON.stringify(Object.entries(allocate(plan || [], d).buses).sort());
   const on = R.wait === B.wait && R.run === B.run, some = (L) => (L.length ? L : null);
   const city = (t) => some((on ? R[t] : []).filter((r) => same(r.buses, B.trips[t].plans.city, r.budget)).map((r) => ({ budget: r.budget, v: [r.page, mean(r.routed), Math.min(...r.routed), Math.max(...r.routed)] })));
-  return { city: { w: city("w"), h: studentsChecked(R) ? city("h") : null },
-    hood: Object.fromEntries(B.hoods.map((h) => [h.slug, some((on ? R.own : []).filter((r) => same(r.buses[h.slug], B.trips.w.plans.hood[h.slug], r.budget)).map((r) => ({ budget: r.budget, v: r.areas[h.slug] || [0, 0, 0, 0] })))])) };
+  const dist = (t) => Object.fromEntries(B.districts.map(({ id }) => [id, some((on && (t === "w" || studentsChecked(R)) && R.district ? R.district[t][id] || [] : []).filter((r) => same(r.buses, B.trips[t].plans.district[id], r.budget))
+    .map((r) => ({ budget: r.budget, v: [r.page, mean(r.routed), Math.min(...r.routed), Math.max(...r.routed)], fast: r.faster })))]));
+  return { city: { w: city("w"), h: studentsChecked(R) ? city("h") : null }, district: { w: dist("w"), h: dist("h") },
+    hood: Object.fromEntries(B.hoods.map((h) => [h.slug, some((on ? R.own : []).filter((r) => same(r.buses[h.slug], B.trips.w.plans.hood[h.slug], r.budget)).map((r) => ({ budget: r.budget, v: r.areas[h.slug] || [0, 0, 0, 0], fast: (r.fast || {})[h.slug] })))])) };
 }
 /** The checks that are of a plan that buys something, in millions a year: the budgets the slider marks for a view. A
  * neighborhood whose plan buys nothing at $5 million has no check there. checks: as checkRange()'s. */
 export function checkedAt(checks, plan) {
   return (checks || []).filter((c) => allocate(plan, c.budget).n > 0).map((c) => c.budget / 1e6);
+}
+/** What to say beside the count of faster trips where the full check of this very plan counted over a tenth more or fewer, or "",
+ * as it is where both count under 100.
+ * checks, plan: as checkRange()'s. */
+export function countNote(checks, plan, dollars) {
+  const n = allocate(plan, dollars).n, c = (checks || []).find((x) => x.fast && n > 0 && allocate(plan, x.budget).n === n);
+  return c && Math.max(...c.fast) >= 100 && Math.abs(c.fast[1] - c.fast[0]) > 0.1 * c.fast[0] ? " A fuller check says " + twoFigures(c.fast[1]).toLocaleString("en-US") + "." : "";
 }
 /** The lowest and highest a gain could be by the full checks: {lo, hi, exact, ran}, in people, or null where no check
  * says. checks: one view's checked budgets, smallest first, each {budget, v: [the page's gain, the full check's average,

@@ -173,7 +173,7 @@ export const LINE_FACTS = FACTS.lines.map((l) => ({ ...l, gap: FACTS.gaps[l.name
 export const LINE_HOODS = Object.fromEntries(FACTS.lines.map((l) => [l.name, Object.keys(l.in).sort()]));
 
 const MODEL_JS = [model.leverMaps, model.delta, model.pCurve, model.freeShare, model.anchor, model.pairShare, model.lineParts,
-  model.together, model.checkedAt, model.checkRange, model.gainView, model.faster, model.twoFigures, model.aboutCount, model.lineNote, model.wholeParts, model.stopOf, model.purchases, model.leftOver, model.fleetNote, model.overBudget, model.buyLine, model.costLine, model.pairMinutes, model.scenario, model.tallyFree, model.busK, model.allocate, model.groups, model.areaLabels,
+  model.together, model.checkedAt, model.checkRange, model.countNote, model.gainView, model.faster, model.twoFigures, model.aboutCount, model.lineNote, model.wholeParts, model.stopOf, model.purchases, model.leftOver, model.fleetNote, model.overBudget, model.buyLine, model.costLine, model.pairMinutes, model.scenario, model.tallyFree, model.busK, model.allocate, model.groups, model.areaLabels,
   model.planFor, model.editScenario, model.tallySplit, model.editDelta, model.editHoods, model.viewHoods, model.budgetRows,
   model.addEdits, model.viewRow]
   .map((f) => f.toString().replace(/^export /, "")).join("\n");
@@ -182,13 +182,13 @@ const MODEL_JS = [model.leverMaps, model.delta, model.pCurve, model.freeShare, m
 export const ROUTED = JSON.parse(fs.readFileSync(nodePath.join(DIR, "routed-plans.json"), "utf8")), SPED = BUDGET.sped;
 export const GAIN_NOTE = `The gain adds up many small shifts. At $${SPED.budget / 1e6} million citywide, +${SPED.v[2]} comes from about ${(Math.round(SPED.v[0] / 100) * 100).toLocaleString("en-US")} commuters whose trip gets faster at all, by about ${SPED.v[1].toFixed(1)} minutes on average. Fewer of them save a whole minute, which is what the planner's first figure counts.`;
 
-/** The budgets checked in full, for each view that has them: the city's plans for both trips, and each neighborhood's own
- * plan for commutes. Every one is {budget, v: [the page's gain, the check's average, its lowest run, its highest]}. A check
+/** The budgets checked in full, for each view that has them: the city's plans for both trips, each neighborhood's own
+ * plan for commutes, and each district's. Every one is {budget, v: [the page's gain, the check's average, its lowest run, its highest]}. A check
  * counts only for a plan that buys what the checked one did, with the first wait counted the same way. */
 export const CHECKS = model.checksOf(ROUTED, BUDGET);
 /** The budget the page opens on, and the slider's stops with the checked budgets marked, all in millions a year. */
 export const OPEN = SPED.budget / 1e6;
-export const MARKS = [...new Set([CHECKS.city.w, CHECKS.city.h, ...Object.values(CHECKS.hood)].flatMap((L) => (L || []).map((r) => r.budget / 1e6)))].sort((a, b) => a - b);
+export const MARKS = [...new Set([CHECKS.city.w, CHECKS.city.h, ...Object.values(CHECKS.hood), ...Object.values(CHECKS.district.w), ...Object.values(CHECKS.district.h)].flatMap((L) => (L || []).map((r) => r.budget / 1e6)))].sort((a, b) => a - b);
 export const STOPS = model.sliderStops(MAX / 1e6, MARKS);
 /** The largest budget any full check covers, in millions a year, 0 for none. */
 export const TESTED = Math.max(0, ...MARKS);
@@ -459,18 +459,18 @@ ${MODEL_JS}
     bad0.hidden = badArea == null; bad0.textContent = badArea == null ? "" : "We couldn't find \u201c" + badArea + "\u201d, so this is all of San Francisco.";
     // the gain, in one form everywhere (gainView()), from the checks this view has
     var own = i >= 0 && st.by === "hood", budget = st.m * 1e6, gain = now[0] - base[0];
-    var CK = i < 0 ? CHECKS.city[st.trip] : own && st.trip === "w" ? CHECKS.hood[st.area] : null;
+    var CK = i < 0 ? CHECKS.city[st.trip] : !own ? CHECKS.district[st.trip][st.area] : st.trip === "w" ? CHECKS.hood[st.area] : null;
     marks = hasEdits() ? [] : checkedAt(CK, plan());
     var span = checkRange(CK, plan(), budget, gain), G = gainView(gain, span, F.alloc.n > 0 || hasEdits(), hasEdits());
     var wait = waiting(), bad = wait.filter(function (h) { return failed[h]; });
     var chg = document.getElementById("bp-chg"), fast = document.getElementById("bp-fast"), what = document.getElementById("bp-what"), who = TRIPS[st.trip].who;
     // the headline: everyone whose Muni trip would be a minute or more faster, out of everyone, each counted once
-    var none = !!wait.length || G.kind === "none", quicker = aboutCount(now[4]);
+    var none = !!wait.length || G.kind === "none", quicker = aboutCount(now[4]), noted = none || hasEdits() ? "" : countNote(CK, plan(), budget);
     if (bad.length) fast.textContent = "Couldn't load the trips for " + bad.length + " neighborhood" + (bad.length > 1 ? "s" : "") + ". ";
     else if (wait.length) fast.textContent = "Counting your line edits…";
     else fast.textContent = none ? "No change yet" : quicker;
     what.textContent = none ? "" : (now[4] < 9.5 ? "Fewer than 10 of " : "of ") + (base[2] >= 100 ? "about " : "") + fmt(twoFigures(base[2])) + " " + who + " would have a Muni trip at least a minute faster if they took it" + "." +
-      (!Math.round(now[4]) ? "" : st.trip === "w" ? " Most commuters don't ride Muni today." : " This counts students who could ride, not only riders.") + (now[4] < 10 * gain && gain >= 1 ? " Many " + (Math.round(now[4]) ? "more " : "") + "would save less." : "");   // a gain of many small shifts, with few whole minutes in it
+      (!Math.round(now[4]) ? "" : st.trip === "w" ? " Most commuters don't ride Muni today." : " This counts students who could ride, not only riders.") + (noted || now[4] < 10 * gain && gain >= 1 ? noted || " Many " + (Math.round(now[4]) ? "more " : "") + "would save less." : "");   // the full check's count takes the place of that line where it differs, so the figures under it stay put; a gain of many small shifts, with few whole minutes in it
     document.getElementById("bp-avg").textContent = !none && now[4] >= 9.5 ? "The faster trips save " + (now[5] / now[4]).toFixed(1) + " minutes on average. " : "";
     what.classList.toggle("h", st.trip === "h");
     // second, the gain in safe alternatives, with today's total beside it: a total with the gain added would be one exact number again
@@ -483,7 +483,7 @@ ${MODEL_JS}
     fast.dataset.count = String(Math.round(now[4])); fast.dataset.minutes = now[4] ? (now[5] / now[4]).toFixed(1) : "0";
     document.getElementById("bp-gain").classList.toggle("off", none);
     // how far to trust it, in every view: what the range is, or what wasn't checked
-    document.getElementById("bp-gain-own").textContent = G.kind === "unchecked" ? "We added up what each line does on its own. We haven't tested " + (hasEdits() ? "line edits" : !CK ? (st.trip === "h" ? "an area's student plan" : "a district's plan") : "this budget") + " with every bus running at once." :
+    document.getElementById("bp-gain-own").textContent = G.kind === "unchecked" ? "We added up what each line does on its own. We haven't tested " + (hasEdits() ? "line edits" : !CK ? (own ? "a neighborhood's student plan" : "this district's student plan") : "this budget") + " with every bus running at once." :
       (G.kind === "checked" ? "We tested this plan 8 times with every bus running at once, starting at different minutes." : "We tested a smaller and a larger budget with every bus running at once, and this one falls between.") +
       (G.unsure ? " The results ran from " + G.range + ", so we can't tell." : G.tiny ? " The results ran from " + G.range + "." : " The range is the lowest and highest result" + (G.ran ? ", stretched to take in our own estimate." : "."));
     document.getElementById("bp-bars-l").textContent = LB.bars;

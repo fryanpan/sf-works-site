@@ -463,6 +463,28 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     map.getSource("sr-sel").setData(sfMap.collection(sel.map(function (i) {
       return { type: "Feature", properties: { r: S.roles.indexOf(roleOf(i)), s0: band(S.roles[B.role[i]] === "walk" ? null : B.today[i]), s1: band(net[i]), c: on ? on.of[i] : 0 }, geometry: { type: "LineString", coordinates: runs[i] } };
     })));
+    // its name, along the line, and at the middle of its longest part for zooms where the line is shorter than the name
+    var n = sel.length ? title(B.name[sel[0]]) : "", ls = joined(), big = ls.slice().sort(function (a, z) { return z.ft - a.ft; })[0], of = function (type, c, k) { return { type: "Feature", properties: { n: n, k: k }, geometry: { type: type, coordinates: c } }; };
+    var fs = ls.map(function (l) { return of("LineString", l.at, 0); });
+    if (big) { var p = big.at[(big.at.length - 1) >> 1], q = big.at[big.at.length >> 1]; fs.push(of("Point", [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], big.ft / n.length)); }
+    map.getSource("sr-name").setData(sfMap.collection(fs));
+  }
+  // The picked blocks joined end to end into longer lines, since a name can't be written along one short block.
+  function joined() {
+    var B = S.blocks, left = sel.slice(), out = [];
+    var ends = function (n) { return left.filter(function (j) { return B.a[j] === n || B.b[j] === n; }).length; };
+    while (left.length) {
+      // start at a loose end, if there is one
+      var s = Math.max(0, left.findIndex(function (j) { return ends(B.a[j]) === 1 || ends(B.b[j]) === 1; })), j = left[s], back = ends(B.b[j]) === 1 && ends(B.a[j]) > 1;
+      var l = back ? runs[j].slice().reverse() : runs[j].slice(), n = back ? B.a[j] : B.b[j], ft = B.ft[j];
+      left.splice(s, 1);
+      while ((s = left.findIndex(function (k) { return B.a[k] === n || B.b[k] === n; })) >= 0) {
+        j = left.splice(s, 1)[0]; back = B.a[j] !== n;
+        ft += B.ft[j]; l = l.concat((back ? runs[j].slice().reverse() : runs[j]).slice(1)); n = back ? B.a[j] : B.b[j];
+      }
+      out.push({ at: l, ft: ft });
+    }
+    return out;
   }
   // A street's stretch: the blocks of the same name joined end to end with the tapped one, that our map gives the same
   // role. A reader's own changes and the official map on screen don't alter it, so a street picked once is the same
@@ -799,6 +821,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
       var before = sfMap.under(map);
       map.addSource("sr", { type: "geojson", data: sfMap.collection(features()) });
       map.addSource("sr-sel", { type: "geojson", data: sfMap.collection([]) });
+      map.addSource("sr-name", { type: "geojson", data: sfMap.collection([]) });
       var w = ["interpolate", ["exponential", 1.6], ["zoom"], 11, 0.8, 14, 2.4, 17, 6];
       var w2 = ["interpolate", ["exponential", 1.6], ["zoom"], 11, 3, 14, 6, 17, 12];
       map.addLayer({ id: "sr-selline", type: "line", source: "sr-sel", layout: { "line-join": "round" }, paint: { "line-color": sfMap.token("--ink"), "line-width": 1.5, "line-gap-width": w2 } }, before);
@@ -806,6 +829,14 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
       map.addLayer({ id: "sr-line", type: "line", source: "sr", layout: { "line-cap": "round" }, paint: { "line-color": C.colours.local, "line-width": w } }, before);
       map.addLayer({ id: "sr-selcol", type: "line", source: "sr-sel", layout: { "line-join": "round" }, paint: { "line-color": C.colours.local, "line-width": w2 } }, before);
       map.addLayer({ id: "sr-hit", type: "line", source: "sr", paint: { "line-color": "#000", "line-opacity": 0, "line-width": 14 } });
+      // The picked street's name, over its thick line at every zoom. The basemap names small streets only close in, and
+      // its own names are too pale to read on the line, so ours goes above them when the basemap arrives.
+      var named = { "text-field": ["get", "n"], "text-font": ["Noto Sans Bold"], "text-size": 14 }, ink = { "text-color": sfMap.token("--ink"), "text-halo-color": "#fff", "text-halo-width": 2 };
+      // On a line shorter than its name the name sits just above. The test is feet per letter against 11 px a letter, at
+      // 203,000 feet a pixel at zoom 0 here; the wide padding keeps the two from both showing.
+      map.addLayer({ id: "sr-name-short", type: "symbol", source: "sr-name", filter: ["all", ["==", ["geometry-type"], "Point"], ["<", ["*", ["get", "k"], ["^", 2, ["zoom"]]], 11 * 203000]], layout: Object.assign({ "text-offset": [0, -1.2], "text-padding": 24 }, named), paint: ink });
+      map.addLayer({ id: "sr-name", type: "symbol", source: "sr-name", filter: ["==", ["geometry-type"], "LineString"], layout: Object.assign({ "symbol-placement": "line", "symbol-spacing": 300, "text-padding": 4 }, named), paint: ink });
+      map.on("sfbasemap", function () { map.moveLayer("sr-name-short"); map.moveLayer("sr-name"); });
       paint();
       map.on("click", function (e) {
         pick(nearest(e.point));

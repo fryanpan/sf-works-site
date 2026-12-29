@@ -269,6 +269,10 @@ jobs:
         if: matrix.group == 'map-panels'
         run: node tests/street-roles-official-browser-test.mjs
         working-directory: site
+      - name: The Street Roles map names the picked street over its line at every zoom, and draws all round a scrolled card, 1366 and 390 wide
+        if: matrix.group == 'map-panels'
+        run: node tests/street-roles-picked-browser-test.mjs
+        working-directory: site
       - name: Injury layers switch from heat to a person icon zoomed in, 1366 and 390 wide
         if: matrix.group == 'stories-2'
         run: node tests/injury-layer-browser-test.mjs

@@ -50,11 +50,11 @@ LINE_FT, LINE_DEG, EXPRESSWAY = 60, 25, 2
 READ = "2026-12-25"
 # id, name, date line (None: the page gives the day the centerlines were read), address, class names (code 1, 2), and a floor on the blocks it should have
 SOURCES = [
-    ("map6", "General Plan Map 6", "1995, read by eye from a scan", "https://generalplan.sfplanning.org/images/I4.transportation/tra_map6.pdf", ["Major arterial", "Secondary arterial"], 1500),
-    ("pw", "Public Works", None, "https://data.sfgov.org/d/3psu-pn9h", ["Major or arterial", "Collector"], 3000),
-    ("datasf", "DataSF Arterials", "October 2023", "https://data.sfgov.org/d/3wks-ifmi", ["Arterial"], 1300),
-    ("caltrans", "Caltrans", "July 2024", "https://caltrans-gis.dot.ca.gov/arcgis/rest/services/CHhighway/CRS_Functional_Classification/MapServer/0", ["Principal arterial", "Minor arterial"], 2000),
-    ("bsp", "Better Streets Plan", "2013 layer", "https://services.sfmta.com/arcgis/rest/services/Multimodal/multimodal/MapServer/4", ["Throughway"], 1500),
+    ("map6", "SF Planning Map 6", "1995, read by eye from a scan", "https://generalplan.sfplanning.org/images/I4.transportation/tra_map6.pdf", ["Major arterial", "Secondary arterial"], 1500),
+    ("pw", "Public Works Classes", None, "https://data.sfgov.org/d/3psu-pn9h", ["Major or arterial", "Collector"], 3000),
+    ("datasf", "Public Works Arterials", "October 2023", "https://data.sfgov.org/d/3wks-ifmi", ["Arterial"], 1300),
+    ("caltrans", "Caltrans Classes", "July 2024", "https://caltrans-gis.dot.ca.gov/arcgis/rest/services/CHhighway/CRS_Functional_Classification/MapServer/0", ["Principal arterial", "Minor arterial"], 2000),
+    ("bsp", "SFMTA Better Streets", "2013 layer", "https://services.sfmta.com/arcgis/rest/services/Multimodal/multimodal/MapServer/4", ["Throughway"], 1500),
 ]
 
 

@@ -24,8 +24,6 @@ export const SLOW_INDEX = SLOW.ratings;
 // Cars a day SFMTA counted before each street was a Slow Street and in 2023 (null: not counted), and the share of
 // people comfortable biking its blocks with the count from before, used only where a reader makes one a through street.
 export const SLOW_CARS = SLOW.cars, SLOW_SHARES = SLOW.shares;
-// The official maps in the list, by whose each one is.
-export const OFFICIAL_WHOSE = { map6: "SF Planning: Map 6", pw: "Public Works: Street Classes", datasf: "Public Works: Arterials", caltrans: "Caltrans: Road Classes", bsp: "SFMTA: Better Streets Plan" };
 // The comfort figures the build wrote (tools/street-roles/street-roles.py comfort, lib/comfort.py on How Residents
 // Travel's trips), today and with the default roles: everything but the per-trip tables the page loads.
 export const COMFORT = (({ figures, kinds, residents, params, factor_basis, checks, data_read }) => ({ figures, kinds, residents, params, factor_basis, checks, data_read }))(read(COMFORT_FILE));
@@ -96,13 +94,13 @@ export const DATA_UPDATED = newest(SUMMARY.data_read, OFFICIAL_READ);
 const shown = (href) => (pathShown(href) ? href : undefined);
 
 const OFFICIAL_LABEL = {
-  map6: "SF Planning, General Plan Transportation Element, Map 6 (vehicular street map, 1995; we read each street's class by eye from the scan)",
-  datasf: "DataSF, Arterial Streets of San Francisco (Public Works staff's list, October 2023)",
-  caltrans: "Caltrans, California Road System functional classification (July 2024)",
-  bsp: "SFMTA, Better Streets Plan throughways (2013 layer)",
+  map6: "SF Planning Map 6, from the General Plan's Transportation Element (vehicular street map, 1995; we read each street's class by eye from the scan)",
+  datasf: "Public Works Arterials, from DataSF's Arterial Streets of San Francisco (staff's list, October 2023)",
+  caltrans: "Caltrans Classes, from its California Road System functional classification (July 2024)",
+  bsp: "SFMTA Better Streets, the Better Streets Plan's throughways (2013 layer)",
 };
 export const SOURCES = [
-  { label: "DataSF, street centerlines (the city's street classification)", href: "https://data.sfgov.org/d/3psu-pn9h", read: readOf(META.centerlines) },
+  { label: "DataSF, street centerlines (the city's street classification, which the map's list calls Public Works Classes)", href: "https://data.sfgov.org/d/3psu-pn9h", read: readOf(META.centerlines) },
   { label: "SFMTA and Toole Design, 2023 draft Bike Comfort Index (each block's bike level of traffic stress)", href: "https://services6.arcgis.com/bom7L4u7y1k0qkF1/arcgis/rest/services/Bike_Comfort_Index_Score/FeatureServer/4", read: readOf(META.bci) },
   { label: "SFMTA, Biking and Rolling Plan, March 2025 (the North Star network and its facility types)", href: "https://www.sfmta.com/media/41810/download", read: "2026-09-29" },
   { label: "SFMTA, traffic lanes (lanes on each block)", href: "https://services.sfmta.com/arcgis/rest/services/DataSF/master/MapServer/54", read: readOf(META.lanes) },
@@ -135,7 +133,8 @@ export function sig2(n) {
 // more of the commute counts than their ranges cover. About takes these words from here. Once a grade is set, the
 // counts and ranges include it and the words go.
 const MARKET_IF = SUMMARY.market_if["2"];
-export const MARKET = SUMMARY.market_grade !== null ? { about: "" } : {
+export const MARKET = SUMMARY.market_grade !== null ? { about: "", today: "" } : {
+  today: `Market Street's rating alone could make today's figure about ${sig2(MARKET_IF.today)}. SFMTA's index rates most of it 4.`,
   about: `Market Street's rating decides much of today's count: SFMTA's index rates most of it 4, and at level 2 both ways from Steuart Street to Van Ness Avenue, about ${sig2(MARKET_IF.today)} commutes would connect today and ${sig2(MARKET_IF.network)} with our network, both above the ranges we show.`,
 };
 

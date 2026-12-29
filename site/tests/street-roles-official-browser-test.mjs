@@ -7,7 +7,12 @@
 // Run: node tests/street-roles-official-browser-test.mjs [--shots DIR]. Needs Playwright's Chromium and the network.
 import http from "node:http";
 import { chromium } from "playwright";
-const roles = await import("../src/pages/transportation-street-roles.mjs");
+const roles = await import("../src/pages/transportation-street-roles.mjs"), SR = await import("../src/street-roles.mjs");
+import fs from "node:fs";
+// The commutes a set of changes gains with every change counted at once, from the model itself, not from the page.
+const DATA = (n) => JSON.parse(fs.readFileSync(new URL(`../data/street-roles/${n}.json`, import.meta.url), "utf8")), M = SR.model(), ST = DATA("streets"), CM = DATA("commutes");
+const gain = (edits) => { const at = ST.blocks.cnn.map((_, i) => M.edited(ST, SR.SLOW_INDEX, edits, i)); return M.connected(ST, CM, (i) => at[i])[0] - SR.SUMMARY.connected_network; };
+const editsIn = (q) => Object.fromEntries([["t", "through"], ["l", "local"], ["b", "bike"]].flatMap(([k, role]) => (new URLSearchParams(q).get(k) || "").split(".").filter(Boolean).map((x) => [parseInt(x, 36), role])));
 const files = new Map([[roles.path + "/", await roles.render()]]);
 for (const p of roles.pages()) files.set(p.path, p.html);
 const server = http.createServer((q, r) => {
@@ -68,11 +73,15 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
     await page.goto(url); await ready(); await page.waitForTimeout(1500);
   }
   check(await seen(".sr-stats") && await seen(".sr-trips"), `${w}: our bike figures show with our map`);
+  // each question's (i) sits on a line with the question's last word, not on one of its own
+  const alone = await page.$$eval(".sr-q", (l) => l.map((q) => { const r = document.createRange(), t = q.firstChild, e = t.nodeValue.replace(/[\s\u2060]+$/, "").length; r.setStart(t, e - 1); r.setEnd(t, e); const a = r.getBoundingClientRect(), b = q.querySelector(".ii").getBoundingClientRect(); return b.top < a.bottom && b.bottom > a.top; }));
+  check(alone.length === 2 && alone.every(Boolean), `${w}: each (i) is beside its question (${alone})`);
   // what the words and ranges mean is behind each question's (i), and the panel fits the laptop screen
-  for (const [id, want] of [["sr-q-i", /rated 1 or 2 out of 4.*The low end.*arterials/], ["sr-t-i", /one fixed block can open a route.*we estimate under half of adults/]]) {
+  for (const [id, want] of [["sr-q-i", /rated 1 or 2 out of 4.*The low end.*Market Street's rating alone could make today's figure about 92,000/], ["sr-t-i", /one fixed block can open a route.*we estimate under half of adults/]]) {
     await page.click("#" + id); await page.waitForTimeout(500);
     const say = await page.$eval(`wa-popover[for=${id}]`, (n) => n.innerText.replace(/\s+/g, " "));
     check(want.test(say) && await page.isVisible(`wa-popover[for=${id}] li`), `${w}: ${id} explains the figure (${say.slice(0, 80)})`); if (id === "sr-q-i") await shot("info-question");
+    if (w > 500) { const over = await page.evaluate((id) => { const p = [...document.querySelectorAll(`wa-popover[for=${id}] li`)].map((n) => n.getBoundingClientRect()), o = document.querySelector(".sr-out").getBoundingClientRect(); return [Math.round(Math.min(...p.map((b) => b.left))), Math.round(Math.max(...p.map((b) => b.right))), Math.round(o.left)]; }, id); check(over[0] > 0 && over[1] <= over[2], `${w}: ${id} opens beside the figures, not over them (${over})`); }
     await page.keyboard.press("Escape"); await page.waitForTimeout(300);
   }
   check(/roles don.t change it/.test(await page.$eval(".sr-trips tbody tr:last-child th", (n) => n.innerText)), `${w}: the walking row says roles don't move it`);
@@ -108,16 +117,16 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const card = await cardText();
   await page.click(".sr-others summary"); await page.waitForTimeout(300); const full = await cardText();
   check(!card.includes("Our map"), `${w}: compared, the role buttons give our role and no row repeats it`);
-  check(/Oak St/.test(card) && ["General Plan Map 6", "Public Works", "DataSF Arterials", "Caltrans", "Better Streets Plan"].every((t) => full.includes(t)), `${w}: Oak's card lists each map (${card.replace(/\s+/g, " ")})`);
+  check(/Oak St/.test(card) && SR.OFFICIAL.map((o) => o.name).every((t) => full.includes(t)), `${w}: Oak's card lists each map (${card.replace(/\s+/g, " ")})`);
   check(/Eastbound drivers/.test(full), `${w}: compared, the card gives our reason too`);
   await shot("card");
   await page.click("button.ii"); await page.waitForTimeout(600);
   check(/1995, read by eye from a scan/.test(await page.$eval("wa-popover.ii-pop", (n) => n.innerText)) && await page.isVisible("wa-popover.ii-pop li"), `${w}: the info popover gives the dates`); await shot("info");
   await page.keyboard.press("Escape");
   const title = () => page.$eval(".sr-title h1", (n) => n.firstChild.nodeValue.trim());
-  check(await title() === "Through Streets: Public Works and Ours", `${w}: the title names the source (${await title()})`);
+  check(await title() === "Through Streets: Public Works Classes and Ours", `${w}: the title names the source (${await title()})`);
   await page.click("wa-switch[data-cmp]"); await page.waitForTimeout(1200);
-  check(await title() === "Through Streets: Public Works", `${w}: and alone (${await title()})`);
+  check(await title() === "Through Streets: Public Works Classes", `${w}: and alone (${await title()})`);
   const hint = () => page.$eval("[data-edits]", (n) => n.textContent.trim());
   check(await hint() === "Tap a colored street", `${w}: the hint (${await hint()})`);
   await page.click("[data-view=today]"); await page.waitForTimeout(1200);
@@ -230,7 +239,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
     await page.goto(url + (new URL(page.url()).search ? new URL(page.url()).search.replace(/([?&])sel=\d+/, "$1sel=" + cnn) : "?sel=" + cnn)); await ready(); await page.waitForTimeout(2500);
     buttons = [await where()]; await page.click(`.sr-card [data-role=${role}]`); buttons.push(await where());
     await page.waitForFunction(() => /\.$/.test(document.querySelector(".sr-result")?.textContent.trim() || ""), null, { timeout: 60000 }).catch(() => {});
-    buttons.push(await where()); return page.evaluate(() => [...document.querySelectorAll(".sr-card > p")].map((n) => n.textContent));
+    buttons.push(await where()); return page.evaluate(() => [...document.querySelectorAll(".sr-body > p:not(.sr-nobike)")].map((n) => n.textContent));
   };
   const dol = await change("4875101", "through"), text = dol.join(" | "); await clear("Dolores made through"); await shot("changed");
   check(new Set(buttons).size === 1, `${w}: the role buttons stay put when pressed and counted (${[...new Set(buttons)].join(" then ")})`);
@@ -241,7 +250,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   check(dol[2] === "It's too stressful for biking either way.", `${w}: then why nothing changes (${dol[2]})`);
   const [isOpen, more] = await inside();
   check(!isOpen && more.length === 4, `${w}: the rest is behind Details, closed (${more.join(" | ")})`);
-  check(/busier: about 4% more cars.*local street it would have about a third fewer/.test(more[0]), `${w}: cars (${more[0]})`);
+  check(/^This street gets busier; we can't say by how much\. As a local street it would have fewer cars\.$/.test(more[0]), `${w}: cars (${more[0]})`);
   check(/^For biking it goes from .Stressful \(3\). to .Most stressful \(4\)/.test(more[1]), `${w}: the street's biking, before and after (${more[1]})`);
   check(/^Fewer than 10 residents would no longer be comfortable biking\.$/.test(more[2]) && more[3] === "Citywide figures are rounded to 10,000.", `${w}: and the residents (${more.slice(2).join(" ")})`);
   await page.click(".sr-more summary"); await page.waitForTimeout(300); await clear("details open"); await shot("details");
@@ -256,11 +265,11 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   await page.click(".sr-card [data-role=through]"); await page.waitForTimeout(800);
   const at2 = await page.evaluate(async () => { const el = document.getElementById("sr-map"), m = el.sfGL; el.scrollIntoView({ block: "center" });
     const S = await (await fetch(document.querySelector("link[rel=sr-streets]").href)).json(), run = sfMap.decode(S.lines)[S.blocks.cnn.indexOf("9757000")], a = m.project(run[0]), b = m.project(run[run.length - 1]), r = el.getBoundingClientRect(); return [r.left + (a.x + b.x) / 2, r.top + (a.y + b.y) / 2]; });
-  await page.mouse.click(...at2); await page.waitForTimeout(800); await page.click(".sr-card [data-role=local]"); await page.waitForTimeout(3000);
-  const two = await page.evaluate(() => [...document.querySelectorAll(".sr-card > p")].map((n) => n.textContent)); await clear("a second change"); await shot("changed-two");
+  await page.click(".sr-x"); await page.waitForTimeout(300); await page.mouse.click(...at2); await page.waitForTimeout(800); await page.click(".sr-card [data-role=local]"); await page.waitForSelector(".sr-card .sr-more", { timeout: 60000 }); await page.waitForTimeout(500);
+  const two = await page.evaluate(() => [...document.querySelectorAll(".sr-body > p:not(.sr-nobike)")].map((n) => n.textContent)); await clear("a second change"); await shot("changed-two");
   const [, more2] = await inside();
-  check(/calmer: diverters \(barriers that make cars turn\).*about a third fewer cars/.test(more2[0] || ""), `${w}: a street made local says how (${more2[0]})`);
-  check(/^For biking, most of its [\d.]+ miles stays .*and some blocks get (more|less) stressful\.$/.test([two[2], ...more2].find((s) => /most of its/.test(s)) || ""), `${w}: and which way its blocks move (${two[2]}; ${more2[1]})`);
+  check(/calmer: diverters \(barriers that make cars turn\) keep through drivers out\.$/.test(more2[0] || ""), `${w}: a street made local says how (${more2[0]})`);
+  check(/^For biking, most of (its [\d.]+ miles stays .*and some blocks get (more|less) stressful|it stays [34], but [\d.]+ (miles|ft) reach low stress)\.$/.test([two[2], ...more2].find((s) => /most of it/.test(s)) || ""), `${w}: and which way its blocks move (${two[2]}; ${more2[1]})`);
   if (w < 500) for (const s of [".sr-card .sr-pick .sr-opt", "[data-reset]", ".maplibregl-ctrl-zoom-in", ".maplibregl-ctrl-zoom-out", ".sf-reset button", ".sr-title .share-btn"]) {
     const b = await page.locator(s).first().boundingBox();
     check(b.width >= 43.5 && b.height >= 43.5, `${w}: ${s} is ${Math.round(b.width)} by ${Math.round(b.height)} px to tap`);
@@ -277,13 +286,68 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const read = async () => { await page.waitForFunction(() => { const r = document.querySelector(".sr-result"); return r && /\.$/.test(r.textContent.trim()) && !document.querySelector(".busy"); }, null, { timeout: 60000 }); return page.evaluate(() => [".sr-result", ".sr-line", ".sr-more", "[data-total]"].map((q) => [...document.querySelectorAll(q === ".sr-more" ? ".sr-more:not(.sr-others) p" : q)].map((n) => n.textContent).join(" "))); };
   const press = async (cnn, role, q = "") => { if (cnn) { await page.goto(url + "?sel=" + cnn + q); await ready(); await page.waitForTimeout(1500); } await page.click(`.sr-card [data-role=${role}]`); await page.waitForTimeout(300); return read(); };
   const GEARY = "6070101", asLocal = await press(GEARY, "local"); await shot("geary-local");
-  check(/^About [\d,]+ more commutes have a low-stress route\.$/.test(asLocal[0]) && !asLocal[3], `${w}: Geary made local (${asLocal.join(" | ")})`);
-  const asBike = await press("", "bike"); await press("", "local"); const again = await read();
-  check(asBike[0] === asLocal[0] && /^Bike does the same as Local here: the City's plan has no bike route on most of it\.$/.test(asBike[1]) && /from “Most stressful \(4\)”/.test(asBike[2]) && !asBike[3], `${w}: Geary's bike role says it adds nothing (${asBike.join(" | ")})`);
+  check(/^About [\d,]+ more commutes have a low-stress bike route\.$/.test(asLocal[0]) && !asLocal[3] && /^For biking, most of it goes from 4 to 3, but 0\.6 miles reach low stress\. Our commute count leaves out cars moved to nearby streets, so Local never lowers it\.$/.test(asLocal[1]), `${w}: Geary made local names the blocks that gain, and what the count leaves out (${asLocal.join(" | ")})`);
+  const off = async () => page.evaluate(() => [document.querySelector(".sr-card [data-role=bike]")?.disabled, document.querySelector(".sr-nobike")?.textContent || ""]);
+  const geary = await off(); check(geary[0] && geary[1] === "Bike would do the same as Local here.", `${w}: Geary's bike role is greyed out, with why (${geary})`);
+  await page.click(".sr-card [data-role=through]"); await page.waitForTimeout(600); await press("", "local"); const again = await read();
   check(again.join() === asLocal.join(), `${w}: the same role reads the same whatever came before (${again[0]})`);
   const t = new URL(page.url()).search.replace(/^\?/, "&").replace(/&sel=\d+/, "");
   const mission = await press("9119000", "through", t); await clear("two changes"); await shot("changed-both");
-  check(/commute/.test(mission[0]) && /^About [\d,]+ more commutes/.test(mission[3]) && mission[3] !== mission[0], `${w}: with two changes the panel has them all (${mission.join(" | ")})`);
+  check(/commute/.test(mission[0]) && /^Together, about [\d,]+ more commutes/.test(mission[3]), `${w}: with two changes the panel has them all (${mission.join(" | ")})`);
+  // Two changes counted at once, which isn't the two cards added up, while the count runs, once the card closes and in a link.
+  await page.evaluate(() => localStorage.clear()); await press("8020000", "through");
+  const q1 = new URL(page.url()).search.replace(/^\?/, "&").replace(/&sel=\d+/, ""), lakeOnly = gain(editsIn(q1));
+  await page.goto(url + "?sel=" + GEARY + q1); await ready(); await page.waitForTimeout(2500); await page.click(".sr-card [data-role=local]");
+  const during = await all(); await read(); await page.waitForTimeout(300); const both2 = await all(), e2 = editsIn(new URL(page.url()).search), sumAll = gain(e2);
+  const geOnly = gain(Object.fromEntries(Object.entries(e2).filter(([, v]) => v === "local"))), near10 = (x) => Math.round(x / 10) * 10, given = +(/about ([\d,]+)/.exec(both2)?.[1] || "0").replace(",", "") * (/lose/.test(both2) ? -1 : 1);
+  check(during !== "" && /^Together, about [\d,]+ (more )?commutes/.test(both2) && Math.abs(given - sumAll) <= 5.5, `${w}: Lake and Geary together (${during}; ${both2}; the model gives ${Math.round(sumAll)}, one at a time ${Math.round(lakeOnly)} and ${Math.round(geOnly)}, ${near10(lakeOnly + geOnly)} added up)`); await shot("together");
+  await page.click(".sr-x"); await page.waitForTimeout(300); check(await all() === both2 && await seen("[data-total]"), `${w}: and it stays once the card closes (${await all()})`); await shot("together-closed");
+  const link2 = new URL(page.url()).search; await page.goto(url + link2); await ready(); await page.waitForFunction(() => /\.$/.test(document.querySelector("[data-total]").textContent), null, { timeout: 60000 }).catch(() => {}); check(await all() === both2, `${w}: and in a link (${await all()})`);
+  // Where Bike isn't a choice it's there, greyed out, with why. A bike street can always go back to Bike.
+  for (const [cnn, why] of [["3566000", /^Bike: the City plans no route here\.$/], ["6574101", /^Bike would do the same as Local here\.$/], ["10170000", null]]) {
+    await page.evaluate(() => localStorage.clear()); await page.goto(url + "?sel=" + cnn); await ready(); await page.waitForTimeout(1200);
+    const [no, say] = await off(); check(why ? no && why.test(say) : no === false && !say, `${w}: ${cnn}'s Bike button (${no}; ${say})`); if (cnn === "3566000") await shot("no-bike");
+  }
+  // Cards whose lines once read as if they disagreed: each gives the cause.
+  const pageLocal = await press("10170000", "local");
+  check(/The other 480 ft wouldn't become a Slow Street, so it's less comfortable for biking\. .*About 180 residents would no longer/.test(pageLocal[2]), `${w}: Page made local says what it loses (${pageLocal.join(" | ")})`); await shot("page-local");
+  await page.evaluate(() => localStorage.clear()); const up1 = await press("8757101", "local");
+  check(/^Some blocks get calmer, but none reaches low stress\. Our commute count leaves out/.test(up1[1]) && !/same blocks/.test(up1.join()), `${w}: Upper Market made local (${up1.join(" | ")})`);
+  await page.evaluate(() => localStorage.clear()); const fif = await press(ST.blocks.cnn[ST.blocks.name.findIndex((n, i) => n === "15TH ST" && ST.roles[ST.blocks.role[i]] === "local")], "through");
+  check(/This street gets busier; we can't say by how much\./.test(fif[2]) && !/%|third/.test(fif.join()) && !/leaves out cars/.test(fif.join()), `${w}: 15th St made through gives no percent (${fif.join(" | ")})`);
+  // Opening Details, and pressing a role with it open, leaves the card and its buttons where they are. It scrolls inside.
+  if (w > 500) for (const [cnn, other] of [[GEARY, "local"], ["8020000", "through"], ["3566000", "local"]]) for (const view of ["&lat=37.7815&lng=-122.476&z=13.6", ""]) {
+    await page.evaluate(() => localStorage.clear()); await press(cnn, other, view); await page.waitForTimeout(400);
+    const at = () => page.$eval(".sr-card", (n) => [n.offsetLeft, n.offsetTop].join()), p0 = await at(), o0 = await under();
+    await page.click(".sr-more:not(.sr-others) summary"); await page.waitForTimeout(500); const p1 = await at();
+    const box = await page.$eval(".sr-body", (n) => { const m = document.getElementById("sr-map").getBoundingClientRect(), d = n.querySelector(".sr-more:not(.sr-others) .sr-in"), c = n.getBoundingClientRect(), shows = Math.round(Math.min(c.bottom, d.getBoundingClientRect().bottom) - d.getBoundingClientRect().top); n.scrollTop = 1e4; const l = d.lastElementChild.getBoundingClientRect(); return { shows, all: d.offsetHeight, end: Math.round(c.bottom - l.bottom), over: Math.round(c.bottom - m.bottom) }; }), o = await under(); await shot(`open-${cnn}${view ? "-near" : ""}`);
+    check(p0 === p1 && box.shows >= Math.min(40, box.all) && box.end >= -1 && box.over < 0 && !o.hits && (!view || !o.under || o0.under), `${w}: ${cnn}${view}: Details opens in place (${p0} then ${p1}; ${JSON.stringify(box)}; ${JSON.stringify(o)})`);
+    const back = other === "local" ? "through" : "local"; await page.click(`.sr-card [data-role=${back}]`); await page.waitForTimeout(700); const p2 = await at(); await page.click(`.sr-card [data-role=${other}]`); await read(); await page.waitForTimeout(500);
+    check(p0 === p2 && p0 === await at(), `${w}: ${cnn}${view}: and a role pressed with it open doesn't move the card (${p0}, ${p2}, ${await at()})`);
+    await page.click(".sr-more:not(.sr-others) summary").catch(() => {});
+  }
+  // A change made in the view of today's streets moves to the view that shows it.
+  await page.evaluate(() => localStorage.clear()); await press("8020000", "through", "&view=today"); await page.waitForTimeout(500);
+  check(await page.getAttribute("[data-view=network]", "aria-pressed") === "true" && new URL(page.url()).searchParams.get("view") === "network", `${w}: a change made in How bikeable today shows in our network's view (${new URL(page.url()).search})`); await shot("today-edit");
+  // Each official map's one name fits the closed list.
+  await page.evaluate(() => localStorage.clear());
+  for (const o of SR.OFFICIAL) {
+    await page.goto(url + "?map=" + o.id); await ready(); await page.waitForTimeout(600);
+    const n = await page.evaluate(() => { const i = document.querySelector("wa-select[data-map]").shadowRoot.querySelector("input"); return [i.value, i.scrollWidth, i.clientWidth]; });
+    check(n[0] === o.name && n[1] <= n[2] && (await title()).endsWith(o.name), `${w}: ${o.name} fits the list and is the title's name (${n}; ${await title()})`);
+  }
+  await shot("bsp");
+  // A tap anywhere within 21 px of an (i), or on How we measured, lands on it.
+  if (w < 500) { await page.goto(url); await ready(); await page.waitForTimeout(800);
+    for (const q of ["#sr-off-i", "#sr-q-i", "#sr-t-i"]) { const hit = await page.$eval(q, (n) => { n.scrollIntoView({ block: "center" }); const b = n.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2; const on = (a, z) => document.elementFromPoint(x + a, y + z)?.closest("button") === n, px = [...Array(43).keys()].map((k) => k - 21); return [px.filter((k) => on(k, 0)).length, px.filter((k) => on(0, k)).length]; }); check(hit.every((k) => k === 43), `${w}: ${q} takes a tap anywhere in 44 px, both ways (${hit} of 43)`); }
+    const hw = await page.$eval(".sr-asof a", (n) => Math.round(n.getBoundingClientRect().height)); check(hw >= 44, `${w}: How we measured is ${hw} px to tap`);
+    await page.evaluate(() => scrollTo(0, 0)); const fig = await page.$eval("[data-net]", (n) => Math.round(n.getBoundingClientRect().bottom)); check(fig <= h, `${w}: the main figure is on the first screen (${fig} of ${h})`); if (shots) await page.screenshot({ path: `${shots}/first-${w}.png` });
+  }
+  // For the record, which street names the basemap shows where a card is open. The picked street's name is on its card.
+  if (process.argv.includes("--names")) for (const [cnn, name, lat, lng] of [["8020000", "Lake Street", 37.7862, -122.472], ["10170000", "Page Street", 37.7722, -122.44], [GEARY, "Geary Boulevard", 37.7807, -122.476]]) for (const z of ["", 13, 14, 15, 16]) {
+    await page.goto(url + "?sel=" + cnn + (z ? `&lat=${lat}&lng=${lng}&z=${z}` : "")); await ready(); await page.waitForTimeout(3000);
+    console.log("name ", w, name, "zoom", await page.evaluate(([name]) => { const m = document.getElementById("sr-map").sfGL, l = m.getStyle().layers.filter((x) => x.type === "symbol").map((x) => x.id), f = m.queryRenderedFeatures({ layers: l }).map((x) => x.properties.name || x.properties["name:latin"]); return [m.getZoom().toFixed(1), Object.keys(m.getStyle().sources).join("+"), f.includes(name), [...new Set(f)].filter((n) => /Street|Boulevard|Avenue/.test(n)).slice(0, 6).join(", ")].join(" | "); }, [name])); if (z === 15) await shot("name-" + cnn);
+  }
   // A picked stretch is one unit: closed and tapped again, from a link, or with an official map on, it's the same blocks,
   // and pressing its old role puts back only what was changed.
   await page.evaluate(() => localStorage.clear()); await page.goto(url); await ready();
@@ -330,9 +394,9 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   check(heads.join() === "Today,With our network" && wt.length === 1, `${w}: the comfort columns are named and weigh the same (${heads}; ${wt})`);
   check(await page.isVisible(`.sr-asof a[href*="/about"]`), `${w}: How we measured shows`);
   if (w < 500) {
-    const boxes = () => page.evaluate(() => ["#sr-map", ".sr-key", ".sr-edits", ".sr-views", ".sr-net", ".sr-q", ".sr-stats", ".sr-trips", ".sr-asof", ".sr-off"].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; }));
+    const boxes = () => page.evaluate(() => ["#sr-map", ".sr-key", ".sr-edits", ".sr-views", ".sr-q", ".sr-stats", ".sr-net", ".sr-trips", ".sr-asof", ".sr-off"].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; }));
     const y = await boxes(), order = y.every((b, i) => !i || b[0] >= y[i - 1][1]);
-    check(order && y.slice(1, 7).every((b, i) => b[0] - y[i][1] <= 16), `${w}: map, key, hint, views, what our network means, commutes, comfort, How we measured, then the official maps, with no gap (${JSON.stringify(y)})`);
+    check(order && y.slice(1, 7).every((b, i) => b[0] - y[i][1] <= 16), `${w}: map, key, hint, views, commutes, what our network means, comfort, How we measured, then the official maps, with no gap (${JSON.stringify(y)})`);
     check(y[3][1] <= h, `${w}: the views are on the first screen (${y[3][1]} of ${h})`);
     for (const v of ["today", "network", "roles"]) {
       const was = await page.$eval("[data-view=today]", (n) => Math.round(n.getBoundingClientRect().top + scrollY));
@@ -378,12 +442,12 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const trip = () => page.$eval("[data-trip=bike]", (n) => n.textContent), net0 = () => page.$eval("[data-net]", (n) => n.textContent);
   await page.evaluate(() => localStorage.clear()); await page.goto(url); await ready();
   const figs0 = [await net0(), await trip()].join();
-  const page1 = await press("10170000", "through"); check([await net0(), await trip()].join() === figs0 && /^About 20 commutes lose their low-stress route\.$/.test(page1[0]) && /^For biking, most of its .* stays “Low stress \(1 or 2\),” and some blocks get more stressful\.$/.test(page1[1]) && /About 1,400 residents.*Citywide figures are rounded to 10,000\.$/.test(page1[2]), `${w}: Page made through moves neither figure (${figs0}; ${await net0()}, ${await trip()}; ${page1.join(" | ")})`);
+  const page1 = await press("10170000", "through"); check([await net0(), await trip()].join() === figs0 && /^About 20 commutes lose their low-stress bike route\.$/.test(page1[0]) && /^For biking, most of its .* stays “Low stress \(1 or 2\),” and some blocks get more stressful\.$/.test(page1[1]) && /About 1,400 residents.*Citywide figures are rounded to 10,000\.$/.test(page1[2]), `${w}: Page made through moves neither figure (${figs0}; ${await net0()}, ${await trip()}; ${page1.join(" | ")})`);
   // A Slow Street made a through street takes SFMTA's index rating, on the map and in the count, until it's undone.
   await page.evaluate(() => localStorage.clear()); await page.goto(url); await ready();
   const lakeNow = () => page.evaluate(async () => { const S = await (await fetch(document.querySelector("link[rel=sr-streets]").href)).json(), i = S.blocks.cnn.indexOf("8020000"); return document.getElementById("sr-map").sfGL.querySourceFeatures("sr").find((f) => f.properties.i === i)?.properties.s1; });
   const lake = await press("8020000", "through"), lakeOn = await lakeNow(); await shot("lake-through");
-  check(/^About 210 commutes lose their low-stress route\.$/.test(lake[0]) && /About 1,000 residents/.test(lake[2]) && /to “Most stressful \(4\)\.”$/.test(lake[1]) && lakeOn === 2, `${w}: Lake made through is rated by the index (${lake.join(" | ")}; ${lakeOn})`);
+  check(/^About 210 commutes lose their low-stress bike route\.$/.test(lake[0]) && /About 1,000 residents/.test(lake[2]) && /to “Most stressful \(4\)\.”$/.test(lake[1]) && lakeOn === 2, `${w}: Lake made through is rated by the index (${lake.join(" | ")}; ${lakeOn})`);
   await page.click("[data-reset]"); await page.waitForTimeout(1500);
   check([await net0(), await trip()].join() === figs0 && await lakeNow() === 0 && await page.isDisabled("[data-reset]") && !(await seen(".sr-card")), `${w}: undo puts Lake and both figures back (${await net0()}, ${await trip()}; ${await lakeNow()})`);
   await page.evaluate(() => localStorage.clear());

@@ -44,7 +44,10 @@ assert.deepEqual(a.own, b.own, "Map 6 itself doesn't move");
 const html = await tool.render();
 assert.match(html, /<wa-select[^>]*value="ours"[^>]*data-map/);
 assert.match(html, /<wa-switch(?![^>]*checked)[^>]*data-cmp[^>]*>Compare with ours</);
-for (const o of OFFICIAL) assert.ok(html.includes(`<wa-option value="${o.id}">${SR.OFFICIAL_WHOSE[o.id]}</wa-option>`) && html.includes(`>${o.name}</a>, from ${SR.OFFICIAL_WHOSE[o.id].split(":")[0]}: ${o.when}`), `${o.name}, whose it is and ${o.when} on the page`);
+for (const o of OFFICIAL) assert.ok(html.includes(`<wa-option value="${o.id}">${o.name}</wa-option>`) && html.includes(`>${o.name}</a>: ${o.when}`), `${o.name} and ${o.when} on the page`);
+// Each map has one name, which says whose it is, in the list, the title, the (i), the cards, About and the sources.
+assert.deepEqual(OFFICIAL.map((o) => o.name), ["SF Planning Map 6", "Public Works Classes", "Public Works Arterials", "Caltrans Classes", "SFMTA Better Streets"]);
+for (const o of OFFICIAL) assert.ok(SR.SOURCES.some((s) => s.label.includes(o.name)), `${o.name} is in the sources`);
 // The date the title shows for each map, in the words the (i) and About give.
 assert.deepEqual(OFFICIAL.map(mapDate), ["Map from 1995", "Map read November 25, 2026", "Map from October 2023", "Map from July 2024", "Map from 2013"]);
 const aboutText = await about.render();
@@ -76,7 +79,7 @@ const labels = [...html.matchAll(/<(?:button|wa-option|wa-switch|p data-edits)\b
   .concat([...html.matchAll(/"(Tap a [^"]+)"/g)].map((m) => m[1]));
 assert.ok(labels.length > 12 && labels.includes("Tap a colored street"), labels.join(" | "));
 labels.push(...[...html.matchAll(/<p class="sr-q">([^<\u2060]+)/g)].map((m) => m[1].trim()));
-assert.ok(labels.includes("Commutes with a low-stress route") && labels.includes("Residents comfortable reaching daily places"), "the two headings");
+assert.ok(labels.includes("Commutes with low-stress biking") && labels.includes("Residents comfortable reaching daily places"), "the two headings");
 for (const l of labels) assert.ok(l.split(/\s+/).length <= 5, `"${l}" is over five words`);
 assert.ok(!/with (this|the) network/i.test(html.replace(/^ *\/\/.*$/gm, "")), "the network is always our network");
 
@@ -134,7 +137,23 @@ assert.ok(many > 0.8 * C.bg.length, `${many} of ${C.bg.length} work ends have th
   calm.crossings = []; calm.pairs[0][0][2] = null; assert.deepEqual(M.connected(S, calm, (i) => stress[i]), [0, 10], "no route counts, as not connected");
   assert.deepEqual(M.connected(S, trips([[1, 100], [0, 150]]), (i) => stress[i]), [10, 10], "out by the other");
 }
-// The commute count can't fall when a street goes local, since no traffic moves to nearby streets: the card and About say so.
+// The commute count can't fall when a street goes local, since no traffic moves to nearby streets: the card and About say
+// so. It holds block by block against every role a reader could change from, a Slow Street made through included.
+{
+  const X = SR.SLOW_INDEX, cap = fs.readFileSync(path.join(ROOT, "site/src/pages/transportation-street-roles.mjs"), "utf8");
+  B.cnn.forEach((c, i) => { for (const r of ["through", "bike", now[i]]) assert.ok(M.edited(S, X, { [c]: "local" }, i) <= Math.max(2, M.edited(S, X, { [c]: r }, i)), `${c}: local against ${r}`); });
+  assert.ok(html.includes("Our commute count leaves out cars moved to nearby streets, so Local never lowers it."), "the card says so");
+  assert.ok(!/% (more|fewer) cars|about a third|C\.traffic/.test(html) && html.includes("This street gets busier; we can't say by how much."), "no percent change in traffic on a card");
+  assert.ok(!/OFFICIAL_WHOSE/.test(cap));
+}
+// Why Page St loses residents as a local street: one block isn't a Slow Street today, and the plan would make it one.
+{
+  const page = B.cnn.map((c, i) => i).filter((i) => B.name[i] === "PAGE ST" && now[i] === "bike"), odd = page.filter((i) => S.slow[i] !== "1");
+  assert.deepEqual(odd.map((i) => [B.cnn[i], B.plan[i], B.ft[i]]), [["10169000", "H", 481]]);
+  const Q = read("site/data/street-roles/comfort.json"), lose = (ix) => M.comfortable(S, Q, "bike", (i) => (ix.includes(i) ? "local" : now[i]), SR.SLOW_SHARES) - Q.figures.bike.network;
+  assert.ok(lose(odd) < 0 && Math.abs(lose(page) - lose(odd)) < 1e-6 && Math.abs(lose(page.filter((i) => !odd.includes(i)))) < 1e-6, "all of the loss is on that block");
+}
+
 B.cnn.forEach((c, i) => { for (const r of ["through", "bike"]) assert.ok(M.stress("local", B, i) <= Math.max(2, M.stress(r, B, i)), `${c}: local rates worse than ${r}`); });
 assert.ok(Y.connected_all_local > Y.connected_network, "every street local connects more than our map");
 assert.ok(say.includes(`With every street local, about ${k(Y.connected_all_local)} commutes would connect, more than the ${k(Y.connected_network)} with our network`), "About says so");
@@ -152,6 +171,13 @@ const cards = [...figs.matchAll(/class="big"[^>]*>([\d,]+)<\/span><span class="p
 assert.deepEqual(cards.map((c) => c.slice(1)), ["network", "today"].map((w) => [Y["connected_" + w], ...Y.range[w]].map(k)));
 for (const [, n, lo, hi] of cards) assert.ok(num(lo) < num(n) && num(n) < num(hi), `${n} within ${lo} to ${hi}`);
 assert.equal((figs.match(/%/g) || []).length, 0, "no percent");
+// The (i) on the commutes says Market Street's rating alone could take today's figure past its range, and what the City
+// calls its bigger streets is with the official maps, which use the words.
+const note = (id) => new RegExp(`<wa-popover for="${id}"[^]*?</wa-popover>`).exec(html)[0].replace(/<[^>]+>/g, " ");
+assert.equal(note("sr-q-i").includes(`Market Street's rating alone could make today's figure about ${k(Y.market_if["2"].today)}.`), Y.market_grade === null, "Market's rating is in the commutes' (i)");
+assert.ok(!/arterial/.test(note("sr-q-i")) && /arterials and the next size down collectors/.test(note("sr-off-i")), "arterials are explained with the official maps");
+// Every source is for the one map, so none carries its name while others don't.
+assert.ok(!/<span class="for">/.test(html.slice(html.indexOf("<h2>Data Sources</h2>"))) && /How we worked out the <a href="\/transportation\/street-roles\/about">/.test(html), "no source is marked for the map while others aren't");
 
 // The commute test rates streets, so nothing says who would ride them: our own comfort score puts a quiet shared street
 // under half of adults. The page says so between its two bike figures, and About gives the figures it rests on.
@@ -162,7 +188,7 @@ assert.equal(M.LOW, 2, "the commute test is stress 1 or 2");
 assert.deepEqual(SR.STRESS_BANDS.map((b) => b[1]), ["Low stress (1 or 2)", "Stressful (3)", "Most stressful (4)"]);
 const score = fs.readFileSync(path.join(ROOT, "lib/comfort.py"), "utf8"), quiet = Math.round(100 * +/^QUIET_ANCHOR = ([\d.]+)/m.exec(score)[1]);
 assert.ok(quiet < 50, `a quiet street is ${quiet}% comfortable, so "under half" is wrong`);
-assert.match(words, /Today With our network Biking [\d,]+ [\d,]+ Walking roles don't change it ([\d,]+) \1 /, "the walking row, and that roles don't move it");
+assert.match(words, /Today With our network Biking [\d,]+ [\d,]+ Walking roles don't change it ([\d,]+) (?!\1)/, "the walking row, its figure once, and that roles don't move it");
 assert.match(words, /nearest school, park, library or shops\. Commutes jump because one fixed block can open a route\. Residents rise less: we estimate under half of adults are comfortable sharing quiet streets\./);
 for (const id of ["sr-q-i", "sr-t-i", "sr-off-i"]) assert.ok(html.includes(`id="${id}"`) && html.includes(`<wa-popover for="${id}" class="ii-pop"`), `${id}: the shared popover`);
 assert.ok(say.includes(`we estimate ${quiet}% of SF adults would be comfortable on one shared with cars`), "About gives the quiet street's share");

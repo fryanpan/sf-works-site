@@ -247,7 +247,7 @@ export function gainView(gain, r, bought, edited) {
   const lo = r ? twoFigures(r.lo) : 0, hi = r ? twoFigures(r.hi) : 0;
   const to = (x, y) => (x === y ? f(x) : f(x) + " to " + f(y)), G = { big: "No change yet", small: "", own, range: "", ran: "", unsure: false, tiny: false };
   if (!bought) return { ...G, kind: "none" };
-  if (edited || !r) return { ...G, kind: "unchecked", big: "about " + f(twoFigures(gain)), small: ", not checked", tiny };
+  if (edited || !r) return { ...G, kind: "unchecked", big: "about " + f(twoFigures(gain)), small: ", rough estimate", tiny };
   const zero = r.lo === 0 && r.hi === 0;
   return { ...G, kind: r.exact ? "checked" : "between", big: r.lo < 0 ? "Too uncertain to tell" : zero ? "Almost no change" : lo === hi && r.lo !== r.hi ? "about " + f(lo) : to(lo, hi), range: to(r.lo, r.hi), ran: r.ran ? to(r.ran[0], r.ran[1]) : "", unsure: r.lo < 0, tiny: zero };
 }
@@ -265,7 +265,7 @@ export function aboutCount(x) {
 /** What stands beside a line's added buses: the buses it runs at its busiest hour now, and its riders.
  * L: {weekday}; peak: today's buses, or null where we have none. */
 export function lineNote(L, peak) {
-  return [peak ? peak + " now" : "", L && L.weekday ? L.weekday.toLocaleString("en-US") + " rides a weekday" : ""].filter(Boolean).join(", ");
+  return [peak ? peak + " now" : "", L && L.weekday ? L.weekday.toLocaleString("en-US") + " weekday rides" : ""].filter(Boolean).join(", ");
 }
 /** The slider's stops, in millions a year, one a position: every half million to $10 million and every million to $50
  * million over half its length, then steps that widen to max, the plan's end. A budget up to $22 million takes two
@@ -375,6 +375,21 @@ export function allocate(plan, dollars) {
   return { spent, n, buses };
 }
 
+/** What a plan can't use of a budget, in words, or "" where it can use it all: name is the area's, or null citywide, and
+ * plan its purchases, which end at three times today's buses or where one more helps nobody. m: millions a year. */
+export function leftOver(name, plan, m) {
+  const end = plan.reduce((a, b) => a + b[2], 0) / 1e6, who = name == null ? "The city" : name;
+  if (!(m > end + 1e-9)) return "";
+  if (!plan.length) return "None of it is spent.";
+  const near = Math.round(end * 10) / 10, use = near < m ? near : Math.floor(end * 10) / 10;
+  return `${who} can use about $${use.toLocaleString("en-US", { minimumFractionDigits: 1 })} million. The rest isn't spent.`;
+}
+/** What n buses cost a year, in words: run is the dollars a year to run them, which the slider sets, and buy what buying one
+ * adds a year. The most is with every one bought. */
+export function costLine(run, n, buy) {
+  const f = (x) => (x >= 999.95e6 ? "$" + (x / 1e9).toFixed(2) + "B" : "$" + (x / 1e6).toFixed(1) + "M");
+  return `${f(run)} a year to run, up to ${f(run + n * buy)} with buying ${n === 1 ? "it" : "them"}`;
+}
 /** What n buses cost a year as "$21.6M to $24.0M": run is the dollars a year to run them. The low end buys
  * only the buses past the spare ones Muni has, at buy a year each, and the high end buys every one. */
 export function costRange(run, n, buy, spare) {
@@ -402,8 +417,7 @@ export function groups(base, now) {
  * one is picked (Bryan, 2026-12-06: "If I'm focusing on a district or neighborhood, I want the most effective changes
  * focused on that neighborhood"). */
 export function areaLabels(name, edited) {
-  const where = name == null ? "citywide" : `in ${name}`;
-  return { area: (name == null ? "Citywide" : name) + (edited ? ", with your line edits" : ""), bars: `By car at home today, ${where}`, buys: name == null ? "What it buys, citywide" : `What it buys for ${name}` };
+  return { area: (name == null ? "Citywide" : name) + (edited ? ", with your line edits" : ""), bars: "By car at home", buys: name == null ? "Buses, citywide" : `Buses for ${name}` };
 }
 
 /** The plan the money follows: the trip type's plan for the picked area (by "hood" or "district", id its slug or

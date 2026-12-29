@@ -25,8 +25,8 @@
 // on that neighborhood"). The Commute / High school switch is the planner's trip choice from its first version, which
 // the budget rewrite dropped (Bryan, same day: "where did the commute vs. high school selector go?"). Built to
 // docs/product/tool-ux-guidelines.md: opens on the map at $22 million a year citywide, a budget checked in full, with
-// controls left, the map in the middle and figures right at 1366; on a phone the map, the slider and the gain stack in
-// that order. The people whose Muni trip would be a minute or more faster lead, out of everyone, each counted once
+// controls left, the map in the middle and figures right at 1366; on a phone the map, the trips, the slider, the gain and
+// the buses stack in that order. The people whose Muni trip would be a minute or more faster lead, out of everyone, each counted once
 // (Bryan, 2026-12-06: "should show people with more convenient trip out of total people"), and the gain in safe
 // alternatives comes second, as gainView() words it, beside today's total, so no exact total sits against a range.
 
@@ -39,6 +39,7 @@ import { INFO_ICON_CSS, WA_HEAD, infoButton, infoPopover } from "../info-icon.mj
 import { DATA } from "../travel-maps.mjs";
 import { draftTitle } from "../directory.mjs";
 import * as model from "../muni-area-model.mjs";
+import { seqKeyHtml, seqKeyAttrs, SEQ_KEY_CSS } from "../seq-key.mjs";
 import { plannerCrowd } from "../muni-crowded-commutes.mjs";
 
 export const path = "/transportation/muni/area-planner";
@@ -159,17 +160,16 @@ export const HOOD_DISTS = FACTS.hoodDists;
 /** Each line's facts for the about page, with the longer of its two directions' gaps between buses today, in minutes. */
 export const LINE_FACTS = FACTS.lines.map((l) => ({ ...l, gap: FACTS.gaps[l.name] }));
 export const LINE_HOODS = Object.fromEntries(FACTS.lines.map((l) => [l.name, Object.keys(l.in).sort()]));
-const ELASTICITY = JSON.parse(readArea(AREAS[0].slug)).elasticity;
 
 const MODEL_JS = [model.leverMaps, model.delta, model.pCurve, model.freeShare, model.anchor, model.pairShare, model.lineParts,
-  model.together, model.checkedAt, model.checkRange, model.gainView, model.faster, model.twoFigures, model.aboutCount, model.lineNote, model.wholeParts, model.stopOf, model.purchases, model.pairMinutes, model.scenario, model.tallyFree, model.carTrips, model.busK, model.allocate, model.costRange, model.groups, model.areaLabels,
+  model.together, model.checkedAt, model.checkRange, model.gainView, model.faster, model.twoFigures, model.aboutCount, model.lineNote, model.wholeParts, model.stopOf, model.purchases, model.leftOver, model.costLine, model.pairMinutes, model.scenario, model.tallyFree, model.busK, model.allocate, model.groups, model.areaLabels,
   model.planFor, model.editScenario, model.tallySplit, model.editDelta, model.editHoods, model.viewHoods, model.budgetRows,
   model.addEdits, model.viewRow]
   .map((f) => f.toString().replace(/^export /, "")).join("\n");
 
-/** What a gain is, on the (i) beside it and first in the about page: many small shifts, from the citywide plan routed whole. */
+/** What a gain is, first in the about page: many small shifts, from the citywide plan routed whole. */
 export const ROUTED = JSON.parse(fs.readFileSync(nodePath.join(DIR, "routed-plans.json"), "utf8")), SPED = BUDGET.sped;
-export const GAIN_NOTE = `The gain adds up many small shifts. At $${SPED.budget / 1e6} million citywide, +${SPED.v[2]} comes from about ${(Math.round(SPED.v[0] / 100) * 100).toLocaleString("en-US")} commuters, who save about ${SPED.v[1].toFixed(1)} minutes each on average.`;
+export const GAIN_NOTE = `The gain adds up many small shifts. At $${SPED.budget / 1e6} million citywide, +${SPED.v[2]} comes from about ${(Math.round(SPED.v[0] / 100) * 100).toLocaleString("en-US")} commuters whose trip gets faster at all, by about ${SPED.v[1].toFixed(1)} minutes on average. Fewer of them save a whole minute, which is what the planner's first figure counts.`;
 
 /** The budgets checked in full, for each view that has them: the city's plans for both trips, and each neighborhood's own
  * plan for commutes. Every one is {budget, v: [the page's gain, the check's average, its lowest run, its highest]}. A check
@@ -180,8 +180,8 @@ export const OPEN = SPED.budget / 1e6;
 export const MARKS = [...new Set([CHECKS.city.w, CHECKS.city.h, ...Object.values(CHECKS.hood)].flatMap((L) => (L || []).map((r) => r.budget / 1e6)))].sort((a, b) => a - b);
 export const STOPS = model.sliderStops(MAX / 1e6, MARKS);
 /** What the counts leave out, beside them: the hour, and today's wait on a line that seldom comes. */
-const COUNTS = `This counts morning rush trips only.${BUDGET.wait === "show-up" ? " Gains are smaller if people check the schedule for lines that seldom come." : ""}`;
-const DEFINE = "A safe alternative is a Muni, walking or comfortable bike trip quick enough to compete with driving.";
+const COUNTS = `Morning rush trips only.${BUDGET.wait === "show-up" ? " People who time a bus that comes every 15 to 20 minutes would save less." : ""}`;
+const DEFINE = "A safe alternative is a Muni, walking or comfortable bike trip quick enough to compete with driving. A couple of minutes off a 40 minute trip is rarely enough for that.";
 
 // ---- page --------------------------------------------------------------------------------------------------------
 
@@ -190,14 +190,16 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
   width: min(1320px, 100vw - 32px); margin-left: calc(50% - min(660px, 50vw - 16px)); }
 .bp-l { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin: 12px 0 4px; text-transform: uppercase; letter-spacing: 0.03em; }
 .bp-l:first-child { margin-top: 0; }
-.bp-trip { margin-bottom: 12px; } .bp-list, .bp-split { margin-top: 14px; }
+.bp-trip { margin-bottom: 12px; } .bp-list { margin-top: 6px; } .bp-split { margin-top: 14px; }
 .bp-money { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .bp-money small { font-size: 0.9rem; font-weight: 400; color: var(--muted); }
 .bp input[type=range] { width: 100%; accent-color: var(--seq-3); margin: 6px 0 2px; }
 .bp-ticks { position: relative; height: 1.1rem; margin: 0 8px; font-size: 0.7rem; letter-spacing: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
 .bp-ticks span { position: absolute; transform: translateX(-50%); padding-top: 5px; line-height: 1; }
 .bp-ticks span::before { content: ""; position: absolute; left: 50%; top: 0; height: 4px; border-left: 1px solid #8a929c; }
-.bp-ticks-l { font-size: 0.72rem; color: var(--muted); margin: 0 0 0 2px; line-height: 1.2; }
+.bp-ticks-l { font-size: 0.72rem; color: var(--muted); margin: 0 0 0 2px; line-height: 1.2; min-height: 1.2em; }
+.bp-slide.bare .bp-ticks, .bp-slide.bare .bp-ticks-l { display: none; }
+.bp-cap { font-size: 0.8rem; font-weight: 600; letter-spacing: 0; line-height: 1.25; min-height: 2.5em; margin: 4px 0 0; }
 .bp-buys { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
 .bp-buys li { padding: 1px 0; line-height: 1.35; }
 .bp-buys .more { color: var(--muted); }
@@ -214,15 +216,15 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
 .bp-switch { pointer-events: auto; width: max-content; display: flex; background: #fff; border: 1px solid #c9ced6; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
 .bp-switch button { font: inherit; font-size: 0.85rem; border: 0; background: #fff; padding: 5px 12px; cursor: pointer; color: var(--ink); }
 .bp-switch button[aria-pressed="true"] { background: var(--btn, #2f7d76); color: #fff; }
-.bp-key { display: flex; align-items: center; gap: 0; font-size: 0.78rem; color: var(--muted); margin-top: 3px; flex-wrap: wrap; }
 .bp-key-t { font-size: 0.78rem; font-weight: 600; color: var(--muted); margin: 6px 0 0 6px; }
-.bp-key i { display: inline-block; width: 26px; height: 10px; }
-.bp-key span { margin: 0 6px; }
+.bp-key { max-width: 340px; margin: 2px 0 0 6px; }
 .bp-area { font-size: 1rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bp-area button { font: inherit; font-size: 0.82rem; font-weight: 400; margin-left: 8px; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; color: var(--muted); }
+.bp-areahead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
+.bp-clear { flex: none; font: inherit; font-size: 0.82rem; min-height: 32px; padding: 0 10px; border: 1px solid #c9ced6; border-radius: 16px; background: #fff; color: var(--ink); cursor: pointer; }
+.bp-clear[hidden], .bp-areas [data-clear-area] { display: none; }
 .bp-fast { font-size: 1.75rem; font-weight: 700; line-height: 1.15; color: var(--seq-3); font-variant-numeric: tabular-nums; margin-top: 2px; }
 /* the lines kept for each sentence, so the figures below stay put as its words change */
-.bp-what { font-size: 0.9rem; line-height: 1.45; min-height: 5.8em; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.bp-what { font-size: 0.9rem; line-height: 1.45; min-height: 5.8em; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; } .bp-what.h { min-height: 7.25em; }
 .bp-gain { font-size: 0.9rem; line-height: 1.45; min-height: 2.9em; font-variant-numeric: tabular-nums; margin-top: 6px; }
 .bp-gain.off { visibility: hidden; }
 .bp-gain b { font-size: 1rem; }
@@ -254,33 +256,41 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
 .bp-val { font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
 .bp-more { margin-top: 6px; } .bp-more summary { cursor: pointer; font-size: 0.85rem; color: var(--muted); }
 .bp-reset { font: inherit; font-size: 0.85rem; background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; color: var(--ink); margin-top: 8px; }
-.bp-ct { font-size: 0.88rem; margin-top: 8px; }
 @media (max-width: 900px) {
   .bp { grid-template-columns: 1fr; width: auto; margin-left: 0; gap: 8px; }
   .bp-ctl, .bp-res { display: contents; }
-  /* the slider straight under the map, then what it changes */
-  .bp-slide { order: 0; } .bp-head { order: 1; } .bp-trip { order: 2; } .bp-split { order: 3; } .bp-list { order: 4; } .bp-adv { order: 5; }
+  /* the trips and the slider straight under the map, then what they change */
+  .bp-trip { order: 0; margin: 0; } .bp-trip .bp-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bp-slide { order: 1; } .bp-head { order: 2; } .bp-list { order: 3; } .bp-adv { order: 4; }
   .bp-slide .bp-l { margin-top: 4px; }
-  .bp-what, .bp-gain { font-size: 0.85rem; min-height: 2.9em; } .bp-what { min-height: 4.35em; }
-  .bp-map { height: 50vh; }
+  .bp-what, .bp-gain { font-size: 0.85rem; min-height: 2.9em; } .bp-what { min-height: 4.35em; } .bp-what.h { min-height: 5.8em; }
+  .bp-map { height: 42vh; }
   /* the list of areas opens over the map and stops above the slider and the gain */
-  .bp-areas wa-popover.ss-pop::part(body) { max-height: max(180px, calc(50vh - 150px)); }
-  .bp-switch button { padding: 8px 11px; }
-  /* the switch and the area's name share a row, so the map keeps its height; All of San Francisco in the list clears it */
+  .bp-areas wa-popover.ss-pop::part(body) { max-height: max(180px, calc(42vh - 110px)); }
+  .bp-switch button { padding: 8px 11px; min-height: 44px; }
+  /* the switch and the area's name share a row, so the map keeps its height */
   .bp-areas { flex-wrap: nowrap; } .bp-areas .ss-area-field { flex: 1 1 0; min-width: 0; width: auto; max-width: 220px; }
-  .bp-areas [data-clear-area] { display: none; }
   /* the map comes first, with the page's title on it */
   .bp-mapwrap { order: -1; }
   .bp-title { right: 8px; }
   /* the map's buttons go to its bottom right, clear of the title */
   .bp-mapwrap .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }
-  .bp-chip, .bp-reset, .bp-area button, .bp-sel { min-height: 36px; }
+  /* everything tapped is at least 44 px each way; the (i) keeps its small circle inside a larger button */
+  .bp-chip, .bp-reset, .bp-clear, .bp-sel, .bp-adv summary, .bp-more summary { min-height: 44px; } .bp-chip { min-width: 44px; border-radius: 22px; padding: 3px 14px; } .bp-clear { border-radius: 22px; }
+  .bp-adv summary, .bp-more summary { line-height: 44px; } .bp-areahead { min-height: 44px; }
+  .bp input[type=range] { height: 44px; margin: -6px 0 -10px; }
+  .bp input[type=checkbox] { width: 44px; height: 44px; margin: 0; }
+  .bp-title .share-btn { min-width: 44px; min-height: 44px; justify-content: center; }
+  .glmap.bp-map .maplibregl-ctrl-group button { width: 44px; height: 44px; } .glmap.bp-map .sf-reset button { width: auto; }
+  .glmap.bp-map .maplibregl-ctrl-top-right { flex-direction: column; align-items: flex-end; }   /* one column over the bay, clear of the city */
+  .bp-gain .ii { width: 44px; height: 44px; margin: -14px -8px -14px -8px; border-color: transparent; background: none; vertical-align: middle; }
+  .bp-gain .ii > span { display: flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em; border: 1px solid #9aa3ad; border-radius: 50%; background: #fff; }
 }
 </style>`;
 
 export function render() {
   const O = outlines();
-  const body = `${CSS}${MAP_HEAD}
+  const body = `${CSS}${SEQ_KEY_CSS}${MAP_HEAD}
 <div class="bp">
   <div class="bp-ctl">
     <div class="bp-trip">
@@ -288,21 +298,27 @@ export function render() {
       <div class="bp-chips" role="group" aria-label="Trips">${Object.entries(TRIPS).map(([t, T]) => `<button type="button" class="bp-chip" data-trip="${t}" aria-pressed="${t === "w"}">${T.label}</button>`).join("")}</div>
     </div>
     <div class="bp-slide">
-      <label class="bp-l" for="bp-m">Spend on Muni</label>
+      <label class="bp-l" for="bp-m">Money to run buses</label>
       <div class="bp-money" id="bp-mv"></div>
       <input type="range" id="bp-m" min="0" max="${STOPS.length - 1}" step="1" value="${model.stopOf(STOPS, OPEN)}" aria-describedby="bp-spent">
       <div class="bp-ticks" id="bp-ticks" aria-hidden="true"></div>
       <p class="bp-ticks-l" id="bp-ticks-l"></p>
+      <p class="bp-cap" id="bp-cap"></p>
     </div>
     <div class="bp-list">
-      <span class="bp-l" id="bp-buys-l">What it buys, citywide</span>
+      <span class="bp-l" id="bp-buys-l">Buses, citywide</span>
       <ul class="bp-buys" id="bp-buys"></ul>
       <div class="bp-spent" id="bp-spent"></div>
       <p class="bp-spent bp-pick" id="bp-pick"></p>
     </div>
     <link rel="ap-data" href="${path}/">
-    <details class="bp-adv" id="bp-adv"><summary>Advanced: edit each line</summary>
+    <details class="bp-adv" id="bp-adv"><summary>Advanced: lines, crowding</summary>
       <div id="bp-adv-body"></div>
+      <div class="bp-split">
+        <span class="bp-l" id="bp-bars-l"></span>
+        <div id="bp-bars"></div>
+      </div>
+      <div class="bp-crowd" id="bp-crowd"></div>
     </details>
   </div>
   <div class="bp-mapwrap">
@@ -318,22 +334,17 @@ export function render() {
     </div>
     <div class="glmap bp-map" id="bp-map" role="img" aria-label="Map of San Francisco's areas, shaded by the share of commuters with a safe, convenient trip without a car"></div>
     <p class="bp-key-t">Safe alternative at this budget</p>
-    <div class="bp-key" aria-hidden="true"><span id="bp-key-lo">Under 45%</span>${RAMP.map((c) => `<i style="background:${c}"></i>`).join("")}<span id="bp-key-hi">75%+</span></div>
+    <div class="bp-key" aria-hidden="true"><div ${seqKeyAttrs(RAMP.length)}>${seqKeyHtml({ colors: RAMP, labels: ["0%", ...STEPS.map((x) => String(Math.round(100 * x))), "100"], slider: false })}</div></div>
   </div>
   <div class="bp-res" aria-live="polite">
     <div class="bp-head">
-      <div class="bp-area" id="bp-area"></div>
+      <div class="bp-areahead"><div class="bp-area" id="bp-area"></div><button type="button" class="bp-clear" id="bp-clear" hidden>Back to citywide</button></div>
       <p class="bp-bad" id="bp-bad" role="status" hidden></p>
       <div class="bp-fast" id="bp-fast"></div>
       <div class="bp-what" id="bp-what"></div>
-      <div class="bp-gain" id="bp-gain"><span id="bp-chg"></span>${infoButton("bp-gain-i", "the gain")}${infoPopover("bp-gain-i", ['<span id="bp-gain-own"></span>', GAIN_NOTE + ` <a href="${path}/about/#routed-whole">How we checked</a>`])}</div>
+      <div class="bp-gain" id="bp-gain"><span id="bp-chg"></span>${infoButton("bp-gain-i", "the gain")}${infoPopover("bp-gain-i", ['<span id="bp-gain-own"></span>' + ` <a href="${path}/about/#routed-whole">How we test plans</a>`])}</div>
       <p class="bp-def" id="bp-def">${DEFINE}</p>
       <p class="bp-def" id="bp-counts">${COUNTS}</p>
-      <div class="bp-crowd" id="bp-crowd"></div>
-    </div>
-    <div class="bp-split">
-      <span class="bp-l" id="bp-bars-l"></span>
-      <div id="bp-bars"></div>
     </div>
   </div>
 </div>
@@ -346,7 +357,7 @@ ${MODEL_JS}
   // /transportation/muni/area-planner/<slug>.js, got a 404, and Advanced said "Loading …" for good.
   var BASE = document.querySelector("link[rel=ap-data]").getAttribute("href").replace(/\\/$/, "");
   var B = ${inlineJson(BUDGET)}, OUT = ${inlineJson(O)}, PRICE = ${inlineJson(linePrices())};
-  var LINES = ${inlineJson(FACTS.lines)}, LH = ${inlineJson(LINE_HOODS)}, HD = ${inlineJson(HOOD_DISTS)}, ELAST = ${inlineJson(ELASTICITY)};
+  var LINES = ${inlineJson(FACTS.lines)}, LH = ${inlineJson(LINE_HOODS)}, HD = ${inlineJson(HOOD_DISTS)};
   var RAMP = ${inlineJson(RAMP)}, TRIPS = ${inlineJson(TRIPS)}, FEW = ${FEW}, CROWD = ${inlineJson(plannerCrowd())}, CHECKS = ${inlineJson(CHECKS)}, STOPS = ${inlineJson(STOPS)}, MARKS = ${inlineJson(MARKS)};
   var HOOD_SLUGS = B.hoods.map(function (h) { return h.slug; }), DIST_IDS = B.districts.map(function (d) { return d.id; });
   window.AP_DATA = window.AP_DATA || {};
@@ -420,7 +431,7 @@ ${MODEL_JS}
     var base = i < 0 ? viewRow({ hood: today("hood") }, "hood", -1) : today(st.by)[i];
     var LB = areaLabels(i < 0 ? null : areaName(st.by, st.area), hasEdits());
     document.getElementById("bp-area").textContent = LB.area;
-    named.show(areaValue()); clearArea.hidden = i < 0;
+    named.show(areaValue()); clearArea.hidden = i < 0; document.getElementById("bp-cap").textContent = leftOver(i < 0 ? null : areaName(st.by, st.area), plan(), st.m);
     var bad0 = document.getElementById("bp-bad");
     bad0.hidden = badArea == null; bad0.textContent = badArea == null ? "" : "We couldn't find \u201c" + badArea + "\u201d, so this is all of San Francisco.";
     // the gain, in one form everywhere (gainView()), from the checks this view has
@@ -436,7 +447,8 @@ ${MODEL_JS}
     else if (wait.length) fast.textContent = "Counting your line edits…";
     else fast.textContent = none ? "No change yet" : quicker;
     what.textContent = none ? "" : "of " + (base[2] >= 100 ? "about " : "") + fmt(twoFigures(base[2])) + " " + who + " would have a Muni trip at least a minute faster if they took it" + (Math.round(now[4]) ? ", by " + (now[5] / now[4]).toFixed(1) + " minutes on average" : "") + "." +
-      (st.trip === "w" && Math.round(now[4]) ? " Most commuters don't ride Muni today." : "") + (now[4] < 10 * gain && gain >= 1 ? " Many " + (Math.round(now[4]) ? "more " : "") + "would save less." : "");   // a gain of many small shifts, with few whole minutes in it
+      (!Math.round(now[4]) ? "" : st.trip === "w" ? " Most commuters don't ride Muni today." : " This counts students who could ride, not only riders.") + (now[4] < 10 * gain && gain >= 1 ? " Many " + (Math.round(now[4]) ? "more " : "") + "would save less." : "");   // a gain of many small shifts, with few whole minutes in it
+    what.classList.toggle("h", st.trip === "h");
     // second, the gain in safe alternatives, with today's total beside it: a total with the gain added would be one exact number again
     chg.innerHTML = "<b>" + G.big + "</b>" + (G.unsure ? " whether more would have a safe alternative" : G.big === "Almost no change" ? " in who has a safe alternative" : " with a safe alternative") + G.small + ", on top of " + (base[0] >= 100 ? "about " : "") + fmt(twoFigures(base[0])) + " today";
     // R5 keeps every other line's times, so a faster line can miss a transfer: a real timetable would be redrawn
@@ -447,22 +459,16 @@ ${MODEL_JS}
     fast.dataset.count = String(Math.round(now[4])); fast.dataset.minutes = now[4] ? (now[5] / now[4]).toFixed(1) : "0";
     document.getElementById("bp-gain").classList.toggle("off", none);
     // how far to trust it, in every view: what the range is, or what wasn't checked
-    var why = hasEdits() ? "We haven't checked line edits." : !CK ? "We haven't checked " + (st.trip === "h" ? "student" : "district") + " plans" + (st.trip === "h" && i >= 0 ? " by area" : "") + "." :
-      !marks.length ? "We haven't checked this plan." : marks.length > 1 ? "We checked only from " + money(marks[0]) + " to " + money(marks[marks.length - 1]) + "." : "We checked only at " + money(marks[0]) + ".";
-    document.getElementById("bp-gain-own").textContent = "Our own estimate is " + G.own + ". " + (G.kind === "unchecked" ? why :
-      G.kind === "checked" ? (G.ran ? "The 8 fuller checks ran from " + G.ran + ", so we stretched the range to take ours in" + (G.unsure ? ": " + G.range : "") + "." : "The range, " + G.range + ", is the lowest and highest of 8 fuller checks.") :
-      "The range, " + G.range + ", is read off between the plans we checked" + (G.ran ? ", and stretched to take ours in." : "."));
+    document.getElementById("bp-gain-own").textContent = G.kind === "unchecked" ? "We added up what each line does on its own. We haven't tested " + (hasEdits() ? "line edits" : !CK ? (st.trip === "h" ? "an area's student plan" : "a district's plan") : "this budget") + " with every bus running at once." :
+      (G.kind === "checked" ? "We tested this plan 8 times with every bus running at once, starting at different minutes." : "We tested a smaller and a larger budget with every bus running at once, and this one falls between.") +
+      (G.unsure ? " The results ran from " + G.range + ", so we can't tell." : " The range is the lowest and highest result" + (G.ran ? ", stretched to take in our own estimate." : "."));
     // today's transit commuters whose rush-hour commute rides a bus at standing room or fuller (the Muni dashboard's
     // "Who has crowded commutes" map, src/muni-crowded-commutes.mjs), count first, the share smaller; commutes only
     var cr = st.trip !== "w" ? null : i < 0 ? CROWD.city : CROWD[st.by === "district" ? "district" : "hood"][st.by === "district" ? st.area : areaName("hood", st.area)];
-    document.getElementById("bp-crowd").innerHTML = cr && cr[0] ? '<div class="bp-l">Standing room today</div><b>' + fmt(cr[1]) + "</b><small>(" + pct(cr[1], cr[0]) + ")</small><span>of " + fmt(cr[0]) +
-      " transit commuters now ride a bus at standing room or fuller in the evening rush, " + CROWD.hours + "</span>" : "";
-    var br = TRIPS[st.trip].breaks;
-    document.getElementById("bp-key-lo").textContent = "Under " + Math.round(100 * br[0]) + "%";
-    document.getElementById("bp-key-hi").textContent = Math.round(100 * br[br.length - 1]) + "%+";
+    document.getElementById("bp-crowd").innerHTML = cr && cr[0] ? '<div class="bp-l">Standing room today</div><b>' + fmt(cr[1]) + "</b><small>(" + pct(cr[1], cr[0]) + ")</small><span>of " + fmt(cr[0]) + " transit commuters, " + CROWD.hours + "</span>" : "";
     document.getElementById("bp-bars-l").textContent = LB.bars;
     document.getElementById("bp-buys-l").textContent = LB.buys;
-    // today's count in each group, and what the plan adds to it, unless the checks can't tell a gain from a loss
+    // today's count in each group, and what the plan adds to it, unless the tests can't tell a gain from a loss
     var told = !wait.length && G.kind !== "none" && !G.unsure;
     document.getElementById("bp-bars").innerHTML = groups(base, told ? now : base).map(function (g) {
       return '<div class="bp-bar" data-group="' + g.name + '"><div class="t"><span>' + g.name + '</span><span><b>' + fmt(g.yes) + "</b> of " + fmt(g.all) +
@@ -471,21 +477,22 @@ ${MODEL_JS}
     }).join("");
     // the slider's marks: the budgets this view's plan was checked at
     document.getElementById("bp-ticks").innerHTML = marks.map(function (m) { return '<span style="left:' + (100 * stopOf(STOPS, m) / (STOPS.length - 1)).toFixed(1) + '%">$' + m + "</span>"; }).join("");
-    document.getElementById("bp-ticks-l").textContent = marks.length ? "Budgets we checked, in millions" : "No budget checked here";
+    document.querySelector(".bp-slide").classList.toggle("bare", !marks.length);   // by view, never by budget
+    document.getElementById("bp-ticks-l").textContent = marks.length ? "Best tested budgets, in millions" : "";
     // the money and what it buys
     document.getElementById("bp-mv").innerHTML = money(st.m) + " <small>a year</small>";
     // the budget's buses and the reader's edits together, and the one place either's buses and cost are shown
     var buy = purchases(F.alloc, hasEdits() ? st.edits : {}, PRICE), n = buy.buses, first = plan()[0];
-    var bus = function (k) { return k + " bus" + (k > 1 ? "es" : ""); };
+    var bus = function (k, name) { var L = lineOf(name); return k + (L && L.kind === "metro" ? " train" + (k > 1 ? "s" : "") : " bus" + (k > 1 ? "es" : "")); };
     var li = buy.rows.slice(0, 6).map(function (x) {
       var also = [x.k > 1 ? x.k + "× service" : "", x.p > 0 ? x.p + "% faster" : "", x.stops ? "fewer stops" : ""].filter(Boolean).join(", ");
-      return "<li>" + (x.b ? "+" + bus(x.b) + " on the " + x.name + (lineOf(x.name) && lineOf(x.name).rush ? ", rush hours only" : "") + (also ? ", " + also : "") : x.name + ": " + also) + "<small>" + lineNote(lineOf(x.name), (PRICE[x.name] || {}).peak) + "</small></li>";
+      return "<li>" + (x.b ? "+" + bus(x.b, x.name) + " on the " + x.name + (lineOf(x.name) && lineOf(x.name).rush ? ", rush hours only" : "") + (also ? ", " + also : "") : x.name + ": " + also) + "<small>" + lineNote(lineOf(x.name), (PRICE[x.name] || {}).peak) + "</small></li>";
     });
     if (buy.rows.length > 6) li.push('<li class="more">and ' + (buy.rows.length - 6) + " more line" + (buy.rows.length > 7 ? "s" : "") + "</li>");
-    document.getElementById("bp-buys").innerHTML = li.length ? li.join("") : '<li class="more">' + (hasEdits() ? "No buses added" : first ? "Nothing yet. The first purchase is " + bus(first[1]) + " on the " + first[0] + ", " + costRange(first[2], first[1], B.vehicle.yearly, B.vehicle.spare) + " a year." : "No bus we can price helps here.") + "</li>";
-    document.getElementById("bp-spent").textContent = (n ? fmt(n) + " bus" + (n > 1 ? "es" : "") + ", " + costRange(buy.cost, n, B.vehicle.yearly, B.vehicle.spare) + " a year" + (n > B.vehicle.spare ? ". Muni ran " + B.vehicle.spare + " more buses in 2019, so even the low cost includes buying the rest." : "") : "") + (buy.unpriced ? (n > B.vehicle.spare ? " " : n ? ". " : "") + "Some changes aren't priced." : "");
+    document.getElementById("bp-buys").innerHTML = li.length ? li.join("") : '<li class="more">' + (hasEdits() ? "No buses added" : first ? "Nothing yet. The first purchase is " + bus(first[1], first[0]) + " on the " + first[0] + ", " + costLine(first[2], first[1], B.vehicle.yearly) + "." : "No bus we can price helps here.") + "</li>";
+    document.getElementById("bp-spent").textContent = (n ? fmt(n) + (buy.rows.some(function (x) { return x.b && (lineOf(x.name) || {}).kind === "metro"; }) ? " buses and trains" : " bus" + (n > 1 ? "es" : "")) + ": " + costLine(buy.cost, n, B.vehicle.yearly) + "." : "") + (buy.unpriced ? (n ? " " : "") + "Some changes aren't priced." : "");
     // the headline counts faster trips, and the plan picks for people newly free to choose; an area's plan is for its own homes
-    document.getElementById("bp-pick").textContent = "We pick the buses that give the most " + who + (i < 0 ? "" : " in " + areaName(st.by, st.area)) + " a safe alternative for the money." + (i < 0 ? "" : " All the money is spent for its residents.");
+    document.getElementById("bp-pick").textContent = !first ? "" : i < 0 ? "Buses are picked to give the most " + who + " a safe alternative for the money." : "Every bus is picked for " + who + " in " + areaName(st.by, st.area) + ", to give the most of them a safe alternative for the money.";
     slider.value = stopOf(STOPS, st.m); slider.setAttribute("aria-valuetext", money(st.m) + " a year");
     paint();
     if (st.adv) drawAdv();
@@ -528,7 +535,7 @@ ${MODEL_JS}
     st.by = by; st.area = null; badArea = null;
     document.querySelectorAll("[data-by]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.by === by)); });
   }
-  var named = areaPicker(pickNamed), clearArea = document.querySelector("[data-clear-area]");
+  var named = areaPicker(pickNamed), clearArea = document.getElementById("bp-clear");
   clearArea.addEventListener("click", function () { pick(null); });
 
   // ---- Advanced: edit any line, in whichever view is open ------------------------------------------------------
@@ -544,7 +551,6 @@ ${MODEL_JS}
   function lineSet(name) {
     return st.edits[name] || { b: budgetBuses()[name] || 0, k: 1, p: 0, scope: hoodView() ? "area" : "line", stops: false };
   }
-  function kOf(name, s) { var P = PRICE[name]; return P ? busK(s.b || 0, P.peak) : s.k; }
   function stopsHere(name) { var D = hoodView() && data(st.area), l = D && D.lines.find(function (x) { return x.name === name; }); return l ? l.stopsDropped : 0; }
   function drawAdv() {
     var box = document.getElementById("bp-adv-body"), L0 = viewLines();
@@ -573,23 +579,12 @@ ${MODEL_JS}
       }).join("") + "</select>";
     }
     var freq = P
-      ? '<div class="bp-row"><label for="bp-b">Buses added</label><span class="bp-val">+' + (s.b || 0) + " (" + busK(s.b || 0, P.peak).toFixed(2).replace(/\\.?0+$/, "") + "×)</span></div>" +
+      ? '<div class="bp-row"><label for="bp-b">' + (L.kind === "metro" ? "Trains" : "Buses") + ' added</label><span class="bp-val">+' + (s.b || 0) + " (" + busK(s.b || 0, P.peak).toFixed(2).replace(/\\.?0+$/, "") + "×)</span></div>" +
         '<input type="range" id="bp-b" min="0" max="' + Math.floor(2 * P.peak) + '" step="1" value="' + (s.b || 0) + '">'
       : '<div class="bp-row"><label for="bp-k">Service</label><span class="bp-val">' + (s.k === 1 ? "Today" : s.k + "×") + "</span></div>" +
         '<input type="range" id="bp-k" min="1" max="3" step="0.25" value="' + s.k + '">';
     // faster riding or fewer stops set within one neighborhood stays there: its levers were routed for that stretch
     var local = s.in && (s.scope !== "line" && s.p > 0 || s.stops) && !(here && s.in === st.area);
-    // the riders the view's lines would draw citywide, with the budget's buses and the edits (their count and cost are
-    // under What it buys)
-    var S = { lines: {} }, CL = [];
-    L0.forEach(function (l) {
-      var x = lineSet(l.name);
-      var k = kOf(l.name, x), line = x.scope === "line", p = x.p > 0 && (line || x.in === (here ? st.area : null) || here && !x.in) ? x.p : 0;
-      if (k > 1 || p > 0) S.lines[l.name] = { k: k, p: p, scope: line ? "line" : "area" };
-      var F = lineOf(l.name) || l;
-      CL.push({ id: l.name, name: l.name, weekday: F.weekday, stops: F.stops, stopsIn: F.in ? F.in[here ? st.area : x.in] || 0 : 0, carWeight: F.carWeight });
-    });
-    var ct = carTrips({ lines: CL, elasticity: ELAST }, S)[1];
     var edited = Object.keys(st.edits).length;
     box.innerHTML = '<p class="bp-note">' + (here ? "Lines serving " + where : where === "Citywide" ? "Every line, citywide" : "Lines serving " + where) + "</p>" + picker + freq +
       '<div class="bp-row"><label for="bp-p">Faster riding</label><span class="bp-val">' + s.p + "%</span></div>" +
@@ -599,7 +594,6 @@ ${MODEL_JS}
         (stopsHere(name) ? '<div class="bp-row"><label for="bp-st">Fewer stops here</label><input type="checkbox" id="bp-st"' + (s.stops ? " checked" : "") + "></div>" : "") +
         "</details>" : "") +
       (local ? '<p class="bp-note">Faster riding or fewer stops set in ' + areaName("hood", s.in) + " count for its residents only.</p>" : "") +
-      '<div class="bp-ct" id="bp-cartrips">Car trips replaced daily, citywide: <b>' + fmt(ct) + "</b></div>" +
       (edited ? '<button class="bp-reset" type="button" id="bp-reseed">Back to the budget (' + edited + " line" + (edited > 1 ? "s" : "") + " edited)</button>" : "");
     function set(patch) {
       var e = Object.assign({}, s, patch);

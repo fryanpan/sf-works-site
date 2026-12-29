@@ -126,7 +126,7 @@ export function sig2(n) {
 // counts and ranges include it and the words go.
 const MARKET_IF = SUMMARY.market_if["2"];
 export const MARKET = SUMMARY.market_grade !== null ? { map: "", about: "" } : {
-  map: "If Market Street counted as low stress, both counts would top these ranges.",
+  map: "Market Street is rated stressful. If it weren't, both counts would beat these ranges.",
   about: `Market Street's rating decides much of today's count: SFMTA's index rates most of it 4, and at level 2 both ways from Steuart Street to Van Ness Avenue, about ${sig2(MARKET_IF.today)} commutes would connect today and ${sig2(MARKET_IF.network)} with our network, both above the ranges we show.`,
 };
 

@@ -34,6 +34,17 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const painted = () => page.waitForFunction(() => document.getElementById("sr-map").sfGL.queryRenderedFeatures({ layers: ["sr-line"] }).length, null, { timeout: 15000 }).catch(() => {});
   const drawn = async () => (await painted(), page.evaluate(() => { const m = document.getElementById("sr-map").sfGL; return [...new Set(m.queryRenderedFeatures({ layers: ["sr-line"] }).map((f) => f.properties.c))].sort().join(","); }));
   const shot = async (n) => { if (shots) await page.screenshot({ path: `${shots}/${n}-${w}.png`, fullPage: w < 500 }); };
+  // where the picked street lies: its points on the map, how many the card covers, and what else the card is over
+  const under = () => page.evaluate(() => {
+    const m = document.getElementById("sr-map").sfGL, g = document.getElementById("sr-map").getBoundingClientRect(), c = document.querySelector(".sr-card").getBoundingClientRect(); let seen = 0, under = 0, top = Infinity;
+    m.querySourceFeatures("sr-sel").forEach((f) => (f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.coordinates).forEach((l) => { for (let i = 1; i < l.length; i++) {
+      const a = m.project(l[i - 1]), b = m.project(l[i]), n = Math.max(1, Math.ceil(Math.hypot(a.x - b.x, a.y - b.y) / 3));
+      for (let j = 0; j <= n; j++) { const x = g.left + a.x + (b.x - a.x) * j / n, y = g.top + a.y + (b.y - a.y) * j / n; if (x < g.left || x > g.right || y < g.top || y > g.bottom) continue; seen++; top = Math.min(top, y); if (x > c.left && x < c.right && y > c.top && y < c.bottom) under++; }
+    } }));
+    const hits = [...document.querySelectorAll(".sr-title h1, .sr-title .share-btn, .sr-stage .maplibregl-ctrl-group")].filter((n) => { const b = n.getBoundingClientRect(); return b.width && c.left < b.right && b.left < c.right && c.top < b.bottom && b.top < c.bottom; }).length;
+    return { seen, under, hits, top: Math.round(top), map: Math.round(g.top), card: [c.left, c.top, c.right, c.bottom].map(Math.round) };
+  });
+  const middle = (cnn) => page.evaluate(async (cnn) => { const el = document.getElementById("sr-map"), m = el.sfGL, S = await (await fetch(document.querySelector("link[rel=sr-streets]").href)).json(), r = sfMap.decode(S.lines)[S.blocks.cnn.indexOf(cnn)], a = m.project(r[0]), b = m.project(r.at(-1)), g = el.getBoundingClientRect(); return [g.left + (a.x + b.x) / 2, g.top + (a.y + b.y) / 2]; }, cnn);
   const pickMap = async (id) => { await page.click("wa-select[data-map]"); await page.click(`wa-option[value=${id}]`); await page.waitForTimeout(1800); };
   check(/Through.*Local.*Bike/.test(await key()), `${w}: opens on our roles (${await key()})`);
   check(!(await page.isVisible("wa-switch[data-cmp]")), `${w}: the switch is hidden while our map shows`);
@@ -59,7 +70,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   check(await seen(".sr-stats") && await seen(".sr-trips"), `${w}: our bike figures show with our map`);
   // the two bike figures each carry their one-line note, and the panel fits the laptop screen
   const notes = await page.$$eval(".sr-out .sr-note", (l) => l.map((n) => [n.checkVisibility() ? n.innerText.trim() : "", Math.round(n.getBoundingClientRect().bottom), n.scrollWidth - n.clientWidth]));
-  check(/Market Street/.test(notes[0]?.[0]) && /one block can open a whole commute.*under half of adults/.test(notes.at(-1)?.[0]) && notes.every((n) => n[2] <= 0), `${w}: the notes on the ranges and on the two bike figures show (${notes.map((n) => n[0]).join(" | ")})`);
+  check(/Market Street/.test(notes[0]?.[0]) && /one fixed block can open a route.*under half of adults/.test(notes.at(-1)?.[0]) && notes.every((n) => n[2] <= 0), `${w}: the notes on the ranges and on the two bike figures show (${notes.map((n) => n[0]).join(" | ")})`);
   if (w > 500) { const end = await page.$eval(".sr-asof", (n) => Math.round(n.getBoundingClientRect().bottom)); check(end <= h, `${w}: the figures panel fits the screen (${end} of ${h})`); }
   if (w < 500) await page.evaluate(() => document.querySelector(".sr-off").scrollIntoView({ block: "center" }));
   await pickMap("map6");
@@ -129,8 +140,8 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
       await page.waitForTimeout(900); const y0 = await y();
       await page.click(".sr-card [data-role=through]");
       await page.waitForFunction(() => /\.$/.test(document.querySelector(".sr-result")?.textContent.trim() || ""), null, { timeout: 60000 }).catch(() => {});
-      await page.waitForTimeout(600); const y1 = await y(), end = await page.$eval(".sr-card", (n) => Math.round(n.getBoundingClientRect().bottom));
-      check(y0 === y1 && end <= h, `${w}: after a tap the buttons stay put and the result shows (${y0} then ${y1}; card ends at ${end} of ${h})`);
+      await page.waitForTimeout(600); const y1 = await y(), end = await page.$eval(".sr-card", (n) => Math.round(n.getBoundingClientRect().bottom)), head = await page.$eval(".sr-result", (n) => Math.round(n.getBoundingClientRect().bottom));
+      check(y0 === y1 && (w > 500 ? end : head) <= h, `${w}: after a tap the buttons stay put and the result shows (${y0} then ${y1}; card ends at ${end} of ${h})`);
       if (shots) await page.screenshot({ path: `${shots}/tapped-${w}.png` });
       await page.click(".sr-card [data-role=local]"); await page.waitForTimeout(600);
     }
@@ -218,11 +229,11 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const dol = await change("4875101", "through"), text = dol.join(" | "); await clear("Dolores made through"); await shot("changed");
   check(new Set(buttons).size === 1, `${w}: the role buttons stay put when pressed and counted (${[...new Set(buttons)].join(" then ")})`);
   const [res, bold] = await page.$eval(".sr-result", (n) => [n.textContent, n.querySelector("b").textContent]), weight = (q) => page.$eval(q, (n) => +getComputedStyle(n).fontWeight);
-  check(/^2\.[01] mi\. Guerrero/.test(dol[0]) && dol[1] === res && dol.length === 4, `${w}: the citywide result comes first under the buttons (${text})`);
+  check(/^2\.[01] mi\. Guerrero Street and San Jose Avenue carry through traffic a block away\.$/.test(dol[0]) && dol[1] === res && dol.length === 4, `${w}: the citywide result comes first under the buttons (${text})`);
   check(bold === "The commute count doesn't change." && await weight(".sr-result b") > 500 && await weight(".sr-effect") < 500, `${w}: in bold, and the rest isn't (${bold})`);
-  check(/Fewer than 10 residents would no longer be comfortable biking\. That's too few to change/.test(res), `${w}: then the comfortable rides (${res})`);
+  check(/Fewer than 10 residents would no longer be comfortable biking\. Citywide figures are rounded to 10,000\.$/.test(res), `${w}: then the comfortable rides (${res})`);
   check(/busier: about 4% more cars.*local street it would have about a third fewer/.test(dol[2]), `${w}: then cars (${dol[2]})`);
-  check(/^Our estimate doesn't show where those cars come from\. .*Stressful \(3\).*Most stressful \(4\)/.test(dol[3]), `${w}: then the estimate's limit and the street's biking, before and after (${dol[3]})`);
+  check(/^For biking it goes from .Stressful \(3\). to .Most stressful \(4\)/.test(dol[3]), `${w}: then the street's biking, before and after (${dol[3]})`);
   check(!/Our default is|connection|All your changes/.test(text), `${w}: one change is given once, in the figures' words`);
   check(!/\bstill\b/.test(text), `${w}: no "still"`);
   check(await hint() === "You changed 1 street" && !/commute|resident/.test(await hint()), `${w}: and the panel doesn't repeat it (${await hint()})`);
@@ -234,7 +245,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   await page.mouse.click(...at2); await page.waitForTimeout(800); await page.click(".sr-card [data-role=local]"); await page.waitForTimeout(3000);
   const two = await page.evaluate(() => [...document.querySelectorAll(".sr-card > p")].map((n) => n.textContent)); await clear("a second change"); await shot("changed-two");
   check(/calmer: diverters \(barriers that make cars turn\).*about a third fewer cars/.test(two[2] || ""), `${w}: a street made local says how (${two[2]})`);
-  check(/^Going local never lowers our commute count, because we don't add its cars to nearby streets\./.test(two[3] || ""), `${w}: and why that always scores well (${two[3]})`);
+  check(/^For biking, most of its [\d.]+ miles stays /.test(two[3] || ""), `${w}: and what most of its own miles do (${two[3]})`);
   if (w < 500) for (const s of [".sr-card .sr-pick .sr-opt", "[data-reset]", ".maplibregl-ctrl-zoom-in", ".maplibregl-ctrl-zoom-out", ".sf-reset button", ".sr-title .share-btn"]) {
     const b = await page.locator(s).first().boundingBox();
     check(b.width >= 43.5 && b.height >= 43.5, `${w}: ${s} is ${Math.round(b.width)} by ${Math.round(b.height)} px to tap`);
@@ -267,10 +278,10 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   check(heads.join() === "Today,With our network" && wt.length === 1, `${w}: the comfort columns are named and weigh the same (${heads}; ${wt})`);
   check(await page.isVisible(`.sr-asof a[href*="/about"]`), `${w}: How we measured shows`);
   if (w < 500) {
-    const boxes = () => page.evaluate(() => [".sr-key", ".sr-views", ".sr-q", ".sr-stats", ".sr-trips", ".sr-asof", ".sr-off"].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; }));
+    const boxes = () => page.evaluate(() => ["#sr-map", ".sr-key", ".sr-edits", ".sr-views", ".sr-net", ".sr-q", ".sr-stats", ".sr-trips", ".sr-asof", ".sr-off"].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; }));
     const y = await boxes(), order = y.every((b, i) => !i || b[0] >= y[i - 1][1]);
-    check(order && y[1][0] - y[0][1] <= 16 && y[2][0] - y[1][1] <= 16, `${w}: key, views, commutes, comfort, How we measured, then the official maps, with no gap (${JSON.stringify(y)})`);
-    check(y[1][1] <= h, `${w}: the views are on the first screen (${y[1][1]} of ${h})`);
+    check(order && y.slice(1, 7).every((b, i) => b[0] - y[i][1] <= 16), `${w}: map, key, hint, views, what our network means, commutes, comfort, How we measured, then the official maps, with no gap (${JSON.stringify(y)})`);
+    check(y[3][1] <= h, `${w}: the views are on the first screen (${y[3][1]} of ${h})`);
     for (const v of ["today", "network", "roles"]) {
       const was = await page.$eval("[data-view=today]", (n) => Math.round(n.getBoundingClientRect().top + scrollY));
       await page.click(`[data-view=${v}]`); await page.waitForTimeout(300);
@@ -283,7 +294,51 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
     const m = await page.$eval("#sr-map", (n) => { const b = n.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; });
     check(pre < 0 && m[0] >= -5 && m[1] <= h && await seen(".sr-card"), `${w}: with a card open, a view shows on the map (${pre} then ${m})`); if (shots) await page.screenshot({ path: `${shots}/view-card-${w}.png` });
     await page.click(".sr-x");
+    // the key is right under the map and above the card, in every view, and a tapped street stays on screen, compared too
+    for (const q of ["", "&view=today", "&view=network", "&map=map6&compare=1"]) {
+      await page.goto(url + "?sel=" + GEARY + q); await ready(); await page.waitForTimeout(1200);
+      const k = await page.evaluate(() => ["#sr-map", ".sr-key", ".sr-card"].map((s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.top, b.bottom].map(Math.round); }));
+      check(k[1][0] >= k[0][1] && k[1][0] - k[0][1] <= 16 && k[2][0] >= k[1][1], `${w}: map, key, card${q} (${JSON.stringify(k)})`);
+    }
+    for (const [cnn, name] of [[GEARY, "GEARY BLVD"], ["9119000", "MISSION ST"], ["9757000", "OAK ST"]]) for (const q of ["", "?map=map6&compare=1"]) {
+      await page.evaluate(() => localStorage.clear()); await page.goto(url + q); await ready(); await page.waitForTimeout(1200);
+      const p = await middle(cnn); await page.mouse.click(...p); await page.waitForTimeout(1500);
+      const s = await under(); check(s.seen > 0 && s.top >= 0 && await seen(".sr-card"), `${w}: ${name}${q} stays on screen when tapped (map top ${s.map}, street top ${s.top})`);
+    }
   }
+  // On a laptop the card never lies over its own street, close in, before a change or after, on our map or compared.
+  if (w > 500) for (const q of ["", "&map=map6&compare=1"]) for (const name of ["VALENCIA ST", "GEARY BLVD", "PAGE ST", "OAK ST", "FOLSOM ST", "POLK ST", "SUNSET BLVD", "CALIFORNIA ST", "DOLORES ST", "LAKE ST", "ALEMANY BLVD", "COLUMBUS AVE", "NORIEGA ST", "BAY ST", "07TH ST"]) {
+    await page.evaluate(() => localStorage.clear());
+    const [cnn, lng, lat] = await page.evaluate(async (name) => {
+      const S = await (await fetch(document.querySelector("link[rel=sr-streets]").href)).json(), run = sfMap.decode(S.lines), ix = S.blocks.name.map((n, i) => (n === name ? i : -1)).filter((i) => i >= 0), i = ix[ix.length >> 1], c = run[i][run[i].length >> 1];
+      return [S.blocks.cnn[i], c[0], c[1]];
+    }, name);
+    await page.goto(`${url}?sel=${cnn}&lat=${lat.toFixed(5)}&lng=${lng.toFixed(5)}&z=15${q}`); await ready(); await page.waitForTimeout(1500);
+    const a = await under(); if (/GEARY|07TH/.test(name)) await shot(`near-${name.slice(0, 5).trim()}${q ? "-compare" : ""}`);
+    check(a.seen > 0 && !a.under && !a.hits, `${w}: ${name}${q} at level 15, the card is clear of it (${JSON.stringify(a)})`);
+    const other = await page.$$eval(".sr-card [data-role]", (l) => l.find((b) => b.getAttribute("aria-pressed") === "false" && /through|local/.test(b.dataset.role))?.dataset.role);
+    if (!other) { check(false, `${w}: ${name}${q} has a role to press`); continue; }
+    await page.click(`.sr-card [data-role=${other}]`); await read(); await page.waitForTimeout(900);
+    const b = await under(); if (/GEARY|NORIE/.test(name)) await shot(`near-${name.slice(0, 5)}-changed${q ? "-compare" : ""}`);
+    check(b.seen > 0 && !b.under && !b.hits, `${w}: ${name}${q} made ${other}, still clear (${JSON.stringify(b)})`);
+  }
+  // A small change holds the figures still, however near a rounding line they sit, and the card says how they're rounded.
+  const trip = () => page.$eval("[data-trip=bike]", (n) => n.textContent), net0 = () => page.$eval("[data-net]", (n) => n.textContent);
+  await page.evaluate(() => localStorage.clear()); await page.goto(url); await ready();
+  const figs0 = [await net0(), await trip()].join();
+  const page1 = await press("10170000", "through"); check([await net0(), await trip()].join() === figs0 && /About 1,300 residents/.test(page1[0]) && /Citywide figures are rounded to 10,000\.$/.test(page1[0]), `${w}: Page made through moves neither figure (${figs0}; ${await net0()}, ${await trip()}; ${page1[0]})`);
+  await page.evaluate(() => localStorage.clear());
+  const polk = await press(await page.evaluate(async () => { const B = (await (await fetch(document.querySelector("link[rel=sr-streets]").href)).json()).blocks; return B.cnn[B.name.findIndex((n, i) => n === "POLK ST" && B.why[i] === "loc" && B.ft[i] > 200)]; }), "through");
+  check(!/too few/.test(polk.join()) && /rounded to 10,000/.test(polk.join()), `${w}: Polk's loss isn't called too few (${polk[0]})`);
+  // The outline and its key show in every view of ours; an official map alone hides what our network means.
+  for (const v of ["today", "network", "roles"]) {
+    await page.click(`[data-view=${v}]`); await page.waitForTimeout(300);
+    check(/Changed by you/.test(await key()) && await page.evaluate(() => document.getElementById("sr-map").sfGL.getLayoutProperty("sr-mine", "visibility") !== "none"), `${w}: ${v}: the change keeps its outline and key`);
+  }
+  check(await seen(".sr-net"), `${w}: what our network means shows with our map`);
+  await page.keyboard.press("Escape"); check(await page.$eval(".sr-card", (n) => n.hidden), `${w}: Esc closes the card`);
+  await page.goto(url + "?map=map6"); await ready(); await page.waitForTimeout(600); check(!(await seen(".sr-net")), `${w}: and not with an official map alone`);
+  await page.goto(url + "?map=map6&compare=1"); await ready(); await page.waitForTimeout(600); check(await seen(".sr-net"), `${w}: and again once compared`);
   await page.evaluate(() => localStorage.clear());
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w}: no sideways scroll`);
   check(!errors.length, `${w}: no script errors ${errors.join("; ")}`);

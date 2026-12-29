@@ -136,7 +136,16 @@ assert.ok(many > 0.8 * C.bg.length, `${many} of ${C.bg.length} work ends have th
 B.cnn.forEach((c, i) => { for (const r of ["through", "bike"]) assert.ok(M.stress("local", B, i) <= Math.max(2, M.stress(r, B, i)), `${c}: local rates worse than ${r}`); });
 assert.ok(Y.connected_all_local > Y.connected_network, "every street local connects more than our map");
 assert.ok(say.includes(`With every street local, about ${k(Y.connected_all_local)} commutes would connect, more than the ${k(Y.connected_network)} with our network`), "About says so");
-assert.match(html, /Going local never lowers our commute count, because we don't add its cars to nearby streets\./);
+for (const [k, t] of [["map", html]]) assert.ok(!/Going local never lowers|where those cars come from|figures look too good/.test(t), `${k}: how the estimate works is on About, not the card`);
+assert.match(say, /making a street local never lowers our commute count\./); assert.match(say, /When you make a street through, our estimate doesn't show where the extra cars come from\./);
+{
+  // a changed street's reason leaves out the job it no longer has
+  const theirs = new Function("t", /function theirs\(t\) \{([^]*?)\n  \}/.exec(html)[1]);
+  assert.equal(theirs(S.rules.art), "An arterial or major street in the city's street classification.");
+  assert.equal(theirs(S.rules.col), "A collector street in the city's street classification.");
+  assert.equal(theirs(S.rules.loc), "A residential street in the city's street classification.");
+  for (const [id, t] of Object.entries(S.rules)) assert.ok(!/so (it|this one|this street) (carries|serves)|It carries|make it a bike/.test(theirs(t)) && /\.$/.test(theirs(t)), `${id}: ${theirs(t)}`);
+}
 const cards = [...figs.matchAll(/class="big"[^>]*>([\d,]+)<\/span><span class="pct"[^>]*>\(([\d,]+) to ([\d,]+)\)</g)];
 assert.deepEqual(cards.map((c) => c.slice(1)), ["network", "today"].map((w) => [Y["connected_" + w], ...Y.range[w]].map(k)));
 for (const [, n, lo, hi] of cards) assert.ok(num(lo) < num(n) && num(n) < num(hi), `${n} within ${lo} to ${hi}`);
@@ -151,7 +160,7 @@ assert.equal(M.LOW, 2, "the commute test is stress 1 or 2");
 assert.deepEqual(SR.STRESS_BANDS.map((b) => b[1]), ["Low stress (1 or 2)", "Stressful (3)", "Most stressful (4)"]);
 const score = fs.readFileSync(path.join(ROOT, "lib/comfort.py"), "utf8"), quiet = Math.round(100 * +/^QUIET_ANCHOR = ([\d.]+)/m.exec(score)[1]);
 assert.ok(quiet < 50, `a quiet street is ${quiet}% comfortable, so "under half" is wrong`);
-assert.match(words, /nearest school, park, library or shops\? Today With our network Biking [\d,]+ [\d,]+ Walking ([\d,]+) \1 Fixing one block can open a whole commute, but we estimate under half of adults would be comfortable sharing a quiet street with cars\./);
+assert.match(words, /nearest school, park, library or shops\? Today With our network Biking [\d,]+ [\d,]+ Walking ([\d,]+) \1 Commutes jump because one fixed block can open a route\. Residents rise less: under half of adults are comfortable sharing quiet streets\./);
 assert.ok(say.includes(`we estimate ${quiet}% of SF adults would be comfortable on one shared with cars`), "About gives the quiet street's share");
 const type = (t) => new RegExp(`^  ${t} .* (\\d+)%$`, "m").exec(score)[1];
 assert.ok(say.includes(`a Slow Street at ${type("slow")}% and a lane with flexible posts at ${type("flex")}%`), "and the survey's");
@@ -171,8 +180,10 @@ assert.match(words, /With our network: barriers keep through cars off local stre
 }
 // While Market Street has no grade of its own, both pages say its rating moves the counts past their ranges.
 const mkt = Y.market_if["2"], open = Y.market_grade === null;
-if (open) for (const w of ["today", "network"]) assert.ok(k(mkt[w]) !== k(Y.range[w][1]) && mkt[w] > Y.range[w][1], `Market at 2 is above the ${w} range`);
-assert.equal(words.includes("If Market Street counted as low stress, both counts would top these ranges."), open, "the map says the ranges leave Market out");
+if (open) for (const w of ["today", "network"]) assert.ok(num(k(mkt[w])) > num(k(Y.range[w][1])) && mkt[w] > Y.range[w][1], `Market at 2 is above the ${w} range`);
+// and it is rated stressful: most of its length between Steuart and Van Ness is 3 or 4 today
+if (open) { let ft = 0, bad = 0; B.name.forEach((n, i) => { if (n === "MARKET ST" && B.cnn[i] in CLOSED) { ft += B.ft[i]; if (B.today[i] > 2) bad += B.ft[i]; } }); assert.ok(bad > 0.8 * ft, `${bad} of ${ft} ft`); }
+assert.equal(words.includes("Market Street is rated stressful. If it weren't, both counts would beat these ranges."), open, "the map says the ranges leave Market out");
 assert.equal(say.includes(`about ${k(mkt.today)} commutes would connect today and ${k(mkt.network)} with our network, both above the ranges we show`), open, "and About gives the counts");
 const reasons = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/street-roles/rulings.json"), "utf8")).rulings;
 for (const r of reasons) assert.ok(say.includes(r.reason.replace(/<[^>]+>/g, "")), `About's table has ${r.id}`);

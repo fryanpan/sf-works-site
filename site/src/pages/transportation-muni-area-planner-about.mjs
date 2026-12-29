@@ -95,13 +95,13 @@ function checksText() {
 /** The citywide gains that sit above every run of the check, and what differs between the two. */
 function aboveText() {
   const hi = [["commuters", ROUTED.w], ["students", STUDENTS ? ROUTED.h : []]].flatMap(([who, R]) => R.filter((r) => Math.round(r.page) > Math.round(Math.max(...r.routed))).map((r) => `${signed(r.page)} ${who} at $${r.budget / 1e6} million`));
-  return hi.length ? `Our ${hi.join(" and ")} sit${hi.length > 1 ? "" : "s"} just above the range. We add up each line's own change, while the check runs the whole plan together on its own start times, so the two can differ by a few percent. We haven't worked out how much each part adds.` : "";
+  return hi.length ? `Our ${hi.join(" and ")} sit${hi.length > 1 ? "" : "s"} just above the highest check, so the planner stretches its range to take ${hi.length > 1 ? "them" : "it"} in. We add up each line's own change, while the check runs the whole plan together on its own start times, so the two can differ by a few percent. We haven't worked out how much each part adds.` : "";
 }
 
 export function render() {
   const body = `${CSS}<div class="nt-about">
 <h1>About the Muni Planner by Budget Data</h1>
-<p class="lede">What <a href="/transportation/muni/area-planner">Muni Planner by Budget</a> counts, how it spends the money, and what it can't tell you.</p>
+<p class="lede">What <a href="/transportation/muni/area-planner/">Muni Planner by Budget</a> counts, how it spends the money, and what it can't tell you.</p>
 
 <h2 id="routed-whole">How Close the Gains Are</h2>
 <p>Citywide, our gains came out ${say(routedGap(ROUTED, "w"))} than a fuller check for commuters${STUDENTS ? `, and ${say(routedGap(ROUTED, "h"))} for students` : ""}. ${GAIN_NOTE}${STUDENTS ? "" : " We haven't checked student figures."}</p>
@@ -113,14 +113,15 @@ ${routedTable()}
 <li>Any line edit in Advanced: faster riding, fewer stops, or buses you add by hand.</li>
 <li>New routes, trains and cable cars.</li>
 <li>Plans for a district, and plans for one neighborhood's students.</li>
-<li>One neighborhood's plan over $${OWN[OWN.length - 1].budget / 1e6} million, and the city's over $${ROUTED.w[ROUTED.w.length - 1].budget / 1e6} million.</li>
+<li>One neighborhood's plan under $${OWN[0].budget / 1e6} million or over $${OWN[OWN.length - 1].budget / 1e6} million.</li>
+<li>The city's plan under $${ROUTED.w[0].budget / 1e6} million or over $${ROUTED.w[ROUTED.w.length - 1].budget / 1e6} million.</li>
 </ul>
 <p>The planner says "not checked" beside those gains.</p>
 
 <h3>One Neighborhood's Plan</h3>
-<p>Pick one neighborhood and the planner makes a plan for it alone. We checked those for commuters. Added up, their gains came out within ${Math.max(...OWN_GAP)}% of the full check, but one neighborhood can be further off. So the planner shows a range, and says "Too small to tell" where the range goes below zero.</p>
+<p>Pick one neighborhood and the planner makes a plan for it alone. We checked those for commuters. Added up, their gains came out within ${Math.max(...OWN_GAP)}% of the full check, but one neighborhood can be further off. So the planner shows a range, and says "Too uncertain to tell" where the range goes below zero.</p>
 ${ownTable()}
-<p style="margin-top: 1rem">The last two columns leave out neighborhoods where both gains are under 5 people. A budget that buys the same buses as one we checked has the same range. Between two of them, the planner reads the range off a straight line by the money each plan spends. Its range always takes in its own gain too. Here are three neighborhoods up close:</p>
+<p style="margin-top: 1rem">The last two columns leave out neighborhoods where both gains are under 5 people. A budget that buys the same buses as one we checked has the same range. Between two of them, the planner reads the range off a straight line by the money each plan spends. Any range stretches to take in our own gain. Here are three neighborhoods up close:</p>
 ${threeTable()}
 
 <h3>How We Checked</h3>

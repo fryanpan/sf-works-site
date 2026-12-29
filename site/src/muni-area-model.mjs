@@ -147,53 +147,68 @@ export function ownCheck(R) {
       half: gaps.filter((g) => g >= 50).length, quarter: gaps.filter((g) => g <= 25).length };
   });
 }
-/** The lowest and highest a gain could be by the full checks: {lo, hi, exact}, in people, or null where no check says.
- * checks: one view's checked budgets, smallest first, each {budget, v: [the page's gain, the full check's average, its
- * lowest run, its highest]}; plan: the view's purchases; gain: the page's gain at `dollars`. A check is of what a plan
- * buys, so a budget that buys the same buses as a checked one has that check's range (exact), and one between two
- * checked plans is read off a straight line by the money each one spends, from no change with nothing bought. By the
- * budget instead, Nob Hill's one $1.0 million bus read as $4 million's worth. The range always holds the page's own gain. */
+/** The checks that are of a plan that buys something, in millions a year: the budgets the slider marks for a view. A
+ * neighborhood whose plan buys nothing at $5 million has no check there. checks: as checkRange()'s. */
+export function checkedAt(checks, plan) {
+  return (checks || []).filter((c) => allocate(plan, c.budget).n > 0).map((c) => c.budget / 1e6);
+}
+/** The lowest and highest a gain could be by the full checks: {lo, hi, exact, ran}, in people, or null where no check
+ * says. checks: one view's checked budgets, smallest first, each {budget, v: [the page's gain, the full check's average,
+ * its lowest run, its highest]}; plan: the view's purchases; gain: the page's gain at `dollars`. A check is of what a
+ * plan buys, so a budget that buys the same buses as a checked one has that check's range (exact), and one between two
+ * checked plans is read off a straight line by the money each one spends. Under the first check, or past the last,
+ * there's no range: nothing spent is a true zero, but nobody ran it, and a line from it would claim a check. The range
+ * always holds the page's own gain; ran is the checks' own range where it had to stretch to do so, else null. */
 export function checkRange(checks, plan, dollars, gain) {
   const a = allocate(plan, dollars);
   if (!a.n || !checks) return null;
-  let lo = { spent: 0, v: [0, 0, 0, 0] };
-  const hold = (x, y, exact) => ({ lo: Math.round(Math.min(gain, x)), hi: Math.round(Math.max(gain, y)), exact });
+  let below = null;
+  const hold = (x, y, exact) => {
+    const own = Math.round(gain), lo = Math.round(x), hi = Math.round(y);
+    return { lo: Math.min(own, lo), hi: Math.max(own, hi), exact, ran: own < lo || own > hi ? [lo, hi] : null };
+  };
   for (const c of checks) {
     const b = allocate(plan, c.budget);
+    if (!b.n) continue;
     if (b.n === a.n) return hold(c.v[2], c.v[3], true);
     if (b.n > a.n) {
-      const t = (a.spent - lo.spent) / (b.spent - lo.spent), line = (i) => lo.v[i] + t * (c.v[i] - lo.v[i]);
+      if (!below) return null;
+      const s = (a.spent - below.spent) / (b.spent - below.spent), line = (i) => below.v[i] + s * (c.v[i] - below.v[i]);
       return hold(line(2), line(3), false);
     }
-    lo = { spent: b.spent, v: c.v };
+    below = { spent: b.spent, v: c.v };
   }
   return null;
 }
-/** The gain as the planner prints it, one form everywhere: "+7 to +40" where the full checks give a range, "Too small to
- * tell" where that range goes below zero, and "about +38, not checked" where no check covers it, any line edit
- * included. r: checkRange()'s; bought: anything bought or edited. Returns {kind, big, small, range}. */
+/** The gain as the planner prints it, one form everywhere: "+7 to +40" where the full checks give a range, "Too uncertain
+ * to tell" where that range goes below zero, "Almost no change" where it's 0 to 0, and "about +38, not checked" where no
+ * check covers it, any line edit included. r: checkRange()'s; bought: anything bought or edited. Returns {kind, big,
+ * small, range, ran, own, unsure, tiny}: own and ran are the page's gain and the checks' own range, in the same words;
+ * unsure, nothing can be said of who gains; tiny, the change is under one person. */
 export function gainView(gain, r, bought, edited) {
-  const f = (x) => (x > 0 ? "+" : x < 0 ? "\u2212" : "") + Math.abs(x).toLocaleString("en-US"), own = f(Math.round(gain));
-  if (!bought) return { kind: "none", big: "No change yet", small: "", own, range: "" };
-  if (edited || !r) return { kind: "unchecked", big: "about " + own, small: ", not checked", own, range: "" };
-  const range = r.lo === r.hi ? f(r.lo) : f(r.lo) + " to " + f(r.hi);
-  return { kind: r.exact ? "checked" : "between", big: r.lo < 0 ? "Too small to tell" : range, small: "", own, range };
+  const f = (x) => (x > 0 ? "+" : x < 0 ? "\u2212" : "") + Math.abs(x).toLocaleString("en-US"), own = f(Math.round(gain)), tiny = Math.round(gain) === 0;
+  const to = (x, y) => (x === y ? f(x) : f(x) + " to " + f(y)), G = { big: "No change yet", small: "", own, range: "", ran: "", unsure: false, tiny: false };
+  if (!bought) return { ...G, kind: "none" };
+  if (edited || !r) return { ...G, kind: "unchecked", big: "about " + own, small: ", not checked", tiny };
+  const zero = r.lo === 0 && r.hi === 0;
+  return { ...G, kind: r.exact ? "checked" : "between", big: r.lo < 0 ? "Too uncertain to tell" : zero ? "Almost no change" : to(r.lo, r.hi), range: to(r.lo, r.hi), ran: r.ran ? to(r.ran[0], r.ran[1]) : "", unsure: r.lo < 0, tiny: zero };
 }
-/** The slider's stops, in millions a year, one a position: every $1 million to $50 million over half its length, then
- * even steps in percent to max, the plan's end. A checked budget takes three positions, so a drag settles on it. */
+/** The slider's stops, in millions a year, one a position: every half million to $10 million and every million to $50
+ * million over half its length, then steps that widen to max, the plan's end. A budget up to $22 million takes two
+ * positions and a checked one seven, so a drag settles on a checked budget and the marks under the slider have room. */
 export function sliderStops(max, checked) {
-  const thrice = (m) => (checked.includes(m) ? [m, m, m] : [m]), low = [];
-  for (let m = 0; m <= 50; m++) low.push(...thrice(m));
-  const n = low.length - 2 * checked.filter((m) => m > 50).length, high = new Set(checked.filter((m) => m > 50));
-  for (let i = 1; i <= n; i++) high.add(Math.round(50 * Math.pow(max / 50, i / n)));
+  const held = (m) => Array(checked.includes(m) ? 7 : m <= 22 ? 2 : 1).fill(m), low = [];
+  for (let m = 0; m <= 50; m += m < 10 ? 0.5 : 1) low.push(...held(m));
+  const n = low.length - 6 * checked.filter((m) => m > 50).length, high = new Set(checked.filter((m) => m > 50));
+  for (let i = 1; i <= n; i++) high.add(Math.round(50 * Math.pow(max / 50, Math.pow(i / n, 1.25))));
   high.delete(50);
-  return low.concat(...[...high].sort((a, b) => a - b).map(thrice));
+  return low.concat(...[...high].sort((a, b) => a - b).map(held));
 }
 /** The slider's position for a budget: the middle of its stops, or the nearest stop to one it has no stop for. */
 export function stopOf(stops, m) {
   let best = 0;
   stops.forEach((x, i) => { if (Math.abs(x - m) < Math.abs(stops[best] - m)) best = i; });
-  return stops[best + 1] === stops[best] ? best + 1 : best;
+  return best + ((stops.lastIndexOf(stops[best]) - best) >> 1);
 }
 /** What the money and the reader's line edits come to together: {rows: [{name, b, k, p, stops, edited}], buses, cost,
  * unpriced}. An edited line's setting takes the place of what the budget buys it. a: allocate()'s. */
@@ -293,10 +308,20 @@ export function costRange(run, n, buy, spare) {
   return n ? f(run + Math.max(0, n - spare) * buy) + " to " + f(run + n * buy) : f(run);
 }
 
-/** The breakdown by car at home, on the headline's measure: each group's people free to choose out of everyone in it.
- * now: [free, of them with no car, commuters, of them with no car]. The groups add up to the headline. */
-export function groups(now) {
-  return [{ name: "No car at home", yes: now[1], all: now[3] }, { name: "Has a car", yes: now[0] - now[1], all: now[2] - now[3] }];
+/** Two parts of one figure as whole numbers that add up to it rounded: a, and total less a. Where rounding each would
+ * miss by one, the part nearer the halfway point gives way. */
+export function wholeParts(total, a) {
+  const b = total - a, T = Math.round(total), x = Math.round(a), y = Math.round(b);
+  return x + y === T ? [x, y] : Math.abs(a - (T - y)) <= Math.abs(b - (T - x)) ? [T - y, y] : [x, T - x];
+}
+/** The breakdown by car at home, on the headline's measure: each group's people with a safe alternative today, out of
+ * everyone in it, the plan's gain for them, and how full its bar is with that gain, 0 to 1. base and now: [free, of them
+ * with no car, commuters, of them with no car], today and with the plan. The two groups' counts and gains, whole
+ * numbers, add up to the headline's. */
+export function groups(base, now) {
+  const yes = wholeParts(base[0], base[1]), all = wholeParts(base[2], base[3]), gain = wholeParts(now[0] - base[0], now[1] - base[1]);
+  const full = [base[3] ? now[1] / base[3] : 0, base[2] > base[3] ? (now[0] - now[1]) / (base[2] - base[3]) : 0];
+  return ["No car at home", "Has a car"].map((name, i) => ({ name, yes: yes[i], all: all[i], gain: gain[i], full: full[i] }));
 }
 
 /** Each figure's label, naming its area: name null is citywide. The money is spent on the area's own residents when

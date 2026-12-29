@@ -15,9 +15,9 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { parseHTML } from "linkedom";
 import { ROOT } from "../scripts/lib/repo.mjs";
-import { build, spedUp } from "../scripts/muni-routed-plans.mjs";
+import { build } from "../scripts/muni-routed-plans.mjs";
 import {
-  costRange, delta, scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, groups,
+  costRange, spedUp, aboutCount, checksOf, delta, scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, groups,
   areaLabels, greedyPlan, planFor, replayer, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow, routedGap, ownCheck, checkRange, checkedAt, wholeParts, gainView, sliderStops, stopOf, purchases, studentsChecked, together,
 } from "../src/muni-area-model.mjs";
 
@@ -40,7 +40,7 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
   for (const r of R.w) { const x = Object.values(r.areas).filter((v) => v[1] > 0).map((v) => Math.abs(v[0] / v[1] - 1)); assert.ok(x.filter((y) => y <= 0.25).length > x.length / 2 && x.filter((y) => y >= 0.5).length < x.length / 4, `$${r.budget / 1e6}M: most neighborhoods within a quarter, a few off by half`); }
   // the trips the $22 million plan speeds up
   const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, `site/data/muni-area-planner/${f}.json`), "utf8"));
-  assert.deepEqual(spedUp(slugs.map(read), B, 22e6), R.w[0].sped); assert.ok(R.w[0].sped[1] < 2, "small shifts");
+  assert.deepEqual(spedUp(slugs.map(read).map((D) => ({ D, M: leverMaps(D) })), allocate(B.trips.w.plans.city, B.sped.budget).buses, B.lines), B.sped.v); assert.ok(B.sped.v[1] < 2, "small shifts");
   for (const t of ["w", "h"]) for (const r of R[t]) {
     assert.ok(Object.keys(r.areas).every((a) => slugs.includes(a)), "every neighborhood routed is on the page");
     for (const [k, want] of [[0, r.page], [1, r.routed.reduce((a, x) => a + x, 0) / 8]]) assert.ok(near(Object.values(r.areas).reduce((a, v) => a + v[k], 0), want, 0.3), "the neighborhoods add up to the city");
@@ -52,10 +52,10 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
   assert.ok(!/probably too high/i.test(about + (await import("../src/pages/transportation-muni-area-planner.mjs")).render()), "the interim warning is gone");
   assert.equal((about.match(/id="full-check"[\s\S]*?<\/table>/)[0].match(/<tr>/g) || []).length, 1 + R.w.length + R.h.length, "every plan checked in full is in the table");
   // the section opens with the answer, then what a gain is, then the tables, and only then the method
-  const at = ["Citywide, our gains came out 1% to 3% higher than a fuller check for commuters, and 1% to 7% higher for students.", "The gain adds up many small shifts. At $22 million citywide, +344 comes from about 32,200 commuters, who save about 1.3 minutes each on average.", 'id="full-check"', 'id="own-check"', 'id="three-check"', "The full check.</strong>", "Near BART.</strong>", "Different starts.</strong>", "Several lines on one trip.</strong>"].map((s) => { assert.ok(about.includes(s), s); return about.indexOf(s); });
+  const at = ["Citywide, our gains came out 0% to 4% higher than a fuller check for commuters, and 3% lower to 3% higher for students.", "The gain adds up many small shifts. At $22 million citywide, +294 comes from about 32,200 commuters, who save about 1.3 minutes each on average.", 'id="full-check"', 'id="own-check"', 'id="three-check"', "The full check.</strong>", "Near BART.</strong>", "Different starts.</strong>", "Several lines on one trip.</strong>"].map((s) => { assert.ok(about.includes(s), s); return about.indexOf(s); });
   assert.deepEqual(at, at.slice().sort((a, b) => a - b), "in that order");
   // what the check didn't cover, and the one neighborhood mostly counted on the starts that chose its lines
-  for (const s of ["Any line edit in Advanced: faster riding, fewer stops, or buses you add by hand.", "New routes, trains and cable cars.", "One neighborhood's plan under $5 million or over $22 million.", "The city's plan under $22 million or over $300 million.", "In Bayview Hunters Point only the 15, 19, 23 and 24 have a second set. Its other 10 lines were chosen and counted on the same four starts", "In 13 neighborhoods where trips lean on BART most", "In the other 28 we use Muni alone, and their commuter gains, added up, still came out within 6% of the full check.", "Trains and cable cars are routed only at two and three times.", "Plans for a district, and plans for one neighborhood's students.", "It leaves out other kinds of trips, which would add to the gain.", "Advanced edits any line, citywide or in the neighborhood or district you pick"]) assert.ok(about.includes(s), s);
+  for (const s of ["Any line edit in Advanced: faster riding, fewer stops, or buses you add by hand.", "New routes, trains and cable cars.", "One neighborhood's plan under $5 million or over $22 million.", "The city's plan under $22 million or over $300 million.", "In Bayview Hunters Point only the 15, 19, 23 and 24 have a second set. Its other 10 lines were chosen and counted on the same four starts", "In 13 neighborhoods where trips lean on BART most", "In the other 28 we use Muni alone, and their commuter gains, added up, still came out within 7% of the full check.", "Trains and cable cars are routed only at two and three times.", "Plans for a district, and plans for one neighborhood's students.", "It leaves out other kinds of trips, which would add to the gain.", "Advanced edits any line, citywide or in the neighborhood or district you pick"]) assert.ok(about.includes(s), s);
   assert.ok(!/Changes to different lines add up|gain is a floor|for that neighborhood only|<th>Routed Whole|redoing|may also be too high/.test(about), "the lines it replaces are gone");
   // Bayview's lines on two sets of starts are the ones the page names
   const two = JSON.parse(fs.readFileSync(path.join(ROOT, "out/muni-area-scenarios/library/bayview-hunters-point.json"), "utf8")).lines;
@@ -73,10 +73,10 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
     for (const [slug, i, P] of mine) { const g = P.slice(0, allocate(P, r.budget).n).reduce((s, b) => s + b[5].filter((x) => x[0] === i).reduce((t, x) => t + x[1], 0), 0); assert.ok(near(g, r.areas[slug][0], 0.6), `${slug} at $${r.budget / 1e6}M: the plan gains ${g}, the file says ${r.areas[slug][0]}; route the plans again`); }
   }
   const own = ownCheck(R);
-  assert.deepEqual(own.map((r) => [r.middle, r.half, r.quarter, r.of]), [[10, 1, 25, 30], [9, 1, 31, 35], [5, 0, 37, 37]]);
+  assert.deepEqual(own.map((r) => [r.middle, r.half, r.quarter, r.of]), [[10, 3, 23, 29], [8, 1, 31, 35], [5, 0, 37, 37]]);
   for (const r of own) assert.ok(about.includes(`<td>${r.middle}%</td><td>${r.half} of ${r.of}</td>`));
-  // the two gains above every run of the check are named, and the uncovered list comes before the method
-  assert.ok(about.includes("Our +2,085 commuters at $300 million and +52 students at $22 million sit just above the highest check, so the planner stretches its range to take them in."));
+  // a gain above every run of the check is named when there is one, and the uncovered list comes before the method
+  const above = ["w", "h"].flatMap((t) => R[t].filter((r) => Math.round(r.page) > Math.round(Math.max(...r.routed)))); assert.equal(/sits? just above the highest check/.test(about), above.length > 0);
   assert.ok(about.indexOf('id="not-checked"') > 0 && about.indexOf('id="not-checked"') < about.indexOf("The full check.</strong>") && about.indexOf('id="not-checked"') < about.indexOf('id="own-check"'));
 
   // ---- the gain, in one form everywhere ----
@@ -88,12 +88,12 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
   };
   // a budget's worth of checking never makes a figure look surer: a range at every budget up to the last one checked,
   // $22 million included, and "not checked" past it and with any line edit
-  assert.equal(look("excelsior", 10).big, "+7 to +40"); assert.equal(look("excelsior", 10).kind, "checked");
+  assert.equal(look("excelsior", 10).big, "+7 to +39"); assert.equal(look("excelsior", 10).kind, "checked");
   assert.match(look("excelsior", 20).big, /^\+\d+ to \+\d+$/); assert.equal(look("excelsior", 20).kind, "between");
   assert.match(look("excelsior", 22).big, /^\+\d+ to \+\d+$/); assert.equal(look("excelsior", 22).kind, "checked");
-  assert.equal(look("excelsior", 30).big + look("excelsior", 30).small, "about +38, not checked");
+  assert.equal(look("excelsior", 30).big + look("excelsior", 30).small, "about +36, not checked");
   assert.match(look("excelsior", 10, true).big + look("excelsior", 10, true).small, /^about \+\d+, not checked$/);
-  assert.equal(look(null, 22).big, "+300 to +364"); assert.equal(look(null, 50).kind, "checked"); assert.equal(look(null, 400).kind, "unchecked");
+  assert.equal(look(null, 22).big, "+257 to +313"); assert.equal(look(null, 50).kind, "checked"); assert.equal(look(null, 400).kind, "unchecked");
   assert.equal(look("excelsior", 0).big, "No change yet"); assert.equal(look("lincoln-park", 5).big, "No change yet");
   for (const slug of [null, ...slugs]) for (let m = 1; m <= (slug ? 24 : 320); m += slug ? 1 : 7) {
     const v = look(slug, m), P = slug ? B.trips.w.plans.hood[slug] || [] : B.trips.w.plans.city, at = checkedAt(slug ? CHECKS.hood[slug] : CHECKS.city.w, P), n = (x) => allocate(P, x * 1e6).n; if (!v.n) continue;
@@ -106,12 +106,12 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
     assert.equal(v.big === "Too uncertain to tell", v.r.lo < 0, `${slug} at $${m}M`); assert.equal(v.unsure, v.r.lo < 0); if (v.unsure) assert.ok(v.r.hi > 0, `${slug} at $${m}M: some checks show a gain and some a loss`); if (v.r.lo < 0) assert.match(v.range, /^−\d/);
     assert.notEqual(v.big, "0");
   }
-  assert.equal(look(null, 10).big + look(null, 10).small, "about +149, not checked"); assert.equal(look("excelsior", 2).kind, "unchecked"); assert.equal(look("excelsior", 7).kind, "between");
+  assert.equal(look(null, 10).big + look(null, 10).small, "about +156, not checked"); assert.equal(look("excelsior", 2).kind, "unchecked"); assert.equal(look("excelsior", 7).kind, "between");
   assert.equal(look("lincoln-park", 22).big, "Almost no change"); assert.ok(look("lincoln-park", 22).tiny); assert.deepEqual(checkedAt(CHECKS.hood["lincoln-park"], B.trips.w.plans.hood["lincoln-park"]), [22]);
   assert.deepEqual(checkedAt(CHECKS.hood.excelsior, B.trips.w.plans.hood.excelsior), [5, 10, 22]); assert.deepEqual(checkedAt(CHECKS.city.w, B.trips.w.plans.city), [22, 50, 100, 300]);
-  // the two ranges stretched to take in our own estimate say what the checks ran to; About names the same two
-  assert.deepEqual([22, 50, 100, 300].map((m) => look(null, m).ran), ["", "", "", "+1,974 to +2,071"]); assert.equal(look(null, 300).range, "+1,974 to +2,085");
-  assert.equal(look("oceanview-merced-ingleside", 10).big, "Too uncertain to tell"); assert.equal(look("oceanview-merced-ingleside", 10).range, "−3 to +53");
+  // a range stretched to take in our own estimate says what the checks ran to
+  assert.deepEqual([22, 50, 100, 300].map((m) => look(null, m).ran), ["", "", "", ""]); assert.equal(look("treasure-island", 22).ran, "+23 to +28"); assert.equal(look("treasure-island", 22).range, "+22 to +28");
+  assert.equal(look("oceanview-merced-ingleside", 10).big, "Too uncertain to tell"); assert.equal(look("oceanview-merced-ingleside", 10).range, "−4 to +49");
   assert.equal(look("portola", 10).big, "0 to +18"); assert.ok(about.includes('0 to +18</td>'), "Portola reads the same on both pages");
   for (const [slug, L] of Object.entries(CHECKS.hood)) for (const c of L) if (look(slug, c.budget / 1e6).n) { const v = look(slug, c.budget / 1e6); assert.ok(v.kind === "checked" && v.r.lo <= Math.round(c.v[2]) && v.r.hi >= Math.round(c.v[3]), `${slug} at a checked budget has the check's range`); }
   // the range goes by what the money buys: a budget halfway to the next that still buys the checked buses keeps their range
@@ -140,7 +140,7 @@ assert.equal(together([-4, 0, -2, -6]), -9); assert.equal(together([-4, 0]), -4)
 // ---- a toy area: two commutes from one home, one school trip ------------------------------------------------------
 const D = {
   adj: 2, rule: { slope: 1.735, centres: { w: 1.5, h: 2 }, bikeStart: 0.41 }, levels: { freq: [2, 3], speed: [30] },
-  pairs: [["w", 10, 20, 32, 30, 0.5, 0, 0], ["w", 4, 10, null, 70, 0, 0, [40, 15]], ["h", 6, 10, 24, 22, 0.2, 0, 0], ["w", 3, 10, null, 12, 0, 0, 0]],
+  pairs: [["w", 10, 20, 32, 30, 0.5, 0, 0, 9], ["w", 4, 10, null, 70, 0, 0, [40, 15], 30], ["h", 6, 10, 24, 22, 0.2, 0, 0, 9], ["w", 3, 10, null, 12, 0, 0, 0, 9]],
   levers: { "9:f2": [0, 26, 2, 19], "9:f3": [0, 24, 2, 18], "9:sa30": [0, 27], "NEW:new": [1, 12] },
   lines: [{ id: "9", name: "9", weekday: 10000, stops: 50, stopsIn: 10, carWeight: 0.8 }],
   elasticity: { freq: [0.3, 0.5, 1], ivt: [0.4, 0.5, 0.6], diversion: [0.1, 0.3, 0.5] },
@@ -161,6 +161,11 @@ assert.ok(Math.abs(both[0] - (32 - 4 - 1.5)) < 1e-9);       // levers add; half 
   assert.equal(delta(X, "9:st", 0, 30), 60); assert.equal(delta(X, "9:st", 1, 90), 0); assert.equal(delta(X, "9:st", 2, 30), 0);
 }
 assert.equal(scenario(D, M, { lines: {}, newRoute: true })[1], 14);   // over the hour today: the lever's 12 plus the area's gap, 2
+{ // more buses save no more than the wait in a trip today; faster riding saves on top of that
+  const L = { ...D, pairs: D.pairs.map((p) => [...p.slice(0, 8), 2]) };
+  assert.equal(scenario(L, M, { lines: { 9: { k: 3, p: 0, scope: "area" } } })[0], 30);
+  assert.equal(scenario(L, M, { lines: { 9: { k: 3, p: 30, scope: "area" } } })[0], 27);
+}
 assert.deepEqual(lineParts("9", { k: 1, p: 30, scope: "line", stops: true }, D.levels), [[["9:sl30", 1]], [["9:st", 1]]]);
 { // four routed levels: a level gives its own run, one in between the share of the wait removed between its two neighbors
   const L = { freq: [1.25, 1.5, 2, 3], speed: [30] }, at = (k) => lineParts("9", { k, p: 0 }, L)[0];
@@ -195,7 +200,7 @@ near9(tallyFree(D, none, false, "h").yes, 6 * pCurve(2.4, 2, S15), "students are
 // trip's real time today, so the gain grows smoothly through the hour instead of arriving all at once at 60 minutes
 {
   const at = (r5, m, k = 2) => {   // a trip of r5 minutes today that twice the buses take to m, both by R5
-    const L = { ...D, levers: { "9:f2": [0, m], "9:f3": [0, m] }, pairs: [["w", 1, 10, null, r5, 0, 0, [40, 15]]] }, M = leverMaps(L);
+    const L = { ...D, levers: { "9:f2": [0, m], "9:f3": [0, m] }, pairs: [["w", 1, 10, null, r5, 0, 0, [40, 15], 40]] }, M = leverMaps(L);
     const n = (S) => tallyFree(L, scenario(L, M, S)).yes;
     return n({ lines: { 9: { k, p: 0, scope: "area" } } }) - n({ lines: {} });
   };
@@ -222,14 +227,66 @@ for (const a of index.areas) {
   const mc = index.checks[a.area].map;
   const H = tallyFree(A, mins, false, "h");
   for (const [k, m, mine] of [["commute", "muni", T0.w.yes], ["high", "muni", T0.h.yes], ["commute", "any", tallyFree(A, mins).yes], ["high", "any", H.yes]]) {
-    const [theirs, , tol] = mc[k][m];
-    assert.ok(near(mine, theirs, tol) && tol <= 1 + 0.002 * (k === "high" ? H.all : T0.w.all), `${a.area}, ${k}, ${m}: planner ${mine}, map ${theirs}, within ${tol}`);
+    const [theirs, onMap, tol] = mc[k][m];
+    // riders who show up at any minute wait longer than ones who time their bus, so that rule's count is never above the map's
+    assert.ok(near(onMap, theirs, tol) && (A.wait === "timed" ? near(mine, theirs, tol) : mine <= theirs + tol) && tol <= 1 + 0.002 * (k === "high" ? H.all : T0.w.all), `${a.area}, ${k}, ${m}: planner ${mine}, map ${theirs}, within ${tol}`);
   }
   // a trip the map has no Muni for within the hour carries its real time today, and no figure leans on a blank
   A.pairs.forEach((p, k) => assert.ok(p[4] != null && (p[3] != null || mins[k] >= 60), `${a.area}: trip ${k} has ${p[3]} and ${p[4]} minutes`));
   const F = tallyFree(A, mins);
   assert.ok(near(F.yes, a.free[0], 0.5) && near(F.all, a.free[1], 0.5), `${a.area} free to choose ${F.yes} vs ${a.free}`);
   assert.equal(A.odist.length, A.origins.length, `${a.area}: a district for every home`);
+}
+
+// ---- one wait rule, today and after ----------------------------------------------------------------------------------
+// Bryan, 2026-12-29, on "+17 buses on the 15" and 206 people in District 10: "This doesn't make sense?" Today's minutes had riders
+// time their bus and wait 2 minutes, while a change saved them half of a long gap, so some trips came out with less than no wait.
+{
+  const rule = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/muni/area-scenarios/planner-settings.json"), "utf8")).wait;
+  assert.ok(["show-up", "timed"].includes(rule)); assert.equal(index.wait, rule); assert.equal(B.wait, rule, "the budget was built on the same rule");
+  let trips = 0, capped = 0;
+  for (const a of index.areas) {
+    const A = areas[a.slug], X = leverMaps(A), now = scenario(A, X, { lines: {} });
+    assert.equal(A.wait, rule, `${a.area}: the same rule`); assert.equal(A.cols[8], "wait");
+    // the most buses the planner can add, on every line at once and on each line alone: the wait left is never under zero
+    const each = [A.lines, ...A.lines.map((l) => [l])].map((ls) => ({ lines: Object.fromEntries(ls.map((l) => [l.id, { k: 3, p: 0 }])) }));
+    each.forEach((S, j) => { const then = scenario(A, X, S); A.pairs.forEach((p, k) => {
+      const left = p[8] - (now[k] - then[k]);
+      if (!(p[8] >= 0 && left >= -1e-9)) assert.fail(`${a.area}, trip ${k}: ${p[8]} minutes of wait today, ${left} left`);
+      if (!j) { trips++; if (left < 1e-9 && p[8] > 0) capped++; }
+    }); });
+  }
+  assert.ok(capped < 0.1 * trips, `the limit is for the odd trip, not most: ${capped} of ${trips}`);
+  console.log(`one wait rule (${rule}): no wait under zero in ${trips} trips, ${capped} held at their whole wait with three times the buses everywhere`);
+  // District 10 riders whose bus comes less often than every 12 minutes keep the wait the change is measured from
+  if (rule === "show-up") { const c = index.checks["Bayview Hunters Point"].map.commute.any; assert.ok(index.areas.find((a) => a.slug === "bayview-hunters-point").free[0] < c[0] - 50, "Bayview's count today is on show-up waits, under the map's"); }
+}
+
+// ---- the headline: people whose Muni trip would be a minute or more faster, each counted once -----------------------------
+// Bryan, 2026-12-06: the planner "should show people with more convenient trip out of total people". Counted here person by person from
+// the area files with the whole plan running, against the row the page prints.
+{
+  const X = Object.fromEntries(Object.entries(areas).map(([s, A]) => [s, leverMaps(A)])), rows = (by) => (by === "district" ? B.districts.map((d) => d.id) : B.hoods.map((h) => h.slug));
+  let twice = 0;
+  for (const [t, by, id, m] of [["w", "hood", null, 22], ["w", "hood", null, 300], ["h", "hood", null, 50], ["w", "district", "10", 50], ["w", "district", "4", 22], ["h", "district", "10", 50], ["w", "hood", "bayview-hunters-point", 22], ["w", "hood", "excelsior", 10], ["h", "hood", "mission", 22]]) {
+    const P = planFor(B, t, by, id), a = allocate(P, m * 1e6), i = id == null ? -1 : rows(by).indexOf(id), got = viewRow(budgetRows(B.trips[t].today, P, a.n), by, i);
+    let people = 0, minutes = 0, all = 0, byLine = 0;
+    for (const [slug, A] of Object.entries(areas)) {
+      if (by === "hood" && id != null && slug !== id) continue;
+      const run = (names) => scenario(A, X[slug], { lines: Object.fromEntries(A.lines.filter((l) => names.includes(l.name)).map((l) => [l.id, { k: busK(a.buses[l.name], B.lines[l.name].peak), p: 0 }])) });
+      const now = run([]), then = run(Object.keys(a.buses)), alone = m === 50 && t === "w" ? Object.keys(a.buses).map((x) => run([x])) : [];
+      A.pairs.forEach((p, k) => {
+        if (p[0] !== t || by === "district" && A.odist[p[6]] !== id) return;
+        all += p[1]; if (now[k] - then[k] >= 1 - 1e-6) { people += p[1]; minutes += p[1] * (now[k] - then[k]); }
+        for (const x of alone) if (now[k] - x[k] >= 1 - 1e-6) byLine += p[1];
+      });
+    }
+    if (byLine) { assert.notEqual(byLine, people, "adding the lines up would give another count, some people twice"); twice++; }
+    assert.ok(near(got[4], people, 0.5 + 0.005 * a.n) && near(got[2], all, 0.5) && people > 0 && people < all, `${t} ${id || "city"} at $${m}M: the page has ${got[4]} of ${got[2]}, person by person ${people} of ${all}`);
+    assert.ok(near(got[5] / got[4], minutes / people, 0.02), `${t} ${id || "city"} at $${m}M: ${got[5] / got[4]} minutes on average, person by person ${minutes / people}`);
+  }
+  assert.ok(twice, "one view compared with its lines added up");
+  assert.deepEqual([0, 0.4, 7, 99, 104, 432, 999, 1049, 9182, 32250].map(aboutCount), ["No one", "No one", "7", "99", "About 100", "About 430", "About 1,000", "About 1,000", "About 9,200", "About 32,300"]);
 }
 
 // ---- the budget plans -----------------------------------------------------------------------------------------------
@@ -250,8 +307,8 @@ for (const [name, plan, own] of allPlans) {
     // whole buses, at the line's price
     assert.ok(Number.isInteger(b[1]) && b[1] >= 1, `${name}: a purchase of ${b[1]} buses on the ${b[0]}`);
     assert.ok(near(b[2], b[1] * B.lines[b[0]].cost, 1), `${name}: the ${b[0]}'s ${b[1]} buses cost ${b[2]}`);
-    // every purchase was chosen because it frees someone on one set of starts; its gain is counted on the other set, where a small one can come out at nothing
-    assert.ok(b[3] > -0.1, `${name}: the ${b[0]}'s ${b[1]} buses lose ${-b[3]} people`); if (!(b[3] > 0)) freeNone.push(name);
+    // every purchase was chosen because it frees someone on one set of starts; its gain is counted on the other set, where a small one can come out at nothing, but never at a loss
+    assert.ok(b[3] >= 0, `${name}: the ${b[0]}'s ${b[1]} buses lose ${-b[3]} people`); if (!(b[3] > 0)) freeNone.push(name);
     // the plan's own gain is what its area's row says (an area plan counts only its own residents)
     const rows = own ? (own[0] === "hood" ? b[5] : b[6]).filter((r) => r[0] === own[1]) : b[5];
     assert.ok(near(sum(rows, 1), b[3], 0.05 + 0.005 * (own ? 1 : b[5].length)), `${name}: the ${b[0]}'s gain ${b[3]} is its area's ${sum(rows, 1)}`);
@@ -285,7 +342,8 @@ for (const [name, plan] of allPlans) for (let d = B.step; d <= 60e6; d += B.step
       const byLine = {};
       for (const [lever, w] of parts) if (X[lever]?.has(k)) { const l = lever.split(":")[0]; byLine[l] = (byLine[l] ?? 0) + w * ((X[lever].get(k) ?? 90) - p[4]); }
       // the biggest saving in full and half of each other line's
-      const m = start + Object.values(byLine).sort((x, y) => x - y).reduce((s, d, i) => s + (i ? d / 2 : d), 0);
+      // and never more than the wait in the trip today
+      const m = start + Math.max(-p[8], Object.values(byLine).filter((d) => d).sort((x, y) => x - y).reduce((s, d, i) => s + (i ? d / 2 : d), 0));
       const g = p[1] * (p[3] == null ? Math.max(0, f(Math.max(0, m)) - f(start)) : f(Math.max(0, m)) - f(start));
       all += g;
       if (p[3] == null && m >= 60) over += g;
@@ -396,11 +454,11 @@ function viewFigure(edits, by, id, dollars, trip = "w") {
   addEdits(F, deltas, HOODS, DISTS);
   const got = viewRow(F, by, id == null ? -1 : (by === "district" ? DISTS : HOODS).indexOf(id));
   // the same view counted from scratch: every resident's trips with the budget's buses and the edits
-  const want = [0, 0, 0, 0];
+  const want = [0, 0, 0, 0, 0, 0];
   for (const s of viewHoods(by, id, HD)) {
-    const T = tallySplit(areas[s], scenario(areas[s], MS[s], editScenario(areas[s], edits, a.buses, PRICE, s)), trip);
-    const row = by === "district" && id != null ? T.dist[id] || [0, 0, 0, 0] : T.all;
-    for (let k = 0; k < 4; k++) want[k] += row[k];
+    const T = tallySplit(areas[s], scenario(areas[s], MS[s], editScenario(areas[s], edits, a.buses, PRICE, s)), trip, scenario(areas[s], MS[s], { lines: {} }));
+    const row = by === "district" && id != null ? T.dist[id] || want.map(() => 0) : T.all;
+    for (let k = 0; k < 6; k++) want[k] += row[k];
   }
   return { got, want, base, n: a.n };
 }
@@ -413,7 +471,7 @@ for (const [view, by, id] of VIEWS) {
   for (const edits of [twice8, fast9R, { ...twice8, ...fast9R }]) for (const d of [0, 22e6]) {
     const { got, want, base, n } = viewFigure(edits, by, id, d);
     const tol = 0.5 + 0.01 * n;
-    for (let k = 0; k < 4; k++) assert.ok(near(got[k], want[k], tol), `${view}, ${Object.keys(edits)} at $${d / 1e6}M, column ${k}: the page ${got[k]}, from the trips ${want[k]}`);
+    for (let k = 0; k < 6; k++) assert.ok(near(got[k], want[k], k === 5 ? tol + 0.05 * n * HOODS.length : tol), `${view}, ${Object.keys(edits)} at $${d / 1e6}M, column ${k}: the page ${got[k]}, from the trips ${want[k]}`);
     assert.ok(got[0] > base[0] + 1, `${view}, ${Object.keys(edits)} at $${d / 1e6}M: the edit frees people (${base[0]} to ${got[0]})`);
     assert.ok(near(got[2], base[2], 1e-6), `${view}: the edit doesn't change who lives there`);
     if (edits === twice8 && d === 0) EIGHT[view] = [got[0] - base[0], got[0], got[2]];
@@ -469,7 +527,7 @@ assert.equal(Object.keys(index.streets.levers).length, index.areas.length);
 {
   const [head, ...rows] = fs.readFileSync(path.join(ROOT, "out/muni-area-scenarios/lever-effects.csv"), "utf8").trim().split("\n").map((l) => l.split(",")), c = (r, k) => r[head.indexOf(k)];
   for (const slug of ["bayview-hunters-point", "glen-park"]) {
-    const A = areas[slug], MA = leverMaps(A), alone = { ...A, pairs: A.pairs.map((p) => [...p.slice(0, 7), 0]) }, name = index.areas.find((a) => a.slug === slug).area;
+    const A = areas[slug], MA = leverMaps(A), alone = { ...A, pairs: A.pairs.map((p) => [...p.slice(0, 7), 0, p[8]]) }, name = index.areas.find((a) => a.slug === slug).area;
     const zero = tally(alone, scenario(alone, MA, { lines: {} })), mine = rows.filter((r) => c(r, "area") === name && c(r, "lever").endsWith(":f2"));
     assert.ok(mine.length > 5, `${name}: ${mine.length} levers`);
     for (const r of mine) {
@@ -526,7 +584,7 @@ assert.match(js, /planFor\(B, st\.trip, st\.by, st\.area\)/, "the money follows 
 // Next to "N of M", the people whose rush-hour commute rides a bus at standing room or fuller, count first and the
 // percent smaller (Bryan, 2026-12-06), from the same data as the dashboard's "Who has crowded commutes" map.
 {
-  const main = document.getElementById("bp-main"), cr = document.getElementById("bp-crowd");
+  const main = document.getElementById("bp-fast"), cr = document.getElementById("bp-crowd");
   assert.ok(cr, "the crowded-commute figure");
   assert.equal(cr.parentElement, main.parentElement, "it sits with the main figure");
   const { crowdedCommutes, plannerCrowd } = await import("../src/muni-crowded-commutes.mjs");

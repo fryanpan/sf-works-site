@@ -26,8 +26,9 @@
 // the budget rewrite dropped (Bryan, same day: "where did the commute vs. high school selector go?"). Built to
 // docs/product/tool-ux-guidelines.md: opens on the map at $22 million a year citywide, a budget checked in full, with
 // controls left, the map in the middle and figures right at 1366; on a phone the map, the slider and the gain stack in
-// that order. The gain leads, as gainView() words it, and the total beside it is today's, so no exact total sits
-// against a range.
+// that order. The people whose Muni trip would be a minute or more faster lead, out of everyone, each counted once
+// (Bryan, 2026-12-06: "should show people with more convenient trip out of total people"), and the gain in safe
+// alternatives comes second, as gainView() words it, beside today's total, so no exact total sits against a range.
 
 import fs from "node:fs";
 import nodePath from "node:path";
@@ -43,7 +44,7 @@ import { plannerCrowd } from "../muni-crowded-commutes.mjs";
 export const path = "/transportation/muni/area-planner";
 export const file = "transportation/muni/area-planner/index.html";
 export const sitemap = false;
-export const listing = { draft: true, title: "Muni Planner by Budget", line: "How many more commuters get a safe, convenient trip without a car for each dollar spent on Muni.", order: 4 };
+export const listing = { draft: true, title: "Muni Planner by Budget", line: "How many commuters would have a faster Muni trip for the money we spend on buses.", order: 4 };
 
 const DIR = nodePath.join(DATA, "muni-area-planner");
 const INDEX = JSON.parse(fs.readFileSync(nodePath.join(DIR, "index.json"), "utf8"));
@@ -61,8 +62,8 @@ const STEPS = [0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75];
 // the trip types (the planner's from its first version: commutes, and SFUSD high school trips), each with its people's
 // word
 export const TRIPS = {
-  w: { label: "Commute", one: "commuter", what: "commuters with a safe alternative, compared with today", all: "commuters who work in San Francisco have one today", breaks: STEPS },
-  h: { label: "High school", one: "student", what: "high school students with a safe alternative, compared with today", all: "high school students have one today", breaks: STEPS },
+  w: { label: "Commute", who: "commuters", breaks: STEPS },
+  h: { label: "High school", who: "high school students", breaks: STEPS },
 };
 
 // ColorBrewer YlGnBu, 8 classes: one sequential ramp, so lightness carries the order under every colour-vision type
@@ -156,25 +157,22 @@ export const LINE_HOODS = Object.fromEntries(FACTS.lines.map((l) => [l.name, Obj
 const ELASTICITY = JSON.parse(readArea(AREAS[0].slug)).elasticity;
 
 const MODEL_JS = [model.leverMaps, model.delta, model.pCurve, model.freeShare, model.anchor, model.pairShare, model.lineParts,
-  model.together, model.checkedAt, model.checkRange, model.gainView, model.wholeParts, model.stopOf, model.purchases, model.pairMinutes, model.scenario, model.tallyFree, model.carTrips, model.busK, model.allocate, model.costRange, model.groups, model.areaLabels,
+  model.together, model.checkedAt, model.checkRange, model.gainView, model.faster, model.aboutCount, model.wholeParts, model.stopOf, model.purchases, model.pairMinutes, model.scenario, model.tallyFree, model.carTrips, model.busK, model.allocate, model.costRange, model.groups, model.areaLabels,
   model.planFor, model.editScenario, model.tallySplit, model.editDelta, model.editHoods, model.viewHoods, model.budgetRows,
   model.addEdits, model.viewRow]
   .map((f) => f.toString().replace(/^export /, "")).join("\n");
 
 /** What a gain is, on the (i) beside it and first in the about page: many small shifts, from the citywide plan routed whole. */
-export const ROUTED = JSON.parse(fs.readFileSync(nodePath.join(DIR, "routed-plans.json"), "utf8")), SPED = ROUTED.w[0];
-export const GAIN_NOTE = `The gain adds up many small shifts. At $${SPED.budget / 1e6} million citywide, +${Math.round(SPED.page)} comes from about ${(Math.round(SPED.sped[0] / 100) * 100).toLocaleString("en-US")} commuters, who save about ${SPED.sped[1].toFixed(1)} minutes each on average.`;
+export const ROUTED = JSON.parse(fs.readFileSync(nodePath.join(DIR, "routed-plans.json"), "utf8")), SPED = BUDGET.sped;
+export const GAIN_NOTE = `The gain adds up many small shifts. At $${SPED.budget / 1e6} million citywide, +${SPED.v[2]} comes from about ${(Math.round(SPED.v[0] / 100) * 100).toLocaleString("en-US")} commuters, who save about ${SPED.v[1].toFixed(1)} minutes each on average.`;
 
 /** The budgets checked in full, for each view that has them: the city's plans for both trips, and each neighborhood's own
- * plan for commutes. Every one is {budget, v: [the page's gain, the check's average, its lowest run, its highest]}. */
-const cityChecks = (R) => R.map((r) => ({ budget: r.budget, v: [r.page, model.mean(r.routed), Math.min(...r.routed), Math.max(...r.routed)] }));
-export const CHECKS = {
-  city: { w: cityChecks(ROUTED.w), h: model.studentsChecked(ROUTED) ? cityChecks(ROUTED.h) : null },
-  hood: Object.fromEntries(AREAS.map((a) => [a.slug, ROUTED.own.map((r) => ({ budget: r.budget, v: r.areas[a.slug] || [0, 0, 0, 0] }))])),
-};
+ * plan for commutes. Every one is {budget, v: [the page's gain, the check's average, its lowest run, its highest]}. A check
+ * counts only for a plan that buys what the checked one did, with the first wait counted the same way. */
+export const CHECKS = model.checksOf(ROUTED, BUDGET);
 /** The budget the page opens on, and the slider's stops with the checked budgets marked, all in millions a year. */
 export const OPEN = SPED.budget / 1e6;
-export const MARKS = [...new Set([...ROUTED.own, ...ROUTED.w].map((r) => r.budget / 1e6))].sort((a, b) => a - b);
+export const MARKS = [...new Set([CHECKS.city.w, CHECKS.city.h, ...Object.values(CHECKS.hood)].flatMap((L) => (L || []).map((r) => r.budget / 1e6)))].sort((a, b) => a - b);
 export const STOPS = model.sliderStops(MAX / 1e6, MARKS);
 const DEFINE = "A safe alternative is a Muni, walking or comfortable bike trip quick enough to compete with driving.";
 
@@ -214,17 +212,13 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
 .bp-key span { margin: 0 6px; }
 .bp-area { font-size: 1rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bp-area button { font: inherit; font-size: 0.82rem; font-weight: 400; margin-left: 8px; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; color: var(--muted); }
-.bp-gain { display: flex; align-items: center; margin-top: 2px; }
-.bp-chg { font-size: 1.75rem; font-weight: 700; line-height: 1.15; color: var(--seq-3); font-variant-numeric: tabular-nums; }
-.bp-chg small { font-size: 0.95rem; font-weight: 600; color: var(--muted); }
-.bp-chg small.why { display: block; font-weight: 400; font-size: 0.85rem; }
-/* two lines kept for it beside the map, one on a phone, so the figures below stay put as its words change */
-.bp-what { font-size: 0.9rem; line-height: 1.45; min-height: 2.9em; color: var(--ink); margin-top: 2px; }
-.bp-one { font-size: 0.85rem; line-height: 1.35; min-height: 1.35em; color: var(--muted); margin: 2px 0 0; }
-.bp-one a { color: inherit; }
-.bp-one.off, .ii.off { visibility: hidden; }
-.bp-main { font-size: 0.9rem; font-variant-numeric: tabular-nums; margin-top: 10px; }
-.bp-main b { font-size: 1.1rem; }
+.bp-fast { font-size: 1.75rem; font-weight: 700; line-height: 1.15; color: var(--seq-3); font-variant-numeric: tabular-nums; margin-top: 2px; }
+/* the lines kept for each sentence, so the figures below stay put as its words change */
+.bp-what { font-size: 0.9rem; line-height: 1.45; min-height: 4.35em; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.bp-gain { font-size: 0.9rem; line-height: 1.45; min-height: 2.9em; font-variant-numeric: tabular-nums; margin-top: 6px; }
+.bp-gain.off { visibility: hidden; }
+.bp-gain b { font-size: 1rem; }
+.bp-gain small.why { display: block; color: var(--muted); font-size: 0.85rem; }
 .bp-def, .bp-bad { font-size: 0.85rem; line-height: 1.35; color: var(--muted); margin: 4px 0 0; }
 .bp-bad { color: var(--ink); } .bp-bad[hidden] { display: none; }
 .bp-crowd { margin: 10px 0 0; font-size: 0.82rem; line-height: 1.35; color: var(--muted); }
@@ -259,7 +253,7 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
   /* the slider straight under the map, then what it changes */
   .bp-slide { order: 0; } .bp-head { order: 1; } .bp-trip { order: 2; } .bp-split { order: 3; } .bp-list { order: 4; } .bp-adv { order: 5; }
   .bp-slide .bp-l { margin-top: 4px; }
-  .bp-what { font-size: 0.85rem; min-height: 1.45em; }
+  .bp-what, .bp-gain { font-size: 0.85rem; min-height: 2.9em; }
   .bp-map { height: 50vh; }
   /* the list of areas opens over the map and stops above the slider and the gain */
   .bp-areas wa-popover.ss-pop::part(body) { max-height: max(180px, calc(50vh - 150px)); }
@@ -321,10 +315,9 @@ export function render() {
     <div class="bp-head">
       <div class="bp-area" id="bp-area"></div>
       <p class="bp-bad" id="bp-bad" role="status" hidden></p>
-      <div class="bp-gain"><div class="bp-chg" id="bp-chg"></div>${infoButton("bp-gain-i", "the gain")}${infoPopover("bp-gain-i", ['<span id="bp-gain-own"></span>', GAIN_NOTE])}</div>
-      <div class="bp-what" id="bp-what">${TRIPS.w.what}</div>
-      <p class="bp-one" id="bp-one"><a href="${path}/about/#routed-whole"></a></p>
-      <div class="bp-main" id="bp-main"></div>
+      <div class="bp-fast" id="bp-fast"></div>
+      <div class="bp-what" id="bp-what"></div>
+      <div class="bp-gain" id="bp-gain"><span id="bp-chg"></span>${infoButton("bp-gain-i", "the gain")}${infoPopover("bp-gain-i", ['<span id="bp-gain-own"></span>', GAIN_NOTE + ` <a href="${path}/about/#routed-whole">How we checked</a>`])}</div>
       <p class="bp-def" id="bp-def">${DEFINE}</p>
       <div class="bp-crowd" id="bp-crowd"></div>
     </div>
@@ -426,27 +419,28 @@ ${MODEL_JS}
     marks = hasEdits() ? [] : checkedAt(CK, plan());
     var span = checkRange(CK, plan(), budget, gain), G = gainView(gain, span, F.alloc.n > 0 || hasEdits(), hasEdits());
     var wait = waiting(), bad = wait.filter(function (h) { return failed[h]; });
-    var chg = document.getElementById("bp-chg");
-    if (bad.length) chg.textContent = "Couldn't load the trips for " + bad.length + " neighborhood" + (bad.length > 1 ? "s" : "") + ". ";
-    else if (wait.length) chg.textContent = "Counting your line edits…";
-    else chg.innerHTML = G.big + (G.small ? "<small>" + G.small + "</small>" : "");
+    var chg = document.getElementById("bp-chg"), fast = document.getElementById("bp-fast"), what = document.getElementById("bp-what"), who = TRIPS[st.trip].who;
+    // the headline: everyone whose Muni trip would be a minute or more faster, out of everyone, each counted once
+    var none = !!wait.length || G.kind === "none", quicker = aboutCount(now[4]);
+    if (bad.length) fast.textContent = "Couldn't load the trips for " + bad.length + " neighborhood" + (bad.length > 1 ? "s" : "") + ". ";
+    else if (wait.length) fast.textContent = "Counting your line edits…";
+    else fast.textContent = none ? "No change yet" : quicker;
+    what.textContent = none ? "" : "of " + fmt(base[2]) + " " + who + " would have a Muni trip at least a minute faster" + (Math.round(now[4]) ? ", by " + (now[5] / now[4]).toFixed(1) + " minutes on average" : "") + (now[4] < 10 * gain && gain >= 1 ? ". Many " + (Math.round(now[4]) ? "more " : "") + "would save less" : "");   // a gain of many small shifts, with few whole minutes in it
+    // second, the gain in safe alternatives, with today's total beside it: a total with the gain added would be one exact number again
+    chg.innerHTML = "<b>" + G.big + "</b>" + (G.unsure ? " whether more would have a safe alternative" : G.big === "Almost no change" ? " in who has a safe alternative" : " with a safe alternative") + G.small + ", on top of " + fmt(base[0]) + " today";
     // R5 keeps every other line's times, so a faster line can miss a transfer: a real timetable would be redrawn
     var quick = hasEdits() && Object.keys(st.edits).some(function (x) { return st.edits[x].p > 0; });
     if (quick && Math.round(gain) < 0 && !wait.length) chg.innerHTML += "<small class='why'>Other lines keep today's times here, so some transfers get worse.</small>";
-    if (bad.length) { var tb = document.createElement("button"); tb.type = "button"; tb.className = "bp-reset"; tb.textContent = "Try again"; tb.addEventListener("click", retry); chg.appendChild(tb); }
+    if (bad.length) { var tb = document.createElement("button"); tb.type = "button"; tb.className = "bp-reset"; tb.textContent = "Try again"; tb.addEventListener("click", retry); fast.appendChild(tb); }
     chg.dataset.pending = wait.length ? "1" : "0"; chg.dataset.kind = G.kind; chg.dataset.own = String(Math.round(gain));
+    fast.dataset.count = String(Math.round(now[4])); fast.dataset.minutes = now[4] ? (now[5] / now[4]).toFixed(1) : "0";
+    document.getElementById("bp-gain").classList.toggle("off", none);
     // how far to trust it, in every view: what the range is, or what wasn't checked
-    var none = !!wait.length || G.kind === "none", one = document.getElementById("bp-one");
-    one.classList.toggle("off", none);
-    one.querySelector("a").textContent = G.kind === "checked" ? "From 8 fuller checks" : G.kind === "between" ? "Estimated between checks" : hasEdits() ? "We haven't checked line edits" :
-      !CK ? "We haven't checked " + (st.trip === "h" ? "student" : "district") + " plans" + (st.trip === "h" && i >= 0 ? " by area" : "") : !marks.length ? "We haven't checked this plan" : marks.length > 1 ? "Checked only from " + money(marks[0]) + " to " + money(marks[marks.length - 1]) : "Checked only at " + money(marks[0]);
-    document.getElementById("bp-gain-i").classList.toggle("off", none);
-    document.getElementById("bp-gain-own").textContent = "Our own estimate is " + G.own + ". " + (G.kind === "unchecked" ? "No fuller check covers it." :
+    var why = hasEdits() ? "We haven't checked line edits." : !CK ? "We haven't checked " + (st.trip === "h" ? "student" : "district") + " plans" + (st.trip === "h" && i >= 0 ? " by area" : "") + "." :
+      !marks.length ? "We haven't checked this plan." : marks.length > 1 ? "We checked only from " + money(marks[0]) + " to " + money(marks[marks.length - 1]) + "." : "We checked only at " + money(marks[0]) + ".";
+    document.getElementById("bp-gain-own").textContent = "Our own estimate is " + G.own + ". " + (G.kind === "unchecked" ? why :
       G.kind === "checked" ? (G.ran ? "The 8 fuller checks ran from " + G.ran + ", so we stretched the range to take ours in" + (G.unsure ? ": " + G.range : "") + "." : "The range, " + G.range + ", is the lowest and highest of 8 fuller checks.") :
       "The range, " + G.range + ", is read off between the plans we checked" + (G.ran ? ", and stretched to take ours in." : "."));
-    document.getElementById("bp-what").textContent = G.unsure && !wait.length ? "Some checks show a gain and some a loss" : G.tiny ? "The change is less than one " + TRIPS[st.trip].one : TRIPS[st.trip].what;
-    // the total is today's: with the gain a range, a total with it added would be one exact number again
-    document.getElementById("bp-main").innerHTML = "<b>" + fmt(base[0]) + "</b> of " + fmt(base[2]) + " " + TRIPS[st.trip].all;
     // today's transit commuters whose rush-hour commute rides a bus at standing room or fuller (the Muni dashboard's
     // "Who has crowded commutes" map, src/muni-crowded-commutes.mjs), count first, the share smaller; commutes only
     var cr = st.trip !== "w" ? null : i < 0 ? CROWD.city : CROWD[st.by === "district" ? "district" : "hood"][st.by === "district" ? st.area : areaName("hood", st.area)];
@@ -717,7 +711,7 @@ ${MODEL_JS}
 </script>`;
   return page({
     title: draftTitle("Muni Planner by Budget"),
-    description: "Choose how much to spend on Muni a year and see how many more San Francisco commuters get a safe, convenient trip without a car, by neighborhood or district.",
+    description: "Choose how much to spend on Muni a year and see how many San Francisco commuters would have a faster Muni trip, by neighborhood or district.",
     path,
     body,
     dataUpdated,

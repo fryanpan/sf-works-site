@@ -1,6 +1,6 @@
 # tools/muni/area-scenarios
 
-Muni Planner by Budget (`/transportation/muni/area-planner`): how many more San Francisco commuters get a safe, convenient trip by Muni, walking or a comfortable ride compared with driving, for money a year spent on buses, by neighborhood or supervisor district; Advanced edits any line. Each script's docstring has the method.
+Muni Planner by Budget (`/transportation/muni/area-planner`): how many San Francisco commuters would have a Muni trip at least a minute faster, and how many more would have a safe, convenient alternative to driving, for money a year spent on buses, by neighborhood or supervisor district; Advanced edits any line. Each script's docstring has the method.
 
     python3 tools/muni/area-scenarios/area-scenario-acs.py                                  # car ownership by tract (light)
     ~/.venvs/sf-works-geo/bin/python tools/muni/area-scenarios/area-scenario-prep.py --cm <convenience map build>   # light
@@ -17,13 +17,18 @@ Muni Planner by Budget (`/transportation/muni/area-planner`): how many more San 
     python tools/muni/area-scenarios/area-scenario-calibrate.py --change <A>:<B>:<route> --area "<neighborhood>" --hist ... --gtfs ... --osm ...
     # light, on the Mac: the page data in site/data/muni-area-planner/
     ~/.venvs/sf-works-geo/bin/python tools/muni/area-scenarios/area-scenario-build.py --cm <convenience map build> --choose <the set A library>
-    # then the budget plan, site/data/muni-area-planner/budget.json (about 20 minutes; --check exits 1 when stale)
+    # then the budget plan, site/data/muni-area-planner/budget.json (about 10 minutes; --check exits 1 when stale)
     node site/scripts/muni-budget-build.mjs
     # the full check: the budget's plans routed whole with rail, on a VM, then scored into site/data/muni-area-planner/routed-plans.json
-    python tools/muni/area-scenarios/area-scenario-rail.py route bart.zip,caltrain.zip area-scenario-plans.py PLANS.json OUTDIR ...
-    node site/scripts/muni-routed-plans.mjs DIR
+    node site/scripts/muni-routed-plans.mjs --plans PLANS.json
+    python tools/muni/area-scenarios/area-scenario-rail.py route bart.zip,caltrain.zip area-scenario-plans.py PLANS.json RUNS ...
+    node site/scripts/muni-routed-plans.mjs RUNS KEYS STAMP.json   # stops when a plan isn't the one the page buys now
 
 All of it is about 12 to 13 VM hours. The line runs are matched to a saved run by the line's own timetable only, so after any change to Muni's schedule start from an empty PIECES folder.
+
+## The Wait Rule
+
+`planner-settings.json` says how the wait before a trip's first bus counts, in today's minutes and in every saving. `"show-up"` has riders reach the stop at any minute and wait about half the gap between buses. `"timed"` is the convenience map's rule, where riders time a line that comes less often than every 12 minutes. To switch, change that one word, then run `area-scenario-build.py` and `muni-budget-build.mjs` again, no routing needed. The budget's plans change with it, so the page says "not checked" for them until the full check is run on the new plans. The build needs `muni-legs.json` for today's waits, from the convenience map build or `--legs`.
 
 ## Slower Trips
 

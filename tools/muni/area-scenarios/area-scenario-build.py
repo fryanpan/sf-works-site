@@ -21,6 +21,12 @@ WHAT COUNTS  The map's own rule, by its own code: convenience-map.py best_share(
   rides only where a less comfortable one is quicker, so that is what each trip carries (alternatives()); every trip's
   share from them is checked against best_share() over the map's full lists. A walk to a Muni stop suits everyone on the
   map, so Muni does too; a map that scores those walks by comfort again stops this build (MapTrips.muni()).
+ONE WAIT RULE  Today's minutes and a change's saving count the wait before the first bus the same way, by the "wait" in
+  planner-settings.json. The routing has riders reach the stop at any minute, so a saving from it is off a wait of
+  about half the gap. "show-up" counts today that way too, so today's minutes here are the map's without its timed
+  arrival. "timed" keeps the map's minutes, and gives a saving only past the 2 minutes the map already counts
+  (timed_minutes()). A trip carries today's wait, all of it ("wait": the timetable's and the measured excess, from the
+  map's own itinerary in muni-legs.json), and the page never lets more buses save a trip more than that.
 LEVERS  A lever changes a trip's Muni minutes by what R5 finds between the lever's run and the area's base run, on top of
   today's Muni minutes, so the measured waits and crowding stay as they are (frequency doesn't shorten the measured excess wait here, and a faster
   ride doesn't shrink its crowding penalty; both leave the count low). A lever that takes a trip past
@@ -43,16 +49,16 @@ RIDERS AND CAR TRIPS  Only through measured elasticities, the stack ranking's ow
   car_miles_lines_all.csv. Stop changes and a new route get no rider figure: no graded elasticity covers them.
 
 Checks (a failure exits 1 and writes nothing): every area's library was routed on the feed the convenience map used
-(gtfs_sha256) and says which files R5 read (lib/r5_inputs.py problems()); each area's count with no levers set is the
-map's own for its homes, by Muni alone and by any way, less the commutes to other counties the map also counts
-(map_counts()); every lever pair index is in range, and each area file reads back to the library's minutes; no area page file over MAX_BYTES. Idempotent:
+(gtfs_sha256) and says which files R5 read (lib/r5_inputs.py problems()); each area's count on the map's own minutes, before the wait rule, is the
+map's for its homes, by Muni alone and by any way, less the commutes to other counties the map also counts
+(map_counts()); no wait is under zero; every lever pair index is in range, and each area file reads back to the library's minutes; no area page file over MAX_BYTES. Idempotent:
 no run date, rounded, sorted keys. Every file it writes names the convenience map build its minutes come from, "run"
 (lib/convenience_run.py run_stamp()), and the counting rule, "rule", which site/tests/convenience-build-id-test.mjs
 holds to the map's.
 """
 import pathlib, sys  # noqa: E401
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
-from lib import paths  # noqa: E402
+from lib import paths, timed_wait  # noqa: E402
 import argparse
 import collections
 import csv
@@ -68,10 +74,13 @@ E_FREQ = (0.3, 0.5, 1.0)
 E_IVT = (0.4, 0.5, 0.6)
 DIVERSION = (0.10, 0.30, 0.50)
 LINES_CSV = ROOT / "data/muni-ewt/lever/out/car_miles_lines_all.csv"
+EWT_FILE = ROOT / "data/muni-ewt/summary/heat_line_hour.csv"   # each line's average wait by hour (lib/timed_wait.py)
 VEH = ROOT / "data/extract/census-acs/vehicles-tract-2023.json"
 MUNI_MAP = ROOT / "site/data/muni-map.json"
 CM = paths.load("convenience-map.py")   # the map's own rule and constants
 KIND = {"w": "work", "h": "high"}
+SETTINGS = pathlib.Path(__file__).with_name("planner-settings.json")
+WAITS = ("show-up", "timed")
 EVERYONE = CM.NO_LIMIT_LEVEL
 
 
@@ -110,6 +119,18 @@ def rows_of(L):
     return out
 
 
+def timed_minutes(r0, m, k, swt, hold, rides, line):
+    """A frequency lever's minutes under timed arrival, k times the buses on a line. hold: the minutes the map takes off
+    today's trip because riders time its first bus; rides: today's lines in order; swt: the changed line's average wait for riders
+    who show up at any minute. R5's saving is from that wait, so the part the map has already left out comes back off it."""
+    m = ROUTED_MIN if m is None else m
+    if not hold or m >= r0 or line in rides[1:]:
+        return m
+    if rides and rides[0] == line and swt and swt / k > timed_wait.TIMED_HEADWAY_MIN / 2:   # still timed: only the rest of the trip
+        return min(r0, m + swt * (1 - 1.0 / k))
+    return min(r0, m + hold)
+
+
 def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
     col = 3 if L["kind"] == "neighborhood" else 4
     area = L["area"]
@@ -123,7 +144,6 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
         m = L["base"][part][key]
         return ROUTED_MIN if m is None else m
     pairs, idx = [], {}
-    gaps = []
     origins, opos, odist = [], {}, []
 
     def origin(kind, i):
@@ -150,11 +170,9 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
                 sys.exit("CHECK FAILED: commute %d|%d: rebuilt Muni minutes %s, the map %s" % (i, w, muni, row[3]))
             key = "%d|%d" % (i, w)
             r0 = r5_today("work", key)
-            if muni is not None and r0 < LIMIT_MIN and car > 0:
-                gaps.append(muni - r0)
             idx[("w", key)] = len(pairs)
-            pairs.append({"t": "w", "n": n, "car": car, "muni": muni, "r0": r0, "cl": round(tw.get(b[0][:11], 0.0), 3),
-                          "o": origin("g", i), "alt": MM.alternatives("w", i, w, muni, car)})
+            pairs.append({"t": "w", "n": n, "car": car, "map": muni, "r0": r0, "cl": round(tw.get(b[0][:11], 0.0), 3),
+                          "o": origin("g", i), "alt": MM.alternatives("w", i, w, muni, car), **MM.waits("w", i, w)})
     hi = [b for b in range(len(I["blocks"])) if I["blocks"][b][col] == area]
     # a block's students: its zip's SFUSD 9-12 students to each school, shared out by residents, as the map does
     # (convenience-map.py, "high school students per block")
@@ -174,23 +192,26 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
                 sys.exit("CHECK FAILED: school trip %d|%d: rebuilt Muni minutes %s, the map %s" % (bi, j, muni, row[3]))
             key = "%d|%d" % (bi, j)
             r0 = r5_today("high", key)
-            if muni is not None and r0 < LIMIT_MIN:
-                gaps.append(muni - r0)
             idx[("h", key)] = len(pairs)
-            pairs.append({"t": "h", "n": n, "car": car, "muni": muni, "r0": r0, "cl": round(th.get(I["blocks"][bi][0][:11], 0.0), 3),
-                          "o": origin("b", bi), "alt": MM.alternatives("h", bi, j, muni, car)})
+            pairs.append({"t": "h", "n": n, "car": car, "map": muni, "r0": r0, "cl": round(th.get(I["blocks"][bi][0][:11], 0.0), 3),
+                          "o": origin("b", bi), "alt": MM.alternatives("h", bi, j, muni, car), **MM.waits("h", bi, j)})
+    gaps = [p["muni"] - p["r0"] for p in pairs if p["muni"] is not None and p["r0"] < LIMIT_MIN and p["car"] > 0]
     adj = round(statistics.median(gaps), 1) if gaps else 0.0
     levers = {}
     prod = production_levers(L)
     for vid, v in L["variants"].items():
         if vid not in prod:
             continue
+        line, _, at = vid.partition(":")
+        k_line = float(at[1:]) if MM.rule == "timed" and re.match(r"f[\d.]+$", at) else None
+        name = L["lines"][line]["name"] if line in L["lines"] else line
         moved = []
         for t, part in (("w", "work"), ("h", "high")):
             for key, m in v[part].items():
                 k = idx.get((t, key))
                 if k is not None:
-                    moved.append([k, r1(m)])
+                    p = pairs[k]
+                    moved.append([k, r1(timed_minutes(p["r0"], m, k_line, MM.swt.get(name), p["hold"], p["rides"], name) if k_line else m)])
         levers[vid] = flat(moved)
     keyidx = {k: v for k, v in idx.items()}
     # line facts for the page and the rider chain
@@ -205,10 +226,10 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
                       "carWeight": float(lc["car_weight"]) if lc else None, "kind": lc["kind"] if lc else None,
                       "color": ml.get("color"), "shape": ml.get("shape")})
     nr = L.get("new_route")
-    cols = ["t", "n", "car", "muni", "r0", "cl", "o", "alt"]
-    return {"area": area, "kind": L["kind"], "adj": adj, "rule": counting_rule(),
+    cols = ["t", "n", "car", "muni", "r0", "cl", "o", "alt", "wait"]
+    return {"area": area, "kind": L["kind"], "adj": adj, "rule": counting_rule(), "wait": MM.rule, "_map": [r1(p["map"]) for p in pairs],
             "cols": cols, "pairs": [[p["t"], p["n"], r1(p["car"]), r1(p["muni"]), r1(p["r0"]), p["cl"], p["o"],
-                       p["alt"]] for p in pairs],
+                       p["alt"], r1(p["wait"])] for p in pairs],
             "origins": origins, "odist": odist, "outline": outline,
             "levers": levers, "lines": lines,
             "newRoute": None if not nr else {"miles": nr["miles"], "headway": nr["headway_min"], "mph": nr["mph"],
@@ -243,8 +264,14 @@ class MapTrips:
     (muni-adjust.json); walks and rides per comfort band with each band's route level (routes.json, tiers.json,
     high.json), a ride with BIKE_START_MIN on it."""
 
-    def __init__(self, cm):
+    def __init__(self, cm, rule, legs=None):
+        if rule not in WAITS:
+            sys.exit("CHECK FAILED: %s has no wait rule %r" % (SETTINGS.name, rule))
         d = pathlib.Path(cm)
+        self.rule, self.swt = rule, {r: v[0] for (r, h), v in timed_wait.line_hour_table(EWT_FILE).items() if h == 8}
+        G = read(legs or d / "muni-legs.json")
+        self.legs = {t: {**G[p + "_over"], **G[p]} for t, p in KIND.items()}
+        self.legs_from = G["params"]["gtfs_sha256"]
         R, TI, HM = CM.read_min(d / "routes.json"), CM.read_min(d / "tiers.json"), CM.read_min(d / "high.json")
         self.wi = {(o, w): i for i, (o, w, _n) in enumerate(R["work"]["pairs"])}
         self.TO, self.A, self.W = read(d / "transit-only.json"), read(d / "muni-adjust.json"), read(d / "muni-walk.json")
@@ -268,6 +295,25 @@ class MapTrips:
                               or any(x != EVERYONE for x in self.W["levels"][part].get(k) or [])):
             sys.exit("CHECK FAILED: trip %s: the map scores Muni's walks by comfort, which the planner's files can't hold" % k)
         return t
+
+    def waits(self, kind, a, b):
+        """A trip under the wait rule: its Muni minutes today ("muni", None over an hour), its whole wait in them ("wait"), the
+        minutes timed arrival takes off its first wait ("hold"), and its lines in order ("rides")."""
+        i = self.wi[(a, b)] if kind == "w" else None
+        t, adj = (self.TO["work"][i], self.A["work"][i]) if kind == "w" else (self.TO["high"][a][b], self.A["high"][a][b])
+        g = self.legs[kind].get(str(i) if kind == "w" else "%d|%d" % (a, b))
+        adj = adj or (g or {}).get("adj")
+        off = adj[3] if adj and len(adj) > 3 else 0.0   # what timed arrival changes, minutes taken off being below zero
+        timed = self.rule == "timed"
+        if kind == "w" and self.R["car_moving"][i] == 0:
+            return {"muni": 0.0, "wait": 0.0, "hold": 0.0, "rides": []}
+        rides, wait = [], 0.0
+        if g:
+            rides = [lg[1] for lg in g["legs"] if lg[0] != "WALK"]
+            # the itinerary's minutes less its walks and rides: every wait, the one before the first bus included
+            wait = max(0.0, g["min"] - sum(lg[4] for lg in g["legs"])) + max(0.0, adj[0] if adj else 0.0)
+        muni = CM.tpair(t, adj if timed or not adj else list(adj[:3]) + [0.0])
+        return {"muni": muni, "wait": max(0.0, wait + (off if timed else 0.0)), "hold": max(0.0, -off) if timed else 0.0, "rides": rides}
 
     def alternatives(self, kind, a, b, muni, car):
         """A trip's walks and rides as the page needs them: 0, or [level, minutes, ...], from the most comfortable to the
@@ -363,7 +409,7 @@ def free_count(D, kind):
     """People of one trip type free to choose with no levers, by Muni alone and by any way, and everyone:
     [people, people, all]. The page's tally() and tallyFree()."""
     a = b = alln = 0.0
-    for t, n, car, muni, _r0, _cl, _o, alt in D["pairs"]:
+    for t, n, car, muni, _r0, _cl, _o, alt, *_w in D["pairs"]:
         if t == kind:
             alln += n
             a += n * share(t, car, muni)
@@ -401,7 +447,7 @@ def library_checks(I_unused, L, D):
     page's straight line between none and the library level. Reported in people-weighted minutes over the pairs either
     one moves, and in people counted free to choose by Muni on one and not the other."""
     idx = {}
-    for k, (t, n, car, muni, r0, _cl, _o, _alt) in enumerate(D["pairs"]):
+    for k, (t, n, car, muni, r0, *_rest) in enumerate(D["pairs"]):
         idx[k] = (t, n, car, muni, r0)
     keyidx = D["_keyidx"]
     base = {("w", key): m for key, m in L["base"]["work"].items()}
@@ -451,11 +497,12 @@ def library_checks(I_unused, L, D):
     return out
 
 
-def lever_gain(D, t, car, muni, r0, m):
+def lever_gain(D, t, car, muni, r0, m, wait=None):
     """The share of a pair's people one lever at full weight frees, with Muni alone on offer: the page's pairShare() at
-    scenario()'s minutes, less today's."""
+    scenario()'s minutes, less today's. wait: the trip's wait today, the most a frequency lever can save."""
     now = max(LIMIT_MIN, r0 + D["adj"]) if muni is None else muni
-    after = max(0.0, now + (ROUTED_MIN if m is None else m) - r0)
+    d = (ROUTED_MIN if m is None else m) - r0
+    after = max(0.0, now + (d if wait is None else max(d, -wait)))
     g = share(t, car, after) - share(t, car, now)
     return max(0.0, g) if muni is None else g
 
@@ -470,10 +517,10 @@ def lever_rows(D):
     for vid, moved in sorted(D["levers"].items()):
         mv = dict(rows_of(moved))
         gain = {"w": [0.0, 0.0], "h": [0.0, 0.0]}
-        for k, (t, n, car, muni, r0, cl, _o, _alt) in enumerate(D["pairs"]):
+        for k, (t, n, car, muni, r0, cl, _o, _alt, wait) in enumerate(D["pairs"]):
             if k not in mv or not car:
                 continue
-            g = lever_gain(D, t, car, muni, r0, mv[k])
+            g = lever_gain(D, t, car, muni, r0, mv[k], wait if vid.split(":")[1][0] == "f" else None)
             gain[t][0] += g * n
             gain[t][1] += g * n * cl
         line, lev = vid.split(":")
@@ -505,6 +552,8 @@ def main():
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--kpis", default="", help="the area dashboard's kpis.json (lib/area_kpis.py), to set each "
                     "neighborhood's count beside the planner's in index.json")
+    ap.add_argument("--legs", default="", help="the map build's muni-legs.json, where it isn't in --cm")
+    ap.add_argument("--wait", default="", choices=("",) + WAITS, help="try the other wait rule without changing planner-settings.json")
     ap.add_argument("--partial", action="store_true", help="allow a library missing levels (a test run only)")
     a = ap.parse_args()
     from lib import r5_inputs
@@ -527,7 +576,10 @@ def main():
     TO = read(pathlib.Path(a.cm) / "muni-adjust.json")   # the map's feed hash; absent is a failure
     MP = read(pathlib.Path(a.cm) / "map.json")["params"]   # the walk pace, which the library must route at, and the rule
     KP = read(a.kpis)["kinds"] if a.kpis else None
-    MM, OC = MapTrips(a.cm), OutOfCounty(a.cm, I)
+    rule = a.wait or read(SETTINGS)["wait"]
+    MM, OC = MapTrips(a.cm, rule, a.legs or None), OutOfCounty(a.cm, I)
+    if MM.legs_from != TO["params"]["gtfs_sha256"]:
+        sys.exit("CHECK FAILED: the itineraries were routed on another feed than the convenience map's")
     dj = pathlib.Path(a.cm).parent.parent / "site/data/convenience-map/data.json"   # the build's own page data, else ours
     DJ = read(dj if dj.exists() else ROOT / "site/data/convenience-map/data.json")
     for name, P in (("the build", MP), ("the map's page", DJ["params"])):   # made by the rule in this tree
@@ -572,7 +624,10 @@ def main():
             choose[slug(L["area"])] = {v: x for v, x in sorted(other["levers"].items()) if x != D["levers"][v]}
         keyidx = D.pop("_keyidx")
         D["run"] = run
-        checks[L["area"]]["map"] = mc = map_counts(I, SP, DJ, L["area"], D, OC)
+        on_map = {**D, "pairs": [p[:3] + [m] + p[4:] for p, m in zip(D["pairs"], D.pop("_map"))]}
+        checks[L["area"]]["map"] = mc = map_counts(I, SP, DJ, L["area"], on_map, OC)
+        if min(p[8] for p in D["pairs"]) < 0:
+            sys.exit("CHECK FAILED: %s has a wait under zero" % L["area"])
         for k in ("commute", "high"):
             for m, (theirs, ours, tol) in mc[k].items():
                 if abs(theirs - ours) > tol:
@@ -582,7 +637,7 @@ def main():
         out = SITE / ("%s.json" % slug(L["area"]))
         write_json(str(out), D, separators=(",", ":"), sort_keys=True)
         back = {vid: dict(rows_of(v)) for vid, v in read(out)["levers"].items()}
-        for vid, v in L["variants"].items():   # the file reads back to the library's own minutes, every pair the page has
+        for vid, v in L["variants"].items() if rule == "show-up" else ():   # the file reads back to the library's own minutes, every pair the page has
             want = {keyidx[(t, k)]: m for t, part in (("w", "work"), ("h", "high")) for k, m in v[part].items() if (t, k) in keyidx}
             if vid in back and back[vid] != want:
                 sys.exit("CHECK FAILED: %s: %s doesn't read back to the library's minutes" % (out.name, vid))
@@ -606,7 +661,7 @@ def main():
         write_json(str(OUT / "choose-levels.json"), choose, separators=(",", ":"), sort_keys=True)
     cal = read(OUT / "calibration.json") if (OUT / "calibration.json").exists() else None
     upd = DJ["updated"]   # the map's read dates
-    write_json(str(SITE / "index.json"), {"areas": index, "calibration": cal, "updated": upd, "checks": checks, "run": run, "rule": counting_rule(),
+    write_json(str(SITE / "index.json"), {"areas": index, "calibration": cal, "updated": upd, "checks": checks, "run": run, "rule": counting_rule(), "wait": rule,
                                           "streets": {"today": MP["transit"]["inputs"]["sf.osm.pbf"], "levers": streets}, "gtfs_sha256": TO["params"]["gtfs_sha256"]},
                indent=1, sort_keys=True)
 

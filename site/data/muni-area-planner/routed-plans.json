@@ -1,5 +1,5 @@
 {
- "about": "People newly free to choose under the citywide plans: the page's figure, from each line's change on its own put together by together() in site/src/muni-area-model.mjs, and the same plan routed whole in R5. routed: 8 runs. In each, every line with more buses runs its own timetable more often and starts at its own random minute, with BART and Caltrain running. areas: the page's figure and the average run, by home neighborhood. own: the commuter plan made for each neighborhood alone, its own residents' gain, added up over them all; its areas also hold the lowest and highest run. students: today's school trips in the check, and how many of them match the map's minutes within a minute; under 95% the page doesn't use h. rail: the neighborhoods whose line runs had BART and Caltrain. sped: commuters whose trip the plan speeds up on the page, and the minutes they save on average.",
+ "about": "People newly free to choose under the plans: the page's figure, from each line's change on its own put together by together() in site/src/muni-area-model.mjs, and the same plan routed whole in R5. routed: 8 runs. In each, every line with more buses runs its own timetable more often and starts at its own random minute, with BART and Caltrain running. faster: people whose Muni trip is a minute or more faster, on the page and in the full check, a trip's saving there being its average over the 8 runs. areas: by home neighborhood, [the page's gain, the average run's, its lowest run, its highest]. w and h are the citywide plans; own is the commuter plan made for each neighborhood alone, its own residents, added up over them all. buses: what the checked plan buys; the page uses a check only for a plan that buys the same. wait: how the first wait counted. students: today's school trips in the check, and how many of them match the map's minutes within a minute; under 95% the page doesn't use h. rail: the neighborhoods whose line runs had BART and Caltrain.",
  "rule": {
   "bikeStart": 0.41,
   "centres": {
@@ -9,6 +9,7 @@
   "slope": 1.735
  },
  "run": "956e343fa10cf642",
+ "wait": "show-up",
  "students": [62057, 59018],
  "rail": [
   "bayview-hunters-point",
@@ -28,548 +29,1130 @@
  "w": [
   {
    "budget": 22000000,
-   "page": 343.7,
+   "page": 294.4,
    "routed": [
-    321.6,
-    345.2,
-    356.5,
-    363,
-    353.7,
-    299.5,
-    364.4,
-    325.9
+    274.8,
+    297.8,
+    311.8,
+    313.4,
+    308.7,
+    257.2,
+    310.4,
+    283.1
    ],
-   "sped": [32203, 1.28],
+   "faster": [13966, 13827],
+   "buses": {
+    "23": 12,
+    "67": 2,
+    "8BX": 14
+   },
    "areas": {
-    "bayview-hunters-point": [39.23, 40.35],
-    "bernal-heights": [80.36, 72.55],
-    "chinatown": [2.69, 2.84],
-    "excelsior": [11.79, 11.81],
-    "financial-district-south-beach": [15.74, 15.78],
-    "glen-park": [2.29, 2.38],
-    "lakeshore": [1.34, 1.93],
-    "mclaren-park": [0.12, 0.16],
-    "mission": [7.17, 7.95],
-    "mission-bay": [5.19, 5.04],
-    "nob-hill": [1.88, 1.83],
-    "north-beach": [1.21, 1.35],
-    "oceanview-merced-ingleside": [4.43, 4.76],
-    "outer-mission": [10.62, 11.28],
-    "portola": [1.78, 1.53],
-    "russian-hill": [0.66, 0.73],
-    "south-of-market": [13.83, 13.86],
-    "sunset-parkside": [76.25, 71.93],
-    "visitacion-valley": [11.24, 13.41],
-    "west-of-twin-peaks": [55.93, 59.78]
+    "bayview-hunters-point": [35.21, 36.39, 15.34, 50.96],
+    "bernal-heights": [61.1, 55.45, 43.12, 74.27],
+    "chinatown": [2.67, 2.84, 2.44, 3.05],
+    "excelsior": [11.16, 11.29, 8.84, 14.5],
+    "financial-district-south-beach": [15.62, 15.65, 12.65, 19.86],
+    "glen-park": [1.8, 2.01, 1.57, 2.43],
+    "lakeshore": [1.07, 1.52, 0.97, 2.12],
+    "mclaren-park": [0.11, 0.15, 0.03, 0.24],
+    "mission": [6.39, 7.27, 4.4, 12.26],
+    "mission-bay": [5.06, 4.91, 3.83, 6],
+    "nob-hill": [1.83, 1.78, 1.21, 2.24],
+    "north-beach": [1.2, 1.32, 1.14, 1.66],
+    "oceanview-merced-ingleside": [4.3, 4.65, 2.38, 7.79],
+    "outer-mission": [9.18, 9.73, 7.38, 11.46],
+    "portola": [1.64, 1.41, 0.44, 2.24],
+    "russian-hill": [0.63, 0.69, 0.55, 0.89],
+    "south-of-market": [13.56, 13.6, 10.33, 17.29],
+    "sunset-parkside": [64.87, 61.25, 48.23, 71.07],
+    "visitacion-valley": [10.2, 12.3, 3.09, 15.57],
+    "west-of-twin-peaks": [46.85, 50.43, 38.16, 63.74]
    }
   },
   {
    "budget": 50000000,
-   "page": 596.8,
+   "page": 518.6,
    "routed": [
-    545.9,
-    552.4,
-    619.9,
-    612.1,
-    619.4,
-    573.9,
-    562.7,
-    643.9
+    446.1,
+    504.6,
+    535.5,
+    511.8,
+    520.9,
+    521.2,
+    487.8,
+    532.6
    ],
+   "faster": [21665, 22069],
+   "buses": {
+    "19": 1,
+    "23": 15,
+    "24": 3,
+    "37": 4,
+    "54": 2,
+    "66": 1,
+    "67": 2,
+    "8BX": 18,
+    "28R": 4,
+    "38R": 2
+   },
    "areas": {
-    "bayview-hunters-point": [52.66, 60.37],
-    "bernal-heights": [90.04, 78.24],
-    "castro-upper-market": [15.42, 14.59],
-    "chinatown": [3.31, 3.49],
-    "excelsior": [18.37, 17.89],
-    "financial-district-south-beach": [18.95, 18.97],
-    "glen-park": [3.44, 3.58],
-    "golden-gate-park": [0.05, 0.06],
-    "haight-ashbury": [14.99, 14.66],
-    "hayes-valley": [1.7, 2.69],
-    "inner-richmond": [5.53, 6.84],
-    "inner-sunset": [9.43, 12.02],
-    "japantown": [1.19, 1.38],
-    "lakeshore": [5.89, 4.71],
-    "lincoln-park": [0.03, 0.07],
-    "lone-mountain-usf": [2.86, 2.48],
-    "marina": [0.98, 1.32],
-    "mclaren-park": [0.15, 0.23],
-    "mission": [8.4, 9.55],
-    "mission-bay": [7.44, 6.18],
-    "nob-hill": [4.23, 4.35],
-    "noe-valley": [11.85, 11.58],
-    "north-beach": [1.51, 1.63],
-    "oceanview-merced-ingleside": [18.86, 9.22],
-    "outer-mission": [14.05, 15.42],
-    "outer-richmond": [12.32, 14.1],
-    "pacific-heights": [5.51, 5.94],
-    "portola": [3.79, 4.55],
-    "potrero-hill": [4.35, 3.45],
-    "presidio": [0.75, 0.31],
-    "presidio-heights": [1.85, 2.58],
-    "russian-hill": [2.09, 1.83],
-    "seacliff": [0.16, 0.08],
-    "south-of-market": [18.48, 18.43],
-    "sunset-parkside": [111.83, 108.74],
-    "tenderloin": [3.79, 3.74],
-    "twin-peaks": [33.17, 30.83],
-    "visitacion-valley": [12.75, 15.32],
-    "west-of-twin-peaks": [69.43, 73.72],
-    "western-addition": [5.18, 6.17]
+    "bayview-hunters-point": [46.03, 48.38, 31.49, 61.01],
+    "bernal-heights": [68.27, 56.46, 43.92, 70.38],
+    "castro-upper-market": [13.3, 12.2, 9.41, 16.34],
+    "chinatown": [3.25, 3.49, 2.26, 4.93],
+    "excelsior": [16.75, 16.59, 4.41, 27.03],
+    "financial-district-south-beach": [18.77, 18.81, 15.41, 22.93],
+    "glen-park": [2.87, 3.24, 2.62, 3.93],
+    "golden-gate-park": [0.04, 0.06, 0, 0.11],
+    "haight-ashbury": [14.32, 14.57, 9.31, 21.76],
+    "hayes-valley": [2.07, 3.45, 1.53, 4.82],
+    "inner-richmond": [5.23, 6.46, 3.17, 9.3],
+    "inner-sunset": [7.9, 10.31, 3.65, 15.3],
+    "japantown": [1.23, 1.44, 0.15, 2.41],
+    "lakeshore": [5.06, 3.96, -0.99, 6.93],
+    "lincoln-park": [0.03, 0.07, 0, 0.12],
+    "lone-mountain-usf": [2.97, 2.76, 1.32, 5.09],
+    "marina": [1.1, 1.53, 0.5, 2.65],
+    "mclaren-park": [0.14, 0.21, 0.09, 0.35],
+    "mission": [7.48, 8.74, 5.97, 12.17],
+    "mission-bay": [7.21, 5.99, 3.66, 7.4],
+    "nob-hill": [4, 4.08, 2.87, 4.97],
+    "noe-valley": [15.44, 14.7, 2.29, 25.33],
+    "north-beach": [1.49, 1.6, 1.41, 1.87],
+    "oceanview-merced-ingleside": [17.74, 8.94, -20.72, 27.97],
+    "outer-mission": [11.97, 12.87, 9.87, 15.29],
+    "outer-richmond": [11.87, 13.64, 5.14, 19.03],
+    "pacific-heights": [6.59, 7, 3.07, 10.28],
+    "portola": [3.42, 3.89, 2.01, 6.64],
+    "potrero-hill": [3.62, 2.8, -0.01, 6.55],
+    "presidio": [0.72, 0.3, -0.07, 0.65],
+    "presidio-heights": [1.9, 2.57, 0.65, 4.96],
+    "russian-hill": [1.96, 1.68, 1.24, 2.14],
+    "seacliff": [0.15, 0.07, -0.01, 0.18],
+    "south-of-market": [17.85, 17.85, 14.08, 21.95],
+    "sunset-parkside": [91.79, 88.6, 69.95, 96.45],
+    "tenderloin": [3.53, 3.6, 0.94, 6.96],
+    "twin-peaks": [26.74, 24.75, 20.97, 31.02],
+    "visitacion-valley": [11.55, 13.99, 6.8, 17.37],
+    "west-of-twin-peaks": [56.74, 59.15, 33.13, 75.96],
+    "western-addition": [5.55, 6.75, 4.15, 11.02]
    }
   },
   {
    "budget": 100000000,
-   "page": 993.4,
+   "page": 858.4,
    "routed": [
-    907.7,
-    959.2,
-    981.3,
-    988,
-    1025.4,
-    939.3,
-    964,
-    1000.4
+    824.1,
+    728.5,
+    836.3,
+    829.6,
+    862.2,
+    790.3,
+    870.8,
+    867.7
    ],
+   "faster": [39582, 39374],
+   "buses": {
+    "7": 7,
+    "8": 1,
+    "15": 2,
+    "19": 4,
+    "23": 16,
+    "24": 4,
+    "36": 4,
+    "37": 4,
+    "49": 2,
+    "54": 2,
+    "55": 2,
+    "66": 1,
+    "67": 3,
+    "8BX": 22,
+    "28R": 7,
+    "38R": 8,
+    "8AX": 1
+   },
    "areas": {
-    "bayview-hunters-point": [82.43, 87.43],
-    "bernal-heights": [102.21, 88.1],
-    "castro-upper-market": [16.67, 15.29],
-    "chinatown": [4, 4.62],
-    "excelsior": [19.29, 18.94],
-    "financial-district-south-beach": [22.05, 21.96],
-    "glen-park": [8.9, 8.11],
-    "golden-gate-park": [0.43, 0.43],
-    "haight-ashbury": [33.34, 29.88],
-    "hayes-valley": [12.83, 14.84],
-    "inner-richmond": [9.36, 10.65],
-    "inner-sunset": [47.56, 46.78],
-    "japantown": [2.25, 2.14],
-    "lakeshore": [8.15, 7.4],
-    "lincoln-park": [0.07, 0.12],
-    "lone-mountain-usf": [7.05, 5.8],
-    "marina": [4.16, 6.69],
-    "mclaren-park": [0.17, 0.19],
-    "mission": [23.2, 20.5],
-    "mission-bay": [21.31, 20.41],
-    "nob-hill": [9.29, 10.01],
-    "noe-valley": [16.52, 16.32],
-    "north-beach": [1.97, 2.03],
-    "oceanview-merced-ingleside": [21.01, 11.95],
-    "outer-mission": [15.6, 15.54],
-    "outer-richmond": [29.59, 29.63],
-    "pacific-heights": [10.93, 12.09],
-    "portola": [3.98, 4.97],
-    "potrero-hill": [40.67, 44.03],
-    "presidio": [0.74, 0.7],
-    "presidio-heights": [3.28, 4.12],
-    "russian-hill": [6.02, 6.05],
-    "seacliff": [0.21, 0.2],
-    "south-of-market": [27.64, 28.98],
-    "sunset-parkside": [198.4, 193.39],
-    "tenderloin": [12.12, 12.7],
-    "twin-peaks": [39.26, 36.29],
-    "visitacion-valley": [13.64, 15.3],
-    "west-of-twin-peaks": [105.88, 103.68],
-    "western-addition": [11.19, 12.41]
+    "bayview-hunters-point": [66.88, 68.1, 53.55, 79.8],
+    "bernal-heights": [79.5, 67.41, 52.49, 91.11],
+    "castro-upper-market": [14.53, 14.21, 10.26, 20.36],
+    "chinatown": [5.02, 4.35, 3.67, 5.34],
+    "excelsior": [19.68, 18.12, 2.12, 30.78],
+    "financial-district-south-beach": [23.29, 22.64, 19.45, 26.27],
+    "glen-park": [7.39, 7.34, 5.6, 9.33],
+    "golden-gate-park": [0.41, 0.4, 0.32, 0.63],
+    "haight-ashbury": [31.27, 28.24, 20.99, 36.32],
+    "hayes-valley": [12.38, 13.87, 8.98, 16.5],
+    "inner-richmond": [13.95, 14.89, 11.42, 17.05],
+    "inner-sunset": [30.81, 31.77, 22.81, 42.33],
+    "japantown": [3.64, 3.71, 2.76, 5.28],
+    "lakeshore": [6.88, 5.45, 3.45, 8.53],
+    "lincoln-park": [0.09, 0.13, 0.06, 0.18],
+    "lone-mountain-usf": [8.38, 7.49, 4.69, 9.03],
+    "marina": [6.08, 8.99, -6.4, 15.87],
+    "mclaren-park": [0.36, 0.09, -1.07, 1.19],
+    "mission": [21.21, 17.11, 14.07, 19.51],
+    "mission-bay": [17.22, 16.21, 14.4, 19.54],
+    "nob-hill": [10.3, 11.23, 9.15, 14.43],
+    "noe-valley": [20.26, 18.74, 12.18, 25.01],
+    "north-beach": [2.79, 2.63, 0.8, 4.75],
+    "oceanview-merced-ingleside": [20.49, 13.44, -22.05, 30.45],
+    "outer-mission": [14.59, 14.17, 8.21, 21.2],
+    "outer-richmond": [33.23, 34.54, 26.09, 40.43],
+    "pacific-heights": [14.44, 15.42, 10.83, 18.45],
+    "portola": [5.2, 6.8, 5.59, 8.21],
+    "potrero-hill": [29.92, 31.69, 16.5, 45.67],
+    "presidio": [0.68, 0.67, 0.26, 1],
+    "presidio-heights": [5.58, 6.23, 3.83, 9.73],
+    "russian-hill": [6.25, 5.76, 2.26, 9.54],
+    "seacliff": [0.2, 0.23, 0.09, 0.42],
+    "south-of-market": [26.4, 26.95, 24.67, 28.63],
+    "sunset-parkside": [136.6, 128.83, 120.69, 138.92],
+    "tenderloin": [13.8, 14.61, 11.25, 16.71],
+    "twin-peaks": [32.09, 29.04, 24.26, 34.87],
+    "visitacion-valley": [14.17, 10.83, 5.66, 20.4],
+    "west-of-twin-peaks": [86.11, 85.64, 66.68, 106.13],
+    "western-addition": [16.33, 18.18, 13.95, 22.98]
    }
   },
   {
    "budget": 300000000,
-   "page": 2085.3,
+   "page": 1830.7,
    "routed": [
-    2062.4,
-    1974.3,
-    1997.4,
-    2028.6,
-    2070.9,
-    2025.5,
-    2051,
-    2023.3
+    1839.3,
+    1783.9,
+    1753.9,
+    1808.1,
+    1809.3,
+    1803.9,
+    1844,
+    1747.4
    ],
+   "faster": [96490, 100063],
+   "buses": {
+    "1": 4,
+    "7": 18,
+    "8": 10,
+    "12": 13,
+    "15": 11,
+    "18": 3,
+    "19": 7,
+    "23": 16,
+    "24": 6,
+    "29": 6,
+    "33": 1,
+    "36": 5,
+    "37": 5,
+    "43": 8,
+    "44": 17,
+    "48": 12,
+    "49": 7,
+    "52": 1,
+    "54": 2,
+    "55": 5,
+    "66": 4,
+    "67": 4,
+    "8BX": 24,
+    "28R": 15,
+    "38R": 15,
+    "8AX": 3,
+    "5R": 9,
+    "14R": 5
+   },
    "areas": {
-    "bayview-hunters-point": [161.51, 163.98],
-    "bernal-heights": [122.26, 114.67],
-    "castro-upper-market": [24.54, 21.38],
-    "chinatown": [19.68, 18.91],
-    "excelsior": [98.98, 87.11],
-    "financial-district-south-beach": [54.77, 51.46],
-    "glen-park": [15.21, 14.08],
-    "golden-gate-park": [0.97, 0.91],
-    "haight-ashbury": [66.26, 56.4],
-    "hayes-valley": [36.58, 35.72],
-    "inner-richmond": [34.41, 35.92],
-    "inner-sunset": [95.54, 89.27],
-    "japantown": [5.89, 6.1],
-    "lakeshore": [14.41, 12.85],
-    "lincoln-park": [0.18, 0.2],
-    "lone-mountain-usf": [26.07, 23.43],
-    "marina": [24.42, 23.92],
-    "mclaren-park": [1.94, 2.72],
-    "mission": [65.41, 65.79],
-    "mission-bay": [44.49, 42.1],
-    "nob-hill": [34.68, 38.96],
-    "noe-valley": [31.4, 25.14],
-    "north-beach": [30.8, 31.1],
-    "oceanview-merced-ingleside": [89.03, 87.31],
-    "outer-mission": [35.32, 35.26],
-    "outer-richmond": [81.09, 85.49],
-    "pacific-heights": [37.95, 43.84],
-    "portola": [36.47, 34.37],
-    "potrero-hill": [83.76, 86.4],
-    "presidio": [5.86, 6.73],
-    "presidio-heights": [14.6, 16.73],
-    "russian-hill": [33.73, 34.13],
-    "seacliff": [0.76, 0.8],
-    "south-of-market": [63.15, 61.83],
-    "sunset-parkside": [296.72, 285.26],
-    "tenderloin": [32.89, 31.39],
-    "twin-peaks": [48.47, 41.55],
-    "visitacion-valley": [30.52, 36.92],
-    "west-of-twin-peaks": [142.27, 136.18],
-    "western-addition": [42.27, 42.88]
+    "bayview-hunters-point": [131.62, 133.67, 116.03, 150.52],
+    "bernal-heights": [99.55, 92.53, 75.91, 118.2],
+    "castro-upper-market": [21.56, 19.21, 13.39, 21.81],
+    "chinatown": [18.19, 18.16, 16.39, 20.04],
+    "excelsior": [85.11, 83.8, 62.92, 115.98],
+    "financial-district-south-beach": [46.2, 44.88, 40.12, 47.61],
+    "glen-park": [13.51, 13.19, 8.03, 16.33],
+    "golden-gate-park": [0.95, 0.88, 0.76, 1.03],
+    "haight-ashbury": [60.78, 51.44, 37.96, 58.85],
+    "hayes-valley": [33.81, 32.22, 25.31, 38.03],
+    "inner-richmond": [37.08, 37.98, 33.09, 41.02],
+    "inner-sunset": [88.95, 78.15, 62.72, 91.47],
+    "japantown": [6.44, 6.62, 5.4, 7.54],
+    "lakeshore": [12.04, 10.67, 9.21, 12.1],
+    "lincoln-park": [0.18, 0.2, 0.15, 0.24],
+    "lone-mountain-usf": [25.5, 22.61, 21.11, 25.16],
+    "marina": [22.3, 27.18, 11.46, 33.62],
+    "mclaren-park": [1.94, 2.71, 0.84, 4.03],
+    "mission": [67.04, 63.65, 50.42, 78.01],
+    "mission-bay": [38.15, 37.58, 36.35, 39.61],
+    "nob-hill": [32.92, 35.75, 31.05, 38.97],
+    "noe-valley": [44.4, 46.49, 31.37, 57.14],
+    "north-beach": [24.73, 25.5, 22.27, 28.3],
+    "oceanview-merced-ingleside": [37.39, 32.56, 9.54, 48.18],
+    "outer-mission": [30.43, 32.53, 25.73, 37.43],
+    "outer-richmond": [78.17, 82.79, 72.05, 90.57],
+    "pacific-heights": [40.5, 45.3, 38.64, 51],
+    "portola": [35.81, 33.35, 29.91, 42.34],
+    "potrero-hill": [66.78, 69.18, 52.67, 80.15],
+    "presidio": [5.27, 6.31, 5.08, 7.63],
+    "presidio-heights": [14.89, 16.74, 13.37, 19.28],
+    "russian-hill": [29.78, 30.81, 23.56, 36.23],
+    "seacliff": [0.98, 1.18, 0.71, 1.9],
+    "south-of-market": [51.54, 51.6, 48.61, 55.34],
+    "sunset-parkside": [263.8, 247.91, 216.71, 266.6],
+    "tenderloin": [28.3, 26.37, 21.81, 29.95],
+    "twin-peaks": [40.63, 34.92, 28.91, 41.22],
+    "visitacion-valley": [28.89, 35.26, 20.58, 46.95],
+    "west-of-twin-peaks": [121.4, 123.74, 104.34, 150.95],
+    "western-addition": [43.16, 43.07, 39.91, 49.4]
    }
   }
  ],
  "h": [
   {
    "budget": 22000000,
-   "page": 52,
+   "page": 42.4,
    "routed": [
-    48,
-    48.9,
-    50.3,
-    49.5,
-    46.8,
-    47.3,
-    48.6,
-    50.6
+    41.5,
+    40.8,
+    38.8,
+    44.3,
+    36.9,
+    43.1,
+    38.1,
+    46.3
    ],
+   "faster": [1733, 1680],
+   "buses": {
+    "23": 9,
+    "29": 3,
+    "66": 2,
+    "28R": 5
+   },
    "areas": {
-    "bayview-hunters-point": [7.96, 7.14],
-    "bernal-heights": [5.19, 4.78],
-    "excelsior": [1.47, 1.39],
-    "glen-park": [1, 1.02],
-    "golden-gate-park": [0, 0],
-    "inner-sunset": [6.31, 6.08],
-    "lakeshore": [0.28, 0.2],
-    "lincoln-park": [0.01, 0.01],
-    "outer-mission": [1.84, 1.65],
-    "outer-richmond": [2.3, 3.14],
-    "portola": [1.2, 1.37],
-    "seacliff": [0, 0.01],
-    "sunset-parkside": [16.28, 14.01],
-    "west-of-twin-peaks": [8.16, 7.94]
+    "bayview-hunters-point": [6.88, 6.86, 3.75, 9.13],
+    "bernal-heights": [3.71, 3.37, 2.65, 4.08],
+    "excelsior": [2.07, 2.03, 1.71, 2.38],
+    "glen-park": [0.77, 0.81, 0.71, 0.91],
+    "golden-gate-park": [0.01, 0.01, 0, 0.02],
+    "inner-richmond": [0.46, 0.49, 0.23, 0.76],
+    "inner-sunset": [4.34, 4.28, 3.98, 4.95],
+    "lakeshore": [1.12, 0.98, 0.47, 1.78],
+    "mclaren-park": [0.02, 0.03, 0.01, 0.05],
+    "oceanview-merced-ingleside": [3.01, 2.8, 1.94, 3.83],
+    "outer-mission": [2.73, 2.79, 2.41, 3.34],
+    "outer-richmond": [1.2, 1.14, 0.6, 1.97],
+    "portola": [1.28, 1.41, 0.87, 1.95],
+    "presidio": [0.1, 0.07, 0, 0.16],
+    "seacliff": [0.08, 0.07, 0.01, 0.16],
+    "sunset-parkside": [7.71, 7.13, 5.47, 8.57],
+    "visitacion-valley": [0.27, 0.3, 0.06, 0.82],
+    "west-of-twin-peaks": [6.65, 6.65, 5.7, 7.46]
    }
   },
   {
    "budget": 50000000,
-   "page": 92.4,
+   "page": 78.5,
    "routed": [
-    90,
-    83.7,
-    84.2,
-    95.2,
-    83.7,
-    101.1,
-    83.4,
-    89.9
+    72.6,
+    77.2,
+    74.6,
+    77.3,
+    74.4,
+    81,
+    74.3,
+    82.2
    ],
+   "faster": [3640, 3540],
+   "buses": {
+    "18": 3,
+    "23": 12,
+    "29": 7,
+    "48": 8,
+    "66": 3,
+    "28R": 7
+   },
    "areas": {
-    "bayview-hunters-point": [11.83, 10.54],
-    "bernal-heights": [6.64, 6.07],
-    "excelsior": [3.53, 3.48],
-    "glen-park": [1.28, 1.36],
-    "golden-gate-park": [0.02, 0.02],
-    "inner-richmond": [0.64, 0.8],
-    "inner-sunset": [8.8, 8.87],
-    "lakeshore": [2.02, 2.14],
-    "lincoln-park": [0.01, 0.01],
-    "mclaren-park": [0.04, 0.09],
-    "mission": [1.85, 1.1],
-    "noe-valley": [0.68, 0.39],
-    "oceanview-merced-ingleside": [4.29, 4.17],
-    "outer-mission": [4.19, 4.32],
-    "outer-richmond": [4.76, 5.5],
-    "portola": [2.13, 2.13],
-    "potrero-hill": [0.24, 0.11],
-    "presidio": [0.16, 0.1],
-    "seacliff": [0.13, 0.15],
-    "sunset-parkside": [26, 24.97],
-    "twin-peaks": [0.12, 0.04],
-    "visitacion-valley": [0.5, 0.55],
-    "west-of-twin-peaks": [12.5, 11.97]
+    "bayview-hunters-point": [10.07, 9.06, 6.71, 12.57],
+    "bernal-heights": [5.01, 4.7, 4, 5.41],
+    "excelsior": [3.35, 3.29, 2.45, 3.76],
+    "glen-park": [1.09, 1.15, 1.05, 1.24],
+    "golden-gate-park": [0.02, 0.02, 0.01, 0.03],
+    "inner-richmond": [0.55, 0.69, 0.37, 0.93],
+    "inner-sunset": [5.85, 6.14, 5.43, 6.71],
+    "lakeshore": [1.7, 1.63, 1.06, 2.33],
+    "lincoln-park": [0.01, 0.01, 0, 0.01],
+    "mclaren-park": [0.05, 0.08, 0.06, 0.09],
+    "mission": [3.29, 2.81, 2, 3.45],
+    "noe-valley": [1.19, 1.03, 0.73, 1.22],
+    "oceanview-merced-ingleside": [4.48, 4.14, 3.01, 5.19],
+    "outer-mission": [3.62, 3.79, 2.65, 5.6],
+    "outer-richmond": [3.59, 4.31, 2.5, 6.69],
+    "portola": [1.89, 1.86, 1.47, 2.31],
+    "potrero-hill": [0.47, 0.35, 0.19, 0.51],
+    "presidio": [0.16, 0.12, 0.07, 0.17],
+    "seacliff": [0.13, 0.16, 0.12, 0.26],
+    "sunset-parkside": [20.94, 20.68, 19.28, 22.1],
+    "twin-peaks": [0.18, 0.16, 0.12, 0.19],
+    "visitacion-valley": [0.56, 0.57, 0.32, 0.84],
+    "west-of-twin-peaks": [10.32, 9.96, 9.76, 10.26]
    }
   },
   {
    "budget": 100000000,
-   "page": 147.3,
+   "page": 122.8,
    "routed": [
-    146.8,
-    144.4,
-    142.7,
-    149.4,
-    137.4,
-    149.5,
-    138.2,
-    149.1
+    130.8,
+    124.7,
+    119.5,
+    124.3,
+    121.1,
+    131.4,
+    122.1,
+    126.9
    ],
+   "faster": [5476, 5540],
+   "buses": {
+    "18": 6,
+    "23": 16,
+    "29": 19,
+    "44": 3,
+    "48": 16,
+    "49": 2,
+    "66": 4,
+    "28R": 13
+   },
    "areas": {
-    "bayview-hunters-point": [17.39, 17.79],
-    "bernal-heights": [7.7, 7.74],
-    "excelsior": [6.68, 6.28],
-    "financial-district-south-beach": [0, 0],
-    "glen-park": [1.65, 1.72],
-    "golden-gate-park": [0.04, 0.04],
-    "hayes-valley": [0.2, 0.21],
-    "inner-richmond": [2.7, 2.65],
-    "inner-sunset": [10.4, 10.43],
-    "japantown": [0, 0],
-    "lakeshore": [3.46, 3.39],
-    "lincoln-park": [0.02, 0.02],
-    "lone-mountain-usf": [1.4, 1.13],
-    "mclaren-park": [0.1, 0.14],
-    "mission": [4.88, 4.42],
-    "noe-valley": [1.79, 1.76],
-    "oceanview-merced-ingleside": [8.02, 8.01],
-    "outer-mission": [5.88, 5.84],
-    "outer-richmond": [10.86, 11.02],
-    "portola": [3.22, 3.11],
-    "potrero-hill": [0.77, 0.61],
-    "presidio": [0.24, 0.2],
-    "seacliff": [0.26, 0.28],
-    "south-of-market": [0.1, 0.09],
-    "sunset-parkside": [40.35, 39.17],
-    "tenderloin": [0.31, 0.22],
-    "twin-peaks": [0.3, 0.32],
-    "visitacion-valley": [1.28, 1.29],
-    "west-of-twin-peaks": [16.47, 16.21],
-    "western-addition": [0.82, 0.62]
+    "bayview-hunters-point": [15.94, 16.13, 14.14, 17.84],
+    "bernal-heights": [6.33, 6.48, 5.56, 7.22],
+    "excelsior": [6.66, 6.6, 5.47, 7.38],
+    "glen-park": [1.43, 1.51, 1.34, 1.66],
+    "golden-gate-park": [0.03, 0.03, 0.03, 0.04],
+    "hayes-valley": [0.08, 0.15, -0.01, 0.33],
+    "inner-richmond": [0.9, 1.08, 0.82, 1.44],
+    "inner-sunset": [7.69, 7.93, 6.93, 8.57],
+    "japantown": [0.02, 0.03, 0, 0.06],
+    "lakeshore": [2.99, 2.79, 2.28, 3.94],
+    "lincoln-park": [0.02, 0.01, 0.01, 0.02],
+    "marina": [0.01, 0.02, 0, 0.03],
+    "mclaren-park": [0.11, 0.15, 0.13, 0.16],
+    "mission": [5.25, 4.64, 3.58, 5.42],
+    "nob-hill": [0.08, 0.45, 0.13, 0.99],
+    "noe-valley": [1.85, 1.83, 1.54, 2.24],
+    "oceanview-merced-ingleside": [7.99, 8.08, 7.34, 9.24],
+    "outer-mission": [5.53, 5.71, 4.62, 7.17],
+    "outer-richmond": [6.34, 7.18, 5.56, 9.58],
+    "pacific-heights": [0.1, 0.24, 0.12, 0.39],
+    "portola": [3.37, 3.17, 2.53, 3.81],
+    "potrero-hill": [0.77, 0.61, 0.37, 0.79],
+    "presidio": [0.24, 0.23, 0.17, 0.29],
+    "russian-hill": [0.07, 0.11, -0.02, 0.17],
+    "seacliff": [0.25, 0.29, 0.26, 0.34],
+    "south-of-market": [0.02, 0.29, -0.02, 0.61],
+    "sunset-parkside": [32.93, 33.11, 30.33, 36],
+    "tenderloin": [0.09, 0.34, 0.03, 0.76],
+    "twin-peaks": [0.3, 0.3, 0.24, 0.44],
+    "visitacion-valley": [1.4, 1.36, 1.1, 1.57],
+    "west-of-twin-peaks": [13.86, 14.09, 12.69, 15.05],
+    "western-addition": [0.13, 0.19, -0.12, 0.56]
    }
   },
   {
    "budget": 300000000,
-   "page": 258,
+   "page": 217.1,
    "routed": [
-    258.1,
-    254.9,
-    260,
-    250.5,
-    255.6,
-    258.8,
-    256.7,
-    253
+    225.8,
+    220.4,
+    229.2,
+    217,
+    221.9,
+    225.6,
+    222.3,
+    222.1
    ],
+   "faster": [8462, 8433],
+   "buses": {
+    "8": 4,
+    "18": 10,
+    "19": 7,
+    "23": 16,
+    "28": 2,
+    "29": 48,
+    "31": 12,
+    "44": 29,
+    "48": 30,
+    "49": 8,
+    "52": 7,
+    "54": 18,
+    "56": 2,
+    "66": 4,
+    "67": 3,
+    "28R": 18,
+    "8BX": 6
+   },
    "areas": {
-    "bayview-hunters-point": [41.93, 40.97],
-    "bernal-heights": [12.18, 11.97],
-    "chinatown": [0.04, 0.06],
-    "excelsior": [20.35, 19.66],
-    "financial-district-south-beach": [0.13, 0.09],
-    "glen-park": [3.8, 3.74],
-    "golden-gate-park": [0.07, 0.06],
-    "hayes-valley": [0.66, 0.84],
-    "inner-richmond": [4.72, 4.46],
-    "inner-sunset": [13.55, 13.4],
-    "japantown": [0.05, 0.08],
-    "lakeshore": [4.81, 4.7],
-    "lincoln-park": [0.03, 0.02],
-    "lone-mountain-usf": [2.52, 2.1],
-    "marina": [0.19, 0.26],
-    "mclaren-park": [0.27, 0.32],
-    "mission": [8.38, 8.69],
-    "mission-bay": [0.24, 0.28],
-    "nob-hill": [0.77, 1.11],
-    "noe-valley": [3.97, 3.73],
-    "north-beach": [0.18, 0.18],
-    "oceanview-merced-ingleside": [15.07, 14.94],
-    "outer-mission": [10.7, 11.09],
-    "outer-richmond": [17.38, 16.57],
-    "pacific-heights": [0.37, 0.68],
-    "portola": [9.2, 8.47],
-    "potrero-hill": [1.26, 1.09],
-    "presidio": [0.43, 0.39],
-    "russian-hill": [0.5, 0.65],
-    "seacliff": [0.43, 0.47],
-    "south-of-market": [1.84, 2.2],
-    "sunset-parkside": [52.29, 52.2],
-    "tenderloin": [1.83, 2.12],
-    "twin-peaks": [0.99, 0.96],
-    "visitacion-valley": [3.64, 4.09],
-    "west-of-twin-peaks": [21.1, 21.36],
-    "western-addition": [2.17, 1.94]
+    "bayview-hunters-point": [34.5, 34.99, 31.9, 37.19],
+    "bernal-heights": [9.48, 9.35, 8.17, 10.11],
+    "chinatown": [0.06, 0.09, -0.01, 0.21],
+    "excelsior": [18.62, 18.52, 17.23, 19.27],
+    "financial-district-south-beach": [0.14, 0.11, -0.09, 0.3],
+    "glen-park": [2.89, 2.79, 2.47, 2.99],
+    "golden-gate-park": [0.06, 0.06, 0.05, 0.07],
+    "hayes-valley": [0.67, 0.84, 0.64, 0.99],
+    "inner-richmond": [3.62, 3.45, 3.13, 3.74],
+    "inner-sunset": [9.96, 10.62, 9.41, 12.21],
+    "japantown": [0.06, 0.08, 0.08, 0.11],
+    "lakeshore": [4.13, 4.04, 3.78, 4.26],
+    "lincoln-park": [0.03, 0.02, 0.02, 0.03],
+    "lone-mountain-usf": [1.75, 1.43, 1.34, 1.68],
+    "marina": [0.17, 0.21, 0.1, 0.32],
+    "mclaren-park": [0.27, 0.34, 0.29, 0.38],
+    "mission": [7.91, 8.19, 7.6, 9.37],
+    "mission-bay": [0.2, 0.25, 0.06, 0.43],
+    "nob-hill": [0.79, 1.06, 0.76, 1.38],
+    "noe-valley": [3.39, 3.27, 3.01, 3.66],
+    "north-beach": [0.19, 0.19, 0.12, 0.31],
+    "oceanview-merced-ingleside": [14.44, 14.63, 14.18, 14.9],
+    "outer-mission": [9.79, 10.45, 9.77, 10.95],
+    "outer-richmond": [13.58, 13.9, 11.99, 16.76],
+    "pacific-heights": [0.41, 0.62, 0.46, 0.82],
+    "portola": [8.33, 7.94, 7.35, 8.33],
+    "potrero-hill": [1.15, 1.03, 0.81, 1.16],
+    "presidio": [0.4, 0.38, 0.27, 0.48],
+    "russian-hill": [0.49, 0.61, 0.49, 0.71],
+    "seacliff": [0.41, 0.45, 0.38, 0.51],
+    "south-of-market": [1.69, 1.93, 1.56, 2.48],
+    "sunset-parkside": [42.51, 44.8, 42.02, 47.92],
+    "tenderloin": [1.76, 1.88, 1.33, 2.26],
+    "twin-peaks": [0.75, 0.76, 0.7, 0.88],
+    "visitacion-valley": [3.43, 3.83, 3.07, 4.58],
+    "west-of-twin-peaks": [17.23, 18.27, 16.88, 19.59],
+    "western-addition": [1.85, 1.64, 1.36, 1.93]
    }
   }
  ],
  "own": [
   {
    "budget": 5000000,
-   "page": 393.9,
+   "page": 342.7,
    "routed": [
-    372.7,
-    344.2,
-    416.8,
-    362.5,
-    438.6,
-    431.6,
-    400.3,
-    379.4
+    337.6,
+    290.7,
+    370.9,
+    312.1,
+    394.8,
+    378.9,
+    361.2,
+    346.4
    ],
+   "faster": [13481, 13484],
+   "buses": {
+    "bayview-hunters-point": {
+     "15": 3,
+     "8BX": 1
+    },
+    "bernal-heights": {
+     "67": 3
+    },
+    "castro-upper-market": {
+     "37": 2
+    },
+    "chinatown": {
+     "8BX": 6
+    },
+    "excelsior": {
+     "8": 3
+    },
+    "financial-district-south-beach": {
+     "8BX": 14
+    },
+    "glen-park": {
+     "52": 4
+    },
+    "golden-gate-park": {
+     "7": 1
+    },
+    "haight-ashbury": {
+     "37": 3
+    },
+    "hayes-valley": {
+     "6": 2
+    },
+    "inner-richmond": {
+     "38R": 4
+    },
+    "inner-sunset": {
+     "66": 3
+    },
+    "japantown": {
+     "38R": 4
+    },
+    "lakeshore": {
+     "57": 2
+    },
+    "lone-mountain-usf": {
+     "5R": 5
+    },
+    "marina": {
+     "45": 3
+    },
+    "mclaren-park": {
+     "8": 3
+    },
+    "mission": {
+     "55": 1,
+     "67": 2
+    },
+    "mission-bay": {
+     "15": 2,
+     "8BX": 3
+    },
+    "nob-hill": {
+     "2": 4
+    },
+    "noe-valley": {
+     "24": 3
+    },
+    "north-beach": {
+     "12": 3
+    },
+    "oceanview-merced-ingleside": {
+     "54": 2
+    },
+    "outer-mission": {
+     "14R": 4
+    },
+    "outer-richmond": {
+     "31": 1,
+     "38R": 2
+    },
+    "pacific-heights": {
+     "1": 3
+    },
+    "portola": {
+     "44": 2,
+     "8AX": 3
+    },
+    "potrero-hill": {
+     "55": 2
+    },
+    "presidio": {
+     "43": 2,
+     "28R": 1
+    },
+    "presidio-heights": {
+     "38R": 4
+    },
+    "russian-hill": {
+     "12": 1,
+     "45": 2
+    },
+    "seacliff": {
+     "1": 3
+    },
+    "south-of-market": {
+     "8BX": 9
+    },
+    "sunset-parkside": {
+     "23": 3,
+     "66": 1
+    },
+    "tenderloin": {
+     "19": 2,
+     "38R": 1
+    },
+    "treasure-island": {
+     "25": 1
+    },
+    "twin-peaks": {
+     "37": 2
+    },
+    "visitacion-valley": {
+     "8": 1,
+     "8BX": 8
+    },
+    "west-of-twin-peaks": {
+     "36": 1
+    },
+    "western-addition": {
+     "5R": 5
+    }
+   },
    "areas": {
-    "bayview-hunters-point": [24.48, 24.12, 20.18, 28.88],
-    "bernal-heights": [55.18, 49.26, 36.72, 66.27],
-    "castro-upper-market": [9.08, 8.05, 4.61, 11.59],
-    "chinatown": [1.58, 1.54, 0.81, 1.87],
-    "excelsior": [4.2, 2.53, -3.46, 16.09],
-    "financial-district-south-beach": [15.74, 15.78, 12.79, 20],
-    "glen-park": [6.7, 6.76, 3.83, 10.61],
-    "golden-gate-park": [0.11, 0.1, -0.04, 0.24],
-    "haight-ashbury": [12.55, 10.2, -2.25, 24.01],
-    "hayes-valley": [7.14, 6.65, 5.09, 8.33],
-    "inner-richmond": [4.67, 5.64, 2.49, 8.58],
-    "inner-sunset": [15.04, 14.88, 12.79, 19.73],
-    "japantown": [1.99, 1.82, 0.74, 3.6],
-    "lakeshore": [13.35, 15.09, 1.06, 24.18],
-    "lone-mountain-usf": [4.09, 4.68, 3.63, 6.26],
-    "marina": [5.42, 6.71, 4.14, 9.71],
-    "mclaren-park": [0.57, 0.34, -0.14, 1.14],
-    "mission": [9.49, 10.19, 7.18, 15.73],
-    "mission-bay": [8.46, 7.81, 4.64, 9.31],
-    "nob-hill": [8.3, 8.88, 5.77, 12.23],
-    "noe-valley": [13.11, 12.78, 1.15, 23.47],
-    "north-beach": [5.61, 5.65, 2.68, 7.33],
-    "oceanview-merced-ingleside": [8.03, 0.05, -30.9, 13.97],
-    "outer-mission": [2.64, 5.27, 1.32, 12.13],
-    "outer-richmond": [12.24, 15.13, 9.5, 22.42],
-    "pacific-heights": [6.95, 9.63, 6.78, 14.89],
-    "portola": [7.21, 7.78, 0.39, 11.66],
-    "potrero-hill": [17.03, 16.46, 10.39, 22.52],
-    "presidio": [2, 2.58, 1.68, 3.27],
-    "presidio-heights": [2.28, 3.63, 1.12, 5.3],
-    "russian-hill": [4.23, 6.88, -3.19, 11.08],
-    "seacliff": [0.48, 0.77, 0.33, 0.97],
-    "south-of-market": [10.48, 10.24, 7.73, 13.9],
-    "sunset-parkside": [24.39, 34.02, 19.99, 52.04],
-    "tenderloin": [4.37, 3.78, -0.18, 6.91],
-    "treasure-island": [11.22, 10.3, 6.66, 11.92],
-    "twin-peaks": [20.76, 17.57, 12.04, 23.71],
-    "visitacion-valley": [14.14, 12.67, 7.74, 16.24],
-    "west-of-twin-peaks": [9.69, 8.52, -8.66, 18.91],
-    "western-addition": [8.85, 8.52, 6.32, 9.95]
+    "bayview-hunters-point": [21.92, 25.01, 16.38, 36.22],
+    "bernal-heights": [41.49, 37.61, 27.49, 51.3],
+    "castro-upper-market": [7.6, 6.72, 3.58, 9.97],
+    "chinatown": [1.59, 1.54, 0.83, 1.86],
+    "excelsior": [4.09, 2.53, -3.34, 15.38],
+    "financial-district-south-beach": [15.62, 15.65, 12.65, 19.86],
+    "glen-park": [5.7, 5.72, 3.18, 9.18],
+    "golden-gate-park": [0.06, 0.09, -0.2, 0.2],
+    "haight-ashbury": [11.81, 9.55, -2.46, 22.58],
+    "hayes-valley": [6.1, 5.6, 4.03, 7.31],
+    "inner-richmond": [5.9, 6.92, 4.27, 9.97],
+    "inner-sunset": [13.24, 13.13, 10.94, 17.75],
+    "japantown": [1.98, 1.82, 0.75, 3.58],
+    "lakeshore": [11.59, 13.33, 0.69, 21.69],
+    "lone-mountain-usf": [3.86, 4.44, 3.46, 5.96],
+    "marina": [5.29, 6.66, 3.9, 9.56],
+    "mclaren-park": [0.56, 0.33, -0.14, 1.13],
+    "mission": [8.53, 9.3, 6.5, 14.69],
+    "mission-bay": [7.9, 7.32, 4.28, 8.73],
+    "nob-hill": [7.18, 7.85, 4.96, 11.23],
+    "noe-valley": [13, 12.66, 1.06, 23.33],
+    "north-beach": [4.43, 4.42, 2.41, 5.86],
+    "oceanview-merced-ingleside": [7.32, -0.02, -28.81, 13.13],
+    "outer-mission": [2.72, 6.26, -1.15, 14.27],
+    "outer-richmond": [11.79, 15.56, 7.75, 24.99],
+    "pacific-heights": [6.92, 9.58, 6.75, 14.75],
+    "portola": [7.13, 7.66, 0.44, 11.41],
+    "potrero-hill": [14.22, 13.71, 8.2, 19.35],
+    "presidio": [1.47, 1.83, 1.15, 2.33],
+    "presidio-heights": [2.7, 3.45, 0.79, 6.96],
+    "russian-hill": [3.88, 6.45, -2.71, 10.21],
+    "seacliff": [0.44, 0.73, 0.26, 0.92],
+    "south-of-market": [10.28, 10.04, 7.56, 13.6],
+    "sunset-parkside": [19.06, 28.44, 15.87, 44.18],
+    "tenderloin": [3.91, 3.5, -0.31, 6.44],
+    "treasure-island": [9.48, 8.7, 5.7, 10.06],
+    "twin-peaks": [16.66, 14.02, 9.69, 18.93],
+    "visitacion-valley": [9.72, 6.29, 1.06, 17.66],
+    "west-of-twin-peaks": [7.12, 6.58, -6.98, 14.56],
+    "western-addition": [8.45, 8.11, 6.1, 9.42]
    }
   },
   {
    "budget": 10000000,
-   "page": 742.6,
+   "page": 658,
    "routed": [
-    750.6,
-    748.2,
-    786.5,
-    735.7,
-    835.3,
-    763.5,
-    776.4,
-    789.1
+    649.2,
+    659.5,
+    724.7,
+    636.5,
+    749.3,
+    707.4,
+    699.8,
+    698.5
    ],
+   "faster": [28151, 29941],
+   "buses": {
+    "bayview-hunters-point": {
+     "15": 6,
+     "8BX": 4
+    },
+    "bernal-heights": {
+     "23": 3,
+     "67": 4
+    },
+    "castro-upper-market": {
+     "37": 6
+    },
+    "chinatown": {
+     "12": 5,
+     "8BX": 6
+    },
+    "excelsior": {
+     "8": 6,
+     "52": 1
+    },
+    "financial-district-south-beach": {
+     "12": 1,
+     "8BX": 24
+    },
+    "glen-park": {
+     "52": 8
+    },
+    "golden-gate-park": {
+     "7": 1
+    },
+    "haight-ashbury": {
+     "7": 2,
+     "37": 4
+    },
+    "hayes-valley": {
+     "6": 4
+    },
+    "inner-richmond": {
+     "33": 1,
+     "38R": 6
+    },
+    "inner-sunset": {
+     "36": 2,
+     "66": 4
+    },
+    "japantown": {
+     "38R": 8
+    },
+    "lakeshore": {
+     "57": 5
+    },
+    "lone-mountain-usf": {
+     "5": 1,
+     "5R": 7
+    },
+    "marina": {
+     "45": 5,
+     "49": 1
+    },
+    "mclaren-park": {
+     "8": 7
+    },
+    "mission": {
+     "27": 1,
+     "55": 2,
+     "67": 3
+    },
+    "mission-bay": {
+     "15": 6,
+     "8BX": 3
+    },
+    "nob-hill": {
+     "2": 9
+    },
+    "noe-valley": {
+     "24": 6
+    },
+    "north-beach": {
+     "12": 5
+    },
+    "oceanview-merced-ingleside": {
+     "54": 6
+    },
+    "outer-mission": {
+     "23": 2,
+     "14R": 6,
+     "8BX": 1
+    },
+    "outer-richmond": {
+     "31": 2,
+     "38R": 4
+    },
+    "pacific-heights": {
+     "1": 6
+    },
+    "portola": {
+     "44": 4,
+     "8AX": 3
+    },
+    "potrero-hill": {
+     "55": 6
+    },
+    "presidio": {
+     "43": 5,
+     "28R": 2
+    },
+    "presidio-heights": {
+     "38R": 8
+    },
+    "russian-hill": {
+     "12": 3,
+     "45": 3
+    },
+    "seacliff": {
+     "1": 5
+    },
+    "south-of-market": {
+     "8BX": 24
+    },
+    "sunset-parkside": {
+     "18": 2,
+     "23": 4,
+     "66": 1
+    },
+    "tenderloin": {
+     "19": 3,
+     "38R": 3
+    },
+    "treasure-island": {
+     "25": 3
+    },
+    "twin-peaks": {
+     "37": 6
+    },
+    "visitacion-valley": {
+     "8": 5,
+     "8BX": 8
+    },
+    "west-of-twin-peaks": {
+     "23": 6,
+     "36": 1
+    },
+    "western-addition": {
+     "5R": 9,
+     "38R": 1
+    }
+   },
    "areas": {
-    "bayview-hunters-point": [46.15, 48.98, 29.92, 60.65],
-    "bernal-heights": [72.47, 66.82, 51.72, 82.77],
-    "castro-upper-market": [19.06, 19.23, 13.22, 23.38],
-    "chinatown": [5.81, 5.23, 3.68, 6],
-    "excelsior": [10.58, 28.2, 7.21, 40.44],
-    "financial-district-south-beach": [21.44, 21.71, 18.65, 26.32],
-    "glen-park": [16.72, 16.03, 13.16, 18.63],
-    "golden-gate-park": [0.26, 0.23, 0.09, 0.51],
-    "haight-ashbury": [18.64, 15.14, 9.74, 27.47],
-    "hayes-valley": [11.23, 9.56, 6.97, 13.73],
-    "inner-richmond": [9.74, 11.31, 8.81, 14.6],
-    "inner-sunset": [21.3, 21.92, 13.59, 31.84],
-    "japantown": [3.3, 3.27, 1.89, 4.37],
-    "lakeshore": [31.06, 33.99, 18.7, 46.25],
-    "lone-mountain-usf": [7.13, 8.27, 4.79, 12.42],
-    "marina": [10.59, 16.82, 2.91, 33.82],
-    "mclaren-park": [1.21, 1.16, 0.36, 1.96],
-    "mission": [15.03, 12.04, 7.79, 16.07],
-    "mission-bay": [16.88, 14.07, 9.38, 17.63],
-    "nob-hill": [22.45, 22.56, 20.97, 25.1],
-    "noe-valley": [27.92, 24.74, 11.85, 35.4],
-    "north-beach": [9.21, 7.75, 5.37, 10.15],
-    "oceanview-merced-ingleside": [22.72, 23.98, -3.24, 52.74],
-    "outer-mission": [5.65, 6.69, -0.81, 10.54],
-    "outer-richmond": [20.13, 22.93, 19.08, 32.93],
-    "pacific-heights": [12.49, 13.47, 8.3, 16.76],
-    "portola": [9.89, 9.53, 0.1, 17.77],
-    "potrero-hill": [41.03, 41.19, 35.29, 46.54],
-    "presidio": [3.35, 3.75, 2.57, 4.93],
-    "presidio-heights": [5.03, 6.65, 2.5, 11.89],
-    "russian-hill": [8.02, 11.29, 4.09, 14.14],
-    "seacliff": [0.74, 0.94, 0.62, 1.11],
-    "south-of-market": [19.28, 19.25, 15.82, 22.33],
-    "sunset-parkside": [54.9, 65.73, 49.73, 92.97],
-    "tenderloin": [7.42, 7.29, 3.86, 10.38],
-    "treasure-island": [22.45, 23.09, 21.15, 24.41],
-    "twin-peaks": [38.2, 38.29, 29.44, 44.7],
-    "visitacion-valley": [17.88, 13.61, 7.35, 21.34],
-    "west-of-twin-peaks": [38.91, 41.51, 19.87, 52.33],
-    "western-addition": [16.35, 14.96, 12.91, 17.53]
+    "bayview-hunters-point": [39.28, 41.99, 24.29, 53.27],
+    "bernal-heights": [54.55, 51, 38.74, 63.43],
+    "castro-upper-market": [15.61, 15.91, 10.52, 19.82],
+    "chinatown": [5.24, 4.67, 3.17, 5.49],
+    "excelsior": [10.24, 27.45, 7.35, 39.17],
+    "financial-district-south-beach": [22.86, 22.18, 18.67, 26.98],
+    "glen-park": [14.53, 13.77, 11.31, 16.06],
+    "golden-gate-park": [0.06, 0.09, -0.2, 0.2],
+    "haight-ashbury": [17.35, 14.1, 8.95, 25.85],
+    "hayes-valley": [8.97, 7.59, 5.12, 11.78],
+    "inner-richmond": [9.62, 10.2, 7.12, 12.22],
+    "inner-sunset": [20.79, 20.96, 10.6, 29.8],
+    "japantown": [3.28, 3.24, 1.87, 4.34],
+    "lakeshore": [27.16, 29.97, 15.81, 41.23],
+    "lone-mountain-usf": [6.72, 7.83, 4.56, 11.77],
+    "marina": [11.02, 15.62, 3.21, 25.99],
+    "mclaren-park": [1.19, 1.15, 0.35, 1.94],
+    "mission": [14.9, 13.38, 6.8, 15.52],
+    "mission-bay": [17.51, 15.25, 12.21, 18.3],
+    "nob-hill": [19.7, 19.98, 18.49, 22.46],
+    "noe-valley": [27.67, 24.51, 11.68, 35.02],
+    "north-beach": [6.98, 5.88, 3.64, 8.17],
+    "oceanview-merced-ingleside": [20.75, 21.78, -3.59, 48.72],
+    "outer-mission": [5.01, 7.79, 0.49, 16.85],
+    "outer-richmond": [22.54, 25.32, 19.94, 34.42],
+    "pacific-heights": [12.43, 13.4, 8.29, 16.66],
+    "portola": [9.78, 9.45, 0.25, 17.54],
+    "potrero-hill": [34.48, 34.65, 29.24, 39.31],
+    "presidio": [3.09, 3.44, 1.99, 4.8],
+    "presidio-heights": [5.06, 5.51, 4.01, 8.67],
+    "russian-hill": [7.35, 10.52, 3.95, 13.11],
+    "seacliff": [0.68, 0.88, 0.55, 1.05],
+    "south-of-market": [18.87, 18.86, 15.45, 21.94],
+    "sunset-parkside": [43.93, 54.78, 40.82, 78.46],
+    "tenderloin": [6.78, 6.74, 3.49, 9.82],
+    "treasure-island": [17.9, 19.54, 17.89, 20.63],
+    "twin-peaks": [30.24, 30.11, 23.14, 35.51],
+    "visitacion-valley": [14.63, 14.8, 0.57, 28.2],
+    "west-of-twin-peaks": [33.25, 30.93, 11.23, 56.97],
+    "western-addition": [15.99, 15.37, 14.04, 18.22]
    }
   },
   {
    "budget": 22000000,
-   "page": 1381.8,
+   "page": 1183.2,
    "routed": [
-    1335.3,
-    1344.5,
-    1404.8,
-    1366.3,
-    1377.3,
-    1395.2,
-    1337.8,
-    1371.7
+    1176.2,
+    1126.2,
+    1251.7,
+    1223.6,
+    1200.9,
+    1221.5,
+    1162.7,
+    1163.5
    ],
+   "faster": [56532, 58391],
+   "buses": {
+    "bayview-hunters-point": {
+     "15": 13,
+     "8BX": 11
+    },
+    "bernal-heights": {
+     "23": 13,
+     "67": 4
+    },
+    "castro-upper-market": {
+     "24": 1,
+     "33": 4,
+     "37": 8
+    },
+    "chinatown": {
+     "8": 3,
+     "12": 8,
+     "8BX": 14
+    },
+    "excelsior": {
+     "8": 10,
+     "52": 1,
+     "54": 4
+    },
+    "financial-district-south-beach": {
+     "12": 8,
+     "8BX": 24,
+     "8AX": 1
+    },
+    "glen-park": {
+     "36": 6,
+     "52": 8
+    },
+    "golden-gate-park": {
+     "7": 1,
+     "44": 10
+    },
+    "haight-ashbury": {
+     "7": 9,
+     "37": 4
+    },
+    "hayes-valley": {
+     "6": 9,
+     "7": 2
+    },
+    "inner-richmond": {
+     "31": 3,
+     "33": 1,
+     "38R": 11,
+     "28R": 2
+    },
+    "inner-sunset": {
+     "6": 1,
+     "7": 1,
+     "36": 6,
+     "66": 4
+    },
+    "japantown": {
+     "38R": 17
+    },
+    "lakeshore": {
+     "57": 8,
+     "28R": 7
+    },
+    "lincoln-park": {
+     "38": 12
+    },
+    "lone-mountain-usf": {
+     "5": 7,
+     "5R": 7
+    },
+    "marina": {
+     "45": 10,
+     "49": 3
+    },
+    "mclaren-park": {
+     "8": 15
+    },
+    "mission": {
+     "27": 7,
+     "55": 4,
+     "67": 3
+    },
+    "mission-bay": {
+     "15": 14,
+     "8BX": 5
+    },
+    "nob-hill": {
+     "1": 7,
+     "2": 10
+    },
+    "noe-valley": {
+     "24": 13
+    },
+    "north-beach": {
+     "12": 13
+    },
+    "oceanview-merced-ingleside": {
+     "54": 15
+    },
+    "outer-mission": {
+     "23": 3,
+     "14R": 12,
+     "8BX": 1
+    },
+    "outer-richmond": {
+     "31": 7,
+     "38R": 8
+    },
+    "pacific-heights": {
+     "1": 11,
+     "2": 5
+    },
+    "portola": {
+     "44": 14,
+     "8AX": 3
+    },
+    "potrero-hill": {
+     "15": 3,
+     "19": 5,
+     "55": 6
+    },
+    "presidio": {
+     "43": 11,
+     "28R": 2
+    },
+    "presidio-heights": {
+     "1": 1,
+     "43": 1,
+     "38R": 15
+    },
+    "russian-hill": {
+     "12": 7,
+     "45": 6,
+     "49": 1
+    },
+    "seacliff": {
+     "1": 13,
+     "28R": 2
+    },
+    "south-of-market": {
+     "19": 5,
+     "8BX": 24,
+     "14R": 3,
+     "8AX": 2
+    },
+    "sunset-parkside": {
+     "7": 1,
+     "18": 3,
+     "23": 10,
+     "66": 1
+    },
+    "tenderloin": {
+     "2": 5,
+     "19": 3,
+     "38R": 9
+    },
+    "treasure-island": {
+     "25": 6
+    },
+    "twin-peaks": {
+     "36": 5,
+     "37": 8
+    },
+    "visitacion-valley": {
+     "8": 11,
+     "56": 2,
+     "8BX": 10
+    },
+    "west-of-twin-peaks": {
+     "23": 11,
+     "36": 5
+    },
+    "western-addition": {
+     "5R": 19,
+     "38R": 4
+    }
+   },
    "areas": {
-    "bayview-hunters-point": [76.46, 80.45, 58.84, 90.98],
-    "bernal-heights": [99.82, 88.95, 74.81, 108.09],
-    "castro-upper-market": [31.43, 30.75, 22.2, 36.84],
-    "chinatown": [10.59, 9.79, 7.63, 11.6],
-    "excelsior": [27.16, 34.79, 18.98, 54.11],
-    "financial-district-south-beach": [36.75, 33.72, 29.33, 38.91],
-    "glen-park": [24.13, 22.18, 17.34, 25.62],
-    "golden-gate-park": [0.33, 0.29, 0.09, 0.43],
-    "haight-ashbury": [36.61, 31.08, 21.51, 40.05],
-    "hayes-valley": [26.1, 25.82, 22.41, 29.8],
-    "inner-richmond": [19.7, 20.06, 13.73, 24.37],
-    "inner-sunset": [42.93, 42.73, 32.53, 52.11],
-    "japantown": [5.45, 5.5, 4.52, 6.1],
-    "lakeshore": [44.24, 41.93, 36.2, 52.56],
+    "bayview-hunters-point": [66.88, 69.22, 52.7, 84.89],
+    "bernal-heights": [75.86, 68.22, 56.77, 83.2],
+    "castro-upper-market": [25.66, 26.26, 17.87, 32.12],
+    "chinatown": [9.75, 9.11, 7.89, 10.35],
+    "excelsior": [25.52, 33, 17.35, 51.77],
+    "financial-district-south-beach": [32.85, 30.47, 25.49, 33.2],
+    "glen-park": [20.55, 18.8, 14.47, 21.85],
+    "golden-gate-park": [0.2, 0.14, -0.01, 0.37],
+    "haight-ashbury": [33.95, 28.79, 19.69, 37.49],
+    "hayes-valley": [19.61, 18.72, 15.55, 21.85],
+    "inner-richmond": [18.51, 19.18, 15.16, 21.06],
+    "inner-sunset": [35.22, 36.45, 26.72, 44.55],
+    "japantown": [5.41, 5.47, 4.5, 6.07],
+    "lakeshore": [38.79, 36.8, 31.61, 46.52],
     "lincoln-park": [0.06, 0.08, 0, 0.18],
-    "lone-mountain-usf": [17.14, 17.61, 15.21, 19.81],
-    "marina": [25.27, 27.88, 16.61, 48.61],
-    "mclaren-park": [2.62, 2.57, 1.56, 3.88],
-    "mission": [33.89, 32.16, 24.84, 41.8],
-    "mission-bay": [31.07, 30.13, 26.37, 32.91],
-    "nob-hill": [34.88, 36.17, 30.92, 39.5],
-    "noe-valley": [48.49, 43.87, 28.26, 53.65],
-    "north-beach": [21.36, 19.74, 17.08, 22.42],
-    "oceanview-merced-ingleside": [67.77, 60.03, 37.39, 82.86],
-    "outer-mission": [13.46, 12.84, 2.07, 28.2],
-    "outer-richmond": [59.24, 59.02, 52.26, 71.74],
-    "pacific-heights": [24.1, 23.74, 21.63, 26.56],
-    "portola": [24.81, 24.36, 18.83, 34.17],
-    "potrero-hill": [63.6, 63.79, 59.5, 75.22],
-    "presidio": [6.21, 6.23, 5.45, 7.85],
-    "presidio-heights": [9.91, 10.99, 6.84, 15.79],
-    "russian-hill": [18.27, 19.88, 8.86, 24.2],
-    "seacliff": [1.91, 2.15, 1.86, 2.71],
-    "south-of-market": [28.7, 29.84, 27.25, 33.15],
-    "sunset-parkside": [114.98, 119.92, 98.94, 132.69],
-    "tenderloin": [15.44, 15.31, 10.63, 18.62],
-    "treasure-island": [32.44, 29.55, 27.18, 32.7],
-    "twin-peaks": [49.5, 52.12, 46.88, 59.63],
-    "visitacion-valley": [32.83, 36.01, 22.52, 49.64],
-    "west-of-twin-peaks": [89.81, 91.73, 69.19, 118.31],
-    "western-addition": [32.41, 30.86, 25.34, 34.34]
+    "lone-mountain-usf": [16.08, 16.49, 14.15, 18.59],
+    "marina": [24.78, 25.63, 11.23, 34.21],
+    "mclaren-park": [2.6, 2.55, 1.55, 3.85],
+    "mission": [29.05, 28.33, 21.63, 37.19],
+    "mission-bay": [28.9, 28.09, 24.43, 30.71],
+    "nob-hill": [31.64, 32.94, 28.07, 36],
+    "noe-valley": [46.23, 40.63, 28.84, 55.42],
+    "north-beach": [15.56, 14.3, 11.74, 15.95],
+    "oceanview-merced-ingleside": [59.34, 55.04, 33.56, 76.75],
+    "outer-mission": [11.61, 11.44, 1.75, 26.86],
+    "outer-richmond": [53.49, 54.77, 44.6, 65.27],
+    "pacific-heights": [23.55, 23.25, 21.2, 26],
+    "portola": [24.51, 24, 18.65, 33.72],
+    "potrero-hill": [53.16, 55.19, 49.42, 60.37],
+    "presidio": [5.02, 6.01, 4.71, 8.08],
+    "presidio-heights": [9.38, 10.09, 7.9, 12.53],
+    "russian-hill": [16.74, 17.83, 6.96, 25.09],
+    "seacliff": [1.77, 2, 1.71, 2.54],
+    "south-of-market": [27.37, 28.24, 25.7, 31.89],
+    "sunset-parkside": [84.86, 98.03, 76.09, 117.73],
+    "tenderloin": [14.27, 13.44, 10.15, 17.87],
+    "treasure-island": [22.41, 25.05, 23.02, 27.74],
+    "twin-peaks": [39.7, 41.57, 37.1, 47.85],
+    "visitacion-valley": [29.28, 31.34, 25.05, 37.04],
+    "west-of-twin-peaks": [72.05, 74.25, 55.5, 96.78],
+    "western-addition": [31.03, 29.6, 24.21, 33.1]
    }
   }
  ]

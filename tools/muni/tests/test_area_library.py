@@ -41,5 +41,34 @@ class Compact(unittest.TestCase):
         self.assertEqual(BUILD.rows_of(BUILD.flat([])), [])
 
 
+class OneWaitRule(unittest.TestCase):
+    """Today's minutes and a change's saving count the first wait the same way (planner-settings.json)."""
+    def trip(self, rule, adj, g):
+        MM = object.__new__(BUILD.MapTrips)
+        MM.rule, MM.wi, MM.R = rule, {(0, 1): 0}, {"car_moving": [9]}
+        MM.TO, MM.A, MM.legs = {"work": [40]}, {"work": [adj]}, {"w": {"0": g}, "h": {}}
+        BUILD.CM.MADJ = {"on": 1}
+        return MM.waits("w", 0, 1)
+
+    G = {"min": 41.0, "adj": None, "legs": [["WALK", "", [], "", 10.0, 0.0], ["BUS", "15", [], "", 20.0, 4.0], ["BUS", "22", [], "", 3.0, 2.0]]}
+
+    def test_today_is_counted_by_the_rule(self):
+        adj = [1.0, 2.0, 0.5, -4.7]   # excess wait, crowding, crowding on MTC's bands, timed arrival
+        up, timed = self.trip("show-up", adj, self.G), self.trip("timed", adj, self.G)
+        self.assertEqual((up["muni"], timed["muni"]), (43.5, 38.8))   # 40 whole minutes read as 40.5
+        self.assertAlmostEqual(up["wait"], 9.0)     # 41 less 33 of walking and riding, and 1 of excess wait
+        self.assertAlmostEqual(timed["wait"], 4.3)  # and less the 4.7 the map takes off
+        self.assertEqual((up["hold"], timed["hold"], up["rides"]), (0.0, 4.7, ["15", "22"]))
+
+    def test_a_timed_saving_is_only_past_the_wait_the_map_counts(self):
+        f = BUILD.timed_minutes
+        self.assertEqual(f(40, 36, 3, 6.7, 4.7, ["15"], "15"), 40)            # 4 minutes off a 6.7 minute wait the map counts as 2
+        self.assertAlmostEqual(f(40, 34, 3, 6.7, 4.7, ["15"], "15"), 38.7)
+        self.assertEqual(f(40, 36, 3, 6.7, 4.7, ["22", "15"], "15"), 36)      # a transfer's wait was never timed
+        self.assertAlmostEqual(f(40, 36, 1.5, 15, 13, ["15"], "15"), 40)      # still every 20 minutes: still timed
+        self.assertEqual(f(40, 36, 3, 4, 0, ["8"], "8"), 36)                  # a frequent line
+        self.assertEqual(f(40, 42, 3, 6.7, 4.7, ["15"], "15"), 42)
+
+
 if __name__ == "__main__":
     unittest.main()

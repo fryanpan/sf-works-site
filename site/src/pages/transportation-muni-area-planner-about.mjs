@@ -7,7 +7,7 @@ import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { DATA } from "../travel-maps.mjs";
 import { mean, ownCheck, routedGap, studentsChecked } from "../muni-area-model.mjs";
-import { GAIN_NOTE } from "./transportation-muni-area-planner.mjs";
+import { CHECKS, GAIN_NOTE } from "./transportation-muni-area-planner.mjs";
 
 export const path = "/transportation/muni/area-planner/about";
 export const file = "transportation/muni/area-planner/about/index.html";
@@ -23,6 +23,8 @@ const ROUTED = JSON.parse(fs.readFileSync(nodePath.join(DATA, "muni-area-planner
 const CAL = INDEX.calibration || {};
 const RULE = INDEX.rule, AWAY = Object.values(INDEX.checks).reduce((s, c) => [s[0] + c.map.work_out[0], s[1] + c.map.work_out[1]], [0, 0]);
 const ALL = INDEX.areas.reduce((s, a) => [s[0] + a.free[1], s[1] + a.free[0]], [0, 0]);
+const MAP = Object.values(INDEX.checks).reduce((s, c) => s + c.map.commute.any[0], 0);   // the same commuters on the convenience map's own minutes
+const SHOWUP = INDEX.wait === "show-up", CHECKED = !!CHECKS.city.w;   // whether the full check is of the plans the page has now
 const at = (r, c) => Math.round(100 / (1 + Math.pow(r / c, RULE.slope)));
 const n = (v) => Math.round(v).toLocaleString("en-US");
 const k = (v) => `${Math.round(v / 1000).toLocaleString("en-US")},000`;
@@ -92,6 +94,12 @@ function checksText() {
   return `<p>Routing ${intp.length} lines at 15% faster against the page's halfway point to 30% was off by ${B.minutes} minutes a trip, and counted ${n(B.flips)} people differently.</p>`;
 }
 
+/** The headline's count, faster Muni trips, beside the full check's. */
+function fasterText() {
+  const R = ROUTED.w, x = R.map((r) => Math.round(100 * (r.faster[0] / r.faster[1] - 1)));
+  return `<p>The count of faster trips came out ${say([Math.min(...x), Math.max(...x)])} than the full check for commuters: at $${R[0].budget / 1e6} million, ${n(R[0].faster[0])} on this page and ${n(R[0].faster[1])} in the check, where a trip's saving is its average over the ${R[0].routed.length} runs.</p>`;
+}
+
 /** The citywide gains that sit above every run of the check, and what differs between the two. */
 function aboveText() {
   const hi = [["commuters", ROUTED.w], ["students", STUDENTS ? ROUTED.h : []]].flatMap(([who, R]) => R.filter((r) => Math.round(r.page) > Math.round(Math.max(...r.routed))).map((r) => `${signed(r.page)} ${who} at $${r.budget / 1e6} million`));
@@ -104,21 +112,21 @@ export function render() {
 <p class="lede">What <a href="/transportation/muni/area-planner/">Muni Planner by Budget</a> counts, how it spends the money, and what it can't tell you.</p>
 
 <h2 id="routed-whole">How Close the Gains Are</h2>
-<p>Citywide, our gains came out ${say(routedGap(ROUTED, "w"))} than a fuller check for commuters${STUDENTS ? `, and ${say(routedGap(ROUTED, "h"))} for students` : ""}. ${GAIN_NOTE}${STUDENTS ? "" : " We haven't checked student figures."}</p>
+${CHECKED ? `<p>Citywide, our gains came out ${say(routedGap(ROUTED, "w"))} than a fuller check for commuters${STUDENTS ? `, and ${say(routedGap(ROUTED, "h"))} for students` : ""}. ${GAIN_NOTE}${STUDENTS ? "" : " We haven't checked student figures."}</p>
 ${routedTable()}
-<p style="margin-top: 1rem">${aboveText()}</p>
+<div style="margin-top: 1rem">${fasterText()}${aboveText() ? `<p>${aboveText()}</p>` : ""}</div>` : `<p>We haven't run the fuller check on these plans yet, so every gain says "not checked". ${GAIN_NOTE}</p>`}
 
 <h3 id="not-checked">What We Didn't Check</h3>
 <ul>
 <li>Any line edit in Advanced: faster riding, fewer stops, or buses you add by hand.</li>
 <li>New routes, trains and cable cars.</li>
 <li>Plans for a district, and plans for one neighborhood's students.</li>
-<li>One neighborhood's plan under $${OWN[0].budget / 1e6} million or over $${OWN[OWN.length - 1].budget / 1e6} million.</li>
-<li>The city's plan under $${ROUTED.w[0].budget / 1e6} million or over $${ROUTED.w[ROUTED.w.length - 1].budget / 1e6} million.</li>
+${CHECKED ? `<li>One neighborhood's plan under $${OWN[0].budget / 1e6} million or over $${OWN[OWN.length - 1].budget / 1e6} million.</li>
+<li>The city's plan under $${ROUTED.w[0].budget / 1e6} million or over $${ROUTED.w[ROUTED.w.length - 1].budget / 1e6} million.</li>` : ""}
 </ul>
 <p>The planner says "not checked" beside those gains.</p>
 
-<h3>One Neighborhood's Plan</h3>
+${CHECKED ? `<h3>One Neighborhood's Plan</h3>
 <p>Pick one neighborhood and the planner makes a plan for it alone. We checked those for commuters. Added up, their gains came out within ${Math.max(...OWN_GAP)}% of the full check, but one neighborhood can be further off. So the planner shows a range, and says "Too uncertain to tell" where the range goes below zero.</p>
 ${ownTable()}
 <p style="margin-top: 1rem">The last two columns leave out neighborhoods where both gains are under 5 people. A budget that buys the same buses as one we checked has the same range. Between two of them, the planner reads the range off a straight line by the money each plan spends. Any range stretches to take in our own gain. Here are three neighborhoods up close:</p>
@@ -126,20 +134,22 @@ ${threeTable()}
 
 <h3>How We Checked</h3>
 <p><strong>The full check.</strong> The planner finds how each line's change affects trips on its own. The full check changes every line in a plan at once and finds each trip again, with BART and Caltrain running. Nobody knows which minute a new timetable would start on, so we ran it ${ROUTED.w[0].routed.length} times with different starts. Full Check is the average, and Range is the lowest and highest. It covers added buses only.</p>
-<p><strong>Near BART.</strong> In ${ROUTED.rail.length} neighborhoods where trips lean on BART most, we work out what more buses save with BART and Caltrain running. In the other ${MUNI_ONLY.length} we use Muni alone, and their commuter gains, added up, still came out within ${MUNI_ONLY_GAP}% of the full check.</p>
+<p><strong>Near BART.</strong> In ${ROUTED.rail.length} neighborhoods where trips lean on BART most, we work out what more buses save with BART and Caltrain running. In the other ${MUNI_ONLY.length} we use Muni alone, and their commuter gains, added up, still came out within ${MUNI_ONLY_GAP}% of the full check.</p>` : "<h3>How We Work Out a Gain</h3>"}
 <p><strong>Different starts.</strong> A line can look good because of a lucky start. So we choose buses on four starts and count what they gain on four others. Lines that gained almost nothing on the first four ran on those alone. In Bayview Hunters Point only the 15, 19, 23 and 24 have a second set. Its other 10 lines were chosen and counted on the same four starts, so its gains may read a little high.</p>
 <p><strong>Several lines on one trip.</strong> One line can stand in for another, so we count the biggest time saving in full and half of each other one. The half is from an earlier round, and we didn't adjust it to match this check. Advanced uses it for speed and stop changes too.</p>
 <p><strong>Small changes.</strong> We route each bus line at 1.25, 1.5, two and three times its buses, and scale between those. Trains and cable cars are routed only at two and three times.</p>
 
 <h2>What It Counts</h2>
+<p>The first figure counts everyone whose Muni trip would be at least a minute faster with the whole plan running. Each person counts once, however many of their lines get more buses. Most of them don't ride Muni today, so it's how many would have a faster trip, not how many would switch. Where walking the whole way is quicker than Muni today, more buses count only once they beat the walk.</p>
+<p id="wait">${SHOWUP ? `<strong>The wait.</strong> We assume you reach the stop at any minute, so your wait is about half the gap between buses. We count it that way today and after a change. The map instead has riders time a bus that comes less than every 12 minutes, and wait 2 minutes for it. That would hide most of what more buses do for them, so our count today is lower than the map's: ${n(ALL[1])} commuters with a safe alternative, against ${n(MAP)}.` : `<strong>The wait.</strong> Like the map, we assume riders time a bus that comes less than every 12 minutes, and wait 2 minutes for it. For a more frequent one they wait about half the gap. We count it that way today and after a change.`} More buses never save a trip more than the wait it has today.</p>
 <p>Each commute is a San Francisco resident's job in San Francisco, by home and work block group, from the <a href="https://lehd.ces.census.gov/data/">Census Bureau's LODES 2023</a>. The minutes are the <a href="/transportation/convenience-map">Safe and Convenient Trips</a> map's: the drive includes parking at both ends, Muni includes each line's measured excess wait and standing room, and a bike ride includes ${RULE.bikeStart} minutes to get going, fitted to Google's bike times.</p>
 <p>It counts people the way the map does. We take the quickest way other than the car and see how it compares with the drive. When it takes as long as the drive, ${at(1, RULE.centres.w)}% of commuters are free to choose it. At ${RULE.centres.w} times the drive it's 50%, and at twice the drive ${at(2, RULE.centres.w)}%. Everyone can take Muni or walk, but a bike ride only counts for the people comfortable on its most stressful block.</p>
-<p>We leave out commutes to other counties. More buses could help them reach BART or Caltrain, but we haven't routed that yet. The map includes them, so its commute counts are higher: it has ${n(ALL[1] + AWAY[1])} of ${n(ALL[0] + AWAY[0])} commuters free to choose, and ${n(AWAY[1])} of those ${n(AWAY[0])} who work outside the city. For everyone else the two match.</p>
+<p>We leave out commutes to other counties. More buses could help them reach BART or Caltrain, but we haven't routed that yet. The map includes them: it has ${n(MAP + AWAY[1])} of ${n(ALL[0] + AWAY[0])} commuters free to choose, and ${n(AWAY[1])} of those ${n(AWAY[0])} who work outside the city.${SHOWUP ? "" : " For everyone else the two match."}</p>
 <p>Neighborhoods are SF Planning's Analysis Neighborhoods, and districts are the <a href="https://data.sfgov.org/d/cqbw-m5m3">2022 supervisor districts</a>. Each home block group counts in one of each, so both add up to the citywide figure. The split by car at home uses each home tract's share of workers in households with no vehicle, from the <a href="https://data.census.gov/table/ACSDT5Y2023.B08141">ACS 2019-2023</a>. It's an estimate: a tract's share stands in for each of its trips.</p>
 <p>High School switches to SFUSD students in grades 9 to 12, by home zip code and school, shared out to each zip's blocks by residents, as the map counts them. Students count the same way as commuters, except it's 50% at ${RULE.centres.h} times the drop-off drive.</p>
 
 <h2>How the Money Is Spent</h2>
-<p>The money buys buses, one line at a time, in the order that frees the most commuters per dollar, and the gain is worked out again after every purchase.</p>
+<p>The money buys buses, one line at a time, in the order that frees the most commuters per dollar, and the gain is worked out again after every purchase. Each extra bus on a line saves less than the one before, because it splits a gap that's already shorter.</p>
 <p>The map counts a Muni trip over 60 minutes as no trip, and so do we today. When more buses speed one up, we count only what it gains on its real time today, so a 62-minute trip cut to 58 adds 4 minutes' worth, not a whole new trip. A trip that's still over an hour after the change counts its minutes too, though the map would still show no trip. That's ${n(OVER.people[0])} of the ${n(OVER.people[1])} commuters at $${OVER.budget / 1e6} million.</p>
 <p>With a neighborhood or district picked, the money follows a plan made for that area alone, which counts only the trips from its own homes, so it buys the lines that serve them. Those buses help people elsewhere too, and the map shows that.</p>
 <p>A bus is one more in service at the line's busiest hour, running all day in the same proportion, so it multiplies the line's service by one over its peak buses. Its yearly cost is <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a>'s: the bus-hours it adds at SFMTA's own operating cost per vehicle revenue hour in the <a href="${BUDGET.rates.url}">National Transit Database for 2025</a>, $${BUDGET.rates.motor} for a motor bus and $${BUDGET.rates.trolley} for a trolley bus. One bus costs from $${(Math.min(...COSTS) / 1e6).toFixed(2)} million a year on a rush-hour express to $${(Math.max(...COSTS) / 1e6).toFixed(1)} million on a busy all-day line.</p>

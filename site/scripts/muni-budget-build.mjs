@@ -18,7 +18,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ROOT } from "./lib/repo.mjs";
-import { leverMaps, tallyFree, scenario, greedyPlan, replayer, allocate, overHourGain } from "../src/muni-area-model.mjs";
+import { leverMaps, tallyFree, scenario, greedyPlan, replayer, allocate, overHourGain, spedUp } from "../src/muni-area-model.mjs";
 
 // A plan isn't rewarded for lucky start minutes: where a line ran on two sets of start minutes, the buses are chosen from one set's gains
 // (out/muni-area-scenarios/choose-levels.json) and the plan's gains are counted from the other set's, in the area files.
@@ -92,29 +92,39 @@ export function build(log = () => {}) {
     // keep: which split the purchases carry, "both" citywide; an area's plan only its own kind's, since the map shows
     // that kind while the area is picked
     const replay = replayer(areas, price, trip);
-    const plan = (P, keep = "both", own = () => true) => {
-      const buys = pieces(P.buys, price), R = replay(buys), out = [];
+    // a purchase chosen on one set of starts can lose people on the set its gain is counted on: its buses wait for the line's
+    // next purchase, or aren't bought where there is none
+    const plan = (P, keep, own) => {
+      for (let buys = pieces(P.buys, price); ;) {
+        const out = lay(buys, keep, own), bad = out.find((x) => x[3] < 0);
+        if (!bad) return out;
+        const [from, to] = bad.span, held = buys.slice(from, to + 1).reduce((a, b) => a + b.buses, 0), next = buys.findIndex((b, i) => i > to && b.line === bad[0]);
+        buys = buys.map((b, i) => (i === next ? { ...b, buses: b.buses + held } : b)).filter((_, i) => i < from || i > to);
+      }
+    };
+    const lay = (buys, keep = "both", own = () => true) => {
+      const R = replay(buys), out = [];
       let T = null, first = true;   // first: no piece of this bundle is written yet
-      const add = (m, k, g, c) => { const x = m.get(k) || [0, 0]; x[0] += g; x[1] += c; m.set(k, x); };
+      const add = (m, k, v) => { const x = m.get(k) || [0, 0, 0, 0]; v.forEach((y, i) => { x[i] += y; }); m.set(k, x); };
       buys.forEach((b, i) => {
         used.add(b.line);
-        T ||= { line: b.line, buses: 0, gain: 0, carless: 0, h: new Map(), d: new Map() };
-        T.buses += b.buses;
-        for (const [ai, dd, g, c] of R[i]) {
-          if (own(ai, dd)) { T.gain += g; T.carless += c; }
-          add(T.h, ai, g, c); add(T.d, di[dd], g, c);
+        T ||= { from: i, line: b.line, buses: 0, gain: 0, carless: 0, h: new Map(), d: new Map() };   // h, d: area index -> [free, no car, faster trips, their minutes]
+        T.buses += b.buses; T.to = i;
+        for (const [ai, dd, ...v] of R[i]) {
+          if (own(ai, dd)) { T.gain += v[0]; T.carless += v[1]; }
+          add(T.h, ai, v); add(T.d, di[dd], v);
         }
         // a piece that frees nobody goes with the next one, or with the one before it at the bundle's end
         if (T.gain < MIN_GAIN && !b.last) return;
         if (T.gain < MIN_GAIN && !first) {
           const P0 = out.at(-1);
-          P0.buses += T.buses; P0.gain += T.gain; P0.carless += T.carless;
-          for (const k of ["h", "d"]) for (const [j, [g, c]] of T[k]) add(P0[k], j, g, c);
+          P0.to = i; P0.buses += T.buses; P0.gain += T.gain; P0.carless += T.carless;
+          for (const k of ["h", "d"]) for (const [j, v] of T[k]) add(P0[k], j, v);
         } else out.push(T);
         T = null; first = b.last;
       });
-      const rows = (m) => [...m].sort((a, b) => a[0] - b[0]).map(([j, [g, c]]) => [j, r2(g), r2(c)]).filter((r) => r[1] || r[2]);
-      return out.map((x) => [x.line, x.buses, Math.round(x.buses * price[x.line].cost), r2(x.gain), r2(x.carless), keep === "district" ? [] : rows(x.h), keep === "hood" ? [] : rows(x.d)]);
+      const rows = (m) => [...m].sort((a, b) => a[0] - b[0]).map(([j, [g, c, q, m]]) => [j, r2(g), r2(c), r2(q), Math.round(m * 10) / 10]).filter((r) => r.slice(1).some(Boolean));
+      return out.map((x) => Object.defineProperty([x.line, x.buses, Math.round(x.buses * price[x.line].cost), r2(x.gain), r2(x.carless), keep === "district" ? [] : rows(x.h), keep === "hood" ? [] : rows(x.d)], "span", { value: [x.from, x.to] }));
     };
     const city = plan(greedyPlan(chosen, price, { trip, log }));
     const hoodPlans = {}, districtPlans = {};
@@ -129,10 +139,11 @@ export function build(log = () => {}) {
   }
   const lines = [...used].sort();
   return {
-    about: "trips: w commutes, h high school trips. today: per neighborhood and district, [free to choose, of them with no car, people, of them with no car]. plans: city, and per neighborhood slug and district number for that area's own residents; each purchase [line, buses added, cost a year in dollars, people newly free to choose in the plan's area, of them in households with no car, [[neighborhood index, people, no car]], [[district index, people, no car]]] (an area's plan carries only its own kind's split), in the order money buys them (site/scripts/muni-budget-build.mjs).",
+    about: "trips: w commutes, h high school trips. today: per neighborhood and district, [free to choose, of them with no car, people, of them with no car]. plans: city, and per neighborhood slug and district number for that area's own residents; each purchase [line, buses added, cost a year in dollars, people newly free to choose in the plan's area, of them in households with no car, [[neighborhood index, people, no car, the change in people whose Muni trip is a minute or more faster than today, the change in the minutes those save]], [[district index, the same]]] (an area's plan carries only its own kind's split), in the order money buys them (site/scripts/muni-budget-build.mjs).",
     step: STEP,
     run: index.run,   // the convenience map build the area files' minutes come from
     rule: index.rule,   // and its counting rule
+    wait: index.wait,   // how a trip's first wait counts, today and after (tools/muni/area-scenarios/planner-settings.json)
     priceMonth: month.replace(/\.json$/, ""),
     rates: { motor: 316.28, trolley: 283.42, source: "NTD 2025, SFMTA (90015), directly operated, operating expenses over vehicle revenue hours", url: "https://data.transportation.gov/d/npsm-38gk" },
     vehicle: { ...VEHICLE, peak: PEAK, spare: SPARE },   // what buying a bus adds to a year; the low end buys only those past spare
@@ -141,6 +152,7 @@ export function build(log = () => {}) {
     hoods: areas.map((A) => ({ name: A.name, slug: A.slug })),
     districts: dists.map((d) => ({ id: d })),
     // at one budget, the commuters newly free to choose on a trip still over an hour, of all of them (the about page's example)
+    sped: { budget: ABOUT, v: spedUp(areas, allocate(trips.w.plans.city, ABOUT).buses, price) },   // commuters a citywide budget speeds up at all, their average minutes, and the gain
     overHour: { budget: ABOUT, people: overHourGain(areas, allocate(trips.w.plans.city, ABOUT).buses, price).map(r2) },
     trips,
   };

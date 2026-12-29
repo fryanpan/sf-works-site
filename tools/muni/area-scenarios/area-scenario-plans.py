@@ -21,7 +21,7 @@ A plan that adds no buses gains exactly nothing against today. Each area checks 
 timetable, rebuilt, gives today's minutes for every trip, and at every start each line's trips all move by the same time.
 
 Writes OUTDIR/<area>.json: {"keys": {"w": ["w|home|work"], "h": [...]}, "today": {"w": minutes, "h": minutes}, "runs":
-{"w22": {"today": [minutes for each start], "plan": ..., "kept": ..., "high": ...}}}, null over 90 minutes. An area already in
+{"w22": {"today": [minutes for each start], "plan": ..., "kept": ..., "high": ...}}, "plans": {"w22": {line name: times as often}}}, null over 90 minutes. An area already in
 OUTDIR is skipped, so a stopped run picks up where it left off."""
 import importlib.util
 import json
@@ -112,7 +112,8 @@ def main():
                 runs[p] = {"today": [route(t, "moved", same, s) for s in starts], "plan": [route(t, "spaced", x, s) for s in starts]}
                 if p not in own or slug in plans.get("keep", []):
                     runs[p].update(kept=[route(t, "moved", x, s) for s in starts], high=[route(t, "spaced", x, s, True) for s in starts])
-            doc = {"keys": {t: ["%s|%d|%d" % tuple(k) for k in F["keys"] if k[0] == t] for t in self.side}, "today": today, "runs": runs}
+            doc = {"keys": {t: ["%s|%d|%d" % tuple(k) for k in F["keys"] if k[0] == t] for t in self.side}, "today": today, "runs": runs,
+                   "plans": {p: {n: k for n, k in sorted(x.items()) if n in ids} for p, x in {**plans.get("city", {}), **own}.items()}}
             (out / (slug + ".part")).write_text(json.dumps(doc, separators=(",", ":")))
             (out / (slug + ".part")).rename(out / (slug + ".json"))
             print("PLANS %s: %d lines, %d plans, %d runs (%.0fs)" % (slug, len(lines), len(runs), len(cache), time.time() - t0), flush=True)

@@ -312,7 +312,7 @@ export function render() {
       <p class="bp-spent bp-pick" id="bp-pick"></p>
     </div>
     <link rel="ap-data" href="${path}/">
-    <details class="bp-adv" id="bp-adv"><summary>Advanced: lines, crowding</summary>
+    <details class="bp-adv" id="bp-adv"><summary>Advanced: lines, standing room</summary>
       <div id="bp-adv-body"></div>
       <div class="bp-split">
         <span class="bp-l" id="bp-bars-l"></span>

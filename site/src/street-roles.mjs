@@ -120,9 +120,6 @@ export function sig2(n) {
   return (Math.round(n / p) * p).toLocaleString("en-US");
 }
 
-/** To the nearest thousand, for the commute counts, so a count over its total reads as the percent beside it. */
-export const thousands = (n) => (Math.round(n / 1000) * 1000).toLocaleString("en-US");
-
 /**
  * The model. ES5, because the page inlines its source as it stands.
  *   stress(role, B, i)                        block i's stress with the network as role; null where it isn't ridden
@@ -214,17 +211,21 @@ export function model() {
   }
   // A trip leaves its home block and reaches its work block through any corner around them (C.ends).
   function connected(S, C, stressOf) {
-    var G = graph(S, function (i) { var s = stressOf(i); return s !== null && s <= LOW; });
+    var bad = {};   // blocks that end at a stressful crossing with no signal
+    C.crossings.forEach(function (x) { if (x[1] > LOW) bad[x[0]] = 1; });
+    var counts = function (ft) { return ft === null || (ft >= MIN_FT && ft <= MAX_FT); };   // no route counts, as not connected
+    var G = graph(S, function (i) { var s = stressOf(i); return s !== null && s <= LOW && !bad[i]; });
     var dist = new Float64Array(G.n), conn = 0, tot = 0;
     for (var o = 0; o < C.pairs.length; o++) {
       var row = C.pairs[o], any = false, r;
-      for (r = 0; r < row.length; r++) if (row[r][2] !== null && row[r][2] >= MIN_FT && row[r][2] <= MAX_FT) { any = true; break; }
+      for (r = 0; r < row.length; r++) if (counts(row[r][2])) { any = true; break; }
       if (!any) continue;
       dijkstra(G, C.ends.home[o], MAX_FT * RATIO + EXTRA, dist);
       for (r = 0; r < row.length; r++) {
         var l4 = row[r][2];
-        if (l4 === null || l4 < MIN_FT || l4 > MAX_FT) continue;
+        if (!counts(l4)) continue;
         tot += row[r][1];
+        if (l4 === null) continue;
         var to = C.ends.work[row[r][0]], lk = Infinity, k;
         for (k = 0; k < to.length; k++) lk = Math.min(lk, dist[to[k][0]] + to[k][1]);
         if (lk < RATIO * l4 || lk - l4 < EXTRA) conn += row[r][1];

@@ -101,10 +101,22 @@ outline, at the straight-line feet from its middle, and a trip's length runs mid
 holds those corners. The ends stage also counts every home block against every work block, the report's own way, into
 "every_block", and check() stops if the two shares differ by more than END_GAP. One corner per block group, the older
 rule, failed any trip whose one corner had only stressful blocks: 69,600 commutes today and 39,131 with the roles.
-"home" and "work" still hold that one corner, which trip_use(), and calm-inputs.py's turns after it, route commutes
-from. Those need one route per trip, not a connection.
-The street network is two-way for bikes, and crossings are not rated, as the Bike Comfort
-Index rates blocks, not crossings, so both figures are the upper end of what the method gives.
+trip_use(), and calm-inputs.py's turns after it, send each trip through the pair of corners on its shortest route
+(trip_corners()). "home" and "work" still hold the one corner, for older readers.
+One block stands in fairly for the city but not for every block group: some sit 20 points or more from the count by
+every block. So the figures are citywide only, and nothing here or on the page gives them by area.
+LEFT OUT (summary.json left_out): commutes under half a mile, the report's own floor, since the 1,760 ft allowance
+passes most of them whatever the streets (73% would connect today), and commutes inside one block group. A commute
+with no street route at all (Treasure Island) counts, as not connected.
+CROSSINGS, the report's Table 7 (pp. 27-28, no median refuge). At a corner with no signal (calm-inputs.json
+signal_nodes) where the street with the most lanes is one street by name, the blocks of the other streets take the
+stress of crossing it (crossings()): 3 or 4 where it has six lanes, or four at 35 mph, or up to three at 40. As in the
+report, an all-way stop earns nothing. It counts in the connected figures only: the map and the miles rate blocks.
+RANGE (summary.json range). Low: a trip can use only the corners on a calm side of its block. High: it can also go one
+more block past its corners at any stress. Both rate crossings.
+MARKET STREET, from Steuart to Van Ness, is graded by one setting, MARKET_GRADE. None keeps SFMTA's index grade.
+summary.json market_if holds the counts at 2 and at 3 whatever the setting.
+The street network is two-way for bikes, so the figures still run high there.
 
 CALM, the share of trip length on calm streets through calm crossings, the crash fix explorer's measure
 (analysis/crash-profiles/outcomes.py calm_network(), lib/calm.py), weighted by every trip SF residents make in SF's
@@ -156,6 +168,7 @@ sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents 
 from lib import paths  # noqa: E402
 import argparse
 import collections
+import copy
 import csv
 import gzip
 import heapq
@@ -201,6 +214,8 @@ MILE = 5280
 EBIKE_FT_PER_MIN = 21.9 * 1000 * FT_PER_M / 60
 TRIP_MIN_FT, TRIP_MAX_FT = 0.5 * MILE, round(30 * EBIKE_FT_PER_MIN)
 DETOUR_RATIO, DETOUR_FT = 1.25, 1760
+MARKET_GRADE = None         # Market Street's bike stress today, Steuart to Van Ness, at worst this; None: SFMTA's index
+MARKET_LIMITS = {"street": "MARKET ST", "from": "STEUART ST", "to": "VAN NESS AVE"}
 END_FT = 75                 # a corner this close to a Census block's outline is on the block (centerlines run beside the outline)
 END_GAP = 0.02              # how far one block per block group may sit from every block, as a share of commutes
 LOW = 2                     # the stat's stress level: LTS 2, "tolerated by the mainstream adult population"
@@ -504,6 +519,33 @@ def ruling_blocks(cols, runs, r):
     return [i for i in own if 0 < along(i) < 1]
 
 
+def decoded_runs(streets):
+    """Each block's line as (lon, lat) points, from streets.json's own encoding."""
+    L, out, k, x, y = streets["lines"], [], 0, 0, 0
+    for n in L["n"]:
+        run = []
+        for _ in range(n):
+            x += L["d"][k]
+            y += L["d"][k + 1]
+            k += 2
+            run.append((x / 1e5, y / 1e5))
+        out.append(run)
+    return out
+
+
+def grade_market(streets, grade=MARKET_GRADE):
+    """Holds Market Street's stress today to the grade at worst, or puts the index's back (None). In place."""
+    today = streets["blocks"]["today"]
+    for i, t in streets.pop("market", {}).get("index", ()):
+        today[i] = t
+    if grade is not None:
+        ix = [i for i in ruling_blocks(streets["blocks"], decoded_runs(streets), MARKET_LIMITS) if today[i] > grade]
+        streets["market"] = {"grade": grade, "index": [[i, today[i]] for i in ix]}
+        for i in ix:
+            today[i] = grade
+    return streets
+
+
 def load_rulings(path=None):
     with open(path or RULINGS, encoding="utf-8") as fh:
         rows = json.load(fh)["rulings"]
@@ -752,8 +794,10 @@ COMMUTES_ABOUT = (
     "Jobs in SF held by SF residents, LEHD LODES 8 OD 2023 (S000), by home and work 2020 block group. ends.home[g] and "
     "ends.work[g]: the corners of the Census block standing for block group g's homes and jobs, each [network node, feet "
     "from the block's middle]. pairs[o]: [work bg, jobs, shortest feet on every street, middle to middle] (feet added by "
-    "route). every_block: the same count from every home block to every work block. home[g] and work[g]: the one node "
-    "nearest the middle of all its homes or jobs, which the use lists route from (null where it has none).")
+    "route; null, no street route). crossings: [block, stress] where a block ends at a stressful crossing with no signal. "
+    "every_block: the same count from every home block to every work block. Citywide use only: one block stands for each "
+    "block group, and some block groups are far off. home[g] and work[g]: the one node "
+    "nearest the middle of all its homes or jobs (null where it has none).")
 
 
 def read_lodes(path):
@@ -944,6 +988,7 @@ def prepare(args):
     streets["half"] = divided_streets.halves(streets)
     streets["slow"] = slow_now(streets)
     apply_rulings(streets, load_rulings())
+    grade_market(streets)
     commutes = {"about": COMMUTES_ABOUT,
                 "lodes": {"file": "ca_od_main_JT00_2023.csv.gz", "sf_to_sf_jobs": lodes_total,
                           "jobs_in_unplaced_block_groups": lodes_missing},
@@ -968,6 +1013,7 @@ def rulings(args):
     streets["half"] = divided_streets.halves(streets)
     streets["slow"] = slow_now(streets)
     apply_rulings(streets, load_rulings())
+    grade_market(streets)
     stable.write_json(STREETS, streets, separators=(",", ":"))
     B, mi = streets["blocks"], street_miles(streets)
     for r in streets["rulings"]:
@@ -1071,19 +1117,46 @@ def block_adjacency(streets, keep):
     return adj
 
 
-def trip_use(streets, commutes, keep, lo, hi):
-    """Commuters whose shortest route (on the blocks keep admits) runs along each block, for commute pairs with that
-    route lo to hi feet long. Ties go to the first edge found, so a rerun gives the same tree. Returns (use, commuters
-    counted, their commuters times route feet), and the last must equal the sum of use times block feet."""
-    B = streets["blocks"]
-    use = [0] * len(B["cnn"])
-    counted = mass = 0
-    adj = block_adjacency(streets, keep)
+def trip_corners(adj, commutes, lo, hi):
+    """({home corner: {work corner: commutes}}, commutes): each commute lo to hi feet long, middle to middle, at the
+    pair of corners on its shortest route (figure()'s trip ends). A tie goes to the lower corner number."""
+    ends = commutes["ends"]
+    od, counted = collections.defaultdict(collections.Counter), 0
     for o, row in enumerate(commutes["pairs"]):
         if not row:
             continue
+        dist, h = {}, [(ft, n, n) for n, ft in ends["home"][o]]
+        heapq.heapify(h)
+        while h:
+            d, u, root = heapq.heappop(h)
+            if u in dist:
+                continue
+            dist[u] = (d, root)
+            if d > hi:
+                break
+            for e in adj[u]:
+                if e[0] not in dist:
+                    heapq.heappush(h, (d + e[1], e[0], root))
+        for wbg, n, _ in row:
+            best = min(((dist[t][0] + ft, t, dist[t][1]) for t, ft in ends["work"][wbg] if t in dist), default=None)
+            if best and lo <= best[0] <= hi:
+                od[best[2]][best[1]] += n
+                counted += n
+    return od, counted
+
+
+def trip_use(streets, commutes, keep, lo, hi):
+    """Commutes whose shortest route (on the blocks keep admits) runs along each block, for commutes lo to hi feet
+    long. Ties go to the first edge found, so a rerun gives the same tree. Returns (use, commutes counted, commutes
+    times route feet), and the last must equal the sum of use times block feet."""
+    B = streets["blocks"]
+    use = [0] * len(B["cnn"])
+    mass = 0
+    adj = block_adjacency(streets, keep)
+    od, counted = trip_corners(adj, commutes, lo, hi)
+    for o in sorted(od):
         dist, via, order = {}, {}, []
-        h = [(0, commutes["home"][o], -1)]
+        h = [(0, o, -1)]
         while h:
             d, u, e = heapq.heappop(h)
             if u in dist:
@@ -1097,12 +1170,9 @@ def trip_use(streets, commutes, keep, lo, hi):
                 if v not in dist:
                     heapq.heappush(h, (d + w, v, i))
         load = collections.Counter()
-        for wbg, n, _ in row:
-            t = commutes["work"][wbg]
-            if t in dist and lo <= dist[t] <= hi:
-                load[t] += n
-                counted += n
-                mass += n * dist[t]
+        for t, n in od[o].items():
+            load[t] += n
+            mass += n * dist[t]
         for u in reversed(order):
             if load[u] and via[u] >= 0:
                 i = via[u]
@@ -1151,19 +1221,97 @@ def to_end(dist, end):
     return min((dist[n] + ft for n, ft in end if n in dist), default=None)
 
 
+def crossing_stress(mph, lanes):
+    """Mekuria, Furth and Nixon's Table 7: crossing a street with no signal and no median refuge."""
+    col = 0 if lanes <= 3 else 1 if lanes <= 5 else 2
+    return ((1, 2, 4) if mph <= 30 else (2, 3, 4) if mph <= 35 else (3, 4, 4))[col]
+
+
+def crossings(streets, signals):
+    """[[block, stress], ...]: blocks that end at a crossing worse than LOW, with no signal, of a wider or faster
+    street. Lanes and speeds alone set it, so no change of role moves it. The street with the most lanes at a corner
+    is the one crossed; where two streets tie, neither is."""
+    B, walk = streets["blocks"], ROLES.index("walk")
+    at, out = collections.defaultdict(list), {}
+    for i, r in enumerate(B["role"]):
+        if r != walk:
+            for n in {B["a"][i], B["b"][i]}:
+                at[n].append(i)
+    for n, legs in at.items():
+        wide = collections.Counter()
+        for i in legs:
+            wide[B["name"][i]] = max(wide[B["name"][i]], B["lanes"][i])
+        top = [k for k, v in wide.items() if v == max(wide.values())]
+        if n in signals or len(wide) < 2 or len(top) > 1:
+            continue
+        s = max(crossing_stress(B["mph"][i], B["lanes"][i]) for i in legs if B["name"][i] == top[0])
+        if s > LOW:
+            for i in legs:
+                if B["name"][i] != top[0]:
+                    out[i] = max(out.get(i, 0), s)
+    return [[i, out[i]] for i in sorted(out)]
+
+
+def load_signals(streets):
+    """The corners with a signal, from calm-inputs.json, after checking that its corner numbers are streets.json's:
+    every turn it holds must go from one block to another through a corner both blocks end at."""
+    inputs = json.load(open(CALM_INPUTS, encoding="utf-8"))
+    B = streets["blocks"]
+    bad = sum(1 for m in inputs["modes"].values() for j, p, i, _ in m["turns"]
+              if max(i, j) >= len(B["a"]) or p not in (B["a"][j], B["b"][j]) or p not in (B["a"][i], B["b"][i]))
+    if bad or not inputs["signal_nodes"] or max(inputs["signal_nodes"]) >= streets["nodes"]:
+        raise SystemExit("crossings: calm-inputs.json was built on another street network (%d turns don't fit); rerun it" % bad)
+    return set(inputs["signal_nodes"])
+
+
+def calm_side(streets, ends, stress):
+    """The trip ends, less any corner that isn't on a calm side of its block: a block with a corner at both ends."""
+    B = streets["blocks"]
+    at = collections.defaultdict(list)
+    for i, s in enumerate(stress):
+        if s is not None and s <= LOW:
+            at[B["a"][i]].append(B["b"][i])
+            at[B["b"][i]].append(B["a"][i])
+    return {k: [[[n, ft] for n, ft in e if any(m in {c for c, _ in e} for m in at[n])] for e in v] for k, v in ends.items()}
+
+
+def one_block_more(streets, ends):
+    """The trip ends, and every corner one ridden block past them."""
+    adj = adjacency(streets, lambda i: ROLES[streets["blocks"]["role"][i]] != "walk")
+    def grow(e):
+        out = dict(map(tuple, e))
+        for n, ft in e:
+            for m, w in adj[n]:
+                out[m] = min(out.get(m, float("inf")), ft + w)
+        return [[n, out[n]] for n in sorted(out)]
+    return {k: [grow(e) for e in v] for k, v in ends.items()}
+
+
+def counts(ft):
+    """Whether a commute counts, by its shortest feet on every street; None, no route, counts as not connected."""
+    return ft is None or TRIP_MIN_FT <= ft <= TRIP_MAX_FT
+
+
 def figure(streets, commutes, stress):
-    """(commutes connected at LOW, commutes in the window) for a list of block stress values (None: not ridden)."""
+    """(commutes connected at LOW, commutes counted) for a list of block stress values (None: not ridden), with the
+    crossings each block ends at (commutes "crossings")."""
+    stress = list(stress)
+    for i, s in commutes["crossings"]:
+        if stress[i] is not None:
+            stress[i] = max(stress[i], s)
     adj = adjacency(streets, lambda i: stress[i] is not None and stress[i] <= LOW)
     ends = commutes["ends"]
     conn = tot = 0
     for o, row in enumerate(commutes["pairs"]):
-        if not any(r[2] is not None and TRIP_MIN_FT <= r[2] <= TRIP_MAX_FT for r in row):
+        if not any(counts(r[2]) for r in row):
             continue
         dist = from_end(adj, ends["home"][o], TRIP_MAX_FT * DETOUR_RATIO + DETOUR_FT)
         for d, n, l4 in row:
-            if l4 is None or not (TRIP_MIN_FT <= l4 <= TRIP_MAX_FT):
+            if not counts(l4):
                 continue
             tot += n
+            if l4 is None:
+                continue
             lk = to_end(dist, ends["work"][d])
             if lk is not None and (lk < DETOUR_RATIO * l4 or lk - l4 < DETOUR_FT):
                 conn += n
@@ -1195,6 +1343,7 @@ def route(args):
     walk = ROLES.index("walk")
     all_adj = adjacency(streets, lambda i: B["role"][i] != walk)
     trip_feet(all_adj, commutes)
+    commutes["crossings"] = crossings(streets, load_signals(streets))
     # Commuters along each block on their shortest route: bike trips in the commute window on rideable blocks,
     # walking trips up to WALK_MAX_FT on every block, stairways and paths included.
     # Walking pairs are between different block groups only, so jobs in the home block group, the shortest walks,
@@ -1214,6 +1363,19 @@ def route(args):
     c0, tot = figure(streets, commutes, today)
     c1, tot1 = figure(streets, commutes, net)
     assert tot == tot1
+    more = one_block_more(streets, commutes["ends"])
+    span = {k: [figure(streets, dict(commutes, ends=calm_side(streets, commutes["ends"], s)), s)[0],
+                figure(streets, dict(commutes, ends=more), s)[0]] for k, s in (("today", today), ("network", net))}
+    market = {}
+    for g in (2, 3):
+        t2, n2 = block_stress(grade_market(copy.deepcopy(streets), g))
+        market[str(g)] = {"today": figure(streets, commutes, t2)[0], "network": figure(streets, commutes, n2)[0]}
+    paired = [r for row in commutes["pairs"] for r in row]
+    size = lambda f: sum(n for _, n, ft in paired if f(ft))  # noqa: E731
+    left_out = {"under_half_mile": size(lambda ft: ft is not None and ft < TRIP_MIN_FT),
+                "over_the_window": size(lambda ft: ft is not None and ft > TRIP_MAX_FT),
+                "inside_one_block_group": commutes["lodes"]["sf_to_sf_jobs"] - commutes["lodes"]["jobs_in_unplaced_block_groups"] - size(lambda ft: True),
+                "unplaced": commutes["lodes"]["jobs_in_unplaced_block_groups"]}
     miles, mi = collections.Counter(), street_miles(streets)
     for i in range(n):
         miles[ROLES[B["role"][i]]] += mi[i]
@@ -1253,6 +1415,12 @@ def route(args):
         "share_today": round(c0 / tot, 4), "share_network": round(c1 / tot, 4),
         # Every ridden street local: the most commutes a change of roles can connect, as no traffic moves to nearby streets
         "connected_all_local": figure(streets, commutes, [None if t is None else stress_with("local", bk(i)) for i, t in enumerate(today)])[0],
+        "range": span,
+        "no_route": size(lambda ft: ft is None),   # counted, as not connected
+        "left_out": left_out,
+        "stressful_crossings": len(commutes["crossings"]),
+        "market_grade": MARKET_GRADE,
+        "market_if": market,
         "every_block": commutes["every_block"],
         "sf_to_sf_jobs": commutes["lodes"]["sf_to_sf_jobs"],
         "miles_by_role": {k: round(miles[k], 1) for k in ROLES},
@@ -1353,7 +1521,7 @@ def trip_ends(streets, commutes, lodes):
     # Every home block to every work block, in the same shape figure() reads
     blocks = sorted({b for k in od for b in k})
     ix = {b: i for i, b in enumerate(blocks)}
-    every = {"ends": {k: [end(b) for b in blocks] for k in side}, "pairs": [[] for _ in blocks]}
+    every = {"crossings": crossings(streets, load_signals(streets)), "ends": {k: [end(b) for b in blocks] for k in side}, "pairs": [[] for _ in blocks]}
     for (h, w), n in sorted(od.items()):
         if h != w:
             every["pairs"][ix[h]].append([ix[w], n])
@@ -1774,6 +1942,8 @@ def check(stage="comfort"):
         fails.append("the trip ends don't cover the block groups; rerun ends")
     elif any(not e["home"][o] or not all(e["work"][r[0]] for r in row) for o, row in enumerate(c["pairs"]) if row):
         fails.append("a commute has no corner at one end")
+    if stage != "prepare" and any(not (0 <= i < n) or not (LOW < v <= 4) for i, v in c.get("crossings") or [[-1, 0]]):
+        fails.append("the stressful crossings are missing or name a block outside the list; rerun route")
     if c["lodes"]["sf_to_sf_jobs"] < 200000:
         fails.append("only %d SF-to-SF commuters in LODES" % c["lodes"]["sf_to_sf_jobs"])
     if paired > placed:
@@ -1796,6 +1966,9 @@ def check(stage="comfort"):
         if not (0 < m["connected_today"] <= m["connected_network"] <= m["commuters_in_window"] <= placed):
             fails.append("figures out of order: today %d, network %d, window %d, placed %d" % (
                 m["connected_today"], m["connected_network"], m["commuters_in_window"], placed))
+        for k, (lo, hi) in m["range"].items():
+            if not (lo <= m["connected_" + k] <= hi):
+                fails.append("commutes connected %s, %d, sit outside their range %d to %d" % (k, m["connected_" + k], lo, hi))
         every = c.get("every_block")
         for k in ("today", "network"):
             if not every or abs(m["connected_" + k] / m["commuters_in_window"] - every[k] / every["window"]) > END_GAP:

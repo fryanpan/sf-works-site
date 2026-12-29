@@ -109,31 +109,38 @@ assert.ok(!/verify\]|\[secondary/.test(say), "no working tag on the public page"
 assert.match(say, /diverters, barriers such as/); assert.match(say, /North Star network, the bike routes the City aims to build/);
 assert.match(S.rules.brp, /bike routes/); for (const r of S.rulings) if (/iverters/.test(S.rules["set-" + r.id])) assert.match(S.rules["set-" + r.id], /barriers that make cars turn/);
 
-// Every percent on the page is what the two counts beside it divide to.
+// The commute counts are two figures, each with its range, and no percent.
 const figs = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ""), num = (x) => +x.replace(/,/g, "");
-const total = num(/Of about ([\d,]+) commutes inside SF, up to 6\.8 miles/.exec(figs)[1]);   // jobs, not people, and most of them
+assert.match(figs, /Of about 220,000 commutes inside SF, half a mile to 6\.8 miles long, how many/);   // jobs, not people, and most of them
 for (const [k, t] of [["map", html], ["About", await about.render()]]) assert.ok(!/SF residents with a (short )?commute|short commute|where (SF )?residents work/i.test(t), `${k}: commutes aren't people, and aren't called short`);
-const Y = JSON.parse(fs.readFileSync(path.join(ROOT, "out/street-roles/summary.json"), "utf8")), k = (n) => (Math.round(n / 1000) * 1000).toLocaleString("en-US");
-assert.ok(say.includes(`${k(Y.commuters_in_window)} of the ${k(Y.sf_to_sf_jobs)} jobs (${Math.round(100 * Y.commuters_in_window / Y.sf_to_sf_jobs)}%)`), "About says what share of the jobs count");
+const Y = JSON.parse(fs.readFileSync(path.join(ROOT, "out/street-roles/summary.json"), "utf8"));
+const k = (n) => { const p = 10 ** (String(Math.round(n)).length - 2); return (Math.round(n / p) * p).toLocaleString("en-US"); };
+assert.ok(say.includes(`${k(Y.commuters_in_window)} commutes, ${Math.round(100 * Y.commuters_in_window / Y.sf_to_sf_jobs)}% of the jobs SF residents hold in SF`), "About says what share of the jobs count");
+assert.ok(say.includes(`about ${k(Y.no_route)}, to or from Treasure Island, with no route on city streets`), "and the commutes with no route");
+assert.ok(say.includes(`leave out about ${k(Y.left_out.under_half_mile)} commutes under half a mile`) && say.includes(`${k(Y.left_out.inside_one_block_group)} inside one block group`), "and what it leaves out");
+assert.ok(say.includes(`That covers ${Y.stressful_crossings} blocks`), "and the crossings");
 // A trip can use any corner around its block, as in the 2012 report, so few fail at the door.
 const C = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/street-roles/commutes.json"), "utf8")), many = C.ends.work.filter((e) => e.length > 2).length;
 assert.ok(many > 0.8 * C.bg.length, `${many} of ${C.bg.length} work ends have three corners or more`);
 {
   // One stressful street, 1 to 2, with a calm way round from the block's other corner, 0: connected, though corner 1 is not.
   const S = { nodes: 4, blocks: { cnn: [0, 1, 2], a: [0, 1, 0], b: [3, 3, 1], ft: [4000, 4000, 300] } }, stress = [1, 4, 4];
-  const trips = (home) => ({ ends: { home: [home, []], work: [[], [[3, 100]]] }, pairs: [[[1, 10, 4200]], []] });
+  const trips = (home) => ({ crossings: [], ends: { home: [home, []], work: [[], [[3, 100]]] }, pairs: [[[1, 10, 4200]], []] });
   assert.deepEqual(M.connected(S, trips([[1, 100]]), (i) => stress[i]), [0, 10], "stuck at its one corner");
+  const calm = trips([[0, 150]]);
+  calm.crossings = [[0, 4]]; assert.deepEqual(M.connected(S, calm, (i) => stress[i]), [0, 10], "a stressful crossing breaks the route");
+  calm.crossings = []; calm.pairs[0][0][2] = null; assert.deepEqual(M.connected(S, calm, (i) => stress[i]), [0, 10], "no route counts, as not connected");
   assert.deepEqual(M.connected(S, trips([[1, 100], [0, 150]]), (i) => stress[i]), [10, 10], "out by the other");
 }
 // The commute count can't fall when a street goes local, since no traffic moves to nearby streets: the card and About say so.
 B.cnn.forEach((c, i) => { for (const r of ["through", "bike"]) assert.ok(M.stress("local", B, i) <= Math.max(2, M.stress(r, B, i)), `${c}: local rates worse than ${r}`); });
 assert.ok(Y.connected_all_local > Y.connected_network, "every street local connects more than our map");
-assert.ok(say.includes(`With every street local, ${k(Y.connected_all_local)} commutes would connect, more than the ${k(Y.connected_network)} with our network`), "About says so");
+assert.ok(say.includes(`With every street local, about ${k(Y.connected_all_local)} commutes would connect, more than the ${k(Y.connected_network)} with our network`), "About says so");
 assert.match(html, /Going local never lowers our commute count, because we don't add its cars to nearby streets\./);
-const cards = [...figs.matchAll(/class="big"[^>]*>([\d,]+)<\/span><span class="pct"[^>]*>(\d+)%/g)];
-assert.equal(cards.length, 2);
-for (const [, n, p] of cards) assert.equal(Math.round(100 * num(n) / total), +p, `${n} of ${total} beside ${p}%`);
-assert.equal((figs.match(/%/g) || []).length, 2, "and no other percent");
+const cards = [...figs.matchAll(/class="big"[^>]*>([\d,]+)<\/span><span class="pct"[^>]*>\(([\d,]+) to ([\d,]+)\)</g)];
+assert.deepEqual(cards.map((c) => c.slice(1)), ["network", "today"].map((w) => [Y["connected_" + w], ...Y.range[w]].map(k)));
+for (const [, n, lo, hi] of cards) assert.ok(num(lo) < num(n) && num(n) < num(hi), `${n} within ${lo} to ${hi}`);
+assert.equal((figs.match(/%/g) || []).length, 0, "no percent");
 const reasons = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/street-roles/rulings.json"), "utf8")).rulings;
 for (const r of reasons) assert.ok(say.includes(r.reason.replace(/<[^>]+>/g, "")), `About's table has ${r.id}`);
 console.log("street-roles-official-test: ok");

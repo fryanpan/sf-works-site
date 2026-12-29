@@ -32,7 +32,7 @@ import nodePath from "node:path";
 import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
 import { WA_HEAD, INFO_ICON_CSS, infoButton, infoPopover } from "../info-icon.mjs";
-import { CLOSED, MET, WAY, DATA_UPDATED, OURS_DATE, mapDate, OFFICIAL, OFFICIAL_FILE, OFFICIAL_COLOURS, COMPARE_COLOURS, SUMMARY, COMFORT, STREETS_FILE, COMMUTES_FILE, COMFORT_FILE, ROLE_COLOURS, ROLE_LABELS, STRESS_BANDS, SOURCES, sig2, thousands, MODEL_SRC } from "../street-roles.mjs";
+import { CLOSED, MET, WAY, DATA_UPDATED, OURS_DATE, mapDate, OFFICIAL, OFFICIAL_FILE, OFFICIAL_COLOURS, COMPARE_COLOURS, SUMMARY, COMFORT, STREETS_FILE, COMMUTES_FILE, COMFORT_FILE, ROLE_COLOURS, ROLE_LABELS, STRESS_BANDS, SOURCES, sig2, MODEL_SRC } from "../street-roles.mjs";
 
 export const path = "/transportation/street-roles";
 export const file = "transportation/street-roles/index.html";
@@ -46,7 +46,8 @@ const ROOT = nodePath.resolve(import.meta.dirname, "..", "..", "..");
 export const dataUpdated = DATA_UPDATED;
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const pct = (n, d) => `${Math.round((100 * n) / d)}%`;
+// A commute count's range, by how far a trip can go to reach a calm street (street-roles.py RANGE).
+const span = ([lo, hi]) => `(${sig2(lo)} to ${sig2(hi)})`;
 const Q0 = COMFORT.figures, NK = COMFORT.kinds.length, RES = COMFORT.residents;
 // Expected residents comfortable, on average over the kinds of daily place, and their share of all residents.
 const avg = (x) => x / NK;
@@ -186,7 +187,7 @@ const roleKey = Object.keys(ROLE_LABELS).filter((r) => r !== "walk").map((r) => 
 const CONFIG = {
   colours: ROLE_COLOURS, labels: ROLE_LABELS, bands: STRESS_BANDS, total: S0.commuters_in_window,
   own: OFFICIAL_COLOURS, compare: COMPARE_COLOURS, official: OFFICIAL.map((o) => ({ id: o.id, name: o.name, date: mapDate(o), classes: o.classes })), oursDate: OURS_DATE(), closed: CLOSED, met: MET, way: WAY,
-  network: S0.connected_network, views: VIEWS.map((v) => v[0]), kinds: NK, traffic: TRAFFIC,
+  network: S0.connected_network, range: S0.range.network, views: VIEWS.map((v) => v[0]), kinds: NK, traffic: TRAFFIC,
 };
 
 const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONFIG)}</script>
@@ -208,8 +209,8 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     root.style.height = Math.max(520, window.innerHeight - top - 10) + "px";
   }
   function sig2(n) { if (!n) return "0"; var p = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.abs(n))) - 1)); return (Math.round(n / p) * p).toLocaleString("en-US"); }
-  function thousands(n) { return (Math.round(n / 1000) * 1000).toLocaleString("en-US"); }
-  function pct(n) { return Math.round(100 * n / C.total) + "%"; }
+  // With the reader's changes the range moves as far as the count does (lib/tests/test_street_roles_rulings.py checks how close that is).
+  function span(n) { return "(" + C.range.map(function (r) { return sig2(Math.max(0, Math.min(C.total, r + n - C.network))); }).join(" to ") + ")"; }
   // "09TH ST" as "9th St", "MARTIN LUTHER KING JR DR" as "Martin Luther King Jr Dr".
   // The two road tunnels take the names people use.
   var TUNNELS = { "ROBERT C LEVY TUNL": "Broadway Tunnel", "STOCKTON TUNL": "Stockton Tunnel" };
@@ -352,7 +353,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   function result() {
     if (counting) return "Counting\u2026";
     var all = [count - C.network, comf], n = Object.keys(st.edits).length, one = last && last.after === JSON.stringify(st.edits) && last.before !== "{}";
-    var same = thousands(count) === thousands(C.network) && sig2(Q.figures.bike.network / C.kinds + comf) === sig2(Q.figures.bike.network / C.kinds);
+    var same = sig2(count) === sig2(C.network) && sig2(Q.figures.bike.network / C.kinds + comf) === sig2(Q.figures.bike.network / C.kinds);
     var small = same && (Math.round(all[0]) || Math.round(all[1])) ? " That's too few to move the citywide figures shown." : "";
     if (!one) return (streetsChanged() === "1 street" || !n ? "Citywide: " : "Citywide, all your changes: ") + moved(all) + "." + small;
     var b = counts(JSON.parse(last.before));
@@ -373,8 +374,8 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   function sfMapToken(t) { return window.sfMap ? sfMap.token(t) : "var(" + t + ")"; }
   function figures() {
     $("[data-trip=bike]").textContent = sig2(Q.figures.bike.network / C.kinds + comf);
-    $("[data-net]").textContent = thousands(count);
-    $("[data-net-pct]").textContent = pct(count);
+    $("[data-net]").textContent = sig2(count);
+    $("[data-net-span]").textContent = span(count);
   }
   // ---- the map ----
   function features() {
@@ -683,10 +684,10 @@ export function render() {
     <div class="sr-card" hidden aria-live="polite"></div>
   </div>
   <div class="sr-out">
-    <p class="sr-q">Of about ${thousands(S0.commuters_in_window)} commutes inside SF, up to ${S0.bike_max_mi.toFixed(1)} miles, how many could be biked on streets most adults will ride?</p>
+    <p class="sr-q">Of about ${sig2(S0.commuters_in_window)} commutes inside SF, half a mile to ${S0.bike_max_mi.toFixed(1)} miles long, how many could be biked on streets most adults will ride?</p>
     <div class="sr-stats" aria-live="polite">
-      <div class="sr-stat lead" data-card="network"><span class="when">With our network</span><span class="big" data-net>${thousands(S0.connected_network)}</span><span class="pct" data-net-pct>${pct(S0.connected_network, S0.commuters_in_window)}</span></div>
-      <div class="sr-stat" data-card="today"><span class="when">Today</span><span class="big">${thousands(S0.connected_today)}</span><span class="pct">${pct(S0.connected_today, S0.commuters_in_window)}</span></div>
+      <div class="sr-stat lead" data-card="network"><span class="when">With our network</span><span class="big" data-net>${sig2(S0.connected_network)}</span><span class="pct" data-net-span>${span(S0.range.network)}</span></div>
+      <div class="sr-stat" data-card="today"><span class="when">Today</span><span class="big">${sig2(S0.connected_today)}</span><span class="pct">${span(S0.range.today)}</span></div>
     </div>
     <div class="sr-trips">
       <p>Of ${sig2(RES)} residents, how many would be comfortable walking or biking up to ${COMFORT.params.short_min} minutes to a daily place?</p>

@@ -3,6 +3,7 @@
 commutes make at each corner, each corner's control, and each block's measured car speed.
 
     python3 analysis/crash-profiles/calm-inputs.py   # writes data/extract/calm-inputs/calm-inputs.json
+    python3 analysis/crash-profiles/calm-inputs.py --turns   # the commute turns alone, from held files, after street-roles.py route
 
 Bryan, 2026-11-29: "calm means 100 cars at peak at under 20mph ... so changes that affect speed distribution are also
 important." The crossing part of the measure needs to know where routes go straight across a street, so this routes
@@ -631,6 +632,35 @@ def one_way(B, n_cnn, cl):
     return out
 
 
+def commute_turns(S, walk_only):
+    """Each mode's commute turns, on the routes and trip ends street-roles.py's trip_use() takes."""
+    B, SRM = S["blocks"], HCT_SR
+    C = json.load(open(COMMUTES, encoding="utf-8"))
+    out_modes = {}
+    for mode, keep, lo, hi in (("bike", [not x for x in walk_only], SRM.TRIP_MIN_FT, SRM.TRIP_MAX_FT),
+                               ("walk", [True] * len(B["cnn"]), 0, SRM.WALK_MAX_FT)):
+        od, _ = SRM.trip_corners(SRM.block_adjacency(S, lambda i: keep[i]), C, lo, hi)
+        use, turns, _ = route(B, keep, od, 0, math.inf)
+        want = C["use"][mode]
+        bad = sum(1 for a_, b_ in zip(use, want) if abs(a_ - b_) > 1e-6)
+        check(bad == 0, "%d blocks' %s use differs from commutes.json's" % (bad, mode))
+        kept = {k: n for k, n in turns.items() if n >= TURN_MIN}
+        dropped = sum(n for k, n in turns.items() if n < TURN_MIN)
+        check(dropped <= 0.001 * sum(turns.values()), "turns under %.2f trips carry over 0.1%% of %s turn trips" % (TURN_MIN, mode))
+        out_modes[mode] = {"turns": [[j, p, i, round(n, 1)] for (j, p, i), n in sorted(kept.items())],
+                           "turn_trips_dropped": round(dropped, 1)}
+        print("%s: %d turns, %.1f turn trips under %.2f dropped" % (mode, len(kept), dropped, TURN_MIN), file=sys.stderr)
+    return out_modes
+
+
+def turns_only():
+    """The commute turns alone, into the held calm-inputs.json, with no fetch: after street-roles.py route."""
+    S = json.load(open(STREETS, encoding="utf-8"))
+    out = json.load(open(OUT, encoding="utf-8"))
+    out["modes"] = commute_turns(S, [S["roles"][r] == "walk" for r in S["blocks"]["role"]])
+    write_text(OUT, json.dumps(out, separators=(",", ":"), sort_keys=True) + "\n")
+
+
 def main():
     S = json.load(open(STREETS, encoding="utf-8"))
     B = S["blocks"]
@@ -646,26 +676,7 @@ def main():
     n_count = len(sp)
     for c, v in slow.items():
         sp.setdefault(c, v)   # a count from after the street opened wins over the evaluation
-    C = json.load(open(COMMUTES, encoding="utf-8"))
-    SRM = HCT_SR
-    od = collections.defaultdict(lambda: collections.defaultdict(float))
-    for o, row in enumerate(C["pairs"]):
-        for wbg, n, _ in row:
-            if C["home"][o] is not None and C["work"][wbg] is not None:
-                od[C["home"][o]][C["work"][wbg]] += n
-    out_modes = {}
-    for mode, keep, lo, hi in (("bike", [not x for x in walk_only], SRM.TRIP_MIN_FT, SRM.TRIP_MAX_FT),
-                               ("walk", [True] * len(B["cnn"]), 0, SRM.WALK_MAX_FT)):
-        use, turns, unreached = route(B, keep, od, lo, hi)
-        want = C["use"][mode]
-        bad = sum(1 for a_, b_ in zip(use, want) if abs(a_ - b_) > 1e-6)
-        check(bad == 0, "%d blocks' %s use differs from commutes.json's" % (bad, mode))
-        kept = {k: n for k, n in turns.items() if n >= TURN_MIN}
-        dropped = sum(n for k, n in turns.items() if n < TURN_MIN)
-        check(dropped <= 0.001 * sum(turns.values()), "turns under %.2f trips carry over 0.1%% of %s turn trips" % (TURN_MIN, mode))
-        out_modes[mode] = {"turns": [[j, p, i, round(n, 1)] for (j, p, i), n in sorted(kept.items())],
-                           "turn_trips_dropped": round(dropped, 1)}
-        print("%s: %d turns, %.1f turn trips under %.2f dropped" % (mode, len(kept), dropped, TURN_MIN), file=sys.stderr)
+    out_modes = commute_turns(S, walk_only)
     st = os.stat(HCT.COUNTS)
     out = {
         "about": __doc__.split("\n")[0],
@@ -695,4 +706,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    turns_only() if "--turns" in sys.argv[1:] else main()

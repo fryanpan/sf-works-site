@@ -249,5 +249,101 @@ class TripEnds(unittest.TestCase):
         self.assertEqual(SR.typical_block({"a": 1, "b": 1, "c": 9}, {"a": (0, 0), "b": (100, 0), "c": (1000, 0)}), "c")
 
 
+def grid(rows, home, work, jobs=10):
+    """A little network from (street, a, b, feet, lanes, mph) rows, and one commute between its ends."""
+    k = list(zip(*rows))
+    blocks = {"cnn": list(range(len(rows))), "name": k[0], "a": k[1], "b": k[2], "ft": k[3], "lanes": k[4], "mph": k[5], "role": [1] * len(rows)}
+    S = {"nodes": 1 + max(k[1] + k[2]), "blocks": blocks}
+    C = {"ends": {"home": [home, []], "work": [[], work]}, "home": [home[0][0], None], "work": [None, work[0][0]],
+         "pairs": [[[1, jobs, None]], []], "crossings": []}
+    SR.trip_feet(SR.adjacency(S, lambda i: True), C)
+    return S, C
+
+
+class WhatCounts(unittest.TestCase):
+    C = json.load(open(SR.COMMUTES, encoding="utf-8"))
+    Y = json.load(open(SR.SUMMARY, encoding="utf-8"))
+
+    def test_a_commute_with_no_route_counts_as_not_connected(self):
+        S, C = grid([("A", 0, 1, 5000, 2, 25), ("B", 2, 3, 5000, 2, 25)], [[0, 0]], [[3, 0]])
+        self.assertIsNone(C["pairs"][0][0][2])
+        self.assertEqual(SR.figure(S, C, [1, 1]), (0, 10))
+
+    def test_every_job_is_counted_or_left_out_by_name(self):
+        self.assertEqual(self.Y["commuters_in_window"] + sum(self.Y["left_out"].values()), self.Y["sf_to_sf_jobs"])
+        self.assertGreater(self.Y["no_route"], 0)
+
+    def test_crossing_table(self):
+        want = {25: (1, 2, 4), 30: (1, 2, 4), 35: (2, 3, 4), 40: (3, 4, 4)}   # Mekuria, Furth and Nixon, Table 7
+        self.assertEqual({m: tuple(SR.crossing_stress(m, x) for x in (3, 5, 6)) for m in want}, want)
+
+    def test_a_wide_street_with_no_signal_breaks_the_route(self):
+        S, C = grid([("SIDE", 0, 1, 3000, 2, 25), ("SIDE", 1, 2, 3000, 2, 25), ("WIDE", 3, 1, 900, 6, 35), ("WIDE", 1, 4, 900, 6, 35)],
+                    [[0, 0]], [[2, 0]])
+        calm = [1, 1, 4, 4]
+        for signals, want in ((set(), 0), ({1}, 10)):
+            C["crossings"] = SR.crossings(S, signals)
+            self.assertEqual(SR.figure(S, C, calm), (want, 10), signals)
+        self.assertEqual(SR.crossings(S, set()), [[0, 4], [1, 4]])
+
+    def test_the_signal_list_is_on_this_street_network(self):
+        self.assertGreater(len(SR.load_signals(STREETS)), 1200)
+        moved = copy.deepcopy(STREETS)
+        moved["blocks"]["a"] = [n + 1 for n in moved["blocks"]["a"]]
+        with self.assertRaises(SystemExit):
+            SR.load_signals(moved)
+        self.assertEqual(SR.crossings(STREETS, SR.load_signals(STREETS)), self.C["crossings"])
+
+    def test_market_street_is_one_setting(self):
+        S = copy.deepcopy(STREETS)
+        moved = [i for i, (x, y) in enumerate(zip(SR.grade_market(S, 2)["blocks"]["today"], B["today"])) if x != y]
+        self.assertEqual(({B["name"][i] for i in moved}, {S["blocks"]["today"][i] for i in moved}), ({"MARKET ST"}, {2}))
+        self.assertGreater(len(moved), 30)
+        self.assertEqual(SR.grade_market(S, None), STREETS)   # and back
+        self.assertEqual(SR.MARKET_GRADE, None)
+        self.assertEqual(set(self.Y["market_if"]), {"2", "3"})
+        today, net = SR.block_stress(SR.grade_market(S, 2))
+        self.assertEqual(SR.figure(S, self.C, today)[0], self.Y["market_if"]["2"]["today"])
+
+    def test_the_range_holds_the_count_and_moves_with_it(self):
+        for k in ("today", "network"):
+            lo, hi = self.Y["range"][k]
+            self.assertTrue(lo < self.Y["connected_" + k] < hi, k)
+        # The page moves the range as far as a change of roles moves the count. Every street local, the biggest change:
+        st = SR.block_stress({"blocks": dict(B, role=[r if ROLE[i] == "walk" else 1 for i, r in enumerate(B["role"])])})[1]
+        by = self.Y["connected_all_local"] - self.Y["connected_network"]
+        for r, ends in zip(self.Y["range"]["network"], (SR.calm_side(STREETS, self.C["ends"], st), SR.one_block_more(STREETS, self.C["ends"]))):
+            got = SR.figure(STREETS, dict(self.C, ends=ends), st)[0]
+            self.assertLess(abs(got - r - by), 0.01 * got)
+
+    def test_block_use_routes_from_the_same_ends(self):
+        # From the block's other corner the way is shorter, so the long way, from its first, carries nobody.
+        S, C = grid([("A", 0, 2, 5000, 2, 25), ("B", 1, 2, 4000, 2, 25)], [[0, 100], [1, 100]], [[2, 0]])
+        self.assertEqual(SR.trip_use(S, C, lambda i: True, SR.TRIP_MIN_FT, SR.TRIP_MAX_FT), ([0, 10], 10, 40000))
+        self.assertEqual(self.C["use"]["bike_commuters"], self.Y["commuters_in_window"] - self.Y["no_route"])
+
+    def test_the_commute_turns_are_on_the_same_routes(self):
+        turns = json.load(open(SR.CALM_INPUTS, encoding="utf-8"))["modes"]
+        for m in ("bike", "walk"):
+            onto = collections.Counter()
+            for _, _, i, n in turns[m]["turns"]:
+                onto[i] += n
+            self.assertEqual([i for i, n in onto.items() if n > self.C["use"][m][i] + 1], [], m)
+
+    def test_nothing_is_given_by_area(self):
+        """One block stands for a block group, and some block groups are far off: citywide figures only."""
+        def lists(x):
+            if isinstance(x, dict):
+                for v in x.values():
+                    yield from lists(v)
+            elif isinstance(x, list):
+                yield len(x)
+        self.assertLess(max(lists(self.Y)), 20)   # 41 neighborhoods, 677 block groups
+        for f in ("street-roles.mjs", "pages/transportation-street-roles.mjs"):
+            src = open(os.path.join(ROOT, "site", "src", f), encoding="utf-8").read()
+            self.assertNotRegex(src, r"\b(C|Cm)\.(bg|every_block)\b", f)
+        self.assertIn("Citywide use only", self.C["about"])
+
+
 if __name__ == "__main__":
     unittest.main()

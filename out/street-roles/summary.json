@@ -1,18 +1,47 @@
 {
  "about": "Street Roles Map default figures, by tools/street-roles/street-roles.py route.",
  "data_read": "2026-11-27",
- "commuters_in_window": 224061,
+ "commuters_in_window": 224797,
  "bike_max_mi": 6.8,
  "walk_max_mi": 1.53,
- "connected_today": 56791,
- "connected_network": 170257,
- "share_today": 0.2535,
- "share_network": 0.7599,
- "connected_all_local": 185448,
+ "connected_today": 56079,
+ "connected_network": 162335,
+ "share_today": 0.2495,
+ "share_network": 0.7221,
+ "connected_all_local": 183806,
+ "range": {
+  "today": [
+   40718,
+   68327
+  ],
+  "network": [
+   143715,
+   169933
+  ]
+ },
+ "no_route": 736,
+ "left_out": {
+  "under_half_mile": 16904,
+  "over_the_window": 9959,
+  "inside_one_block_group": 6202,
+  "unplaced": 71
+ },
+ "stressful_crossings": 107,
+ "market_grade": null,
+ "market_if": {
+  "2": {
+   "today": 92128,
+   "network": 178766
+  },
+  "3": {
+   "today": 56079,
+   "network": 162335
+  }
+ },
  "every_block": {
-  "window": 224599,
-  "today": 55378,
-  "network": 169175
+  "window": 225389,
+  "today": 54718,
+  "network": 161136
  },
  "sf_to_sf_jobs": 257933,
  "miles_by_role": {
@@ -59,16 +88,16 @@
  },
  "trip_low_share": {
   "bike": {
-   "today": 0.3961,
-   "network": 0.6124,
-   "network_without_filters": 0.5215,
-   "commuters": 225424
+   "today": 0.3702,
+   "network": 0.5857,
+   "network_without_filters": 0.4972,
+   "commuters": 224061
   },
   "walk": {
-   "today": 0.556,
-   "network": 0.5566,
-   "network_without_filters": 0.556,
-   "commuters": 60982
+   "today": 0.5229,
+   "network": 0.5234,
+   "network_without_filters": 0.5229,
+   "commuters": 63077
   }
  },
  "through_streets": 181,

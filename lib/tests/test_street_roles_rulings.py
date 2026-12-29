@@ -353,6 +353,13 @@ class SlowStreetsMadeThrough(unittest.TestCase):
         ratings, unrated, _ = SR.slow_ratings(STREETS)
         self.assertEqual((list(held["ratings"].items()), held["unrated"]), (list(ratings.items()), unrated))
 
+    def test_cars_and_shares(self):
+        held = json.load(open(SR.SLOW_FILE, encoding="utf-8"))
+        cars = SR.slow_counts()
+        self.assertEqual(cars["LAKE ST"], [5310, 820])
+        self.assertEqual(held["cars"], {k: v for k, v in cars.items() if k in held["cars"]})
+        self.assertEqual(held["shares"], SR.slow_shares(STREETS, held["cars"]))
+
     def test_rule(self):
         b = {"t": 1, "l": 2, "d": 1, "s": 25, "p": "H", "m": 0, "x": 4}
         self.assertEqual([SR.stress_with(r, b) for r in ("through", "local", "bike")], [4, 1, 1])

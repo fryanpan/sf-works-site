@@ -4,7 +4,7 @@
     python3 tools/street-roles/street-roles.py prepare --lodes <ca_od_main_JT00_2023.csv.gz>
     python3 tools/street-roles/street-roles.py rulings      # after an edit to rulings.json: the roles alone, no fetch
     python3 tools/street-roles/street-roles.py route        # on the VM: tools/street-roles/street-roles-vm.sh
-    python3 tools/street-roles/street-roles.py slow         # on the laptop, after route: Slow Streets made through
+    python3 tools/street-roles/street-roles.py slow         # on the laptop, after route and comfort: Slow Streets made through
     python3 tools/street-roles/street-roles.py calm         # on the laptop, after route: the calm shares
     python3 tools/street-roles/street-roles.py comfort      # on the VM: tools/street-roles/street-roles-vm.sh comfort
     python3 tools/street-roles/street-roles.py check        # the quality checks alone
@@ -88,7 +88,8 @@ direction" (p. 21):
 A block is never rated worse than today, with one exception. Today's 1 on a Slow Street comes from its being one, so
 where a reader makes one a through street the page rates it by the Bike Comfort Index instead (slow() writes those
 ratings to slow-index.json, stress_with()'s "x" and model().edited() apply them). No default role does this, so no
-published figure uses them. A block the Bike Comfort Index leaves unrated takes the table today, with
+published figure uses them. Its card gives SFMTA's own count from before it was a Slow Street, and the residents'
+recount scales its traffic back to that count (slow_shares()). A block the Bike Comfort Index leaves unrated takes the table today, with
 the low-traffic value on residential streets, as the report does in San Jose.
 
 CONNECTED, Mekuria, Furth and Nixon's own definition (MTI Report 11-19, p. 14): a trip is connected at stress k
@@ -200,6 +201,7 @@ RULINGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rulings.json
 CALM_FILE = os.path.join(SITE_DATA, "calm.json")
 COMFORT_FILE = os.path.join(SITE_DATA, "comfort.json")
 SLOW_FILE = os.path.join(SITE_DATA, "slow-index.json")
+SLOW_COUNTS = os.path.join(ROOT, "data", "slow-streets", "evaluations.csv")
 CALM_INPUTS = os.path.join(ROOT, "data", "extract", "calm-inputs", "calm-inputs.json")
 OUTCOMES = os.path.join(ROOT, "analysis", "crash-profiles", "outcomes.py")
 # Traffic factors on a block's peak hour by role (module docstring, CALM). BOUNDARY: Thomas and Aldred 2024's median
@@ -1683,17 +1685,81 @@ def slow_ratings(streets):
     return dict(sorted(out.items())), sorted(unrated), read
 
 
+def slow_counts():
+    """{street: [cars a day before it was a Slow Street, in 2023]} from SFMTA's 2023 evaluation, Tables 2 and 3 (None:
+    not counted), for the streets it counted before. Its Table 6 prints some of the same counts less rounded, and a few
+    differ: Golden Gate 1,620 before and 834 in 2023, Cabrillo 487 in 2023."""
+    out = {}
+    with open(SLOW_COUNTS, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if r["scope"] == "corridor" and r["daily_vehicles"] and r["period"] in ("before", "2023") \
+                    and r["source_table"].startswith(("Table 2", "Table 3")):
+                row, k = out.setdefault(r["hkz3_street"], [None, None]), 0 if r["period"] == "before" else 1
+                if row[k] is not None:
+                    raise SystemExit("slow: two %s counts for %s" % (r["period"], r["hkz3_street"]))
+                row[k] = int(r["daily_vehicles"])
+    return {k: v for k, v in sorted(out.items()) if v[0]}
+
+
+def slow_shares(streets, cars):
+    """{CNN: share comfortable biking, 1e-4} for the Slow Street blocks SFMTA counted before and after, made through
+    streets, with today's traffic scaled back to the count from before. comfort.json's own through table, which every
+    other Slow Street uses, scales by the average of SF's Slow Streets instead (role_changes()). Stops unless this
+    gives comfort.json's own shares when it takes that average."""
+    sys.path.insert(0, os.path.join(ROOT, "lib"))
+    import comfort as CF
+    RT = paths.load("residents-travel.py", "residents_travel")
+    O = _outcomes()
+    B, base = streets["blocks"], CF.load()
+    f_tod, g_tod = CF.period_factors(B, RT.TRIP_PERIOD)
+    roles = ["walk" if ROLES[r] == "walk" else "through" for r in B["role"]]
+    factor, sep, on, off = role_changes(B, roles, slow_streets(), O.FILTER_TRAFFIC["ltn"][0], O.FILTER_TRAFFIC["slow"][0])
+
+    def shares(f, at):
+        net = base.with_changes([a * b for a, b in zip(f, f_tod)], sep, on, off, speed_factor=g_tod, tod=True,
+                                slow_cut_mph=O.SLOW["mph"][1])
+        net.tod_factor = list(f_tod)
+        return {i: int(math.floor(10000 * (net.score(i, "bike") or 0.0) + 1e-6)) for i in at}
+    el = json.load(open(COMFORT_FILE, encoding="utf-8"))["el"]["bike"]
+    block, acc = [], 0
+    for step in el["c"]:
+        acc += step
+        block.append(acc)
+    held = {i: el["d"][x] + el["dt"]["through"][x] for x, i in enumerate(block)}
+    if shares(factor, held) != held:
+        raise SystemExit("slow: the comfort score no longer gives comfort.json's through shares; rerun comfort")
+    measured = list(factor)
+    back = [i for i in off if all(cars.get(B["name"][i], (None, None)))]
+    for i in back:
+        before, after = cars[B["name"][i]]
+        measured[i] = before / after
+    return {B["cnn"][i]: v for i, v in sorted(shares(measured, back).items(), key=lambda t: B["cnn"][t[0]])}
+
+
 def slow(args):
-    """Write slow-index.json from held files: what each Slow Street block is rated when a reader makes it a through
-    street, and the commutes connected with some of them made through, for parity.mjs to check the page's rule."""
+    """Write slow-index.json from held files, after comfort: what each Slow Street block is rated when a reader makes it
+    a through street, SFMTA's car counts from before it was one, the comfort shares those give, and the commutes
+    connected with some of them made through, for parity.mjs to check the page's rule."""
     streets, commutes = json.load(open(STREETS, encoding="utf-8")), json.load(open(COMMUTES, encoding="utf-8"))
     B = streets["blocks"]
     ratings, unrated, read = slow_ratings(streets)
+    role_of = [ROLES[r] for r in B["role"]]
+    cars = {k: v for k, v in slow_counts().items() if any(B["name"][i] == k for i, w in enumerate(streets["slow"]) if w == "1")}
 
     def connected(name):
         return figure(streets, commutes, [
             stress_with("through", dict(block_inputs(B, i), x=ratings[c])) if c in ratings and name in (None, B["name"][i])
             else stress_with(ROLES[B["role"][i]], block_inputs(B, i)) for i, c in enumerate(B["cnn"])])[0]
+    shares = slow_shares(streets, cars)
+    k = json.load(open(COMFORT_FILE, encoding="utf-8"))
+    el, tr = k["el"]["bike"], k["trips"]["bike"]
+    block, _, _ = decode_routes(el, tr)
+    el = dict(el, dt=dict(el["dt"], through=[
+        shares[B["cnn"][i]] - el["d"][x] if B["cnn"][i] in shares else v for (x, i), v in zip(enumerate(block), el["dt"]["through"])]))
+
+    def comfortable(name):
+        return round(fixed_route_estimate(el, tr, role_of, [
+            "through" if c in ratings and name in (None, B["name"][i]) else role_of[i] for i, c in enumerate(B["cnn"])]), 1)
     stable.write_json(SLOW_FILE, {
         "about": "SFMTA's Bike Comfort Index rating of each block that is a Slow Street today, by CNN, used only where a "
                  "reader makes the block a through street. By tools/street-roles/street-roles.py slow.",
@@ -1701,8 +1767,13 @@ def slow(args):
         "read": read,
         "unrated": unrated,   # not in the index: the mixed traffic table without the light-traffic level
         "ratings": ratings,
+        "cars_source": "https://www.sfmta.com/sites/default/files/reports-and-documents/2023/12/2023_slow_streets_evaluation_report_accessible.pdf",
+        "cars": cars,   # cars a day before it was a Slow Street, and in 2023
+        "shares": shares,
         "connected": {"none": connected(""), "LAKE ST": connected("LAKE ST"), "PAGE ST": connected("PAGE ST"),
                       "every Slow Street": connected(None)},
+        # the change in comfortable bike trips to the kinds of daily place, summed
+        "comfortable": {"LAKE ST": comfortable("LAKE ST"), "CAYUGA AVE": comfortable("CAYUGA AVE"), "every Slow Street": comfortable(None)},
     }, indent=1)
     check()
 
@@ -1937,7 +2008,7 @@ def check(stage="comfort"):
     """Row counts, required fields, key uniqueness and joins. Raises on a failure, so a bad build stops here.
     After an earlier stage, an output a later stage has yet to rebuild from the new streets.json is named, not failed:
     otherwise a changed role stops at route, before calm and comfort can run."""
-    late = {"route": ("slow", "calm", "comfort"), "calm": ("comfort",), "prepare": ("slow", "calm", "comfort")}.get(stage, ())
+    late = {"route": ("slow", "calm", "comfort"), "calm": ("slow", "comfort"), "comfort": ("slow",), "prepare": ("slow", "calm", "comfort")}.get(stage, ())
 
     def stale(name):
         t = "%s.json was built from another streets.json; rerun %s" % (name, name)
@@ -2049,6 +2120,8 @@ def check(stage="comfort"):
         if list(x["ratings"]) != slow_cnns or (os.path.exists(SUMMARY) and x["connected"]["none"] != json.load(
                 open(SUMMARY, encoding="utf-8"))["connected_network"]):
             stale("slow")
+        if any(not (0 <= v <= 10000) for v in x["shares"].values()) or not set(x["shares"]) <= set(x["ratings"]):
+            fails.append("slow-index.json has a comfort share outside 0 to 1, or for a block that isn't a Slow Street")
         if any(v not in (1, 2, 3, 4) for v in x["ratings"].values()):
             fails.append("slow-index.json has a rating outside 1 to 4")
         if any(ROLES[B["role"][i]] == "through" for i, w in enumerate(s["slow"]) if w == "1"):

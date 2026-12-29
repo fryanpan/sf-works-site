@@ -51,6 +51,10 @@ for (const [k, want] of Object.entries(X.connected)) {
   const got = M.connected(S, C, (i) => M.edited(S, X.ratings, edits, i))[0];
   if (got !== want) fails.push(`connected with ${k} made through: browser ${got}, build ${want}`);
 }
+for (const [k, want] of Object.entries(X.comfortable)) {
+  const got = M.comfortable(S, Q, "bike", (i) => (X.ratings[B.cnn[i]] && (k === "every Slow Street" || B.name[i] === k) ? "through" : roles[B.role[i]]), X.shares) - Q.figures.bike.network;
+  if (!(Math.abs(got - want) <= 0.15)) fails.push(`comfortable biking with ${k} made through: browser ${got.toFixed(1)}, build ${want}`);
+}
 const t3 = Date.now();
 const maps = {
   network: (i) => roles[B.role[i]],
@@ -70,4 +74,4 @@ for (const [k, roleOf] of Object.entries(maps)) for (const m of ["bike", "walk"]
 }
 const t4 = Date.now();
 if (fails.length) { console.error("street-roles parity failed:\n  " + fails.join("\n  ")); process.exit(1); }
-console.log(`street-roles parity: today ${c0}, with the network ${c1} of ${tot0}, as the build counts. Browser time ${t1 - t0} ms and ${t2 - t1} ms; Slow Streets made through match on ${Object.keys(X.connected).length} counts; comfort recount matches on 3 role maps (${Math.round((t4 - t3) / 6)} ms each). Change from the default roles, fixed routes against rerouted: ${gaps.join("; ")}.`);
+console.log(`street-roles parity: today ${c0}, with the network ${c1} of ${tot0}, as the build counts. Browser time ${t1 - t0} ms and ${t2 - t1} ms; Slow Streets made through match on ${Object.keys(X.connected).length} commute counts and ${Object.keys(X.comfortable).length} comfort counts; comfort recount matches on 3 role maps (${Math.round((t4 - t3) / 6)} ms each). Change from the default roles, fixed routes against rerouted: ${gaps.join("; ")}.`);

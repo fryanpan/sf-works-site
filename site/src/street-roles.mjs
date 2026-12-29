@@ -19,7 +19,13 @@ export const COMFORT_FILE = "site/data/street-roles/comfort.json";
 // What a block that is a Slow Street today is rated once a reader makes it a through street, by CNN: SFMTA's index
 // (tools/street-roles/street-roles.py slow). The build's own ratings and the default figures never use it.
 export const SLOW_FILE = "site/data/street-roles/slow-index.json";
-export const SLOW_INDEX = read(SLOW_FILE).ratings;
+const SLOW = read(SLOW_FILE);
+export const SLOW_INDEX = SLOW.ratings;
+// Cars a day SFMTA counted before each street was a Slow Street and in 2023 (null: not counted), and the share of
+// people comfortable biking its blocks with the count from before, used only where a reader makes one a through street.
+export const SLOW_CARS = SLOW.cars, SLOW_SHARES = SLOW.shares;
+// The official maps in the list, by whose each one is.
+export const OFFICIAL_WHOSE = { map6: "SF Planning: Map 6", pw: "Public Works: Street Classes", datasf: "Public Works: Arterials", caltrans: "Caltrans: Road Classes", bsp: "SFMTA: Better Streets Plan" };
 // The comfort figures the build wrote (tools/street-roles/street-roles.py comfort, lib/comfort.py on How Residents
 // Travel's trips), today and with the default roles: everything but the per-trip tables the page loads.
 export const COMFORT = (({ figures, kinds, residents, params, factor_basis, checks, data_read }) => ({ figures, kinds, residents, params, factor_basis, checks, data_read }))(read(COMFORT_FILE));
@@ -126,11 +132,10 @@ export function sig2(n) {
 }
 
 // Market Street's bike rating is an open question (MARKET_GRADE in tools/street-roles/street-roles.py), and it decides
-// more of the commute counts than their ranges cover. Both pages take these words from here. Once a grade is set, the
+// more of the commute counts than their ranges cover. About takes these words from here. Once a grade is set, the
 // counts and ranges include it and the words go.
 const MARKET_IF = SUMMARY.market_if["2"];
-export const MARKET = SUMMARY.market_grade !== null ? { map: "", about: "" } : {
-  map: "Market Street is rated stressful. If it weren't, both counts would beat these ranges.",
+export const MARKET = SUMMARY.market_grade !== null ? { about: "" } : {
   about: `Market Street's rating decides much of today's count: SFMTA's index rates most of it 4, and at level 2 both ways from Steuart Street to Van Ness Avenue, about ${sig2(MARKET_IF.today)} commutes would connect today and ${sig2(MARKET_IF.network)} with our network, both above the ranges we show.`,
 };
 
@@ -157,7 +162,8 @@ export function ridesUnder(level, Q = read(COMFORT_FILE)) {
  *                                            through street is rated by X, the index's rating by CNN
  *   connected(S, C, stressOf)                [commutes connected at stress 2 or lower, commutes counted]
  *   lowShare(S, use, stressOf)               share of trip length on blocks of stress 2 or lower
- *   comfortable(S, Q, mode, roleOf)          expected trips comfortable with the roles as roleOf gives them
+ *   comfortable(S, Q, mode, roleOf, X)       expected trips comfortable with the roles as roleOf gives them; X, for
+ *                                            biking, the shares by CNN of Slow Streets made through (slow-index.json)
  *   official(S, O, src, roleOf)              official map src: own, its class for each block (0 not on it, else its place
  *                                            in the source's classes), and of, 1 through on both, 2 only on theirs, 3 only
  *                                            on ours, 0 neither, with the street miles of each class (ownMiles, ofMiles)
@@ -298,7 +304,7 @@ export function model() {
     for (i = 0; i < tr.at.length; i++) { acc += tr.at[i]; tr.start[i] = acc; }
     tr.lo0 = new Int32Array(n); tr.lo1 = new Int32Array(n);
   }
-  function comfortable(S, Q, mode, roleOf) {
+  function comfortable(S, Q, mode, roleOf, X) {
     var B = S.blocks, n = B.cnn.length, el = Q.el[mode], tr = Q.trips[mode], i;
     var to = new Array(n), any = false;
     for (i = 0; i < n; i++) {
@@ -311,7 +317,8 @@ export function model() {
     for (i = 0; i < par.length; i++) {
       var x = es[i], c = blk[x], r = to[c], s0 = d[x], s1 = s0;
       if (r) {
-        s1 = s0 + dt[r][x] - dt[S.roles[B.role[c]]][x];
+        var own = X && r === "through" ? X[B.cnn[c]] : undefined;
+        s1 = (own === undefined ? s0 + dt[r][x] : own) - dt[S.roles[B.role[c]]][x];
         s1 = s1 < 0 ? 0 : s1 > 10000 ? 10000 : s1;
       }
       var p = par[i];

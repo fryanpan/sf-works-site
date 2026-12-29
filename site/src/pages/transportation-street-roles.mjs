@@ -32,7 +32,7 @@ import nodePath from "node:path";
 import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
 import { WA_HEAD, INFO_ICON_CSS, infoButton, infoPopover } from "../info-icon.mjs";
-import { CLOSED, MET, WAY, DATA_UPDATED, OURS_DATE, mapDate, OFFICIAL, OFFICIAL_FILE, OFFICIAL_COLOURS, COMPARE_COLOURS, SUMMARY, COMFORT, MARKET, STREETS_FILE, COMMUTES_FILE, COMFORT_FILE, SLOW_INDEX, ROLE_COLOURS, ROLE_LABELS, STRESS_BANDS, SOURCES, sig2, MODEL_SRC } from "../street-roles.mjs";
+import { CLOSED, MET, WAY, DATA_UPDATED, OURS_DATE, mapDate, OFFICIAL, OFFICIAL_FILE, OFFICIAL_COLOURS, COMPARE_COLOURS, SUMMARY, COMFORT, STREETS_FILE, COMMUTES_FILE, COMFORT_FILE, SLOW_INDEX, SLOW_CARS, SLOW_SHARES, OFFICIAL_WHOSE, ROLE_COLOURS, ROLE_LABELS, STRESS_BANDS, SOURCES, sig2, MODEL_SRC } from "../street-roles.mjs";
 
 export const path = "/transportation/street-roles";
 export const file = "transportation/street-roles/index.html";
@@ -56,6 +56,8 @@ const S0 = SUMMARY;
 // comfort.json), in words for the card. "A third" holds while the local factor is 0.68.
 const T0 = COMFORT.factor_basis, fewer = (f) => (Math.abs(1 - f - 1 / 3) < 0.03 ? "about a third" : `about ${Math.round(100 * (1 - f))}%`);
 const TRAFFIC = { through: `about ${Math.round(100 * (T0.through - 1))}% more`, local: `${fewer(T0.local)} fewer`, slow: `${fewer(T0.slow_street)} fewer` };
+// Whose map each official one is, from its name in the list.
+const WHOSE = (o) => OFFICIAL_WHOSE[o.id].split(":")[0];
 const VIEWS = [["roles", "Street roles"], ["today", "How bikeable today"], ["network", "How bikeable with our network"]];
 
 const CSS = `<style>
@@ -74,6 +76,7 @@ const CSS = `<style>
 .sr-opt:disabled { color: var(--grey-light); cursor: default; }
 .sr-opt:focus-visible { outline: 2px solid var(--seq-3); outline-offset: 2px; }
 .sr-edits p { margin: 0 0 6px; font-size: 0.84rem; line-height: 1.35; min-height: 1.35em; }
+.sr-edits .sr-total { margin: 6px 0 0; }
 .sr-stage { position: relative; min-height: 0; height: 100%; }
 .sr-map { height: 100%; }
 .sr-out { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
@@ -87,9 +90,10 @@ const CSS = `<style>
 .sr-stat .pct { margin-left: 6px; }
 .sr-stat .pct { font-size: 0.84rem; color: var(--muted); }
 .sr-trips { font-size: 0.84rem; }
-.sr-trips p { margin: 0 0 4px; font-weight: 600; line-height: 1.3; }
+.sr-trips .sr-q { margin: 0 0 4px; }
+.sr-q span { display: block; }
 .sr-out .sr-note { margin: 0; font-size: 0.78rem; font-weight: 400; line-height: 1.35; color: var(--muted); }
-.sr-trips .sr-note { margin-top: 4px; }
+.sr-trips th .sr-note { display: block; font-size: 0.74rem; }
 .sr-trips table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .sr-trips th, .sr-trips td { padding: 2px 0 2px 6px; text-align: right; font-weight: 400; text-transform: none; letter-spacing: normal; font-size: 0.84rem; }
 .sr-trips tbody th { white-space: nowrap; }
@@ -124,10 +128,13 @@ ${INFO_ICON_CSS}
 .sr-card .sr-pick { display: flex; gap: 4px; margin-top: 4px; }
 .sr-card .sr-pick .sr-opt { flex: 1; text-align: center; padding: 4px 6px; }
 .sr-stat.busy .big, .sr-stat.busy .pct { opacity: 0.35; }
-.sr-card :is(.sr-result, .sr-effect, .sr-ride, .sr-all, .sr-fixed) { margin: 6px 0 0; }
+.sr-card :is(.sr-result, .sr-line, .sr-fixed, .sr-more, .sr-more p) { margin: 6px 0 0; }
+.sr-card .sr-result { font-weight: 700; font-size: 0.92rem; line-height: 1.3; }
+.sr-card .sr-more, .sr-card .sr-more[open] { border: 0; padding: 0; background: none; box-shadow: none; }
+.sr-card .sr-more summary, .sr-card .sr-more[open] summary { cursor: pointer; color: var(--muted); width: fit-content; margin: 0; padding: 0; border: 0; }
 /* an official map on its own says nothing about bikes, so our bike figures go */
 .sr.alone .sr-net { visibility: hidden; }   /* hidden, not gone, so the controls under it stay put */
-.sr-out.alone > :is(.sr-q, .sr-stats, .sr-note, .sr-trips) { display: none; }
+.sr-out.alone > :is(.sr-q, .sr-stats, .sr-trips) { display: none; }
 .sr-hover { position: absolute; z-index: 5; pointer-events: none; padding: 2px 7px; border-radius: 4px; background: var(--ink); color: #fff; font-size: 0.8rem; line-height: 1.4; white-space: nowrap; }
 .sr-hover[hidden] { display: none; }
 @keyframes sr-pulse { from { background-color: #dce6f7; } to { background-color: transparent; } }
@@ -146,12 +153,15 @@ ${INFO_ICON_CSS}
   .sr-stage .glmap.sr-map .sf-reset button { width: auto; }
   .sr-title .share-btn { min-width: 44px; min-height: 44px; justify-content: center; }
   .sr-off wa-select::part(combobox) { min-height: 44px; }
-  .sr-edits { display: flex; align-items: center; gap: 8px; }
+  .sr-edits { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+  .sr-edits .sr-total { flex: 1 0 100%; min-height: 0; }
+  .sr-card .sr-more summary, .sr-card .sr-more[open] summary { min-height: 44px; line-height: 44px; width: auto; }
+  .sr-off wa-option { min-height: 44px; }
   .sr-edits p { margin: 0; font-size: 0.78rem; flex: 1; }
   /* 44 px to tap: the (i) through its own box, which the heading's row is tall enough to hold, and the switch */
   .sr-ctl .sr-off h2 { display: flex; align-items: center; min-height: 44px; margin: 0; }
-  .sr-off .ii { position: relative; }
-  .sr-off .ii::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+  .sr .ii { position: relative; }
+  .sr .ii::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
   .sr-off wa-switch { margin-top: 0; }
   .sr-off wa-switch::part(switch) { min-height: 44px; }
   .sr-key b { margin-left: 0; }
@@ -168,7 +178,6 @@ ${INFO_ICON_CSS}
   .sr-ctl > .sr-net { order: 5; }
   .sr-out > .sr-q { order: 6; }
   .sr-out > .sr-stats { order: 7; }
-  .sr-out > .sr-note { order: 8; }
   .sr-out > .sr-trips { order: 9; }
   .sr-out > .sr-asof { order: 10; margin: 0; font-size: 0.84rem; }
   .sr-out > .sr-asof a { display: inline-block; padding: 12px 0; }
@@ -197,7 +206,7 @@ const roleKey = Object.keys(ROLE_LABELS).filter((r) => r !== "walk").map((r) => 
 
 const CONFIG = {
   colours: ROLE_COLOURS, labels: ROLE_LABELS, bands: STRESS_BANDS, total: S0.commuters_in_window,
-  own: OFFICIAL_COLOURS, compare: COMPARE_COLOURS, official: OFFICIAL.map((o) => ({ id: o.id, name: o.name, date: mapDate(o), classes: o.classes })), oursDate: OURS_DATE(), closed: CLOSED, met: MET, way: WAY, slow: SLOW_INDEX,
+  own: OFFICIAL_COLOURS, compare: COMPARE_COLOURS, official: OFFICIAL.map((o) => ({ id: o.id, name: o.name, date: mapDate(o), classes: o.classes })), oursDate: OURS_DATE(), closed: CLOSED, met: MET, way: WAY, slow: SLOW_INDEX, slowCars: SLOW_CARS, slowShares: SLOW_SHARES,
   network: S0.connected_network, residents: RES, range: S0.range.network, views: VIEWS.map((v) => v[0]), kinds: NK, traffic: TRAFFIC,
 };
 
@@ -213,6 +222,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   var date0 = root.querySelector(".sr-title .data-updated"), DATE = date0.textContent;
   var KEY = "sfworks.street-roles.edits";
   var S = null, Cm = null, Q = null, model = null, modelP = null, map = null, runs = null, nodeBlocks = null, net = null, count = C.network, sel = [], comf = 0;
+  var more = false;   // whether the card shows its details
   var O = null, officialP = null, official = null, ready = false, counting = false, layerKey = null, layerNow = null;
   var st = { view: "roles", edits: {}, map: "", cmp: false };   // map: the official map showing, or ours; cmp: compared with ours
   // On a phone the card goes below the map's key, which is outside the map's own box.
@@ -290,6 +300,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
       pulse($("[data-card=network]"), was[0] !== $("[data-net]").textContent);
       pulse($("[data-trip=bike]"), was[1] !== $("[data-trip=bike]").textContent);
       if (sel.length) resay();
+      total();
     }, function () { $("[data-card=network]").classList.remove("busy"); $("[data-edits]").textContent = "The street data did not load. Reload the page to try again."; });
   }
   // The two citywide counts with a set of changes: commutes connected, and residents comfortable biking beyond our
@@ -301,7 +312,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     if (!held[k]) {
       var role = function (i) { return edits[S.blocks.cnn[i]] || S.roles[S.blocks.role[i]]; };
       var kept = S.blocks.cnn.map(function (_, i) { return M.edited(S, C.slow, edits, i); });
-      held[k] = [M.connected(S, Cm, function (i) { return kept[i]; })[0], (M.comfortable(S, Q, "bike", role) - Q.figures.bike.network) / C.kinds];
+      held[k] = [M.connected(S, Cm, function (i) { return kept[i]; })[0], (M.comfortable(S, Q, "bike", role, C.slowShares) - Q.figures.bike.network) / C.kinds];
     }
     return held[k];
   }
@@ -311,6 +322,12 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     Object.keys(st.edits).forEach(function (c) { var i = cnnIx[c]; if (i !== undefined) names[B.name[i]] = 1; });
     var k = Object.keys(names).length;
     return k === 1 ? "1 street" : k + " streets";
+  }
+  // All the changes together, in the panel, so the result outlives the card. While the card is open on the only change,
+  // the card has it.
+  function total() {
+    var p = $("[data-total]"), n = Object.keys(st.edits).length, own = n && Q && !counting && sel.length ? result() : null;
+    p.textContent = !n || !Q || counting || (st.map && !st.cmp) || (sel.length && (!own || own.only)) ? "" : moved(count - C.network);
   }
   // A brief tint on a figure that just changed, so a reader sees the recount land.
   function pulse(node, moved) {
@@ -327,6 +344,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     if (ready) { mapSel.value = st.map || "ours"; cmpSw.checked = st.cmp; }
     var n = Object.keys(st.edits).length;
     $("[data-reset]").disabled = !n;
+    total();
     $("[data-edits]").textContent = !n ? (st.map ? "Tap a colored street" : "Tap a street to edit") : !S ? "Loading your changes" : "You changed " + streetsChanged();
     title0.nodeValue = st.map ? "Through Streets: " + source().name + (st.cmp ? " and Ours" : "") + " " : TITLE;
     date0.textContent = st.map ? source().date + (st.cmp ? ". " + C.oursDate : "") : DATE;
@@ -364,16 +382,24 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   }
   function source() { return C.official.filter(function (o) { return o.id === st.map; })[0]; }
   // What each map calls a block, for its card; ours too, unless the role buttons under the list already show it.
-  function says(i, buttons) {
+  function says(i, buttons, why) {
     var row = function (a, b) { return "<li><span>" + h(a) + "</span><span>" + h(b) + "</span></li>"; };
-    return '<ul class="sr-says">' + (buttons ? "" : row("Our map", C.labels[roleOf(i)])) + C.official.map(function (o) {
-      var k = +O.class[o.id].charAt(i);
-      return row(o.name, k ? o.classes[k - 1] : "Not marked");
-    }).join("") + "</ul>";
+    // the class that covers most of the stretch, and whether it covers all of it
+    var most = function (o) {
+      var by = [0, 0, 0], sum = 0, top = 0;
+      sel.forEach(function (j) { by[+O.class[o.id].charAt(j)] += len1(j); sum += len1(j); });
+      by.forEach(function (ft, k) { if (ft > by[top]) top = k; });
+      var part = by[top] < 0.95 * sum;
+      if (!top && part) top = by[2] > by[1] ? 2 : 1;
+      return top ? (!part ? "" : by[top] > sum / 2 ? "Mostly " : "Partly ") + (part ? o.classes[top - 1].toLowerCase() : o.classes[top - 1]) : "Not marked";
+    };
+    var line = function (o) { return row(o.name, most(o)); }, list = function (l) { return '<ul class="sr-says">' + l.join("") + "</ul>"; };
+    if (!buttons) return list([row("Our map", C.labels[roleOf(i)])].concat(C.official.map(line)));
+    // compared, the card also has our roles to change, so our reason and the maps that aren't on screen wait behind their own line
+    return list([line(source())]) + '<details class="sr-more sr-others"><summary>Our reason, other maps</summary><p class="sr-why">' + h(why) + "</p>" + list(C.official.filter(function (o) { return o.id !== st.map; }).map(line)) + "</details>";
   }
   // What the picked street's role does to the two citywide counts, set against its default role with the reader's other
-  // changes kept, in the words of the figures beside the map. All the changes together get a line only where it would
-  // say something else.
+  // changes kept, in the words of the figures beside the map. only: it's all the changes there are.
   function without(ids) {
     var e = {}, own = {};
     ids.forEach(function (j) { own[S.blocks.cnn[j]] = 1; });
@@ -384,23 +410,21 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     var rest = without(sel);
     // A count takes a moment, so the card draws first and fills in.
     if (!counting && !(held[JSON.stringify(rest)] || JSON.stringify(rest) === "{}")) {
-      setTimeout(function () { if (!counting) { counts(rest); if (sel.length && !card.hidden) resay(); } }, 30);
+      setTimeout(function () { if (!counting) { counts(rest); if (sel.length && !card.hidden) resay(); total(); } }, 30);
       return null;
     }
     if (counting) return null;
-    var b = counts(rest), one = moved([count - b[0], comf - b[1]]), all = moved([count - C.network, comf]);
-    var some = Math.round(count - C.network) || Math.round(comf), base = Q.figures.bike.network / C.kinds;
-    var small = some && shown(C.network, count - C.network, C.total) === sig2(C.network) && shown(base, comf, C.residents) === sig2(base) ? "Citywide figures are rounded to 10,000." : "";
-    var same = one.join() === all.join();
-    return { head: one[0], more: [one[1], same ? small : ""].filter(Boolean).join(" "), all: same ? "" : "All your changes: " + all.filter(Boolean).join(" ").replace(/^./, function (c) { return c.toLowerCase(); }) + (small ? " " + small : "") };
+    var b = counts(rest);
+    return { commutes: Math.round(count - b[0]), people: Math.round(comf - b[1]), only: JSON.stringify(rest) === "{}" };
   }
-  // [commutes, residents] as two sentences. Small counts are round ones, since the model isn't good to the person.
-  function moved(d) {
-    var c = Math.round(d[0]), r = Math.round(d[1]);
-    var n = function (x) { var a = Math.abs(x); return a < 10 ? "Fewer than 10" : "About " + (a < 100 ? Math.round(a / 10) * 10 : sig2(a)); };
-    if (!c && !r) return ["Neither citywide count changes.", ""];
-    return [!c ? "The commute count doesn't change." : n(c) + (c > 0 ? " more commutes have a low-stress route." : " commutes lose their low-stress route."),
-      !r ? "" : n(r) + (r > 0 ? " more residents would be comfortable biking." : " residents would no longer be comfortable biking.")];
+  // Small counts are round ones, since the model isn't good to the person.
+  function some(x) { var a = Math.abs(x); return a < 10 ? "Fewer than 10" : "About " + (a < 100 ? Math.round(a / 10) * 10 : sig2(a)); }
+  function moved(c) {
+    c = Math.round(c);
+    return !c ? "The commute count doesn't change." : some(c) + (c > 0 ? " more commutes have a low-stress route." : " commutes lose their low-stress route.");
+  }
+  function people(r) {
+    return !r ? "The count of residents comfortable biking doesn't change." : some(r) + (r > 0 ? " more residents would be comfortable biking." : " residents would no longer be comfortable biking.");
   }
   function sfMapToken(t) { return window.sfMap ? sfMap.token(t) : "var(" + t + ")"; }
   function figures() {
@@ -421,7 +445,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     map.getSource("sr").setData(sfMap.collection(features()));
     // With an official map on, only its streets draw, and only they can be tapped. While its file loads, none do.
     var col, on = layer(), only = ["!=", ["get", "c"], 0];
-    if (st.map) col = on ? ["match", ["get", "c"], 1, on.colours[0], 2, on.colours[1], on.colours[2] || on.colours[1]] : "#c9cdd2";
+    if (st.map) col = on ? ["match", ["get", "c"], 0, "#c9cdd2", 1, on.colours[0], 2, on.colours[1], on.colours[2] || on.colours[1]] : "#c9cdd2";
     else if (st.view === "roles") col = ["match", ["get", "r"], 0, C.colours.through, 1, C.colours.local, 2, C.colours.bike, C.colours.local];
     else col = ["match", ["get", st.view === "today" ? "s0" : "s1"], 0, sfMap.token("--seq-3"), 1, sfMap.token("--seq-2"), 2, sfMap.token("--seq-1"), "#c9cdd2"];
     map.setPaintProperty("sr-line", "line-color", col);
@@ -438,19 +462,19 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
       return { type: "Feature", properties: { r: S.roles.indexOf(roleOf(i)), s0: band(S.roles[B.role[i]] === "walk" ? null : B.today[i]), s1: band(net[i]), c: on ? on.of[i] : 0 }, geometry: { type: "LineString", coordinates: runs[i] } };
     })));
   }
-  // A street's stretch: the blocks of the same name and role joined end to end with the tapped one. With an official map
-  // on, every official map must also call them the same, since the card says what each one calls the stretch. A block we
-  // added to a stretch ourselves ("-gap" in rulings.json) stands alone, so its card gives its own reason, and blocks
-  // closed to cars stand apart from the open ones, as does each side of a street closed one way.
+  // A street's stretch: the blocks of the same name joined end to end with the tapped one, that our map gives the same
+  // role. A reader's own changes and the official map on screen don't alter it, so a street picked once is the same
+  // stretch on every later tap, in a link and in every view. A block we added to a stretch ourselves ("-gap" in
+  // rulings.json) stands alone, so its card gives its own reason, and blocks closed to cars stand apart from the open
+  // ones, as does each side of a street closed one way.
   function stretch(i) {
-    var on = layer(), codes = function (k) { return on ? C.official.map(function (o) { return O.class[o.id].charAt(k); }).join("") : ""; };
-    var B = S.blocks, name = B.name[i], role = roleOf(i), called = codes(i), seen = {}, out = [], todo = [i];
+    var B = S.blocks, name = B.name[i], role = B.role[i], seen = {}, out = [], todo = [i];
     var ours = function (k) { return (C.closed[B.cnn[k]] || "") + (C.way[B.cnn[k]] || "") + (/-gap$/.test(B.why[k]) ? B.why[k] : ""); }, own = ours(i);
     seen[i] = 1;
     while (todo.length) {
       var j = todo.pop(); out.push(j);
       [B.a[j], B.b[j]].forEach(function (n) { nodeBlocks[n].forEach(function (k) {
-        if (!seen[k] && B.name[k] === name && roleOf(k) === role && codes(k) === called && ours(k) === own) { seen[k] = 1; todo.push(k); }
+        if (!seen[k] && B.name[k] === name && B.role[k] === role && ours(k) === own) { seen[k] = 1; todo.push(k); }
       }); });
     }
     return out;
@@ -463,20 +487,26 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     sel.forEach(function (j) { ft += C.way[B.cnn[j]] ? B.ft[j] : len1(j); by[B.why[j]] = (by[B.why[j]] || 0) + len1(j); });
     sel.forEach(function (j) { if (by[B.why[j]] > by[B.why[i]]) i = j; });
     var role = roleOf(i), def = S.roles[B.role[i]], shut = C.closed[B.cnn[i]], buttons = def !== "walk" && !shut && (!st.map || st.cmp);
-    var len = ft < 1000 ? Math.round(ft / 10) * 10 + " ft" : (ft / 5280).toFixed(ft < 52800 ? 1 : 0) + " mi";
-    var changed = !!st.edits[B.cnn[i]];
+    var size = ft < 1000 ? Math.round(ft / 10) * 10 + " ft" : (ft / 5280).toFixed(ft < 52800 ? 1 : 0) + " mi", len = size;
+    var changed = sel.some(function (j) { return st.edits[B.cnn[j]]; }), slow = part(isSlow);
+    len += slow > 0.9 ? ", a Slow Street today" : slow > 0.5 ? ", mostly a Slow Street today" : "";
     var way = C.way[B.cnn[i]], why = shut ? closed(i, role) : (way ? cap(way) + " is open to private cars. " + cap(OTHER[way]) + " is closed to them. " : "") + S.rules[B.why[i]];
     var plan = sel.some(function (j) { return B.plan[j]; });
     var picks = ["through", "local"].concat(plan ? ["bike"] : []);
     var html = '<button type="button" class="sr-x" aria-label="Close">\\u00d7</button><h3>' + h(label(i)) + "</h3>"
-      + (layer() ? "<p>" + len + "</p>" + says(i, buttons) + (st.cmp || shut || way ? '<p class="sr-why">' + h(why) + "</p>" : "") : "<p>" + len + ". <span class=\\"sr-why\\">" + h(why) + "</span></p>");
+      + (layer() ? "<p>" + len + "</p>" + says(i, buttons, why) + (!buttons && (st.cmp || shut || way) ? '<p class="sr-why">' + h(why) + "</p>" : "") : "<p>" + len + ". <span class=\\"sr-why\\">" + h(why) + "</span></p>");
     // An official map on its own doesn't move with our roles, so its card has no buttons to change them.
     if (buttons) html += '<div class="sr-pick" role="group" aria-label="Role for this street">' + picks.map(function (r) {
       return '<button type="button" class="sr-opt" data-role="' + r + '" aria-pressed="' + (r === role) + '">' + C.labels[r] + "</button>";
     }).join("") + "</div>";
     var res = changed ? result() : null;
-    // What a change adds goes under the buttons, so they stay under the pointer for the next press.
-    if (changed) html += '<p class="sr-result">' + (res ? "<b>" + h(res.head) + "</b> " + h(res.more) : "Counting\u2026") + '</p><p class="sr-effect">' + h(cars(def, role)) + '</p><p class="sr-ride">' + h(ride(len)) + "</p>" + (res && res.all ? '<p class="sr-all">' + h(res.all) + "</p>" : "");
+    // What a change adds goes under the buttons, so they stay under the pointer for the next press: the commutes, one
+    // line on why, and the rest behind Details.
+    if (changed) {
+      var way1 = ride(size), one = !res ? "" : role === "bike" ? bikeAdds() : res.commutes ? way1 : noChange();
+      html += '<p class="sr-result">' + (res ? h(moved(res.commutes)) : "Counting\u2026") + "</p>" + (res ? '<p class="sr-line">' + h(one) + '</p><details class="sr-more"' + (more ? " open" : "") + "><summary>Details</summary>"
+        + [cars(def, role), one === way1 ? "" : way1, people(res.people), "Citywide figures are rounded to 10,000."].filter(Boolean).map(function (s) { return "<p>" + h(s) + "</p>"; }).join("") + "</details>" : "");
+    }
     else if (shut && (!st.map || st.cmp)) html += '<p class="sr-fixed">' + (way ? "This side's" : "Its") + " role is fixed because it's closed to private cars.</p>";
     card.innerHTML = html;
     // A changed street's reason is shorter. It keeps the default's height, so the buttons under it stay under the pointer.
@@ -501,14 +531,21 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   function theirs(t) {
     return t.replace(/, so (it|this one|this street|we) [^.]*\\./, ".").replace(/ (It carries through traffic, with bikes|Collectors space through streets).*$/, "");
   }
-  // What the new role does to cars on this stretch, by the build's own rule (street-roles.py role_effect()): a Slow
-  // Street today keeps its traffic unless it goes through; diverters thin a local street's; the model moves no cars to
-  // the streets beside it (elsewhere()).
+  // The share of the stretch that a test holds for, by length.
+  function part(test) { var a = 0, b = 0; sel.forEach(function (j) { var ft = len1(j); b += ft; if (test(j)) a += ft; }); return a / b; }
+  function isSlow(j) { return S.slow.charAt(j) === "1"; }
+  // What a role does to one block's cars, by the build's own rule (street-roles.py role_effect()): a Slow Street today
+  // keeps its traffic unless it goes through ("back"); diverters thin a local street's; the model moves no cars to the
+  // streets beside it.
+  function carsOn(role, j) {
+    var B = S.blocks, p = B.plan[j];
+    return role === "through" ? (isSlow(j) ? "back" : "through") : isSlow(j) ? "same" : role === "local" || !p || p === "U" ? "local"
+      : p === "H" && !B.muni[j] && B.dir[j] < 2 && B.mph[j] <= 25 ? "slow" : "same";
+  }
   function traffic(role) {
-    var B = S.blocks, ft = {}, top = null;
+    var ft = {}, top = null;
     sel.forEach(function (j) {
-      var p = B.plan[j], k = role === "through" ? "through" : S.slow.charAt(j) === "1" ? "same" : role === "local" || !p || p === "U" ? "local"
-        : p === "H" && !B.muni[j] && B.dir[j] < 2 && B.mph[j] <= 25 ? "slow" : "same";
+      var k = carsOn(role, j);
       ft[k] = (ft[k] || 0) + len1(j);
       if (!top || ft[k] > ft[top]) top = k;
     });
@@ -516,6 +553,12 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   }
   function cars(def, role) {
     var k = traffic(role), k0 = traffic(def), as0 = " " + { through: "a through", local: "a local", bike: "a bike" }[def] + " street";
+    if (k === "back") {
+      var c = C.slowCars[S.blocks.name[sel[0]]];
+      return c && c[1] ? "This street gets busier. SFMTA counted about " + sig2(c[0]) + " cars a day before it was a Slow Street and " + sig2(c[1]) + " in 2023."
+        : c ? "This street gets busier. SFMTA counted about " + sig2(c[0]) + " cars a day before it was a Slow Street."
+        : "This street gets busier. We don't know how much traffic would return.";
+    }
     var now = k === "through" ? "This street gets busier: " + C.traffic.through + " cars than today."
       : k === "local" ? "This street gets calmer: diverters (barriers that make cars turn) keep through drivers out, so it has " + C.traffic.local + " cars than today."
       : k === "slow" ? "This street gets calmer: as a Slow Street it has " + C.traffic.slow + " cars than today."
@@ -523,18 +566,43 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     if (k !== k0 && (k0 === "local" || k0 === "slow")) now += " As" + as0 + " it would have " + C.traffic[k0] + ".";
     return now;
   }
+  // What the bike role adds here over the local one, by the same rules.
+  function bikeAdds() {
+    var B = S.blocks, k = traffic("bike");
+    var same = part(function (j) { return carsOn("bike", j) === carsOn("local", j) && M.stress("bike", B, j) === M.stress("local", B, j); });
+    if (same > 0.5) return "Bike does the same as Local here: " + (part(function (j) { return !B.plan[j]; }) > 0.5 ? "the City's plan has no bike route on most of it." : "the City hasn't picked the kind of bike route.");
+    if (k === "slow") return "Bike makes this a Slow Street, with fewer cars than Local.";
+    if (part(isSlow) > 0.5) return "Bike keeps it a Slow Street.";
+    return part(function (j) { return /[SCP]/.test(B.plan[j]); }) > 0.5 ? "Bike keeps today's cars: the plan's separated bikeway keeps bikes apart from them."
+      : "Bike keeps today's cars: it adds no diverters on busy streets or Muni lines.";
+  }
   // Its bike rating with our network, each block as its own default role and as it is now.
-  function ride(len) {
-    var ft = [0, 0, 0], ft0 = [0, 0, 0], some = false;
+  function rides() {
+    var r = { now: [0, 0, 0], was: [0, 0, 0], up: 0, down: 0, won: 0, lost: 0 };
     sel.forEach(function (j) {
       var a = band(M.stress(S.roles[S.blocks.role[j]], S.blocks, j)), b = band(net[j]);
-      if (a >= 0) ft0[a] += len1(j);
-      if (b >= 0) ft[b] += len1(j);
-      if (a !== b) some = true;
+      if (a >= 0) r.was[a] += len1(j);
+      if (b >= 0) r.now[b] += len1(j);
+      if (b > a) r.up++;
+      if (b < a) r.down++;
+      if (a > 0 && !b) r.won++;
+      if (!a && b > 0) r.lost++;
     });
-    var top = function (f) { return C.bands[f.indexOf(Math.max.apply(null, f))][1]; }, now = top(ft), was = top(ft0);
+    return r;
+  }
+  function ride(len) {
+    var r = rides(), top = function (f) { return C.bands[f.indexOf(Math.max.apply(null, f))][1]; }, now = top(r.now), was = top(r.was);
     if (now !== was) return "For biking it goes from \u201c" + was + "\u201d to \u201c" + now + ".\u201d";
-    return some ? "For biking, most of its " + len.replace(/mi$/, "miles") + " stays \u201c" + now + ",\u201d and some blocks change." : "For biking it stays \u201c" + now + ".\u201d";
+    return !r.up && !r.down ? "For biking it stays \u201c" + now + ".\u201d" : "For biking, most of its " + len.replace(/mi$/, "miles") + " stays \u201c" + now + ",\u201d and some blocks get "
+      + (!r.down ? "more stressful." : !r.up ? "less stressful." : "more stressful, others less.");
+  }
+  // Why a change leaves the commute count where it was.
+  function noChange() {
+    var r = rides();
+    if (r.won && r.lost) return "Some blocks open for biking and others close, and the commutes even out.";
+    if (r.lost) return "Other low-stress streets connect the same trips.";
+    if (r.won) return "Its calmer blocks don't complete any new route.";
+    return !r.now[1] && !r.now[2] ? "It stays low stress for biking either way." : !r.now[0] ? "It's too stressful for biking either way." : "The same blocks stay too stressful for biking.";
   }
   function boxOf(ids) {
     var b = sfMap.screenBox(map, ids.map(function (i) { return runs[i]; }));
@@ -559,32 +627,31 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     tied.sort(function (a, z) { return (S.blocks.cls[a[0]] || 9) - (S.blocks.cls[z[0]] || 9) || a[1] - z[1]; });
     return tied.length ? tied[0][0] : null;
   }
-  // The card goes as near the street as it can without covering the street, the map's title and Share, or its buttons.
-  // On a phone it sits under the map. It's placed with room for what a change adds, or for less where that leaves no
-  // clear spot. Where even the card as it is has none, the map moves just enough to make one.
-  var room = 0, ROOM = 190, ALL_LINE = 90, GAP = 10, moving = false, moves = 0;   // about the most a change adds, in pixels, and its line on all your changes
+  // The card goes as near the street as it can without covering the street, the map's title and Share, or its buttons,
+  // with room for what a change adds, or for less where that leaves no clear spot. Where nowhere is clear it covers as
+  // little of the street as it can: the map never moves for the card. On a phone it sits under the map.
+  var room = 0, ROOM = 130, GAP = 10;   // about the most a change adds, in pixels
   function walls() {
     var sr = stage.getBoundingClientRect();
     return Array.prototype.map.call(stage.querySelectorAll(".sr-title h1, .sr-title p, .sr-title .share-btn, .maplibregl-ctrl-group"), function (n) {
       var b = n.getBoundingClientRect(); return [b.left - sr.left - 8, b.top - sr.top - 8, b.right - sr.left + 8, b.bottom - sr.top + 8];
     });
   }
-  // Points along the street, every few pixels, on screen or up to a screen beyond it, where a move of the map could bring them.
+  // Points along the street, every few pixels, on screen.
   function line() {
     var W = stage.offsetWidth, H = el.offsetHeight, pts = [];
     sel.forEach(function (i) {
       var run = runs[i].map(function (c) { return map.project(c); });
       for (var k = 1; k < run.length; k++) {
         var a = run[k - 1], b = run[k], n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 8) || 1;
-        for (var m = 0; m <= n; m++) { var x = a.x + (b.x - a.x) * m / n, y = a.y + (b.y - a.y) * m / n; if (x >= -W && x <= 2 * W && y >= -H && y <= 2 * H) pts.push([x, y]); }
+        for (var m = 0; m <= n; m++) { var x = a.x + (b.x - a.x) * m / n, y = a.y + (b.y - a.y) * m / n; if (x >= 0 && x <= W && y >= 0 && y <= H) pts.push([x, y]); }
       }
     });
     return pts;
   }
-  // The best spot for a card ch tall with the street moved by (dx, dy): {l, t, clear}.
-  function spot(ch, all, keep, dx, dy) {
+  // The best spot for a card ch tall: {l, t, clear}.
+  function spot(ch, pts, keep) {
     var W = stage.offsetWidth, H = el.offsetHeight, cw = card.offsetWidth, x0 = W, x1 = 0, y0 = H, y1 = 0, best = null, low = Infinity;
-    var pts = all.map(function (p) { return [p[0] + dx, p[1] + dy]; }).filter(function (p) { return p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H; });
     pts.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
     if (!pts.length) { x0 = x1 = W / 2; y0 = y1 = H / 2; }
     for (var t = 8; t <= Math.max(8, H - ch - 8); t += 12) for (var l = 8; l <= Math.max(8, W - cw - 8); l += 12) {
@@ -594,31 +661,14 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
       for (var g = 0; g < pts.length && cost < low; g++) if (pts[g][0] > l - GAP && pts[g][0] < l + cw + GAP && pts[g][1] > t - GAP && pts[g][1] < t + ch + GAP) cost += 1e4;
       if (cost < low) { low = cost; best = { l: l, t: t }; }
     }
-    best.clear = low < 1e4 && ch + 16 <= H; best.seen = pts.length;
+    best.clear = low < 1e4 && ch + 16 <= H;
     return best;
   }
-  function place(nudge) {
+  function place() {
     if (narrow.matches || card.hidden) { card.style.left = card.style.top = ""; return; }
-    if (moving) return;
-    var keep = walls(), all = line(), ch = card.offsetHeight, at = null, by = null;
-    [room, room - ALL_LINE, 0].some(function (want) { at = spot(Math.max(ch, want), all, keep, 0, 0); return at.clear; });
-    if (!at.clear && nudge) {
-      // the shortest move that leaves the card a clear spot and a good part of the street still on the map
-      [room, room - ALL_LINE, 0].some(function (want) {
-        for (var d = 40; d <= 440 && !by; d += 40) [[0, d], [0, -d], [d, 0], [-d, 0]].some(function (m) {
-          var s = spot(Math.max(ch, want), all, keep, m[0], m[1]);
-          if (s.clear && s.seen >= 0.5 * at.seen) { at = s; by = m; }
-          return by;
-        });
-        return by;
-      });
-    }
+    var keep = walls(), pts = line(), ch = card.offsetHeight, at = null;
+    [room, 0].some(function (want) { at = spot(Math.max(ch, want), pts, keep); return at.clear; });
     card.style.left = at.l + "px"; card.style.top = at.t + "px";
-    if (by) {
-      moving = true;
-      map.once("moveend", function () { moving = false; if (covers()) place(++moves < 3); });
-      map.panBy([-by[0], -by[1]], { duration: 300 });
-    }
   }
   // Whether the card as it stands is over its street, the title or a button, or past the map's edge.
   function covers() {
@@ -627,10 +677,10 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
       || line().some(function (p) { return p[0] > l - 4 && p[0] < r + 4 && p[1] > t - 4 && p[1] < b + 4; });
   }
   // The card's words changed: it stays where it is unless it has grown over something.
-  function resay() { say(); moves = 0; if (!narrow.matches && !card.hidden && !moving && covers()) place(true); }
+  function resay() { say(); if (!narrow.matches && !card.hidden && covers()) place(); }
   function pick(i) {
     if (i === null) { sel = []; card.hidden = true; light(); controls(); setUrl(); return; }
-    sel = stretch(i); card.hidden = false; say(); room = card.offsetHeight + (card.querySelector(".sr-pick") ? ROOM + ALL_LINE : 0); light(); controls(); moves = 0; place(true); setUrl();
+    sel = stretch(i); card.hidden = false; say(); room = card.offsetHeight + (card.querySelector(".sr-pick") && !card.querySelector(".sr-result") ? ROOM : 0); light(); controls(); place(); setUrl();
     if (model) model();   // a picked street is a step from an edit, so the recount's figures start loading
     if (narrow.matches) {   // bring the card up with room under it for what a change adds, so the buttons can stay put
       // and with the street itself, or its part on the map, kept on screen
@@ -644,6 +694,8 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     sel.forEach(function (j) { var c = B.cnn[j]; if (S.roles[B.role[j]] === r) delete st.edits[c]; else st.edits[c] = r; });
     recount(); controls(); paint(); resay(); setUrl();
   }
+  // Opened details stay open while the reader tries other roles.
+  card.addEventListener("toggle", function (e) { if (!e.target.classList.contains("sr-others")) more = e.target.open; if (!narrow.matches && covers()) place(); }, true);
   root.addEventListener("click", function (e) {
     var v = e.target.closest("[data-view]");
     if (v) { st.view = v.dataset.view; if (st.map) show("ours", false); else { controls(); paint(); setUrl(); toMap(); } return; }
@@ -752,9 +804,9 @@ export function render() {
     <p class="sr-lede sr-net">With our network: barriers keep through cars off local streets, and the City's planned bike routes are built.</p>
     <div class="sr-show"><h2>Show</h2><div class="sr-views" role="group" aria-label="What the map shows">${VIEWS.map(viewBtn).join("")}</div></div>
     <div class="sr-off ours"><h2>Through streets on${infoButton("sr-off-i", "the official maps")}</h2>
-      <wa-select size="small" value="ours" data-map aria-label="Whose through streets the map shows"><wa-option value="ours">Our map</wa-option>${OFFICIAL.map((o) => `<wa-option value="${o.id}">${esc(o.name)}</wa-option>`).join("")}</wa-select>
+      <wa-select size="small" value="ours" data-map aria-label="Whose through streets the map shows"><wa-option value="ours">Our map</wa-option>${OFFICIAL.map((o) => `<wa-option value="${o.id}">${esc(OFFICIAL_WHOSE[o.id])}</wa-option>`).join("")}</wa-select>
       <wa-switch size="small" data-cmp>Compare with ours</wa-switch></div>
-    <div class="sr-edits"><h2>Your changes</h2><p data-edits>Tap a street to edit</p><button type="button" class="sr-opt" data-reset disabled>Undo My Changes</button></div>
+    <div class="sr-edits"><h2>Your changes</h2><p data-edits>Tap a street to edit</p><button type="button" class="sr-opt" data-reset disabled>Undo My Changes</button><p class="sr-total" data-total aria-live="polite"></p></div>
   </div>
   <div class="sr-stage">
     <div class="map-title sr-title" data-site-share>
@@ -765,22 +817,20 @@ export function render() {
     <div class="sr-card" hidden aria-live="polite"></div>
   </div>
   <div class="sr-out">
-    <p class="sr-q">Of about ${sig2(S0.commuters_in_window)} commutes of half a mile to ${S0.bike_max_mi.toFixed(1)} miles inside SF, how many have a low-stress bike route (rated 1 or 2 out of 4)?</p>
+    <p class="sr-q">Commutes with a low-stress route${infoButton("sr-q-i", "commutes with a low-stress route")} <span class="sr-note">of about ${sig2(S0.commuters_in_window)} inside SF</span></p>
     <div class="sr-stats" aria-live="polite">
       <div class="sr-stat lead" data-card="network"><span class="when">With our network</span><span class="big" data-net>${sig2(S0.connected_network)}</span><span class="pct" data-net-span>${span(S0.range.network)}</span></div>
       <div class="sr-stat" data-card="today"><span class="when">Today</span><span class="big">${sig2(S0.connected_today)}</span><span class="pct">${span(S0.range.today)}</span></div>
     </div>
-    ${MARKET.map ? `<p class="sr-note">${MARKET.map}</p>` : ""}
     <div class="sr-trips">
-      <p>Of ${sig2(RES)} residents, how many would be comfortable walking or biking up to ${COMFORT.params.short_min} minutes to the nearest school, park, library or shops?</p>
+      <p class="sr-q">Residents comfortable reaching daily places${infoButton("sr-t-i", "residents comfortable reaching daily places")} <span class="sr-note">of about ${sig2(RES)}</span></p>
       <table>
         <thead><tr><td></td><th scope="col">Today</th><th scope="col">With our network</th></tr></thead>
         <tbody>
           <tr><th scope="row">Biking</th><td>${sig2(avg(Q0.bike.today))}</td><td data-trip="bike">${sig2(avg(Q0.bike.network))}</td></tr>
-          <tr><th scope="row">Walking</th><td>${sig2(avg(Q0.walk.today))}</td><td>${sig2(avg(Q0.walk.network))}</td></tr>
+          <tr><th scope="row">Walking<span class="sr-note">roles don't change it</span></th><td>${sig2(avg(Q0.walk.today))}</td><td>${sig2(avg(Q0.walk.network))}</td></tr>
         </tbody>
       </table>
-      <p class="sr-note">Commutes jump because one fixed block can open a route. Residents rise less: we estimate under half of adults are comfortable sharing quiet streets.</p>
     </div>
     <ul class="sr-key" data-key></ul>
     <p class="sr-asof"><a href="${ABOUT}">How we measured</a></p>
@@ -792,7 +842,17 @@ export function render() {
   <li><a href="https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/">Census LODES 2023</a>, SF residents' jobs in SF</li>
   <li><a href="https://www.sfmta.com/media/36093/download?inline">SFMTA's 2023 survey</a> and <a href="https://trafitec.dk/wp-content/uploads/2023/11/68-Pedestrian-and-Bicyclist-Level-of-Service-on-Roadway-Segments.pdf">Jensen's models</a>, the comfort score</li>
 </ul>
-${infoPopover("sr-off-i", OFFICIAL.map((o) => `<a href="${esc(o.url)}">${esc(o.name)}</a>: ${esc(o.when)}`))}
+${infoPopover("sr-off-i", OFFICIAL.map((o) => `<a href="${esc(o.url)}">${esc(o.name)}</a>, from ${WHOSE(o)}: ${esc(o.when)}`))}
+${infoPopover("sr-q-i", [
+    `A route is low stress when every block is rated 1 or 2 out of 4 for the stress of biking beside its cars.`,
+    `We count commutes of half a mile to ${S0.bike_max_mi.toFixed(1)} miles.`,
+    `The range shows how much rests on getting to a calm street at each end. The low end needs a calm street beside both the home and work blocks. The high end lets a trip go one more block on any street.`,
+    `The City calls its biggest streets arterials and the next size down collectors.`,
+  ])}
+${infoPopover("sr-t-i", [
+    `Residents we estimate would be comfortable the whole way, up to ${COMFORT.params.short_min} minutes, to the nearest school, park, library or shops.`,
+    `Commutes jump because one fixed block can open a route. Residents rise less: we estimate under half of adults are comfortable sharing quiet streets.`,
+  ])}
 ${WA_HEAD}
 ${MAP_HEAD}
 ${SCRIPT}`;

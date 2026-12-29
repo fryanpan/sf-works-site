@@ -8,7 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
-import { S, B, M, OPEN, roleOf, edits, read } from "./lib/street-roles-data.mjs";
+import { S, B, M, OPEN, roleOf, edits, read } from "./street-roles-data.mjs";
 import { SLOW_CARS, SLOW_INDEX, SLOW_SHARES, SUMMARY } from "../src/street-roles.mjs";
 import { cardWords } from "../src/street-roles-card.mjs";
 import { residentCounter, residentLevel } from "../src/street-roles-residents.mjs";

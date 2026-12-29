@@ -6,7 +6,7 @@
 //   node tools/street-roles/residents-cases.mjs
 import fs from "node:fs";
 import path from "node:path";
-import { S, B, OPEN, roleOf, edits, read } from "../../site/tests/lib/street-roles-data.mjs";
+import { S, B, OPEN, roleOf, edits, read } from "../../site/tests/street-roles-data.mjs";
 import { SLOW_SHARES } from "../../site/src/street-roles.mjs";
 import { residentCounter, residentLevel } from "../../site/src/street-roles-residents.mjs";
 

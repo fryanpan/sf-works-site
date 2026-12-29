@@ -19,7 +19,7 @@ const server = http.createServer((q, r) => {
 }).listen(0, "127.0.0.1");
 await new Promise((f) => server.once("listening", f));
 // every stretch the names are checked on, and the middle of the block nearest its middle
-const { STRETCHES, S, B, roleOf } = await import("./lib/street-roles-data.mjs"), mid = []; { let k = 0, x = 0, y = 0; for (const n of S.lines.n) { const l = []; for (let j = 0; j < n; j++, k += 2) l.push([(x += S.lines.d[k]) / 1e5, (y += S.lines.d[k + 1]) / 1e5]); mid.push(l[l.length >> 1]); } }
+const { STRETCHES, S, B, roleOf } = await import("./street-roles-data.mjs"), mid = []; { let k = 0, x = 0, y = 0; for (const n of S.lines.n) { const l = []; for (let j = 0; j < n; j++, k += 2) l.push([(x += S.lines.d[k]) / 1e5, (y += S.lines.d[k + 1]) / 1e5]); mid.push(l[l.length >> 1]); } }
 const NAMED = STRETCHES.filter((s) => B.name[s[0]] && (roleOf[s[0]] === "through" || process.argv.includes("--all") || s.reduce((t, j) => t + B.ft[j] / (S.half[j] === "1" ? 2 : 1), 0) >= 2640)).map((s) => { const c = [0, 1].map((d) => s.reduce((t, j) => t + mid[j][d], 0) / s.length), far = (j) => Math.hypot(mid[j][0] - c[0], mid[j][1] - c[1]); const j = s.reduce((a, b) => (far(b) < far(a) ? b : a)); return [B.cnn[j], B.name[j], ...mid[j]]; });
 const shots = process.argv.includes("--shots") ? process.argv[process.argv.indexOf("--shots") + 1] : "";
 let fail = 0;

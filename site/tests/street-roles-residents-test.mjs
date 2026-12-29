@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { S, B, read, roleOf } from "./lib/street-roles-data.mjs";
+import { S, B, read, roleOf } from "./street-roles-data.mjs";
 import { SLOW_INDEX, SLOW_SHARES, SUMMARY, COMFORT } from "../src/street-roles.mjs";
 import { WORKER_SRC, residentCounter } from "../src/street-roles-residents.mjs";
 import * as tool from "../src/pages/transportation-street-roles.mjs";

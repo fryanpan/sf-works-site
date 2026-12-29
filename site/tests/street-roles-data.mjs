@@ -1,9 +1,9 @@
 // The Street Roles Map's data and its streets as the page picks them, for the tests that go through every street.
 import fs from "node:fs";
 import path from "node:path";
-import { CLOSED, WAY, model } from "../../src/street-roles.mjs";
+import { CLOSED, WAY, model } from "../src/street-roles.mjs";
 
-const ROOT = path.resolve(import.meta.dirname, "..", "..", "..");
+const ROOT = path.resolve(import.meta.dirname, "..", "..");
 export const read = (n) => JSON.parse(fs.readFileSync(path.join(ROOT, `site/data/street-roles/${n}.json`), "utf8"));
 export const S = read("streets"), B = S.blocks, M = model();
 export const roleOf = B.role.map((r) => S.roles[r]);

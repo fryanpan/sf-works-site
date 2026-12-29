@@ -1,0 +1,3063 @@
+{
+"about": "Muni trips running 6:30 to 10:30 on Wednesday 13 January 2027, from 511's schedule: each kind of trip's stops, the seconds after its first stop, and the seconds after midnight it leaves.",
+"stops": {
+"3024": "Baker St & Greenwich St",
+"3031": "Bay St & Midway St",
+"3082": "Broadway & Columbus Ave",
+"3084": "Broadway & Montgomery St",
+"3087": "Broadway & Stockton St/Chinatown",
+"3089": "Beale St & Mission St",
+"3114": "3rd St & Brannan St",
+"3124": "3rd St & Folsom St / Moscone Center",
+"3136": "3rd St & Mission St / Moscone Center",
+"3144": "3rd St & Bryant St",
+"3158": "4th St & Folsom St / Moscone Center",
+"3160": "4th St & Mission St / Moscone Center",
+"3161": "4th St & Market St",
+"3188": "1697 7th Ave",
+"3238": "11th St & Harrison St",
+"3248": "14th Ave & Santiago St",
+"3249": "14th Ave & Taraval St",
+"3250": "14th Ave & Taraval St",
+"3251": "14th Ave & Ulloa St",
+"3252": "14th Ave & Ulloa St",
+"3304": "17th Ave & Rivera St",
+"3305": "17th Ave & Rivera St",
+"3306": "17th Ave & Santiago St",
+"3435": "22nd St Caltrain Station/Iowa",
+"3437": "22nd St & Minnesota St",
+"3439": "22nd St Caltrain Station/Iowa",
+"3450": "23rd St & Kansas St",
+"3452": "23rd St & Rhode Island St",
+"3453": "23rd St & Utah St",
+"3454": "23rd St & Utah St",
+"3458": "24th St & Bryant St",
+"3459": "24th St & Bryant St",
+"3460": "24th St & Church St",
+"3461": "24th St & Church St",
+"3463": "24th St & Castro St",
+"3466": "24th St & Dolores St",
+"3467": "24th St & Dolores St",
+"3469": "24th St & Folsom St",
+"3470": "24th St & Folsom St",
+"3471": "24th St & Guerrero St",
+"3472": "24th St & Guerrero St",
+"3473": "24th St & Harrison St",
+"3474": "24th St & Harrison St",
+"3476": "24th St & Mission St",
+"3477": "24th St & Mission St",
+"3478": "24th St & Noe St",
+"3480": "24th St & Potrero Ave",
+"3481": "24th St & Sanchez St",
+"3482": "24th St & Sanchez St",
+"3483": "24th St & South Van Ness Ave",
+"3484": "24th St & South Van Ness Ave",
+"3485": "24th St & Valencia St",
+"3486": "24th St & Valencia St",
+"3504": "25th St & Connecticut St",
+"3505": "25th St & Connecticut St",
+"3507": "25th St & Dakota St",
+"3512": "25th St & Wisconsin St",
+"3513": "Wisconsin St &  25th St",
+"3516": "26th St & De Haro St",
+"3517": "26th St & De Haro St",
+"3522": "26th St & Rhode Island St",
+"3524": "26th St & Wisconsin St",
+"3537": "30th St & Dolores St",
+"3538": "30th St & Dolores St",
+"3540": "30th St & Mission St",
+"3546": "32nd Ave & California St",
+"3547": "32nd Ave & California St",
+"3548": "32nd Ave & Clement St",
+"3549": "32nd Ave & Clement St",
+"3550": "32nd Ave & Geary Blvd",
+"3551": "33rd Ave & Anza St",
+"3554": "33rd Ave & Balboa St",
+"3555": "33rd Ave & Clement St",
+"3560": "33rd Ave & Geary Blvd",
+"3563": "39th Ave & Quintara St",
+"3564": "39th Ave & Rivera St",
+"3565": "39th Ave & Rivera St",
+"3566": "42nd Ave & Clement St",
+"3567": "43rd Ave & Clement St",
+"3568": "43rd Ave & Point Lobos Ave",
+"3593": "46th Ave & Quintara St",
+"3723": "Bryant St & 4th St",
+"3724": "Bryant St & 5th St",
+"3725": "Bryant St & 6th St",
+"3772": "Bayshore Blvd & Arleta Ave",
+"3793": "Bayshore Blvd & Visitacion Ave",
+"3822": "California St & 4th Ave",
+"3823": "California St & 4th Ave",
+"3824": "California St & 6th Ave",
+"3825": "California St & 6th Ave",
+"3827": "California St & 8th Ave",
+"3828": "California St & 10th Ave",
+"3830": "California St & 10th Ave",
+"3831": "California St & 12th Ave",
+"3832": "California St & 12th Ave",
+"3833": "California St & 16th Ave",
+"3834": "California St & 16th Ave",
+"3835": "California St & 19th Ave",
+"3836": "California St & 19th Ave",
+"3837": "California St & 22nd Ave",
+"3838": "California St & 22nd Ave",
+"3839": "California St & 25th Ave",
+"3840": "California St & 25th Ave",
+"3841": "California St & 28th Ave",
+"3842": "California St & 28th Ave",
+"3843": "California St & 30th Ave",
+"3844": "California St & 30th Ave",
+"3845": "California St & Arguello Blvd",
+"3846": "California St & Arguello Blvd",
+"3847": "California St & Baker St",
+"3848": "California St & Baker St",
+"3852": "California St & Cherry St",
+"3853": "California St & Cherry St",
+"3858": "California St & Divisadero St",
+"3859": "California St & Divisadero St",
+"3875": "California St & Laurel St",
+"3876": "California St & Laurel St",
+"3884": "California St & Pierce St",
+"3885": "California St & Pierce St",
+"3886": "California St & Park Presidio Blvd",
+"3887": "California St & Park Presidio Blvd",
+"3892": "California St & Presidio Ave",
+"3893": "California St & Presidio Ave",
+"3896": "California St & Spruce St",
+"3897": "California St & Spruce St",
+"3931": "Cesar Chavez St & Folsom St",
+"3935": "Cesar Chavez St & Mission St",
+"3936": "Cesar Chavez St & South Van Ness Ave",
+"3965": "Chenery St & 30th St",
+"3966": "Chenery St & 30th St",
+"3967": "Chenery St & Castro St",
+"3968": "Chenery St & Fairmount St",
+"3969": "Chenery St & Mateo St",
+"3970": "Chenery St & Mateo St",
+"3971": "Chenery St & Miguel St",
+"3972": "Chenery St & Miguel St",
+"3973": "Chenery St & Natick St",
+"3974": "Chenery St & Randall St",
+"3975": "Chenery St & Randall St",
+"3976": "Chenery St & Roanoke St",
+"3977": "Chenery St & Roanoke St",
+"4015": "Clay St & Drumm St",
+"4016": "Clay St & Franklin St",
+"4017": "Clay St & Front St",
+"4018": "Clay St & Grant Ave/Chinatown",
+"4019": "Clay St & Hyde St",
+"4020": "Clay St & Jones St",
+"4021": "Clay St & Kearny St",
+"4022": "Clay St & Larkin St",
+"4023": "Clay St & Leavenworth St",
+"4024": "Clay St & Mason St",
+"4025": "Clay St & Montgomery St",
+"4026": "Clay St & Polk St",
+"4027": "Clay St & Powell St",
+"4028": "Clay St & Sansome St",
+"4029": "Clay St & Stockton St/Chinatown",
+"4030": "Clay St & Taylor St",
+"4031": "Clay St & Van Ness Ave",
+"4032": "Clarendon Ave & Clarendon Woods S",
+"4033": "Clarendon Ave & Galewood Circle",
+"4035": "Clarendon Ave & Olympia Way",
+"4037": "Clarendon Ave & Panorama Dr",
+"4071": "Clipper St & Diamond Heights Blvd",
+"4072": "Clipper St & Portola Dr",
+"4101": "Columbus Ave & Broadway",
+"4108": "Columbus Ave & Green St",
+"4111": "Columbus Ave & Kearny St",
+"4119": "Columbus Ave & Union St",
+"4120": "Columbus Ave & Union St",
+"4238": "Fowler Ave & Portola Dr",
+"4255": "Geary Blvd & 3rd Ave",
+"4256": "Geary Blvd & 3rd Ave",
+"4257": "Geary Blvd & 6th Ave",
+"4258": "Geary Blvd & 6th Ave",
+"4259": "Geary Blvd & 9th Ave",
+"4260": "Geary Blvd & 9th Ave",
+"4263": "Geary Blvd & 17th Ave",
+"4264": "Geary Blvd & 17th Ave",
+"4265": "Geary Blvd & 20th Ave",
+"4266": "Geary Blvd & 20th Ave",
+"4267": "Geary Blvd & 22nd Ave",
+"4268": "Geary Blvd & 23rd Ave",
+"4269": "Geary Blvd & 25th Ave",
+"4270": "Geary Blvd & 25th Ave",
+"4271": "Geary Blvd & 28th Ave",
+"4272": "Geary Blvd & 28th Ave",
+"4273": "Geary Blvd & 30th Ave",
+"4274": "Geary Blvd & 30th Ave",
+"4275": "Geary Blvd & 32nd Ave",
+"4277": "Geary Blvd & 33rd Ave",
+"4278": "Geary Blvd & 33rd Ave",
+"4279": "Geary Blvd & 33rd Ave",
+"4280": "Geary Blvd & 36th Ave",
+"4281": "Geary Blvd & 36th Ave",
+"4282": "Geary Blvd & 39th Ave",
+"4283": "Geary Blvd & 39th Ave",
+"4285": "Geary Blvd & 42nd Ave",
+"4288": "Geary Blvd & Arguello Blvd",
+"4289": "Geary Blvd & Baker St",
+"4290": "Geary Blvd & Collins St",
+"4291": "Geary Blvd & Collins St",
+"4292": "Geary Blvd & Commonwealth St",
+"4293": "Geary Blvd & Divisadero St",
+"4294": "Geary Blvd & Divisadero St",
+"4295": "Geary Blvd & Fillmore St",
+"4298": "Geary Blvd & Gough St",
+"4300": "Geary St & Jones St",
+"4301": "Geary St & Kearny St",
+"4302": "Geary St & Larkin St",
+"4303": "Geary St & Leavenworth St",
+"4304": "Geary Blvd & Laguna St/Japantown",
+"4305": "Geary Blvd & Laguna St/Japantown",
+"4327": "Castro St & 24th St",
+"4328": "Castro St & 25th St",
+"4335": "City View Way & Knollview Way",
+"4371": "Diamond St & 24th St",
+"4373": "Diamond St & 25th St",
+"4386": "Diamond St & Bosworth St",
+"4387": "Diamond St & Bosworth St",
+"4388": "Diamond St & Chenery St",
+"4389": "Diamond St & Chenery St",
+"4445": "Drumm St & California St",
+"4651": "Foerster St & Mangels Ave",
+"4652": "Foerster St & Mangels Ave",
+"4654": "Foerster St & Teresita Blvd",
+"4655": "Folsom St & 1st St",
+"4657": "Folsom St & 3rd St",
+"4658": "Folsom St & 4th St / Moscone Center",
+"4659": "Folsom St & 5th St",
+"4660": "Folsom St & 6th St",
+"4661": "Folsom St & 7th St",
+"4662": "Folsom St & 8th St",
+"4663": "Folsom St & 9th St",
+"4664": "Folsom St & 11th St",
+"4665": "Folsom St & 11th St",
+"4666": "Folsom St & 14th St",
+"4667": "Folsom St & 14th St",
+"4668": "Folsom St & 16th St",
+"4669": "Folsom St & 16th St",
+"4671": "Folsom St & 18th St",
+"4672": "Folsom St & 18th St",
+"4675": "Folsom St & 22nd St",
+"4676": "Folsom St & 22nd St",
+"4677": "Folsom St & 24th St",
+"4680": "Folsom St & 25th St",
+"4681": "Folsom St & 25th St",
+"4725": "Fremont St & Market St",
+"4755": "Geary Blvd & Park Presidio Blvd",
+"4756": "Geary Blvd & Park Presidio Blvd",
+"4757": "Geary St & Powell St/Union Square",
+"4758": "Geary Blvd & Presidio Ave",
+"4760": "Geary Blvd & Scott St",
+"4761": "Geary Blvd & Scott St",
+"4762": "Geary Blvd & Spruce St",
+"4763": "Geary Blvd & Spruce St",
+"4764": "Geary Blvd & Stanyan St",
+"4765": "Geary Blvd & St Joseph'S Ave",
+"4766": "Geary St & Stockton St/Union Square",
+"4767": "Geary St & Taylor St",
+"4768": "Geary Blvd & Van Ness Ave",
+"4769": "Geary Blvd & Webster St/Japantown",
+"4781": "Lower Great Hwy & Rivera St",
+"4795": "1650 Geneva Ave",
+"4796": "1650 Geneva Ave",
+"4798": "1721 Geneva Ave",
+"4799": "1750 Geneva Ave",
+"4803": "Geneva Ave/Balboa Park BART",
+"4805": "Geneva Ave/Balboa Park BART",
+"4810": "Geneva Ave & Cayuga Ave",
+"4811": "Geneva Ave & Cayuga Ave",
+"4818": "Kearny St & Bush St",
+"4819": "Kearny St & California St",
+"4820": "Kearny St & Clay St/Chinatown",
+"4821": "Kearny St & Geary St",
+"4822": "Kearny St & Jackson St/Chinatown",
+"4823": "Kearny St & North Point St",
+"4824": "Kearny St & Pacific Ave",
+"4826": "Kearny St & Sutter St",
+"4878": "Laguna Honda Blvd & Clarendon Ave",
+"4881": "Geneva Ave & Howth St",
+"4882": "Geneva Ave & Howth St",
+"4883": "Geneva Ave & Madrid St",
+"4884": "Geneva Ave & Madrid St",
+"4886": "Geneva Ave & Mission St",
+"4888": "Geneva Ave & Munich St",
+"4889": "Geneva Ave & Moscow St",
+"4890": "Geneva Ave & Naples St",
+"4891": "Geneva Ave & Naples St",
+"4894": "Geneva Ave & Prague St",
+"4900": "Geneva Ave & Santos St / Cow Palace",
+"4901": "Geneva Ave & Santos St / Cow Palace",
+"4905": "Gough St & Sacramento St",
+"4938": "Hahn St & Sunnydale Ave",
+"4966": "Harrison St & 2nd St",
+"4967": "Harrison St & 3rd St",
+"4968": "Harrison St & 4th St",
+"4969": "Harrison St & 5th St",
+"4970": "Harrison St & 6th St",
+"4971": "Harrison St & 7th St",
+"4972": "Harrison St & 8th St",
+"4973": "Harrison St & 9th St",
+"5165": "Jackson St & Van Ness Ave",
+"5227": "Kansas St & 23rd St",
+"5228": "Kansas St & 25th St",
+"5229": "Kansas St & 26th St",
+"5243": "Laguna Honda Blvd & Clarendon Ave",
+"5244": "Laguna Honda Blvd & Dewey Blvd",
+"5245": "Laguna Honda Blvd/opp Forest Hill",
+"5247": "Laguna Honda Blvd/Forest Hill Sta",
+"5253": "7th Ave & Laguna Honda",
+"5331": "Lyon St & Greenwich St",
+"5334": "Main St & Howard St",
+"5336": "Main St & Market St",
+"5420": "Monterey Blvd & Acadia St",
+"5422": "Monterey Blvd & Baden St",
+"5423": "Monterey Blvd & Baden St",
+"5424": "Monterey Blvd & Congo St",
+"5425": "Monterey Blvd & Congo St",
+"5426": "Monterey Blvd & Detroit St",
+"5427": "Monterey Blvd & Detroit St",
+"5428": "Monterey Blvd & Edna St",
+"5429": "Monterey Blvd & Edna St",
+"5433": "Monterey Blvd & Foerster St",
+"5450": "555 Myra Way",
+"5451": "555 Myra Way",
+"5452": "Myra Way & Dalewood Way",
+"5453": "Myra Way & Molimo Dr",
+"5454": "Myra Way & Molimo Dr",
+"5455": "Myra Way & Omar Way",
+"5456": "Myra Way & Omar Way",
+"5462": "North Point St & Kearny St",
+"5470": "North Point St & Stockton St",
+"5511": "V.A. Hospital",
+"5528": "Mission St & 1st St",
+"5529": "Mission St & 2nd St",
+"5530": "Mission St & 2nd St",
+"5531": "Mission St & 3rd St",
+"5532": "Mission St & 3rd St",
+"5533": "Mission St & 4th St / Moscone Center",
+"5534": "Mission St & 4th St / Moscone Center",
+"5535": "Mission St & 5th St",
+"5536": "Mission St & 5th St",
+"5540": "Mission St & 8th St",
+"5541": "Mission St & 8th St",
+"5544": "Mission St & 11th St",
+"5545": "Mission St & 11th St",
+"5546": "Mission St & 13th St",
+"5547": "Mission St & 14th St",
+"5548": "Mission St & 14th St",
+"5551": "Mission St & 16th St",
+"5552": "Mission St & 16th St",
+"5553": "Mission St & 18th St",
+"5554": "Mission St & 18th St",
+"5557": "Mission St & 20th St",
+"5558": "Mission St & 20th St",
+"5561": "Mission St & 22nd St",
+"5562": "Mission St & 22nd St",
+"5565": "Mission St & 24th St",
+"5566": "Mission St & 24th St",
+"5567": "Mission St & 26th St",
+"5568": "Mission St & 26th St",
+"5571": "Mission St & 30th St",
+"5572": "Mission St & 30th St",
+"5573": "4080 Mission St",
+"5574": "Mission St & Acton St",
+"5577": "Mission St & Appleton Ave",
+"5578": "Mission St & Appleton Ave",
+"5579": "Mission St & Beale St",
+"5580": "Mission St & Bosworth St",
+"5583": "Mission St & Cortland Ave",
+"5584": "Mission St & Cortland Ave",
+"5585": "Mission St & Evergreen St",
+"5586": "Mission St & Excelsior Ave",
+"5588": "Mission St & Flournoy St",
+"5590": "Mission St & Francis St",
+"5592": "Mission St & Geneva Ave",
+"5593": "Mission St & Geneva Ave",
+"5594": "Mission St & GoeThe St",
+"5596": "Mission St & Highland Ave",
+"5597": "Mission St & Highland Ave",
+"5601": "Mission St & Lowell St",
+"5602": "Mission St & Lowell St",
+"5603": "Mission St & Main St",
+"5605": "Mission St & Murray St",
+"5610": "Mission St & Persia Ave",
+"5613": "Mission St & Richland Ave",
+"5614": "Mission St & Richland Ave",
+"5616": "Mission St & Persia St",
+"5619": "Mission St & Sickles Ave",
+"5620": "Mission St & Silver Ave",
+"5621": "Mission St & Silver Ave",
+"5624": "Mission St & Trumbull St",
+"5625": "Mission St & Trumbull St",
+"5626": "Mission St & Valencia St",
+"5638": "Market St & 1st St",
+"5641": "Market St & 3rd St",
+"5684": "Market St & Montgomery St",
+"5689": "Market St & Sansome St",
+"5693": "Market St & Steuart St",
+"5697": "Marview Way & Panorama Dr",
+"5781": "Ocean Ave/Balboa Park Bart Station",
+"5782": "Ocean Ave & Cayuga Ave",
+"5783": "Ocean Ave & Cayuga Ave",
+"5790": "Ocean Ave & Howth St / City College",
+"5791": "Ocean Ave & Howth St / City College",
+"5796": "Ocean Ave & Mission St",
+"5800": "Ocean Ave & Otsego Ave",
+"5801": "Ocean Ave & Persia Ave",
+"5804": "Ocean Ave & San Jose Ave",
+"5805": "Ocean Ave & San Jose St",
+"5810": "O'Farrell St & Grant Ave",
+"5813": "O'Farrell St & Larkin St",
+"5814": "O'Farrell St & Leavenworth St",
+"5817": "O'Farrell St & Powell St/Union Square",
+"5818": "O'Farrell St & Van Ness Ave",
+"5820": "Oakpark Dr & Forest Knolls Dr",
+"5821": "Olympia Way & Clarendon Ave",
+"5822": "Olympia Way & Dellbrook Ave",
+"5823": "Olympia Way & Dellbrook Ave",
+"5824": "Olympia Way & Panorama Dr",
+"5836": "Otis St & 12th St",
+"5837": "Pacific Ave & Grant Ave/Chinatown",
+"5838": "Pacific Ave & Hyde St",
+"5839": "Pacific Ave & Hyde St",
+"5840": "Pacific Ave & Jones St",
+"5841": "Pacific Ave & Jones St",
+"5842": "Pacific Ave & Kearny St",
+"5843": "Pacific Ave & Larkin St",
+"5844": "Pacific Ave & Larkin St",
+"5845": "Pacific Ave & Leavenworth St",
+"5846": "Pacific Ave & Leavenworth St",
+"5847": "Pacific Ave & Mason St",
+"5848": "Pacific Ave & Mason St",
+"5849": "Pacific Ave & Montgomery St",
+"5850": "Pacific Ave & Polk St",
+"5851": "Pacific Ave & Polk St",
+"5852": "Pacific Ave & Powell St/Chinatown",
+"5853": "Pacific Ave & Powell St/Chinatown",
+"5854": "Pacific Ave & Sansome St",
+"5856": "Pacific Ave & Taylor St",
+"5857": "Pacific Ave & Taylor St",
+"5859": "Pacific Ave & Van Ness Ave",
+"5926": "City College Terminal",
+"5981": "Panorama Dr & Dellbrook Ave",
+"5982": "Panorama Dr & Starview Way",
+"6011": "Portola Dr & Claremont Blvd",
+"6013": "Portola Dr & Del Sur Ave",
+"6014": "Portola Dr & Dorchester Way",
+"6015": "Portola Dr & Glenview Dr",
+"6038": "Potrero Ave & 24th St",
+"6045": "Powell St & Bay St",
+"6054": "Powell St & Filbert St",
+"6055": "Powell St & Francisco St",
+"6056": "Powell St & Francisco St",
+"6060": "Powell St & Lombard St",
+"6061": "Powell St & Lombard St",
+"6066": "Powell St & North Point St",
+"6109": "Point Lobos Ave & 42nd Ave",
+"6112": "Portola Dr & Glenview Dr",
+"6113": "Portola Dr & Laguna Honda Blvd",
+"6114": "Portola Dr & Laguna Honda Blvd",
+"6116": "Portola Dr & San Pablo Ave",
+"6117": "Portola Dr & San Pablo Ave",
+"6118": "Portola Dr & Rex Ave",
+"6120": "Portola Dr & San Lorenzo Ave",
+"6121": "Portola Dr & O'Shaughnessy Blvd",
+"6122": "Portola Dr & Waithman Way",
+"6123": "Portola Dr & Woodside Ave",
+"6139": "Quintara St & 17th Ave",
+"6140": "Quintara St & 19th Ave",
+"6141": "Quintara St & 19th Ave",
+"6142": "Quintara St & 22nd Ave",
+"6143": "Quintara St & 22nd Ave",
+"6144": "Quintara St & 24th Ave",
+"6145": "Quintara St & 24th Ave",
+"6146": "Quintara St & 26th Ave",
+"6147": "Quintara St & 26th Ave",
+"6148": "Quintara St & 27th Ave",
+"6149": "Quintara St & 27th Ave",
+"6150": "Quintara St & 28th Ave",
+"6151": "Quintara St & 28th Ave",
+"6152": "Quintara St & 29th Ave",
+"6153": "Quintara St & 29th Ave",
+"6154": "Quintara St & 31st Ave",
+"6155": "Quintara St & 31st Ave",
+"6156": "Quintara St & 33rd Ave",
+"6157": "Quintara St & 33rd Ave",
+"6158": "Quintara St & 35th Ave",
+"6159": "Quintara St & 35th Ave",
+"6160": "Quintara St & 36th Ave",
+"6161": "Quintara St & 39th Ave",
+"6162": "Quintara St & 41st Ave",
+"6163": "Quintara St & 41st Ave",
+"6165": "Quintara St & 44th Ave",
+"6166": "Quintara St & 46th Ave",
+"6167": "Quintara St & 48th Ave",
+"6198": "Rhode Island St & 24th St",
+"6199": "Rhode Island St & 25th St",
+"6200": "Rhode Island St & 26th St",
+"6228": "Reposa Way & Myra Way",
+"6229": "Reposa Way & Teresita Blvd",
+"6245": "Rivera St & 37th Ave",
+"6246": "Rivera St & 46th Ave",
+"6247": "Rivera St & 48th Ave",
+"6290": "Sacramento St & Battery St",
+"6291": "Sacramento St & Buchanan St",
+"6292": "Sacramento St & Buchanan St",
+"6294": "Sacramento St & Davis St",
+"6295": "Sacramento St & Fillmore St",
+"6296": "Sacramento St & Fillmore St",
+"6297": "Sacramento St & Franklin St",
+"6298": "Sacramento St & Gough St",
+"6299": "Sacramento St & Grant Ave/Chinatown",
+"6300": "Sacramento St & Hyde St",
+"6301": "Sacramento St & Jones St",
+"6302": "Sacramento St & Kearny St",
+"6303": "Sacramento St & Larkin St",
+"6304": "Sacramento St & Leavenworth St",
+"6305": "Sacramento St & Laguna St",
+"6306": "Sacramento St & Laguna St",
+"6307": "Sacramento St & Montgomery St",
+"6309": "Sacramento St & Octavia St",
+"6310": "Sacramento St & Octavia St",
+"6311": "Sacramento St & Polk St",
+"6312": "Sacramento St & Powell St",
+"6313": "Sacramento St & Presidio Ave",
+"6314": "Sacramento St & Sansome St",
+"6315": "Sacramento St & Sproule Ln",
+"6316": "Sacramento St & Stockton St/Chinatown",
+"6317": "Sacramento St & Van Ness Ave",
+"6319": "Sacramento St & Webster St",
+"6320": "Sacramento St & Webster St",
+"6333": "Sansome St & Sacramento St",
+"6337": "Sansome St & Washington St",
+"6348": "3800 San Bruno Ave",
+"6350": "3801 San Bruno Ave",
+"6352": "San Bruno Ave & Arleta Ave",
+"6355": "San Bruno Ave & Bacon St",
+"6357": "San Bruno Ave & Bacon St",
+"6358": "San Bruno Ave & Dwight St",
+"6360": "San Bruno Ave & Mansell St",
+"6361": "San Bruno Ave & Mansell St",
+"6362": "San Bruno Ave & Paul Ave",
+"6364": "San Bruno Ave & Silver Ave",
+"6366": "San Bruno Ave & Somerset St",
+"6367": "San Bruno Ave & Thornton Ave",
+"6369": "San Bruno Ave & Ward St",
+"6371": "San Bruno Ave & Wilde Ave",
+"6373": "San Bruno Ave & Wayland St",
+"6386": "Schwerin St & Sunnydale Ave",
+"6387": "Schwerin St & Sunnydale Ave",
+"6425": "Starr King Way & Gough St",
+"6426": "Skyview Way & Aquavista Way",
+"6427": "Skyview Way & City View Way",
+"6428": "Skyview Way & Gladeview Dr",
+"6467": "Santiago St & 14th Ave",
+"6468": "Santiago St & 17th Ave",
+"6475": "Spear St & Market St",
+"6486": "Steiner St & California St",
+"6489": "Steiner St & Sacramento St",
+"6498": "Steuart St & Mission St",
+"6511": "Stockton St & Clay St/Chinatown",
+"6512": "Stockton St & Columbus Ave",
+"6513": "Stockton St & Columbus Ave",
+"6516": "Stockton St & Geary St",
+"6520": "Stockton St & Pacific Ave/Chinatown",
+"6521": "Stockton St & Pacific Ave/Chinatown",
+"6522": "Stockton St & Sacramento St/Chinatown",
+"6523": "Stockton St & Sutter St",
+"6524": "Stockton St & Sutter St",
+"6526": "Stockton St & Washington St/Chinatown",
+"6548": "Sunset Blvd & Quintara St",
+"6549": "Sunset Blvd & Rivera St",
+"6573": "Sunnydale Ave & Garrison Ave",
+"6580": "Sunnydale Ave & Sawyer St",
+"6596": "Sutter St & Kearny St",
+"6658": "636 Teresita Blvd",
+"6659": "636 Teresita Blvd",
+"6660": "900 Teresita Blvd",
+"6661": "900 Teresita Blvd",
+"6662": "Teresita Blvd & Bella Vista Way",
+"6663": "Teresita Blvd & El Sereno Ct",
+"6664": "Teresita Blvd & El Sereno Ct",
+"6665": "Teresita Blvd & Evelyn Way",
+"6666": "Teresita Blvd & Foerster St",
+"6667": "Teresita Blvd & Foerster St",
+"6668": "Teresita Blvd & Foerster St",
+"6669": "Teresita Blvd & Fowler Ave",
+"6670": "Teresita Blvd & Gaviota Way",
+"6671": "Teresita Blvd & Gaviota Way",
+"6672": "Teresita Blvd & Isola Way",
+"6673": "Teresita Blvd & Isola Way",
+"6675": "Teresita Blvd & Marietta Dr",
+"6676": "Teresita Blvd & Marietta Dr",
+"6677": "Teresita Blvd & Portola Dr",
+"6678": "Teresita Blvd & Reposa Way",
+"6679": "Teresita Blvd & Reposa Way",
+"6680": "Teresita Blvd & Stillings Ave",
+"6681": "Teresita Blvd & Stillings Ave",
+"6695": "Townsend St & 4th St/Caltrain",
+"6736": "Ulloa St & Forest Side Ave",
+"6737": "Ulloa St & Forest Side Ave",
+"6738": "Ulloa St & Lenox Way",
+"6745": "Union St & Baker St",
+"6746": "Union St & Baker St",
+"6748": "Union St & Buchanan St",
+"6750": "Union St & Columbus Ave",
+"6751": "Union St & Columbus Ave",
+"6752": "Union St & Divisadero St",
+"6753": "Union St & Divisadero St",
+"6754": "Union St & Fillmore St",
+"6755": "Union St & Fillmore St",
+"6756": "Union St & Gough St",
+"6757": "Union St & Gough St",
+"6760": "Union St & Hyde St",
+"6761": "Union St & Hyde St",
+"6762": "Union St & Jones St",
+"6763": "Union St & Jones St",
+"6766": "Union St & Larkin St",
+"6767": "Union St & Larkin St",
+"6768": "Union St & Leavenworth St",
+"6769": "Union St & Leavenworth St",
+"6770": "Union St & Laguna St",
+"6771": "Union St & Laguna St",
+"6773": "Union St & Mason St",
+"6774": "Union St & Mason St",
+"6777": "Union St & Pierce St",
+"6778": "Union St & Pierce St",
+"6779": "Union St & Polk St",
+"6780": "Union St & Polk St",
+"6783": "Union St & Taylor St",
+"6785": "Union St & Taylor St",
+"6786": "Union St & Van Ness Ave",
+"6787": "Union St & Van Ness Ave",
+"6800": "Van Ness Ave & Chestnut St",
+"6801": "Van Ness Ave & Chestnut St",
+"6806": "Van Ness Ave & Bay St",
+"6819": "Van Ness Ave & North Point St",
+"6820": "Van Ness Ave & North Point St",
+"6845": "Visitacion Ave & Britton St",
+"6847": "Visitacion Ave & Bay Shore Blvd",
+"6848": "Visitacion Ave & Cora St",
+"6850": "Visitacion Ave & Rutland St",
+"6851": "Visitacion Ave & Rutland St",
+"6852": "Visitacion Ave & Sawyer St",
+"6854": "Visitacion Ave & Schwerin St",
+"6855": "Visitacion Ave & Schwerin St",
+"6882": "Valencia St & Cesar Chavez St",
+"6907": "117 Warren Dr",
+"6908": "345 Warren Dr E",
+"6909": "400 Warren Dr E",
+"6910": "455 Warren Dr",
+"6911": "Warren Dr & Christopher Dr",
+"6912": "Warren Dr & Devonshire Way",
+"6913": "Warren Dr & Locksley Ave",
+"6914": "Warren Dr & Oakpark Dr",
+"6933": "Woodside Ave & Balceta Ave",
+"6934": "Woodside Ave & Hernandez Ave",
+"6935": "Woodside Ave & Hernandez Ave",
+"6937": "Woodside Ave & Portola Dr",
+"6938": "Woodside Ave & Portola Dr",
+"6939": "Woodside Ave & Ulloa St",
+"6940": "Woodside Ave & Ulloa St",
+"7024": "Folsom St & 2nd St",
+"7026": "Hahn St & Visitacion Ave",
+"7056": "Union St & Buchanan St",
+"7151": "Portola Ave & Claremont Ave",
+"7160": "California St & 8th Ave",
+"7191": "San Bruno Ave & Somerset St",
+"7263": "24th St & Noe St",
+"7300": "Geneva Ave & Carter St",
+"7301": "O'Farrell St & Taylor St",
+"7304": "Geneva Ave&Carter St",
+"7307": "Myra Way & Reposa Way",
+"7308": "7th Ave & Lawton St",
+"7312": "Folsom St & 24th St",
+"7334": "Bayshore Blvd & Blanken Ave",
+"7522": "Geneva Street & Schwerin Street",
+"7523": "Pennsylvania Avenue & 23rd Street",
+"7524": "Pennsylvania Avenue & 25th Street",
+"7525": "25th Avenue & Dakota Street",
+"7526": "Pennsylvania Avenue & 25th Street",
+"7527": "Pennsylvania Avenue & 23rd Street",
+"7528": "Foerster Street & Monterey Blvd",
+"7551": "Cesar Chavez St & Mission St",
+"7552": "Folsom St & Cesar Chavez St",
+"7554": "Mission St & Flournoy",
+"7572": "17th Ave & Quintara St",
+"7592": "Cesar Chavez St. & Valencia St.",
+"7622": "5th St & Brannan St",
+"7638": "Ocean Ave & Otsego Ave",
+"7671": "Geneva Ave & Mission St",
+"7732": "Folsom St & 20St",
+"7733": "Folsom St & 20th St",
+"7737": "Pacific Ave & Stockton St/Chinatown",
+"7742": "Morse St & Lowell St",
+"7804": "Ocean Ave & I-280 On Ramp",
+"7841": "Mission St & Power St",
+"7842": "Daly City BART Stop C1",
+"7854": "Geary Blvd & Arguello Blvd",
+"7862": "Broadway & Sansome St",
+"7863": "Sansome St & Jackson St",
+"7870": "Otis & McCoppin St",
+"7885": "Quintra St & 43rd Ave",
+"7899": "San Bruno Ave & Harkness Ave",
+"7900": "San Bruno Ave & Felton St",
+"7902": "Valencia St & Mission St",
+"7916": "Transit Center Bay D",
+"7921": "Clipper St & Diamond St",
+"7945": "Mission st & Fremont St",
+"7953": "Geary Blvd & Masonic St",
+"7954": "Geary Blvd & Fillmore St/Japantown",
+"7976": "Ulloa St & West Portal Ave",
+"7992": "Main St & Folsom St",
+"7993": "Essex St & Folsom St",
+"7994": "Spear St & Mission St",
+"7995": "Spear St & Folsom St",
+"8002": "Folsom St & Beale St",
+"8012": "Lyon St & Union St",
+"8034": "Clipper St & Douglass St",
+"8035": "Clipper St & Douglass St",
+"8040": "Bayshore Blvd &L eland Ave",
+"8067": "Clipper St & Grand View Ave",
+"8088": "South Van Ness Ave & Market St",
+"8089": "Van Ness Ave & McAllister St",
+"8090": "Van Ness Ave & Eddy St",
+"8091": "Van Ness Ave & Geary Blvd",
+"8092": "Van Ness Ave & Bush St",
+"8093": "Van Ness Ave & Clay St",
+"8094": "Van Ness Ave & Pacific St",
+"8095": "Van Ness Ave & Vallejo St",
+"8096": "Van Ness Ave & Union St",
+"8097": "Van Ness Ave & Union St",
+"8098": "Van Ness Ave & Vallejo St",
+"8099": "Van Ness Ave & Jackson St",
+"8100": "Van Ness Ave & Sacramento St",
+"8101": "Van Ness Ave & Sutter St",
+"8102": "Van Ness Ave & O'Farrell St",
+"8103": "Van Ness Ave & Eddy St",
+"8104": "Van Ness Ave & McAllister St",
+"8105": "Van Ness Ave & Market St",
+"8110": "Townsend St & Lusk St/Caltrain",
+"8116": "Stockton St & Washington St/Chinatown",
+"8133": "22nd St & Illinois St",
+"8134": "23rd St & 3rd St",
+"8154": "Clay St & Davis St"
+},
+"trips": [
+{
+"line": "1",
+"direction": "0",
+"stops": "3892 3875 3896 3852 3845 3822 3824 7160 3828 3831 3886 3833 3835 3837 3839 3841 3843 3547 3549 3550 4277",
+"after": "0 51 111 166 206 256 300 336 375 403 437 474 527 580 632 685 725 761 795 834 840",
+"leaves": [
+22680
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "3892 3875 3896 3852 3845 3822 3824 7160 3828 3831 3886 3833 3835 3837 3839 3841 3843 3547 3549 3550 4277",
+"after": "0 62 133 199 248 307 360 396 435 463 497 534 587 640 692 745 785 821 855 894 900",
+"leaves": [
+24120
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "3892 3875 3896 3852 3845 3822 3824 7160 3828 3831 3886 3833 3835 3837 3839 3841 3843 3547 3549 3550 4277",
+"after": "0 62 133 199 248 307 360 405 452 486 528 573 638 702 766 831 880 924 965 1012 1020",
+"leaves": [
+27720
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "4015 6294 6290 6314 6307 6302 6299 6316 6312 6315 6301 6304 6300 6303 6311 6317 6297 6298 6309 6305 6291 6319 6295 6486 3884 3858 3847 3892 3875 3896 3852 3845 3822 3824 7160 3828 3831 3886 3833 3835 3837 3839 3841 3843 3547 3549 3550 4277",
+"after": "0 51 110 120 175 231 281 322 360 410 453 485 516 554 600 625 668 717 748 782 823 862 900 949 994 1064 1121 1200 1248 1308 1363 1403 1453 1500 1536 1575 1603 1637 1674 1727 1780 1832 1885 1925 1961 1995 2034 2040",
+"leaves": [
+21840,
+22440
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "4015 6294 6290 6314 6307 6302 6299 6316 6312 6315 6301 6304 6300 6303 6311 6317 6297 6298 6309 6305 6291 6319 6295 6486 3884 3858 3847 3892 3875 3896 3852 3845 3822 3824 7160 3828 3831 3886 3833 3835 3837 3839 3841 3843 3547 3549 3550 4277",
+"after": "0 51 110 120 175 231 281 322 360 422 477 516 555 602 660 685 728 777 808 842 883 922 960 1019 1073 1157 1226 1320 1368 1428 1483 1523 1573 1620 1656 1695 1723 1757 1794 1847 1900 1952 2005 2045 2081 2115 2154 2160",
+"leaves": [
+23040
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "4015 6294 6290 6314 6307 6302 6299 6316 6312 6315 6301 6304 6300 6303 6311 6317 6297 6298 6309 6305 6291 6319 6295 6486 3884 3858 3847 3892 3875 3896 3852 3845 3822 3824 7160 3828 3831 3886 3833 3835 3837 3839 3841 3843 3547 3549 3550 4277",
+"after": "0 76 165 180 235 291 341 382 420 482 537 576 615 662 720 750 802 860 898 939 987 1034 1080 1139 1193 1277 1346 1440 1488 1548 1603 1643 1693 1740 1776 1815 1843 1877 1914 1967 2020 2072 2125 2165 2201 2235 2274 2280",
+"leaves": [
+23640,
+24240
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "4015 6294 6290 6314 6307 6302 6299 6316 6312 6315 6301 6304 6300 6303 6311 6317 6297 6298 6309 6305 6291 6319 6295 6486 3884 3858 3847 3892 3875 3896 3852 3845 3822 3824 7160 3828 3831 3886 3833 3835 3837 3839 3841 3843 3547 3549 3550 4277",
+"after": "0 76 165 180 235 291 341 382 420 482 537 576 615 662 720 750 802 860 898 939 987 1034 1080 1139 1193 1277 1346 1440 1498 1569 1635 1684 1744 1800 1836 1875 1903 1937 1974 2027 2080 2132 2185 2225 2261 2295 2334 2340",
+"leaves": [
+24840
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "4015 6294 6290 6314 6307 6302 6299 6316 6312 6315 6301 6304 6300 6303 6311 6317 6297 6298 6309 6305 6291 6319 6295 6486 3884 3858 3847 3892 3875 3896 3852 3845 3822 3824 7160 3828 3831 3886 3833 3835 3837 3839 3841 3843 3547 3549 3550 4277",
+"after": "0 76 165 180 248 319 381 432 480 542 597 636 675 722 780 810 862 920 958 999 1047 1094 1140 1199 1253 1337 1406 1500 1558 1629 1695 1744 1804 1860 1896 1935 1963 1997 2034 2087 2140 2192 2245 2285 2321 2355 2394 2400",
+"leaves": [
+25440,
+26040
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "4015 6294 6290 6314 6307 6302 6299 6316 6312 6315 6301 6304 6300 6303 6311 6317 6297 6298 6309 6305 6291 6319 6295 6486 3884 3858 3847 3892 3875 3896 3852 3845 3822 3824 7160 3828 3831 3886 3833 3835 3837 3839 3841 3843 3547 3549 3550 4277",
+"after": "0 76 165 180 248 319 381 432 480 542 597 636 675 722 780 810 862 920 958 999 1047 1094 1140 1199 1253 1337 1406 1500 1558 1629 1695 1744 1804 1860 1901 1943 1974 2012 2054 2113 2171 2229 2288 2332 2373 2410 2453 2460",
+"leaves": [
+26520
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "4015 6294 6290 6314 6307 6302 6299 6316 6312 6315 6301 6304 6300 6303 6311 6317 6297 6298 6309 6305 6291 6319 6295 6486 3884 3858 3847 3892 3875 3896 3852 3845 3822 3824 7160 3828 3831 3886 3833 3835 3837 3839 3841 3843 3547 3549 3550 4277",
+"after": "0 76 165 180 248 319 381 432 480 542 597 636 675 722 780 810 862 920 958 999 1047 1094 1140 1199 1253 1337 1406 1500 1558 1629 1695 1744 1804 1860 1905 1952 1986 2028 2073 2138 2202 2266 2331 2380 2424 2465 2512 2520",
+"leaves": [
+27060,
+27600,
+28140
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "4015 6294 6290 6314 6307 6302 6299 6316 6312 6315 6301 6304 6300 6303 6311 6317 6297 6298 6309 6305 6291 6319 6295 6486 3884 3858 3847 3892 3875 3896 3852 3845 3822 3824 7160 3828 3831 3886 3833 3835 3837 3839 3841 3843 3547 3549 3550 4277",
+"after": "0 76 165 180 248 319 381 432 480 542 597 636 675 722 780 810 862 920 958 999 1047 1094 1140 1199 1253 1337 1406 1500 1568 1651 1728 1785 1854 1920 1965 2012 2046 2088 2133 2198 2262 2326 2391 2440 2484 2525 2572 2580",
+"leaves": [
+28680
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "4015 6294 6290 6314 6307 6302 6299 6316 6312 6315 6301 6304 6300 6303 6311 6317 6297 6298 6309 6305 6291 6319 6295 6486 3884 3858 3847 3892 3875 3896 3852 3845 3822 3824 7160 3828 3831 3886 3833 3835 3837 3839 3841 3843 3547 3549 3550 4277",
+"after": "0 76 165 180 248 319 381 432 480 542 597 636 675 722 780 810 862 920 958 999 1047 1094 1140 1209 1272 1370 1450 1560 1628 1711 1788 1845 1914 1980 2025 2072 2106 2148 2193 2258 2322 2386 2451 2500 2544 2585 2632 2640",
+"leaves": [
+29160,
+29700
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "4015 6294 6290 6314 6307 6302 6299 6316 6312 6315 6301 6304 6300 6303 6311 6317 6297 6298 6309 6305 6291 6319 6295 6486 3884 3858 3847 3892 3875 3896 3852 3845 3822 3824 7160 3828 3831 3886 3833 3835 3837 3839 3841 3843 3547 3549 3550 4277",
+"after": "0 76 165 180 248 319 381 432 480 542 597 636 675 722 780 816 875 944 988 1035 1092 1147 1200 1269 1332 1430 1510 1620 1688 1771 1848 1905 1974 2040 2085 2132 2166 2208 2253 2318 2382 2446 2511 2560 2604 2645 2692 2700",
+"leaves": [
+30180,
+30720,
+31260,
+31800,
+32340
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "4015 6294 6290 6314 6307 6302 6299 6316 6312 6315 6301 6304 6300 6303 6311 6317 6297 6298 6309 6305 6291 6319 6295 6486 3884 3858 3847 3892 3875 3896 3852 3845 3822 3824 7160 3828 3831 3886 3833 3835 3837 3839 3841 3843 3547 3549 3550 4277",
+"after": "0 76 165 180 248 319 381 432 480 542 597 636 675 722 780 816 875 944 988 1035 1092 1147 1200 1269 1332 1430 1510 1620 1688 1771 1848 1905 1974 2040 2089 2140 2177 2223 2273 2343 2413 2483 2554 2607 2655 2700 2752 2760",
+"leaves": [
+32880,
+33420,
+33960
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "4015 6294 6290 6314 6307 6302 6299 6316 6312 6315 6301 6304 6300 6303 6311 6317 6297 6298 6309 6305 6291 6319 6295 6486 3884 3858 3847 3892 3875 3896 3852 3845 3822 3824 7160 3828 3831 3886 3833 3835 3837 3839 3841 3843 3547 3549 3550 4277",
+"after": "0 76 165 180 262 347 422 483 540 615 680 728 774 831 900 936 995 1064 1108 1155 1212 1267 1320 1379 1433 1517 1586 1680 1748 1831 1908 1965 2034 2100 2149 2200 2237 2283 2333 2403 2473 2543 2614 2667 2715 2760 2812 2820",
+"leaves": [
+34440,
+34980,
+35520,
+36060,
+36600,
+37140,
+37680
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "4015 6294 6290 6314 6307 6302 6299 6316 6312 6315 6301 6304 6300 6303 6311 6317 6297 6298 6309 6305 6291 6319 6295 6486 3884 3858 3847 3892 6313",
+"after": "0 76 165 180 248 319 381 432 480 542 597 636 675 722 780 810 862 920 958 999 1047 1094 1140 1199 1253 1337 1406 1500 1560",
+"leaves": [
+27900,
+28440,
+28980,
+29520,
+30060,
+30540
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "4015 6294 6290 6314 6307 6302 6299 6316 6312 6315 6301 6304 6300 6303 6311 6317 6297 6298 6309 6305 6291 6319 6295 6486 3884 3858 3847 3892 6313",
+"after": "0 76 165 180 248 319 381 432 480 542 597 636 675 722 780 810 862 920 958 999 1047 1094 1140 1209 1272 1370 1450 1560 1620",
+"leaves": [
+31080
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "4015 6294 6290 6314 6307 6302 6299 6316 6312 6315 6301 6304 6300 6303 6311 6317 6297 6298 6309 6305 6291 6319 6295 6486 3884 3858 3847 3892 6313",
+"after": "0 76 165 180 248 319 381 432 480 542 597 636 675 722 780 816 875 944 988 1035 1092 1147 1200 1269 1332 1430 1510 1620 1680",
+"leaves": [
+31560,
+32100,
+32640,
+33180,
+33720,
+34260,
+34800,
+35340,
+35880
+]
+},
+{
+"line": "1",
+"direction": "0",
+"stops": "4015 6294 6290 6314 6307 6302 6299 6316 6312 6315 6301 6304 6300 6303 6311 6317 6297 6298 6309 6305 6291 6319 6295 6486 3884 3858 3847 3892 6313",
+"after": "0 76 165 180 262 347 422 483 540 615 680 728 774 831 900 936 995 1064 1108 1155 1212 1267 1320 1379 1433 1517 1586 1680 1740",
+"leaves": [
+36360,
+36900,
+37440
+]
+},
+{
+"line": "1",
+"direction": "1",
+"stops": "3893 3848 3859 3885 6489 6296 6320 6292 6306 6310 4905 4016 4031 4026 4022 4019 4023 4020 4030 4024 4027 4029 4018 4021 4025 4028 4017 4015",
+"after": "0 70 125 206 250 300 338 386 431 480 538 609 654 720 759 806 849 896 948 1001 1020 1087 1139 1191 1246 1320 1357 1380",
+"leaves": [
+25080
+]
+},
+{
+"line": "1",
+"direction": "1",
+"stops": "3893 3848 3859 3885 6489 6296 6320 6292 6306 6310 4905 4016 4031 4026 4022 4019 4023 4020 4030 4024 4027 4029 4018 4021 4025 4028 4017 4015",
+"after": "0 70 125 206 250 300 338 386 431 480 538 609 654 720 759 806 849 896 948 1001 1020 1100 1163 1225 1291 1380 1417 1440",
+"leaves": [
+25680
+]
+},
+{
+"line": "1",
+"direction": "1",
+"stops": "3893 3848 3859 3885 6489 6296 6320 6292 6306 6310 4905 4016 4031 4026 4022 4019 4023 4020 4030 4024 4027 4029 4018 4021 4025 4028 4017 4015",
+"after": "0 84 150 247 300 360 398 446 491 540 598 669 714 780 819 866 909 956 1008 1061 1080 1160 1223 1285 1351 1440 1477 1500",
+"leaves": [
+26160,
+26700
+]
+},
+{
+"line": "1",
+"direction": "1",
+"stops": "3893 3848 3859 3885 6489 6296 6320 6292 6306 6310 4905 4016 4031 4026 4022 4019 4023 4020 4030 4024 4027 4029 4018 4021 4025 4028 4017 4015",
+"after": "0 84 150 247 300 360 403 458 510 566 632 713 764 840 879 926 969 1016 1068 1121 1140 1220 1283 1345 1411 1500 1537 1560",
+"leaves": [
+27180,
+27660,
+28260,
+28800,
+29340,
+29820
+]
+},
+{
+"line": "1",
+"direction": "1",
+"stops": "4277 3555 3548 3546 3844 3842 3840 3838 3836 3834 3887 3832 3830 3827 3825 3823 3846 3853 3897 3876 3893 3848 3859 3885 6489 6296 6320 6292 6306 6310 4905 4016 4031 4026 4022 4019 4023 4020 4030 4024 4027 4029 4018 4021 4025 4028 4017 4015",
+"after": "0 44 73 106 154 184 242 304 362 420 470 500 539 578 600 650 713 766 827 893 960 1033 1088 1169 1213 1260 1292 1333 1372 1414 1464 1524 1563 1620 1651 1688 1723 1761 1802 1845 1860 1913 1955 1997 2040 2100 2137 2160",
+"leaves": [
+21900
+]
+},
+{
+"line": "1",
+"direction": "1",
+"stops": "4277 3555 3548 3546 3844 3842 3840 3838 3836 3834 3887 3832 3830 3827 3825 3823 3846 3853 3897 3876 3893 3848 3859 3885 6489 6296 6320 6292 6306 6310 4905 4016 4031 4026 4022 4019 4023 4020 4030 4024 4027 4029 4018 4021 4025 4028 4017 4015",
+"after": "0 44 73 106 154 184 242 304 362 420 470 500 539 578 600 650 713 766 827 893 960 1033 1088 1169 1213 1260 1298 1346 1391 1440 1498 1569 1614 1680 1711 1748 1783 1821 1862 1905 1920 1987 2039 2091 2146 2220 2257 2280",
+"leaves": [
+22560,
+23220
+]
+},
+{
+"line": "1",
+"direction": "1",
+"stops": "4277 3555 3548 3546 3844 3842 3840 3838 3836 3834 3887 3832 3830 3827 3825 3823 3846 3853 3897 3876 3893 3848 3859 3885 6489 6296 6320 6292 6306 6310 4905 4016 4031 4026 4022 4019 4023 4020 4030 4024 4027 4029 4018 4021 4025 4028 4017 4015",
+"after": "0 44 73 106 154 184 242 304 362 420 470 500 539 578 600 650 713 766 827 893 960 1033 1088 1169 1213 1260 1298 1346 1391 1440 1498 1569 1614 1680 1719 1766 1809 1856 1908 1961 1980 2047 2099 2151 2206 2280 2317 2340",
+"leaves": [
+23820
+]
+},
+{
+"line": "1",
+"direction": "1",
+"stops": "4277 3555 3548 3546 3844 3842 3840 3838 3836 3834 3887 3832 3830 3827 3825 3823 3846 3853 3897 3876 3893 3848 3859 3885 6489 6296 6320 6292 6306 6310 4905 4016 4031 4026 4022 4019 4023 4020 4030 4024 4027 4029 4018 4021 4025 4028 4017 4015",
+"after": "0 49 81 117 170 202 266 334 398 462 517 550 593 636 660 710 773 826 887 953 1020 1093 1148 1229 1273 1320 1358 1406 1451 1500 1558 1629 1674 1740 1779 1826 1869 1916 1968 2021 2040 2107 2159 2211 2266 2340 2377 2400",
+"leaves": [
+24360,
+24960
+]
+},
+{
+"line": "1",
+"direction": "1",
+"stops": "4277 3555 3548 3546 3844 3842 3840 3838 3836 3834 3887 3832 3830 3827 3825 3823 3846 3853 3897 3876 3893 3848 3859 3885 6489 6296 6320 6292 6306 6310 4905 4016 4031 4026 4022 4019 4023 4020 4030 4024 4027 4029 4018 4021 4025 4028 4017 4015",
+"after": "0 53 88 128 185 221 290 365 434 504 564 600 647 694 720 770 833 886 947 1013 1080 1153 1208 1289 1333 1380 1418 1466 1511 1560 1618 1689 1734 1800 1839 1886 1929 1976 2028 2081 2100 2180 2243 2305 2371 2460 2497 2520",
+"leaves": [
+25440
+]
+},
+{
+"line": "1",
+"direction": "1",
+"stops": "4277 3555 3548 3546 3844 3842 3840 3838 3836 3834 3887 3832 3830 3827 3825 3823 3846 3853 3897 3876 3893 3848 3859 3885 6489 6296 6320 6292 6306 6310 4905 4016 4031 4026 4022 4019 4023 4020 4030 4024 4027 4029 4018 4021 4025 4028 4017 4015",
+"after": "0 53 88 128 185 221 290 365 434 504 564 600 647 694 720 787 870 942 1023 1111 1200 1288 1353 1451 1504 1560 1603 1658 1710 1766 1832 1913 1964 2040 2087 2143 2195 2251 2313 2377 2400 2480 2543 2605 2671 2760 2797 2820",
+"leaves": [
+34980,
+35520,
+36060,
+36600,
+37140,
+37680
+]
+},
+{
+"line": "1",
+"direction": "1",
+"stops": "4277 3555 3548 3546 3844 3842 3840 3838 3836 3834 3887 3832 3830 3827 3825 3823 3846 3853 3897 3876 3893 3848 3859 3885 6489 6296 6320 6292 6306 6310 4905 4016 4031 4026 4022 4019 4023 4020 4030 4024 4027 4029 4018 4021 4025 4028 4017 4015",
+"after": "0 58 96 138 201 239 315 395 470 546 611 651 701 752 780 830 893 946 1007 1073 1140 1228 1293 1391 1444 1500 1538 1586 1631 1680 1738 1809 1854 1920 1959 2006 2049 2096 2148 2201 2220 2300 2363 2425 2491 2580 2617 2640",
+"leaves": [
+26280,
+26820
+]
+},
+{
+"line": "1",
+"direction": "1",
+"stops": "4277 3555 3548 3546 3844 3842 3840 3838 3836 3834 3887 3832 3830 3827 3825 3823 3846 3853 3897 3876 3893 3848 3859 3885 6489 6296 6320 6292 6306 6310 4905 4016 4031 4026 4022 4019 4023 4020 4030 4024 4027 4029 4018 4021 4025 4028 4017 4015",
+"after": "0 58 96 138 201 239 315 395 470 546 611 651 701 752 780 830 893 946 1007 1073 1140 1228 1293 1391 1444 1500 1543 1598 1650 1706 1772 1853 1904 1980 2019 2066 2109 2156 2208 2261 2280 2360 2423 2485 2551 2640 2677 2700",
+"leaves": [
+27360
+]
+},
+{
+"line": "1",
+"direction": "1",
+"stops": "4277 3555 3548 3546 3844 3842 3840 3838 3836 3834 3887 3832 3830 3827 3825 3823 3846 3853 3897 3876 3893 3848 3859 3885 6489 6296 6320 6292 6306 6310 4905 4016 4031 4026 4022 4019 4023 4020 4030 4024 4027 4029 4018 4021 4025 4028 4017 4015",
+"after": "0 58 96 138 201 239 315 395 470 546 611 651 701 752 780 839 912 974 1045 1122 1200 1288 1353 1451 1504 1560 1603 1658 1710 1766 1832 1913 1964 2040 2079 2126 2169 2216 2268 2321 2340 2420 2483 2545 2611 2700 2737 2760",
+"leaves": [
+25740,
+27900,
+28380,
+28920,
+29520,
+30060,
+30600
+]
+},
+{
+"line": "1",
+"direction": "1",
+"stops": "4277 3555 3548 3546 3844 3842 3840 3838 3836 3834 3887 3832 3830 3827 3825 3823 3846 3853 3897 3876 3893 3848 3859 3885 6489 6296 6320 6292 6306 6310 4905 4016 4031 4026 4022 4019 4023 4020 4030 4024 4027 4029 4018 4021 4025 4028 4017 4015",
+"after": "0 58 96 138 201 239 315 395 470 546 611 651 701 752 780 847 930 1002 1083 1171 1260 1348 1413 1511 1564 1620 1663 1718 1770 1826 1892 1973 2024 2100 2139 2186 2229 2276 2328 2381 2400 2480 2543 2605 2671 2760 2797 2820",
+"leaves": [
+31140,
+31680,
+32220,
+32760,
+33300,
+33840,
+34380
+]
+},
+{
+"line": "1",
+"direction": "1",
+"stops": "6313 3848 3859 3885 6489 6296 6320 6292 6306 6310 4905 4016 4031 4026 4022 4019 4023 4020 4030 4024 4027 4029 4018 4021 4025 4028 4017 4015",
+"after": "0 100 159 246 292 360 403 458 510 566 632 713 764 840 879 926 969 1016 1068 1121 1140 1220 1283 1345 1411 1500 1537 1560",
+"leaves": [
+30420,
+31020,
+31560,
+32100,
+32640,
+33180,
+33720,
+34260,
+34800,
+35340,
+35880
+]
+},
+{
+"line": "1",
+"direction": "1",
+"stops": "6313 3848 3859 3885 6489 6296 6320 6292 6306 6310 4905 4016 4031 4026 4022 4019 4023 4020 4030 4024 4027 4029 4018 4021 4025 4028 4017 4015",
+"after": "0 100 159 246 292 360 403 458 510 566 632 713 764 840 887 943 995 1051 1113 1177 1200 1280 1343 1405 1471 1560 1597 1620",
+"leaves": [
+36420,
+36960,
+37500
+]
+},
+{
+"line": "12",
+"direction": "0",
+"stops": "5165 5859 5851 5844 5839 5846 5841 5857 5848 5853 3087 3082 3084 7862 7863 4028 4017 8154 6475 7994 7995 5334",
+"after": "0 35 76 106 147 188 229 270 311 360 485 560 653 715 780 838 896 928 1068 1112 1154 1214",
+"leaves": [
+25800,
+27000
+]
+},
+{
+"line": "12",
+"direction": "0",
+"stops": "5165 5859 5851 5844 5839 5846 5841 5857 5848 5853 3087 3082 3084 7862 7863 4028 4017 8154 6475 7994 7995 5334",
+"after": "0 41 89 124 172 219 267 315 363 420 545 620 713 775 840 898 956 988 1128 1172 1214 1274",
+"leaves": [
+28200,
+29400,
+30600,
+31800,
+33000,
+34200,
+35400,
+36600,
+37800
+]
+},
+{
+"line": "12",
+"direction": "0",
+"stops": "5165 5859 5851 5844 5839 5846 5841 5857 5848 5853 3087 3082 3084 7862 7863 4028 4017 8154 6475 7994 7995 8002 7993 4966 4967 4968 4969 4970 4971 4972 4973 3238 4665 4666 4669 4672 7732 4676 7312 4680 3931 3936 3935 6882",
+"after": "0 35 76 106 147 188 229 270 311 360 485 560 653 715 780 839 897 930 1072 1117 1161 1309 1404 1502 1584 1680 1754 1829 1899 1970 2032 2107 2160 2246 2323 2403 2476 2555 2640 2670 2732 2761 2804 2880",
+"leaves": [
+21600,
+22800,
+24000
+]
+},
+{
+"line": "12",
+"direction": "0",
+"stops": "5165 5859 5851 5844 5839 5846 5841 5857 5848 5853 3087 3082 3084 7862 7863 4028 4017 8154 6475 7994 7995 8002 7993 4966 4967 4968 4969 4970 4971 4972 4973 3238 4665 4666 4669 4672 7732 4676 7312 4680 3931 3936 3935 6882",
+"after": "0 41 89 124 172 219 267 315 363 420 545 620 713 775 840 903 965 1000 1152 1200 1250 1404 1506 1610 1697 1800 1874 1949 2019 2090 2152 2227 2280 2366 2443 2523 2596 2675 2760 2790 2852 2881 2924 3000",
+"leaves": [
+25200,
+26400
+]
+},
+{
+"line": "12",
+"direction": "0",
+"stops": "5165 5859 5851 5844 5839 5846 5841 5857 5848 5853 3087 3082 3084 7862 7863 4028 4017 8154 6475 7994 7995 8002 7993 4966 4967 4968 4969 4970 4971 4972 4973 3238 4665 4666 4669 4672 7732 4676 7312 4680 3931 3936 3935 6882",
+"after": "0 41 89 124 172 219 267 315 363 420 545 620 713 775 840 903 965 1000 1152 1200 1250 1404 1506 1610 1697 1800 1884 1968 2047 2126 2197 2280 2340 2426 2503 2583 2656 2735 2820 2850 2912 2941 2984 3060",
+"leaves": [
+27660
+]
+},
+{
+"line": "12",
+"direction": "0",
+"stops": "5165 5859 5851 5844 5839 5846 5841 5857 5848 5853 3087 3082 3084 7862 7863 4028 4017 8154 6475 7994 7995 8002 7993 4966 4967 4968 4969 4970 4971 4972 4973 3238 4665 4666 4669 4672 7732 4676 7312 4680 3931 3936 3935 6882",
+"after": "0 41 89 124 172 219 267 315 363 420 545 620 713 775 840 903 965 1000 1152 1200 1250 1404 1506 1610 1697 1800 1884 1968 2047 2126 2197 2280 2340 2437 2523 2613 2696 2784 2880 2910 2972 3001 3044 3120",
+"leaves": [
+32400,
+33600,
+34800,
+36000,
+37200
+]
+},
+{
+"line": "12",
+"direction": "0",
+"stops": "5165 5859 5851 5844 5839 5846 5841 5857 5848 5853 3087 3082 3084 7862 7863 4028 4017 8154 6475 7994 7995 8002 7993 4966 4967 4968 4969 4970 4971 4972 4973 3238 4665 4666 4669 4672 7732 4676 7312 4680 3931 3936 3935 6882",
+"after": "0 41 89 124 172 219 267 315 363 420 545 620 713 775 840 907 973 1010 1171 1222 1280 1439 1547 1658 1751 1860 1944 2028 2107 2186 2257 2340 2400 2497 2583 2673 2756 2844 2940 2970 3032 3061 3104 3180",
+"leaves": [
+28800,
+30000,
+31200
+]
+},
+{
+"line": "12",
+"direction": "1",
+"stops": "5334 5336 4445 6294 6290 6333 6337 5854 5849 5842 5837 7737 5852 5847 5856 5840 5845 5838 5843 5850 5165",
+"after": "0 77 151 212 301 360 440 516 556 610 661 722 780 820 861 902 942 983 1024 1065 1140",
+"leaves": [
+27000
+]
+},
+{
+"line": "12",
+"direction": "1",
+"stops": "5334 5336 4445 6294 6290 6333 6337 5854 5849 5842 5837 7737 5852 5847 5856 5840 5845 5838 5843 5850 5165",
+"after": "0 77 151 212 301 360 440 516 556 610 661 722 780 826 875 922 969 1017 1065 1113 1200",
+"leaves": [
+28140
+]
+},
+{
+"line": "12",
+"direction": "1",
+"stops": "5334 5336 4445 6294 6290 6333 6337 5854 5849 5842 5837 7737 5852 5847 5856 5840 5845 5838 5843 5850 5165",
+"after": "0 90 177 247 351 420 511 598 644 706 764 834 900 946 995 1042 1089 1137 1185 1233 1320",
+"leaves": [
+29280,
+30480,
+31680,
+32880,
+34080,
+35280,
+36480,
+37680
+]
+},
+{
+"line": "12",
+"direction": "1",
+"stops": "6882 7841 7551 7552 4681 4677 4675 7733 4671 4668 4667 4664 4663 4662 4661 4660 4659 4658 4657 7024 4655 7992 5334 5336 4445 6294 6290 6333 6337 5854 5849 5842 5837 7737 5852 5847 5856 5840 5845 5838 5843 5850 5165",
+"after": "0 59 121 224 289 360 426 489 556 626 686 780 851 894 947 1018 1079 1140 1237 1317 1416 1541 1620 1701 1776 1836 1925 1980 2054 2120 2154 2201 2244 2297 2340 2380 2421 2462 2502 2543 2584 2625 2700",
+"leaves": [
+22200,
+23400,
+24600
+]
+},
+{
+"line": "12",
+"direction": "1",
+"stops": "6882 7841 7551 7552 4681 4677 4675 7733 4671 4668 4667 4664 4663 4662 4661 4660 4659 4658 4657 7024 4655 7992 5334 5336 4445 6294 6290 6333 6337 5854 5849 5842 5837 7737 5852 5847 5856 5840 5845 5838 5843 5850 5165",
+"after": "0 59 121 224 289 360 435 507 584 664 732 840 935 992 1063 1157 1239 1320 1429 1520 1631 1771 1860 1941 2016 2076 2165 2220 2307 2383 2423 2478 2528 2589 2640 2686 2735 2782 2829 2877 2925 2973 3060",
+"leaves": [
+25800,
+26940
+]
+},
+{
+"line": "12",
+"direction": "1",
+"stops": "6882 7841 7551 7552 4681 4677 4675 7733 4671 4668 4667 4664 4663 4662 4661 4660 4659 4658 4657 7024 4655 7992 5334 5336 4445 6294 6290 6333 6337 5854 5849 5842 5837 7737 5852 5847 5856 5840 5845 5838 5843 5850 5165",
+"after": "0 59 121 224 289 360 445 526 612 702 779 900 1007 1071 1151 1257 1349 1440 1549 1640 1751 1891 1980 2074 2162 2232 2336 2400 2499 2586 2632 2695 2752 2822 2880 2926 2975 3022 3069 3117 3165 3213 3300",
+"leaves": [
+32820,
+34020,
+35220,
+36420,
+37620
+]
+},
+{
+"line": "12",
+"direction": "1",
+"stops": "6882 7841 7551 7552 4681 4677 4675 7733 4671 4668 4667 4664 4663 4662 4661 4660 4659 4658 4657 7024 4655 7992 5334 5336 4445 6294 6290 6333 6337 5854 5849 5842 5837 7737 5852 5847 5856 5840 5845 5838 5843 5850 5165",
+"after": "0 59 121 224 289 360 445 526 612 702 779 900 1007 1071 1151 1257 1349 1440 1561 1662 1785 1941 2040 2121 2196 2256 2345 2400 2499 2586 2632 2695 2752 2822 2880 2926 2975 3022 3069 3117 3165 3213 3300",
+"leaves": [
+28080
+]
+},
+{
+"line": "12",
+"direction": "1",
+"stops": "6882 7841 7551 7552 4681 4677 4675 7733 4671 4668 4667 4664 4663 4662 4661 4660 4659 4658 4657 7024 4655 7992 5334 5336 4445 6294 6290 6333 6337 5854 5849 5842 5837 7737 5852 5847 5856 5840 5845 5838 5843 5850 5165",
+"after": "0 59 121 224 289 360 445 526 612 702 779 900 1007 1071 1151 1257 1349 1440 1561 1662 1785 1941 2040 2134 2222 2292 2396 2460 2559 2646 2692 2755 2812 2882 2940 2986 3035 3082 3129 3177 3225 3273 3360",
+"leaves": [
+29220,
+30420,
+31620
+]
+},
+{
+"line": "14R",
+"direction": "0",
+"stops": "5603 5579 5528 5529 5532 5534 5536 5540 5545 5552 5558 5566 5572 5614 5621 5616 5592 5602 5619 5594 5588 7842",
+"after": "0 36 92 191 272 345 420 580 660 900 1022 1140 1380 1488 1620 1783 1980 2117 2243 2310 2340 2520",
+"leaves": [
+21600,
+22200,
+22800,
+23400,
+24000,
+24600,
+25200,
+25800
+]
+},
+{
+"line": "14R",
+"direction": "0",
+"stops": "5603 5579 5528 5529 5532 5534 5536 5540 5545 5552 5558 5566 5572 5614 5621 5616 5592 5602 5619 5594 5588 7842",
+"after": "0 41 105 218 311 395 480 640 720 1020 1142 1260 1500 1608 1740 1903 2100 2237 2363 2430 2460 2640",
+"leaves": [
+33600
+]
+},
+{
+"line": "14R",
+"direction": "0",
+"stops": "5603 5579 5528 5529 5532 5534 5536 5540 5545 5552 5558 5566 5572 5614 5621 5616 5592 5602 5619 5594 5588 7842",
+"after": "0 41 105 218 311 395 480 640 720 960 1082 1200 1440 1548 1680 1843 2040 2177 2303 2370 2400 2580",
+"leaves": [
+26400,
+27000,
+27600,
+28200,
+28800,
+29400,
+30000,
+30600,
+31200,
+31800,
+32400,
+33000
+]
+},
+{
+"line": "14R",
+"direction": "0",
+"stops": "5603 5579 5528 5529 5532 5534 5536 5540 5545 5552 5558 5566 5572 5614 5621 5616 5592 5602 5619 5594 5588 7842",
+"after": "0 41 105 218 311 395 480 680 780 1080 1202 1320 1560 1668 1800 1963 2160 2297 2423 2490 2520 2700",
+"leaves": [
+34200,
+34800,
+35400
+]
+},
+{
+"line": "14R",
+"direction": "0",
+"stops": "5603 5579 5528 5529 5532 5534 5536 5540 5545 5552 5558 5566 5572 5614 5621 5616 5592 5602 5619 5594 5588 7842",
+"after": "0 41 105 218 311 395 480 680 780 1080 1233 1380 1680 1788 1920 2083 2280 2417 2543 2610 2640 2820",
+"leaves": [
+36000,
+36480,
+36960,
+37440
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7742 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498",
+"after": "0 12 180 375 540 676 780 1020 1175 1320 1560 1641 1800 1880 1956 2011 2109 2196 2270 2340",
+"leaves": [
+21660,
+22260
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7742 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498",
+"after": "0 12 180 375 540 676 780 1020 1175 1320 1560 1641 1800 1889 1973 2035 2143 2240 2322 2400",
+"leaves": [
+22860
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7742 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498",
+"after": "0 12 180 375 540 710 840 1080 1235 1380 1620 1701 1860 1949 2033 2095 2203 2300 2382 2460",
+"leaves": [
+23460,
+24060
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7742 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498",
+"after": "0 12 180 375 540 710 840 1080 1235 1380 1620 1701 1860 1958 2051 2118 2237 2344 2434 2520",
+"leaves": [
+24660
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7742 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498",
+"after": "0 12 180 375 540 710 840 1080 1267 1440 1680 1782 1980 2087 2188 2262 2392 2509 2607 2700",
+"leaves": [
+34800
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7742 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498",
+"after": "0 12 180 375 540 710 840 1080 1267 1440 1740 1842 2040 2147 2248 2322 2452 2569 2667 2760",
+"leaves": [
+32400,
+33000
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7742 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498",
+"after": "0 17 240 435 600 770 900 1140 1295 1440 1680 1782 1980 2078 2171 2238 2357 2464 2554 2640",
+"leaves": [
+25200,
+25800,
+26400,
+27000,
+27600
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7742 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498",
+"after": "0 17 240 435 600 770 900 1140 1295 1440 1680 1782 1980 2087 2188 2262 2392 2509 2607 2700",
+"leaves": [
+28200,
+28800,
+29400,
+30000,
+30600,
+31800
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7742 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498 5603",
+"after": "0 12 180 375 540 710 840 1080 1267 1440 1680 1782 1980 2088 2189 2263 2394 2512 2610 2681 2760",
+"leaves": [
+34200,
+35400
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7742 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498 5603",
+"after": "0 12 180 375 540 710 840 1080 1267 1440 1740 1842 2040 2148 2249 2323 2454 2572 2670 2741 2820",
+"leaves": [
+33600
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7742 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498 5603",
+"after": "0 17 240 435 600 770 900 1140 1295 1440 1680 1782 1980 2088 2189 2263 2394 2512 2610 2681 2760",
+"leaves": [
+31200
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7842 7554 5585 5574 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498 5603",
+"after": "0 120 191 300 403 540 735 900 1036 1140 1380 1535 1680 1920 2001 2160 2243 2321 2378 2478 2569 2645 2699 2760",
+"leaves": [
+22140
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7842 7554 5585 5574 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498 5603",
+"after": "0 120 191 300 403 540 735 900 1036 1140 1380 1535 1680 1920 2001 2160 2251 2337 2400 2510 2610 2693 2753 2820",
+"leaves": [
+22740,
+23340
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7842 7554 5585 5574 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498 5603",
+"after": "0 180 251 360 463 600 795 960 1096 1200 1440 1595 1740 1980 2061 2220 2294 2365 2416 2507 2588 2656 2705 2760",
+"leaves": [
+20880,
+21480
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7842 7554 5585 5574 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498 5603",
+"after": "0 180 251 360 463 600 795 960 1130 1260 1500 1655 1800 2040 2121 2280 2371 2457 2520 2630 2730 2813 2873 2940",
+"leaves": [
+23880
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7842 7554 5585 5574 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498 5603",
+"after": "0 180 251 360 463 600 795 960 1130 1260 1500 1655 1800 2040 2121 2280 2379 2473 2541 2662 2771 2862 2927 3000",
+"leaves": [
+24480,
+25080
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7842 7554 5585 5574 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498 5603",
+"after": "0 180 251 360 463 600 795 960 1130 1260 1500 1687 1860 2160 2262 2460 2568 2669 2743 2874 2992 3090 3161 3240",
+"leaves": [
+32820,
+33420,
+34020,
+34620,
+35220,
+35700,
+36180,
+36660,
+37140,
+37620
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7842 7554 5585 5574 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498 5603",
+"after": "0 180 251 360 489 660 855 1020 1190 1320 1560 1715 1860 2100 2202 2400 2499 2593 2661 2782 2891 2982 3047 3120",
+"leaves": [
+25620,
+26220,
+26820,
+27420
+]
+},
+{
+"line": "14R",
+"direction": "1",
+"stops": "7842 7554 5585 5574 5601 5593 5610 5620 5613 5571 5565 5557 5551 5544 5541 5535 5533 5531 5530 7945 5336 5693 6498 5603",
+"after": "0 180 251 360 489 660 855 1020 1190 1320 1560 1715 1860 2100 2202 2400 2508 2609 2683 2814 2932 3030 3101 3180",
+"leaves": [
+28020,
+28620,
+29220,
+29820,
+30420,
+31020,
+31620,
+32220
+]
+},
+{
+"line": "36",
+"direction": "0",
+"stops": "5247 6933 6935 6940 6938 4238 6665 6673 6229 6228 5456 5451 5453 5452 5454 5450 5455 7307 6679 6671 6664 6662 6659 6666 6681 6660 6667 4651 5433 5429 5427 5425 5423 4386 4388 3973 3977 3970 3971 3968 3975 3965 3538 5571 7902",
+"after": "0 58 70 93 117 157 196 220 240 276 308 342 363 420 455 471 488 501 540 560 590 613 631 653 676 699 732 753 780 813 862 896 937 1080 1104 1138 1174 1203 1233 1286 1304 1358 1384 1440 1500",
+"leaves": [
+22680,
+31680,
+33480,
+35280,
+37080
+]
+},
+{
+"line": "36",
+"direction": "0",
+"stops": "5247 6933 6935 6940 6938 4238 6665 6673 6229 6228 5456 5451 5453 5452 5454 5450 5455 7307 6679 6671 6664 6662 6659 6666 6681 6660 6667 4651 5433 5429 5427 5425 5423 4386 4388 3973 3977 3970 3971 3968 3975 3965 3538 5571 7902",
+"after": "0 58 70 93 117 157 196 220 240 276 308 342 363 420 455 471 488 501 540 560 590 613 631 653 676 699 732 753 780 819 879 919 969 1140 1164 1198 1234 1263 1293 1346 1364 1418 1444 1500 1560",
+"leaves": [
+24420
+]
+},
+{
+"line": "36",
+"direction": "0",
+"stops": "5247 6933 6935 6940 6938 4238 6665 6673 6229 6228 5456 5451 5453 5452 5454 5450 5455 7307 6679 6671 6664 6662 6659 6666 6681 6660 6667 4651 5433 5429 5427 5425 5423 4386 4388 3973 3977 3970 3971 3968 3975 3965 3538 5571 7902",
+"after": "0 73 88 117 146 197 245 275 300 336 368 402 423 480 515 531 548 561 600 620 650 673 691 713 736 759 792 813 840 879 939 979 1029 1200 1224 1258 1294 1323 1353 1406 1424 1478 1504 1560 1620",
+"leaves": [
+26160,
+27960,
+29760
+]
+},
+{
+"line": "36",
+"direction": "1",
+"stops": "7902 7592 5626 3540 3537 3966 3974 3972 3969 3976 3967 4389 4387 5420 5422 5424 5426 5428 7528 4652 4654 6661 6680 6668 6658 6675 6663 6670 6229 6228 5456 5451 5453 5452 5454 5450 5455 7307 6678 6672 6676 6669 6677 6937 6939 6934 5244 5245 5243 4032 4035 4033 4037 5981 5697 6426 6428 6427 4335 5982 5824 5823 5822 5821 4033 4037 5820 6914 6907 6911 6912 6908 6909 6910 6913 7308 3188 5253 4878 5247",
+"after": "0 57 174 240 275 313 357 434 467 496 543 572 600 670 697 730 770 797 840 861 881 913 938 961 984 999 1025 1053 1080 1116 1148 1182 1203 1260 1295 1311 1328 1341 1380 1416 1439 1467 1520 1563 1594 1632 1722 1740 1782 1832 1858 1879 1889 1923 1950 1997 2015 2030 2042 2059 2088 2097 2113 2134 2161 2171 2196 2207 2240 2264 2281 2297 2318 2330 2350 2360 2386 2410 2475 2520",
+"leaves": [
+21300
+]
+},
+{
+"line": "36",
+"direction": "1",
+"stops": "7902 7592 5626 3540 3537 3966 3974 3972 3969 3976 3967 4389 4387 5420 5422 5424 5426 5428 7528 4652 4654 6661 6680 6668 6658 6675 6663 6670 6229 6228 5456 5451 5453 5452 5454 5450 5455 7307 6678 6672 6676 6669 6677 6937 6939 6934 5244 5245 5243 4032 4035 4033 4037 5981 5697 6426 6428 6427 4335 5982 5824 5823 5822 5821 4033 4037 5820 6914 6907 6911 6912 6908 6909 6910 6913 7308 3188 5253 4878 5247",
+"after": "0 57 174 240 275 313 357 434 467 496 543 572 600 670 697 730 770 797 840 861 881 913 938 961 984 999 1025 1053 1080 1116 1148 1182 1203 1260 1295 1311 1328 1341 1380 1416 1439 1467 1520 1563 1594 1632 1722 1740 1785 1839 1867 1890 1900 1938 1967 2017 2037 2052 2065 2084 2115 2125 2141 2164 2193 2204 2231 2243 2279 2304 2322 2339 2362 2376 2397 2408 2436 2462 2531 2580",
+"leaves": [
+23100
+]
+},
+{
+"line": "36",
+"direction": "1",
+"stops": "7902 7592 5626 3540 3537 3966 3974 3972 3969 3976 3967 4389 4387 5420 5422 5424 5426 5428 7528 4652 4654 6661 6680 6668 6658 6675 6663 6670 6229 6228 5456 5451 5453 5452 5454 5450 5455 7307 6678 6672 6676 6669 6677 6937 6939 6934 5244 5245 5243 4032 4035 4033 4037 5981 5697 6426 6428 6427 4335 5982 5824 5823 5822 5821 4033 4037 5820 6914 6907 6911 6912 6908 6909 6910 6913 7308 3188 5253 4878 5247",
+"after": "0 57 174 240 281 325 377 466 505 539 593 627 660 730 757 790 830 857 900 921 941 973 998 1021 1044 1059 1085 1113 1140 1176 1208 1242 1263 1320 1355 1371 1388 1401 1440 1476 1499 1527 1580 1623 1654 1692 1782 1800 1845 1899 1927 1950 1960 1998 2027 2077 2097 2112 2125 2144 2175 2185 2201 2224 2253 2264 2291 2303 2339 2364 2382 2399 2422 2436 2457 2468 2496 2522 2591 2640",
+"leaves": [
+24840,
+26640,
+28440,
+30240,
+32040,
+33840,
+35640,
+37440
+]
+},
+{
+"line": "38",
+"direction": "0",
+"stops": "7916 4725 5689 5684 4301 4766 4757 4767 4300 4303 4302 4768 4298 4304 4769 4295 4760 4293 4289 4758 4290 4762 4292 7854 4255 4257 4259 4755 4263 4265 4267 4269 4271 4273 3560 3551 3554 4275",
+"after": "0 158 287 360 406 503 540 633 680 727 820 900 997 1072 1161 1200 1316 1358 1448 1560 1636 1709 1771 1848 1903 1978 2052 2160 2237 2322 2373 2441 2518 2569 2640 2675 2714 2820",
+"leaves": [
+21600,
+23040,
+24300,
+25320
+]
+},
+{
+"line": "38",
+"direction": "0",
+"stops": "7916 4725 5689 5684 4301 4766 4757 4767 4300 4303 4302 4768 4298 4304 4769 4295 4760 4293 4289 4758 4290 4762 4292 7854 4255 4257 4259 4755 4263 4265 4267 4269 4271 4273 3560 3551 3554 4275",
+"after": "0 158 287 360 406 503 540 633 680 727 820 900 997 1072 1161 1200 1316 1358 1448 1560 1636 1709 1771 1848 1903 1978 2052 2160 2247 2342 2400 2477 2562 2620 2700 2735 2774 2880",
+"leaves": [
+26280,
+27240,
+28200
+]
+},
+{
+"line": "38",
+"direction": "0",
+"stops": "7916 4725 5689 5684 4301 4766 4757 4767 4300 4303 4302 4768 4298 4304 4769 4295 4760 4293 4289 4758 4290 4762 4292 7854 4255 4257 4259 4755 4263 4265 4267 4269 4271 4273 3560 3551 3554 4275",
+"after": "0 184 335 420 466 563 600 693 740 787 880 960 1057 1132 1221 1260 1376 1418 1508 1620 1696 1769 1831 1908 1963 2038 2112 2220 2307 2402 2460 2537 2622 2680 2760 2795 2834 2940",
+"leaves": [
+29160,
+30120,
+31020,
+32220
+]
+},
+{
+"line": "38",
+"direction": "0",
+"stops": "7916 4725 5689 5684 4301 4766 4757 4767 4300 4303 4302 4768 4298 4304 4769 4295 4760 4293 4289 4758 4290 4762 4292 7854 4255 4257 4259 4755 4263 4265 4267 4269 4271 4273 3560 3551 3554 4275",
+"after": "0 184 335 420 481 610 660 753 800 847 940 1020 1117 1192 1281 1320 1436 1478 1568 1680 1756 1829 1891 1968 2023 2098 2172 2280 2367 2462 2520 2597 2682 2740 2820 2855 2894 3000",
+"leaves": [
+33420,
+34620,
+35820,
+37020
+]
+},
+{
+"line": "38",
+"direction": "0",
+"stops": "7916 4725 5689 5684 4301 4766 4757 4767 4300 4303 4302 4768 4298 4304 4769 4295 4760 4293 4289 4758 4290 4762 4292 7854 4255 4257 4259 4755 4263 4265 4267 4269 4271 4273 4278 4280 4282 6109 3566 5511",
+"after": "0 158 287 360 406 503 540 633 680 727 820 900 997 1072 1161 1200 1316 1358 1448 1560 1636 1709 1771 1848 1903 1978 2052 2160 2237 2322 2373 2441 2518 2569 2640 2695 2775 2817 2854 2880",
+"leaves": [
+20700,
+22320,
+23700,
+24840,
+25800
+]
+},
+{
+"line": "38",
+"direction": "0",
+"stops": "7916 4725 5689 5684 4301 4766 4757 4767 4300 4303 4302 4768 4298 4304 4769 4295 4760 4293 4289 4758 4290 4762 4292 7854 4255 4257 4259 4755 4263 4265 4267 4269 4271 4273 4278 4280 4282 6109 3566 5511",
+"after": "0 158 287 360 406 503 540 633 680 727 820 900 997 1072 1161 1200 1316 1358 1448 1560 1636 1709 1771 1848 1903 1978 2052 2160 2247 2342 2400 2477 2562 2620 2700 2755 2835 2877 2914 2940",
+"leaves": [
+26760,
+27720,
+28680
+]
+},
+{
+"line": "38",
+"direction": "0",
+"stops": "7916 4725 5689 5684 4301 4766 4757 4767 4300 4303 4302 4768 4298 4304 4769 4295 4760 4293 4289 4758 4290 4762 4292 7854 4255 4257 4259 4755 4263 4265 4267 4269 4271 4273 4278 4280 4282 6109 3566 5511",
+"after": "0 184 335 420 466 563 600 693 740 787 880 960 1057 1132 1221 1260 1376 1418 1508 1620 1696 1769 1831 1908 1963 2038 2112 2220 2307 2402 2460 2537 2622 2680 2760 2815 2895 2937 2974 3000",
+"leaves": [
+29640,
+30540,
+31620
+]
+},
+{
+"line": "38",
+"direction": "0",
+"stops": "7916 4725 5689 5684 4301 4766 4757 4767 4300 4303 4302 4768 4298 4304 4769 4295 4760 4293 4289 4758 4290 4762 4292 7854 4255 4257 4259 4755 4263 4265 4267 4269 4271 4273 4278 4280 4282 6109 3566 5511",
+"after": "0 184 335 420 481 610 660 753 800 847 940 1020 1117 1192 1281 1320 1436 1478 1568 1680 1756 1829 1891 1968 2023 2098 2172 2280 2367 2462 2520 2597 2682 2740 2820 2875 2955 2997 3034 3060",
+"leaves": [
+32820,
+34020,
+35220,
+36420,
+37620
+]
+},
+{
+"line": "38",
+"direction": "1",
+"stops": "4275 4274 4272 4270 4268 4266 4264 4756 4260 4258 4256 4288 4764 4763 4291 7953 4765 4294 4761 7954 4305 6425 5818 5813 5814 7301 5817 5810 5641 5638 3089 7916",
+"after": "0 29 74 147 191 258 326 420 511 575 635 685 730 795 863 900 1011 1085 1134 1260 1367 1484 1560 1665 1758 1828 1920 2003 2100 2219 2317 2400",
+"leaves": [
+25320
+]
+},
+{
+"line": "38",
+"direction": "1",
+"stops": "4275 4274 4272 4270 4268 4266 4264 4756 4260 4258 4256 4288 4764 4763 4291 7953 4765 4294 4761 7954 4305 6425 5818 5813 5814 7301 5817 5810 5641 5638 3089 7916",
+"after": "0 29 74 147 191 258 326 420 511 575 635 685 730 795 863 900 992 1054 1095 1200 1307 1424 1500 1605 1698 1768 1860 1915 1980 2099 2197 2280",
+"leaves": [
+22920,
+24120
+]
+},
+{
+"line": "38",
+"direction": "1",
+"stops": "4275 4274 4272 4270 4268 4266 4264 4756 4260 4258 4256 4288 4764 4763 4291 7953 4765 4294 4761 7954 4305 6425 5818 5813 5814 7301 5817 5810 5641 5638 3089 7916",
+"after": "0 29 74 147 191 258 326 420 522 595 662 718 769 842 918 960 1071 1145 1194 1320 1427 1544 1620 1725 1818 1888 1980 2063 2160 2279 2377 2460",
+"leaves": [
+26400
+]
+},
+{
+"line": "38",
+"direction": "1",
+"stops": "4275 4274 4272 4270 4268 4266 4264 4756 4260 4258 4256 4288 4764 4763 4291 7953 4765 4294 4761 7954 4305 6425 5818 5813 5814 7301 5817 5810 5641 5638 3089 7916",
+"after": "0 29 74 147 191 258 326 420 522 595 662 718 769 842 918 960 1071 1145 1194 1320 1449 1589 1680 1785 1878 1948 2040 2123 2220 2339 2437 2520",
+"leaves": [
+27420
+]
+},
+{
+"line": "38",
+"direction": "1",
+"stops": "4275 4274 4272 4270 4268 4266 4264 4756 4260 4258 4256 4288 4764 4763 4291 7953 4765 4294 4761 7954 4305 6425 5818 5813 5814 7301 5817 5810 5641 5638 3089 7916",
+"after": "0 33 85 168 219 295 373 480 593 674 749 811 868 949 1034 1080 1209 1296 1353 1500 1650 1814 1920 2025 2118 2188 2280 2363 2460 2626 2763 2880",
+"leaves": [
+28320
+]
+},
+{
+"line": "38",
+"direction": "1",
+"stops": "4275 4274 4272 4270 4268 4266 4264 4756 4260 4258 4256 4288 4764 4763 4291 7953 4765 4294 4761 7954 4305 6425 5818 5813 5814 7301 5817 5810 5641 5638 3089 7916",
+"after": "0 33 85 168 219 295 373 480 593 674 749 811 868 949 1034 1080 1209 1296 1353 1500 1650 1814 1920 2025 2118 2188 2280 2363 2460 2650 2807 2940",
+"leaves": [
+29280,
+30240,
+31200,
+32160
+]
+},
+{
+"line": "38",
+"direction": "1",
+"stops": "4275 4274 4272 4270 4268 4266 4264 4756 4260 4258 4256 4288 4764 4763 4291 7953 4765 4294 4761 7954 4305 6425 5818 5813 5814 7301 5817 5810 5641 5638 3089 7916",
+"after": "0 33 85 168 219 295 373 480 593 674 749 811 868 949 1034 1080 1209 1296 1353 1500 1650 1814 1920 2043 2151 2232 2340 2423 2520 2663 2780 2880",
+"leaves": [
+36600,
+37800
+]
+},
+{
+"line": "38",
+"direction": "1",
+"stops": "4275 4274 4272 4270 4268 4266 4264 4756 4260 4258 4256 4288 4764 4763 4291 7953 4765 4294 4761 7954 4305 6425 5818 5813 5814 7301 5817 5810 5641 5638 3089 7916",
+"after": "0 33 85 168 219 295 373 480 593 674 749 811 868 949 1034 1080 1209 1296 1353 1500 1650 1814 1920 2043 2151 2232 2340 2423 2520 2686 2823 2940",
+"leaves": [
+33120,
+34200,
+35400
+]
+},
+{
+"line": "38",
+"direction": "1",
+"stops": "5511 3567 3568 4285 4283 4281 4279 4275 4274 4272 4270 4268 4266 4264 4756 4260 4258 4256 4288 4764 4763 4291 7953 4765 4294 4761 7954 4305 6425 5818 5813 5814 7301 5817 5810 5641 5638 3089 7916",
+"after": "0 93 111 135 170 208 240 272 301 342 409 450 511 573 660 751 815 875 925 970 1035 1103 1140 1232 1294 1335 1440 1547 1664 1740 1845 1938 2008 2100 2155 2220 2339 2437 2520",
+"leaves": [
+21780,
+23220,
+24480
+]
+},
+{
+"line": "38",
+"direction": "1",
+"stops": "5511 3567 3568 4285 4283 4281 4279 4275 4274 4272 4270 4268 4266 4264 4756 4260 4258 4256 4288 4764 4763 4291 7953 4765 4294 4761 7954 4305 6425 5818 5813 5814 7301 5817 5810 5641 5638 3089 7916",
+"after": "0 93 111 135 170 208 240 272 301 342 409 450 511 573 660 762 835 902 958 1009 1082 1158 1200 1311 1385 1434 1560 1667 1784 1860 1965 2058 2128 2220 2303 2400 2519 2617 2700",
+"leaves": [
+25680
+]
+},
+{
+"line": "38",
+"direction": "1",
+"stops": "5511 3567 3568 4285 4283 4281 4279 4275 4274 4272 4270 4268 4266 4264 4756 4260 4258 4256 4288 4764 4763 4291 7953 4765 4294 4761 7954 4305 6425 5818 5813 5814 7301 5817 5810 5641 5638 3089 7916",
+"after": "0 93 111 135 170 208 240 272 301 342 409 450 511 573 660 762 835 902 958 1009 1082 1158 1200 1311 1385 1434 1560 1689 1829 1920 2025 2118 2188 2280 2363 2460 2579 2677 2760",
+"leaves": [
+26700
+]
+},
+{
+"line": "38",
+"direction": "1",
+"stops": "5511 3567 3568 4285 4283 4281 4279 4275 4274 4272 4270 4268 4266 4264 4756 4260 4258 4256 4288 4764 4763 4291 7953 4765 4294 4761 7954 4305 6425 5818 5813 5814 7301 5817 5810 5641 5638 3089 7916",
+"after": "0 93 111 135 170 208 240 272 301 342 409 450 511 573 660 762 835 902 958 1009 1082 1158 1200 1311 1385 1434 1560 1689 1829 1920 2025 2118 2188 2280 2363 2460 2603 2720 2820",
+"leaves": [
+27660
+]
+},
+{
+"line": "38",
+"direction": "1",
+"stops": "5511 3567 3568 4285 4283 4281 4279 4275 4274 4272 4270 4268 4266 4264 4756 4260 4258 4256 4288 4764 4763 4291 7953 4765 4294 4761 7954 4305 6425 5818 5813 5814 7301 5817 5810 5641 5638 3089 7916",
+"after": "0 93 111 135 170 208 240 276 310 357 433 480 549 621 720 833 914 989 1051 1108 1189 1274 1320 1449 1536 1593 1740 1890 2054 2160 2265 2358 2428 2520 2603 2700 2866 3003 3120",
+"leaves": [
+28560
+]
+},
+{
+"line": "38",
+"direction": "1",
+"stops": "5511 3567 3568 4285 4283 4281 4279 4275 4274 4272 4270 4268 4266 4264 4756 4260 4258 4256 4288 4764 4763 4291 7953 4765 4294 4761 7954 4305 6425 5818 5813 5814 7301 5817 5810 5641 5638 3089 7916",
+"after": "0 93 111 135 170 208 240 276 310 357 433 480 549 621 720 833 914 989 1051 1108 1189 1274 1320 1449 1536 1593 1740 1890 2054 2160 2265 2358 2428 2520 2603 2700 2890 3047 3180",
+"leaves": [
+29520,
+30480,
+31440,
+32400
+]
+},
+{
+"line": "38",
+"direction": "1",
+"stops": "5511 3567 3568 4285 4283 4281 4279 4275 4274 4272 4270 4268 4266 4264 4756 4260 4258 4256 4288 4764 4763 4291 7953 4765 4294 4761 7954 4305 6425 5818 5813 5814 7301 5817 5810 5641 5638 3089 7916",
+"after": "0 93 111 135 170 208 240 276 310 357 433 480 549 621 720 833 914 989 1051 1108 1189 1274 1320 1449 1536 1593 1740 1890 2054 2160 2283 2391 2472 2580 2663 2760 2903 3020 3120",
+"leaves": [
+35760,
+36960
+]
+},
+{
+"line": "38",
+"direction": "1",
+"stops": "5511 3567 3568 4285 4283 4281 4279 4275 4274 4272 4270 4268 4266 4264 4756 4260 4258 4256 4288 4764 4763 4291 7953 4765 4294 4761 7954 4305 6425 5818 5813 5814 7301 5817 5810 5641 5638 3089 7916",
+"after": "0 93 111 135 170 208 240 276 310 357 433 480 549 621 720 833 914 989 1051 1108 1189 1274 1320 1449 1536 1593 1740 1890 2054 2160 2283 2391 2472 2580 2663 2760 2926 3063 3180",
+"leaves": [
+33360,
+34560
+]
+},
+{
+"line": "45",
+"direction": "0",
+"stops": "6777 6752 6745 3024 5331",
+"after": "0 70 144 195 240",
+"leaves": [
+23760,
+25440,
+28560,
+33660
+]
+},
+{
+"line": "45",
+"direction": "0",
+"stops": "8110 3114 3144 3124 3136 4821 6596 6523 6511 8116 6520 6512 6750 6773 6783 6762 6768 6760 6766 6779 6786 6756 6770 7056 6754 6777 6752 6745 3024 5331",
+"after": "0 124 221 324 414 420 540 600 735 773 826 930 1020 1067 1102 1135 1174 1204 1237 1278 1320 1400 1491 1537 1620 1677 1739 1802 1846 1860",
+"leaves": [
+22320,
+23220
+]
+},
+{
+"line": "45",
+"direction": "0",
+"stops": "8110 3114 3144 3124 3136 4821 6596 6523 6511 8116 6520 6512 6750 6773 6783 6762 6768 6760 6766 6779 6786 6756 6770 7056 6754 6777 6752 6745 3024 5331",
+"after": "0 141 253 371 473 480 600 660 795 833 886 990 1080 1127 1162 1195 1234 1264 1297 1338 1380 1460 1551 1597 1680 1737 1799 1862 1906 1920",
+"leaves": [
+24120
+]
+},
+{
+"line": "45",
+"direction": "0",
+"stops": "8110 3114 3144 3124 3136 4821 6596 6523 6511 8116 6520 6512 6750 6773 6783 6762 6768 6760 6766 6779 6786 6756 6770 7056 6754 6777 6752 6745 3024 5331",
+"after": "0 141 253 371 473 480 600 660 814 858 919 1037 1140 1187 1222 1255 1294 1324 1357 1398 1440 1520 1611 1657 1740 1797 1859 1922 1966 1980",
+"leaves": [
+25020
+]
+},
+{
+"line": "45",
+"direction": "0",
+"stops": "8110 3114 3144 3124 3136 4821 6596 6523 6511 8116 6520 6512 6750 6773 6783 6762 6768 6760 6766 6779 6786 6756 6770 7056 6754 6777 6752 6745 3024 5331",
+"after": "0 141 253 371 473 480 600 660 814 858 919 1037 1140 1197 1238 1279 1325 1361 1401 1449 1500 1580 1671 1717 1800 1857 1919 1982 2026 2040",
+"leaves": [
+25620,
+26220
+]
+},
+{
+"line": "45",
+"direction": "0",
+"stops": "8110 3114 3144 3124 3136 4821 6596 6523 6511 8116 6520 6512 6750 6773 6783 6762 6768 6760 6766 6779 6786 6756 6770 7056 6754 6777 6752 6745 3024 5331",
+"after": "0 159 284 417 532 540 660 720 874 918 979 1097 1200 1257 1298 1339 1385 1421 1461 1509 1560 1640 1731 1777 1860 1917 1979 2042 2086 2100",
+"leaves": [
+27000,
+27660,
+28320,
+28620
+]
+},
+{
+"line": "45",
+"direction": "0",
+"stops": "8110 3114 3144 3124 3136 4821 6596 6523 6511 8116 6520 6512 6750 6773 6783 6762 6768 6760 6766 6779 6786 6756 6770 7056 6754 6777 6752 6745 3024 5331",
+"after": "0 177 316 463 591 600 720 780 934 978 1039 1157 1260 1317 1358 1399 1445 1481 1521 1569 1620 1700 1791 1837 1920 1977 2039 2102 2146 2160",
+"leaves": [
+29280
+]
+},
+{
+"line": "45",
+"direction": "0",
+"stops": "8110 3114 3144 3124 3136 4821 6596 6523 6511 8116 6520 6512 6750 6773 6783 6762 6768 6760 6766 6779 6786 6756 6770 7056 6754 6777 6752 6745 3024 5331",
+"after": "0 177 316 463 591 600 780 840 994 1038 1099 1217 1320 1377 1418 1459 1505 1541 1581 1629 1680 1760 1851 1897 1980 2037 2099 2162 2206 2220",
+"leaves": [
+29940
+]
+},
+{
+"line": "45",
+"direction": "0",
+"stops": "8110 3114 3144 3124 3136 4821 6596 6523 6511 8116 6520 6512 6750 6773 6783 6762 6768 6760 6766 6779 6786 6756 6770 7056 6754 6777 6752 6745 3024 5331",
+"after": "0 195 348 510 651 660 840 900 1054 1098 1159 1277 1380 1437 1478 1519 1565 1601 1641 1689 1740 1820 1911 1957 2040 2097 2159 2222 2266 2280",
+"leaves": [
+30600,
+31260
+]
+},
+{
+"line": "45",
+"direction": "0",
+"stops": "8110 3114 3144 3124 3136 4821 6596 6523 6511 8116 6520 6512 6750 6773 6783 6762 6768 6760 6766 6779 6786 6756 6770 7056 6754 6777 6752 6745 3024 5331",
+"after": "0 195 348 510 651 660 840 900 1073 1122 1191 1324 1440 1497 1538 1579 1625 1661 1701 1749 1800 1880 1971 2017 2100 2157 2219 2282 2326 2340",
+"leaves": [
+31920
+]
+},
+{
+"line": "45",
+"direction": "0",
+"stops": "8110 3114 3144 3124 3136 4821 6596 6523 6511 8116 6520 6512 6750 6773 6783 6762 6768 6760 6766 6779 6786 6756 6770 7056 6754 6777 6752 6745 3024 5331",
+"after": "0 195 348 510 651 660 840 900 1073 1122 1191 1324 1440 1497 1538 1579 1625 1661 1701 1749 1800 1896 2005 2060 2160 2217 2279 2342 2386 2400",
+"leaves": [
+32520,
+33180
+]
+},
+{
+"line": "45",
+"direction": "0",
+"stops": "8110 3114 3144 3124 3136 4821 6596 6523 6511 8116 6520 6512 6750 6773 6783 6762 6768 6760 6766 6779 6786 6756 6770 7056 6754 6777 6752 6745 3024 5331",
+"after": "0 195 348 510 651 660 840 900 1092 1147 1223 1372 1500 1557 1598 1639 1685 1721 1761 1809 1860 1956 2065 2120 2220 2277 2339 2402 2446 2460",
+"leaves": [
+33780,
+34380,
+34980,
+35520,
+36120,
+36720,
+37260
+]
+},
+{
+"line": "45",
+"direction": "1",
+"stops": "5331 8012 6746 6753 6778 6755 6748 6771 6757 6787 6780 6767 6761 6769 6763 6785 6774 6751 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 7622 6695 8110",
+"after": "0 50 81 155 240 313 376 410 478 540 575 615 643 677 712 746 780 840 888 955 1032 1070 1200 1326 1440 1475 1544 1592 1727 1798 1860",
+"leaves": [
+21540
+]
+},
+{
+"line": "45",
+"direction": "1",
+"stops": "5331 8012 6746 6753 6778 6755 6748 6771 6757 6787 6780 6767 6761 6769 6763 6785 6774 6751 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 7622 6695 8110",
+"after": "0 50 81 155 240 313 376 410 478 540 575 615 643 677 712 746 780 840 897 974 1064 1109 1260 1386 1500 1535 1604 1652 1787 1858 1920",
+"leaves": [
+22200
+]
+},
+{
+"line": "45",
+"direction": "1",
+"stops": "5331 8012 6746 6753 6778 6755 6748 6771 6757 6787 6780 6767 6761 6769 6763 6785 6774 6751 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 7622 6695 8110",
+"after": "0 50 81 155 240 313 376 410 478 540 575 615 643 677 712 746 780 840 897 974 1064 1109 1260 1386 1500 1541 1619 1674 1828 1910 1980",
+"leaves": [
+22800
+]
+},
+{
+"line": "45",
+"direction": "1",
+"stops": "5331 8012 6746 6753 6778 6755 6748 6771 6757 6787 6780 6767 6761 6769 6763 6785 6774 6751 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 7622 6695 8110",
+"after": "0 50 81 155 240 328 403 444 526 600 635 675 703 737 772 806 840 900 957 1034 1124 1169 1320 1446 1560 1601 1679 1734 1888 1970 2040",
+"leaves": [
+23400,
+24000
+]
+},
+{
+"line": "45",
+"direction": "1",
+"stops": "5331 8012 6746 6753 6778 6755 6748 6771 6757 6787 6780 6767 6761 6769 6763 6785 6774 6751 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 7622 6695 8110",
+"after": "0 50 81 155 240 328 403 444 526 600 635 675 703 737 772 806 840 900 965 1053 1156 1207 1380 1506 1620 1661 1739 1794 1948 2030 2100",
+"leaves": [
+24600
+]
+},
+{
+"line": "45",
+"direction": "1",
+"stops": "5331 8012 6746 6753 6778 6755 6748 6771 6757 6787 6780 6767 6761 6769 6763 6785 6774 6751 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 7622 6695 8110",
+"after": "0 50 81 155 240 328 403 444 526 600 642 690 724 765 806 847 888 960 1025 1113 1216 1267 1440 1566 1680 1726 1814 1875 2049 2141 2220",
+"leaves": [
+25200,
+25800
+]
+},
+{
+"line": "45",
+"direction": "1",
+"stops": "5331 8012 6746 6753 6778 6755 6748 6771 6757 6787 6780 6767 6761 6769 6763 6785 6774 6751 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 7622 6695 8110",
+"after": "0 50 81 155 240 328 403 444 526 600 642 690 724 765 806 847 888 960 1025 1113 1216 1267 1440 1566 1680 1731 1829 1897 2090 2192 2280",
+"leaves": [
+26400
+]
+},
+{
+"line": "45",
+"direction": "1",
+"stops": "5331 8012 6746 6753 6778 6755 6748 6771 6757 6787 6780 6767 6761 6769 6763 6785 6774 6751 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 7622 6695 8110",
+"after": "0 50 81 155 240 328 403 444 526 600 642 690 724 765 806 847 888 960 1041 1152 1280 1344 1560 1686 1800 1856 1964 2039 2251 2363 2460",
+"leaves": [
+34200,
+34800,
+35400
+]
+},
+{
+"line": "45",
+"direction": "1",
+"stops": "5331 8012 6746 6753 6778 6755 6748 6771 6757 6787 6780 6767 6761 6769 6763 6785 6774 6751 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 7622 6695 8110",
+"after": "0 50 81 155 240 328 403 444 526 600 642 690 724 765 806 847 888 960 1049 1171 1312 1383 1620 1746 1860 1916 2024 2099 2311 2423 2520",
+"leaves": [
+36000,
+36600,
+37200,
+37800
+]
+},
+{
+"line": "45",
+"direction": "1",
+"stops": "5331 8012 6746 6753 6778 6755 6748 6771 6757 6787 6780 6767 6761 6769 6763 6785 6774 6751 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 7622 6695 8110",
+"after": "0 50 81 155 240 328 403 444 526 600 649 705 745 793 840 888 936 1020 1101 1212 1340 1404 1620 1746 1860 1916 2024 2099 2311 2423 2520",
+"leaves": [
+32400,
+33000,
+33600
+]
+},
+{
+"line": "45",
+"direction": "1",
+"stops": "5331 8012 6746 6753 6778 6755 6748 6771 6757 6787 6780 6767 6761 6769 6763 6785 6774 6751 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 7622 6695 8110",
+"after": "0 50 81 155 240 343 430 478 574 660 702 750 784 825 866 907 948 1020 1093 1192 1308 1366 1560 1686 1800 1851 1949 2017 2210 2312 2400",
+"leaves": [
+27000,
+27600
+]
+},
+{
+"line": "45",
+"direction": "1",
+"stops": "5331 8012 6746 6753 6778 6755 6748 6771 6757 6787 6780 6767 6761 6769 6763 6785 6774 6751 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 7622 6695 8110",
+"after": "0 50 81 155 240 343 430 478 574 660 702 750 784 825 866 907 948 1020 1093 1192 1308 1366 1560 1686 1800 1856 1964 2039 2251 2363 2460",
+"leaves": [
+28200
+]
+},
+{
+"line": "45",
+"direction": "1",
+"stops": "5331 8012 6746 6753 6778 6755 6748 6771 6757 6787 6780 6767 6761 6769 6763 6785 6774 6751 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 7622 6695 8110",
+"after": "0 50 81 155 240 343 430 478 574 660 709 765 805 853 900 948 996 1080 1153 1252 1368 1426 1620 1746 1860 1916 2024 2099 2311 2423 2520",
+"leaves": [
+28800,
+29400
+]
+},
+{
+"line": "45",
+"direction": "1",
+"stops": "5331 8012 6746 6753 6778 6755 6748 6771 6757 6787 6780 6767 6761 6769 6763 6785 6774 6751 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 7622 6695 8110",
+"after": "0 50 81 155 240 343 430 478 574 660 709 765 805 853 900 948 996 1080 1161 1272 1400 1464 1680 1806 1920 1976 2084 2159 2371 2483 2580",
+"leaves": [
+30000,
+30600,
+31200,
+31800
+]
+},
+{
+"line": "48",
+"direction": "0",
+"stops": "3435 7523 7524 3507 3504 3512 3524 3516 3522 5229 5228 5227 3453 3480 3458 3473 3469 3483 3476 3485 3471 3466 3460 3481 3478 4327 4328 7921 8034 8067 4071 6015 6123 6113 6122 6116 6014 7151 6738 6736 3251 3250 3248 6468 3305 7572 6140 6142 6144 6146 6148 6150 6152 6154 6156 6158 6548",
+"after": "0 72 133 170 197 231 265 292 310 335 358 420 501 615 701 792 864 926 1020 1068 1117 1172 1217 1265 1314 1380 1410 1464 1505 1572 1610 1681 1758 1823 1861 1942 1982 2008 2040 2080 2113 2147 2188 2243 2285 2325 2360 2417 2454 2491 2510 2528 2546 2583 2620 2657 2700",
+"leaves": [
+26460,
+27120
+]
+},
+{
+"line": "48",
+"direction": "0",
+"stops": "3435 7523 7524 3507 3504 3512 3524 3516 3522 5229 5228 5227 3453 3480 3458 3473 3469 3483 3476 3485 3471 3466 3460 3481 3478 4327 4328 7921 8034 8067 4071 6015 6123 6113 6122 6116 6014 7151 6738 6736 3251 3250 3248 6468 3305 7572 6140 6142 6144 6146 6148 6150 6152 6154 6156 6158 6548 6549 3564 3563 6162 7885 6166 6167 4781",
+"after": "0 62 114 145 168 198 227 250 266 287 307 360 425 516 584 657 715 765 840 880 920 967 1004 1044 1085 1140 1165 1208 1242 1297 1328 1386 1449 1503 1534 1600 1632 1654 1680 1717 1746 1777 1814 1865 1903 1939 1971 2023 2057 2090 2108 2124 2140 2174 2207 2241 2280 2304 2340 2365 2390 2414 2453 2479 2520",
+"leaves": [
+21780
+]
+},
+{
+"line": "48",
+"direction": "0",
+"stops": "3435 7523 7524 3507 3504 3512 3524 3516 3522 5229 5228 5227 3453 3480 3458 3473 3469 3483 3476 3485 3471 3466 3460 3481 3478 4327 4328 7921 8034 8067 4071 6015 6123 6113 6122 6116 6014 7151 6738 6736 3251 3250 3248 6468 3305 7572 6140 6142 6144 6146 6148 6150 6152 6154 6156 6158 6548 6549 3564 3563 6162 7885 6166 6167 4781",
+"after": "0 62 114 145 168 198 227 250 266 287 307 360 425 516 584 657 715 765 840 888 937 992 1037 1085 1134 1200 1228 1276 1313 1375 1409 1474 1543 1603 1638 1711 1747 1771 1800 1837 1866 1897 1934 1985 2023 2059 2091 2143 2177 2210 2228 2244 2260 2294 2327 2361 2400 2424 2460 2485 2510 2534 2573 2599 2640",
+"leaves": [
+22980
+]
+},
+{
+"line": "48",
+"direction": "0",
+"stops": "3435 7523 7524 3507 3504 3512 3524 3516 3522 5229 5228 5227 3453 3480 3458 3473 3469 3483 3476 3485 3471 3466 3460 3481 3478 4327 4328 7921 8034 8067 4071 6015 6123 6113 6122 6116 6014 7151 6738 6736 3251 3250 3248 6468 3305 7572 6140 6142 6144 6146 6148 6150 6152 6154 6156 6158 6548 6549 3564 3563 6162 7885 6166 6167 4781",
+"after": "0 62 114 145 168 198 227 250 266 287 307 360 449 575 669 769 848 917 1020 1076 1133 1198 1249 1306 1363 1440 1473 1531 1576 1650 1691 1769 1852 1924 1965 2054 2097 2125 2160 2200 2233 2267 2308 2363 2405 2445 2480 2537 2574 2611 2630 2648 2666 2703 2740 2777 2820 2844 2880 2905 2930 2954 2993 3019 3060",
+"leaves": [
+36300,
+37200
+]
+},
+{
+"line": "48",
+"direction": "0",
+"stops": "3435 7523 7524 3507 3504 3512 3524 3516 3522 5229 5228 5227 3453 3480 3458 3473 3469 3483 3476 3485 3471 3466 3460 3481 3478 4327 4328 7921 8034 8067 4071 6015 6123 6113 6122 6116 6014 7151 6738 6736 3251 3250 3248 6468 3305 7572 6140 6142 6144 6146 6148 6150 6152 6154 6156 6158 6548 6549 3564 3563 6162 7885 6166 6167 4781",
+"after": "0 72 133 170 197 231 265 292 310 335 358 420 493 596 672 754 819 876 960 1016 1073 1138 1189 1246 1303 1380 1410 1464 1505 1572 1610 1681 1758 1823 1861 1942 1982 2008 2040 2077 2106 2137 2174 2225 2263 2299 2331 2383 2417 2450 2468 2484 2500 2534 2567 2601 2640 2664 2700 2725 2750 2774 2813 2839 2880",
+"leaves": [
+23880
+]
+},
+{
+"line": "48",
+"direction": "0",
+"stops": "3435 7523 7524 3507 3504 3512 3524 3516 3522 5229 5228 5227 3453 3480 3458 3473 3469 3483 3476 3485 3471 3466 3460 3481 3478 4327 4328 7921 8034 8067 4071 6015 6123 6113 6122 6116 6014 7151 6738 6736 3251 3250 3248 6468 3305 7572 6140 6142 6144 6146 6148 6150 6152 6154 6156 6158 6548 6549 3564 3563 6162 7885 6166 6167 4781",
+"after": "0 72 133 170 197 231 265 292 310 335 358 420 501 615 701 792 864 926 1020 1076 1133 1198 1249 1306 1363 1440 1470 1524 1565 1632 1670 1741 1818 1883 1921 2002 2042 2068 2100 2140 2173 2207 2248 2303 2345 2385 2420 2477 2514 2551 2570 2588 2606 2643 2680 2717 2760 2784 2820 2845 2870 2894 2933 2959 3000",
+"leaves": [
+24780,
+25500
+]
+},
+{
+"line": "48",
+"direction": "0",
+"stops": "3435 7523 7524 3507 3504 3512 3524 3516 3522 5229 5228 5227 3453 3480 3458 3473 3469 3483 3476 3485 3471 3466 3460 3481 3478 4327 4328 7921 8034 8067 4071 6015 6123 6113 6122 6116 6014 7151 6738 6736 3251 3250 3248 6468 3305 7572 6140 6142 6144 6146 6148 6150 6152 6154 6156 6158 6548 6549 3564 3563 6162 7885 6166 6167 4781",
+"after": "0 72 133 170 197 231 265 292 310 335 358 420 501 615 701 792 864 926 1020 1076 1133 1198 1249 1306 1363 1440 1473 1531 1576 1650 1691 1769 1852 1924 1965 2054 2097 2125 2160 2200 2233 2267 2308 2363 2405 2445 2480 2537 2574 2611 2630 2648 2666 2703 2740 2777 2820 2844 2880 2905 2930 2954 2993 3019 3060",
+"leaves": [
+26160
+]
+},
+{
+"line": "48",
+"direction": "0",
+"stops": "3435 7523 7524 3507 3504 3512 3524 3516 3522 5229 5228 5227 3453 3480 3458 3473 3469 3483 3476 3485 3471 3466 3460 3481 3478 4327 4328 7921 8034 8067 4071 6015 6123 6113 6122 6116 6014 7151 6738 6736 3251 3250 3248 6468 3305 7572 6140 6142 6144 6146 6148 6150 6152 6154 6156 6158 6548 6549 3564 3563 6162 7885 6166 6167 4781",
+"after": "0 72 133 170 197 231 265 292 310 335 358 420 509 635 729 829 908 977 1080 1136 1193 1258 1309 1366 1423 1500 1536 1599 1648 1727 1772 1856 1946 2024 2069 2165 2211 2242 2280 2324 2360 2397 2441 2502 2547 2591 2630 2692 2732 2772 2793 2812 2832 2873 2913 2953 3000 3024 3060 3085 3110 3134 3173 3199 3240",
+"leaves": [
+26820
+]
+},
+{
+"line": "48",
+"direction": "0",
+"stops": "3435 7523 7524 3507 3504 3512 3524 3516 3522 5229 5228 5227 3453 3480 3458 3473 3469 3483 3476 3485 3471 3466 3460 3481 3478 4327 4328 7921 8034 8067 4071 6015 6123 6113 6122 6116 6014 7151 6738 6736 3251 3250 3248 6468 3305 7572 6140 6142 6144 6146 6148 6150 6152 6154 6156 6158 6548 6549 3564 3563 6162 7885 6166 6167 4781",
+"after": "0 72 133 170 197 231 265 292 310 335 358 420 509 635 729 829 908 977 1080 1144 1209 1283 1342 1407 1472 1560 1593 1651 1696 1770 1811 1889 1972 2044 2085 2174 2217 2245 2280 2320 2353 2387 2428 2483 2525 2565 2600 2657 2694 2731 2750 2768 2786 2823 2860 2897 2940 2964 3000 3025 3050 3074 3113 3139 3180",
+"leaves": [
+32040,
+32880,
+33720,
+34560,
+35400
+]
+},
+{
+"line": "48",
+"direction": "0",
+"stops": "3435 7523 7524 3507 3504 3512 3524 3516 3522 5229 5228 5227 3453 3480 3458 3473 3469 3483 3476 3485 3471 3466 3460 3481 3478 4327 4328 7921 8034 8067 4071 6015 6123 6113 6122 6116 6014 7151 6738 6736 3251 3250 3248 6468 3305 7572 6140 6142 6144 6146 6148 6150 6152 6154 6156 6158 6548 6549 3564 3563 6162 7885 6166 6167 4781",
+"after": "0 72 133 170 197 231 265 292 310 335 358 420 509 635 729 829 908 977 1080 1144 1209 1283 1342 1407 1472 1560 1596 1659 1708 1787 1832 1916 2006 2084 2129 2225 2271 2302 2340 2380 2413 2447 2488 2543 2585 2625 2660 2717 2754 2791 2810 2828 2846 2883 2920 2957 3000 3024 3060 3085 3110 3134 3173 3199 3240",
+"leaves": [
+31200
+]
+},
+{
+"line": "48",
+"direction": "0",
+"stops": "3435 7523 7524 3507 3504 3512 3524 3516 3522 5229 5228 5227 3453 3480 3458 3473 3469 3483 3476 3485 3471 3466 3460 3481 3478 4327 4328 7921 8034 8067 4071 6015 6123 6113 6122 6116 6014 7151 6738 6736 3251 3250 3248 6468 3305 7572 6140 6142 6144 6146 6148 6150 6152 6154 6156 6158 6548 6549 3564 3563 6162 7885 6166 6167 4781",
+"after": "0 72 133 170 197 231 265 292 310 335 358 420 509 635 729 829 908 977 1080 1144 1209 1283 1342 1407 1472 1560 1596 1659 1708 1787 1832 1916 2006 2084 2129 2225 2271 2302 2340 2384 2420 2457 2501 2562 2607 2651 2690 2752 2792 2832 2853 2872 2892 2933 2973 3013 3060 3084 3120 3145 3170 3194 3233 3259 3300",
+"leaves": [
+30600
+]
+},
+{
+"line": "48",
+"direction": "0",
+"stops": "3435 7523 7524 3507 3504 3512 3524 3516 3522 5229 5228 5227 3453 3480 3458 3473 3469 3483 3476 3485 3471 3466 3460 3481 3478 4327 4328 7921 8034 8067 4071 6015 6123 6113 6122 6116 6014 7151 6738 6736 3251 3250 3248 6468 3305 7572 6140 6142 6144 6146 6148 6150 6152 6154 6156 6158 6548 6549 3564 3563 6162 7885 6166 6167 4781",
+"after": "0 72 133 170 197 231 265 292 310 335 358 420 509 635 729 829 908 977 1080 1144 1209 1283 1342 1407 1472 1560 1599 1667 1719 1805 1853 1943 2041 2124 2173 2276 2326 2360 2400 2444 2480 2517 2561 2622 2667 2711 2750 2812 2852 2892 2913 2932 2952 2993 3033 3073 3120 3144 3180 3205 3230 3254 3293 3319 3360",
+"leaves": [
+27480,
+28080,
+28740,
+29400,
+30000
+]
+},
+{
+"line": "48",
+"direction": "0",
+"stops": "6738 6736 3251 3250 3248 6468 3305 7572 6140 6142 6144 6146 6148 6150 6152 6154 6156 6158 6548 6549 3564 3563 6162 7885 6166 6167 4781",
+"after": "0 37 74 113 159 224 271 317 357 423 465 507 529 549 570 613 655 697 720 744 780 805 830 854 893 919 960",
+"leaves": [
+30600,
+31260
+]
+},
+{
+"line": "48",
+"direction": "1",
+"stops": "4781 6247 6246 3593 6165 6163 6161 3565 6245 6160 6159 6157 6155 6153 6151 6149 6147 6145 6143 6141 6139 3304 3306 6467 3249 3252 6737 7976 6011 6120 6117 6118 6013 6114 6121 6112 4072 8035 4373 4371 3463 7263 3482 3461 3467 3472 3486 3477 3484 3470 3474 3459 6038 3454 3450 3452 6198 6199 6200 3517 3513 3505 7525 7526 7527 3439 3437 8133 8134 3435",
+"after": "0 11 36 71 103 151 183 217 251 300 318 354 391 428 446 465 487 520 557 612 649 689 729 787 827 867 893 960 983 1001 1035 1076 1102 1116 1172 1225 1263 1352 1390 1414 1440 1487 1542 1597 1653 1710 1771 1800 1857 1921 1978 2051 2135 2193 2280 2294 2316 2343 2369 2390 2435 2466 2495 2524 2574 2640 2677 2727 2803 2940",
+"leaves": [
+21600
+]
+},
+{
+"line": "48",
+"direction": "1",
+"stops": "4781 6247 6246 3593 6165 6163 6161 3565 6245 6160 6159 6157 6155 6153 6151 6149 6147 6145 6143 6141 6139 3304 3306 6467 3249 3252 6737 7976 6011 6120 6117 6118 6013 6114 6121 6112 4072 8035 4373 4371 3463 7263 3482 3461 3467 3472 3486 3477 3484 3470 3474 3459 6038 3454 3450 3452 6198 6199 6200 3517 3513 3505 7525 7526 7527 3439 3437 8133 8134 3435",
+"after": "0 11 36 71 103 151 183 217 251 300 318 354 391 428 446 465 487 520 557 612 649 689 729 787 827 867 893 960 986 1006 1045 1090 1119 1136 1198 1259 1301 1401 1444 1471 1500 1555 1619 1683 1749 1815 1886 1920 1977 2041 2098 2171 2255 2313 2400 2417 2442 2473 2504 2528 2581 2617 2651 2685 2743 2820 2857 2907 2983 3120",
+"leaves": [
+22800,
+24000
+]
+},
+{
+"line": "48",
+"direction": "1",
+"stops": "4781 6247 6246 3593 6165 6163 6161 3565 6245 6160 6159 6157 6155 6153 6151 6149 6147 6145 6143 6141 6139 3304 3306 6467 3249 3252 6737 7976 6011 6120 6117 6118 6013 6114 6121 6112 4072 8035 4373 4371 3463 7263 3482 3461 3467 3472 3486 3477 3484 3470 3474 3459 6038 3454 3450 3452 6198 6199 6200 3517 3513 3505 7525 7526 7527 3439 3437 8133 8134 3435",
+"after": "0 11 36 71 103 151 183 217 251 300 319 359 400 440 460 480 504 540 580 640 680 724 768 831 875 919 947 1020 1052 1077 1124 1179 1215 1235 1312 1385 1436 1559 1612 1645 1680 1743 1817 1890 1965 2040 2121 2160 2231 2311 2383 2474 2579 2652 2760 2777 2802 2833 2864 2888 2941 2977 3011 3045 3103 3180 3217 3267 3343 3480",
+"leaves": [
+32400,
+33240,
+34080,
+34860,
+35640,
+36480,
+37260
+]
+},
+{
+"line": "48",
+"direction": "1",
+"stops": "4781 6247 6246 3593 6165 6163 6161 3565 6245 6160 6159 6157 6155 6153 6151 6149 6147 6145 6143 6141 6139 3304 3306 6467 3249 3252 6737 7976 6011 6120 6117 6118 6013 6114 6121 6112 4072 8035 4373 4371 3463 7263 3482 3461 3467 3472 3486 3477 3484 3470 3474 3459 6038 3454 3450 3452 6198 6199 6200 3517 3513 3505 7525 7526 7527 3439 3437 8133 8134 3435",
+"after": "0 13 43 86 123 181 220 261 301 360 378 414 451 488 506 525 547 580 617 672 709 749 789 847 887 927 953 1020 1052 1077 1124 1179 1215 1235 1312 1385 1436 1559 1612 1645 1680 1743 1817 1890 1965 2040 2121 2160 2231 2311 2383 2474 2579 2652 2760 2777 2802 2833 2864 2888 2941 2977 3011 3045 3103 3180 3217 3267 3343 3480",
+"leaves": [
+25200
+]
+},
+{
+"line": "48",
+"direction": "1",
+"stops": "4781 6247 6246 3593 6165 6163 6161 3565 6245 6160 6159 6157 6155 6153 6151 6149 6147 6145 6143 6141 6139 3304 3306 6467 3249 3252 6737 7976 6011 6120 6117 6118 6013 6114 6121 6112 4072 8035 4373 4371 3463 7263 3482 3461 3467 3472 3486 3477 3484 3470 3474 3459 6038 3454 3450 3452 6198 6199 6200 3517 3513 3505 7525 7526 7527 3439 3437 8133 8134 3435",
+"after": "0 13 43 86 123 181 220 261 301 360 379 419 460 500 520 540 564 600 640 700 740 784 828 891 935 979 1007 1080 1112 1137 1184 1239 1275 1295 1372 1445 1496 1619 1672 1705 1740 1803 1877 1950 2025 2100 2181 2220 2291 2371 2443 2534 2639 2712 2820 2837 2862 2893 2924 2948 3001 3037 3071 3105 3163 3240 3277 3327 3403 3540",
+"leaves": [
+26280,
+31680
+]
+},
+{
+"line": "48",
+"direction": "1",
+"stops": "4781 6247 6246 3593 6165 6163 6161 3565 6245 6160 6159 6157 6155 6153 6151 6149 6147 6145 6143 6141 6139 3304 3306 6467 3249 3252 6737 7976 6011 6120 6117 6118 6013 6114 6121 6112 4072 8035 4373 4371 3463 7263 3482 3461 3467 3472 3486 3477 3484 3470 3474 3459 6038 3454 3450 3452 6198 6199 6200 3517 3513 3505 7525 7526 7527 3439 3437 8133 8134 3435",
+"after": "0 13 43 86 123 181 220 261 301 360 381 424 468 511 533 555 582 620 664 729 772 819 867 936 983 1031 1061 1140 1175 1202 1253 1314 1353 1375 1458 1538 1594 1728 1785 1822 1860 1923 1997 2070 2145 2220 2301 2340 2411 2491 2563 2654 2759 2832 2940 2957 2982 3013 3044 3068 3121 3157 3191 3225 3283 3360 3397 3447 3523 3660",
+"leaves": [
+30000,
+30840
+]
+},
+{
+"line": "48",
+"direction": "1",
+"stops": "4781 6247 6246 3593 6165 6163 6161 3565 6245 6160 6159 6157 6155 6153 6151 6149 6147 6145 6143 6141 6139 3304 3306 6467 3249 3252 6737 7976 6011 6120 6117 6118 6013 6114 6121 6112 4072 8035 4373 4371 3463 7263 3482 3461 3467 3472 3486 3477 3484 3470 3474 3459 6038 3454 3450 3452 6198 6199 6200 3517 3513 3505 7525 7526 7527 3439 3437 8133 8134 3435",
+"after": "0 13 43 86 123 181 220 261 301 360 381 424 468 511 533 555 582 620 664 729 772 819 867 936 983 1031 1061 1140 1175 1202 1253 1314 1353 1375 1458 1538 1594 1728 1785 1822 1860 1931 2014 2096 2180 2265 2356 2400 2471 2551 2623 2714 2819 2892 3000 3017 3042 3073 3104 3128 3181 3217 3251 3285 3343 3420 3457 3507 3583 3720",
+"leaves": [
+27360,
+28320,
+29160
+]
+},
+{
+"line": "49",
+"direction": "0",
+"stops": "6819 6801 8097 8098 8099 8100 8101 8102 8103 8104 8105 5836 7870 5548 5552 5554 5558 5562 5566 5568 5626 5572 5584 5578 5597 5614 5580 5573 5625 5621 5590 5796 5782 7638 5804 7804 5790 5926",
+"after": "0 151 240 286 356 423 517 600 652 730 840 909 949 1049 1140 1210 1293 1362 1440 1520 1613 1680 1708 1751 1788 1816 1870 1898 1939 1980 2072 2160 2210 2252 2334 2373 2429 2520",
+"leaves": [
+21600,
+22320,
+23040
+]
+},
+{
+"line": "49",
+"direction": "0",
+"stops": "6819 6801 8097 8098 8099 8100 8101 8102 8103 8104 8105 5836 7870 5548 5552 5554 5558 5562 5566 5568 5626 5572 5584 5578 5597 5614 5580 5573 5625 5621 5590 5796 5782 7638 5804 7804 5790 5926",
+"after": "0 151 240 286 356 423 517 600 652 730 840 909 949 1049 1140 1210 1293 1362 1440 1520 1613 1680 1714 1765 1809 1843 1908 1942 1991 2040 2132 2220 2270 2312 2394 2433 2489 2580",
+"leaves": [
+23760
+]
+},
+{
+"line": "49",
+"direction": "0",
+"stops": "6819 6801 8097 8098 8099 8100 8101 8102 8103 8104 8105 5836 7870 5548 5552 5554 5558 5562 5566 5568 5626 5572 5584 5578 5597 5614 5580 5573 5625 5621 5590 5796 5782 7638 5804 7804 5790 5926",
+"after": "0 151 240 286 356 423 517 600 665 763 900 969 1009 1109 1200 1270 1353 1422 1500 1601 1716 1800 1834 1885 1929 1963 2028 2062 2111 2160 2252 2340 2390 2432 2514 2553 2609 2700",
+"leaves": [
+24360,
+24960,
+25560
+]
+},
+{
+"line": "49",
+"direction": "0",
+"stops": "6819 6801 8097 8098 8099 8100 8101 8102 8103 8104 8105 5836 7870 5548 5552 5554 5558 5562 5566 5568 5626 5572 5584 5578 5597 5614 5580 5573 5625 5621 5590 5796 5782 7638 5804 7804 5790 5926",
+"after": "0 151 240 286 356 423 517 600 665 763 900 969 1009 1109 1200 1270 1353 1422 1500 1601 1716 1800 1834 1885 1929 1963 2028 2062 2111 2160 2252 2340 2398 2448 2543 2589 2654 2760",
+"leaves": [
+26160,
+26640
+]
+},
+{
+"line": "49",
+"direction": "0",
+"stops": "6819 6801 8097 8098 8099 8100 8101 8102 8103 8104 8105 5836 7870 5548 5552 5554 5558 5562 5566 5568 5626 5572 5584 5578 5597 5614 5580 5573 5625 5621 5590 5796 5782 7638 5804 7804 5790 5926",
+"after": "0 151 240 286 356 423 517 600 665 763 900 969 1009 1109 1200 1284 1383 1466 1560 1661 1776 1860 1894 1945 1989 2023 2088 2122 2171 2220 2312 2400 2458 2508 2603 2649 2714 2820",
+"leaves": [
+27120,
+27480,
+27840
+]
+},
+{
+"line": "49",
+"direction": "0",
+"stops": "6819 6801 8097 8098 8099 8100 8101 8102 8103 8104 8105 5836 7870 5548 5552 5554 5558 5562 5566 5568 5626 5572 5584 5578 5597 5614 5580 5573 5625 5621 5590 5796 5782 7638 5804 7804 5790 5926",
+"after": "0 151 240 294 375 453 563 660 725 823 960 1043 1091 1210 1320 1404 1503 1586 1680 1781 1896 1980 2014 2065 2109 2143 2208 2242 2291 2340 2463 2580 2638 2688 2783 2829 2894 3000",
+"leaves": [
+28260,
+28620,
+28980,
+29340
+]
+},
+{
+"line": "49",
+"direction": "0",
+"stops": "6819 6801 8097 8098 8099 8100 8101 8102 8103 8104 8105 5836 7870 5548 5552 5554 5558 5562 5566 5568 5626 5572 5584 5578 5597 5614 5580 5573 5625 5621 5590 5796 5782 7638 5804 7804 5790 5926",
+"after": "0 151 240 294 375 453 563 660 738 856 1020 1103 1151 1270 1380 1464 1563 1646 1740 1841 1956 2040 2079 2140 2191 2230 2306 2345 2403 2460 2583 2700 2758 2808 2903 2949 3014 3120",
+"leaves": [
+29700,
+30060,
+30420
+]
+},
+{
+"line": "49",
+"direction": "0",
+"stops": "6819 6801 8097 8098 8099 8100 8101 8102 8103 8104 8105 5836 7870 5548 5552 5554 5558 5562 5566 5568 5626 5572 5584 5578 5597 5614 5580 5573 5625 5621 5590 5796 5782 7638 5804 7804 5790 5926",
+"after": "0 151 240 294 375 453 563 660 751 889 1080 1176 1233 1372 1500 1584 1683 1766 1860 1961 2076 2160 2199 2260 2311 2350 2426 2465 2523 2580 2703 2820 2878 2928 3023 3069 3134 3240",
+"leaves": [
+30720,
+31080,
+31440
+]
+},
+{
+"line": "49",
+"direction": "0",
+"stops": "6819 6801 8097 8098 8099 8100 8101 8102 8103 8104 8105 5836 7870 5548 5552 5554 5558 5562 5566 5568 5626 5572 5584 5578 5597 5614 5580 5573 5625 5621 5590 5796 5782 7638 5804 7804 5790 5926",
+"after": "0 151 240 294 375 453 563 660 751 889 1080 1176 1233 1372 1500 1612 1744 1855 1980 2101 2240 2340 2379 2440 2491 2530 2606 2645 2703 2760 2883 3000 3058 3108 3203 3249 3314 3420",
+"leaves": [
+34380,
+34740,
+35100,
+35460,
+35820
+]
+},
+{
+"line": "49",
+"direction": "0",
+"stops": "6819 6801 8097 8098 8099 8100 8101 8102 8103 8104 8105 5836 7870 5548 5552 5554 5558 5562 5566 5568 5626 5572 5584 5578 5597 5614 5580 5573 5625 5621 5590 5796 5782 7638 5804 7804 5790 5926",
+"after": "0 151 240 294 375 453 563 660 751 889 1080 1190 1255 1414 1560 1644 1743 1826 1920 2041 2180 2280 2319 2380 2431 2470 2546 2585 2643 2700 2823 2940 2998 3048 3143 3189 3254 3360",
+"leaves": [
+31860,
+32220,
+32580,
+32940,
+33300,
+33660,
+34020
+]
+},
+{
+"line": "49",
+"direction": "0",
+"stops": "6819 6801 8097 8098 8099 8100 8101 8102 8103 8104 8105 5836 7870 5548 5552 5554 5558 5562 5566 5568 5626 5572 5584 5578 5597 5614 5580 5573 5625 5621 5590 5796 5782 7638 5804 7804 5790 5926",
+"after": "0 151 240 302 395 484 610 720 811 949 1140 1236 1293 1432 1560 1672 1804 1915 2040 2161 2300 2400 2439 2500 2551 2590 2666 2705 2763 2820 2943 3060 3118 3168 3263 3309 3374 3480",
+"leaves": [
+36120,
+36480,
+36840,
+37200,
+37560
+]
+},
+{
+"line": "49",
+"direction": "1",
+"stops": "5567 5565 5561 5557 5553 5551 5547 5546 8088 8089 8090 8091 8092 8093 8094 8095 8096 6800 6806 6820",
+"after": "0 60 172 278 392 480 604 670 840 974 1050 1126 1202 1302 1374 1429 1500 1601 1644 1680",
+"leaves": [
+26400
+]
+},
+{
+"line": "49",
+"direction": "1",
+"stops": "5567 5565 5561 5557 5553 5551 5547 5546 8088 8089 8090 8091 8092 8093 8094 8095 8096 6800 6806 6820",
+"after": "0 60 172 278 392 480 604 670 840 998 1088 1178 1268 1386 1471 1536 1620 1721 1764 1800",
+"leaves": [
+27420,
+30180
+]
+},
+{
+"line": "49",
+"direction": "1",
+"stops": "5926 5791 5781 5805 5800 5783 5801 5586 5620 5624 5605 5613 5596 5577 5583 5571 7841 5567 5565 5561 5557 5553 5551 5547 5546 8088 8089 8090 8091 8092 8093 8094 8095 8096 6800 6806 6820",
+"after": "0 102 147 225 307 377 420 521 600 666 779 838 879 917 980 1020 1173 1298 1380 1492 1598 1712 1800 1924 1990 2160 2306 2389 2472 2555 2664 2743 2802 2880 2981 3024 3060",
+"leaves": [
+34200,
+34560,
+34920,
+35280,
+35640
+]
+},
+{
+"line": "49",
+"direction": "1",
+"stops": "5926 5791 5781 5805 5800 5783 5801 5586 5620 5624 5605 5613 5596 5577 5583 5571 7841 5567 5565 5561 5557 5553 5551 5547 5546 8088 8089 8090 8091 8092 8093 8094 8095 8096 6800 6806 6820",
+"after": "0 102 147 225 307 377 420 521 600 675 805 872 919 962 1035 1080 1208 1311 1380 1492 1598 1712 1800 1924 1990 2160 2294 2370 2446 2522 2622 2694 2749 2820 2921 2964 3000",
+"leaves": [
+25380,
+25680,
+25980
+]
+},
+{
+"line": "49",
+"direction": "1",
+"stops": "5926 5791 5781 5805 5800 5783 5801 5586 5620 5624 5605 5613 5596 5577 5583 5571 7841 5567 5565 5561 5557 5553 5551 5547 5546 8088 8089 8090 8091 8092 8093 8094 8095 8096 6800 6806 6820",
+"after": "0 102 147 225 307 377 420 521 600 675 805 872 919 962 1035 1080 1208 1311 1380 1492 1598 1712 1800 1924 1990 2160 2306 2389 2472 2555 2664 2743 2802 2880 2981 3024 3060",
+"leaves": [
+26280,
+26580,
+26880
+]
+},
+{
+"line": "49",
+"direction": "1",
+"stops": "5926 5791 5781 5805 5800 5783 5801 5586 5620 5624 5605 5613 5596 5577 5583 5571 7841 5567 5565 5561 5557 5553 5551 5547 5546 8088 8089 8090 8091 8092 8093 8094 8095 8096 6800 6806 6820",
+"after": "0 102 147 225 307 377 420 521 600 675 805 872 919 962 1035 1080 1208 1311 1380 1492 1598 1712 1800 1924 1990 2160 2318 2408 2498 2588 2706 2791 2856 2940 3041 3084 3120",
+"leaves": [
+28980,
+29280,
+29580,
+29880,
+30240,
+30600,
+30960,
+31320,
+31680,
+32040,
+32400,
+32760,
+33120,
+33480,
+33840
+]
+},
+{
+"line": "49",
+"direction": "1",
+"stops": "5926 5791 5781 5805 5800 5783 5801 5586 5620 5624 5605 5613 5596 5577 5583 5571 7841 5567 5565 5561 5557 5553 5551 5547 5546 8088 8089 8090 8091 8092 8093 8094 8095 8096 6800 6806 6820",
+"after": "0 102 147 225 307 377 420 521 600 675 805 872 919 962 1035 1080 1208 1311 1380 1492 1598 1712 1800 1945 2022 2220 2378 2468 2558 2648 2766 2851 2916 3000 3101 3144 3180",
+"leaves": [
+27180,
+27480,
+27780,
+28080,
+28380,
+28680
+]
+},
+{
+"line": "49",
+"direction": "1",
+"stops": "5926 5791 5781 5805 5800 5783 5801 5586 5620 5624 5605 5613 5596 5577 5583 5571 7841 5567 5565 5561 5557 5553 5551 5547 5546 8088 8089 8090 8091 8092 8093 8094 8095 8096 6800 6806 6820",
+"after": "0 58 84 129 175 215 240 341 420 476 574 624 659 691 746 780 882 965 1020 1116 1207 1304 1380 1483 1538 1680 1801 1871 1940 2009 2100 2165 2215 2280 2381 2424 2460",
+"leaves": [
+21480
+]
+},
+{
+"line": "49",
+"direction": "1",
+"stops": "5926 5791 5781 5805 5800 5783 5801 5586 5620 5624 5605 5613 5596 5577 5583 5571 7841 5567 5565 5561 5557 5553 5551 5547 5546 8088 8089 8090 8091 8092 8093 8094 8095 8096 6800 6806 6820",
+"after": "0 72 105 161 219 269 300 401 480 536 634 684 719 751 806 840 942 1025 1080 1176 1267 1364 1440 1564 1630 1800 1921 1991 2060 2129 2220 2285 2335 2400 2501 2544 2580",
+"leaves": [
+22080
+]
+},
+{
+"line": "49",
+"direction": "1",
+"stops": "5926 5791 5781 5805 5800 5783 5801 5586 5620 5624 5605 5613 5596 5577 5583 5571 7841 5567 5565 5561 5557 5553 5551 5547 5546 8088 8089 8090 8091 8092 8093 8094 8095 8096 6800 6806 6820",
+"after": "0 87 126 193 263 323 360 461 540 596 694 744 779 811 866 900 1002 1085 1140 1236 1327 1424 1500 1624 1690 1860 1981 2051 2120 2189 2280 2345 2395 2460 2561 2604 2640",
+"leaves": [
+22680,
+23220
+]
+},
+{
+"line": "49",
+"direction": "1",
+"stops": "5926 5791 5781 5805 5800 5783 5801 5586 5620 5624 5605 5613 5596 5577 5583 5571 7841 5567 5565 5561 5557 5553 5551 5547 5546 8088 8089 8090 8091 8092 8093 8094 8095 8096 6800 6806 6820",
+"after": "0 87 126 193 263 323 360 461 540 606 719 778 819 857 920 960 1062 1145 1200 1296 1387 1484 1560 1684 1750 1920 2054 2130 2206 2282 2382 2454 2509 2580 2681 2724 2760",
+"leaves": [
+23580,
+23940
+]
+},
+{
+"line": "49",
+"direction": "1",
+"stops": "5926 5791 5781 5805 5800 5783 5801 5586 5620 5624 5605 5613 5596 5577 5583 5571 7841 5567 5565 5561 5557 5553 5551 5547 5546 8088 8089 8090 8091 8092 8093 8094 8095 8096 6800 6806 6820",
+"after": "0 87 126 193 263 323 360 461 540 606 719 778 819 857 920 960 1062 1145 1200 1312 1418 1532 1620 1744 1810 1980 2114 2190 2266 2342 2442 2514 2569 2640 2741 2784 2820",
+"leaves": [
+24300
+]
+},
+{
+"line": "49",
+"direction": "1",
+"stops": "5926 5791 5781 5805 5800 5783 5801 5586 5620 5624 5605 5613 5596 5577 5583 5571 7841 5567 5565 5561 5557 5553 5551 5547 5546 8088 8089 8090 8091 8092 8093 8094 8095 8096 6800 6806 6820",
+"after": "0 87 126 193 263 323 360 461 540 606 719 778 819 857 920 960 1088 1191 1260 1372 1478 1592 1680 1804 1870 2040 2174 2250 2326 2402 2502 2574 2629 2700 2801 2844 2880",
+"leaves": [
+24660,
+25020
+]
+},
+{
+"line": "49",
+"direction": "1",
+"stops": "5926 5791 5781 5805 5800 5783 5801 5586 5620 5624 5605 5613 5596 5577 5583 5571 7841 5567 5565 5561 5557 5553 5551 5547 5546 8088 8089 8090 8091 8092 8093 8094 8095 8096 6800 6806 6820",
+"after": "0 87 126 193 263 323 360 461 540 606 719 778 819 857 920 960 1113 1238 1320 1432 1538 1652 1740 1864 1930 2100 2246 2329 2412 2495 2604 2683 2742 2820 2921 2964 3000",
+"leaves": [
+36000,
+36360,
+36720,
+37080,
+37440,
+37800
+]
+},
+{
+"line": "49",
+"direction": "1",
+"stops": "8088 8089 8090 8091 8092 8093 8094 8095 8096 6800 6806 6820",
+"after": "0 127 201 274 348 445 514 567 600 701 744 780",
+"leaves": [
+23520,
+25260
+]
+},
+{
+"line": "8",
+"direction": "0",
+"stops": "4823 5462 5470 6066 6055 6061 6054 4120 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 4969 4970 7900 6357 6358 6361 6369 6371 6348 6366 3772 8040 6847 6850 6854 6845 6852 7026 4938 6580 6573 6387 4900 7300 4798 4795 4894 4889 4890 4884 4886 4810 4803 4881 5926",
+"after": "0 18 69 113 150 209 249 300 352 418 495 534 660 715 780 819 894 945 1005 1080 1666 1695 1737 1765 1797 1824 1855 1874 1900 1920 1944 1998 2043 2074 2105 2126 2153 2168 2205 2238 2437 2485 2544 2579 2642 2673 2715 2746 2797 2862 2924 2980 3060",
+"leaves": [
+20700,
+21600,
+22320
+]
+},
+{
+"line": "8",
+"direction": "0",
+"stops": "4823 5462 5470 6066 6055 6061 6054 4120 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 4969 4970 7900 6357 6358 6361 6369 6371 6348 6366 3772 8040 6847 6850 6854 6845 6852 7026 4938 6580 6573 6387 4900 7300 4798 4795 4894 4889 4890 4884 4886 4810 4803 4881 5926",
+"after": "0 18 69 113 150 209 249 300 352 418 495 534 660 723 798 842 927 986 1055 1140 1726 1755 1797 1825 1857 1884 1915 1934 1960 1980 2005 2063 2110 2142 2175 2197 2225 2241 2280 2315 2524 2574 2637 2673 2740 2773 2817 2849 2904 2971 3037 3096 3180",
+"leaves": [
+23040
+]
+},
+{
+"line": "8",
+"direction": "0",
+"stops": "4823 5462 5470 6066 6055 6061 6054 4120 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 4969 4970 7900 6357 6358 6361 6369 6371 6348 6366 3772 8040 6847 6850 6854 6845 6852 7026 4938 6580 6573 6387 4900 7300 4798 4795 4894 4889 4890 4884 4886 4810 4803 4881 5926",
+"after": "0 18 69 113 150 209 249 300 361 438 528 573 720 783 858 902 987 1046 1115 1200 1786 1815 1857 1885 1917 1944 1975 1994 2020 2040 2066 2127 2176 2210 2244 2268 2298 2314 2355 2391 2612 2664 2730 2768 2838 2872 2919 2953 3010 3081 3150 3212 3300",
+"leaves": [
+23700
+]
+},
+{
+"line": "8",
+"direction": "0",
+"stops": "4823 5462 5470 6066 6055 6061 6054 4120 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 4969 4970 7900 6357 6358 6361 6369 6371 6348 6366 3772 8040 6847 6850 6854 6845 6852 7026 4938 6580 6573 6387 4900 7300 4798 4795 4894 4889 4890 4884 4886 4810 4803 4881 5926",
+"after": "0 18 69 113 150 209 249 300 361 438 528 573 720 783 858 902 987 1046 1115 1200 1828 1859 1904 1934 1969 1998 2030 2051 2079 2100 2128 2191 2243 2278 2314 2339 2370 2388 2430 2468 2699 2754 2823 2863 2936 2972 3021 3056 3116 3191 3263 3328 3420",
+"leaves": [
+24300,
+24900
+]
+},
+{
+"line": "8",
+"direction": "0",
+"stops": "4823 5462 5470 6066 6055 6061 6054 4120 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 4969 4970 7900 6357 6358 6361 6369 6371 6348 6366 3772 8040 6847 6850 6854 6845 6852 7026 4938 6580 6573 6387 4900 7300 4798 4795 4894 4889 4890 4884 4886 4810 4803 4881 5926",
+"after": "0 21 83 135 180 251 298 360 421 498 588 633 780 851 935 985 1081 1147 1224 1320 1948 1979 2024 2054 2089 2118 2150 2171 2199 2220 2249 2315 2369 2407 2444 2470 2502 2521 2565 2605 2846 2904 2976 3017 3094 3131 3183 3220 3282 3360 3436 3504 3600",
+"leaves": [
+25500,
+25980
+]
+},
+{
+"line": "8",
+"direction": "0",
+"stops": "4823 5462 5470 6066 6055 6061 6054 4120 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 4969 4970 7900 6357 6358 6361 6369 6371 6348 6366 3772 8040 6847 6850 6854 6845 6852 7026 4938 6580 6573 6387 4900 7300 4798 4795 4894 4889 4890 4884 4886 4810 4803 4881 5926",
+"after": "0 21 83 135 180 251 298 360 421 498 588 633 780 851 935 985 1081 1147 1224 1320 1990 2022 2070 2103 2140 2171 2205 2228 2258 2280 2310 2379 2436 2475 2514 2541 2574 2594 2640 2682 2933 2993 3069 3112 3192 3231 3285 3323 3389 3470 3549 3620 3720",
+"leaves": [
+26460,
+26940
+]
+},
+{
+"line": "8",
+"direction": "0",
+"stops": "4823 5462 5470 6066 6055 6061 6054 4120 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 4969 4970 7900 6357 6358 6361 6369 6371 6348 6366 3772 8040 6847 6850 6854 6845 6852 7026 4938 6580 6573 6387 4900 7300 4798 4795 4894 4889 4890 4884 4886 4810 4803 4881 5926",
+"after": "0 21 83 135 180 251 298 360 429 518 621 672 840 911 995 1045 1141 1207 1284 1380 2050 2082 2130 2163 2200 2231 2265 2288 2318 2340 2371 2443 2502 2543 2583 2612 2647 2667 2715 2758 3021 3083 3162 3207 3290 3331 3386 3427 3495 3579 3661 3735 3840",
+"leaves": [
+27420,
+27900,
+28380
+]
+},
+{
+"line": "8",
+"direction": "0",
+"stops": "4823 5462 5470 6066 6055 6061 6054 4120 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 4969 4970 7900 6357 6358 6361 6369 6371 6348 6366 3772 8040 6847 6850 6854 6845 6852 7026 4938 6580 6573 6387 4900 7300 4798 4795 4894 4889 4890 4884 4886 4810 4803 4881 5926",
+"after": "0 21 83 135 180 251 298 360 429 518 621 672 840 919 1012 1068 1174 1248 1334 1440 2110 2142 2190 2223 2260 2291 2325 2348 2378 2400 2431 2503 2562 2603 2643 2672 2707 2727 2775 2818 3081 3143 3222 3267 3350 3391 3446 3487 3555 3639 3721 3795 3900",
+"leaves": [
+28800,
+29280
+]
+},
+{
+"line": "8",
+"direction": "0",
+"stops": "4823 5462 5470 6066 6055 6061 6054 4120 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 4969 4970 7900 6357 6358 6361 6369 6371 6348 6366 3772 8040 6847 6850 6854 6845 6852 7026 4938 6580 6573 6387 4900 7300 4798 4795 4894 4889 4890 4884 4886 4810 4803 4881 5926",
+"after": "0 21 83 135 180 251 298 360 438 538 653 711 900 979 1072 1128 1234 1308 1394 1500 2211 2246 2297 2332 2371 2404 2441 2464 2496 2520 2550 2619 2676 2715 2754 2781 2814 2834 2880 2922 3173 3233 3309 3352 3432 3471 3525 3563 3629 3710 3789 3860 3960",
+"leaves": [
+29760,
+30240,
+30720,
+31200,
+31680,
+32220
+]
+},
+{
+"line": "8",
+"direction": "0",
+"stops": "4823 5462 5470 6066 6055 6061 6054 4120 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 4969 4970 7900 6357 6358 6361 6369 6371 6348 6366 3772 8040 6847 6850 6854 6845 6852 7026 4938 6580 6573 6387 4900 7300 4798 4795 4894 4889 4890 4884 4886 4810 4803 4881 5926",
+"after": "0 21 83 135 180 251 298 360 438 538 653 711 900 987 1089 1150 1268 1349 1443 1560 2271 2306 2357 2392 2431 2464 2501 2524 2556 2580 2610 2679 2736 2775 2814 2841 2874 2894 2940 2982 3233 3293 3369 3412 3492 3531 3585 3623 3689 3770 3849 3920 4020",
+"leaves": [
+32700,
+33240,
+33840
+]
+},
+{
+"line": "8",
+"direction": "0",
+"stops": "4823 5462 5470 6066 6055 6061 6054 4120 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 4969 4970 7900 6357 6358 6361 6369 6371 6348 6366 3772 8040 6847 6850 6854 6845 6852 7026 4938 6580 6573 6387 4900 7300 4798 4795 4894 4889 4890 4884 4886 4810 4803 4881 5926",
+"after": "0 21 83 135 180 251 298 360 447 557 686 750 960 1047 1149 1210 1328 1409 1503 1620 2331 2366 2417 2452 2491 2524 2561 2584 2616 2640 2670 2739 2796 2835 2874 2901 2934 2954 3000 3042 3293 3353 3429 3472 3552 3591 3645 3683 3749 3830 3909 3980 4080",
+"leaves": [
+34320,
+34800,
+35340,
+35880
+]
+},
+{
+"line": "8",
+"direction": "0",
+"stops": "4823 5462 5470 6066 6055 6061 6054 4120 6513 6521 6526 6522 6524 6516 3161 3160 3158 4968 4969 4970 7900 6357 6358 6361 6369 6371 6348 6366 3772 8040 6847 6850 6854 6845 6852 7026 4938 6580 6573 6387 4900 7300 4798 4795 4894 4889 4890 4884 4886 4810 4803 4881 5926",
+"after": "0 21 83 135 180 251 298 360 447 557 686 750 960 1047 1149 1210 1328 1409 1503 1620 2331 2366 2417 2452 2491 2524 2561 2584 2616 2640 2671 2743 2802 2843 2883 2912 2947 2967 3015 3058 3321 3383 3462 3507 3590 3631 3686 3727 3795 3879 3961 4035 4140",
+"leaves": [
+36360,
+36780,
+37260,
+37680
+]
+},
+{
+"line": "8",
+"direction": "1",
+"stops": "5926 4882 4805 4811 7671 4883 4891 4888 4796 4799 7304 4901 6386 6855 6848 6851 3793 6352 7191 6350 7899 6360 6362 6373 6355 6367 6364 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4111 4101 4108 4119 6060 6056 6045 3031 4823",
+"after": "0 59 107 187 240 290 314 354 418 453 496 540 762 834 869 882 960 1018 1041 1106 1187 1263 1342 1398 1439 1498 1560 1920 1995 2038 2146 2251 2343 2405 2455 2493 2549 2604 2647 2687 2723 2780 2830 2910 2965 2993 3062 3120",
+"leaves": [
+20580,
+21240
+]
+},
+{
+"line": "8",
+"direction": "1",
+"stops": "5926 4882 4805 4811 7671 4883 4891 4888 4796 4799 7304 4901 6386 6855 6848 6851 3793 6352 7191 6350 7899 6360 6362 6373 6355 6367 6364 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4111 4101 4108 4119 6060 6056 6045 3031 4823",
+"after": "0 59 107 187 240 300 329 377 453 496 548 600 822 894 929 942 1020 1078 1101 1166 1247 1323 1402 1458 1499 1558 1620 1980 2058 2104 2217 2328 2424 2489 2542 2582 2641 2698 2743 2785 2823 2883 2935 3019 3077 3107 3180 3240",
+"leaves": [
+21840,
+22440
+]
+},
+{
+"line": "8",
+"direction": "1",
+"stops": "5926 4882 4805 4811 7671 4883 4891 4888 4796 4799 7304 4901 6386 6855 6848 6851 3793 6352 7191 6350 7899 6360 6362 6373 6355 6367 6364 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4111 4101 4108 4119 6060 6056 6045 3031 4823",
+"after": "0 59 107 187 240 300 329 377 453 496 548 600 822 894 929 942 1020 1083 1109 1180 1270 1353 1440 1501 1547 1611 1680 2040 2118 2164 2277 2388 2484 2549 2602 2642 2701 2758 2803 2845 2883 2943 2995 3079 3137 3167 3240 3300",
+"leaves": [
+23040
+]
+},
+{
+"line": "8",
+"direction": "1",
+"stops": "5926 4882 4805 4811 7671 4883 4891 4888 4796 4799 7304 4901 6386 6855 6848 6851 3793 6352 7191 6350 7899 6360 6362 6373 6355 6367 6364 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4111 4101 4108 4119 6060 6056 6045 3031 4823",
+"after": "0 88 161 280 360 441 478 543 644 702 770 840 1062 1134 1169 1182 1260 1329 1357 1435 1532 1623 1718 1785 1835 1905 1980 2460 2557 2613 2754 2891 3010 3091 3156 3205 3278 3349 3405 3457 3504 3578 3643 3747 3818 3856 3945 4020",
+"leaves": [
+33120,
+33600,
+34080,
+34560,
+35040,
+35520,
+36000,
+36540,
+37080,
+37620
+]
+},
+{
+"line": "8",
+"direction": "1",
+"stops": "7522 6352 7191 6350 7899 6360 6362 6373 6355 6367 6364 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4111 4101 4108 4119 6060 6056 6045 3031 4823",
+"after": "0 343 367 433 516 593 674 731 773 833 900 1260 1406 1490 1701 1906 2085 2206 2305 2378 2488 2594 2678 2756 2826 2937 3035 3190 3297 3354 3488 3600",
+"leaves": [
+29880
+]
+},
+{
+"line": "8",
+"direction": "1",
+"stops": "7522 6352 7191 6350 7899 6360 6362 6373 6355 6367 6364 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4111 4101 4108 4119 6060 6056 6045 3031 4823",
+"after": "0 343 367 433 516 593 674 731 773 833 900 1380 1537 1628 1855 2076 2268 2399 2505 2584 2702 2817 2907 2991 3067 3186 3291 3459 3574 3635 3780 3900",
+"leaves": [
+30300
+]
+},
+{
+"line": "8AX",
+"direction": "1",
+"stops": "7522 6352 7191 6350 7899 6360 6362 6373 6355 6367 6364 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4824",
+"after": "0 313 334 391 463 530 600 649 686 738 780 1670 1717 1743 1810 1875 1932 1971 2002 2025 2060 2094 2120 2160",
+"leaves": [
+23040,
+23700
+]
+},
+{
+"line": "8AX",
+"direction": "1",
+"stops": "7522 6352 7191 6350 7899 6360 6362 6373 6355 6367 6364 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4824",
+"after": "0 313 334 391 463 530 600 649 686 738 780 1709 1757 1785 1855 1923 1982 2023 2055 2080 2116 2151 2179 2220",
+"leaves": [
+24300,
+24900
+]
+},
+{
+"line": "8AX",
+"direction": "1",
+"stops": "7522 6352 7191 6350 7899 6360 6362 6373 6355 6367 6364 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4824",
+"after": "0 337 360 421 499 571 646 699 738 794 840 1808 1858 1887 1960 2031 2092 2134 2168 2194 2232 2268 2297 2340",
+"leaves": [
+25500
+]
+},
+{
+"line": "8AX",
+"direction": "1",
+"stops": "7522 6352 7191 6350 7899 6360 6362 6373 6355 6367 6364 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4824",
+"after": "0 337 360 421 499 571 646 699 738 794 840 1885 1940 1971 2050 2126 2193 2238 2275 2302 2343 2383 2414 2460",
+"leaves": [
+26100,
+26580
+]
+},
+{
+"line": "8AX",
+"direction": "1",
+"stops": "7522 6352 7191 6350 7899 6360 6362 6373 6355 6367 6364 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4824",
+"after": "0 362 385 451 534 612 692 749 791 851 900 2061 2122 2157 2244 2329 2403 2453 2494 2525 2570 2614 2649 2700",
+"leaves": [
+27060,
+27480
+]
+},
+{
+"line": "8AX",
+"direction": "1",
+"stops": "7522 6352 7191 6350 7899 6360 6362 6373 6355 6367 6364 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4824",
+"after": "0 362 385 451 534 612 692 749 791 851 900 2139 2203 2241 2334 2424 2503 2557 2600 2633 2681 2728 2765 2820",
+"leaves": [
+27960,
+28440
+]
+},
+{
+"line": "8AX",
+"direction": "1",
+"stops": "7522 6352 7191 6350 7899 6360 6362 6373 6355 6367 6364 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4824",
+"after": "0 362 385 451 534 612 692 749 791 851 900 2216 2285 2324 2423 2520 2603 2661 2707 2741 2793 2843 2882 2940",
+"leaves": [
+28920,
+29400,
+33660,
+34140
+]
+},
+{
+"line": "8AX",
+"direction": "1",
+"stops": "7522 6352 7191 6350 7899 6360 6362 6373 6355 6367 6364 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4824",
+"after": "0 362 385 451 534 612 692 749 791 851 900 2294 2366 2408 2513 2615 2704 2764 2813 2850 2904 2957 2998 3060",
+"leaves": [
+31740,
+32220,
+32700,
+33180
+]
+},
+{
+"line": "8AX",
+"direction": "1",
+"stops": "7522 6352 7191 6350 7899 6360 6362 6373 6355 6367 6364 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4824",
+"after": "0 362 385 451 534 612 692 749 791 851 900 2371 2448 2492 2603 2710 2804 2868 2919 2958 3015 3071 3115 3180",
+"leaves": [
+30780,
+31260
+]
+},
+{
+"line": "8BX",
+"direction": "1",
+"stops": "5926 4882 4805 4811 7671 4883 4891 4888 4796 4799 7304 4901 6386 6855 6848 6851 3793 7334 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4111 4101 4108 4119 6060 6056 6045 3031 4823",
+"after": "0 77 140 243 325 411 450 519 625 685 757 827 1094 1180 1223 1239 1320 1360 2671 2717 2743 2809 2874 2930 2968 2999 3022 3057 3090 3116 3141 3163 3198 3228 3277 3311 3329 3371 3420",
+"leaves": [
+23520,
+24000
+]
+},
+{
+"line": "8BX",
+"direction": "1",
+"stops": "5926 4882 4805 4811 7671 4883 4891 4888 4796 4799 7304 4901 6386 6855 6848 6851 3793 7334 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4111 4101 4108 4119 6060 6056 6045 3031 4823",
+"after": "0 81 147 254 340 429 471 542 653 716 792 864 1144 1234 1278 1295 1380 1422 2808 2857 2885 2955 3023 3082 3122 3155 3179 3216 3251 3279 3305 3328 3365 3397 3449 3485 3503 3548 3600",
+"leaves": [
+24480,
+24960
+]
+},
+{
+"line": "8BX",
+"direction": "1",
+"stops": "5926 4882 4805 4811 7671 4883 4891 4888 4796 4799 7304 4901 6386 6855 6848 6851 3793 7334 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4111 4101 4108 4119 6060 6056 6045 3031 4823",
+"after": "0 81 147 254 340 429 471 542 653 716 792 864 1144 1234 1278 1295 1380 1434 3194 3256 3291 3380 3467 3542 3593 3635 3666 3712 3757 3792 3825 3855 3901 3943 4008 4054 4077 4134 4200",
+"leaves": [
+32640
+]
+},
+{
+"line": "8BX",
+"direction": "1",
+"stops": "5926 4882 4805 4811 7671 4883 4891 4888 4796 4799 7304 4901 6386 6855 6848 6851 3793 7334 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4111 4101 4108 4119 6060 6056 6045 3031 4823",
+"after": "0 85 153 265 355 448 491 566 682 747 826 902 1194 1288 1334 1351 1440 1485 2945 2996 3026 3100 3171 3234 3277 3311 3337 3375 3412 3441 3469 3493 3532 3566 3621 3658 3678 3725 3780",
+"leaves": [
+25440,
+25920
+]
+},
+{
+"line": "8BX",
+"direction": "1",
+"stops": "5926 4882 4805 4811 7671 4883 4891 4888 4796 4799 7304 4901 6386 6855 6848 6851 3793 7334 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4111 4101 4108 4119 6060 6056 6045 3031 4823",
+"after": "0 85 153 265 355 448 491 566 682 747 826 902 1194 1288 1334 1351 1440 1494 3254 3316 3351 3440 3527 3602 3653 3695 3726 3772 3817 3852 3885 3915 3961 4003 4068 4114 4137 4194 4260",
+"leaves": [
+31680,
+32160
+]
+},
+{
+"line": "8BX",
+"direction": "1",
+"stops": "5926 4882 4805 4811 7671 4883 4891 4888 4796 4799 7304 4901 6386 6855 6848 6851 3793 7334 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4111 4101 4108 4119 6060 6056 6045 3031 4823",
+"after": "0 85 153 265 355 448 491 566 682 747 826 902 1194 1288 1334 1351 1440 1495 3293 3356 3392 3483 3571 3648 3700 3743 3775 3822 3868 3903 3937 3967 4015 4057 4124 4170 4195 4253 4320",
+"leaves": [
+30720,
+31200
+]
+},
+{
+"line": "8BX",
+"direction": "1",
+"stops": "5926 4882 4805 4811 7671 4883 4891 4888 4796 4799 7304 4901 6386 6855 6848 6851 3793 7334 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4111 4101 4108 4119 6060 6056 6045 3031 4823",
+"after": "0 88 159 276 370 467 512 590 710 778 861 940 1244 1341 1389 1408 1500 1546 3044 3096 3127 3202 3276 3340 3384 3419 3445 3485 3523 3553 3581 3606 3646 3681 3737 3775 3796 3844 3900",
+"leaves": [
+26400,
+26880
+]
+},
+{
+"line": "8BX",
+"direction": "1",
+"stops": "5926 4882 4805 4811 7671 4883 4891 4888 4796 4799 7304 4901 6386 6855 6848 6851 3793 7334 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4111 4101 4108 4119 6060 6056 6045 3031 4823",
+"after": "0 88 159 276 370 467 512 590 710 778 861 940 1244 1341 1389 1408 1500 1553 3275 3336 3371 3458 3542 3616 3666 3707 3737 3782 3826 3861 3893 3922 3968 4008 4073 4117 4140 4195 4260",
+"leaves": [
+28320
+]
+},
+{
+"line": "8BX",
+"direction": "1",
+"stops": "5926 4882 4805 4811 7671 4883 4891 4888 4796 4799 7304 4901 6386 6855 6848 6851 3793 7334 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4111 4101 4108 4119 6060 6056 6045 3031 4823",
+"after": "0 88 159 276 370 467 512 590 710 778 861 940 1244 1341 1389 1408 1500 1555 3353 3416 3452 3543 3631 3708 3760 3803 3835 3882 3928 3963 3997 4027 4075 4117 4184 4230 4255 4313 4380",
+"leaves": [
+29760,
+30240
+]
+},
+{
+"line": "8BX",
+"direction": "1",
+"stops": "5926 4882 4805 4811 7671 4883 4891 4888 4796 4799 7304 4901 6386 6855 6848 6851 3793 7334 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4111 4101 4108 4119 6060 6056 6045 3031 4823",
+"after": "0 92 166 287 385 485 532 613 739 810 895 977 1293 1395 1445 1464 1560 1609 3220 3276 3309 3390 3469 3538 3585 3623 3651 3694 3735 3767 3797 3824 3867 3905 3965 4006 4028 4080 4140",
+"leaves": [
+27360,
+27840
+]
+},
+{
+"line": "8BX",
+"direction": "1",
+"stops": "5926 4882 4805 4811 7671 4883 4891 4888 4796 4799 7304 4901 6386 6855 6848 6851 3793 7334 3725 3724 3723 3144 3124 3136 4821 4826 4818 4819 4820 4822 4111 4101 4108 4119 6060 6056 6045 3031 4823",
+"after": "0 92 166 287 385 485 532 613 739 810 895 977 1293 1395 1445 1464 1560 1614 3374 3436 3471 3560 3647 3722 3773 3815 3846 3892 3937 3972 4005 4035 4081 4123 4188 4234 4257 4314 4380",
+"leaves": [
+28800,
+29280
+]
+}
+]
+}

@@ -7,11 +7,11 @@
 // the car home falls smoothly with the quickest Muni, walk or bike ride they're comfortable on over the drive. The
 // walks and rides are the build's "alt" column, fixed, since a Muni change doesn't move them.
 
-/** Each lever's moved pairs as a Map pair -> minutes, built once per area. The file lists them flat: pair, minutes,
- * pair, minutes, ... */
+/** Each lever's moved pairs as a Map pair -> minutes, built once per area. The file lists them flat, each pair as
+ * its distance past the one before: 4, 26, 3, 19 is pair 4 at 26 minutes and pair 7 at 19. */
 export function leverMaps(D) {
   const M = {};
-  for (const [id, L] of Object.entries(D.levers)) { M[id] = new Map(); for (let i = 0; i < L.length; i += 2) M[id].set(L[i], L[i + 1]); }
+  for (const [id, L] of Object.entries(D.levers)) { M[id] = new Map(); for (let i = 0, k = 0; i < L.length; i += 2) M[id].set((k += L[i]), L[i + 1]); }
   return M;
 }
 
@@ -54,13 +54,13 @@ export function share(m, car, centre, slope) {
 }
 
 /** [lever id, weight] pairs that make up a line's setting, interpolated between library levels: frequency in the share
- * of headway removed (1 - 1/k), speed in percent. */
+ * of headway removed (1 - 1/k), speed in percent. levels.own: a line with frequency levels of its own (rail and the cable cars). */
 export function lineParts(line, s, levels) {
   const parts = [];
   if (s.k > 1) {
-    const [a, b] = levels.freq, x = 1 - 1 / s.k, xa = 1 - 1 / a, xb = 1 - 1 / b;
-    if (s.k <= a) parts.push([[`${line}:f${a}`, x / xa]]);
-    else { const t = Math.min(1, (x - xa) / (xb - xa)); parts.push([[`${line}:f${a}`, 1 - t], [`${line}:f${b}`, t]]); }
+    const F = levels.own?.[line] || levels.freq, i = Math.min(F.length - 1, F.findIndex((z) => s.k <= z) >>> 0), x = 1 - 1 / s.k, xb = 1 - 1 / F[i];   // the level at or above k, or the top one
+    if (i === 0) parts.push([[`${line}:f${F[0]}`, Math.min(1, x / xb)]]);
+    else { const xa = 1 - 1 / F[i - 1], t = Math.min(1, (x - xa) / (xb - xa)); parts.push([[`${line}:f${F[i - 1]}`, 1 - t], [`${line}:f${F[i]}`, t]]); }
   }
   if (s.p > 0) {
     const [a, b] = levels.speed, sc = s.scope === "line" ? "sl" : "sa";
@@ -78,9 +78,9 @@ export function anchor(D, p) {
 }
 
 /** Minutes a trip saves when several lines change, from each line's change on its own: the biggest in full and half of
- * the rest. Lines that run side by side stand in for each other, so their savings don't add up. The half is fitted by
- * least squares to budget plans routed whole in R5, 8 random sets of departure times each, on 21 of 41 neighborhoods
- * (routed-plans.json fit). Those plans only add buses; speed and stop changes use the half unchecked. */
+ * the rest. Lines that run side by side stand in for each other, so their savings don't add up. The half came from an
+ * earlier round of plans routed whole, and stayed as it was through the check in routed-plans.json. Those plans only add
+ * buses; speed and stop changes use the half unchecked. */
 export function together(ds) {
   let top = null, sum = 0;
   for (const d of ds) if (d) { sum += d; if (top == null || d < top) top = d; }
@@ -137,14 +137,98 @@ export function routedGap(R, trip) {
   const x = R[trip].map((r) => Math.round(100 * (r.page / mean(r.routed) - 1)));
   return [Math.min(...x), Math.max(...x)];
 }
-/** The same gaps in the neighborhoods together()'s half was not set on: every one outside R.fit, added up. */
-export function unseenGap(R, trip) {
-  const x = R[trip].map((r) => {
-    const s = Object.entries(r.areas).filter(([a]) => !R.fit.includes(a)).reduce((t, [, v]) => [t[0] + v[0], t[1] + v[1]], [0, 0]);
-    return Math.round(100 * (s[0] / s[1] - 1));
+/** The plans made for one neighborhood against the same plans routed whole, a row a budget: the gains added up, the middle
+ * size of gap in percent, and how many are off by half or more of those where either gain is at least 5 people. R.own's
+ * areas are [the page's gain, the full check's average, its lowest run, its highest]. */
+export function ownCheck(R) {
+  return R.own.map((r) => {
+    const gaps = Object.values(r.areas).filter((v) => Math.max(v[0], v[1]) >= 5).map((v) => (v[1] > 0 ? 100 * Math.abs(v[0] / v[1] - 1) : 999)).sort((a, b) => a - b), k = gaps.length >> 1;
+    return { budget: r.budget, page: r.page, routed: mean(r.routed), areas: Object.keys(r.areas).length, of: gaps.length, middle: Math.round(gaps.length % 2 ? gaps[k] : (gaps[k - 1] + gaps[k]) / 2),
+      half: gaps.filter((g) => g >= 50).length, quarter: gaps.filter((g) => g <= 25).length };
   });
-  return [Math.min(...x), Math.max(...x)];
 }
+/** The checks that are of a plan that buys something, in millions a year: the budgets the slider marks for a view. A
+ * neighborhood whose plan buys nothing at $5 million has no check there. checks: as checkRange()'s. */
+export function checkedAt(checks, plan) {
+  return (checks || []).filter((c) => allocate(plan, c.budget).n > 0).map((c) => c.budget / 1e6);
+}
+/** The lowest and highest a gain could be by the full checks: {lo, hi, exact, ran}, in people, or null where no check
+ * says. checks: one view's checked budgets, smallest first, each {budget, v: [the page's gain, the full check's average,
+ * its lowest run, its highest]}; plan: the view's purchases; gain: the page's gain at `dollars`. A check is of what a
+ * plan buys, so a budget that buys the same buses as a checked one has that check's range (exact), and one between two
+ * checked plans is read off a straight line by the money each one spends. Under the first check, or past the last,
+ * there's no range: nothing spent is a true zero, but nobody ran it, and a line from it would claim a check. The range
+ * always holds the page's own gain; ran is the checks' own range where it had to stretch to do so, else null. */
+export function checkRange(checks, plan, dollars, gain) {
+  const a = allocate(plan, dollars);
+  if (!a.n || !checks) return null;
+  let below = null;
+  const hold = (x, y, exact) => {
+    const own = Math.round(gain), lo = Math.round(x), hi = Math.round(y);
+    return { lo: Math.min(own, lo), hi: Math.max(own, hi), exact, ran: own < lo || own > hi ? [lo, hi] : null };
+  };
+  for (const c of checks) {
+    const b = allocate(plan, c.budget);
+    if (!b.n) continue;
+    if (b.n === a.n) return hold(c.v[2], c.v[3], true);
+    if (b.n > a.n) {
+      if (!below) return null;
+      const s = (a.spent - below.spent) / (b.spent - below.spent), line = (i) => below.v[i] + s * (c.v[i] - below.v[i]);
+      return hold(line(2), line(3), false);
+    }
+    below = { spent: b.spent, v: c.v };
+  }
+  return null;
+}
+/** The gain as the planner prints it, one form everywhere: "+7 to +40" where the full checks give a range, "Too uncertain
+ * to tell" where that range goes below zero, "Almost no change" where it's 0 to 0, and "about +38, not checked" where no
+ * check covers it, any line edit included. r: checkRange()'s; bought: anything bought or edited. Returns {kind, big,
+ * small, range, ran, own, unsure, tiny}: own and ran are the page's gain and the checks' own range, in the same words;
+ * unsure, nothing can be said of who gains; tiny, the change is under one person. */
+export function gainView(gain, r, bought, edited) {
+  const f = (x) => (x > 0 ? "+" : x < 0 ? "\u2212" : "") + Math.abs(x).toLocaleString("en-US"), own = f(Math.round(gain)), tiny = Math.round(gain) === 0;
+  const to = (x, y) => (x === y ? f(x) : f(x) + " to " + f(y)), G = { big: "No change yet", small: "", own, range: "", ran: "", unsure: false, tiny: false };
+  if (!bought) return { ...G, kind: "none" };
+  if (edited || !r) return { ...G, kind: "unchecked", big: "about " + own, small: ", not checked", tiny };
+  const zero = r.lo === 0 && r.hi === 0;
+  return { ...G, kind: r.exact ? "checked" : "between", big: r.lo < 0 ? "Too uncertain to tell" : zero ? "Almost no change" : to(r.lo, r.hi), range: to(r.lo, r.hi), ran: r.ran ? to(r.ran[0], r.ran[1]) : "", unsure: r.lo < 0, tiny: zero };
+}
+/** The slider's stops, in millions a year, one a position: every half million to $10 million and every million to $50
+ * million over half its length, then steps that widen to max, the plan's end. A budget up to $22 million takes two
+ * positions and a checked one seven, so a drag settles on a checked budget and the marks under the slider have room. */
+export function sliderStops(max, checked) {
+  const held = (m) => Array(checked.includes(m) ? 7 : m <= 22 ? 2 : 1).fill(m), low = [];
+  for (let m = 0; m <= 50; m += m < 10 ? 0.5 : 1) low.push(...held(m));
+  const n = low.length - 6 * checked.filter((m) => m > 50).length, high = new Set(checked.filter((m) => m > 50));
+  for (let i = 1; i <= n; i++) high.add(Math.round(50 * Math.pow(max / 50, Math.pow(i / n, 1.25))));
+  high.delete(50);
+  return low.concat(...[...high].sort((a, b) => a - b).map(held));
+}
+/** The slider's position for a budget: the middle of its stops, or the nearest stop to one it has no stop for. */
+export function stopOf(stops, m) {
+  let best = 0;
+  stops.forEach((x, i) => { if (Math.abs(x - m) < Math.abs(stops[best] - m)) best = i; });
+  return best + ((stops.lastIndexOf(stops[best]) - best) >> 1);
+}
+/** What the money and the reader's line edits come to together: {rows: [{name, b, k, p, stops, edited}], buses, cost,
+ * unpriced}. An edited line's setting takes the place of what the budget buys it. a: allocate()'s. */
+export function purchases(a, edits, price) {
+  const rows = [], names = new Set([...Object.keys(a.buses), ...Object.keys(edits)]);
+  let buses = 0, cost = a.spent, unpriced = false;
+  for (const name of names) {
+    const e = edits[name], had = a.buses[name] || 0, b = e ? e.b || 0 : had, P = price[name];
+    const x = { name, b, k: e && !P ? e.k : 1, p: e ? e.p : 0, stops: !!(e && e.stops), edited: !!e };
+    buses += b;
+    if (P && P.cost) cost += (b - had) * P.cost; else if (b) unpriced = true;
+    if (x.k > 1 || x.p > 0 || x.stops) unpriced = true;
+    if (b || x.k > 1 || x.p > 0 || x.stops) rows.push(x);
+  }
+  rows.sort((x, y) => y.edited - x.edited || y.b - x.b || x.name.localeCompare(y.name, "en", { numeric: true }));
+  return { rows, buses, cost: Math.max(0, cost), unpriced };
+}
+/** Whether the students' full check counts: today's school trips, started where the check starts them, have to match the
+ * map's minutes within a minute for 95% of trips. R.students: [trips, of them within a minute]. */
+export const studentsChecked = (R) => R.students[1] / R.students[0] >= 0.95;
 export const mean = (v) => v.reduce((a, x) => a + x, 0) / v.length;
 
 /** People free to choose with Muni alone on offer, by trip type ("w" commute, "h" high school), split by car at home:
@@ -220,21 +304,24 @@ export function allocate(plan, dollars) {
 /** What n buses cost a year as "$21.6M to $24.0M": run is the dollars a year to run them. The low end buys
  * only the buses past the spare ones Muni has, at buy a year each, and the high end buys every one. */
 export function costRange(run, n, buy, spare) {
-  const f = (x) => "$" + (x / 1e6).toFixed(1) + "M";
+  const f = (x) => (x >= 999.95e6 ? "$" + (x / 1e9).toFixed(2) + "B" : "$" + (x / 1e6).toFixed(1) + "M");
   return n ? f(run + Math.max(0, n - spare) * buy) + " to " + f(run + n * buy) : f(run);
 }
 
-/** The headline's two lines: "1,234 of 12,163" and "+120 from today" (no sign at zero: "Same as today"). */
-export function headline(yes, all, yes0) {
-  const f = (x) => Math.round(x).toLocaleString("en-US");
-  const d = Math.round(yes - yes0);
-  return { main: `${f(yes)} of ${f(all)}`, change: d === 0 ? "Same as today" : `${d > 0 ? "+" : "−"}${f(Math.abs(d))} from today` };
+/** Two parts of one figure as whole numbers that add up to it rounded: a, and total less a. Where rounding each would
+ * miss by one, the part nearer the halfway point gives way. */
+export function wholeParts(total, a) {
+  const b = total - a, T = Math.round(total), x = Math.round(a), y = Math.round(b);
+  return x + y === T ? [x, y] : Math.abs(a - (T - y)) <= Math.abs(b - (T - x)) ? [T - y, y] : [x, T - x];
 }
-
-/** The breakdown by car at home, on the headline's measure: each group's people free to choose out of everyone in it.
- * now: [free, of them with no car, commuters, of them with no car]. The groups add up to the headline. */
-export function groups(now) {
-  return [{ name: "No car at home", yes: now[1], all: now[3] }, { name: "Has a car", yes: now[0] - now[1], all: now[2] - now[3] }];
+/** The breakdown by car at home, on the headline's measure: each group's people with a safe alternative today, out of
+ * everyone in it, the plan's gain for them, and how full its bar is with that gain, 0 to 1. base and now: [free, of them
+ * with no car, commuters, of them with no car], today and with the plan. The two groups' counts and gains, whole
+ * numbers, add up to the headline's. */
+export function groups(base, now) {
+  const yes = wholeParts(base[0], base[1]), all = wholeParts(base[2], base[3]), gain = wholeParts(now[0] - base[0], now[1] - base[1]);
+  const full = [base[3] ? now[1] / base[3] : 0, base[2] > base[3] ? (now[0] - now[1]) / (base[2] - base[3]) : 0];
+  return ["No car at home", "Has a car"].map((name, i) => ({ name, yes: yes[i], all: all[i], gain: gain[i], full: full[i] }));
 }
 
 /** Each figure's label, naming its area: name null is citywide. The money is spent on the area's own residents when
@@ -242,7 +329,7 @@ export function groups(now) {
  * focused on that neighborhood"). */
 export function areaLabels(name, edited) {
   const where = name == null ? "citywide" : `in ${name}`;
-  return { area: (name == null ? "Citywide" : name) + (edited ? ", with your line edits" : ""), bars: `By car at home, ${where}`, buys: name == null ? "What it buys, citywide" : `What it buys for ${name}` };
+  return { area: (name == null ? "Citywide" : name) + (edited ? ", with your line edits" : ""), bars: `By car at home today, ${where}`, buys: name == null ? "What it buys, citywide" : `What it buys for ${name}` };
 }
 
 /** The plan the money follows: the trip type's plan for the picked area (by "hood" or "district", id its slug or
@@ -255,7 +342,7 @@ export function planFor(B, trip, by, id) {
 
 /** The trips a set of priced lines can move, ready to be counted at any number of buses on each line: what greedyPlan()
  * and replayPlan() share. A plan looks at hundreds of millions of trip and bus counts, so each trip keeps its line
- * changes as numbers (at the two routed frequency levels) and the part of its share that no Muni time changes; the
+ * changes as numbers (at each routed frequency level) and the part of its share that no Muni time changes; the
  * minutes are pairMinutes()'s and the share pairShare()'s, which a test holds them to. keep(A, k): only the trips it
  * passes count, as an area's own residents'. */
 function engine(areas, price, trip, keep) {
@@ -263,19 +350,20 @@ function engine(areas, price, trip, keep) {
   const at = Object.fromEntries(names.map((x, i) => [x, i]));
   const max = names.map((x) => Math.floor(2 * price[x].peak + 1e-9));   // k = 3, the library's top level
   const n = names.map(() => 0), byLine = names.map(() => []);
-  let weights = null;   // per line, the weight on each routed frequency level at each count of buses
+  let weights = null;   // per line, at each count of buses, the two routed frequency levels it sits between and their weights: [i, w, j, v]
   for (const A of areas) {
-    const D = A.D, [lo, hi] = D.levels.freq, { slope } = D.rule, centre = D.rule.centres[trip];
+    const D = A.D, FL = D.levels.freq, { slope } = D.rule, centre = D.rule.centres[trip];
     weights ||= names.map((nm, i) => {
-      const W = [new Float64Array(max[i] + 1), new Float64Array(max[i] + 1)];
-      for (let b = 1; b <= max[i]; b++) for (const [id, w] of lineParts("", { k: busK(b, price[nm].peak), p: 0 }, D.levels)[0]) W[id === `:f${lo}` ? 0 : 1][b] += w;
-      return W;
+      return Array.from({ length: max[i] + 1 }, (_, b) => {
+        const [p, q] = b ? lineParts("", { k: busK(b, price[nm].peak), p: 0 }, D.levels)[0].map(([id, w]) => [FL.findIndex((z) => id === `:f${z}`), w]) : [];
+        return [...(p || [0, 0]), ...(q || [0, 0])];
+      });
     });
     const mine = new Map();
     for (const l of [...D.lines].sort((x, y) => (x.name < y.name ? -1 : x.name > y.name ? 1 : 0))) {
       if (!(l.name in at)) continue;
       const ks = new Set();
-      for (const lv of [lo, hi]) for (const k of (D.levers[`${l.id}:f${lv}`] || []).filter((_x, i) => i % 2 === 0)) if (D.pairs[k][0] === trip && D.pairs[k][2] > 0 && (!keep || keep(A, k))) ks.add(k);
+      for (const lv of FL) for (const k of A.M[`${l.id}:f${lv}`]?.keys() ?? []) if (D.pairs[k][0] === trip && D.pairs[k][2] > 0 && (!keep || keep(A, k))) ks.add(k);
       for (const k of ks) { if (!mine.has(k)) mine.set(k, []); mine.get(k).push(l); }
     }
     for (const [k, ls] of [...mine].sort((x, y) => x[0] - y[0])) {
@@ -284,8 +372,8 @@ function engine(areas, price, trip, keep) {
       if (alt) for (let i = 0; i < alt.length; i += 2) { lvs.push(alt[i]); mins.push(alt[i + 1]); }
       for (let i = lvs.length - 1, t = 0; i >= 0; i--) tail[i] = t += (lvs[i] - (lvs[i + 1] || 0)) * pCurve(Math.max(mins[i], 0) / car, centre, slope);
       const T = { ai: areas.indexOf(A), people, cl, car, muni: anchor(D, D.pairs[k]), off: 0, floor: 0, centre, slope, lvs, mins, tail, dist: D.odist ? D.odist[o] : "",
-        lines: ls.map((l) => at[l.name]), dLo: [], dHi: [], f: 0 };
-      for (const l of ls) { T.dLo.push(delta(A.M, `${l.id}:f${lo}`, k, r0)); T.dHi.push(delta(A.M, `${l.id}:f${hi}`, k, r0)); }
+        lines: ls.map((l) => at[l.name]), d: [], f: 0 };
+      for (const l of ls) T.d.push(FL.map((z) => delta(A.M, `${l.id}:f${z}`, k, r0)));
       if (muni == null) { T.floor = shareOf(T, null); T.off = T.floor - shareOf(T, T.muni); }   // over the hour today: pairShare()'s count
       T.f = shareAt(T, -1, 0);
       T.lines.forEach((i, q) => byLine[i].push([T, q]));
@@ -294,7 +382,7 @@ function engine(areas, price, trip, keep) {
   /** a trip's share with b buses on its line q and every other line as it stands (q -1: every line as it stands) */
   function shareAt(T, q, b) {
     const ds = [];
-    for (let j = 0; j < T.lines.length; j++) { const i = T.lines[j], x = j === q ? b : n[i]; if (x) ds.push(weights[i][0][x] * T.dLo[j] + weights[i][1][x] * T.dHi[j]); }
+    for (let j = 0; j < T.lines.length; j++) { const i = T.lines[j], x = j === q ? b : n[i]; if (x) { const [a, w, c, v] = weights[i][x], d = T.d[j]; ds.push(w * d[a] + v * d[c]); } }
     const d = together(ds);
     return Math.max(T.floor, T.off + shareOf(T, Math.max(0, T.muni + d)));
   }

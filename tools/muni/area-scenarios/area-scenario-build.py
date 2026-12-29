@@ -92,13 +92,22 @@ def r1(x):
 
 
 def flat(rows):
-    """[[pair, minutes], ...] as the area files hold them, in pair order: [pair, minutes, pair, minutes, ...], a fifth shorter."""
-    return [x for row in sorted(rows, key=lambda r: r[0]) for x in row]
+    """[[pair, minutes], ...] as the area files hold them, in pair order: [pair, minutes, pair, minutes, ...], each pair as its
+    distance past the one before, two fifths shorter compressed."""
+    out, last = [], 0
+    for k, m in sorted(rows, key=lambda r: r[0]):
+        out += [k - last, m]
+        last = k
+    return out
 
 
 def rows_of(L):
     """flat() undone; the page's leverMaps() reads the same list."""
-    return list(zip(L[0::2], L[1::2]))
+    out, k = [], 0
+    for step, m in zip(L[0::2], L[1::2]):
+        k += step
+        out.append((k, m))
+    return out
 
 
 def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
@@ -204,7 +213,8 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
             "levers": levers, "lines": lines,
             "newRoute": None if not nr else {"miles": nr["miles"], "headway": nr["headway_min"], "mph": nr["mph"],
                                              "toBg": nr["to_bg"], "stops": len(nr["stop_ids"]), "coords": nr["coords"]},
-            "levels": {"freq": L["params"]["freq_levels"], "speed": L["params"]["speed_levels"]},
+            "levels": {"freq": L["params"]["freq_levels"], "speed": L["params"]["speed_levels"],
+                       "own": {r: x["freq_levels"] for r, x in sorted(L["lines"].items()) if "freq_levels" in x}},   # rail and the cable cars
             "elasticity": {"freq": E_FREQ, "ivt": E_IVT, "diversion": DIVERSION}, "_keyidx": keyidx}
 
 
@@ -367,7 +377,7 @@ def production_levers(L):
     fl, sl = L["params"]["freq_levels"], L["params"]["speed_levels"]
     ok = {"NEW:new"}
     for r in L["lines"]:
-        ok |= {"%s:f%d" % (r, k) for k in fl} | {"%s:sl%d" % (r, p) for p in sl} | {"%s:sa%d" % (r, p) for p in sl}
+        ok |= {"%s:f%g" % (r, k) for k in L["lines"][r].get("freq_levels", fl)} | {"%s:sl%d" % (r, p) for p in sl} | {"%s:sa%d" % (r, p) for p in sl}
         ok.add("%s:st" % r)
     return ok
 
@@ -378,7 +388,7 @@ def missing_levers(L):
     fl, sl = L["params"]["freq_levels"], L["params"]["speed_levels"]
     out = []
     for r, f in L["lines"].items():
-        need = ["%s:f%d" % (r, k) for k in fl] + ["%s:sl%d" % (r, p) for p in sl]
+        need = ["%s:f%g" % (r, k) for k in f.get("freq_levels", fl)] + ["%s:sl%d" % (r, p) for p in sl]
         if f["stops_in_area"]:
             need += ["%s:sa%d" % (r, p) for p in sl]
         out += [v for v in need if v not in L["variants"]]
@@ -473,7 +483,7 @@ def lever_rows(D):
             cars = []
             for c in range(3):
                 if lev.startswith("f"):
-                    rides = L["weekday"] * (int(lev[1:]) ** E["freq"][c] - 1)
+                    rides = L["weekday"] * (float(lev[1:]) ** E["freq"][c] - 1)
                 elif lev.startswith("s") and lev != "st":
                     part = 1.0 if lev.startswith("sl") else (min(1.0, L["stopsIn"] / L["stops"]) if L.get("stops") else 0.0)
                     rides = L["weekday"] * E["ivt"][c] * int(lev[2:]) / 100.0 * part
@@ -490,6 +500,8 @@ def lever_rows(D):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cm", default="")
+    ap.add_argument("--choose", default="", help="the library merged from the other set of start minutes (area-scenario-lines-merge.py --set A): "
+                    "its minutes, where they differ, go to choose-levels.json, which picks the plans' buses")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--kpis", default="", help="the area dashboard's kpis.json (lib/area_kpis.py), to set each "
                     "neighborhood's count beside the planner's in index.json")
@@ -531,7 +543,7 @@ def main():
         polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
         outlines[f["properties"]["nhood"]] = [[[round(x, 5), round(y, 5)] for x, y in ring[0::2] + ring[-1:]] for poly in polys for ring in poly[:1]]
     SITE.mkdir(parents=True, exist_ok=True)
-    index, stack, checks, streets = [], [], {}, {}
+    index, stack, checks, streets, choose = [], [], {}, {}, {}
     for p in sorted((OUT / "library").glob("*.json")):
         if p.name.endswith(".timing.json"):
             continue
@@ -546,11 +558,18 @@ def main():
         if L["params"]["max_minutes"] != ROUTED_MIN:
             sys.exit("CHECK FAILED: %s was routed up to %s minutes, not %d" % (p.name, L["params"]["max_minutes"], ROUTED_MIN))
         streets[slug(L["area"])] = L["params"]["inputs"]["sf.osm.pbf"]
+        if not L["params"].get("freq_starts") and not a.partial:
+            sys.exit("CHECK FAILED: %s has no line runs in it (area-scenario-lines.py, then area-scenario-lines-merge.py)" % p.name)
         miss = missing_levers(L)
         if miss and not a.partial:
             sys.exit("CHECK FAILED: %s lacks %d levers the page needs, e.g. %s" % (p.name, len(miss), miss[:5]))
         D = area_data(I, L, SP, veh, lines_csv, mm, outlines, MM)
         checks[L["area"]] = library_checks(None, L, D)
+        if a.choose:
+            other = area_data(I, read(pathlib.Path(a.choose) / p.name), SP, veh, lines_csv, mm, outlines, MM)
+            if other["pairs"] != D["pairs"] or set(other["levers"]) != set(D["levers"]):
+                sys.exit("CHECK FAILED: %s: the choosing set has other trips or levels" % p.name)
+            choose[slug(L["area"])] = {v: x for v, x in sorted(other["levers"].items()) if x != D["levers"][v]}
         keyidx = D.pop("_keyidx")
         D["run"] = run
         checks[L["area"]]["map"] = mc = map_counts(I, SP, DJ, L["area"], D, OC)
@@ -583,6 +602,8 @@ def main():
         w = csv.DictWriter(f, fieldnames=list(stack[0].keys()) if stack else ["area"], lineterminator="\n")
         w.writeheader()
         w.writerows(stack)
+    if a.choose:
+        write_json(str(OUT / "choose-levels.json"), choose, separators=(",", ":"), sort_keys=True)
     cal = read(OUT / "calibration.json") if (OUT / "calibration.json").exists() else None
     upd = DJ["updated"]   # the map's read dates
     write_json(str(SITE / "index.json"), {"areas": index, "calibration": cal, "updated": upd, "checks": checks, "run": run, "rule": counting_rule(),

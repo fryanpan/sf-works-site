@@ -111,7 +111,7 @@ assert.match(S.rules.brp, /bike routes/); for (const r of S.rulings) if (/iverte
 
 // The commute counts are two figures, each with its range, and no percent.
 const figs = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ""), num = (x) => +x.replace(/,/g, "");
-assert.match(figs, /Of about 220,000 commutes inside SF, half a mile to 6\.8 miles long, how many/);   // jobs, not people, and most of them
+assert.match(figs, /Of about 220,000 commutes of half a mile to 6\.8 miles inside SF, how many/);   // jobs, not people, and most of them
 for (const [k, t] of [["map", html], ["About", await about.render()]]) assert.ok(!/SF residents with a (short )?commute|short commute|where (SF )?residents work/i.test(t), `${k}: commutes aren't people, and aren't called short`);
 const Y = JSON.parse(fs.readFileSync(path.join(ROOT, "out/street-roles/summary.json"), "utf8"));
 const k = (n) => { const p = 10 ** (String(Math.round(n)).length - 2); return (Math.round(n / p) * p).toLocaleString("en-US"); };
@@ -146,12 +146,12 @@ assert.equal((figs.match(/%/g) || []).length, 0, "no percent");
 // under half of adults. The page says so between its two bike figures, and About gives the figures it rests on.
 const words = figs.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 for (const [k, t] of [["map", html], ["About", say]]) assert.ok(!/(most|few) (adults |people )?will ride|confident riders/i.test(t), `${k}: no claim about who would ride a street`);
-assert.match(words, /how many could be biked on low-stress streets, rated 1 or 2 out of 4\?/);
+assert.match(words, /how many have a low-stress bike route \(rated 1 or 2 out of 4\)\?/);
 assert.equal(M.LOW, 2, "the commute test is stress 1 or 2");
 assert.deepEqual(SR.STRESS_BANDS.map((b) => b[1]), ["Low stress (1 or 2)", "Stressful (3)", "Most stressful (4)"]);
 const score = fs.readFileSync(path.join(ROOT, "lib/comfort.py"), "utf8"), quiet = Math.round(100 * +/^QUIET_ANCHOR = ([\d.]+)/m.exec(score)[1]);
 assert.ok(quiet < 50, `a quiet street is ${quiet}% comfortable, so "under half" is wrong`);
-assert.match(words, /Biking [\d,]+ → [\d,]+ Walking [\d,]+ either way A low-stress route isn't enough for everyone: we estimate under half of adults would be comfortable biking even a quiet street\./);
+assert.match(words, /nearest school, park, library or shops\? Today With our network Biking [\d,]+ [\d,]+ Walking ([\d,]+) \1 Fixing one block can open a whole commute, but we estimate under half of adults would be comfortable sharing a quiet street with cars\./);
 assert.ok(say.includes(`we estimate ${quiet}% of SF adults would be comfortable on one shared with cars`), "About gives the quiet street's share");
 const type = (t) => new RegExp(`^  ${t} .* (\\d+)%$`, "m").exec(score)[1];
 assert.ok(say.includes(`a Slow Street at ${type("slow")}% and a lane with flexible posts at ${type("flex")}%`), "and the survey's");
@@ -159,10 +159,20 @@ const Q = read("site/data/street-roles/comfort.json"), under = SR.ridesUnder(50)
 assert.ok(Math.abs(under.comfortable - bike.network) < 1, `the rides add up to ${under.comfortable}, not ${bike.network}`);
 assert.ok(say.includes(`about ${Math.round(100 * under.share)}% of these rides still use a block where under half would be comfortable`), "and the rides that still meet one");
 assert.ok(say.includes(`commutes reach ${(Y.connected_network / Y.connected_today).toFixed(1)} times today's count while this figure grows ${Math.round(100 * (bike.network / bike.today - 1))}%`), "and how differently the two grow");
+// The places the comfort question names are the ones counted, and the panel says what "with our network" assumes: the
+// model gives every local street a light-traffic rating and every planned bikeway and shared bike route its built one.
+assert.deepEqual(Q.kinds, ["grocery", "library", "park", "commercial", "elementary", "high"]);
+assert.match(words, /With our network: barriers keep through cars off local streets, and the City's planned bike routes are built\./);
+{
+  const B1 = { today: [4], plan: [""], mph: [25], lanes: [2], dir: [1], muni: [0] };
+  assert.equal(M.stress("through", B1, 0), 4); assert.equal(M.stress("local", B1, 0), 1, "a local street gets the light-traffic rating");
+  assert.equal(M.stress("through", { ...B1, plan: ["S"] }, 0), 1, "a planned separated bikeway is built whatever the role");
+  assert.equal(M.stress("bike", { ...B1, plan: ["H"] }, 0), 1, "and so is a planned shared route");
+}
 // While Market Street has no grade of its own, both pages say its rating moves the counts past their ranges.
 const mkt = Y.market_if["2"], open = Y.market_grade === null;
 if (open) for (const w of ["today", "network"]) assert.ok(k(mkt[w]) !== k(Y.range[w][1]) && mkt[w] > Y.range[w][1], `Market at 2 is above the ${w} range`);
-assert.equal(words.includes("Rating Market Street low stress would put both counts above these ranges."), open, "the map says the ranges leave Market out");
+assert.equal(words.includes("If Market Street counted as low stress, both counts would top these ranges."), open, "the map says the ranges leave Market out");
 assert.equal(say.includes(`about ${k(mkt.today)} commutes would connect today and ${k(mkt.network)} with our network, both above the ranges we show`), open, "and About gives the counts");
 const reasons = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/street-roles/rulings.json"), "utf8")).rulings;
 for (const r of reasons) assert.ok(say.includes(r.reason.replace(/<[^>]+>/g, "")), `About's table has ${r.id}`);

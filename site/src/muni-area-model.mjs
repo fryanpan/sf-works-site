@@ -7,11 +7,11 @@
 // the car home falls smoothly with the quickest Muni, walk or bike ride they're comfortable on over the drive. The
 // walks and rides are the build's "alt" column, fixed, since a Muni change doesn't move them.
 
-/** Each lever's moved pairs as a Map pair -> minutes, built once per area. The file lists them flat: pair, minutes,
- * pair, minutes, ... */
+/** Each lever's moved pairs as a Map pair -> minutes, built once per area. The file lists them flat, each pair as
+ * its distance past the one before: 4, 26, 3, 19 is pair 4 at 26 minutes and pair 7 at 19. */
 export function leverMaps(D) {
   const M = {};
-  for (const [id, L] of Object.entries(D.levers)) { M[id] = new Map(); for (let i = 0; i < L.length; i += 2) M[id].set(L[i], L[i + 1]); }
+  for (const [id, L] of Object.entries(D.levers)) { M[id] = new Map(); for (let i = 0, k = 0; i < L.length; i += 2) M[id].set((k += L[i]), L[i + 1]); }
   return M;
 }
 
@@ -54,13 +54,13 @@ export function share(m, car, centre, slope) {
 }
 
 /** [lever id, weight] pairs that make up a line's setting, interpolated between library levels: frequency in the share
- * of headway removed (1 - 1/k), speed in percent. */
+ * of headway removed (1 - 1/k), speed in percent. levels.own: a line with frequency levels of its own (rail and the cable cars). */
 export function lineParts(line, s, levels) {
   const parts = [];
   if (s.k > 1) {
-    const [a, b] = levels.freq, x = 1 - 1 / s.k, xa = 1 - 1 / a, xb = 1 - 1 / b;
-    if (s.k <= a) parts.push([[`${line}:f${a}`, x / xa]]);
-    else { const t = Math.min(1, (x - xa) / (xb - xa)); parts.push([[`${line}:f${a}`, 1 - t], [`${line}:f${b}`, t]]); }
+    const F = levels.own?.[line] || levels.freq, i = Math.min(F.length - 1, F.findIndex((z) => s.k <= z) >>> 0), x = 1 - 1 / s.k, xb = 1 - 1 / F[i];   // the level at or above k, or the top one
+    if (i === 0) parts.push([[`${line}:f${F[0]}`, Math.min(1, x / xb)]]);
+    else { const xa = 1 - 1 / F[i - 1], t = Math.min(1, (x - xa) / (xb - xa)); parts.push([[`${line}:f${F[i - 1]}`, 1 - t], [`${line}:f${F[i]}`, t]]); }
   }
   if (s.p > 0) {
     const [a, b] = levels.speed, sc = s.scope === "line" ? "sl" : "sa";
@@ -78,9 +78,9 @@ export function anchor(D, p) {
 }
 
 /** Minutes a trip saves when several lines change, from each line's change on its own: the biggest in full and half of
- * the rest. Lines that run side by side stand in for each other, so their savings don't add up. The half is fitted by
- * least squares to budget plans routed whole in R5, 8 random sets of departure times each, on 21 of 41 neighborhoods
- * (routed-plans.json fit). Those plans only add buses; speed and stop changes use the half unchecked. */
+ * the rest. Lines that run side by side stand in for each other, so their savings don't add up. The half came from an
+ * earlier round of plans routed whole, and stayed as it was through the check in routed-plans.json. Those plans only add
+ * buses; speed and stop changes use the half unchecked. */
 export function together(ds) {
   let top = null, sum = 0;
   for (const d of ds) if (d) { sum += d; if (top == null || d < top) top = d; }
@@ -137,14 +137,49 @@ export function routedGap(R, trip) {
   const x = R[trip].map((r) => Math.round(100 * (r.page / mean(r.routed) - 1)));
   return [Math.min(...x), Math.max(...x)];
 }
-/** The same gaps in the neighborhoods together()'s half was not set on: every one outside R.fit, added up. */
-export function unseenGap(R, trip) {
-  const x = R[trip].map((r) => {
-    const s = Object.entries(r.areas).filter(([a]) => !R.fit.includes(a)).reduce((t, [, v]) => [t[0] + v[0], t[1] + v[1]], [0, 0]);
-    return Math.round(100 * (s[0] / s[1] - 1));
+/** The plans made for one neighborhood against the same plans routed whole, a row a budget: the gains added up, the middle
+ * size of gap in percent, and how many are off by half or more of those where either gain is at least 5 people. R.own's
+ * areas are [the page's gain, the full check's average, its lowest run, its highest]. */
+export function ownCheck(R) {
+  return R.own.map((r) => {
+    const gaps = Object.values(r.areas).filter((v) => Math.max(v[0], v[1]) >= 5).map((v) => (v[1] > 0 ? 100 * Math.abs(v[0] / v[1] - 1) : 999)).sort((a, b) => a - b), k = gaps.length >> 1;
+    return { budget: r.budget, page: r.page, routed: mean(r.routed), areas: Object.keys(r.areas).length, of: gaps.length, middle: Math.round(gaps.length % 2 ? gaps[k] : (gaps[k - 1] + gaps[k]) / 2),
+      half: gaps.filter((g) => g >= 50).length, quarter: gaps.filter((g) => g <= 25).length };
   });
-  return [Math.min(...x), Math.max(...x)];
 }
+/** The range the planner shows in place of one neighborhood's gain when a single number would say too much: [lowest,
+ * highest] people, or null when the number stands. It's a range under $10 million, and where the full check at the
+ * budget, or at either checked budget it sits between, reaches zero or is off by half or more. Between checked budgets
+ * the lowest and highest runs are read off a straight line, from nothing at $0, and the range always holds the page's own gain. own: [{budget,
+ * areas}] of R.own, smallest first; gain: the page's gain at that budget. */
+export function ownRange(own, slug, dollars, gain) {
+  const k = own.findIndex((r) => dollars <= r.budget);
+  if (k < 0 || !(dollars > 0)) return null;
+  const at = (i) => (i < 0 ? { budget: 0, v: [0, 0, 0, 0] } : { budget: own[i].budget, v: own[i].areas[slug] || [0, 0, 0, 0] });
+  const hi = at(k), lo = at(k - 1), exact = dollars === hi.budget;
+  const weak = ({ v }) => v[3] > 0 && (Math.round(v[2]) <= 0 || !(v[1] > 0) || Math.abs(v[0] / v[1] - 1) >= 0.5);
+  if (dollars >= 10e6 && !weak(hi) && (exact || !weak(lo))) return null;
+  const t = (dollars - lo.budget) / (hi.budget - lo.budget), line = (i) => lo.v[i] + t * (hi.v[i] - lo.v[i]);
+  const out = [Math.round(Math.min(gain, line(2))), Math.round(Math.max(gain, line(3)))];
+  return out[0] === out[1] ? null : out;
+}
+/** A range as the change line reads: "+7 to +40 from today". */
+export function rangeText([lo, hi]) {
+  const f = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toLocaleString("en-US");
+  return `${f(lo)} to ${f(hi)} from today`;
+}
+/** What the planner says beside one neighborhood's gain at a budget in dollars, from the budgets checked (ownCheck()'s
+ * rows, smallest first): the worse of the two it sits between, null past the largest. A budget with over 1 in 10
+ * neighborhoods off by half or more gives that count; the rest say most are close. */
+export function ownCaution(rows, dollars) {
+  const k = rows.findIndex((r) => dollars <= r.budget);
+  if (k < 0) return null;
+  const near = [rows[k]].concat(k && dollars < rows[k].budget ? [rows[k - 1]] : []), r = near.reduce((a, b) => (b.half / b.of > a.half / a.of ? b : a));
+  return r.half / r.of > 0.1 ? `About 1 in ${Math.round(r.of / r.half)} is off by half or more.` : "Most are within a quarter of a fuller check.";
+}
+/** Whether the students' full check counts: today's school trips, started where the check starts them, have to match the
+ * map's minutes within a minute for 95% of trips. R.students: [trips, of them within a minute]. */
+export const studentsChecked = (R) => R.students[1] / R.students[0] >= 0.95;
 export const mean = (v) => v.reduce((a, x) => a + x, 0) / v.length;
 
 /** People free to choose with Muni alone on offer, by trip type ("w" commute, "h" high school), split by car at home:
@@ -220,7 +255,7 @@ export function allocate(plan, dollars) {
 /** What n buses cost a year as "$21.6M to $24.0M": run is the dollars a year to run them. The low end buys
  * only the buses past the spare ones Muni has, at buy a year each, and the high end buys every one. */
 export function costRange(run, n, buy, spare) {
-  const f = (x) => "$" + (x / 1e6).toFixed(1) + "M";
+  const f = (x) => (x >= 999.95e6 ? "$" + (x / 1e9).toFixed(2) + "B" : "$" + (x / 1e6).toFixed(1) + "M");
   return n ? f(run + Math.max(0, n - spare) * buy) + " to " + f(run + n * buy) : f(run);
 }
 
@@ -255,7 +290,7 @@ export function planFor(B, trip, by, id) {
 
 /** The trips a set of priced lines can move, ready to be counted at any number of buses on each line: what greedyPlan()
  * and replayPlan() share. A plan looks at hundreds of millions of trip and bus counts, so each trip keeps its line
- * changes as numbers (at the two routed frequency levels) and the part of its share that no Muni time changes; the
+ * changes as numbers (at each routed frequency level) and the part of its share that no Muni time changes; the
  * minutes are pairMinutes()'s and the share pairShare()'s, which a test holds them to. keep(A, k): only the trips it
  * passes count, as an area's own residents'. */
 function engine(areas, price, trip, keep) {
@@ -263,19 +298,20 @@ function engine(areas, price, trip, keep) {
   const at = Object.fromEntries(names.map((x, i) => [x, i]));
   const max = names.map((x) => Math.floor(2 * price[x].peak + 1e-9));   // k = 3, the library's top level
   const n = names.map(() => 0), byLine = names.map(() => []);
-  let weights = null;   // per line, the weight on each routed frequency level at each count of buses
+  let weights = null;   // per line, at each count of buses, the two routed frequency levels it sits between and their weights: [i, w, j, v]
   for (const A of areas) {
-    const D = A.D, [lo, hi] = D.levels.freq, { slope } = D.rule, centre = D.rule.centres[trip];
+    const D = A.D, FL = D.levels.freq, { slope } = D.rule, centre = D.rule.centres[trip];
     weights ||= names.map((nm, i) => {
-      const W = [new Float64Array(max[i] + 1), new Float64Array(max[i] + 1)];
-      for (let b = 1; b <= max[i]; b++) for (const [id, w] of lineParts("", { k: busK(b, price[nm].peak), p: 0 }, D.levels)[0]) W[id === `:f${lo}` ? 0 : 1][b] += w;
-      return W;
+      return Array.from({ length: max[i] + 1 }, (_, b) => {
+        const [p, q] = b ? lineParts("", { k: busK(b, price[nm].peak), p: 0 }, D.levels)[0].map(([id, w]) => [FL.findIndex((z) => id === `:f${z}`), w]) : [];
+        return [...(p || [0, 0]), ...(q || [0, 0])];
+      });
     });
     const mine = new Map();
     for (const l of [...D.lines].sort((x, y) => (x.name < y.name ? -1 : x.name > y.name ? 1 : 0))) {
       if (!(l.name in at)) continue;
       const ks = new Set();
-      for (const lv of [lo, hi]) for (const k of (D.levers[`${l.id}:f${lv}`] || []).filter((_x, i) => i % 2 === 0)) if (D.pairs[k][0] === trip && D.pairs[k][2] > 0 && (!keep || keep(A, k))) ks.add(k);
+      for (const lv of FL) for (const k of A.M[`${l.id}:f${lv}`]?.keys() ?? []) if (D.pairs[k][0] === trip && D.pairs[k][2] > 0 && (!keep || keep(A, k))) ks.add(k);
       for (const k of ks) { if (!mine.has(k)) mine.set(k, []); mine.get(k).push(l); }
     }
     for (const [k, ls] of [...mine].sort((x, y) => x[0] - y[0])) {
@@ -284,8 +320,8 @@ function engine(areas, price, trip, keep) {
       if (alt) for (let i = 0; i < alt.length; i += 2) { lvs.push(alt[i]); mins.push(alt[i + 1]); }
       for (let i = lvs.length - 1, t = 0; i >= 0; i--) tail[i] = t += (lvs[i] - (lvs[i + 1] || 0)) * pCurve(Math.max(mins[i], 0) / car, centre, slope);
       const T = { ai: areas.indexOf(A), people, cl, car, muni: anchor(D, D.pairs[k]), off: 0, floor: 0, centre, slope, lvs, mins, tail, dist: D.odist ? D.odist[o] : "",
-        lines: ls.map((l) => at[l.name]), dLo: [], dHi: [], f: 0 };
-      for (const l of ls) { T.dLo.push(delta(A.M, `${l.id}:f${lo}`, k, r0)); T.dHi.push(delta(A.M, `${l.id}:f${hi}`, k, r0)); }
+        lines: ls.map((l) => at[l.name]), d: [], f: 0 };
+      for (const l of ls) T.d.push(FL.map((z) => delta(A.M, `${l.id}:f${z}`, k, r0)));
       if (muni == null) { T.floor = shareOf(T, null); T.off = T.floor - shareOf(T, T.muni); }   // over the hour today: pairShare()'s count
       T.f = shareAt(T, -1, 0);
       T.lines.forEach((i, q) => byLine[i].push([T, q]));
@@ -294,7 +330,7 @@ function engine(areas, price, trip, keep) {
   /** a trip's share with b buses on its line q and every other line as it stands (q -1: every line as it stands) */
   function shareAt(T, q, b) {
     const ds = [];
-    for (let j = 0; j < T.lines.length; j++) { const i = T.lines[j], x = j === q ? b : n[i]; if (x) ds.push(weights[i][0][x] * T.dLo[j] + weights[i][1][x] * T.dHi[j]); }
+    for (let j = 0; j < T.lines.length; j++) { const i = T.lines[j], x = j === q ? b : n[i]; if (x) { const [a, w, c, v] = weights[i][x], d = T.d[j]; ds.push(w * d[a] + v * d[c]); } }
     const d = together(ds);
     return Math.max(T.floor, T.off + shareOf(T, Math.max(0, T.muni + d)));
   }

@@ -20,9 +20,12 @@ import path from "node:path";
 import { ROOT } from "./lib/repo.mjs";
 import { leverMaps, tallyFree, scenario, greedyPlan, replayer, allocate, overHourGain } from "../src/muni-area-model.mjs";
 
+// A plan isn't rewarded for lucky start minutes: where a line ran on two sets of start minutes, the buses are chosen from one set's gains
+// (out/muni-area-scenarios/choose-levels.json) and the plan's gains are counted from the other set's, in the area files.
 const DIR = path.join(ROOT, "site/data/muni-area-planner");
 const OPT = path.join(ROOT, "site/data/muni-optimizer");
 const OUT = path.join(DIR, "budget.json");
+const CHOOSE = path.join(ROOT, "out/muni-area-scenarios/choose-levels.json");
 const STEP = 2_000_000;   // the slider's step: a round number near one bus's yearly cost (median $1.5M)
 const ABOUT = 22_000_000;   // the budget the about page's example uses
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
@@ -46,7 +49,11 @@ export const pieces = (buys, price) => buys.flatMap((b) => {
 });
 const r2 = (x) => Math.round(x * 100) / 100;
 
-export function build(log = () => {}) {
+/** The areas as the plans are chosen: the area files with the choosing set's minutes in place of the counting set's. */
+export const choosing = (areas, C) => areas.map((A) => { const D = { ...A.D, levers: { ...A.D.levers, ...(C[A.slug] || {}) } }; return { ...A, D, M: leverMaps(D) }; });
+
+/** The area files, each line's price, and the areas as the plans are chosen. */
+export function inputs() {
   const index = read(path.join(DIR, "index.json"));
   const month = fs.readdirSync(OPT).filter((f) => /^\d{4}-\d{2}\.json$/.test(f)).sort().at(-1);
   const O = read(path.join(OPT, month));
@@ -59,6 +66,11 @@ export function build(log = () => {}) {
     const D = read(path.join(DIR, `${a.slug}.json`));
     return { D, M: leverMaps(D), slug: a.slug, name: a.area };
   });
+  return { index, month, price, areas, chosen: choosing(areas, read(CHOOSE)) };
+}
+
+export function build(log = () => {}) {
+  const { index, month, price, areas, chosen } = inputs();
   const dists = [...new Set(areas.flatMap((A) => A.D.odist))].sort((a, b) => +a - +b);
   const di = Object.fromEntries(dists.map((d, i) => [d, i]));
   log(`${areas.length} areas, ${Object.keys(price).length} priced lines`);
@@ -104,11 +116,11 @@ export function build(log = () => {}) {
       const rows = (m) => [...m].sort((a, b) => a[0] - b[0]).map(([j, [g, c]]) => [j, r2(g), r2(c)]).filter((r) => r[1] || r[2]);
       return out.map((x) => [x.line, x.buses, Math.round(x.buses * price[x.line].cost), r2(x.gain), r2(x.carless), keep === "district" ? [] : rows(x.h), keep === "hood" ? [] : rows(x.d)]);
     };
-    const city = plan(greedyPlan(areas, price, { trip, log }));
+    const city = plan(greedyPlan(chosen, price, { trip, log }));
     const hoodPlans = {}, districtPlans = {};
-    areas.forEach((A, i) => { hoodPlans[A.slug] = plan(greedyPlan([A], price, { trip }), "hood", (ai) => ai === i); });
+    areas.forEach((A, i) => { hoodPlans[A.slug] = plan(greedyPlan([chosen[i]], price, { trip }), "hood", (ai) => ai === i); });
     for (const d of dists) {
-      const mine = areas.filter((A) => A.D.odist.includes(d));
+      const mine = chosen.filter((A) => A.D.odist.includes(d));
       districtPlans[d] = plan(greedyPlan(mine, price, { trip, keep: (A, k) => A.D.odist[A.D.pairs[k][6]] === d }), "district", (ai, dd) => dd === d);
     }
     log(`${trip}: ${city.length} citywide purchases`);

@@ -85,25 +85,63 @@ try {
     ok(h.n === want && /^\+[\d,]+ from today$/.test(h.chg) && /who work in San Francisco/.test(h.what) && +c[1] <= 22 && +c[2] > +c[1] && !/more buses in 2019/.test(h.spent), `${view} at $22 million reads ${h.n} (want ${want}; "${h.chg}", "${h.what}", "${h.spent}")`);
   }
 
-  // every gain carries the caution while the check is redone; $0 has no gain to caution about
-  const CAUTION = "Rough estimate. Gains near BART may be too high, most of all in the Excelsior, Outer Mission and the Mission. We're fixing this and redoing our accuracy check.";
-  for (const [q, want] of [["", false], ["?m=22", true], ["?area=bernal-heights", false], ["?m=22&area=bernal-heights", true], ["?m=22&by=district&area=9", true]]) {
+  // one neighborhood or district carries its caution once there is a gain, saying what was checked; the city and $0 don't
+  const rough = "The range is from 8 fuller checks.", close = "Most are within a quarter of a fuller check.", not = "We haven't checked plans like this one.";
+  for (const [q, want] of [["", null], ["?m=22", null], ["?area=bernal-heights", null], ["?m=4&area=bernal-heights", rough], ["?m=8&area=portola", rough], ["?m=10&area=bernal-heights", close], ["?m=10&area=excelsior", rough], ["?m=10&area=oceanview-merced-ingleside", rough], ["?m=22&area=bernal-heights", close], ["?m=24&area=bernal-heights", not], ["?m=22&trip=h&area=bernal-heights", not], ["?m=22&by=district&area=9", not], ["?m=22&area=bayview-hunters-point&adv=1&" + E8, not]]) {
     await page.goto(url(q)); await headline(page);
-    ok(await page.locator("#bp-one").isVisible() === want && await page.locator("#bp-one").textContent() === CAUTION, `the caution ${want ? "shows" : "is hidden"} at ${q || "$0"} (${await page.locator("#bp-area").textContent()})`);
+    ok(await page.locator("#bp-one").isVisible() === !!want && (!want || await page.locator("#bp-one").textContent() === `Rough estimate. ${want}`), `the one-area caution ${want ? `says "${want}"` : "is hidden"} at ${q || "$0"} (${await page.locator("#bp-one").textContent()})`);
   }
+  // where the checks disagree most, or reach zero, the gain is a range and never one number
+  for (const [q, want] of [["?m=10&area=excelsior", /^\+7 to \+40 from today$/], ["?m=10&area=oceanview-merced-ingleside", /^−3 to \+53 from today$/], ["?m=4&area=oceanview-merced-ingleside", /^−\d+ to \+\d+ from today$/], ["?m=6&area=oceanview-merced-ingleside", /^−\d+ to \+\d+ from today$/], ["?m=10&area=bernal-heights", /^\+\d+ from today$/]]) {
+    await page.goto(url(q)); const h = await headline(page);
+    ok(want.test(h.chg), `${q} reads "${h.chg}"`);
+  }
+  await page.goto(url("?m=22&area=bernal-heights"));
   ok(await page.locator("#bp-one a").getAttribute("href") === `${BASE}${about.path}#routed-whole` && about.render().includes('id="routed-whole"'), "the caution links to the accuracy section");
-  // on a laptop and a phone it stays off the map and inside the page, in one place
-  for (const [width, height] of [[1366, 768], [390, 844]]) {
-    await page.setViewportSize({ width, height });
-    await page.goto(url("?m=22&area=excelsior")); await headline(page);
-    const f = await page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), n = r("#bp-one"), m = r(".maplibregl-map"); return { over: n.left < m.right && n.right > m.left && n.top < m.bottom && n.bottom > m.top, in: n.left >= 0 && n.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth, n: document.body.innerText.split("Gains near BART").length - 1, h: n.height }; });
-    ok(!f.over && f.in && f.n === 1 && f.h > 0, `the caution stays off the map at ${width} wide (${JSON.stringify(f)})`);
+
+  // the gain's (i) and the about page say the same thing about it, and the gain is the one they name
+  await page.goto(url("?m=22"));
+  const cityGain = (await headline(page)).chg.split(" ")[0];
+  ok(cityGain === "+344" && pg.GAIN_NOTE.includes(`${cityGain} comes from`) && about.render().includes(pg.GAIN_NOTE), `the gain at $22 million is ${cityGain} on both pages`);
+  await page.waitForFunction(() => customElements.get("wa-popover"), null, { timeout: 30000 }).catch(() => {});
+  await page.locator("#bp-gain-i").click();
+  await page.locator("wa-popover[for=bp-gain-i] li").waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
+  ok(await page.locator("wa-popover[for=bp-gain-i] li").isVisible() && (await page.locator("wa-popover[for=bp-gain-i] li").textContent()) === pg.GAIN_NOTE, "the (i) beside the gain says what it adds up");
+
+  // moving the slider moves nothing below the gain, on a laptop or a phone
+  for (const width of [1366, 390]) {
+    await page.setViewportSize({ width, height: width > 400 ? 768 : 844 });
+    await page.goto(url("?area=bernal-heights")); await headline(page);
+    const seen = [];
+    for (const m of [0, 2, 22, 50]) seen.push(String(await page.evaluate((v) => { const s = document.getElementById("bp-m"); s.value = v; s.dispatchEvent(new Event("input")); return ["bp-crowd", "bp-bars", ...(innerWidth < 900 ? ["bp-m"] : [])].map((x) => Math.round(document.getElementById(x).getBoundingClientRect().top)); }, m)));
+    ok(new Set(seen).size === 1, `${width}px: the figures stay put from $0 to $50 million (${seen.join(" | ")})`);
   }
   await page.setViewportSize({ width: 1366, height: 768 });
 
-  await page.goto(url("?m=22"));
-  const cityGain = (await headline(page)).chg.split(" ")[0];
-  ok(cityGain === "+372" && about.render().includes(`${cityGain} is the sum of small shifts`), `the gain at $22 million is ${cityGain} on both pages`);
+  // an area by name, from the keyboard alone
+  await page.goto(url("?m=22")); await headline(page);
+  await page.waitForFunction(() => customElements.get("wa-popover"), null, { timeout: 30000 }).catch(() => {});
+  await page.locator("#ss-area-btn").focus(); await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.activeElement?.id === "ss-area-find", null, { timeout: 10000 }).catch(() => {});
+  await page.keyboard.type("portola"); await page.keyboard.press("Enter"); await headline(page);
+  ok(await page.locator("#bp-area").textContent() === "Portola" && /area=portola/.test(page.url()) && await page.locator("[data-area-label]").textContent() === "Portola", "typing a neighborhood's name and Enter picks it");
+  await page.locator("#ss-area-btn").click(); await page.locator('.ss-opt[data-value="district:9"]').click(); await headline(page);
+  ok(await page.locator("#bp-area").textContent() === "District 9" && await page.locator('[data-by="district"]').getAttribute("aria-pressed") === "true", "picking a district switches the map to districts");
+  await page.locator("#ss-area-btn").click(); await page.locator('.ss-opt[data-value="all"]').click(); await headline(page);
+  ok(await page.locator("#bp-area").textContent() === "Citywide" && !/area=/.test(page.url()), "All of San Francisco goes back to the city");
+  const names = await page.evaluate(() => [...document.querySelectorAll(".ss-opt")].map((o) => o.dataset.value).filter((v) => v !== "all" && !v.startsWith("district:")));
+  ok(names.length === B.hoods.length && B.hoods.every((h) => names.includes(h.name.replace(/ /g, "_"))), `every neighborhood on the map is in the list (${names.length})`);
+
+  // crowding is today's whatever the budget, large costs read in billions, and one line is one line
+  ok(/^Standing room today/.test(await page.locator("#bp-crowd").textContent()), "the standing room figure is labelled as today's");
+  await page.goto(url("?m=1480")); const most = (await headline(page)).spent;
+  ok(/\$1\.6\dB to \$1\.6\dB a year/.test(most), `a large plan's cost is in billions ("${most}")`);
+  // the list names six lines, so take a district and budget whose plan adds buses to exactly seven
+  let seven = null;
+  for (const id of DISTS) for (let m = 1; m <= 100 && !seven; m++) if (Object.keys(allocate(planFor(B, "w", "district", id), m * 1e6).buses).length === 7) seven = [m, id];
+  ok(seven, `a district's plan adds buses to seven lines at some budget (District ${seven?.[1]} at $${seven?.[0]} million)`);
+  await page.goto(url(`?m=${seven[0]}&by=district&area=${seven[1]}`)); await headline(page);
+  ok(/and 1 more line$/.test(await page.locator("#bp-buys").textContent()), "one more line, not lines");
 
   // the about page's wide tables scroll inside themselves on a phone, not the page
   await page.setViewportSize({ width: 390, height: 844 });

@@ -16,6 +16,10 @@ export const SUMMARY = read("out/street-roles/summary.json");
 export const STREETS_FILE = "site/data/street-roles/streets.json";
 export const COMMUTES_FILE = "site/data/street-roles/commutes.json";
 export const COMFORT_FILE = "site/data/street-roles/comfort.json";
+// What a block that is a Slow Street today is rated once a reader makes it a through street, by CNN: SFMTA's index
+// (tools/street-roles/street-roles.py slow). The build's own ratings and the default figures never use it.
+export const SLOW_FILE = "site/data/street-roles/slow-index.json";
+export const SLOW_INDEX = read(SLOW_FILE).ratings;
 // The comfort figures the build wrote (tools/street-roles/street-roles.py comfort, lib/comfort.py on How Residents
 // Travel's trips), today and with the default roles: everything but the per-trip tables the page loads.
 export const COMFORT = (({ figures, kinds, residents, params, factor_basis, checks, data_read }) => ({ figures, kinds, residents, params, factor_basis, checks, data_read }))(read(COMFORT_FILE));
@@ -149,6 +153,8 @@ export function ridesUnder(level, Q = read(COMFORT_FILE)) {
 /**
  * The model. ES5, because the page inlines its source as it stands.
  *   stress(role, B, i)                        block i's stress with the network as role; null where it isn't ridden
+ *   edited(S, X, edits, i)                   the same with a reader's changes, roles by CNN: a Slow Street they make a
+ *                                            through street is rated by X, the index's rating by CNN
  *   connected(S, C, stressOf)                [commutes connected at stress 2 or lower, commutes counted]
  *   lowShare(S, use, stressOf)               share of trip length on blocks of stress 2 or lower
  *   comfortable(S, Q, mode, roleOf)          expected trips comfortable with the roles as roleOf gives them
@@ -175,6 +181,11 @@ export function model() {
     if (role === "bike" && plan && plan !== "U") v = plan === "H" && !B.muni[i] && B.dir[i] < 2 ? 1 : mixed(B.mph[i], B.lanes[i], B.dir[i], false);
     else v = mixed(B.mph[i], B.lanes[i], B.dir[i], true);
     return Math.min(t, v);
+  }
+  function edited(S, X, edits, i) {
+    var B = S.blocks, c = B.cnn[i], role = edits[c], s = stress(role || S.roles[B.role[i]], B, i);
+    // the plan's separated bikeway is built whatever the role, so it keeps its 1
+    return role === "through" && X[c] && !/^[SCP]$/.test(B.plan[i]) ? X[c] : s;
   }
   // The traffic beside a walking route, as tools/street-roles/street-roles.py walk_stress() rates it: speed and lanes
   // only, no credit for a bike facility; the light-traffic value only for a local street with the network.
@@ -322,7 +333,7 @@ export function model() {
     }
     return { own: own, of: of, ownMiles: ownMiles, ofMiles: ofMiles };
   }
-  return { stress: stress, official: official, walkStress: walkStress, connected: connected, lowShare: lowShare, comfortable: comfortable, LOW: LOW };
+  return { stress: stress, edited: edited, official: official, walkStress: walkStress, connected: connected, lowShare: lowShare, comfortable: comfortable, LOW: LOW };
 }
 
 export const MODEL_SRC = `(${model.toString()})()`;

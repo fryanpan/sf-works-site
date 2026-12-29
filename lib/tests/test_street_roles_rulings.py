@@ -345,5 +345,30 @@ class WhatCounts(unittest.TestCase):
         self.assertIn("Citywide use only", self.C["about"])
 
 
+class SlowStreetsMadeThrough(unittest.TestCase):
+    """A Slow Street a reader makes a through street is rated by SFMTA's index, not the 1 for being a Slow Street."""
+
+    def test_file_is_the_index(self):
+        held = json.load(open(SR.SLOW_FILE, encoding="utf-8"))
+        ratings, unrated, _ = SR.slow_ratings(STREETS)
+        self.assertEqual((list(held["ratings"].items()), held["unrated"]), (list(ratings.items()), unrated))
+
+    def test_rule(self):
+        b = {"t": 1, "l": 2, "d": 1, "s": 25, "p": "H", "m": 0, "x": 4}
+        self.assertEqual([SR.stress_with(r, b) for r in ("through", "local", "bike")], [4, 1, 1])
+        self.assertEqual(SR.stress_with("through", dict(b, p="S")), 1)   # the plan's separated lane is still built
+        self.assertEqual(SR.stress_with("through", {k: v for k, v in b.items() if k != "x"}), 1)
+
+    def test_a_block_the_index_leaves_out(self):
+        real = SR.bci
+        try:
+            SR.bci = lambda: ({}, "2026-01-01")
+            ratings, unrated, _ = SR.slow_ratings(STREETS)
+        finally:
+            SR.bci = real
+        self.assertEqual(sorted(ratings), unrated)
+        self.assertEqual(set(ratings.values()), {2})   # the table without its light-traffic level, never the 1 with it
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -3,13 +3,14 @@
 // today and with the network, and rate every block's stress with the network the same; and the page's comfort recount
 // (model().comfortable) must give the build's figure with the default roles and match
 // tools/street-roles/street-roles.py comfort's fixed-route estimate on two other role maps, every street local and
-// every street through. It also prints how far that estimate sits from the build's rerouted figure. Exits 1 on any
+// every street through. A reader's Slow Streets
+// made through streets must count the same too (slow-index.json). It also prints how far that estimate sits from the build's rerouted figure. Exits 1 on any
 // difference.
 //
 //     node tools/street-roles/parity.mjs
 import fs from "node:fs";
 import path from "node:path";
-import { model, SUMMARY, STREETS_FILE, COMMUTES_FILE, COMFORT_FILE } from "../../site/src/street-roles.mjs";
+import { model, SUMMARY, STREETS_FILE, COMMUTES_FILE, COMFORT_FILE, SLOW_FILE } from "../../site/src/street-roles.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const S = JSON.parse(fs.readFileSync(path.join(ROOT, STREETS_FILE), "utf8"));
@@ -43,6 +44,13 @@ for (let i = 0; i < B.cnn.length; i++) { const s = net(i); if (s !== null) miles
 for (const [k, v] of Object.entries(SUMMARY.miles_by_stress.network)) {
   if (Math.abs((miles[k] || 0) - v) > 0.1) fails.push(`stress ${k} with the network: browser ${(miles[k] || 0).toFixed(1)} mi, build ${v}`);
 }
+// A reader's change of a Slow Street to a through street: rated by the index, as the build's slow stage counts it.
+const X = JSON.parse(fs.readFileSync(path.join(ROOT, SLOW_FILE), "utf8"));
+for (const [k, want] of Object.entries(X.connected)) {
+  const edits = Object.fromEntries(B.cnn.map((c, i) => [c, i]).filter(([c, i]) => X.ratings[c] && (k === "every Slow Street" || B.name[i] === k)).map(([c]) => [c, "through"]));
+  const got = M.connected(S, C, (i) => M.edited(S, X.ratings, edits, i))[0];
+  if (got !== want) fails.push(`connected with ${k} made through: browser ${got}, build ${want}`);
+}
 const t3 = Date.now();
 const maps = {
   network: (i) => roles[B.role[i]],
@@ -62,4 +70,4 @@ for (const [k, roleOf] of Object.entries(maps)) for (const m of ["bike", "walk"]
 }
 const t4 = Date.now();
 if (fails.length) { console.error("street-roles parity failed:\n  " + fails.join("\n  ")); process.exit(1); }
-console.log(`street-roles parity: today ${c0}, with the network ${c1} of ${tot0}, as the build counts. Browser time ${t1 - t0} ms and ${t2 - t1} ms; comfort recount matches on 3 role maps (${Math.round((t4 - t3) / 6)} ms each). Change from the default roles, fixed routes against rerouted: ${gaps.join("; ")}.`);
+console.log(`street-roles parity: today ${c0}, with the network ${c1} of ${tot0}, as the build counts. Browser time ${t1 - t0} ms and ${t2 - t1} ms; Slow Streets made through match on ${Object.keys(X.connected).length} counts; comfort recount matches on 3 role maps (${Math.round((t4 - t3) / 6)} ms each). Change from the default roles, fixed routes against rerouted: ${gaps.join("; ")}.`);

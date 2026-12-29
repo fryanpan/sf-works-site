@@ -160,10 +160,28 @@ assert.equal(M.LOW, 2, "the commute test is stress 1 or 2");
 assert.deepEqual(SR.STRESS_BANDS.map((b) => b[1]), ["Low stress (1 or 2)", "Stressful (3)", "Most stressful (4)"]);
 const score = fs.readFileSync(path.join(ROOT, "lib/comfort.py"), "utf8"), quiet = Math.round(100 * +/^QUIET_ANCHOR = ([\d.]+)/m.exec(score)[1]);
 assert.ok(quiet < 50, `a quiet street is ${quiet}% comfortable, so "under half" is wrong`);
-assert.match(words, /nearest school, park, library or shops\? Today With our network Biking [\d,]+ [\d,]+ Walking ([\d,]+) \1 Commutes jump because one fixed block can open a route\. Residents rise less: under half of adults are comfortable sharing quiet streets\./);
+assert.match(words, /nearest school, park, library or shops\? Today With our network Biking [\d,]+ [\d,]+ Walking ([\d,]+) \1 Commutes jump because one fixed block can open a route\. Residents rise less: we estimate under half of adults are comfortable sharing quiet streets\./);
 assert.ok(say.includes(`we estimate ${quiet}% of SF adults would be comfortable on one shared with cars`), "About gives the quiet street's share");
 const type = (t) => new RegExp(`^  ${t} .* (\\d+)%$`, "m").exec(score)[1];
 assert.ok(say.includes(`a Slow Street at ${type("slow")}% and a lane with flexible posts at ${type("flex")}%`), "and the survey's");
+// A Slow Street a reader makes a through street takes SFMTA's index rating in place of the 1 for being a Slow Street.
+// Nothing by default does, so the published counts don't move.
+{
+  const st = read("site/data/street-roles/streets.json"), Bk = st.blocks, X = read("site/data/street-roles/slow-index.json");
+  assert.deepEqual([Y.connected_network, Y.connected_today].map(k), ["160,000", "56,000"], "the published counts");
+  assert.deepEqual(Object.keys(X.ratings).sort(), Bk.cnn.filter((c, i) => st.slow[i] === "1").sort(), "a rating for every Slow Street block");
+  assert.deepEqual(X.unrated, [], "the index rates every Slow Street block, so About names no other source");
+  assert.ok(html.includes("return M.edited(S, C.slow, st.edits, i);") && html.includes("return M.edited(S, C.slow, edits, i);"), "the map and the count both use it");
+  const roleOf = (i) => st.roles[Bk.role[i]], m = SR.model();
+  Bk.cnn.forEach((c, i) => assert.equal(m.edited(st, X.ratings, {}, i), m.stress(roleOf(i), Bk, i), `${c} by default`));
+  const feet = (name) => { const e = {}, out = { 1: 0, 2: 0, 3: 0, 4: 0 }, on = Bk.cnn.map((c, i) => i).filter((i) => Bk.name[i] === name && st.slow[i] === "1"); on.forEach((i) => { e[Bk.cnn[i]] = "through"; }); on.forEach((i) => { out[m.edited(st, X.ratings, e, i)] += Bk.ft[i]; }); return out; };
+  const lake = feet("LAKE ST"), pg = feet("PAGE ST"), sum = (o) => o[1] + o[2] + o[3] + o[4];
+  assert.ok(lake[4] > 0.9 * sum(lake), `Lake is mostly the most stressful (${JSON.stringify(lake)})`);
+  assert.ok(pg[1] + pg[2] > 0.9 * sum(pg), `Page is mostly low stress (${JSON.stringify(pg)})`);
+  const lost = X.connected.none - X.connected["LAKE ST"];
+  assert.ok(X.connected.none === Y.connected_network && lost > 150 && lost < 250, `Lake loses about 200 commutes, not ${lost}`);
+  assert.match(say, /The one exception is a Slow Street you make a through street: it stops being a Slow Street, so its blocks take their rating in SFMTA's index instead of 1\./);
+}
 const Q = read("site/data/street-roles/comfort.json"), under = SR.ridesUnder(50), bike = Q.figures.bike;
 assert.ok(Math.abs(under.comfortable - bike.network) < 1, `the rides add up to ${under.comfortable}, not ${bike.network}`);
 assert.ok(say.includes(`about ${Math.round(100 * under.share)}% of these rides still use a block where under half would be comfortable`), "and the rides that still meet one");

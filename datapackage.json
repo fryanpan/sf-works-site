@@ -1445,7 +1445,8 @@
    "kind": "data",
    "path": [
     "site/data/street-roles/streets.json",
-    "site/data/street-roles/calm.json"
+    "site/data/street-roles/calm.json",
+    "site/data/street-roles/slow-index.json"
    ],
    "sources": [
     {

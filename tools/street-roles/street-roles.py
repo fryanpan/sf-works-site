@@ -4,6 +4,7 @@
     python3 tools/street-roles/street-roles.py prepare --lodes <ca_od_main_JT00_2023.csv.gz>
     python3 tools/street-roles/street-roles.py rulings      # after an edit to rulings.json: the roles alone, no fetch
     python3 tools/street-roles/street-roles.py route        # on the VM: tools/street-roles/street-roles-vm.sh
+    python3 tools/street-roles/street-roles.py slow         # on the laptop, after route: Slow Streets made through
     python3 tools/street-roles/street-roles.py calm         # on the laptop, after route: the calm shares
     python3 tools/street-roles/street-roles.py comfort      # on the VM: tools/street-roles/street-roles-vm.sh comfort
     python3 tools/street-roles/street-roles.py check        # the quality checks alone
@@ -84,7 +85,10 @@ direction" (p. 21):
            Shared L3 ("manage motor vehicle speed not volume"), the table without the low-traffic value. Undecided as
            a local street.
   walk     not ridden.
-A block is never rated worse than today. A block the Bike Comfort Index leaves unrated takes the table today, with
+A block is never rated worse than today, with one exception. Today's 1 on a Slow Street comes from its being one, so
+where a reader makes one a through street the page rates it by the Bike Comfort Index instead (slow() writes those
+ratings to slow-index.json, stress_with()'s "x" and model().edited() apply them). No default role does this, so no
+published figure uses them. A block the Bike Comfort Index leaves unrated takes the table today, with
 the low-traffic value on residential streets, as the report does in San Jose.
 
 CONNECTED, Mekuria, Furth and Nixon's own definition (MTI Report 11-19, p. 14): a trip is connected at stress k
@@ -195,6 +199,7 @@ ONE_WAY_LANES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "one-wa
 RULINGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rulings.json")
 CALM_FILE = os.path.join(SITE_DATA, "calm.json")
 COMFORT_FILE = os.path.join(SITE_DATA, "comfort.json")
+SLOW_FILE = os.path.join(SITE_DATA, "slow-index.json")
 CALM_INPUTS = os.path.join(ROOT, "data", "extract", "calm-inputs", "calm-inputs.json")
 OUTCOMES = os.path.join(ROOT, "analysis", "crash-profiles", "outcomes.py")
 # Traffic factors on a block's peak hour by role (module docstring, CALM). BOUNDARY: Thomas and Aldred 2024's median
@@ -281,7 +286,7 @@ def mixed(mph, total, per_dir, low):
 def stress_with(role, b):
     """A block's stress with the roles and the plan network built (module docstring, STRESS WITH THE NETWORK).
     b: {"t": today's stress, "l": total lanes, "d": lanes a direction, "s": posted mph, "p": plan code or "",
-    "m": 1 on a Muni line}. None: not ridden."""
+    "m": 1 on a Muni line, "x": the index's rating, only on a Slow Street a reader makes through}. None: not ridden."""
     t, p = b["t"], b["p"]
     sep = p in ("S", "C", "P")
     if role == "walk":
@@ -289,7 +294,7 @@ def stress_with(role, b):
     if sep:
         return 1
     if role == "through":
-        return t
+        return b.get("x") or t
     if role == "bike" and p and p != "U":
         if p == "H" and not b["m"] and b["d"] < 2:
             v = 1
@@ -1662,6 +1667,46 @@ def calm(args):
 
 # ---- comfort ------------------------------------------------------------------------------------------------------
 
+def slow_ratings(streets):
+    """({CNN: rating}, [CNNs the index leaves out], the index's read date) for the blocks that are a Slow Street today:
+    the Bike Comfort Index's own rating, the worse of its two directions, in place of the 1 all_ages_today() gives
+    them. A block it leaves out takes the mixed traffic table without the light-traffic level."""
+    B, (index, read) = streets["blocks"], bci()
+    out, unrated = {}, []
+    for i, s in enumerate(streets["slow"]):
+        c = B["cnn"][i]
+        if s != "1":
+            continue
+        if c not in index:
+            unrated.append(c)
+        out[c] = index.get(c) or mixed(B["mph"][i], B["lanes"][i], B["dir"][i], False)
+    return dict(sorted(out.items())), sorted(unrated), read
+
+
+def slow(args):
+    """Write slow-index.json from held files: what each Slow Street block is rated when a reader makes it a through
+    street, and the commutes connected with some of them made through, for parity.mjs to check the page's rule."""
+    streets, commutes = json.load(open(STREETS, encoding="utf-8")), json.load(open(COMMUTES, encoding="utf-8"))
+    B = streets["blocks"]
+    ratings, unrated, read = slow_ratings(streets)
+
+    def connected(name):
+        return figure(streets, commutes, [
+            stress_with("through", dict(block_inputs(B, i), x=ratings[c])) if c in ratings and name in (None, B["name"][i])
+            else stress_with(ROLES[B["role"][i]], block_inputs(B, i)) for i, c in enumerate(B["cnn"])])[0]
+    stable.write_json(SLOW_FILE, {
+        "about": "SFMTA's Bike Comfort Index rating of each block that is a Slow Street today, by CNN, used only where a "
+                 "reader makes the block a through street. By tools/street-roles/street-roles.py slow.",
+        "source": json.load(open(BCI, encoding="utf-8"))["meta"]["service"],
+        "read": read,
+        "unrated": unrated,   # not in the index: the mixed traffic table without the light-traffic level
+        "ratings": ratings,
+        "connected": {"none": connected(""), "LAKE ST": connected("LAKE ST"), "PAGE ST": connected("PAGE ST"),
+                      "every Slow Street": connected(None)},
+    }, indent=1)
+    check()
+
+
 def block_inputs(B, i):
     return {"t": B["today"][i], "l": B["lanes"][i], "d": B["dir"][i], "s": B["mph"][i], "p": B["plan"][i],
             "m": B["muni"][i]}
@@ -1892,7 +1937,7 @@ def check(stage="comfort"):
     """Row counts, required fields, key uniqueness and joins. Raises on a failure, so a bad build stops here.
     After an earlier stage, an output a later stage has yet to rebuild from the new streets.json is named, not failed:
     otherwise a changed role stops at route, before calm and comfort can run."""
-    late = {"route": ("calm", "comfort"), "calm": ("comfort",), "prepare": ("calm", "comfort")}.get(stage, ())
+    late = {"route": ("slow", "calm", "comfort"), "calm": ("comfort",), "prepare": ("slow", "calm", "comfort")}.get(stage, ())
 
     def stale(name):
         t = "%s.json was built from another streets.json; rerun %s" % (name, name)
@@ -1998,6 +2043,16 @@ def check(stage="comfort"):
         for r, f in k["fac"].items():
             if len(f) != n or any(not (0 <= x < nf) for x in f):
                 fails.append("calm.json factors as %s don't cover the blocks" % r)
+    if os.path.exists(SLOW_FILE):
+        x = json.load(open(SLOW_FILE, encoding="utf-8"))
+        slow_cnns = sorted(c for c, w in zip(B["cnn"], s["slow"]) if w == "1")
+        if list(x["ratings"]) != slow_cnns or (os.path.exists(SUMMARY) and x["connected"]["none"] != json.load(
+                open(SUMMARY, encoding="utf-8"))["connected_network"]):
+            stale("slow")
+        if any(v not in (1, 2, 3, 4) for v in x["ratings"].values()):
+            fails.append("slow-index.json has a rating outside 1 to 4")
+        if any(ROLES[B["role"][i]] == "through" for i, w in enumerate(s["slow"]) if w == "1"):
+            fails.append("a Slow Street is a through street by default, so the published figures would need its index rating")
     if os.path.exists(COMFORT_FILE):
         k = json.load(open(COMFORT_FILE, encoding="utf-8"))
         import hashlib
@@ -2040,11 +2095,12 @@ def main():
     p = sub.add_parser("ends")
     p.add_argument("--lodes", required=True, help="ca_od_main_JT00_2023.csv.gz")
     sub.add_parser("route")
+    sub.add_parser("slow")
     sub.add_parser("calm")
     sub.add_parser("comfort")
     sub.add_parser("check")
     a = ap.parse_args()
-    {"prepare": prepare, "rulings": rulings, "ends": ends, "route": route, "calm": calm, "comfort": comfort, "check": lambda _a: check()}[a.cmd](a)
+    {"prepare": prepare, "rulings": rulings, "ends": ends, "route": route, "slow": slow, "calm": calm, "comfort": comfort, "check": lambda _a: check()}[a.cmd](a)
 
 
 if __name__ == "__main__":

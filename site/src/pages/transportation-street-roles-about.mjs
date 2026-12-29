@@ -71,7 +71,7 @@ ${setRows}
 <tr><td>Bike, undecided in the plan</td><td>As a local street.</td></tr>
 </tbody>
 </table>
-<p>We never rate a block worse than today. When you change a street's role, the map rerates it with the same rules.</p>
+<p>We never rate a block worse than today. When you change a street's role, the map rerates it with the same rules. The one exception is a Slow Street you make a through street: it stops being a Slow Street, so its blocks take their rating in SFMTA's index instead of 1.</p>
 
 <h2>Connected Commutes</h2>
 <p>We count jobs held by San Francisco residents in San Francisco, from the Census Bureau's <a href="https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/">LODES 2023</a> data. Each job is one commute, so someone with two jobs counts twice. Each has a home and a work Census block group, an area of a few city blocks. The Biking and Rolling Plan doesn't define a connected commute, so we start from the <a href="https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf">2012 report's</a> definitions.</p>

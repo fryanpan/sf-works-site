@@ -6,6 +6,7 @@ The Street Roles Map (`/transportation/street-roles`): a role for every street b
     python3 tools/street-roles/street-roles.py rulings   # after an edit to rulings.json: the roles alone, from the held streets.json
     python3 tools/street-roles/street-roles.py ends --lodes <ca_od_main_JT00_2023.csv.gz>   # after a change to the blocks: the corners each trip starts and ends at, from held files (about 80 seconds)
     tools/street-roles/street-roles-vm.sh          # the route stage, on the GCP VM
+    python3 tools/street-roles/street-roles.py slow      # after route: what a Slow Street is rated when a reader makes it a through street: site/data/street-roles/slow-index.json
     analysis/crash-profiles/trip-pairs-vm.sh       # only after a change to the blocks themselves, not their roles: the calm stage's trip weights, on the VM
     python3 analysis/crash-profiles/calm-inputs.py --turns   # after route: the commute turns, from held files
     python3 tools/street-roles/street-roles.py calm      # the calm shares, on the laptop: site/data/street-roles/calm.json

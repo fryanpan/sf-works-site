@@ -70,7 +70,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   check(await seen(".sr-stats") && await seen(".sr-trips"), `${w}: our bike figures show with our map`);
   // the two bike figures each carry their one-line note, and the panel fits the laptop screen
   const notes = await page.$$eval(".sr-out .sr-note", (l) => l.map((n) => [n.checkVisibility() ? n.innerText.trim() : "", Math.round(n.getBoundingClientRect().bottom), n.scrollWidth - n.clientWidth]));
-  check(/Market Street/.test(notes[0]?.[0]) && /one fixed block can open a route.*under half of adults/.test(notes.at(-1)?.[0]) && notes.every((n) => n[2] <= 0), `${w}: the notes on the ranges and on the two bike figures show (${notes.map((n) => n[0]).join(" | ")})`);
+  check(/Market Street/.test(notes[0]?.[0]) && /one fixed block can open a route.*we estimate under half of adults/.test(notes.at(-1)?.[0]) && notes.every((n) => n[2] <= 0), `${w}: the notes on the ranges and on the two bike figures show (${notes.map((n) => n[0]).join(" | ")})`);
   if (w > 500) { const end = await page.$eval(".sr-asof", (n) => Math.round(n.getBoundingClientRect().bottom)); check(end <= h, `${w}: the figures panel fits the screen (${end} of ${h})`); }
   if (w < 500) await page.evaluate(() => document.querySelector(".sr-off").scrollIntoView({ block: "center" }));
   await pickMap("map6");
@@ -326,7 +326,14 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const trip = () => page.$eval("[data-trip=bike]", (n) => n.textContent), net0 = () => page.$eval("[data-net]", (n) => n.textContent);
   await page.evaluate(() => localStorage.clear()); await page.goto(url); await ready();
   const figs0 = [await net0(), await trip()].join();
-  const page1 = await press("10170000", "through"); check([await net0(), await trip()].join() === figs0 && /About 1,300 residents/.test(page1[0]) && /Citywide figures are rounded to 10,000\.$/.test(page1[0]), `${w}: Page made through moves neither figure (${figs0}; ${await net0()}, ${await trip()}; ${page1[0]})`);
+  const page1 = await press("10170000", "through"); check([await net0(), await trip()].join() === figs0 && /^About 20 commutes lose their low-stress route\. About 1,300 residents/.test(page1[0]) && /^For biking, most of its .* stays “Low stress \(1 or 2\),” and some blocks change\.$/.test(page1[1]) && /Citywide figures are rounded to 10,000\.$/.test(page1[0]), `${w}: Page made through moves neither figure (${figs0}; ${await net0()}, ${await trip()}; ${page1.join(" | ")})`);
+  // A Slow Street made a through street takes SFMTA's index rating, on the map and in the count, until it's undone.
+  await page.evaluate(() => localStorage.clear()); await page.goto(url); await ready();
+  const lakeNow = () => page.evaluate(async () => { const S = await (await fetch(document.querySelector("link[rel=sr-streets]").href)).json(), i = S.blocks.cnn.indexOf("8020000"); return document.getElementById("sr-map").sfGL.querySourceFeatures("sr").find((f) => f.properties.i === i)?.properties.s1; });
+  const lake = await press("8020000", "through"), lakeOn = await lakeNow(); await shot("lake-through");
+  check(/^About 210 commutes lose their low-stress route\./.test(lake[0]) && /to “Most stressful \(4\)\.”$/.test(lake[1]) && lakeOn === 2, `${w}: Lake made through is rated by the index (${lake.join(" | ")}; ${lakeOn})`);
+  await page.click("[data-reset]"); await page.waitForTimeout(1500);
+  check([await net0(), await trip()].join() === figs0 && await lakeNow() === 0 && await page.isDisabled("[data-reset]") && !(await seen(".sr-card")), `${w}: undo puts Lake and both figures back (${await net0()}, ${await trip()}; ${await lakeNow()})`);
   await page.evaluate(() => localStorage.clear());
   const polk = await press(await page.evaluate(async () => { const B = (await (await fetch(document.querySelector("link[rel=sr-streets]").href)).json()).blocks; return B.cnn[B.name.findIndex((n, i) => n === "POLK ST" && B.why[i] === "loc" && B.ft[i] > 200)]; }), "through");
   check(!/too few/.test(polk.join()) && /rounded to 10,000/.test(polk.join()), `${w}: Polk's loss isn't called too few (${polk[0]})`);

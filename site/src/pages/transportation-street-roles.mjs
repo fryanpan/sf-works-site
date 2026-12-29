@@ -32,7 +32,7 @@ import nodePath from "node:path";
 import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
 import { WA_HEAD, INFO_ICON_CSS, infoButton, infoPopover } from "../info-icon.mjs";
-import { CLOSED, MET, WAY, DATA_UPDATED, OURS_DATE, mapDate, OFFICIAL, OFFICIAL_FILE, OFFICIAL_COLOURS, COMPARE_COLOURS, SUMMARY, COMFORT, MARKET, STREETS_FILE, COMMUTES_FILE, COMFORT_FILE, ROLE_COLOURS, ROLE_LABELS, STRESS_BANDS, SOURCES, sig2, MODEL_SRC } from "../street-roles.mjs";
+import { CLOSED, MET, WAY, DATA_UPDATED, OURS_DATE, mapDate, OFFICIAL, OFFICIAL_FILE, OFFICIAL_COLOURS, COMPARE_COLOURS, SUMMARY, COMFORT, MARKET, STREETS_FILE, COMMUTES_FILE, COMFORT_FILE, SLOW_INDEX, ROLE_COLOURS, ROLE_LABELS, STRESS_BANDS, SOURCES, sig2, MODEL_SRC } from "../street-roles.mjs";
 
 export const path = "/transportation/street-roles";
 export const file = "transportation/street-roles/index.html";
@@ -197,7 +197,7 @@ const roleKey = Object.keys(ROLE_LABELS).filter((r) => r !== "walk").map((r) => 
 
 const CONFIG = {
   colours: ROLE_COLOURS, labels: ROLE_LABELS, bands: STRESS_BANDS, total: S0.commuters_in_window,
-  own: OFFICIAL_COLOURS, compare: COMPARE_COLOURS, official: OFFICIAL.map((o) => ({ id: o.id, name: o.name, date: mapDate(o), classes: o.classes })), oursDate: OURS_DATE(), closed: CLOSED, met: MET, way: WAY,
+  own: OFFICIAL_COLOURS, compare: COMPARE_COLOURS, official: OFFICIAL.map((o) => ({ id: o.id, name: o.name, date: mapDate(o), classes: o.classes })), oursDate: OURS_DATE(), closed: CLOSED, met: MET, way: WAY, slow: SLOW_INDEX,
   network: S0.connected_network, residents: RES, range: S0.range.network, views: VIEWS.map((v) => v[0]), kinds: NK, traffic: TRAFFIC,
 };
 
@@ -277,7 +277,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   var cnnIx = null;
   function roleOf(i) { var e = st.edits[S.blocks.cnn[i]]; return e || S.roles[S.blocks.role[i]]; }
   function band(s) { return s === null ? -1 : s <= 2 ? 0 : s === 3 ? 1 : 2; }
-  function stressNow(i) { return M.stress(roleOf(i), S.blocks, i); }
+  function stressNow(i) { return M.edited(S, C.slow, st.edits, i); }
   function recount() {
     var B = S.blocks;
     net = B.cnn.map(function (_, i) { return stressNow(i); });
@@ -300,7 +300,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     if (k === "{}") return [C.network, 0];
     if (!held[k]) {
       var role = function (i) { return edits[S.blocks.cnn[i]] || S.roles[S.blocks.role[i]]; };
-      var kept = S.blocks.cnn.map(function (_, i) { return M.stress(role(i), S.blocks, i); });
+      var kept = S.blocks.cnn.map(function (_, i) { return M.edited(S, C.slow, edits, i); });
       held[k] = [M.connected(S, Cm, function (i) { return kept[i]; })[0], (M.comfortable(S, Q, "bike", role) - Q.figures.bike.network) / C.kinds];
     }
     return held[k];
@@ -780,7 +780,7 @@ export function render() {
           <tr><th scope="row">Walking</th><td>${sig2(avg(Q0.walk.today))}</td><td>${sig2(avg(Q0.walk.network))}</td></tr>
         </tbody>
       </table>
-      <p class="sr-note">Commutes jump because one fixed block can open a route. Residents rise less: under half of adults are comfortable sharing quiet streets.</p>
+      <p class="sr-note">Commutes jump because one fixed block can open a route. Residents rise less: we estimate under half of adults are comfortable sharing quiet streets.</p>
     </div>
     <ul class="sr-key" data-key></ul>
     <p class="sr-asof"><a href="${ABOUT}">How we measured</a></p>

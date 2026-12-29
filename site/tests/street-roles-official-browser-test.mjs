@@ -131,9 +131,26 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   // the Upper Great Highway is one closed road, whichever side is tapped, and the tunnel has the name people use
   for (const cnn of ["6436101", "6436201"]) {
     await page.goto(url + "?sel=" + cnn); await ready(); await page.waitForTimeout(1500);
-    const [p, on] = await page.evaluate(() => [document.querySelector(".sr-card p").textContent, document.querySelector(".sr-card [aria-pressed=true]").textContent]);
-    check(/^2\.0 mi/.test(p) && on === "Bike", `${w}: Upper Great Highway ${cnn} is ${on}, ${p.slice(0, 7)}`);
+    const p = await page.$eval(".sr-card p", (n) => n.textContent);
+    check(/^2\.0 mi\. Closed to private cars, so it stays a bike street here\./.test(p), `${w}: Upper Great Highway ${cnn} (${p})`);
   }
+  // a street closed to cars says so and offers no role; a link or a saved change that holds one still opens
+  const t36 = (...c) => c.map((x) => x.toString(36)).join(".");
+  for (const [cnn, name, more] of [["6436201", "Great Hwy", ""], ["7531000", "John F Kennedy Dr", ""], ["8739101", "Market St", "&map=pw&compare=1"], ["3333097", "Buchanan St", ""], ["6436201", "Great Hwy", "&t=" + t36(6436101, 6436201)]]) {
+    await page.goto(url + "?sel=" + cnn + more); await ready(); await page.waitForTimeout(1500);
+    const c = await page.$eval(".sr-card", (n) => n.innerText.replace(/\s+/g, " "));
+    check(c.includes(name) && /Closed to private cars/.test(c) && !/more cars|fewer cars|gets busier|gets calmer|NaN|undefined/.test(c) && !(await page.$(".sr-card [data-role]")), `${w}: ${name}${more} is closed, with no role to pick (${c.slice(0, 260)})`);
+  }
+  check(await page.$eval("[data-edits]", (n) => n.textContent) === "Tap a street to edit" && !/[?&]t=/.test(page.url()), `${w}: a link's change to a closed road is dropped (${new URL(page.url()).search})`);
+  const before0 = await page.$eval("[data-net]", (n) => n.textContent), both = t36(4875101, 6436101);
+  const kept = async (how) => {
+    await ready(); await page.waitForFunction(() => /You changed/.test(document.querySelector("[data-edits]").textContent) && !document.querySelector(".busy"), null, { timeout: 60000 }).catch(() => {});
+    const [t, n] = await page.evaluate(() => ["[data-edits]", "[data-net]"].map((s) => document.querySelector(s).textContent));
+    check(t === "You changed 1 street" && n === before0 && new URL(page.url()).searchParams.get("t") === t36(4875101), `${w}: ${how} keeps its other change (${t}, ${n}, ${new URL(page.url()).search})`);
+  };
+  await page.goto(url + "?t=" + both); await kept("a link with a closed road");
+  await page.evaluate((s) => localStorage.setItem("sfworks.street-roles.edits", s), "t=" + both); await page.goto(url); await kept("a saved change with a closed road");
+  await page.evaluate(() => localStorage.clear()); await page.goto(url + "?sel=6436201"); await ready(); await page.waitForTimeout(1200);
   await shot("upper");
   await page.goto(url + "?sel=3899000"); await ready(); await page.waitForTimeout(1200);
   check(/The City calls this a main street/.test(await page.$eval(".sr-card", (n) => n.innerText)), `${w}: Charles J Brenham's reason is in plain words`); await shot("brenham");

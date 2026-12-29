@@ -13,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ROOT } from "../scripts/lib/repo.mjs";
 import { model, OFFICIAL, OFFICIAL_FILE } from "../src/street-roles.mjs";
-import { DATA_UPDATED, OFFICIAL_READ, SUMMARY, mapDate } from "../src/street-roles.mjs";
+import { DATA_UPDATED, OFFICIAL_READ, SUMMARY, mapDate, CLOSED } from "../src/street-roles.mjs";
 import * as about from "../src/pages/transportation-street-roles-about.mjs";
 import * as tool from "../src/pages/transportation-street-roles.mjs";
 
@@ -49,6 +49,13 @@ assert.deepEqual(OFFICIAL.map(mapDate), ["Map from 1995", "Map read November 25,
 const aboutText = await about.render();
 for (const o of OFFICIAL) { const d = mapDate(o).replace(/^Map (from )?/, ""); assert.ok(o.when.includes(d) && aboutText.includes(`>${o.name}</a> (${o.when})`), `${o.name}: ${d}`); }
 assert.ok(tool.pages().some((p) => p.path.endsWith("/official-sources.json")), "the page's data file is served");
+
+// The page knows every block the build reads as closed to cars, so its card offers no change.
+const shut = read("tools/street-roles/car-free.json").blocks;
+assert.deepEqual(Object.keys(CLOSED).sort(), shut.map((b) => b.cnn).sort());
+B.why.forEach((w, i) => { if (w === "carfree") assert.equal(CLOSED[B.cnn[i]], 1, B.cnn[i]); });
+assert.ok(shut.every((b) => B.cnn.includes(b.cnn) && now[B.cnn.indexOf(b.cnn)] !== "through"), "none is a through street");
+assert.ok(html.includes('"closed":{') && html.includes('"6436201":1'), "and the page carries the list");
 
 // Every button, option, switch and hint is five words or fewer, and the network has one name.
 const labels = [...html.matchAll(/<(?:button|wa-option|wa-switch|p data-edits)\b[^>]*>([^<]+)</g)].map((m) => m[1].trim()).filter(Boolean)

@@ -32,7 +32,7 @@ import nodePath from "node:path";
 import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
 import { WA_HEAD, INFO_ICON_CSS, infoButton, infoPopover } from "../info-icon.mjs";
-import { DATA_UPDATED, OURS_DATE, mapDate, OFFICIAL, OFFICIAL_FILE, OFFICIAL_COLOURS, COMPARE_COLOURS, SUMMARY, COMFORT, STREETS_FILE, COMMUTES_FILE, COMFORT_FILE, ROLE_COLOURS, ROLE_LABELS, STRESS_BANDS, SOURCES, sig2, thousands, MODEL_SRC } from "../street-roles.mjs";
+import { CLOSED, DATA_UPDATED, OURS_DATE, mapDate, OFFICIAL, OFFICIAL_FILE, OFFICIAL_COLOURS, COMPARE_COLOURS, SUMMARY, COMFORT, STREETS_FILE, COMMUTES_FILE, COMFORT_FILE, ROLE_COLOURS, ROLE_LABELS, STRESS_BANDS, SOURCES, sig2, thousands, MODEL_SRC } from "../street-roles.mjs";
 
 export const path = "/transportation/street-roles";
 export const file = "transportation/street-roles/index.html";
@@ -179,7 +179,7 @@ const roleKey = Object.keys(ROLE_LABELS).filter((r) => r !== "walk").map((r) => 
 
 const CONFIG = {
   colours: ROLE_COLOURS, labels: ROLE_LABELS, bands: STRESS_BANDS, total: S0.commuters_in_window,
-  own: OFFICIAL_COLOURS, compare: COMPARE_COLOURS, official: OFFICIAL.map((o) => ({ id: o.id, name: o.name, date: mapDate(o), classes: o.classes })), oursDate: OURS_DATE(),
+  own: OFFICIAL_COLOURS, compare: COMPARE_COLOURS, official: OFFICIAL.map((o) => ({ id: o.id, name: o.name, date: mapDate(o), classes: o.classes })), oursDate: OURS_DATE(), closed: CLOSED,
   network: S0.connected_network, views: VIEWS.map((v) => v[0]), kinds: NK, traffic: TRAFFIC,
 };
 
@@ -211,10 +211,11 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   function h(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
   // ---- state: the view and the changed blocks, in the address and in localStorage ----
   var ROLE_Q = { t: "through", l: "local", b: "bike" };
+  // A saved change or a link's change to a street closed to cars is left out: the card doesn't offer one.
   function parseEdits(q) {
     var e = {};
     Object.keys(ROLE_Q).forEach(function (k) {
-      (q.get(k) || "").split(".").forEach(function (s) { if (s) e[parseInt(s, 36)] = ROLE_Q[k]; });
+      (q.get(k) || "").split(".").forEach(function (s) { var c = parseInt(s, 36); if (c && !C.closed[c]) e[c] = ROLE_Q[k]; });
     });
     return e;
   }
@@ -231,7 +232,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     if (C.views.indexOf(q.get("view")) >= 0) st.view = q.get("view");
     if (C.official.some(function (o) { return o.id === q.get("map"); })) { st.map = q.get("map"); st.cmp = q.get("compare") === "1"; }
     var e = parseEdits(q);
-    if (!Object.keys(e).length) { try { e = parseEdits(new URLSearchParams(localStorage.getItem(KEY) || "")); } catch (x) { e = {}; } }
+    if (!Object.keys(ROLE_Q).some(function (k) { return q.get(k); })) { try { e = parseEdits(new URLSearchParams(localStorage.getItem(KEY) || "")); } catch (x) { e = {}; } }
     st.edits = e;
   })();
   function setUrl() {
@@ -399,11 +400,12 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   }
   // A street's stretch: the blocks of the same name and role joined end to end with the tapped one. With an official map
   // on, every official map must also call them the same, since the card says what each one calls the stretch. A block we
-  // added to a stretch ourselves ("-gap" in rulings.json) stands alone, so its card gives its own reason.
+  // added to a stretch ourselves ("-gap" in rulings.json) stands alone, so its card gives its own reason, and blocks
+  // closed to cars stand apart from the open ones.
   function stretch(i) {
     var on = layer(), codes = function (k) { return on ? C.official.map(function (o) { return O.class[o.id].charAt(k); }).join("") : ""; };
     var B = S.blocks, name = B.name[i], role = roleOf(i), called = codes(i), seen = {}, out = [], todo = [i];
-    var ours = function (k) { return /-gap$/.test(B.why[k]) ? B.why[k] : ""; }, own = ours(i);
+    var ours = function (k) { return (C.closed[B.cnn[k]] || "") + (/-gap$/.test(B.why[k]) ? B.why[k] : ""); }, own = ours(i);
     seen[i] = 1;
     while (todo.length) {
       var j = todo.pop(); out.push(j);
@@ -419,14 +421,14 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     var B = S.blocks, ft = 0, by = {}, i = sel[0];
     sel.forEach(function (j) { ft += len1(j); by[B.why[j]] = (by[B.why[j]] || 0) + len1(j); });
     sel.forEach(function (j) { if (by[B.why[j]] > by[B.why[i]]) i = j; });
-    var role = roleOf(i), def = S.roles[B.role[i]], buttons = def !== "walk" && (!st.map || st.cmp);
+    var role = roleOf(i), def = S.roles[B.role[i]], shut = C.closed[B.cnn[i]], buttons = def !== "walk" && !shut && (!st.map || st.cmp);
     var len = ft < 1000 ? Math.round(ft / 10) * 10 + " ft" : (ft / 5280).toFixed(ft < 52800 ? 1 : 0) + " mi";
     var changed = !!st.edits[B.cnn[i]];
-    var why = S.rules[B.why[i]];
+    var why = shut ? closed(shut, role, B.why[i]) : S.rules[B.why[i]];
     var plan = sel.some(function (j) { return B.plan[j]; });
     var picks = ["through", "local"].concat(plan ? ["bike"] : []);
     var html = '<button type="button" class="sr-x" aria-label="Close">\\u00d7</button><h3>' + h(title(B.name[i]) || "Unnamed street") + "</h3>"
-      + (layer() ? "<p>" + len + "</p>" + says(i, buttons) + (st.cmp ? '<p class="sr-why">' + h(why) + "</p>" : "") : "<p>" + len + ". <span class=\\"sr-why\\">" + h(why) + "</span></p>");
+      + (layer() ? "<p>" + len + "</p>" + says(i, buttons) + (st.cmp || shut ? '<p class="sr-why">' + h(why) + "</p>" : "") : "<p>" + len + ". <span class=\\"sr-why\\">" + h(why) + "</span></p>");
     // An official map on its own doesn't move with our roles, so its card has no buttons to change them.
     if (buttons) html += '<div class="sr-pick" role="group" aria-label="Role for this street">' + picks.map(function (r) {
       return '<button type="button" class="sr-opt" data-role="' + r + '" aria-pressed="' + (r === role) + '">' + C.labels[r] + "</button>";
@@ -434,6 +436,11 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     // What a change adds goes under the buttons, so they stay under the pointer for the next press.
     if (changed) html += '<p class="sr-effect">' + h(cars(def, role)) + '</p><p class="sr-ride">Our default is ' + C.labels[def].toLowerCase() + ". " + h(elsewhere(role) + ride(def)) + '</p><p class="sr-result">' + h(result()) + "</p>";
     card.innerHTML = html;
+  }
+  // The card's reason on a street closed to cars: that it's closed, the role it keeps, and why where that adds something.
+  function closed(kind, role, k) {
+    return "Closed to private cars" + (kind === 2 ? ", though Muni, taxis and commercial vehicles still use it. It" : ", so it") + " stays a " + role + " street here."
+      + (k === "carfree" ? " The city's street classification still lists it as a main street." : k === "loc" ? "" : " " + S.rules[k]);
   }
   // What the new role does to cars on this stretch, by the build's own rule (street-roles.py role_effect()): a Slow
   // Street today keeps its traffic unless it goes through; diverters thin a local street's; the model moves no cars to

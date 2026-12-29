@@ -55,6 +55,9 @@ const newest = (...d) => d.filter(Boolean).sort().at(-1);
 const OFFICIAL_DATA = read(OFFICIAL_FILE);
 export const OFFICIAL_READ = OFFICIAL_DATA.read;
 export const OFFICIAL = OFFICIAL_DATA.sources.map((o) => (o.when ? o : { ...o, when: `read ${longDate(readOf(META.centerlines))}` }));
+// Blocks closed to private cars (tools/street-roles/car-free.json), by CNN: 1 with no cars at all, 2 where Muni, taxis
+// and commercial vehicles still run (Market Street). Their roles can't be changed on the map.
+export const CLOSED = Object.fromEntries(read("tools/street-roles/car-free.json").blocks.map((b) => [b.cnn, b.keep_role ? 2 : 1]));
 // The date under the map's title while an official map shows, in the words the (i) and About give it.
 export const mapDate = (o) => (/^read /.test(o.when) ? `Map ${o.when}` : `Map from ${/^(\w+ )?\d{4}/.exec(o.when)[0]}`);
 export const OURS_DATE = () => `Ours updated ${longDate(DATA_UPDATED)}`;

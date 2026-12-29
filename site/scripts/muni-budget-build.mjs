@@ -124,9 +124,13 @@ export function build(log = () => {}) {
         } else out.push(T);
         T = null; first = b.last;
       });
-      // an area's plan keeps the whole row for its own area, and only the first figure for the others, all the map shows of them
-      const rows = (m) => [...m].sort((a, b) => a[0] - b[0]).map(([j, [g, c, q, m]]) => (mine == null || j === mine ? [j, r2(g), r2(c), r2(q), Math.round(m * 10) / 10] : [j, r2(g)])).filter((r) => r.slice(1).some(Boolean));
-      return out.map((x) => Object.defineProperty([x.line, x.buses, Math.round(x.buses * price[x.line].cost), r2(x.gain), r2(x.carless), keep === "district" ? [] : rows(x.h), keep === "hood" ? [] : rows(x.d)], "span", { value: [x.from, x.to] }));
+      // an area's plan keeps the whole row for its own area, and only the change in faster trips for the others, all the map
+      // shows of them: rounded so that their sum up to any purchase is within half a person (a tenth of that for students,
+      // whose areas are smaller), which keeps the file small
+      const one = trip === "h" ? 10 : 1, sofar = { h: new Map(), d: new Map() };
+      const whole = (k, j, q) => { const s = sofar[k].get(j) || [0], was = Math.round(s[0] * one); s[0] += q; sofar[k].set(j, s); return (Math.round(s[0] * one) - was) / one + 0; };
+      const rows = (m, k) => [...m].sort((a, b) => a[0] - b[0]).map(([j, [g, c, q, m]]) => (mine == null || j === mine ? [j, r2(g), r2(c), r2(q), Math.round(m * 10) / 10] : [j, whole(k, j, q)])).filter((r) => r.slice(1).some(Boolean));
+      return out.map((x) => Object.defineProperty([x.line, x.buses, Math.round(x.buses * price[x.line].cost), r2(x.gain), r2(x.carless), keep === "district" ? [] : rows(x.h, "h"), keep === "hood" ? [] : rows(x.d, "d")], "span", { value: [x.from, x.to] }));
     };
     const city = plan(greedyPlan(chosen, price, { trip, log }));
     const hoodPlans = {}, districtPlans = {};
@@ -141,7 +145,7 @@ export function build(log = () => {}) {
   }
   const lines = [...used].sort();
   return {
-    about: "trips: w commutes, h high school trips. today: per neighborhood and district, [free to choose, of them with no car, people, of them with no car]. plans: city, and per neighborhood slug and district number for that area's own residents; each purchase [line, buses added, cost a year in dollars, people newly free to choose in the plan's area, of them in households with no car, [[neighborhood index, people, no car, the change in people whose Muni trip is a minute or more faster than today, the change in the minutes those save]], [[district index, the same]]] (an area's plan carries only its own kind's split, and for areas other than its own just the first figure, people), in the order money buys them (site/scripts/muni-budget-build.mjs).",
+    about: "trips: w commutes, h high school trips. today: per neighborhood and district, [free to choose, of them with no car, people, of them with no car]. plans: city, and per neighborhood slug and district number for that area's own residents; each purchase [line, buses added, cost a year in dollars, people newly free to choose in the plan's area, of them in households with no car, [[neighborhood index, people, no car, the change in people whose Muni trip is a minute or more faster than today, the change in the minutes those save]], [[district index, the same]]] (an area's plan carries only its own kind's split, and for areas other than its own just [index, the change in people with a faster Muni trip]), in the order money buys them (site/scripts/muni-budget-build.mjs).",
     step: STEP,
     run: index.run,   // the convenience map build the area files' minutes come from
     rule: index.rule,   // and its counting rule

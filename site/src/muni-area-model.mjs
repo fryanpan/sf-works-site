@@ -238,18 +238,18 @@ export function checkRange(checks, plan, dollars, gain) {
   return null;
 }
 /** The gain as the planner prints it, one form everywhere: "+7 to +40" where the full checks give a range, "Too uncertain
- * to tell" where that range goes below zero, "Almost no change" where it's 0 to 0, and "about +38, not checked" where no
- * check covers it, any line edit included. r: checkRange()'s; bought: anything bought or edited. Returns {kind, big,
+ * to tell" where that range goes below zero, "Almost no change" where every figure is under 10 people, and "about +38, rough
+ * estimate" where no check covers it, any line edit included. r: checkRange()'s; bought: anything bought or edited. Returns {kind, big,
  * small, range, ran, own, unsure, tiny}: own and ran are the page's gain and the checks' own range, in the same words;
- * unsure, nothing can be said of who gains; tiny, the change is under one person. */
+ * unsure, nothing can be said of who gains; tiny, the change is under 10 people either way. */
 export function gainView(gain, r, bought, edited) {
-  const f = (x) => (x > 0 ? "+" : x < 0 ? "\u2212" : "") + Math.abs(x).toLocaleString("en-US"), own = f(Math.round(gain)), tiny = Math.round(gain) === 0;
+  const f = (x) => (x > 0 ? "+" : x < 0 ? "\u2212" : "") + Math.abs(x).toLocaleString("en-US"), own = f(Math.round(gain)), few = (x) => Math.abs(Math.round(x)) < 10;
   const lo = r ? twoFigures(r.lo) : 0, hi = r ? twoFigures(r.hi) : 0;
   const to = (x, y) => (x === y ? f(x) : f(x) + " to " + f(y)), G = { big: "No change yet", small: "", own, range: "", ran: "", unsure: false, tiny: false };
   if (!bought) return { ...G, kind: "none" };
-  if (edited || !r) return { ...G, kind: "unchecked", big: "about " + f(twoFigures(gain)), small: ", rough estimate", tiny };
-  const zero = r.lo === 0 && r.hi === 0;
-  return { ...G, kind: r.exact ? "checked" : "between", big: r.lo < 0 ? "Too uncertain to tell" : zero ? "Almost no change" : lo === hi && r.lo !== r.hi ? "about " + f(lo) : to(lo, hi), range: to(r.lo, r.hi), ran: r.ran ? to(r.ran[0], r.ran[1]) : "", unsure: r.lo < 0, tiny: zero };
+  if (edited || !r) return few(gain) ? { ...G, kind: "unchecked", big: "Almost no change", tiny: true } : { ...G, kind: "unchecked", big: "about " + f(twoFigures(gain)), small: ", rough estimate" };
+  const tiny = few(r.lo) && few(r.hi);
+  return { ...G, kind: r.exact ? "checked" : "between", big: tiny ? "Almost no change" : r.lo < 0 ? "Too uncertain to tell" : lo === hi && r.lo !== r.hi ? "about " + f(lo) : to(lo, hi), range: to(r.lo, r.hi), ran: r.ran ? to(r.ran[0], r.ran[1]) : "", unsure: r.lo < 0 && !tiny, tiny };
 }
 /** A count of people to about two figures, 21,665 as 22,000 and 432 as 430, and whole under a hundred: the most our counts
  * can carry. */
@@ -257,10 +257,11 @@ export function twoFigures(x) {
   const n = Math.round(Math.abs(x)), step = n >= 100 ? Math.pow(10, String(n).length - 2) : 1;
   return (x < 0 ? -1 : 1) * Math.round(n / step) * step + 0;
 }
-/** A count of people as the headline prints it: "About 22,000", "About 430", and as it is under a hundred. */
+/** A count of people as the headline prints it: "About 22,000", "About 430", as it is under a hundred, and "Almost no change"
+ * under 10. */
 export function aboutCount(x) {
   const n = Math.round(x);
-  return n < 1 ? "No one" : (n >= 100 ? "About " : "") + twoFigures(n).toLocaleString("en-US");
+  return n < 10 ? "Almost no change" : (n >= 100 ? "About " : "") + twoFigures(n).toLocaleString("en-US");
 }
 /** What stands beside a line's added buses: the buses it runs at its busiest hour now, and its riders.
  * L: {weekday}; peak: today's buses, or null where we have none. */
@@ -375,14 +376,31 @@ export function allocate(plan, dollars) {
   return { spent, n, buses };
 }
 
-/** What a plan can't use of a budget, in words, or "" where it can use it all: name is the area's, or null citywide, and
- * plan its purchases, which end at three times today's buses or where one more helps nobody. m: millions a year. */
+/** What a plan can't use of a budget, in words, or "" where it can use it all or all but what rounding hides: name is the
+ * area's, or null citywide, and plan its purchases, which end at three times today's buses or where one more helps nobody.
+ * What it can use is given to two figures. m: millions a year. */
 export function leftOver(name, plan, m) {
   const end = plan.reduce((a, b) => a + b[2], 0) / 1e6, who = name == null ? "The city" : name;
   if (!(m > end + 1e-9)) return "";
   if (!plan.length) return "None of it is spent.";
-  const near = Math.round(end * 10) / 10, use = near < m ? near : Math.floor(end * 10) / 10;
-  return `${who} can use about $${use.toLocaleString("en-US", { minimumFractionDigits: 1 })} million. The rest isn't spent.`;
+  const use = +end.toPrecision(2);
+  return use < m ? `${who} can use about ${use >= 1000 ? `$${use / 1000} billion` : `$${use} million`}. The rest isn't spent.` : "";
+}
+/** The line past the largest budget we tested, `tested` in millions a year: what Muni ran at its busiest hour (peak) and what
+ * we haven't checked, or "" up to it. The money that counts is what's spent, plan's or with the reader's edits (cost, dollars). */
+export function fleetNote(plan, m, cost, tested, peak) {
+  const end = plan.reduce((a, b) => a + b[2], 0) / 1e6, used = Math.max(Math.min(m, end), cost / 1e6);
+  return used > tested + 1e-9 ? `Muni ran ${peak} buses at its busiest hour in 2025. We haven't checked whether it has the buses or operators for this.` : "";
+}
+/** How far line edits go past the budget, "$12 million over your budget", or "" within it. cost: dollars a year; m: millions. */
+export function overBudget(cost, m) {
+  const x = cost / 1e6 - m;
+  return x < 0.05 ? "" : `$${x < 10 ? +x.toFixed(1) : Math.round(x).toLocaleString("en-US")} million over your budget`;
+}
+/** The cost line's words where the slider already says what the plan uses: what buying the buses adds. */
+export function buyLine(n, buy) {
+  const x = n * buy / 1e6;
+  return `Buying ${n === 1 ? "it" : "them"} could add up to $${x < 10 ? x.toFixed(1) : Math.round(x)}M a year`;
 }
 /** What n buses cost a year, in words: run is the dollars a year to run them, which the slider sets, and buy what buying one
  * adds a year. The most is with every one bought. */
@@ -417,7 +435,7 @@ export function groups(base, now) {
  * one is picked (Bryan, 2026-12-06: "If I'm focusing on a district or neighborhood, I want the most effective changes
  * focused on that neighborhood"). */
 export function areaLabels(name, edited) {
-  return { area: (name == null ? "Citywide" : name) + (edited ? ", with your line edits" : ""), bars: "By car at home", buys: name == null ? "Buses, citywide" : `Buses for ${name}` };
+  return { area: (name == null ? "Citywide" : name) + (edited ? ", with your line edits" : ""), bars: "Safe alternative, by car at home", buys: name == null ? "Buses, citywide" : `Buses for ${name}` };
 }
 
 /** The plan the money follows: the trip type's plan for the picked area (by "hood" or "district", id its slug or
@@ -634,12 +652,13 @@ export function viewHoods(by, id, hoodDists) {
  * with a faster Muni trip, the minutes those save]: today's (budget.json's trips[trip].today) plus what the first n
  * purchases of plan P change in each. A purchase's faster trips are its change to the count with every purchase before it
  * in place, so each person counts once however many lines help them. An area's own plan has all four for that area, and only
- * the first for the others, which the map shades by. */
+ * the faster trips for the others, which the map shades by: their first figure stays at today's. */
 export function budgetRows(today, P, n) {
   const F = { hood: today.hood.map((r) => r.concat(0, 0)), district: today.district.map((r) => r.concat(0, 0)) };
   for (let i = 0; i < n; i++) {
     for (const [key, rows] of [["hood", P[i][5]], ["district", P[i][6]]]) for (const r of rows) {
       const x = F[key][r[0]];
+      if (r.length === 2) { x[4] += r[1]; continue; }
       x[0] += r[1]; x[1] += r[2] || 0; x[4] += r[3] || 0; x[5] += r[4] || 0;
     }
   }

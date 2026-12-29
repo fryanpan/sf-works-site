@@ -221,7 +221,10 @@ export function fillCrumbs(html, entries) {
     const under = (p) => pagePath === p || pagePath.startsWith(`${p}/`);
     const len = ([p, , alias = []]) => Math.max(-1, ...[p, ...alias].filter(under).map((x) => x.length));
     const cur = pages.reduce((a, b) => (len(b) > len(a) ? b : a));
-    pagesStep = menu(cur[1], pages.map((x) => [x[0], x[1], x === cur]));
+    // a page under the tool that its menu doesn't list, such as a draft, is named by its own listing, with nothing in the
+    // menu marked as the page shown
+    const own = here && here.path !== chain[tool][0].path && under(here.path) && !pages.some(([p, , alias = []]) => p !== chain[tool][0].path && [p, ...alias].some(under)) ? here : null;
+    pagesStep = menu(own ? own.crumb || own.title : cur[1], pages.map((x) => [x[0], x[1], !own && x === cur]));
   }
   // A listing's `crumb` is a shorter name for its own step; its menu entry keeps the title.
   const steps = chain.map(([e, parent]) => {

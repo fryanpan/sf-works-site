@@ -34,7 +34,7 @@ elif [ "$STAGE" = comfort ]; then
       data/extract/residential-traffic/blocks.json data/extract/walk-inputs/blocks.json data/full-map/destinations.json \
       data/socrata-cache/crash-augment-street data/pipeline-state/sources.json site/data/bike-history/components.json \
       site/data/street-roles site/data/residents-travel.json )
-  OUTS="site/data/street-roles/comfort.json"
+  OUTS="site/data/street-roles/comfort.json site/data/street-roles/residents.json"
 else
   echo "street-roles-vm: stage is route or comfort" >&2; exit 1
 fi

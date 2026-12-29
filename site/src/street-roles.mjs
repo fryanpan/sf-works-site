@@ -133,14 +133,15 @@ export function sig2(n) {
 // more of the commute counts than their ranges cover. About takes these words from here. Once a grade is set, the
 // counts and ranges include it and the words go.
 const MARKET_IF = SUMMARY.market_if["2"];
-export const MARKET = SUMMARY.market_grade !== null ? { about: "", today: "" } : {
-  today: `Market Street's rating alone could make today's figure about ${sig2(MARKET_IF.today)}. SFMTA's index rates most of it 4.`,
+export const MARKET = SUMMARY.market_grade !== null ? { about: "", today: "", range: "" } : {
+  today: `Both ranges leave out an open question, how to rate Market Street. SFMTA's index rates most of it 4. If it counted as low stress, today's figure would be about ${sig2(MARKET_IF.today)}.`,
+  range: "Range leaves out Market's rating",
   about: `Market Street's rating decides much of today's count: SFMTA's index rates most of it 4, and at level 2 both ways from Steuart Street to Van Ness Avenue, about ${sig2(MARKET_IF.today)} commutes would connect today and ${sig2(MARKET_IF.network)} with our network, both above the ranges we show.`,
 };
 
 // The share of rides to daily places, with the default roles, whose least comfortable block is under `level` percent
 // comfortable, and the rides comfortable in all, which must equal figures.bike.network (lowest share on each route in
-// whole points, as MODEL_SRC comfortable() takes it).
+// whole points, as the build takes it).
 export function ridesUnder(level, Q = read(COMFORT_FILE)) {
   const tr = Q.trips.bike, d = Q.el.bike.d, low = [];
   tr.p.forEach((p, i) => { low[i] = Math.min(d[tr.e[i]], p ? low[i - p] : Infinity); });
@@ -161,12 +162,10 @@ export function ridesUnder(level, Q = read(COMFORT_FILE)) {
  *                                            through street is rated by X, the index's rating by CNN
  *   connected(S, C, stressOf)                [commutes connected at stress 2 or lower, commutes counted]
  *   lowShare(S, use, stressOf)               share of trip length on blocks of stress 2 or lower
- *   comfortable(S, Q, mode, roleOf, X)       expected trips comfortable with the roles as roleOf gives them; X, for
- *                                            biking, the shares by CNN of Slow Streets made through (slow-index.json)
  *   official(S, O, src, roleOf)              official map src: own, its class for each block (0 not on it, else its place
  *                                            in the source's classes), and of, 1 through on both, 2 only on theirs, 3 only
  *                                            on ours, 0 neither, with the street miles of each class (ownMiles, ofMiles)
- * O is official-sources.json. S is streets.json, C commutes.json, Q comfort.json, stressOf(i) a block's stress (null: not ridden), roleOf(i) a
+ * O is official-sources.json. S is streets.json, C commutes.json, stressOf(i) a block's stress (null: not ridden), roleOf(i) a
  * block's role.
  */
 export function model() {
@@ -286,48 +285,6 @@ export function model() {
     }
     return tot ? low / tot : 0;
   }
-  // Expected trips comfortable (lib/comfort.py, summed over How Residents Travel's daily places), as
-  // tools/street-roles/street-roles.py comfort and fixed_route_estimate() compute it: the build's figure with the
-  // default roles, plus the change the roles as they stand make with every trip kept on its default route. A block
-  // not at its default role takes its default share plus its role's change on the role tables, and a corner move
-  // does the same by its key block's role. Shares are in 1e-4, a trip's level its lowest share in whole points, rounded to the nearest. The
-  // routes are a tree grown from their ends (encode_routes()), so one pass down it gives every route's lowest share.
-  function decode(el, tr) {
-    if (tr.parent) return;
-    var i, acc = 0, n = tr.p.length;
-    el.block = new Int32Array(el.c.length);
-    for (i = 0; i < el.c.length; i++) { acc += el.c[i]; el.block[i] = acc; }
-    tr.parent = new Int32Array(n);
-    for (i = 0; i < n; i++) tr.parent[i] = tr.p[i] ? i - tr.p[i] : -1;
-    tr.start = new Int32Array(tr.at.length); acc = 0;
-    for (i = 0; i < tr.at.length; i++) { acc += tr.at[i]; tr.start[i] = acc; }
-    tr.lo0 = new Int32Array(n); tr.lo1 = new Int32Array(n);
-  }
-  function comfortable(S, Q, mode, roleOf, X) {
-    var B = S.blocks, n = B.cnn.length, el = Q.el[mode], tr = Q.trips[mode], i;
-    var to = new Array(n), any = false;
-    for (i = 0; i < n; i++) {
-      var r0 = S.roles[B.role[i]], r1 = roleOf ? roleOf(i) : r0;
-      if (r1 !== r0 && r0 !== "walk") { to[i] = r1; any = true; }
-    }
-    if (!any) return Q.figures[mode].network;
-    decode(el, tr);
-    var d = el.d, dt = el.dt, blk = el.block, par = tr.parent, es = tr.e, lo0 = tr.lo0, lo1 = tr.lo1;
-    for (i = 0; i < par.length; i++) {
-      var x = es[i], c = blk[x], r = to[c], s0 = d[x], s1 = s0;
-      if (r) {
-        var own = X && r === "through" ? X[B.cnn[c]] : undefined;
-        s1 = (own === undefined ? s0 + dt[r][x] : own) - dt[S.roles[B.role[c]]][x];
-        s1 = s1 < 0 ? 0 : s1 > 10000 ? 10000 : s1;
-      }
-      var p = par[i];
-      if (p >= 0) { if (lo0[p] < s0) s0 = lo0[p]; if (lo1[p] < s1) s1 = lo1[p]; }
-      lo0[i] = s0; lo1[i] = s1;
-    }
-    var out = 0, w = tr.w, st = tr.start;
-    for (i = 0; i < w.length; i++) out += w[i] * (Math.floor((lo1[st[i]] + 50) / 100) - Math.floor((lo0[st[i]] + 50) / 100));
-    return Q.figures[mode].network + out / 100;
-  }
   // A divided street is two lines, each counted at half its length (S.half), so its miles count once.
   function official(S, O, src, roleOf) {
     var B = S.blocks, k = O.class[src], n = B.cnn.length, own = new Array(n), of = new Array(n), ownMiles = [0, 0, 0], ofMiles = [0, 0, 0, 0];
@@ -339,7 +296,7 @@ export function model() {
     }
     return { own: own, of: of, ownMiles: ownMiles, ofMiles: ofMiles };
   }
-  return { stress: stress, edited: edited, official: official, walkStress: walkStress, connected: connected, lowShare: lowShare, comfortable: comfortable, LOW: LOW };
+  return { stress: stress, edited: edited, official: official, walkStress: walkStress, connected: connected, lowShare: lowShare, LOW: LOW };
 }
 
 export const MODEL_SRC = `(${model.toString()})()`;

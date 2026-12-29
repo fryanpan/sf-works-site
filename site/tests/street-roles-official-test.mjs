@@ -14,6 +14,7 @@ import path from "node:path";
 import { ROOT } from "../scripts/lib/repo.mjs";
 import { model, OFFICIAL, OFFICIAL_FILE } from "../src/street-roles.mjs";
 import * as SR from "../src/street-roles.mjs";
+import { residentCounter, residentLevel } from "../src/street-roles-residents.mjs";
 const { DATA_UPDATED, OFFICIAL_READ, SUMMARY, mapDate, CLOSED, MET, WAY } = SR;
 import * as about from "../src/pages/transportation-street-roles-about.mjs";
 import * as tool from "../src/pages/transportation-street-roles.mjs";
@@ -80,6 +81,9 @@ const labels = [...html.matchAll(/<(?:button|wa-option|wa-switch|p data-edits)\b
 assert.ok(labels.length > 12 && labels.includes("Tap a colored street"), labels.join(" | "));
 labels.push(...[...html.matchAll(/<p class="sr-q">([^<\u2060]+)/g)].map((m) => m[1].trim()));
 assert.ok(labels.includes("Commutes with low-stress biking") && labels.includes("Residents comfortable reaching daily places"), "the two headings");
+// and every heading, tab, key entry, card button, summary and the few words beside a figure
+labels.push(...[...html.matchAll(/<(?:h2|summary|th|span class="when"|span data-small|span class="sr-note" data-small)(?=[ =>])[^>]*>(?:<span>)?([^<\u2060]+)/g)].map((m) => m[1].trim()), ...SR.STRESS_BANDS.map((b) => b[1].replace(/ \(.*/, "")), "Changed by you", "Your changes, not included", "Range leaves out Market's rating", "Through on both", "Only on theirs", "Only on ours");
+assert.ok(labels.includes("small changes don't show") && html.includes("Your changes, not included") && html.includes("<span>Range leaves out Market's rating</span>"), "the words beside the figures");
 for (const l of labels) assert.ok(l.split(/\s+/).length <= 5, `"${l}" is over five words`);
 assert.ok(!/with (this|the) network/i.test(html.replace(/^ *\/\/.*$/gm, "")), "the network is always our network");
 
@@ -142,15 +146,16 @@ assert.ok(many > 0.8 * C.bg.length, `${many} of ${C.bg.length} work ends have th
 {
   const X = SR.SLOW_INDEX, cap = fs.readFileSync(path.join(ROOT, "site/src/pages/transportation-street-roles.mjs"), "utf8");
   B.cnn.forEach((c, i) => { for (const r of ["through", "bike", now[i]]) assert.ok(M.edited(S, X, { [c]: "local" }, i) <= Math.max(2, M.edited(S, X, { [c]: r }, i)), `${c}: local against ${r}`); });
-  assert.ok(html.includes("Our commute count leaves out cars moved to nearby streets, so Local never lowers it."), "the card says so");
-  assert.ok(!/% (more|fewer) cars|about a third|C\.traffic/.test(html) && html.includes("This street gets busier; we can't say by how much."), "no percent change in traffic on a card");
+  assert.match(html, /Cars moved to nearby streets aren't counted\./); assert.match(html, /We don't count those cars, so these figures may run high\./);   // on the opening screen, and in its (i)
+  assert.ok(html.includes('var MOVES = "Cars moved to nearby streets aren\'t counted."'), "the card says so");
+  assert.ok(!/% (more|fewer) cars|about a third|C\.traffic/.test(html) && html.includes(" gets busier; we can't say by how much."), "no percent change in traffic on a card");
   assert.ok(!/OFFICIAL_WHOSE/.test(cap));
 }
 // Why Page St loses residents as a local street: one block isn't a Slow Street today, and the plan would make it one.
 {
   const page = B.cnn.map((c, i) => i).filter((i) => B.name[i] === "PAGE ST" && now[i] === "bike"), odd = page.filter((i) => S.slow[i] !== "1");
   assert.deepEqual(odd.map((i) => [B.cnn[i], B.plan[i], B.ft[i]]), [["10169000", "H", 481]]);
-  const Q = read("site/data/street-roles/comfort.json"), lose = (ix) => M.comfortable(S, Q, "bike", (i) => (ix.includes(i) ? "local" : now[i]), SR.SLOW_SHARES) - Q.figures.bike.network;
+  const R = read("site/data/street-roles/residents.json"), count = residentCounter(B, S.nodes, R), lose = (ix) => count(residentLevel(S, R, SR.SLOW_SHARES, Object.fromEntries(ix.map((i) => [B.cnn[i], "local"])))) - R.figures.network;
   assert.ok(lose(odd) < 0 && Math.abs(lose(page) - lose(odd)) < 1e-6 && Math.abs(lose(page.filter((i) => !odd.includes(i)))) < 1e-6, "all of the loss is on that block");
 }
 
@@ -174,7 +179,8 @@ assert.equal((figs.match(/%/g) || []).length, 0, "no percent");
 // The (i) on the commutes says Market Street's rating alone could take today's figure past its range, and what the City
 // calls its bigger streets is with the official maps, which use the words.
 const note = (id) => new RegExp(`<wa-popover for="${id}"[^]*?</wa-popover>`).exec(html)[0].replace(/<[^>]+>/g, " ");
-assert.equal(note("sr-q-i").includes(`Market Street's rating alone could make today's figure about ${k(Y.market_if["2"].today)}.`), Y.market_grade === null, "Market's rating is in the commutes' (i)");
+assert.equal(note("sr-q-i").includes(`Both ranges leave out an open question, how to rate Market Street. SFMTA's index rates most of it 4. If it counted as low stress, today's figure would be about ${k(Y.market_if["2"].today)}.`), Y.market_grade === null, "Market's rating is in the commutes' (i)");
+assert.equal(figs.includes("Range leaves out Market's rating"), Y.market_grade === null, "and the range says it leaves that out");
 assert.ok(!/arterial/.test(note("sr-q-i")) && /arterials and the next size down collectors/.test(note("sr-off-i")), "arterials are explained with the official maps");
 // Every source is for the one map, so none carries its name while others don't.
 assert.ok(!/<span class="for">/.test(html.slice(html.indexOf("<h2>Data Sources</h2>"))) && /How we worked out the <a href="\/transportation\/street-roles\/about">/.test(html), "no source is marked for the map while others aren't");
@@ -188,7 +194,7 @@ assert.equal(M.LOW, 2, "the commute test is stress 1 or 2");
 assert.deepEqual(SR.STRESS_BANDS.map((b) => b[1]), ["Low stress (1 or 2)", "Stressful (3)", "Most stressful (4)"]);
 const score = fs.readFileSync(path.join(ROOT, "lib/comfort.py"), "utf8"), quiet = Math.round(100 * +/^QUIET_ANCHOR = ([\d.]+)/m.exec(score)[1]);
 assert.ok(quiet < 50, `a quiet street is ${quiet}% comfortable, so "under half" is wrong`);
-assert.match(words, /Today With our network Biking [\d,]+ [\d,]+ Walking roles don't change it ([\d,]+) (?!\1)/, "the walking row, its figure once, and that roles don't move it");
+assert.match(words, /Today With our network Biking small changes don't show [\d,]+ [\d,]+ Walking roles don't change it ([\d,]+) (?!\1)/, "the walking row, its figure once, and that roles don't move it");
 assert.match(words, /nearest school, park, library or shops\. Commutes jump because one fixed block can open a route\. Residents rise less: we estimate under half of adults are comfortable sharing quiet streets\./);
 for (const id of ["sr-q-i", "sr-t-i", "sr-off-i"]) assert.ok(html.includes(`id="${id}"`) && html.includes(`<wa-popover for="${id}" class="ii-pop"`), `${id}: the shared popover`);
 assert.ok(say.includes(`we estimate ${quiet}% of SF adults would be comfortable on one shared with cars`), "About gives the quiet street's share");
@@ -201,7 +207,7 @@ assert.ok(say.includes(`a Slow Street at ${type("slow")}% and a lane with flexib
   assert.deepEqual([Y.connected_network, Y.connected_today].map(k), ["160,000", "56,000"], "the published counts");
   assert.deepEqual(Object.keys(X.ratings).sort(), Bk.cnn.filter((c, i) => st.slow[i] === "1").sort(), "a rating for every Slow Street block");
   assert.deepEqual(X.unrated, [], "the index rates every Slow Street block, so About names no other source");
-  assert.ok(html.includes("return M.edited(S, C.slow, st.edits, i);") && html.includes("return M.edited(S, C.slow, edits, i);") && html.includes('M.comfortable(S, Q, "bike", role, C.slowShares)'), "the map and the counts use it");
+  assert.ok(html.includes("return M.edited(S, C.slow, st.edits, i);") && html.includes("M.edited(S, X.slow, edits, i)") && html.includes("count(levels(S, R, X.shares, d.edits))"), "the map and the counts use it");
   // Its cars are SFMTA's own counts, never the 4% of a boundary road; a street with no count from before gets no figure.
   assert.deepEqual([X.cars["LAKE ST"], X.cars["GOLDEN GATE AVE"], X.cars["CLAY ST"]], [[5310, 820], [1770, 790], undefined]);
   assert.ok(say.includes("Lake St 5,310 and 820") && say.includes("not a forecast"), "About gives the counts");

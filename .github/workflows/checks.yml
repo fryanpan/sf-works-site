@@ -269,7 +269,11 @@ jobs:
         if: matrix.group == 'map-panels'
         run: node tests/street-roles-official-browser-test.mjs
         working-directory: site
-      - name: The Street Roles map names the picked street over its line at every zoom, and draws all round a scrolled card, 1366 and 390 wide
+      - name: Every sentence a Street Roles card can show matches its numbers, for every street and every role
+        if: matrix.group == 'map-panels'
+        run: node tests/street-roles-card-test.mjs
+        working-directory: site
+      - name: The Street Roles map names every through street over its line at six zooms, and draws all round a scrolled card, 1366 and 390 wide
         if: matrix.group == 'map-panels'
         run: node tests/street-roles-picked-browser-test.mjs
         working-directory: site

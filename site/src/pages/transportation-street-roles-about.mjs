@@ -1,7 +1,7 @@
 // About the data for the Street Roles Map: the role rules with their reasons, how bike stress is rated today and
 // with the network, which commutes count and what "connected" means, how many residents would be comfortable walking or biking to
 // daily places, the sources and the limits. The long form is the docstring of tools/street-roles/street-roles.py,
-// and every number here is read from out/street-roles/summary.json or site/data/street-roles/comfort.json.
+// and every number here is read from out/street-roles/summary.json or site/data/street-roles/comfort.json, or for one example tools/street-roles/residents-cases.json.
 
 import fs from "node:fs";
 import path_ from "node:path";
@@ -17,8 +17,9 @@ export const dataUpdated = DATA_UPDATED;
 const mi = (v) => Math.round(v).toLocaleString("en-US");
 const R = SUMMARY.miles_by_rule, M = SUMMARY.miles_by_role;
 const pc = (x) => `${Math.round(100 * x)}%`;
-const F = COMFORT.factor_basis, P = COMFORT.params, CK = COMFORT.checks;
-const gap = (m, k) => sig2(Math.abs(CK[m][k].rerouted - CK[m][k].estimate) / COMFORT.kinds.length);
+const F = COMFORT.factor_basis, P = COMFORT.params;
+// Residents Page Street loses as a through street, by the build's own count (street-roles.py recount).
+const PAGE = (COMFORT.figures.bike.network - JSON.parse(fs.readFileSync(path_.resolve(import.meta.dirname, "..", "..", "..", "tools/street-roles/residents-cases.json"), "utf8")).cases.find((c) => c.name === "PAGE ST to through").residents) / COMFORT.kinds.length;
 // The Slow Streets SFMTA counted before and after, by the names people use, and the comfort score's factor for the rest.
 const COUNTED = Object.entries(SLOW_CARS).filter(([, c]) => c[1]).map(([n, c]) => [n.toLowerCase().replace(/(^| )([a-z])/g, (m, a, b) => a + b.toUpperCase()), c]);
 const BACK = (COMFORT.factor_basis.through / COMFORT.factor_basis.slow_street).toFixed(1);
@@ -90,7 +91,7 @@ ${setRows}
 <p>When you make a Slow Street a through street, the comfort score puts back the cars SFMTA counted before it was one, where its <a href="https://www.sfmta.com/sites/default/files/reports-and-documents/2023/12/2023_slow_streets_evaluation_report_accessible.pdf">2023 evaluation</a> gives counts from before and from 2023. In cars a day, those are ${COUNTED.map(([n, [a, b]]) => `${n} ${a.toLocaleString("en-US")} and ${b.toLocaleString("en-US")}`).join(", ")}. That's what the street carried, not a forecast. The other Slow Streets weren't counted both times, so they take the average change on SF's Slow Streets, about ${BACK} times today's cars.</p>
 <p>With our network, connected commutes reach ${(SUMMARY.connected_network / SUMMARY.connected_today).toFixed(1)} times today's count while this figure grows ${pc(COMFORT.figures.bike.network / COMFORT.figures.bike.today - 1)}, because the two measure different things. A commute counts when every block is rated 1 or 2, so fixing one stressful block can connect the whole route. The comfort score is the share of all adults who'd be comfortable, including people who never bike. In <a href="https://www.sfmta.com/media/36093/download?inline">SFMTA's 2023 survey</a> of 1,000 residents, 53% never use a bike, scooter or similar device, and 20% were very uncomfortable on every kind of bike facility or unable to use one.</p>
 <p>The 2012 report and our comfort score also disagree about quiet streets. The report rates them low stress, while we estimate 42% of SF adults would be comfortable on one shared with cars, from <a href="https://doi.org/10.25338/B8KG77">UC Davis video ratings</a> weighted to match SF. The survey puts a Slow Street at 55% and a lane with flexible posts at 74%. With our network, about ${pc(ridesUnder(50).share)} of these rides still use a block where under half would be comfortable. So the commute count says where a low-stress route exists, not how many people would ride it.</p>
-<p>When you change a street's role, the page recounts in your browser with each trip kept on the route it takes with our default roles. The full build lets every trip find a new route, so a change that opens a better route counts for more there, and one that closes a route counts for less. Over the whole city the gap is about ${gap("bike", "all_local")} residents biking when every street turns local, and ${gap("bike", "all_through")} when every street turns through.</p>
+<p>When you change a street's role, the page counts residents again in your browser, the same way. Every trip can switch to its new best route within the time limit, so a street that gets busier costs only the riders who have no route as comfortable, and a street that gets calmer can draw riders from others. Making Page Street a through street, for example, lowers the count by about ${sig2(PAGE)}, and that already allows for the riders who'd switch to another street.</p>
 <h2>What This Doesn't Show</h2>
 <ul>
 <li>The two bikeability maps and the comfort figures rate blocks only, not crossings. The connected counts rate crossings with no signal.</li>

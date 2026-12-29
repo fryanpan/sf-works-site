@@ -7,8 +7,11 @@ each one holds over its whole limits, both sides of a divided street included, a
 No network. Reads the tracked streets.json.
 """
 import collections
+import contextlib
 import copy
 import importlib.util
+import io
+import itertools
 import json
 import os
 import sys
@@ -358,7 +361,43 @@ class SlowStreetsMadeThrough(unittest.TestCase):
         cars = SR.slow_counts()
         self.assertEqual(cars["LAKE ST"], [5310, 820])
         self.assertEqual(held["cars"], {k: v for k, v in cars.items() if k in held["cars"]})
-        self.assertEqual(held["shares"], SR.slow_shares(STREETS, held["cars"], drift=0.005))
+        self.assertEqual(held["shares"], SR.slow_shares(STREETS, held["cars"], new_bikeways=0.005))
+
+    def test_only_a_new_bikeway_is_let_through(self):
+        """comfort.json may lag the daily bikeway layer by a few new bikeways, and by nothing else."""
+        sys.path.insert(0, os.path.join(ROOT, "lib"))
+        import comfort as CF
+        cars, load = json.load(open(SR.SLOW_FILE, encoding="utf-8"))["cars"], CF.load
+        now, scored = load(), set(itertools.accumulate(json.load(open(SR.COMFORT_FILE, encoding="utf-8"))["el"]["bike"]["c"]))
+        plain = [i for i, c in enumerate(B["cnn"]) if i in scored and B["cls"][i] == 5 and ROLE[i] == "local" and not B["plan"][i] and not now.bikeways.get(c)]
+        laned = [i for i, c in enumerate(B["cnn"]) if i in scored and (now.bikeways.get(c) or {}).get("m") and c != "14257000"
+                 and not B["plan"][i] and i in now.vol and i not in now.pairs and any(t == "lane" for _, t in now.facilities(i))]
+
+        def run(plant):
+            net = load()
+            plant(net)
+            CF.load = lambda *a, **k: net
+            out = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(out):
+                    SR.slow_shares(STREETS, cars, new_bikeways=0.005)
+            except SystemExit as e:
+                return "stopped: %s" % e
+            finally:
+                CF.load = load
+            return out.getvalue()
+
+        def lanes(blocks):
+            return lambda net: net.bikeways.update({B["cnn"][i]: {"m": {"4": B["ft"][i] / 2640}} for i in blocks})
+
+        def busier(i):
+            return lambda net: net.vol.update({i: net.vol[i] * 3 + 500})
+        self.assertIn("block %s let through" % B["cnn"][plain[0]], run(lanes(plain[:1])))
+        self.assertIn("stopped", run(lanes(plain[:200])))                # over the cap
+        for i, how in ((laned[0], busier(laned[0])),                     # more traffic, on a block with a bikeway
+                       (laned[0], lambda net: net.bikeways.pop(B["cnn"][laned[0]]))):   # a bikeway gone
+            said = run(how)
+            self.assertRegex(said, "stopped: .* 1 of them for another reason than a new bikeway .*%s" % B["cnn"][i])
 
     def test_rule(self):
         b = {"t": 1, "l": 2, "d": 1, "s": 25, "p": "H", "m": 0, "x": 4}

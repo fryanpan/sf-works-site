@@ -122,7 +122,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, ROOT)
-from lib import fix_slugs  # noqa: E402
+from lib import divided_streets, fix_slugs  # noqa: E402
 DEFAULT_PROFILES = os.path.join(ROOT, "out", "crash-augment", "profiles")
 YEARS = None  # the number of collision years in results.json, set in build()
 CATCH = {"not stated", "unknown", "other", "Other", "Not Stated", "not stated or other", "age not stated",
@@ -950,6 +950,15 @@ NORTH_STAR = {"plan": "https://www.sfmta.com/projects/biking-and-rolling-plan",
               "bikeways": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/MapServer/0"}
 
 
+def bikeway_colours(st, bikeways):
+    """One letter a block for north_star_map(): b a separated bikeway or path built, p planned and not built, o neither.
+    The bikeway data draws a path on one side's line only, so a road closed to cars counts as built on both sides."""
+    B = st["blocks"]
+    built = {(c[:-2] if c.endswith(".0") else c) for c, v in bikeways.items() if set(v.get("m", {})) & {"1", "4"}}
+    built |= {c for c, w in zip(B["cnn"], B["why"]) if w == "carfree" and built & set(divided_streets.other_sides(c))}
+    return ["b" if c in built else "p" if p in ("S", "C", "P") else "o" for c, p in zip(B["cnn"], B["plan"])]
+
+
 def north_star_map(built_text):
     """A small static map for the Protected bike lanes card, as an SVG data URI: blocks with a Class I path or Class IV
     separated lane today (site/data/bike-history/components.json) in the ramp's top colour, the North Star map's
@@ -957,8 +966,7 @@ def north_star_map(built_text):
     street faint. Geometry is streets.json's lines: per block n points, coordinates in 1e-5 degrees as running deltas."""
     st = json.load(open(os.path.join(ROOT, "site", "data", "street-roles", "streets.json"), encoding="utf-8"))
     bw = json.load(open(os.path.join(ROOT, "site", "data", "bike-history", "components.json"), encoding="utf-8"))
-    built = {(c[:-2] if c.endswith(".0") else c) for c, v in bw["blocks"].items() if set(v.get("m", {})) & {"1", "4"}}
-    B, L = st["blocks"], st["lines"]
+    colours, L = bikeway_colours(st, bw["blocks"]), st["lines"]
     x = y = 0
     k = 0
     pts = []
@@ -986,8 +994,7 @@ def north_star_map(built_text):
     for i, ln in enumerate(pts):
         if len(ln) < 2:
             continue
-        cnn = str(B["cnn"][i])
-        key = "b" if cnn in built else "p" if B["plan"][i] in ("S", "C", "P") else "o"
+        key = colours[i]
         q = [P(p) for p in ln]
         at = end[key]
         if at != q[0]:

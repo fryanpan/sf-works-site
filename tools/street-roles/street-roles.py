@@ -1701,12 +1701,14 @@ def slow_counts():
     return {k: v for k, v in sorted(out.items()) if v[0]}
 
 
-def slow_shares(streets, cars, drift=0):
+def slow_shares(streets, cars, new_bikeways=0):
     """{CNN: share comfortable biking, 1e-4} for the Slow Street blocks SFMTA counted before and after, made through
     streets, with today's traffic scaled back to the count from before. comfort.json's own through table, which every
     other Slow Street uses, scales by the average of SF's Slow Streets instead (role_changes()). Stops unless this
-    gives comfort.json's own shares when it takes that average, on all but a share `drift` of the blocks: the bikeway
-    layer refreshes daily and comfort.json doesn't, so between rebuilds a block with a new bike lane can differ."""
+    gives comfort.json's own shares when it takes that average.
+    new_bikeways: the most blocks, as a share of all, that may differ only because they gained a bikeway since
+    comfort.json was built (the bikeway layer refreshes daily, comfort.json doesn't): each must give comfort.json's
+    share exactly with its bikeway taken out. They are printed. Any other difference stops it."""
     sys.path.insert(0, os.path.join(ROOT, "lib"))
     import comfort as CF
     RT = paths.load("residents-travel.py", "residents_travel")
@@ -1716,7 +1718,7 @@ def slow_shares(streets, cars, drift=0):
     roles = ["walk" if ROLES[r] == "walk" else "through" for r in B["role"]]
     factor, sep, on, off = role_changes(B, roles, slow_streets(), O.FILTER_TRAFFIC["ltn"][0], O.FILTER_TRAFFIC["slow"][0])
 
-    def shares(f, at):
+    def shares(f, at, base=base):
         net = base.with_changes([a * b for a, b in zip(f, f_tod)], sep, on, off, speed_factor=g_tod, tod=True,
                                 slow_cut_mph=O.SLOW["mph"][1])
         net.tod_factor = list(f_tod)
@@ -1728,8 +1730,21 @@ def slow_shares(streets, cars, drift=0):
         block.append(acc)
     held = {i: el["d"][x] + el["dt"]["through"][x] for x, i in enumerate(block)}
     again = shares(factor, held)
-    if sum(again[i] != held[i] for i in held) > drift * len(held):
-        raise SystemExit("slow: the comfort score no longer gives comfort.json's through shares; rerun comfort")
+    off_by = [i for i in held if again[i] != held[i]]
+    if off_by:
+        before = copy.copy(base)   # the network without those blocks' bikeways; a Slow Street designation stays
+        before.bikeways = dict(base.bikeways)
+        for i in off_by:
+            before.bikeways[B["cnn"][i]] = dict(before.bikeways.get(B["cnn"][i]) or {}, m={})
+        was = shares(factor, off_by, before)
+        other = [i for i in off_by if was[i] != held[i] or not (base.bikeways.get(B["cnn"][i]) or {}).get("m")]
+        if other or len(off_by) > new_bikeways * len(held):
+            raise SystemExit("slow: the comfort score no longer gives comfort.json's through shares on %d blocks, %d of them for "
+                             "another reason than a new bikeway (%s); rerun comfort" % (len(off_by), len(other), ", ".join(
+                                 "%s %s" % (B["name"][i], B["cnn"][i]) for i in (other or off_by)[:5])))
+        for i in off_by:
+            print("slow: %s block %s let through: it gained a bikeway since comfort.json was built (%.1f%% then, %.1f%% now)" % (
+                B["name"][i], B["cnn"][i], held[i] / 100, again[i] / 100))
     measured = list(factor)
     back = [i for i in off if all(cars.get(B["name"][i], (None, None)))]
     for i in back:

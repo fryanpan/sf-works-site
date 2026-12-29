@@ -147,35 +147,69 @@ export function ownCheck(R) {
       half: gaps.filter((g) => g >= 50).length, quarter: gaps.filter((g) => g <= 25).length };
   });
 }
-/** The range the planner shows in place of one neighborhood's gain when a single number would say too much: [lowest,
- * highest] people, or null when the number stands. It's a range under $10 million, and where the full check at the
- * budget, or at either checked budget it sits between, reaches zero or is off by half or more. Between checked budgets
- * the lowest and highest runs are read off a straight line, from nothing at $0, and the range always holds the page's own gain. own: [{budget,
- * areas}] of R.own, smallest first; gain: the page's gain at that budget. */
-export function ownRange(own, slug, dollars, gain) {
-  const k = own.findIndex((r) => dollars <= r.budget);
-  if (k < 0 || !(dollars > 0)) return null;
-  const at = (i) => (i < 0 ? { budget: 0, v: [0, 0, 0, 0] } : { budget: own[i].budget, v: own[i].areas[slug] || [0, 0, 0, 0] });
-  const hi = at(k), lo = at(k - 1), exact = dollars === hi.budget;
-  const weak = ({ v }) => v[3] > 0 && (Math.round(v[2]) <= 0 || !(v[1] > 0) || Math.abs(v[0] / v[1] - 1) >= 0.5);
-  if (dollars >= 10e6 && !weak(hi) && (exact || !weak(lo))) return null;
-  const t = (dollars - lo.budget) / (hi.budget - lo.budget), line = (i) => lo.v[i] + t * (hi.v[i] - lo.v[i]);
-  const out = [Math.round(Math.min(gain, line(2))), Math.round(Math.max(gain, line(3)))];
-  return out[0] === out[1] ? null : out;
+/** The lowest and highest a gain could be by the full checks: {lo, hi, exact}, in people, or null where no check says.
+ * checks: one view's checked budgets, smallest first, each {budget, v: [the page's gain, the full check's average, its
+ * lowest run, its highest]}; plan: the view's purchases; gain: the page's gain at `dollars`. A check is of what a plan
+ * buys, so a budget that buys the same buses as a checked one has that check's range (exact), and one between two
+ * checked plans is read off a straight line by the money each one spends, from no change with nothing bought. By the
+ * budget instead, Nob Hill's one $1.0 million bus read as $4 million's worth. The range always holds the page's own gain. */
+export function checkRange(checks, plan, dollars, gain) {
+  const a = allocate(plan, dollars);
+  if (!a.n || !checks) return null;
+  let lo = { spent: 0, v: [0, 0, 0, 0] };
+  const hold = (x, y, exact) => ({ lo: Math.round(Math.min(gain, x)), hi: Math.round(Math.max(gain, y)), exact });
+  for (const c of checks) {
+    const b = allocate(plan, c.budget);
+    if (b.n === a.n) return hold(c.v[2], c.v[3], true);
+    if (b.n > a.n) {
+      const t = (a.spent - lo.spent) / (b.spent - lo.spent), line = (i) => lo.v[i] + t * (c.v[i] - lo.v[i]);
+      return hold(line(2), line(3), false);
+    }
+    lo = { spent: b.spent, v: c.v };
+  }
+  return null;
 }
-/** A range as the change line reads: "+7 to +40 from today". */
-export function rangeText([lo, hi]) {
-  const f = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toLocaleString("en-US");
-  return `${f(lo)} to ${f(hi)} from today`;
+/** The gain as the planner prints it, one form everywhere: "+7 to +40" where the full checks give a range, "Too small to
+ * tell" where that range goes below zero, and "about +38, not checked" where no check covers it, any line edit
+ * included. r: checkRange()'s; bought: anything bought or edited. Returns {kind, big, small, range}. */
+export function gainView(gain, r, bought, edited) {
+  const f = (x) => (x > 0 ? "+" : x < 0 ? "\u2212" : "") + Math.abs(x).toLocaleString("en-US"), own = f(Math.round(gain));
+  if (!bought) return { kind: "none", big: "No change yet", small: "", own, range: "" };
+  if (edited || !r) return { kind: "unchecked", big: "about " + own, small: ", not checked", own, range: "" };
+  const range = r.lo === r.hi ? f(r.lo) : f(r.lo) + " to " + f(r.hi);
+  return { kind: r.exact ? "checked" : "between", big: r.lo < 0 ? "Too small to tell" : range, small: "", own, range };
 }
-/** What the planner says beside one neighborhood's gain at a budget in dollars, from the budgets checked (ownCheck()'s
- * rows, smallest first): the worse of the two it sits between, null past the largest. A budget with over 1 in 10
- * neighborhoods off by half or more gives that count; the rest say most are close. */
-export function ownCaution(rows, dollars) {
-  const k = rows.findIndex((r) => dollars <= r.budget);
-  if (k < 0) return null;
-  const near = [rows[k]].concat(k && dollars < rows[k].budget ? [rows[k - 1]] : []), r = near.reduce((a, b) => (b.half / b.of > a.half / a.of ? b : a));
-  return r.half / r.of > 0.1 ? `About 1 in ${Math.round(r.of / r.half)} is off by half or more.` : "Most are within a quarter of a fuller check.";
+/** The slider's stops, in millions a year, one a position: every $1 million to $50 million over half its length, then
+ * even steps in percent to max, the plan's end. A checked budget takes three positions, so a drag settles on it. */
+export function sliderStops(max, checked) {
+  const thrice = (m) => (checked.includes(m) ? [m, m, m] : [m]), low = [];
+  for (let m = 0; m <= 50; m++) low.push(...thrice(m));
+  const n = low.length - 2 * checked.filter((m) => m > 50).length, high = new Set(checked.filter((m) => m > 50));
+  for (let i = 1; i <= n; i++) high.add(Math.round(50 * Math.pow(max / 50, i / n)));
+  high.delete(50);
+  return low.concat(...[...high].sort((a, b) => a - b).map(thrice));
+}
+/** The slider's position for a budget: the middle of its stops, or the nearest stop to one it has no stop for. */
+export function stopOf(stops, m) {
+  let best = 0;
+  stops.forEach((x, i) => { if (Math.abs(x - m) < Math.abs(stops[best] - m)) best = i; });
+  return stops[best + 1] === stops[best] ? best + 1 : best;
+}
+/** What the money and the reader's line edits come to together: {rows: [{name, b, k, p, stops, edited}], buses, cost,
+ * unpriced}. An edited line's setting takes the place of what the budget buys it. a: allocate()'s. */
+export function purchases(a, edits, price) {
+  const rows = [], names = new Set([...Object.keys(a.buses), ...Object.keys(edits)]);
+  let buses = 0, cost = a.spent, unpriced = false;
+  for (const name of names) {
+    const e = edits[name], had = a.buses[name] || 0, b = e ? e.b || 0 : had, P = price[name];
+    const x = { name, b, k: e && !P ? e.k : 1, p: e ? e.p : 0, stops: !!(e && e.stops), edited: !!e };
+    buses += b;
+    if (P && P.cost) cost += (b - had) * P.cost; else if (b) unpriced = true;
+    if (x.k > 1 || x.p > 0 || x.stops) unpriced = true;
+    if (b || x.k > 1 || x.p > 0 || x.stops) rows.push(x);
+  }
+  rows.sort((x, y) => y.edited - x.edited || y.b - x.b || x.name.localeCompare(y.name, "en", { numeric: true }));
+  return { rows, buses, cost: Math.max(0, cost), unpriced };
 }
 /** Whether the students' full check counts: today's school trips, started where the check starts them, have to match the
  * map's minutes within a minute for 95% of trips. R.students: [trips, of them within a minute]. */
@@ -259,13 +293,6 @@ export function costRange(run, n, buy, spare) {
   return n ? f(run + Math.max(0, n - spare) * buy) + " to " + f(run + n * buy) : f(run);
 }
 
-/** The headline's two lines: "1,234 of 12,163" and "+120 from today" (no sign at zero: "Same as today"). */
-export function headline(yes, all, yes0) {
-  const f = (x) => Math.round(x).toLocaleString("en-US");
-  const d = Math.round(yes - yes0);
-  return { main: `${f(yes)} of ${f(all)}`, change: d === 0 ? "Same as today" : `${d > 0 ? "+" : "−"}${f(Math.abs(d))} from today` };
-}
-
 /** The breakdown by car at home, on the headline's measure: each group's people free to choose out of everyone in it.
  * now: [free, of them with no car, commuters, of them with no car]. The groups add up to the headline. */
 export function groups(now) {
@@ -277,7 +304,7 @@ export function groups(now) {
  * focused on that neighborhood"). */
 export function areaLabels(name, edited) {
   const where = name == null ? "citywide" : `in ${name}`;
-  return { area: (name == null ? "Citywide" : name) + (edited ? ", with your line edits" : ""), bars: `By car at home, ${where}`, buys: name == null ? "What it buys, citywide" : `What it buys for ${name}` };
+  return { area: (name == null ? "Citywide" : name) + (edited ? ", with your line edits" : ""), bars: `By car at home today, ${where}`, buys: name == null ? "What it buys, citywide" : `What it buys for ${name}` };
 }
 
 /** The plan the money follows: the trip type's plan for the picked area (by "hood" or "district", id its slug or

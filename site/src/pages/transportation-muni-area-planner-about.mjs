@@ -45,11 +45,16 @@ function changeText() {
 }
 
 const STUDENTS = studentsChecked(ROUTED);
+/** A gain with its sign, as the planner prints it: "+18", "0", "−3". */
+const signed = (v) => (Math.round(v) > 0 ? "+" : Math.round(v) < 0 ? "−" : "") + n(Math.abs(Math.round(v)));
+const span = (lo, hi) => `<td style="white-space: nowrap">${signed(lo)} to ${signed(hi)}</td>`;
+/** The tables fit a phone: smaller type and less padding between columns. */
+const CSS = `<style>@media (max-width: 480px) { .nt-about .fit { font-size: 0.8rem; } .nt-about .fit th, .nt-about .fit td { padding: 5px 4px; letter-spacing: 0; } .nt-about .fit thead th { font-size: 0.68rem; } }</style>`;
 /** The plans' gains on the page beside the same plans checked in full: who once, over its rows. */
 function routedTable() {
   const g = (v) => `+${n(v)}`;
-  const rows = (who, R) => R.map((r, i) => `<tr>${i ? "" : `<th scope="rowgroup" rowspan="${R.length}">${who}</th>`}<td>$${r.budget / 1e6}</td><td>${g(r.page)}</td><td>${g(mean(r.routed))}</td><td style="white-space: nowrap">${n(Math.min(...r.routed))} to ${n(Math.max(...r.routed))}</td></tr>`).join("");
-  return `<div style="overflow-x: auto"><table class="tbl" id="full-check"><thead><tr><th></th><th>Million a Year</th><th>This Page</th><th>Full Check</th><th>Range</th></tr></thead><tbody>${rows("Commuters", ROUTED.w)}${STUDENTS ? rows("Students", ROUTED.h) : ""}</tbody></table></div>`;
+  const rows = (who, R) => R.map((r, i) => `<tr>${i ? "" : `<th scope="rowgroup" rowspan="${R.length}">${who}</th>`}<td>$${r.budget / 1e6}</td><td>${g(r.page)}</td><td>${g(mean(r.routed))}</td>${span(Math.min(...r.routed), Math.max(...r.routed))}</tr>`).join("");
+  return `<div style="overflow-x: auto"><table class="tbl fit" id="full-check"><thead><tr><th></th><th>Million a Year</th><th>This Page</th><th>Full Check</th><th>Range</th></tr></thead><tbody>${rows("Commuters", ROUTED.w)}${STUDENTS ? rows("Students", ROUTED.h) : ""}</tbody></table></div>`;
 }
 
 const say = ([lo, hi]) => (lo === hi ? (lo ? `${Math.abs(lo)}% ${lo > 0 ? "higher" : "lower"}` : "the same") : hi <= 0 ? `${Math.abs(hi)}% to ${-lo}% lower` : lo < 0 ? `${-lo}% lower to ${hi}% higher` : `${lo}% to ${hi}% higher`);
@@ -57,17 +62,16 @@ const say = ([lo, hi]) => (lo === hi ? (lo ? `${Math.abs(lo)}% ${lo > 0 ? "highe
 /** The plans made for one neighborhood, against the full check. */
 const OWN = ownCheck(ROUTED), OWN_GAP = OWN.map((r) => Math.abs(Math.round(100 * (r.page / r.routed - 1))));
 function ownTable() {
-  return `<div style="overflow-x: auto"><table class="tbl" id="own-check"><thead><tr><th>Million a Year</th><th>This Page</th><th>Full Check</th><th>Middle Gap</th><th>Off by Half or More</th></tr></thead><tbody>${OWN.map((r) => `<tr><td>$${r.budget / 1e6}</td><td>+${n(r.page)}</td><td>+${n(r.routed)}</td><td>${r.middle}%</td><td>${r.half} of ${r.of}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<div style="overflow-x: auto"><table class="tbl fit" id="own-check"><thead><tr><th>Million a Year</th><th>This Page</th><th>Full Check</th><th>Middle Gap</th><th>Off by Half or More</th></tr></thead><tbody>${OWN.map((r) => `<tr><td>$${r.budget / 1e6}</td><td>+${n(r.page)}</td><td>+${n(r.routed)}</td><td>${r.middle}%</td><td>${r.half} of ${r.of}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 /** Three neighborhoods' own plans beside the full check, with its lowest and highest run. */
 function threeTable() {
-  const signed = (v) => (Math.round(v) < 0 ? `−${n(-v)}` : n(v));
   const rows = ["bayview-hunters-point", "visitacion-valley", "portola"].map((slug) => ROUTED.own.filter((r) => r.budget >= 10e6).map((r, i, R) => {
     const v = r.areas[slug];
-    return `<tr>${i ? "" : `<th scope="rowgroup" rowspan="${R.length}">${BUDGET.hoods.find((h) => h.slug === slug).name}</th>`}<td>$${r.budget / 1e6}</td><td>+${n(v[0])}</td><td>+${n(v[1])}</td><td style="white-space: nowrap">${signed(v[2])} to ${signed(v[3])}</td></tr>`;
+    return `<tr>${i ? "" : `<th scope="rowgroup" rowspan="${R.length}">${BUDGET.hoods.find((h) => h.slug === slug).name}</th>`}<td>$${r.budget / 1e6}</td><td>+${n(v[0])}</td><td>+${n(v[1])}</td>${span(v[2], v[3])}</tr>`;
   }).join("")).join("");
-  return `<div style="overflow-x: auto"><table class="tbl" id="three-check"><thead><tr><th></th><th>Million a Year</th><th>This Page</th><th>Full Check</th><th>Range</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div style="overflow-x: auto"><table class="tbl fit" id="three-check"><thead><tr><th></th><th>Million a Year</th><th>This Page</th><th>Full Check</th><th>Range</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 /** The furthest the commuter totals sit from the full check, in percent, in the neighborhoods whose line runs had Muni alone. */
@@ -88,19 +92,39 @@ function checksText() {
   return `<p>Routing ${intp.length} lines at 15% faster against the page's halfway point to 30% was off by ${B.minutes} minutes a trip, and counted ${n(B.flips)} people differently.</p>`;
 }
 
+/** The citywide gains that sit above every run of the check, and what differs between the two. */
+function aboveText() {
+  const hi = [["commuters", ROUTED.w], ["students", STUDENTS ? ROUTED.h : []]].flatMap(([who, R]) => R.filter((r) => Math.round(r.page) > Math.round(Math.max(...r.routed))).map((r) => `${signed(r.page)} ${who} at $${r.budget / 1e6} million`));
+  return hi.length ? `Our ${hi.join(" and ")} sit${hi.length > 1 ? "" : "s"} just above the range. We add up each line's own change, while the check runs the whole plan together on its own start times, so the two can differ by a few percent. We haven't worked out how much each part adds.` : "";
+}
+
 export function render() {
-  const body = `<div class="nt-about">
+  const body = `${CSS}<div class="nt-about">
 <h1>About the Muni Planner by Budget Data</h1>
 <p class="lede">What <a href="/transportation/muni/area-planner">Muni Planner by Budget</a> counts, how it spends the money, and what it can't tell you.</p>
 
 <h2 id="routed-whole">How Close the Gains Are</h2>
 <p>Citywide, our gains came out ${say(routedGap(ROUTED, "w"))} than a fuller check for commuters${STUDENTS ? `, and ${say(routedGap(ROUTED, "h"))} for students` : ""}. ${GAIN_NOTE}${STUDENTS ? "" : " We haven't checked student figures."}</p>
 ${routedTable()}
-<p style="margin-top: 1rem">Pick one neighborhood and the planner makes a plan for it alone. We checked those for commuters. Added up, their gains came out within ${Math.max(...OWN_GAP)}% of the full check, but one neighborhood can be further off. So we show a range under $10 million, and wherever a check at a nearby budget reaches zero or is off by half or more.</p>
+<p style="margin-top: 1rem">${aboveText()}</p>
+
+<h3 id="not-checked">What We Didn't Check</h3>
+<ul>
+<li>Any line edit in Advanced: faster riding, fewer stops, or buses you add by hand.</li>
+<li>New routes, trains and cable cars.</li>
+<li>Plans for a district, and plans for one neighborhood's students.</li>
+<li>One neighborhood's plan over $${OWN[OWN.length - 1].budget / 1e6} million, and the city's over $${ROUTED.w[ROUTED.w.length - 1].budget / 1e6} million.</li>
+</ul>
+<p>The planner says "not checked" beside those gains.</p>
+
+<h3>One Neighborhood's Plan</h3>
+<p>Pick one neighborhood and the planner makes a plan for it alone. We checked those for commuters. Added up, their gains came out within ${Math.max(...OWN_GAP)}% of the full check, but one neighborhood can be further off. So the planner shows a range, and says "Too small to tell" where the range goes below zero.</p>
 ${ownTable()}
-<p style="margin-top: 1rem">The last two columns leave out neighborhoods where both gains are under 5 people. For one area, we haven't checked districts, students or budgets over $${OWN[OWN.length - 1].budget / 1e6} million. Between the budgets we checked, the range follows a straight line. Here are three neighborhoods up close:</p>
+<p style="margin-top: 1rem">The last two columns leave out neighborhoods where both gains are under 5 people. A budget that buys the same buses as one we checked has the same range. Between two of them, the planner reads the range off a straight line by the money each plan spends. Its range always takes in its own gain too. Here are three neighborhoods up close:</p>
 ${threeTable()}
-<p style="margin-top: 1rem"><strong>The full check.</strong> The planner finds how each line's change affects trips on its own. The full check changes every line in a plan at once and finds each trip again, with BART and Caltrain running. Nobody knows which minute a new timetable would start on, so we ran it ${ROUTED.w[0].routed.length} times with different starts. Full Check is the average, and Range is the lowest and highest. It covers added buses only. Speed, stop and new-route changes, trains and cable cars weren't in this check.</p>
+
+<h3>How We Checked</h3>
+<p><strong>The full check.</strong> The planner finds how each line's change affects trips on its own. The full check changes every line in a plan at once and finds each trip again, with BART and Caltrain running. Nobody knows which minute a new timetable would start on, so we ran it ${ROUTED.w[0].routed.length} times with different starts. Full Check is the average, and Range is the lowest and highest. It covers added buses only.</p>
 <p><strong>Near BART.</strong> In ${ROUTED.rail.length} neighborhoods where trips lean on BART most, we work out what more buses save with BART and Caltrain running. In the other ${MUNI_ONLY.length} we use Muni alone, and their commuter gains, added up, still came out within ${MUNI_ONLY_GAP}% of the full check.</p>
 <p><strong>Different starts.</strong> A line can look good because of a lucky start. So we choose buses on four starts and count what they gain on four others. Lines that gained almost nothing on the first four ran on those alone. In Bayview Hunters Point only the 15, 19, 23 and 24 have a second set. Its other 10 lines were chosen and counted on the same four starts, so its gains may read a little high.</p>
 <p><strong>Several lines on one trip.</strong> One line can stand in for another, so we count the biggest time saving in full and half of each other one. The half is from an earlier round, and we didn't adjust it to match this check. Advanced uses it for speed and stop changes too.</p>
@@ -114,8 +138,13 @@ ${threeTable()}
 <p>High School switches to SFUSD students in grades 9 to 12, by home zip code and school, shared out to each zip's blocks by residents, as the map counts them. Students count the same way as commuters, except it's 50% at ${RULE.centres.h} times the drop-off drive.</p>
 
 <h2>How the Money Is Spent</h2>
-<p>The money buys buses, one line at a time, in the order that frees the most commuters per dollar, and the gain is worked out again after every purchase. The map counts a Muni trip over 60 minutes as no trip, and so do we today. When more buses speed one up, we count only what it gains on its real time today, so a 62-minute trip cut to 58 adds 4 minutes' worth, not a whole new trip. A trip that's still over an hour after the change counts its minutes too, though the map would still show no trip. That's ${n(OVER.people[0])} of the ${n(OVER.people[1])} commuters at $${OVER.budget / 1e6} million. With a neighborhood or district picked, the money follows a plan made for that area alone, which counts only the trips from its own homes, so it buys the lines that serve them. Those buses help people elsewhere too, and the map shows that. A bus is one more in service at the line's busiest hour, running all day in the same proportion, so it multiplies the line's service by one over its peak buses. Its yearly cost is <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a>'s: the bus-hours it adds at SFMTA's own operating cost per vehicle revenue hour in the <a href="${BUDGET.rates.url}">National Transit Database for 2025</a>, $${BUDGET.rates.motor} for a motor bus and $${BUDGET.rates.trolley} for a trolley bus. One bus costs from $${(Math.min(...COSTS) / 1e6).toFixed(2)} million a year on a rush-hour express to $${(Math.max(...COSTS) / 1e6).toFixed(1)} million on a busy all-day line. The slider sets this running cost, and a plan's cost starts there. The low end counts on ${BUDGET.vehicle.spare} buses Muni already has: it ran ${BUDGET.vehicle.peak[2019]} at its busiest hour in 2019 and ${BUDGET.vehicle.peak[2025]} in 2025, <a href="${BUDGET.rates.url}">NTD's counts</a>. We didn't check that all of them are still there. Past ${BUDGET.vehicle.spare}, the low end buys each bus. The high end buys every bus, at about $${n(BUDGET.vehicle.yearly)} a year: <a href="${BUDGET.vehicle.url}">SFMTA's 2024 order</a> of 94 hybrid buses, spread over their ${BUDGET.vehicle.years}-year life. A longer bus costs more.</p>
-<p>Sometimes a few buses together do more for the money than the first one does, so a purchase can be several buses on one line. When that would cost more than $4 million a year, we buy it in parts, so a small budget still buys the first ones. A line goes up to three times today's buses, the most we routed. The money runs out at $${TOP} million a year, when every line we priced is at three times today's buses. Trains and cable cars (${RAIL.join(", ")}) and a few other lines (${OTHER.join(", ")}) have no price per vehicle yet, so the money doesn't buy them; Advanced still edits them. Faster riding and fewer stops aren't bought either: their costs are per mile and per stop, not per bus.</p>
+<p>The money buys buses, one line at a time, in the order that frees the most commuters per dollar, and the gain is worked out again after every purchase.</p>
+<p>The map counts a Muni trip over 60 minutes as no trip, and so do we today. When more buses speed one up, we count only what it gains on its real time today, so a 62-minute trip cut to 58 adds 4 minutes' worth, not a whole new trip. A trip that's still over an hour after the change counts its minutes too, though the map would still show no trip. That's ${n(OVER.people[0])} of the ${n(OVER.people[1])} commuters at $${OVER.budget / 1e6} million.</p>
+<p>With a neighborhood or district picked, the money follows a plan made for that area alone, which counts only the trips from its own homes, so it buys the lines that serve them. Those buses help people elsewhere too, and the map shows that.</p>
+<p>A bus is one more in service at the line's busiest hour, running all day in the same proportion, so it multiplies the line's service by one over its peak buses. Its yearly cost is <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a>'s: the bus-hours it adds at SFMTA's own operating cost per vehicle revenue hour in the <a href="${BUDGET.rates.url}">National Transit Database for 2025</a>, $${BUDGET.rates.motor} for a motor bus and $${BUDGET.rates.trolley} for a trolley bus. One bus costs from $${(Math.min(...COSTS) / 1e6).toFixed(2)} million a year on a rush-hour express to $${(Math.max(...COSTS) / 1e6).toFixed(1)} million on a busy all-day line.</p>
+<p>The slider sets this running cost, and a plan's cost starts there. The low end counts on ${BUDGET.vehicle.spare} buses Muni already has: it ran ${BUDGET.vehicle.peak[2019]} at its busiest hour in 2019 and ${BUDGET.vehicle.peak[2025]} in 2025, <a href="${BUDGET.rates.url}">NTD's counts</a>. We didn't check that all of them are still there. Past ${BUDGET.vehicle.spare}, the low end buys each bus. The high end buys every bus, at about $${n(BUDGET.vehicle.yearly)} a year: <a href="${BUDGET.vehicle.url}">SFMTA's 2024 order</a> of 94 hybrid buses, spread over their ${BUDGET.vehicle.years}-year life. A longer bus costs more.</p>
+<p>Sometimes a few buses together do more for the money than the first one does, so a purchase can be several buses on one line. When that would cost more than $4 million a year, we buy it in parts, so a small budget still buys the first ones. A line goes up to three times today's buses, the most we routed.</p>
+<p>The money runs out at $${TOP} million a year, when every line we priced is at three times today's buses. Trains and cable cars (${RAIL.join(", ")}) and a few other lines (${OTHER.join(", ")}) have no price per vehicle yet, so the money doesn't buy them; Advanced still edits them. Faster riding and fewer stops aren't bought either: their costs are per mile and per stop, not per bus.</p>
 <p>We count commutes leaving between 8 and 9 AM, while a bus on an all-day line costs a full day's hours. A bus on a rush-hour express like the 8AX or 8BX runs only at the peaks, so it costs a fraction as much for the same morning trips. That's why they come first: it reflects how we count, and a rush-hour-only bus on an all-day line, which the planner can't buy yet, might do as well.</p>
 
 <h2>Advanced</h2>

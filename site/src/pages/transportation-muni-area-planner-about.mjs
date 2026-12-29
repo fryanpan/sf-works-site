@@ -6,8 +6,8 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { DATA } from "../travel-maps.mjs";
-import { mean, ownCheck, routedGap, studentsChecked } from "../muni-area-model.mjs";
-import { CHECKS, GAIN_NOTE } from "./transportation-muni-area-planner.mjs";
+import { allocate, budgetRows, mean, ownCheck, routedGap, studentsChecked } from "../muni-area-model.mjs";
+import { CHECKS, GAIN_NOTE, LINE_FACTS } from "./transportation-muni-area-planner.mjs";
 
 export const path = "/transportation/muni/area-planner/about";
 export const file = "transportation/muni/area-planner/about/index.html";
@@ -94,6 +94,25 @@ function checksText() {
   return `<p>Routing ${intp.length} lines at 15% faster against the page's halfway point to 30% was off by ${B.minutes} minutes a trip, and counted ${n(B.flips)} people differently.</p>`;
 }
 
+/** What the count of faster trips leaves open, taken apart at one citywide budget (budget.json's made). */
+function countText() {
+  const M = BUDGET.made, P = BUDGET.trips.w.plans, T = BUDGET.trips.w.today, a = allocate(P.city, M.budget), all = M.cut.find((c) => c[0] === 1)[1], at = `$${M.budget / 1e6} million`;
+  const line = (x) => LINE_FACTS.find((l) => l.name === x), [top, people] = M.top[0], peak = BUDGET.lines[top].peak, rides = line(top).weekday;
+  const few = M.top.filter(([x]) => line(x).gap >= 15).reduce((t, [, x]) => t + x, 0), d = BUDGET.districts.findIndex((x) => x.id === "10");
+  const own = (plan) => budgetRows(T, plan, allocate(plan, M.budget).n).district[d][4], pc = (x) => `${Math.round(100 * x / all)}%`;
+  return `<h3 id="count">What the Count Leaves Open</h3>
+<p>The page rounds its counts to about two figures. Here they are in full for the city's plan at ${at} a year.</p>
+<ul>
+<li><strong>The cutoff matters.</strong> ${n(all)} commuters save at least a minute. ${n(M.cut.find((c) => c[0] === 0.5)[1])} save at least half a minute, and ${n(M.cut.find((c) => c[0] === 2)[1])} save at least two.</li>
+<li><strong>One line can be a big part of it.</strong> The ${top} goes from ${peak} buses to ${peak + a.buses[top]}, and ${n(people)} of the commuters, ${pc(people)}, get their biggest saving from it. It carries only ${n(rides)} rides a weekday, so ${people > rides ? "most" : "many"} of them don't ride it today.</li>
+${SHOWUP ? `<li><strong>People may check the schedule.</strong> We assume they reach the stop at any minute. ${pc(few)} of the commuters get their biggest saving on a line that comes every 15 to 20 minutes today. Anyone who times those buses would save less than we count.</li>
+` : ""}<li><strong>The city's plan doesn't spread its money evenly.</strong> District 10 gets ${n(own(P.city))} of the ${n(all)}. A plan that spends the same money for District 10's residents alone gets them ${n(own(P.district["10"]))}.</li>
+<li><strong>It's the morning trip only.</strong> We count one trip to work, leaving between 8 and 9 AM, and no return trip. The new buses would run later in the day too, except on lines marked rush hours only, which run at both rushes.</li>
+<li><strong>Remote and hybrid jobs count as daily.</strong> The Census counts jobs, not trips, so someone who works from home three days a week counts the same as someone who goes in every day.</li>
+<li><strong>People who commute into San Francisco aren't counted.</strong> Some of them finish their trip on Muni, so more buses could help them too.</li>
+</ul>`;
+}
+
 /** The headline's count, faster Muni trips, beside the full check's. */
 function fasterText() {
   const R = ROUTED.w, x = R.map((r) => Math.round(100 * (r.faster[0] / r.faster[1] - 1)));
@@ -140,7 +159,7 @@ ${threeTable()}
 <p><strong>Small changes.</strong> We route each bus line at 1.25, 1.5, two and three times its buses, and scale between those. Trains and cable cars are routed only at two and three times.</p>
 
 <h2>What It Counts</h2>
-<p>The first figure counts everyone whose Muni trip would be at least a minute faster with the whole plan running. Each person counts once, however many of their lines get more buses. Most of them don't ride Muni today, so it's how many would have a faster trip, not how many would switch. Where walking the whole way is quicker than Muni today, more buses count only once they beat the walk.</p>
+<p>The first figure counts everyone whose Muni trip would be at least a minute faster with the whole plan running. Each person counts once, however many of their lines get more buses. They're people who would have a faster trip if they took Muni. Most commuters don't ride it today, so it isn't how many would switch. Where walking the whole way is quicker than Muni today, more buses count only once they beat the walk.</p>
 <p id="wait">${SHOWUP ? `<strong>The wait.</strong> We assume you reach the stop at any minute, so your wait is about half the gap between buses. We count it that way today and after a change. The map instead has riders time a bus that comes less than every 12 minutes, and wait 2 minutes for it. That would hide most of what more buses do for them, so our count today is lower than the map's: ${n(ALL[1])} commuters with a safe alternative, against ${n(MAP)}.` : `<strong>The wait.</strong> Like the map, we assume riders time a bus that comes less than every 12 minutes, and wait 2 minutes for it. For a more frequent one they wait about half the gap. We count it that way today and after a change.`} More buses never save a trip more than the wait it has today.</p>
 <p>Each commute is a San Francisco resident's job in San Francisco, by home and work block group, from the <a href="https://lehd.ces.census.gov/data/">Census Bureau's LODES 2023</a>. The minutes are the <a href="/transportation/convenience-map">Safe and Convenient Trips</a> map's: the drive includes parking at both ends, Muni includes each line's measured excess wait and standing room, and a bike ride includes ${RULE.bikeStart} minutes to get going, fitted to Google's bike times.</p>
 <p>It counts people the way the map does. We take the quickest way other than the car and see how it compares with the drive. When it takes as long as the drive, ${at(1, RULE.centres.w)}% of commuters are free to choose it. At ${RULE.centres.w} times the drive it's 50%, and at twice the drive ${at(2, RULE.centres.w)}%. Everyone can take Muni or walk, but a bike ride only counts for the people comfortable on its most stressful block.</p>
@@ -148,10 +167,13 @@ ${threeTable()}
 <p>Neighborhoods are SF Planning's Analysis Neighborhoods, and districts are the <a href="https://data.sfgov.org/d/cqbw-m5m3">2022 supervisor districts</a>. Each home block group counts in one of each, so both add up to the citywide figure. The split by car at home uses each home tract's share of workers in households with no vehicle, from the <a href="https://data.census.gov/table/ACSDT5Y2023.B08141">ACS 2019-2023</a>. It's an estimate: a tract's share stands in for each of its trips.</p>
 <p>High School switches to SFUSD students in grades 9 to 12, by home zip code and school, shared out to each zip's blocks by residents, as the map counts them. Students count the same way as commuters, except it's 50% at ${RULE.centres.h} times the drop-off drive.</p>
 
+${countText()}
+
 <h2>How the Money Is Spent</h2>
+<p>The plan picks for people newly free to choose a safe alternative, while the first figure counts faster trips. A plan that went after faster trips would buy some different buses and speed up more of them.</p>
 <p>The money buys buses, one line at a time, in the order that frees the most commuters per dollar, and the gain is worked out again after every purchase. Each extra bus on a line saves less than the one before, because it splits a gap that's already shorter.</p>
 <p>The map counts a Muni trip over 60 minutes as no trip, and so do we today. When more buses speed one up, we count only what it gains on its real time today, so a 62-minute trip cut to 58 adds 4 minutes' worth, not a whole new trip. A trip that's still over an hour after the change counts its minutes too, though the map would still show no trip. That's ${n(OVER.people[0])} of the ${n(OVER.people[1])} commuters at $${OVER.budget / 1e6} million.</p>
-<p>With a neighborhood or district picked, the money follows a plan made for that area alone, which counts only the trips from its own homes, so it buys the lines that serve them. Those buses help people elsewhere too, and the map shows that.</p>
+<p>With a neighborhood or district picked, the money follows a plan made for that area alone, which counts only the trips from its own homes, so all the money is spent for them. Those buses help people elsewhere too, and the map shows that.</p>
 <p>A bus is one more in service at the line's busiest hour, running all day in the same proportion, so it multiplies the line's service by one over its peak buses. Its yearly cost is <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a>'s: the bus-hours it adds at SFMTA's own operating cost per vehicle revenue hour in the <a href="${BUDGET.rates.url}">National Transit Database for 2025</a>, $${BUDGET.rates.motor} for a motor bus and $${BUDGET.rates.trolley} for a trolley bus. One bus costs from $${(Math.min(...COSTS) / 1e6).toFixed(2)} million a year on a rush-hour express to $${(Math.max(...COSTS) / 1e6).toFixed(1)} million on a busy all-day line.</p>
 <p>The slider sets this running cost, and a plan's cost starts there. The low end counts on ${BUDGET.vehicle.spare} buses Muni already has: it ran ${BUDGET.vehicle.peak[2019]} at its busiest hour in 2019 and ${BUDGET.vehicle.peak[2025]} in 2025, <a href="${BUDGET.rates.url}">NTD's counts</a>. We didn't check that all of them are still there. Past ${BUDGET.vehicle.spare}, the low end buys each bus. The high end buys every bus, at about $${n(BUDGET.vehicle.yearly)} a year: <a href="${BUDGET.vehicle.url}">SFMTA's 2024 order</a> of 94 hybrid buses, spread over their ${BUDGET.vehicle.years}-year life. A longer bus costs more.</p>
 <p>Sometimes a few buses together do more for the money than the first one does, so a purchase can be several buses on one line. When that would cost more than $4 million a year, we buy it in parts, so a small budget still buys the first ones. A line goes up to three times today's buses, the most we routed.</p>
@@ -185,7 +207,7 @@ ${changeText()}
 <ul>
 <li>It doesn't say whether SFMTA has the buses and operators. <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a> also prices speed fixes.</li>
 <li>It counts one trip type at a time. It leaves out other kinds of trips, which would add to the gain.</li>
-<li>Commutes are San Francisco homes to San Francisco jobs. Residents who work in other counties aren't counted.</li>
+<li>Commutes are San Francisco homes to San Francisco jobs. Residents who work in other counties aren't counted, and neither are people who commute in.</li>
 <li>R5 reports whole minutes, and each change is routed from one point per block, so a change can read a minute long or short on any one trip. Other lines keep today's times, so a faster line can seem to lose a few people at their transfers. A faster bus can also leave a stop just before a rider gets there, so a faster 25 makes some trips from Treasure Island longer.</li>
 </ul>
 </div>`;

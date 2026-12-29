@@ -81,6 +81,8 @@ def two_starts():
                                     for j, (s, o) in enumerate((("A", -780), ("B", -400), ("C", 0), ("D", 200)) if i % 2 else (("C", 0), ("D", 200)))])
     at_c = {t: x for t, x in zip(f["trips"]["trip_id"], leave)}
     assert G.usual_gap(f, "R") == 300
+    # the 12's inbound runs leave two first stops a minute apart, and read as a bus a minute: the gap is the one at C
+    assert G.headways(f, 7 * 3600, 10 * 3600) == {("R", "1"): 5.0}, G.headways(f, 7 * 3600, 10 * 3600)
     for mult, gap in ((1.0, 300), (2.0, 150), (3.0, 100)):
         for way in (G.spaced(f, "R", mult, 0.0), G.moved(f, "R", mult, 0.0)):
             seen = sorted(at_c[t] + o for t, o in way)

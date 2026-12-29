@@ -445,16 +445,16 @@ def add_route(feed, rid, stop_ids, headway_min, start_s, end_s, mph, detour=1.3,
 
 
 def headways(feed, from_s, to_s):
-    """{(route, direction): median minutes between trips leaving their first stop in [from_s, to_s)}."""
+    """{(route, direction): median minutes between a route's trips passing the stop they share in [from_s, to_s)}, by
+    by_shared_stop(). First stops won't do: the 12's long and short runs leave theirs a minute apart, then run 10 apart."""
     import statistics
-    st = feed["stop_times"]
-    first = st.sort_values("seq").groupby("trip_id").first()
-    tr = feed["trips"].set_index("trip_id")
     out = {}
-    df = first.join(tr[["route_id", "direction_id"]], how="inner")
-    for (r, d), g in df.groupby(["route_id", "direction_id"]):
-        t = sorted(x for x in g["dep_s"] if from_s <= x < to_s)
-        gaps = [b - a for a, b in zip(t, t[1:]) if b > a]
-        if gaps:
-            out[(r, d)] = statistics.median(gaps) / 60.0
+    for r in sorted(set(feed["trips"]["route_id"])):
+        gaps = {}
+        for (_s, d), rows, _apart in by_shared_stop(feed, r):
+            t = [x for _t, x, _run in rows if from_s <= x < to_s]
+            gaps.setdefault(d, []).extend(b - a for a, b in zip(t, t[1:]) if b > a)
+        for d, g in gaps.items():
+            if g:
+                out[(r, d)] = statistics.median(g) / 60.0
     return out

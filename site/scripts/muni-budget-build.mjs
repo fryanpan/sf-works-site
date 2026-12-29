@@ -18,7 +18,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ROOT } from "./lib/repo.mjs";
-import { leverMaps, tallyFree, scenario, greedyPlan, replayer, allocate, overHourGain, spedUp } from "../src/muni-area-model.mjs";
+import { leverMaps, tallyFree, scenario, greedyPlan, replayer, allocate, overHourGain, spedUp, fasterMakeup } from "../src/muni-area-model.mjs";
 
 // A plan isn't rewarded for lucky start minutes: where a line ran on two sets of start minutes, the buses are chosen from one set's gains
 // (out/muni-area-scenarios/choose-levels.json) and the plan's gains are counted from the other set's, in the area files.
@@ -28,6 +28,7 @@ const OUT = path.join(DIR, "budget.json");
 const CHOOSE = path.join(ROOT, "out/muni-area-scenarios/choose-levels.json");
 const STEP = 2_000_000;   // the slider's step: a round number near one bus's yearly cost (median $1.5M)
 const ABOUT = 22_000_000;   // the budget the about page's example uses
+const MADE = 50_000_000;   // the budget the about page takes the count of faster trips apart at
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 // What buying one more bus costs a year, for the high end of a plan's cost; the low end runs buses
 // Muni already has, up to SPARE, and buys the rest.
@@ -94,15 +95,15 @@ export function build(log = () => {}) {
     const replay = replayer(areas, price, trip);
     // a purchase chosen on one set of starts can lose people on the set its gain is counted on: its buses wait for the line's
     // next purchase, or aren't bought where there is none
-    const plan = (P, keep, own) => {
+    const plan = (P, keep, own, mine) => {
       for (let buys = pieces(P.buys, price); ;) {
-        const out = lay(buys, keep, own), bad = out.find((x) => x[3] < 0);
+        const out = lay(buys, keep, own, mine), bad = out.find((x) => x[3] < 0);
         if (!bad) return out;
         const [from, to] = bad.span, held = buys.slice(from, to + 1).reduce((a, b) => a + b.buses, 0), next = buys.findIndex((b, i) => i > to && b.line === bad[0]);
         buys = buys.map((b, i) => (i === next ? { ...b, buses: b.buses + held } : b)).filter((_, i) => i < from || i > to);
       }
     };
-    const lay = (buys, keep = "both", own = () => true) => {
+    const lay = (buys, keep = "both", own = () => true, mine = null) => {
       const R = replay(buys), out = [];
       let T = null, first = true;   // first: no piece of this bundle is written yet
       const add = (m, k, v) => { const x = m.get(k) || [0, 0, 0, 0]; v.forEach((y, i) => { x[i] += y; }); m.set(k, x); };
@@ -123,15 +124,16 @@ export function build(log = () => {}) {
         } else out.push(T);
         T = null; first = b.last;
       });
-      const rows = (m) => [...m].sort((a, b) => a[0] - b[0]).map(([j, [g, c, q, m]]) => [j, r2(g), r2(c), r2(q), Math.round(m * 10) / 10]).filter((r) => r.slice(1).some(Boolean));
+      // an area's plan keeps the whole row for its own area, and only the first figure for the others, all the map shows of them
+      const rows = (m) => [...m].sort((a, b) => a[0] - b[0]).map(([j, [g, c, q, m]]) => (mine == null || j === mine ? [j, r2(g), r2(c), r2(q), Math.round(m * 10) / 10] : [j, r2(g)])).filter((r) => r.slice(1).some(Boolean));
       return out.map((x) => Object.defineProperty([x.line, x.buses, Math.round(x.buses * price[x.line].cost), r2(x.gain), r2(x.carless), keep === "district" ? [] : rows(x.h), keep === "hood" ? [] : rows(x.d)], "span", { value: [x.from, x.to] }));
     };
     const city = plan(greedyPlan(chosen, price, { trip, log }));
     const hoodPlans = {}, districtPlans = {};
-    areas.forEach((A, i) => { hoodPlans[A.slug] = plan(greedyPlan([chosen[i]], price, { trip }), "hood", (ai) => ai === i); });
+    areas.forEach((A, i) => { hoodPlans[A.slug] = plan(greedyPlan([chosen[i]], price, { trip }), "hood", (ai) => ai === i, i); });
     for (const d of dists) {
       const mine = chosen.filter((A) => A.D.odist.includes(d));
-      districtPlans[d] = plan(greedyPlan(mine, price, { trip, keep: (A, k) => A.D.odist[A.D.pairs[k][6]] === d }), "district", (ai, dd) => dd === d);
+      districtPlans[d] = plan(greedyPlan(mine, price, { trip, keep: (A, k) => A.D.odist[A.D.pairs[k][6]] === d }), "district", (ai, dd) => dd === d, di[d]);
     }
     log(`${trip}: ${city.length} citywide purchases`);
     const rr = (rows) => rows.map((r) => r.map(r2));
@@ -139,7 +141,7 @@ export function build(log = () => {}) {
   }
   const lines = [...used].sort();
   return {
-    about: "trips: w commutes, h high school trips. today: per neighborhood and district, [free to choose, of them with no car, people, of them with no car]. plans: city, and per neighborhood slug and district number for that area's own residents; each purchase [line, buses added, cost a year in dollars, people newly free to choose in the plan's area, of them in households with no car, [[neighborhood index, people, no car, the change in people whose Muni trip is a minute or more faster than today, the change in the minutes those save]], [[district index, the same]]] (an area's plan carries only its own kind's split), in the order money buys them (site/scripts/muni-budget-build.mjs).",
+    about: "trips: w commutes, h high school trips. today: per neighborhood and district, [free to choose, of them with no car, people, of them with no car]. plans: city, and per neighborhood slug and district number for that area's own residents; each purchase [line, buses added, cost a year in dollars, people newly free to choose in the plan's area, of them in households with no car, [[neighborhood index, people, no car, the change in people whose Muni trip is a minute or more faster than today, the change in the minutes those save]], [[district index, the same]]] (an area's plan carries only its own kind's split, and for areas other than its own just the first figure, people), in the order money buys them (site/scripts/muni-budget-build.mjs).",
     step: STEP,
     run: index.run,   // the convenience map build the area files' minutes come from
     rule: index.rule,   // and its counting rule
@@ -153,6 +155,7 @@ export function build(log = () => {}) {
     districts: dists.map((d) => ({ id: d })),
     // at one budget, the commuters newly free to choose on a trip still over an hour, of all of them (the about page's example)
     sped: { budget: ABOUT, v: spedUp(areas, allocate(trips.w.plans.city, ABOUT).buses, price) },   // commuters a citywide budget speeds up at all, their average minutes, and the gain
+    made: { budget: MADE, ...fasterMakeup(areas, allocate(trips.w.plans.city, MADE).buses, price) },   // who the count of faster trips is made of (fasterMakeup())
     overHour: { budget: ABOUT, people: overHourGain(areas, allocate(trips.w.plans.city, ABOUT).buses, price).map(r2) },
     trips,
   };

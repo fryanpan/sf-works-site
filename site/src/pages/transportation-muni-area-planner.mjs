@@ -138,26 +138,31 @@ export function linePrices() {
 // (carTrips()), and the neighborhoods whose residents it serves, with its stops in each. And each neighborhood's homes'
 // districts, so a district's figure knows which neighborhoods' trips to count.
 function lineFacts() {
-  const lines = {}, hoodDists = {};
+  const lines = {}, hoodDists = {}, gaps = {}, month = JSON.parse(fs.readFileSync(nodePath.join(DATA, "muni-optimizer", `${BUDGET.priceMonth}.json`), "utf8")).lines;
+  // a line whose stops see buses on weekdays, and none from 11 AM to 3 PM
+  const rush = (name) => { const h = month[name]?.cover?.weekday || []; return h.length > 0 && ![11, 12, 13, 14].some((x) => h.includes(x)); };
   for (const a of AREAS) {
     const D = JSON.parse(readArea(a.slug));
     hoodDists[a.slug] = [...new Set(D.odist)].sort((x, y) => +x - +y);
     for (const l of D.lines) {
-      const L = lines[l.name] ||= { name: l.name, long: l.long || "", kind: l.kind || "", weekday: l.weekday ?? null, stops: l.stops || 0, carWeight: l.carWeight ?? 1, in: {} };
+      const L = lines[l.name] ||= { name: l.name, long: l.long || "", kind: l.kind || "", weekday: l.weekday ?? null, stops: l.stops || 0, carWeight: l.carWeight ?? 1, ...(rush(l.name) ? { rush: true } : {}), in: {} };
       L.in[a.slug] = l.stopsIn || 0;
+      gaps[l.name] = Math.max(0, ...Object.values(l.headway || {}));
     }
   }
   const order = { metro: 0, bus: 1 };
   const sorted = Object.values(lines).sort((a, b) => (order[a.kind] ?? 2) - (order[b.kind] ?? 2) || a.name.localeCompare(b.name, "en", { numeric: true }));
-  return { lines: sorted, hoodDists };
+  return { lines: sorted, hoodDists, gaps };
 }
 const FACTS = lineFacts();
 export const HOOD_DISTS = FACTS.hoodDists;
+/** Each line's facts for the about page, with the longer of its two directions' gaps between buses today, in minutes. */
+export const LINE_FACTS = FACTS.lines.map((l) => ({ ...l, gap: FACTS.gaps[l.name] }));
 export const LINE_HOODS = Object.fromEntries(FACTS.lines.map((l) => [l.name, Object.keys(l.in).sort()]));
 const ELASTICITY = JSON.parse(readArea(AREAS[0].slug)).elasticity;
 
 const MODEL_JS = [model.leverMaps, model.delta, model.pCurve, model.freeShare, model.anchor, model.pairShare, model.lineParts,
-  model.together, model.checkedAt, model.checkRange, model.gainView, model.faster, model.aboutCount, model.wholeParts, model.stopOf, model.purchases, model.pairMinutes, model.scenario, model.tallyFree, model.carTrips, model.busK, model.allocate, model.costRange, model.groups, model.areaLabels,
+  model.together, model.checkedAt, model.checkRange, model.gainView, model.faster, model.twoFigures, model.aboutCount, model.lineNote, model.wholeParts, model.stopOf, model.purchases, model.pairMinutes, model.scenario, model.tallyFree, model.carTrips, model.busK, model.allocate, model.costRange, model.groups, model.areaLabels,
   model.planFor, model.editScenario, model.tallySplit, model.editDelta, model.editHoods, model.viewHoods, model.budgetRows,
   model.addEdits, model.viewRow]
   .map((f) => f.toString().replace(/^export /, "")).join("\n");
@@ -174,6 +179,8 @@ export const CHECKS = model.checksOf(ROUTED, BUDGET);
 export const OPEN = SPED.budget / 1e6;
 export const MARKS = [...new Set([CHECKS.city.w, CHECKS.city.h, ...Object.values(CHECKS.hood)].flatMap((L) => (L || []).map((r) => r.budget / 1e6)))].sort((a, b) => a - b);
 export const STOPS = model.sliderStops(MAX / 1e6, MARKS);
+/** What the counts leave out, beside them: the hour, and today's wait on a line that seldom comes. */
+const COUNTS = `This counts morning rush trips only.${BUDGET.wait === "show-up" ? " Gains are smaller if people check the schedule for lines that seldom come." : ""}`;
 const DEFINE = "A safe alternative is a Muni, walking or comfortable bike trip quick enough to compete with driving.";
 
 // ---- page --------------------------------------------------------------------------------------------------------
@@ -192,9 +199,10 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
 .bp-ticks span::before { content: ""; position: absolute; left: 50%; top: 0; height: 4px; border-left: 1px solid #8a929c; }
 .bp-ticks-l { font-size: 0.72rem; color: var(--muted); margin: 0 0 0 2px; line-height: 1.2; }
 .bp-buys { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
-.bp-buys li { padding: 2px 0; }
+.bp-buys li { padding: 1px 0; line-height: 1.35; }
 .bp-buys .more { color: var(--muted); }
-.bp-spent { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+.bp-buys small { display: block; font-size: 0.8rem; line-height: 1.25; color: var(--muted); }
+.bp-spent { color: var(--muted); font-size: 0.85rem; margin-top: 4px; } .bp-pick { line-height: 1.35; margin-bottom: 0; }
 .bp-mapwrap { position: relative; }
 .bp-map { height: clamp(440px, calc(100vh - 250px), 640px); }
 /* The title sits on the map, Share beside it (maplibre.mjs MAP_CSS .map-title, the site's standard for a map tool),
@@ -214,7 +222,7 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
 .bp-area button { font: inherit; font-size: 0.82rem; font-weight: 400; margin-left: 8px; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; color: var(--muted); }
 .bp-fast { font-size: 1.75rem; font-weight: 700; line-height: 1.15; color: var(--seq-3); font-variant-numeric: tabular-nums; margin-top: 2px; }
 /* the lines kept for each sentence, so the figures below stay put as its words change */
-.bp-what { font-size: 0.9rem; line-height: 1.45; min-height: 4.35em; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.bp-what { font-size: 0.9rem; line-height: 1.45; min-height: 5.8em; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .bp-gain { font-size: 0.9rem; line-height: 1.45; min-height: 2.9em; font-variant-numeric: tabular-nums; margin-top: 6px; }
 .bp-gain.off { visibility: hidden; }
 .bp-gain b { font-size: 1rem; }
@@ -253,7 +261,7 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
   /* the slider straight under the map, then what it changes */
   .bp-slide { order: 0; } .bp-head { order: 1; } .bp-trip { order: 2; } .bp-split { order: 3; } .bp-list { order: 4; } .bp-adv { order: 5; }
   .bp-slide .bp-l { margin-top: 4px; }
-  .bp-what, .bp-gain { font-size: 0.85rem; min-height: 2.9em; }
+  .bp-what, .bp-gain { font-size: 0.85rem; min-height: 2.9em; } .bp-what { min-height: 4.35em; }
   .bp-map { height: 50vh; }
   /* the list of areas opens over the map and stops above the slider and the gain */
   .bp-areas wa-popover.ss-pop::part(body) { max-height: max(180px, calc(50vh - 150px)); }
@@ -290,6 +298,7 @@ export function render() {
       <span class="bp-l" id="bp-buys-l">What it buys, citywide</span>
       <ul class="bp-buys" id="bp-buys"></ul>
       <div class="bp-spent" id="bp-spent"></div>
+      <p class="bp-spent bp-pick" id="bp-pick"></p>
     </div>
     <link rel="ap-data" href="${path}/">
     <details class="bp-adv" id="bp-adv"><summary>Advanced: edit each line</summary>
@@ -319,6 +328,7 @@ export function render() {
       <div class="bp-what" id="bp-what"></div>
       <div class="bp-gain" id="bp-gain"><span id="bp-chg"></span>${infoButton("bp-gain-i", "the gain")}${infoPopover("bp-gain-i", ['<span id="bp-gain-own"></span>', GAIN_NOTE + ` <a href="${path}/about/#routed-whole">How we checked</a>`])}</div>
       <p class="bp-def" id="bp-def">${DEFINE}</p>
+      <p class="bp-def" id="bp-counts">${COUNTS}</p>
       <div class="bp-crowd" id="bp-crowd"></div>
     </div>
     <div class="bp-split">
@@ -425,9 +435,10 @@ ${MODEL_JS}
     if (bad.length) fast.textContent = "Couldn't load the trips for " + bad.length + " neighborhood" + (bad.length > 1 ? "s" : "") + ". ";
     else if (wait.length) fast.textContent = "Counting your line edits…";
     else fast.textContent = none ? "No change yet" : quicker;
-    what.textContent = none ? "" : "of " + fmt(base[2]) + " " + who + " would have a Muni trip at least a minute faster" + (Math.round(now[4]) ? ", by " + (now[5] / now[4]).toFixed(1) + " minutes on average" : "") + (now[4] < 10 * gain && gain >= 1 ? ". Many " + (Math.round(now[4]) ? "more " : "") + "would save less" : "");   // a gain of many small shifts, with few whole minutes in it
+    what.textContent = none ? "" : "of " + (base[2] >= 100 ? "about " : "") + fmt(twoFigures(base[2])) + " " + who + " would have a Muni trip at least a minute faster if they took it" + (Math.round(now[4]) ? ", by " + (now[5] / now[4]).toFixed(1) + " minutes on average" : "") + "." +
+      (st.trip === "w" && Math.round(now[4]) ? " Most commuters don't ride Muni today." : "") + (now[4] < 10 * gain && gain >= 1 ? " Many " + (Math.round(now[4]) ? "more " : "") + "would save less." : "");   // a gain of many small shifts, with few whole minutes in it
     // second, the gain in safe alternatives, with today's total beside it: a total with the gain added would be one exact number again
-    chg.innerHTML = "<b>" + G.big + "</b>" + (G.unsure ? " whether more would have a safe alternative" : G.big === "Almost no change" ? " in who has a safe alternative" : " with a safe alternative") + G.small + ", on top of " + fmt(base[0]) + " today";
+    chg.innerHTML = "<b>" + G.big + "</b>" + (G.unsure ? " whether more would have a safe alternative" : G.big === "Almost no change" ? " in who has a safe alternative" : " with a safe alternative") + G.small + ", on top of " + (base[0] >= 100 ? "about " : "") + fmt(twoFigures(base[0])) + " today";
     // R5 keeps every other line's times, so a faster line can miss a transfer: a real timetable would be redrawn
     var quick = hasEdits() && Object.keys(st.edits).some(function (x) { return st.edits[x].p > 0; });
     if (quick && Math.round(gain) < 0 && !wait.length) chg.innerHTML += "<small class='why'>Other lines keep today's times here, so some transfers get worse.</small>";
@@ -456,7 +467,7 @@ ${MODEL_JS}
     document.getElementById("bp-bars").innerHTML = groups(base, told ? now : base).map(function (g) {
       return '<div class="bp-bar" data-group="' + g.name + '"><div class="t"><span>' + g.name + '</span><span><b>' + fmt(g.yes) + "</b> of " + fmt(g.all) +
         "<small>" + pct(g.yes, g.all) + '</small></span></div><div class="g"><div class="tr"><div class="fl" style="width:' + (100 * g.full).toFixed(3) + '%"></div></div><b>' +
-        (told ? "about " + (g.gain > 0 ? "+" : g.gain < 0 ? "\u2212" : "") + fmt(Math.abs(g.gain)) : "") + "</b></div></div>";
+        (told ? "about " + (g.gain > 0 ? "+" : g.gain < 0 ? "\u2212" : "") + fmt(twoFigures(Math.abs(g.gain))) : "") + "</b></div></div>";
     }).join("");
     // the slider's marks: the budgets this view's plan was checked at
     document.getElementById("bp-ticks").innerHTML = marks.map(function (m) { return '<span style="left:' + (100 * stopOf(STOPS, m) / (STOPS.length - 1)).toFixed(1) + '%">$' + m + "</span>"; }).join("");
@@ -468,11 +479,13 @@ ${MODEL_JS}
     var bus = function (k) { return k + " bus" + (k > 1 ? "es" : ""); };
     var li = buy.rows.slice(0, 6).map(function (x) {
       var also = [x.k > 1 ? x.k + "× service" : "", x.p > 0 ? x.p + "% faster" : "", x.stops ? "fewer stops" : ""].filter(Boolean).join(", ");
-      return "<li>" + (x.b ? "+" + bus(x.b) + " on the " + x.name + (also ? ", " + also : "") : x.name + ": " + also) + "</li>";
+      return "<li>" + (x.b ? "+" + bus(x.b) + " on the " + x.name + (lineOf(x.name) && lineOf(x.name).rush ? ", rush hours only" : "") + (also ? ", " + also : "") : x.name + ": " + also) + "<small>" + lineNote(lineOf(x.name), (PRICE[x.name] || {}).peak) + "</small></li>";
     });
     if (buy.rows.length > 6) li.push('<li class="more">and ' + (buy.rows.length - 6) + " more line" + (buy.rows.length > 7 ? "s" : "") + "</li>");
     document.getElementById("bp-buys").innerHTML = li.length ? li.join("") : '<li class="more">' + (hasEdits() ? "No buses added" : first ? "Nothing yet. The first purchase is " + bus(first[1]) + " on the " + first[0] + ", " + costRange(first[2], first[1], B.vehicle.yearly, B.vehicle.spare) + " a year." : "No bus we can price helps here.") + "</li>";
     document.getElementById("bp-spent").textContent = (n ? fmt(n) + " bus" + (n > 1 ? "es" : "") + ", " + costRange(buy.cost, n, B.vehicle.yearly, B.vehicle.spare) + " a year" + (n > B.vehicle.spare ? ". Muni ran " + B.vehicle.spare + " more buses in 2019, so even the low cost includes buying the rest." : "") : "") + (buy.unpriced ? (n > B.vehicle.spare ? " " : n ? ". " : "") + "Some changes aren't priced." : "");
+    // the headline counts faster trips, and the plan picks for people newly free to choose; an area's plan is for its own homes
+    document.getElementById("bp-pick").textContent = "We pick the buses that give the most " + who + (i < 0 ? "" : " in " + areaName(st.by, st.area)) + " a safe alternative for the money." + (i < 0 ? "" : " All the money is spent for its residents.");
     slider.value = stopOf(STOPS, st.m); slider.setAttribute("aria-valuetext", money(st.m) + " a year");
     paint();
     if (st.adv) drawAdv();

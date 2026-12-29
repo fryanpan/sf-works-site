@@ -155,6 +155,29 @@ export function spedUp(areas, buses, price) {
   return [Math.round(people), +(minutes / people).toFixed(2), Math.round(gain)];
 }
 
+/** What the count of faster trips is made of under a budget's buses, commuters only: how many save at least half a minute,
+ * one and two, and of those who save one, how many get their biggest saving from each line, most first: {cut: [[minutes,
+ * people], ...], top: [[line, people], ...]}. */
+export function fasterMakeup(areas, buses, price) {
+  const cut = [[0.5, 0], [1, 0], [2, 0]], top = {};
+  for (const { D, M } of areas) {
+    const name = Object.fromEntries(D.lines.map((l) => [l.id, l.name])), S = editScenario(D, null, buses, price, "");
+    const now = scenario(D, M, { lines: {} }), then = scenario(D, M, S);
+    const parts = Object.entries(S.lines).flatMap(([id, s]) => lineParts(id, s, D.levels).map((g) => [name[id], g]));
+    D.pairs.forEach((p, k) => {
+      if (p[0] !== "w") return;
+      const s = now[k] - then[k];
+      for (const c of cut) if (s >= c[0] - 1e-6) c[1] += p[1];
+      if (!faster(s)) return;
+      const by = {};
+      for (const [l, g] of parts) for (const [lever, w] of g) by[l] = (by[l] || 0) + w * delta(M, lever, k, p[4]);
+      const best = Object.keys(by).sort().reduce((a, l) => (a == null || by[l] < by[a] ? l : a), null);
+      top[best] = (top[best] || 0) + p[1];
+    });
+  }
+  return { cut: cut.map(([m, x]) => [m, Math.round(x)]), top: Object.entries(top).map(([l, x]) => [l, Math.round(x)]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)) };
+}
+
 /** How far the page's gains sit from the same plans routed whole, in percent of the routed gain, [least, most]. R:
  * routed-plans.json; trip "w" or "h". Above 0 the page reads high. */
 export function routedGap(R, trip) {
@@ -221,17 +244,28 @@ export function checkRange(checks, plan, dollars, gain) {
  * unsure, nothing can be said of who gains; tiny, the change is under one person. */
 export function gainView(gain, r, bought, edited) {
   const f = (x) => (x > 0 ? "+" : x < 0 ? "\u2212" : "") + Math.abs(x).toLocaleString("en-US"), own = f(Math.round(gain)), tiny = Math.round(gain) === 0;
+  const lo = r ? twoFigures(r.lo) : 0, hi = r ? twoFigures(r.hi) : 0;
   const to = (x, y) => (x === y ? f(x) : f(x) + " to " + f(y)), G = { big: "No change yet", small: "", own, range: "", ran: "", unsure: false, tiny: false };
   if (!bought) return { ...G, kind: "none" };
-  if (edited || !r) return { ...G, kind: "unchecked", big: "about " + own, small: ", not checked", tiny };
+  if (edited || !r) return { ...G, kind: "unchecked", big: "about " + f(twoFigures(gain)), small: ", not checked", tiny };
   const zero = r.lo === 0 && r.hi === 0;
-  return { ...G, kind: r.exact ? "checked" : "between", big: r.lo < 0 ? "Too uncertain to tell" : zero ? "Almost no change" : to(r.lo, r.hi), range: to(r.lo, r.hi), ran: r.ran ? to(r.ran[0], r.ran[1]) : "", unsure: r.lo < 0, tiny: zero };
+  return { ...G, kind: r.exact ? "checked" : "between", big: r.lo < 0 ? "Too uncertain to tell" : zero ? "Almost no change" : lo === hi && r.lo !== r.hi ? "about " + f(lo) : to(lo, hi), range: to(r.lo, r.hi), ran: r.ran ? to(r.ran[0], r.ran[1]) : "", unsure: r.lo < 0, tiny: zero };
 }
-/** A count of people as the headline prints it: "About 9,200" from a thousand up, "About 430" from a hundred, and as it is
- * under that. */
+/** A count of people to about two figures, 21,665 as 22,000 and 432 as 430, and whole under a hundred: the most our counts
+ * can carry. */
+export function twoFigures(x) {
+  const n = Math.round(Math.abs(x)), step = n >= 100 ? Math.pow(10, String(n).length - 2) : 1;
+  return (x < 0 ? -1 : 1) * Math.round(n / step) * step + 0;
+}
+/** A count of people as the headline prints it: "About 22,000", "About 430", and as it is under a hundred. */
 export function aboutCount(x) {
-  const n = Math.round(x), step = n >= 1000 ? 100 : n >= 100 ? 10 : 1;
-  return n < 1 ? "No one" : (step > 1 ? "About " : "") + (Math.round(n / step) * step).toLocaleString("en-US");
+  const n = Math.round(x);
+  return n < 1 ? "No one" : (n >= 100 ? "About " : "") + twoFigures(n).toLocaleString("en-US");
+}
+/** What stands beside a line's added buses: the buses it runs at its busiest hour now, and its riders.
+ * L: {weekday}; peak: today's buses, or null where we have none. */
+export function lineNote(L, peak) {
+  return [peak ? peak + " now" : "", L && L.weekday ? L.weekday.toLocaleString("en-US") + " rides a weekday" : ""].filter(Boolean).join(", ");
 }
 /** The slider's stops, in millions a year, one a position: every half million to $10 million and every million to $50
  * million over half its length, then steps that widen to max, the plan's end. A budget up to $22 million takes two
@@ -585,13 +619,14 @@ export function viewHoods(by, id, hoodDists) {
 /** Every neighborhood's and district's row at a budget, [free, of them with no car, people, of them with no car, people
  * with a faster Muni trip, the minutes those save]: today's (budget.json's trips[trip].today) plus what the first n
  * purchases of plan P change in each. A purchase's faster trips are its change to the count with every purchase before it
- * in place, so each person counts once however many lines help them. */
+ * in place, so each person counts once however many lines help them. An area's own plan has all four for that area, and only
+ * the first for the others, which the map shades by. */
 export function budgetRows(today, P, n) {
   const F = { hood: today.hood.map((r) => r.concat(0, 0)), district: today.district.map((r) => r.concat(0, 0)) };
   for (let i = 0; i < n; i++) {
     for (const [key, rows] of [["hood", P[i][5]], ["district", P[i][6]]]) for (const r of rows) {
       const x = F[key][r[0]];
-      x[0] += r[1]; x[1] += r[2]; x[4] += r[3]; x[5] += r[4];
+      x[0] += r[1]; x[1] += r[2] || 0; x[4] += r[3] || 0; x[5] += r[4] || 0;
     }
   }
   return F;

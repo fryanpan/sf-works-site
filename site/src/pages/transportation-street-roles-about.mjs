@@ -7,13 +7,14 @@ import fs from "node:fs";
 import path_ from "node:path";
 import { page } from "../layout.mjs";
 import { pathShown } from "../features.mjs";
-import { OFFICIAL, DATA_UPDATED, SUMMARY, COMFORT, SOURCES, sig2 } from "../street-roles.mjs";
+import { OFFICIAL, DATA_UPDATED, SUMMARY, COMFORT, SOURCES, sig2, thousands } from "../street-roles.mjs";
 
 export const path = "/transportation/street-roles/about";
 export const file = "transportation/street-roles/about/index.html";
 export const dataUpdated = DATA_UPDATED;
 
-const mi = (v) => sig2(v);
+// Whole miles, as the map's key gives them. summary.json counts a divided street once (street-roles.py street_miles()).
+const mi = (v) => Math.round(v).toLocaleString("en-US");
 const R = SUMMARY.miles_by_rule, M = SUMMARY.miles_by_role;
 const pc = (x) => `${Math.round(100 * x)}%`;
 const F = COMFORT.factor_basis, P = COMFORT.params, CK = COMFORT.checks;
@@ -32,10 +33,10 @@ export function render() {
 <p class="lede">How the <a href="/transportation/street-roles">Street Roles Map</a> picks each street's role, rates bike stress, counts connected commutes and counts the residents who'd be comfortable walking or biking to daily places, and what it leaves out. The "with our network" figures rest on the assumptions we name below.</p>
 
 <h2>The Three Roles</h2>
-<p>We follow the Dutch road safety approach, <a href="https://swov.nl/en/fact/sustainable-safety-has-sustainable-safety-increased-road-safety">Sustainable Safety</a>, where each street has one job and its design follows from it. We give each block the first role whose rule it fits, in this order:</p>
+<p>We follow the Dutch road safety approach, <a href="https://swov.nl/en/fact/sustainable-safety-has-sustainable-safety-increased-road-safety">Sustainable Safety</a>, where each street has one job and its design follows from it. We give each block the first role whose rule it fits, in this order. A divided street's miles count once, here and on the map:</p>
 <ul>
-<li><strong>Through</strong>: a major, arterial or collector street in the city's <a href="https://data.sfgov.org/d/3psu-pn9h">street classification</a>, such as Sunset Boulevard and Noriega Street, and the Broadway and Stockton Street tunnels. That's ${mi(M.through)} miles on ${SUMMARY.through_streets} streets. On ${mi(T.separated)} of those miles the <a href="https://www.sfmta.com/media/41810/download">Biking and Rolling Plan</a> puts a separated bikeway, which keeps bikes and through traffic apart. The rest is ${mi(T.major)} miles of major streets, arterials and tunnels, ${mi(T.collector)} miles of collectors${T.residential >= 0.5 ? ` and ${mi(T.residential)} miles of residential streets` : ""}. We set ${mi(setMi("through"))} of the ${mi(M.through)} miles by hand (the table below).</li>
-<li><strong>Bike</strong>: any other block on the plan's North Star network, ${mi(M.bike)} miles. That includes ${mi(R["art-brp"])} miles of major, arterial and collector streets where the plan routes bikes with no separated bikeway. We move through traffic off them.</li>
+<li><strong>Through</strong>: a major, arterial or collector street in the city's <a href="https://data.sfgov.org/d/3psu-pn9h">street classification</a>, such as Sunset Boulevard and Noriega Street, and the Broadway and Stockton Street tunnels. That's ${mi(M.through)} miles on ${SUMMARY.through_streets} streets. On ${mi(T.separated)} of those miles the <a href="https://www.sfmta.com/media/41810/download">Biking and Rolling Plan</a> puts a separated bikeway, which keeps bikes and through traffic apart. The rest is ${mi(T.major)} miles of major streets, arterials and tunnels and ${mi(T.collector)} miles of collectors${T.residential >= 0.5 ? ` and ${mi(T.residential)} miles of residential streets` : ""}. We set ${mi(setMi("through"))} of the ${mi(M.through)} miles by hand (the table below).</li>
+<li><strong>Bike</strong>: any other block on the plan's North Star network, the bike routes the City aims to build, ${mi(M.bike)} miles. That includes ${mi(R["art-brp"])} miles of major, arterial and collector streets where the plan routes bikes with no separated bikeway. We move through traffic off them.</li>
 <li><strong>Local</strong>: every other surface street, ${mi(M.local)} miles. That's the residential streets in the city's classification, plus ${mi(par)} miles of major, arterial and collector streets that run a block from a bigger through street (see the parallel street rule below) and ${mi(setMi("local"))} miles we set by hand. The Upper Great Highway between Lincoln Way and Sloat Boulevard is never a through street, because it's been closed to private cars since voters passed <a href="https://www.sfmta.com/projects/great-highway-pilot-project">Prop K</a>, though the city's classification still lists it as an arterial.</li>
 </ul>
 <p>"Separated" is the plan's own group: "Separated facilities are those that provide some kind of vertical separation between people biking and rolling and cars" (<a href="https://www.sfmta.com/media/41810/download">Biking and Rolling Plan</a>, printed pages 74 to 75). Its Separated, Car-free and Shared-use Path facilities count. Its Shared, Shared Level III and Undecided streets don't count. We leave out freeways and ramps.</p>
@@ -51,7 +52,7 @@ ${setRows}
 </table>
 
 <h2>The Official Maps</h2>
-<p>The map can also show five official maps of through streets: ${OFFICIAL.map((o) => `<a href="${o.url}">${o.name}</a> (${o.when})`).join(", ")}. A street counts as through on one of them in any class the map's key names. Map 6 is a scan with no data behind it, so we read each street's class and its two ends by eye. Caltrans' lines don't carry the City's block numbers, so each block takes the nearest line that runs the same way. Its freeway class counts only where a state highway runs on the street itself, as US-101 does on South Van Ness Avenue. A divided street's miles count once.</p>
+<p>The map can also show five official maps of through streets: ${OFFICIAL.map((o) => `<a href="${o.url}">${o.name}</a> (${o.when})`).join(", ")}. A street counts as through on one of them in any class the map's key names. Map 6 is a scan with no data behind it, so we read each street's class and its two ends by eye. Caltrans' lines don't carry the City's block numbers, so each block takes the nearest line that runs the same way. Its freeway class counts only where a state highway runs on the street itself, as US-101 does on South Van Ness Avenue.</p>
 
 <h2>How We Rate Bike Stress</h2>
 <p>Bike level of traffic stress rates a block from 1 to 4. Level 2 is what "the mainstream adult population" will ride, in the words of <a href="https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf">Mekuria, Furth and Nixon's 2012 report</a>, which set the method. On the map, levels 1 and 2 are teal.</p>
@@ -62,7 +63,7 @@ ${setRows}
 <tbody>
 <tr><td>Any role, where the plan puts a separated bikeway</td><td>1.</td></tr>
 <tr><td>Through</td><td>Today's rating.</td></tr>
-<tr><td>Local</td><td>The mixed traffic table, with light traffic. We assume every local street gets diverters or other filters that keep through drivers off it. One lane each way at 25 mph is 1, and at 30 mph 2. Two lanes each way is 3 or more.</td></tr>
+<tr><td>Local</td><td>The mixed traffic table, with light traffic. We assume every local street gets diverters, barriers such as posts or planters that make cars turn while bikes go straight, to keep through drivers off it. One lane each way at 25 mph is 1, and at 30 mph 2. Two lanes each way is 3 or more.</td></tr>
 <tr><td>Bike, shared in the plan, off a Muni line</td><td>1, as a Slow Street with filters, when it has one lane each way. The plan calls its Level I and II shared streets "All Ages and Abilities". Two lanes each way follow the next row.</td></tr>
 <tr><td>Bike, other shared streets</td><td>The mixed traffic table, without the light traffic level. That covers shared streets on a Muni line and the plan's Level III streets, which "manage motor vehicle speed not volume".</td></tr>
 <tr><td>Bike, undecided in the plan</td><td>As a local street.</td></tr>
@@ -72,7 +73,7 @@ ${setRows}
 
 <h2>Short and Connected Commutes</h2>
 <p>We count jobs held by San Francisco residents in San Francisco, from the Census Bureau's <a href="https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/">LODES 2023</a> data. Each job has a home and a work Census block group, an area of a few city blocks. The Biking and Rolling Plan doesn't define short or connected, so we start from the <a href="https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf">2012 report's</a> definitions.</p>
-<p>The report counts commutes of half a mile to 6 miles. We keep its half-mile floor and end the window at a 30-minute e-bike ride. At 13.6 mph (21.9 km/h), the average e-bike speed in <a href="https://www.swissinfo.ch/eng/various/e-bike-riders-regularly-break-speed-limit-in-residential-areas/89734992">ETH Zurich's GPS study of 17,000 rides</a>, that's ${SUMMARY.bike_max_mi.toFixed(1)} miles (Maurer and others, Journal of Cycling and Micromobility Research, 2025, as swissinfo.ch reported it on July 25, 2025 [secondary — verify]). That window holds ${sig2(SUMMARY.commuters_in_window)} of the ${sig2(SUMMARY.sf_to_sf_jobs)} jobs. The study measured speed along stretches of route, and whole trips door to door were slower, so ${SUMMARY.bike_max_mi.toFixed(1)} miles is on the long side. It doesn't adjust for hills, and neither do we.</p>
+<p>The report counts commutes of half a mile to 6 miles. We keep its half-mile floor and end the window at a 30-minute e-bike ride. At 13.6 mph (21.9 km/h), the average e-bike speed in <a href="https://www.swissinfo.ch/eng/various/e-bike-riders-regularly-break-speed-limit-in-residential-areas/89734992">ETH Zurich's GPS study of 17,000 rides</a>, that's ${SUMMARY.bike_max_mi.toFixed(1)} miles (Maurer and others, Journal of Cycling and Micromobility Research, 2025, as swissinfo.ch reported it on July 25, 2025). That window holds ${thousands(SUMMARY.commuters_in_window)} of the ${thousands(SUMMARY.sf_to_sf_jobs)} jobs. The study measured speed along stretches of route, and whole trips door to door were slower, so ${SUMMARY.bike_max_mi.toFixed(1)} miles is on the long side. It doesn't adjust for hills, and neither do we.</p>
 <p>A commute is connected when a route on only level 1 or 2 streets is less than 25% longer than the shortest, or less than 1,760 feet (a third of a mile) longer, whichever allows more. Each trip runs from the street corner nearest the middle of a block group's residents to the corner nearest the middle of its jobs. That's our approximation, not anyone's real address.</p>
 
 <h2 id="comfort">Comfortable Trips to Daily Places</h2>

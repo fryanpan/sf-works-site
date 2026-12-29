@@ -62,11 +62,27 @@ assert.ok(Date.parse(readAt[0]) <= Date.parse(long(DATA_UPDATED)));
 // About gives the hand-set miles summed from the blocks' own lengths, and a table row for every stretch.
 const say = (await about.render()).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const set = { through: 0, local: 0 };
-for (const r of S.rulings) for (const b of r.blocks) set[now[b]] += B.ft[b] / 5280;
+for (const r of S.rulings) for (const b of r.blocks) set[now[b]] += B.ft[b] / (S.half[b] === "1" ? 2 : 1) / 5280;
 for (const role of ["through", "local"]) {
   assert.ok(Math.abs(set[role] - SUMMARY.set_by_hand_miles[role]) < 0.006, `${role}: ${set[role]} against ${SUMMARY.set_by_hand_miles[role]}`);
 }
 assert.ok(say.includes(`We set ${Math.round(set.through)} of the`) && say.includes(`${Math.round(set.local)} miles we set by hand`), "About's hand-set miles");
+// One rule for miles: About's through miles are the key's, through on both plus only on ours, whichever map it's set against.
+const cmp = M.official(S, O, "map6", (i) => now[i]), keyMi = cmp.ofMiles[1] + cmp.ofMiles[3];
+const aboutMi = +/That's ([\d,]+) miles on \d+ streets/.exec(say)?.[1].replace(",", "");
+assert.equal(aboutMi, Math.round(keyMi), `About gives ${aboutMi} through miles, the key ${keyMi.toFixed(1)}`);
+assert.equal(say.match(/miles count once/g)?.length, 1, "About states the rule once");
+assert.ok(!/verify\]|\[secondary/.test(say), "no working tag on the public page");
+assert.match(say, /diverters, barriers such as/); assert.match(say, /North Star network, the bike routes the City aims to build/);
+assert.match(S.rules.brp, /bike routes/); for (const r of S.rulings) if (/iverters/.test(S.rules["set-" + r.id])) assert.match(S.rules["set-" + r.id], /barriers that make cars turn/);
+
+// Every percent on the page is what the two counts beside it divide to.
+const figs = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ""), num = (x) => +x.replace(/,/g, "");
+const total = num(/Of about ([\d,]+) SF residents/.exec(figs)[1]);
+const cards = [...figs.matchAll(/class="big"[^>]*>([\d,]+)<\/span><span class="pct"[^>]*>(\d+)%/g)];
+assert.equal(cards.length, 2);
+for (const [, n, p] of cards) assert.equal(Math.round(100 * num(n) / total), +p, `${n} of ${total} beside ${p}%`);
+assert.equal((figs.match(/%/g) || []).length, 2, "and no other percent");
 const reasons = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/street-roles/rulings.json"), "utf8")).rulings;
 for (const r of reasons) assert.ok(say.includes(r.reason.replace(/<[^>]+>/g, "")), `About's table has ${r.id}`);
 console.log("street-roles-official-test: ok");

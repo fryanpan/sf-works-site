@@ -97,6 +97,9 @@ export function sig2(n) {
   return (Math.round(n / p) * p).toLocaleString("en-US");
 }
 
+/** To the nearest thousand, for the commute counts, so a count over its total reads as the percent beside it. */
+export const thousands = (n) => (Math.round(n / 1000) * 1000).toLocaleString("en-US");
+
 /**
  * The model. ES5, because the page inlines its source as it stands.
  *   stress(role, B, i)                        block i's stress with the network as role; null where it isn't ridden

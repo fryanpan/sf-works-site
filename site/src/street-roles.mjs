@@ -58,6 +58,23 @@ export const OFFICIAL = OFFICIAL_DATA.sources.map((o) => (o.when ? o : { ...o, w
 // Blocks closed to private cars (tools/street-roles/car-free.json), by CNN: 1 with no cars at all, 2 where Muni, taxis
 // and commercial vehicles still run (Market Street). Their roles can't be changed on the map.
 export const CLOSED = Object.fromEntries(read("tools/street-roles/car-free.json").blocks.map((b) => [b.cnn, b.keep_role ? 2 : 1]));
+// The closed blocks whose bikeway already is what the Biking and Rolling Plan calls for (site/data/north-star/status.json).
+export const MET = Object.fromEntries(read("site/data/north-star/status.json").blocks.filter((b) => b.status === "meets" && CLOSED[b.cnn]).map((b) => [b.cnn, 1]));
+// Where one side of a street is closed to private cars and the other is open, the way each side's traffic runs, by CNN:
+// the centerlines' oneway field on the block's line. A diagonal such as Market is eastbound or westbound, as the City says.
+export const WAY = (() => {
+  const S = read(STREETS_FILE), way = read("tools/street-roles/one-side-closed.json").oneway, out = {};
+  let k = 0, x = 0, y = 0;
+  S.lines.n.forEach((n, i) => {
+    let a = null;
+    for (let j = 0; j < n; j++, k += 2) { x += S.lines.d[k]; y += S.lines.d[k + 1]; a ??= [x, y]; }
+    const w = way[S.blocks.cnn[i]];
+    if (!w) return;
+    const s = w === "F" ? 1 : -1, east = s * (x - a[0]) * Math.cos(37.76 * Math.PI / 180), north = s * (y - a[1]);
+    out[S.blocks.cnn[i]] = Math.abs(north) > 1.2 * Math.abs(east) ? (north > 0 ? "northbound" : "southbound") : east > 0 ? "eastbound" : "westbound";
+  });
+  return out;
+})();
 // The date under the map's title while an official map shows, in the words the (i) and About give it.
 export const mapDate = (o) => (/^read /.test(o.when) ? `Map ${o.when}` : `Map from ${/^(\w+ )?\d{4}/.exec(o.when)[0]}`);
 export const OURS_DATE = () => `Ours updated ${longDate(DATA_UPDATED)}`;

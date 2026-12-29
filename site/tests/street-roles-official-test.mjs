@@ -13,7 +13,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { ROOT } from "../scripts/lib/repo.mjs";
 import { model, OFFICIAL, OFFICIAL_FILE } from "../src/street-roles.mjs";
-import { DATA_UPDATED, OFFICIAL_READ, SUMMARY, mapDate, CLOSED } from "../src/street-roles.mjs";
+import * as SR from "../src/street-roles.mjs";
+const { DATA_UPDATED, OFFICIAL_READ, SUMMARY, mapDate, CLOSED, MET, WAY } = SR;
 import * as about from "../src/pages/transportation-street-roles-about.mjs";
 import * as tool from "../src/pages/transportation-street-roles.mjs";
 
@@ -55,6 +56,19 @@ const shut = read("tools/street-roles/car-free.json").blocks;
 assert.deepEqual(Object.keys(CLOSED).sort(), shut.map((b) => b.cnn).sort());
 B.why.forEach((w, i) => { if (w === "carfree") assert.equal(CLOSED[B.cnn[i]], 1, B.cnn[i]); });
 assert.ok(shut.every((b) => B.cnn.includes(b.cnn) && now[B.cnn.indexOf(b.cnn)] !== "through"), "none is a through street");
+// Where one side of a street is closed and the other open, both sides have a direction, and it's the one the City's notice
+// gives: Market is closed "westbound Steuart Street to Van Ness Avenue" and, eastbound, only from 10th to Main.
+assert.ok(WAY, "the page knows which way each side runs");
+const mixed = [];
+for (const c of Object.keys(CLOSED)) for (let k = 1; k < 10; k++) {
+  const o = c.slice(0, -3) + { 1: 2, 2: 1 }[c.at(-3)] + "0" + k, i = B.cnn.indexOf(o);
+  if (i >= 0 && !CLOSED[o] && B.name[i] === B.name[B.cnn.indexOf(c)]) mixed.push([c, o]);
+}
+assert.deepEqual([...new Set(mixed.flat())].sort(), Object.keys(WAY).sort(), "each street closed on one side only is in one-side-closed.json");
+for (const [c, o] of mixed) assert.deepEqual([WAY[c], WAY[o]], ["westbound", "eastbound"], `${c} and ${o}`);
+// A closed block the plan calls built says so: JFK, MLK and Twin Peaks meet the plan, Market doesn't.
+for (const c of ["7531000", "11996000", "12768000"]) assert.equal(MET[c], 1, c);
+assert.ok(!MET["8748101"]);
 assert.ok(html.includes('"closed":{') && html.includes('"6436201":1'), "and the page carries the list");
 
 // Every button, option, switch and hint is five words or fewer, and the network has one name.
@@ -83,6 +97,13 @@ assert.ok(say.includes(`We set ${Math.round(set.through)} of the`) && say.includ
 const cmp = M.official(S, O, "map6", (i) => now[i]), keyMi = cmp.ofMiles[1] + cmp.ofMiles[3];
 const aboutMi = +/That's ([\d,]+) miles on \d+ streets/.exec(say)?.[1].replace(",", "");
 assert.equal(aboutMi, Math.round(keyMi), `About gives ${aboutMi} through miles, the key ${keyMi.toFixed(1)}`);
+assert.match(say, /can't change the role of a street closed to private cars/);
+for (const w of ["Upper Great Highway", "Golden Gate Park", "JFK Promenade", "MLK Drive", "Twin Peaks Boulevard", "Bernal Heights Boulevard", "Buchanan Street Mall", "Jack Kerouac Alley", "Market Street"]) {
+  assert.ok(/You also can't change the role[^]*?which direction it means/.exec(say)?.[0].includes(w), `About's closed streets include ${w}`);
+}
+assert.match(say, /We round each figure, so the parts may not add up to the total/);
+// One date style on the map and on About: December 25, 2026.
+for (const [k, t] of [["map", html], ["About", await about.render()]]) assert.ok(/Data updated [A-Z][a-z]+ \d+, \d{4}/.test(t) && !/\b\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December) \d{4}/.test(t), `${k}: one date style`);
 assert.equal(say.match(/miles count once/g)?.length, 1, "About states the rule once");
 assert.ok(!/verify\]|\[secondary/.test(say), "no working tag on the public page");
 assert.match(say, /diverters, barriers such as/); assert.match(say, /North Star network, the bike routes the City aims to build/);

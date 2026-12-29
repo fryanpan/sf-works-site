@@ -37,6 +37,8 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   check(!(await page.isVisible("wa-switch[data-cmp]")), `${w}: the switch is hidden while our map shows`);
   const at = await spot(); await shot("ours");
   check(await page.$eval("[data-edits]", (n) => n.getBoundingClientRect().bottom) <= h, `${w}: the tap hint is on the first screen`);
+  const one = await page.$eval(".sr-lede", (n) => { const b = n.getBoundingClientRect(); return [n.innerText.trim(), Math.round(b.top), Math.round(b.bottom), Math.round(b.height)]; });
+  check(/^Each street gets one role: through.*local.*bike/.test(one[0]) && one[1] >= 0 && one[2] <= h && (w > 500 || one[3] < 24), `${w}: what a role is, on the first screen (${one})`);
   check(await page.$eval(".sf-reset button", (n) => n.textContent) === "Whole City", `${w}: the map's button can't be taken for Undo My Changes`);
   if (w > 500) {
     // the street under the pointer gives its name, zoomed out and in, and the plain wheel zooms
@@ -77,7 +79,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
     await page.click("wa-switch[data-cmp]"); await page.waitForTimeout(400); if (id === "pw") await shot("dates");
     check((await date()).startsWith(own + ". Ours updated ") && /\d{4}$/.test(await date()), `${w}: ${id} compared gives both dates (${await date()})`);
   }
-  await page.goto(url); await ready(); check(/^Data updated \d+ \w+ \d{4}$/.test(await date()), `${w}: our map keeps Data updated (${await date()})`);
+  await page.goto(url); await ready(); check(/^Data updated [A-Z][a-z]+ \d+, \d{4}$/.test(await date()), `${w}: our map keeps Data updated (${await date()})`);
   // a street's card names every map's class for it
   await page.goto(url + "?map=pw&compare=1&sel=9770000"); await ready(); await page.waitForTimeout(2500);
   const cardText = () => page.$eval(".sr-card", (n) => (n.hidden ? "" : n.innerText));
@@ -115,6 +117,17 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
     }, cnn);
     await page.mouse.click(at.x, at.y); await page.waitForTimeout(500);
     const got = await page.$eval(".sr-card", (n) => (n.hidden ? "nothing" : n.querySelector("h3").textContent));
+    check(await page.$eval(".sr-hover", (n) => n.hidden), `${w}: the name under the pointer goes once the card names ${name}`);
+    if (name === "Dolores St") {   // pressed from a tap, the buttons stay where they are and the result is on screen
+      const y = () => page.$eval(".sr-card [data-role=through]", (n) => Math.round(n.getBoundingClientRect().top));
+      await page.waitForTimeout(900); const y0 = await y();
+      await page.click(".sr-card [data-role=through]");
+      await page.waitForFunction(() => /Citywide.*\./.test(document.querySelector(".sr-result")?.textContent || ""), null, { timeout: 60000 }).catch(() => {});
+      await page.waitForTimeout(600); const y1 = await y(), end = await page.$eval(".sr-card", (n) => Math.round(n.getBoundingClientRect().bottom));
+      check(y0 === y1 && end <= h, `${w}: after a tap the buttons stay put and the result shows (${y0} then ${y1}; card ends at ${end} of ${h})`);
+      if (shots) await page.screenshot({ path: `${shots}/tapped-${w}.png` });
+      await page.click(".sr-card [data-role=local]"); await page.waitForTimeout(600);
+    }
     check(got === name, `${w}: a tap mid-block on ${at.name} picks it (${got})`);
     if (name === "Dolores St") check(/^2\.[01] mi/.test(await page.$eval(".sr-card p", (n) => n.textContent)), `${w}: Dolores counts once (${await page.$eval(".sr-card p", (n) => n.textContent.slice(0, 8))})`);
     // the close button is in the card, clear of Share, and closes it
@@ -142,6 +155,16 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
     check(c.includes(name) && /Closed to private cars/.test(c) && !/more cars|fewer cars|gets busier|gets calmer|NaN|undefined/.test(c) && !(await page.$(".sr-card [data-role]")), `${w}: ${name}${more} is closed, with no role to pick (${c.slice(0, 260)})`);
   }
   check(await page.$eval("[data-edits]", (n) => n.textContent) === "Tap a street to edit" && !/[?&]t=/.test(page.url()), `${w}: a link's change to a closed road is dropped (${new URL(page.url()).search})`);
+  // one side of Market closed and the other open: each card, and the name under the pointer, gives its direction
+  const cardOf = async (q) => { await page.goto(url + q); await ready(); await page.waitForTimeout(1500); return page.$eval(".sr-card", (n) => n.innerText.replace(/\s+/g, " ")); };
+  for (const [cnn, head, says, roles] of [["8754201", "Market St, westbound", /720 ft\. Westbound is closed to private cars.*Eastbound is open\./, 0], ["8754101", "Market St, eastbound", /730 ft\. Eastbound is open to private cars\. Westbound is closed to them\./, 2],
+    ["8737201", "Market St, westbound", /Westbound is closed/, 0], ["8737102", "Market St, eastbound", /Eastbound is open/, 3]]) {
+    const c = await cardOf("?sel=" + cnn), n = await page.$$eval(".sr-card [data-role]", (l) => l.length);
+    check(c.includes(head) && says.test(c) && (roles ? n >= 2 : !n), `${w}: Market ${cnn} names its direction (${n} roles; ${c.slice(0, 200)})`); if (/^8754/.test(cnn)) await shot("market-" + cnn);
+  }
+  const mkt = await cardOf("?sel=8748101");
+  check((mkt.match(/bike street/g) || []).length === 1 && !/bound/.test(mkt), `${w}: Market's role is given once, and no direction where both sides are closed (${mkt})`);
+  for (const cnn of ["7531000", "11996000", "12768000"]) { const c = await cardOf("?sel=" + cnn); check(/already the kind of bike route/.test(c) && !/aims to build/.test(c), `${w}: ${cnn} isn't still to be built (${c})`); }
   const before0 = await page.$eval("[data-net]", (n) => n.textContent), both = t36(4875101, 6436101);
   const kept = async (how) => {
     await ready(); await page.waitForFunction(() => /You changed/.test(document.querySelector("[data-edits]").textContent) && !document.querySelector(".busy"), null, { timeout: 60000 }).catch(() => {});

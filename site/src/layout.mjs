@@ -1006,6 +1006,7 @@ export function page({
   validThrough = null,
   dataUpdated = null,
   dataLabel = "Data updated",
+  monthFirst = false,
   views = null,
   about = null,
   directory = true,
@@ -1017,8 +1018,9 @@ export function page({
   const fullTitle = title === SITE || /^SF Works[ :]/.test(title) ? title : `${title} — ${SITE}`;
   const mh = masthead({ path, views, shareState, topLink, nav });
 
+  // `monthFirst` writes the page's dates as December 25, 2026, for a page whose own words do.
   const longDate = (iso) =>
-    new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", {
+    new Date(iso + "T00:00:00Z").toLocaleDateString(monthFirst ? "en-US" : "en-GB", {
       day: "numeric",
       month: "long",
       year: "numeric",

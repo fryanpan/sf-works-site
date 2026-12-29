@@ -1,0 +1,15 @@
+{
+ "about": "Blocks where one side of a divided street is closed to private cars (car-free.json) and the other side is open, with the street centerlines' own oneway field: F, traffic runs from the line's first point to its last, or T, the other way. The map names each side's direction from this and the line (site/src/street-roles.mjs WAY).",
+ "source": "https://data.sfgov.org/d/3psu-pn9h",
+ "read": "2026-11-24",
+ "oneway": {
+  "8737101": "T",
+  "8737102": "T",
+  "8737201": "F",
+  "8738101": "T",
+  "8738201": "F",
+  "8754101": "T",
+  "8754102": "T",
+  "8754201": "F"
+ }
+}

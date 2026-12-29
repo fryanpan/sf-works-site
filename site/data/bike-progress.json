@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-23",
+ "generated": "2026-12-29",
  "adopted": "2025-03-04",
  "window": {
   "from": "2025-03",
@@ -343,15 +343,15 @@
   }
  ],
  "layer": {
-  "tag": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-23]",
-  "queried": "2026-12-23",
-  "rows": 5480,
-  "lastEdited": "2026-12-22",
+  "tag": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-29]",
+  "queried": "2026-12-29",
+  "rows": 5498,
+  "lastEdited": "2026-12-28",
   "service": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0",
   "latestInstall": "2026-10",
   "undatedRows": 1142,
   "undatedRowsPct": 20.8,
-  "undatedMilesPct": 33.0
+  "undatedMilesPct": 32.9
  },
  "plan": {
   "segments": 3077,
@@ -366,21 +366,21 @@
   "metRule": "A block's met miles are its centerline length per direction row whose class satisfies what the plan draws, the same per-row count the overview uses for all-ages miles; a block with one row meeting and one short is credited for one.",
   "partialBlocks": 191,
   "partialShortMetres": 32382,
-  "singleRowTwoWayBlocks": 197,
+  "singleRowTwoWayBlocks": 198,
   "directions": {
    "rule": "A plan block's miles are the block's miles per direction of travel, times the part of it the plan draws where the plan's line stops partway along it: the sum of its bikeway layer rows' own lengths where the layer carries it, else its centerline length once where the street centerline's oneway flag is F or T, else twice.",
    "blocks_by_basis": {
-    "centerline two-way": 1674,
-    "layer rows": 3866,
+    "centerline two-way": 1672,
+    "layer rows": 3868,
     "centerline one-way": 614
    },
    "layer": {
-    "queried": "2026-12-23"
+    "queried": "2026-12-29"
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-21]",
-    "queried": "2026-12-21"
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-29]",
+    "queried": "2026-12-29"
    }
   }
  },
@@ -669,123 +669,123 @@
  "other": {
   "segments": 1059,
   "unrated": 76,
-  "totalMetres": 267345,
+  "totalMetres": 267156,
   "totalCenterlineMetres": 144806,
-  "metCenterlineMetres": 53839,
-  "baselineMetres": 96517,
-  "baselinePct": 36.1,
+  "metCenterlineMetres": 54028,
+  "baselineMetres": 96706,
+  "baselinePct": 36.2,
   "addedMetres": 1087,
   "addedPct": 0.4,
   "addedSegments": 7,
   "partialSegments": 60,
-  "nowPct": 36.5,
-  "remainingMetres": 169741,
+  "nowPct": 36.6,
+  "remainingMetres": 169363,
   "milesPerMonth": 0.03,
   "cumulative": [
    {
     "month": "2025-03",
-    "metres": 97123,
-    "pct": 36.3
+    "metres": 97313,
+    "pct": 36.4
    },
    {
     "month": "2025-04",
-    "metres": 97123,
-    "pct": 36.3
+    "metres": 97313,
+    "pct": 36.4
    },
    {
     "month": "2025-05",
-    "metres": 97123,
-    "pct": 36.3
+    "metres": 97313,
+    "pct": 36.4
    },
    {
     "month": "2025-06",
-    "metres": 97123,
-    "pct": 36.3
+    "metres": 97313,
+    "pct": 36.4
    },
    {
     "month": "2025-07",
-    "metres": 97123,
-    "pct": 36.3
+    "metres": 97313,
+    "pct": 36.4
    },
    {
     "month": "2025-08",
-    "metres": 97123,
-    "pct": 36.3
+    "metres": 97313,
+    "pct": 36.4
    },
    {
     "month": "2025-09",
-    "metres": 97123,
-    "pct": 36.3
+    "metres": 97313,
+    "pct": 36.4
    },
    {
     "month": "2025-10",
-    "metres": 97123,
-    "pct": 36.3
+    "metres": 97313,
+    "pct": 36.4
    },
    {
     "month": "2025-11",
-    "metres": 97123,
-    "pct": 36.3
+    "metres": 97313,
+    "pct": 36.4
    },
    {
     "month": "2025-12",
-    "metres": 97123,
-    "pct": 36.3
+    "metres": 97313,
+    "pct": 36.4
    },
    {
     "month": "2026-01",
-    "metres": 97123,
-    "pct": 36.3
+    "metres": 97313,
+    "pct": 36.4
    },
    {
     "month": "2026-02",
-    "metres": 97185,
+    "metres": 97374,
     "pct": 36.4
    },
    {
     "month": "2026-03",
-    "metres": 97185,
+    "metres": 97374,
     "pct": 36.4
    },
    {
     "month": "2026-04",
-    "metres": 97185,
+    "metres": 97374,
     "pct": 36.4
    },
    {
     "month": "2026-05",
-    "metres": 97185,
+    "metres": 97374,
     "pct": 36.4
    },
    {
     "month": "2026-06",
-    "metres": 97185,
+    "metres": 97374,
     "pct": 36.4
    },
    {
     "month": "2026-07",
-    "metres": 97185,
+    "metres": 97374,
     "pct": 36.4
    },
    {
     "month": "2026-08",
-    "metres": 97604,
-    "pct": 36.5
+    "metres": 97793,
+    "pct": 36.6
    },
    {
     "month": "2026-09",
-    "metres": 97604,
-    "pct": 36.5
+    "metres": 97793,
+    "pct": 36.6
    },
    {
     "month": "2026-10",
-    "metres": 97604,
-    "pct": 36.5
+    "metres": 97793,
+    "pct": 36.6
    },
    {
     "month": "2026-11",
-    "metres": 97604,
-    "pct": 36.5
+    "metres": 97793,
+    "pct": 36.6
    }
   ],
   "addedStreets": [
@@ -804,15 +804,15 @@
   ]
  },
  "network": {
-  "totalMetres": 705371,
-  "metMetres": 244336,
-  "remainingMetres": 461035,
-  "nowPct": 34.6,
+  "totalMetres": 705182,
+  "metMetres": 244525,
+  "remainingMetres": 460657,
+  "nowPct": 34.7,
   "addedMetres": 9350,
   "milesPerYear": 3.32,
-  "yearsToGo": 86.3,
+  "yearsToGo": 86.2,
   "totalCenterlineMetres": 388968,
-  "metCenterlineMetres": 135413
+  "metCenterlineMetres": 135602
  },
  "highlights": [
   {

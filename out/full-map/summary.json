@@ -55,7 +55,7 @@
   "elementary": {
    "walk": {
     "15": {
-     "residents": 802878,
+     "residents": 802982,
      "share": 91.9
     },
     "30": {
@@ -237,7 +237,7 @@
      "share": 81.3
     },
     "30": {
-     "residents": 873254,
+     "residents": 873272,
      "share": 99.9
     }
    },
@@ -360,11 +360,11 @@
   },
   "elementary": {
    "15": {
-    "residents": 65186,
-    "share": 7.5
+    "residents": 65082,
+    "share": 7.4
    },
    "30": {
-    "residents": 78890,
+    "residents": 78786,
     "share": 9.0
    }
   },

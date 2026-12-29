@@ -1,14 +1,14 @@
 # The bike network since the plan: how far it has come, how far to the North Star
 
-Bikeway layer [SFMTA ArcGIS Bicycle/bicycle layer 0 — queried 2026-12-23], last edited 2026-12-22; plan network [Biking and Rolling Plan, March 2025, Appendix L and North Star map — read 2026-09-29]. Window: 2025-03 to 2026-11, 21 months. Miles are per direction row, the plan's unit: 438.3 miles of rated plan network, 241.7 once per block (614 blocks by centerline one-way, 1674 blocks by centerline two-way, 3866 blocks by layer rows).
+Bikeway layer [SFMTA ArcGIS Bicycle/bicycle layer 0 — queried 2026-12-29], last edited 2026-12-28; plan network [Biking and Rolling Plan, March 2025, Appendix L and North Star map — read 2026-09-29]. Window: 2025-03 to 2026-11, 21 months. Miles are per direction row, the plan's unit: 438.2 miles of rated plan network, 241.7 once per block (614 blocks by centerline one-way, 1672 blocks by centerline two-way, 3868 blocks by layer rows).
 
 | Series | Segments | Miles in plan | Met at adoption | Added since | Now | Rate |
 |---|---|---|---|---|---|---|
 | Upgrade existing | 1475 | 218.9 | 79.0 (36.1%) | 4.0 (1.8%, 34 segments) | **37.9%** | 0.19 mi/month |
 | Build new | 382 | 53.3 | 7.1 (13.3%) | 1.2 (2.2%, 6 segments) | **15.5%** | 0.06 mi/month |
-| Not flagged by Appendix L | 1059 | 166.1 | 60.0 (36.1%) | 0.7 (0.4%, 7 segments) | **36.5%** | 0.03 mi/month |
+| Not flagged by Appendix L | 1059 | 166.0 | 60.1 (36.2%) | 0.7 (0.4%, 7 segments) | **36.6%** | 0.03 mi/month |
 
-1142 of 5480 layer rows (20.8%) carry no install year, 33.0% of the layer's miles, so every rate above is a floor.
+1142 of 5498 layer rows (20.8%) carry no install year, 32.9% of the layer's miles, so every rate above is a floor.
 
 ## Installed or upgraded since adoption, by street
 

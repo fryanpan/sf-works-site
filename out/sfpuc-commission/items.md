@@ -1,6 +1,6 @@
 # SFPUC Commission decisions on San Francisco streets
 
-Read from the Commission's own minutes on its [agendas, minutes and resolutions log](https://www.sfpuc.gov/about-us/boards-commissions-committees/sfpuc-commission/agendas-minutes-resolutions-log) ([primary — read 2026-12-22]). 120 meetings, 2021-01-26 to 2026-11-10; 1270 items that were not procedure; **82 of them (6%) name a street the city's centreline has.** A further 12 name a street the city has but also name a place outside it — the water system runs from Tuolumne County to the Peninsula, and its Skyline Boulevard is San Mateo's — and are left out. 0 files could not be read and 0 parsed to no items; both are listed at the end.
+Read from the Commission's own minutes on its [agendas, minutes and resolutions log](https://www.sfpuc.gov/about-us/boards-commissions-committees/sfpuc-commission/agendas-minutes-resolutions-log) ([primary — read 2026-12-29]). 119 meetings, 2021-01-26 to 2026-11-10; 1252 items that were not procedure; **81 of them (6%) name a street the city's centreline has.** A further 12 name a street the city has but also name a place outside it — the water system runs from Tuolumne County to the Peninsula, and its Skyline Boulevard is San Mateo's — and are left out. 0 files could not be read and 0 parsed to no items; both are listed at the end.
 
 **What this record is.** The Commission decides SFPUC's contracts and agreements. A water-main or sewer job that opens a street appears here as a contract award naming the streets it runs on; what happens to the surface afterwards is settled in that job's scope, not in any transport body's record. So this is the third leg beside the [SFMTA engineering hearings](../sfmta-hearings/bike-items.md) and the [SFMTA Board](../sfmta-board/bike-items.md).
 
@@ -43,7 +43,6 @@ Read from the Commission's own minutes on its [agendas, minutes and resolutions 
 | [2024-03-26](https://www.sfpuc.gov/sites/default/files/about-us/commission/March%2026%20Approved%20Minutes.pdf) | 8 | 24-0076 | approve item 8 | great hwy, sunset blvd | Public hearing to consider and possible action to adopt the Rules and Regulations for Users Receiving Recycled Water Service in the City and County of San Francisco in conformance with the requirements of Charter Section 4.104; and authoriz |
 | [2024-03-12](https://www.sfpuc.gov/sites/default/files/about-us/commission/March%2012%20APPROVED%20MINUTES.pdf) | 6e | 24-0057 | approve the Consent Calendar | larkin st | Accept work performed by Pipe and Plant Solutions, Inc., under Contract No. WW-675, 5th/18th/Upper Larkin Street Sewer Inspection; approve Modification No. 2 (Final) decreasing contract amount by $10,000, for a total contract amount of $2,1 |
 | [2024-03-12](https://www.sfpuc.gov/sites/default/files/about-us/commission/March%2012%20APPROVED%20MINUTES.pdf) | 6f | 24-0058 | approve the Consent Calendar | federal st | Approve an increase of up to 214 calendar days (approximately seven months) to the contract duration contingency for Contract No. WW-704, Various Locations Sewer Replacement No. 9, with JDB and Sons Construction, Inc., for a new contract du |
-| [2024-02-27](https://www.sfpuc.gov/sites/default/files/about-us/commission/February%2027%20Approved%20Minutes.pdf) | 8 | 23-0046 | approve item 8 | great hwy | Approve a Memorandum of Understanding (MOU) with the San Francisco Recreation and Park Department to define the parties’ roles and responsibilities for the San Francisco Zoo Recycled Water Project; and authorize the General Manager to take  |
 | [2024-01-23](https://www.sfpuc.gov/sites/default/files/about-us/commission/January%2023%20APPROVED%20Minutes.pdf) | 7i | 24-0019 | approve items 7a through 7i | baker st | Accept work performed by Trinet Construction, Inc. for Contract No. WW-737, Baker St. Combined Sewer Discharge Baffle Improvements & Backflow Valve Repair; approve Modification No. 1 (Final) decreasing the Contract amount by $58,743, for a  |
 | [2024-01-09](https://www.sfpuc.gov/sites/default/files/about-us/commission/January%209%20Approved%20Minutes.pdf) | 6e | 24-0005 | approve items 6a through 6i | 17th st, clayton st, douglass st | Accept work performed by M Squared Construction, Inc., under Contract No. WD-2811, 8- Inch and 16-Inch Ductile Iron Water Main Replacement on 17th Street from Clayton Street to Douglass Street and Various Side Streets; approve Modification  |
 | [2024-01-09](https://www.sfpuc.gov/sites/default/files/about-us/commission/January%209%20Approved%20Minutes.pdf) | 6i | 24-0009 | approve items 6a through 6i | webster st, grove st, eddy st | Award Contract No. WD-2896, 12-Inch Ductile Iron Water Main Installation on Webster Street from Grove Street to Eddy Street, to the responsible bidder that submitted the lowest responsive bid, M. Squared Construction, Inc., in the amount of |
@@ -104,7 +103,6 @@ Reported, not matched. Most are places outside the city (Hetch Hetchy, Peninsula
 - muir dr (2)
 - bayview plz (2)
 - 18th upper larkin st (2)
-- lower great hwy (2)
 - takes pl (2)
 - merced blvd (2)
 - their way (2)
@@ -133,3 +131,4 @@ Reported, not matched. Most are places outside the city (Hetch Hetchy, Peninsula
 - process which takes pl (1)
 - san andreas reservoir rd (1)
 - reservoir rd (1)
+- herrera introduced dr (1)

@@ -2,8 +2,9 @@
 // official map is drawn alone until Compare with ours is on, and the comparison follows the roles on screen.
 //
 // The miles below are from a separate comparison of the five sources with the roles the rules alone give, before any
-// stretch was set by hand (streets.json rulings' `was`), so this checks the page's sums against figures it didn't make. Caltrans' miles also
-// count the eight South Van Ness blocks its US 101 line runs on.
+// stretch was set by hand (streets.json rulings' `was`), so this checked the page's sums against figures it didn't make. They were
+// summed again, up to 1.0 mile lower, when lib/divided_streets.py began to catch both sides of Alemany, 13th St and
+// O'Shaughnessy. Caltrans' miles also count the eight South Van Ness blocks its US 101 line runs on.
 //
 // Run: node tests/street-roles-official-test.mjs
 
@@ -12,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ROOT } from "../scripts/lib/repo.mjs";
 import { model, OFFICIAL, OFFICIAL_FILE } from "../src/street-roles.mjs";
-import { DATA_UPDATED, OFFICIAL_READ, SUMMARY } from "../src/street-roles.mjs";
+import { DATA_UPDATED, OFFICIAL_READ, SUMMARY, mapDate } from "../src/street-roles.mjs";
 import * as about from "../src/pages/transportation-street-roles-about.mjs";
 import * as tool from "../src/pages/transportation-street-roles.mjs";
 
@@ -22,7 +23,7 @@ const now = B.role.map((r) => S.roles[r]), rules = now.slice();
 for (const r of S.rulings) r.blocks.forEach((b, i) => { rules[b] = S.roles[r.was[i][0]]; });
 
 assert.equal(S.half.length, B.cnn.length, "a half or whole for each block");
-const WANT = { map6: [108.0, 43.7, 66.8], pw: [174.1, 59.7, 0.8], datasf: [109.2, 28.9, 65.7], caltrans: [144.0, 85.1, 30.8], bsp: [109.6, 46.8, 65.3] };
+const WANT = { map6: [107.1, 43.5, 66.7], pw: [173.0, 59.6, 0.8], datasf: [108.3, 28.7, 65.5], caltrans: [143.2, 84.8, 30.7], bsp: [108.7, 46.7, 65.2] };
 assert.deepEqual(OFFICIAL.map((o) => o.id), Object.keys(WANT));
 for (const [id, want] of Object.entries(WANT)) {
   const r = M.official(S, O, id, (i) => rules[i]);
@@ -43,6 +44,10 @@ const html = await tool.render();
 assert.match(html, /<wa-select[^>]*value="ours"[^>]*data-map/);
 assert.match(html, /<wa-switch(?![^>]*checked)[^>]*data-cmp[^>]*>Compare with ours</);
 for (const o of OFFICIAL) assert.ok(html.includes(`<wa-option value="${o.id}">${o.name}</wa-option>`) && html.includes(o.when), `${o.name} and ${o.when} on the page`);
+// The date the title shows for each map, in the words the (i) and About give.
+assert.deepEqual(OFFICIAL.map(mapDate), ["Map from 1995", "Map read November 25, 2026", "Map from October 2023", "Map from July 2024", "Map from 2013"]);
+const aboutText = await about.render();
+for (const o of OFFICIAL) { const d = mapDate(o).replace(/^Map (from )?/, ""); assert.ok(o.when.includes(d) && aboutText.includes(`>${o.name}</a> (${o.when})`), `${o.name}: ${d}`); }
 assert.ok(tool.pages().some((p) => p.path.endsWith("/official-sources.json")), "the page's data file is served");
 
 // Every button, option, switch and hint is five words or fewer, and the network has one name.

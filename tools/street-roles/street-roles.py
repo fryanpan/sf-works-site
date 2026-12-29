@@ -347,8 +347,8 @@ def through_parts(cols, thr, n, keep):
 
 
 # The card's reason on a "par" block whose bigger parallel street rulings.json then made local (unserved_par()).
-PAR_SET = ("A main street in the city's street classification. The bigger street a block away is one we've since made local "
-           "by hand, and we kept this one local too.")
+PAR_SET = ("The City calls this a main street. Our rules made it local because a bigger street runs a block away. We later "
+           "made that bigger street local too, and left this one as it was.")
 
 
 def thin_parallel(cols, runs, ramp_nodes):
@@ -921,6 +921,7 @@ def prepare(args):
                "roles": list(ROLES), "rules": ROLE_RULES, "plan_codes": {v: k for k, v in PLAN_CODE.items()},
                "nodes": len(node_xy), "meta": meta, "parallel": thinned, "blocks": cols, "lines": encode_runs(runs)}
     streets["rules"] = dict(ROLE_RULES)
+    join_closed_roads(streets)
     streets["half"] = divided_streets.halves(streets)
     streets["slow"] = slow_now(streets)
     apply_rulings(streets, load_rulings())
@@ -946,6 +947,7 @@ def rulings(args):
     streets = json.load(open(STREETS, encoding="utf-8"))
     before = list(streets["blocks"]["role"])
     streets["rules"].update(ROLE_RULES)
+    join_closed_roads(streets)
     streets["half"] = divided_streets.halves(streets)
     streets["slow"] = slow_now(streets)
     apply_rulings(streets, load_rulings())
@@ -960,6 +962,20 @@ def rulings(args):
     for i, w in enumerate(B["why"]):
         if w == "par-set":
             print("rulings: %s block %s stays local, though no through street runs beside it now" % (B["name"][i], B["cnn"][i]))
+
+
+def join_closed_roads(streets):
+    """A divided road closed to cars is one place to walk and bike, so its two sides share what the plan and the bikeway
+    data give either one. Both draw the Upper Great Highway's path on one side's line only."""
+    B = streets["blocks"]
+    at = {c: i for i, c in enumerate(B["cnn"]) if B["why"][i] == "carfree"}
+    for c, i in at.items():
+        for o in divided_streets.other_sides(c):
+            j = at.get(o)
+            if j is not None and B["plan"][i] and not B["plan"][j]:
+                B["plan"][j], B["role"][j] = B["plan"][i], B["role"][i]
+            if j is not None:
+                B["today"][j] = min(B["today"][i], B["today"][j])
 
 
 def street_miles(streets):

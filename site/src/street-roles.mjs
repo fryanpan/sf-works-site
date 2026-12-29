@@ -55,6 +55,9 @@ const newest = (...d) => d.filter(Boolean).sort().at(-1);
 const OFFICIAL_DATA = read(OFFICIAL_FILE);
 export const OFFICIAL_READ = OFFICIAL_DATA.read;
 export const OFFICIAL = OFFICIAL_DATA.sources.map((o) => (o.when ? o : { ...o, when: `read ${longDate(readOf(META.centerlines))}` }));
+// The date under the map's title while an official map shows, in the words the (i) and About give it.
+export const mapDate = (o) => (/^read /.test(o.when) ? `Map ${o.when}` : `Map from ${/^(\w+ )?\d{4}/.exec(o.when)[0]}`);
+export const OURS_DATE = () => `Ours updated ${longDate(DATA_UPDATED)}`;
 // The page's "Data updated" date: the newest read of anything it shows, the official maps included.
 export const DATA_UPDATED = newest(SUMMARY.data_read, OFFICIAL_READ);
 

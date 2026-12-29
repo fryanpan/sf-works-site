@@ -10,19 +10,19 @@
  "share_network": 0.5501,
  "sf_to_sf_jobs": 257933,
  "miles_by_role": {
-  "through": 176.3,
-  "local": 686.6,
-  "bike": 163.2,
+  "through": 175.3,
+  "local": 686.7,
+  "bike": 164.1,
   "walk": 7.2
  },
  "miles_by_rule": {
-  "art": 49.8,
-  "art-brp": 28.0,
-  "art-sep": 43.3,
+  "art": 49.7,
+  "art-brp": 27.9,
+  "art-sep": 42.3,
   "brp": 134.2,
   "carfree": 2.0,
-  "col": 76.5,
-  "loc": 657.2,
+  "col": 76.6,
+  "loc": 658.3,
   "par": 23.9,
   "par-set": 0.3,
   "set-dolores": 2.1,
@@ -39,16 +39,16 @@
  },
  "miles_by_stress": {
   "today": {
-   "1": 652.5,
-   "2": 79.6,
-   "3": 108.7,
-   "4": 185.3
+   "1": 653.2,
+   "2": 80.0,
+   "3": 108.9,
+   "4": 184.0
   },
   "network": {
-   "1": 837.4,
+   "1": 838.6,
    "2": 21.5,
    "3": 47.0,
-   "4": 120.2
+   "4": 119.0
   }
  },
  "trip_low_share": {
@@ -66,8 +66,8 @@
   }
  },
  "through_streets": 181,
- "local_far_from_through": 0.1355,
- "local_far_arterials_only": 0.4673,
+ "local_far_from_through": 0.1359,
+ "local_far_arterials_only": 0.4681,
  "rulings": [
   {
    "id": "south-van-ness",
@@ -143,9 +143,9 @@
   }
  ],
  "through_miles": {
-  "separated": 44.7,
+  "separated": 43.7,
   "major": 53.9,
-  "collector": 77.4,
+  "collector": 77.5,
   "residential": 0.2
  },
  "set_by_hand_miles": {

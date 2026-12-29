@@ -141,6 +141,29 @@ class Rulings(unittest.TestCase):
         miles = sum(f / (2 if h == "1" else 1) for f, n, h in zip(B["ft"], B["name"], STREETS["half"]) if n == "DOLORES ST") / SR.MILE
         self.assertAlmostEqual(miles, 2.05, delta=0.02)
 
+    def test_both_sides_of_a_divided_street_count_half(self):
+        """Pairs the midpoint test missed: O'Shaughnessy's bend, Broadway by the tunnel, Alemany under the freeway, 13th's
+        two lines 5 ft apart. A block that only curves round, or meets its own street end to end, counts whole."""
+        for pair in (("9747101", "9747201"), ("3157000", "3158000"), ("2157101", "2157202"), ("548101", "548201")):
+            self.assertEqual([STREETS["half"][AT[c]] for c in pair], ["1", "1"], pair)
+        for c in ("11580000", "8042000", "12915000", "4341000"):   # Santa Monica Way, Lake Merced Blvd, 20th St, Congo St
+            self.assertEqual(STREETS["half"][AT[c]], "0", c)
+        for c, i in AT.items():   # the City's own numbers for a divided block's two sides
+            if any(B["name"][AT[o]] == B["name"][i] for o in SR.divided_streets.other_sides(c) if o in AT) and B["why"][i] != "walk":
+                self.assertEqual(STREETS["half"][i], "1", c)
+
+    def test_the_upper_great_highway_is_one_closed_road(self):
+        two = [AT["6436101"], AT["6436201"]]
+        for k in ("role", "plan", "today", "why"):
+            self.assertEqual(B[k][two[0]], B[k][two[1]], k)
+        self.assertEqual({ROLE[i] for i in two}, {"bike"})
+        self.assertAlmostEqual(sum(B["ft"][i] / 2 for i in two if STREETS["half"][i] == "1") / SR.MILE, 1.98, delta=0.02)
+
+    def test_the_lower_great_highway_stays_through(self):
+        """Bryan, 2026-12-25: "Leave as is"."""
+        lower = [i for i, n in enumerate(B["name"]) if n == "GREAT HWY" and B["cls"][i] == 4]
+        self.assertEqual((len(lower), {ROLE[i] for i in lower}), (17, {"through"}))
+
     def test_applying_twice_changes_nothing(self):
         again = SR.apply_rulings(copy.deepcopy(STREETS), SR.load_rulings())
         self.assertEqual(again, STREETS)

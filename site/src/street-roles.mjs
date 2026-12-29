@@ -37,11 +37,12 @@ export const ROLE_LINES = {
   bike: "bikes",
   walk: "people on foot",
 };
-// Stress is ordered, so it takes the site's sequential tokens: low stress (1 or 2) the calm end.
+// Stress is ordered, so it takes the site's sequential tokens: low stress (1 or 2) the calm end. The names say how the
+// street is rated, not who would ride it: the comfort score puts under half of adults at ease on a quiet shared street.
 export const STRESS_BANDS = [
-  ["low", "Most adults will ride it", "--seq-3"],
-  ["3", "Confident riders only", "--seq-2"],
-  ["4", "Very few will ride it", "--seq-1"],
+  ["low", "Low stress (1 or 2)", "--seq-3"],
+  ["3", "Stressful (3)", "--seq-2"],
+  ["4", "Most stressful (4)", "--seq-1"],
 ];
 
 // Each source's read date, from the tags the build wrote into streets.json's meta ("[... — queried YYYY-MM-DD]").
@@ -118,6 +119,31 @@ export function sig2(n) {
   if (!n) return "0";
   const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.abs(n))) - 1));
   return (Math.round(n / p) * p).toLocaleString("en-US");
+}
+
+// Market Street's bike rating is an open question (MARKET_GRADE in tools/street-roles/street-roles.py), and it decides
+// more of the commute counts than their ranges cover. Both pages take these words from here. Once a grade is set, the
+// counts and ranges include it and the words go.
+const MARKET_IF = SUMMARY.market_if["2"];
+export const MARKET = SUMMARY.market_grade !== null ? { map: "", about: "" } : {
+  map: "Rating Market Street low stress would put both counts above these ranges.",
+  about: `Market Street's rating decides much of today's count: SFMTA's index rates most of it 4, and at level 2 both ways from Steuart Street to Van Ness Avenue, about ${sig2(MARKET_IF.today)} commutes would connect today and ${sig2(MARKET_IF.network)} with our network, both above the ranges we show.`,
+};
+
+// The share of rides to daily places, with the default roles, whose least comfortable block is under `level` percent
+// comfortable, and the rides comfortable in all, which must equal figures.bike.network (lowest share on each route in
+// whole points, as MODEL_SRC comfortable() takes it).
+export function ridesUnder(level, Q = read(COMFORT_FILE)) {
+  const tr = Q.trips.bike, d = Q.el.bike.d, low = [];
+  tr.p.forEach((p, i) => { low[i] = Math.min(d[tr.e[i]], p ? low[i - p] : Infinity); });
+  let at = 0, rides = 0, under = 0, comfortable = 0;
+  tr.at.forEach((step, i) => {
+    at += step;
+    const w = tr.w[i], share = Math.floor((low[at] + 50) / 100);
+    rides += w; comfortable += w * share / 100;
+    if (share < level) under += w;
+  });
+  return { share: under / rides, comfortable };
 }
 
 /**

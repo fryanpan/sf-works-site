@@ -55,6 +55,10 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
     await page.goto(url); await ready(); await page.waitForTimeout(1500);
   }
   check(await seen(".sr-stats") && await seen(".sr-trips"), `${w}: our bike figures show with our map`);
+  // the two bike figures each carry their one-line note, and the panel fits the laptop screen
+  const notes = await page.$$eval(".sr-out .sr-note", (l) => l.map((n) => [n.checkVisibility() ? n.innerText.trim() : "", Math.round(n.getBoundingClientRect().bottom), n.scrollWidth - n.clientWidth]));
+  check(/Market Street/.test(notes[0]?.[0]) && /under half of adults/.test(notes.at(-1)?.[0]) && notes.every((n) => n[2] <= 0), `${w}: the notes on the ranges and on the two bike figures show (${notes.map((n) => n[0]).join(" | ")})`);
+  if (w > 500) { const end = await page.$eval(".sr-asof", (n) => Math.round(n.getBoundingClientRect().bottom)); check(end <= h, `${w}: the figures panel fits the screen (${end} of ${h})`); }
   if (w < 500) await page.evaluate(() => document.querySelector(".sr-off").scrollIntoView({ block: "center" }));
   await pickMap("map6");
   check(!(await seen(".sr-q")) && !(await seen(".sr-stats")) && !(await seen(".sr-trips")), `${w}: an official map alone shows none of our bike figures`);
@@ -98,7 +102,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const hint = () => page.$eval("[data-edits]", (n) => n.textContent.trim());
   check(await hint() === "Tap a colored street", `${w}: the hint (${await hint()})`);
   await page.click("[data-view=today]"); await page.waitForTimeout(1200);
-  check(/Most adults/.test(await key()) && !page.url().includes("map="), `${w}: a view button goes back to our map (${await key()})`);
+  check(/Low stress \(1 or 2\)/.test(await key()) && !page.url().includes("map="), `${w}: a view button goes back to our map (${await key()})`);
   check(await title() === "Estimated Street Roles Map" && await hint() === "Tap a street to edit", `${w}: the title and hint go back (${await title()}; ${await hint()})`);
   // a pressed button under the pointer keeps dark behind its white words
   await page.hover("[data-view=today]");
@@ -214,7 +218,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   check(/^2\.[01] mi\. Guerrero/.test(dol[0]) && /^Our default is local\. /.test(dol[2]), `${w}: the default is named under the buttons (${dol[2].slice(0, 40)})`);
   check(/busier: about 4% more cars.*local street it would have about a third fewer/.test(dol[1]) && !/don't|nearby/.test(dol[1]), `${w}: cars first (${dol[1]})`);
   check(/Our estimate doesn't show where those cars come from\./.test(dol[2]) && await page.$eval(".sr-ride", (n) => +getComputedStyle(n).fontWeight) < 500, `${w}: the estimate's limit is said as one, not in bold`);
-  check(/Confident riders only.*Very few will ride it/.test(dol[2] || ""), `${w}: then the street's biking, before and after (${dol[2]})`);
+  check(/Stressful \(3\).*Most stressful \(4\)/.test(dol[2] || ""), `${w}: then the street's biking, before and after (${dol[2]})`);
   check(/^Citywide: the commute count doesn't move, and fewer than 10 residents lose/.test(dol[3] || "") && /too few to move/.test(dol[3]), `${w}: then citywide, plainly (${dol[3]})`);
   check(!/\bstill\b/.test(text), `${w}: no "still"`);
   check(await hint() === "You changed 1 street" && !/commute|resident/.test(await hint()), `${w}: and the panel doesn't repeat it (${await hint()})`);

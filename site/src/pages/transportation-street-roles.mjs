@@ -1,6 +1,6 @@
 // Street Roles Map: every San Francisco street gets one job (through traffic, local trips or bikes), its bike
 // traffic stress today and with those roles and the Biking and Rolling Plan network built, one stat row (commutes
-// inside SF connected on streets most adults will bike, today and with the network), and how many
+// inside SF connected on low-stress streets, today and with the network), and how many
 // residents would be comfortable walking or biking to daily places, today and with the network (lib/comfort.py, the
 // comfort score How Residents Travel uses, on its trips: tools/street-roles/street-roles.py comfort).
 //
@@ -32,7 +32,7 @@ import nodePath from "node:path";
 import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
 import { WA_HEAD, INFO_ICON_CSS, infoButton, infoPopover } from "../info-icon.mjs";
-import { CLOSED, MET, WAY, DATA_UPDATED, OURS_DATE, mapDate, OFFICIAL, OFFICIAL_FILE, OFFICIAL_COLOURS, COMPARE_COLOURS, SUMMARY, COMFORT, STREETS_FILE, COMMUTES_FILE, COMFORT_FILE, ROLE_COLOURS, ROLE_LABELS, STRESS_BANDS, SOURCES, sig2, MODEL_SRC } from "../street-roles.mjs";
+import { CLOSED, MET, WAY, DATA_UPDATED, OURS_DATE, mapDate, OFFICIAL, OFFICIAL_FILE, OFFICIAL_COLOURS, COMPARE_COLOURS, SUMMARY, COMFORT, MARKET, STREETS_FILE, COMMUTES_FILE, COMFORT_FILE, ROLE_COLOURS, ROLE_LABELS, STRESS_BANDS, SOURCES, sig2, MODEL_SRC } from "../street-roles.mjs";
 
 export const path = "/transportation/street-roles";
 export const file = "transportation/street-roles/index.html";
@@ -88,6 +88,8 @@ const CSS = `<style>
 .sr-stat .pct { font-size: 0.84rem; color: var(--muted); }
 .sr-trips { font-size: 0.84rem; }
 .sr-trips p { margin: 0 0 4px; font-weight: 600; line-height: 1.3; }
+.sr-out .sr-note { margin: 0; font-size: 0.78rem; font-weight: 400; line-height: 1.35; color: var(--muted); }
+.sr-trips .sr-note { margin-top: 4px; }
 .sr-trips table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .sr-trips th, .sr-trips td { padding: 2px 0 2px 6px; text-align: right; font-weight: 400; text-transform: none; letter-spacing: normal; font-size: 0.84rem; }
 .sr-trips tbody th { white-space: nowrap; }
@@ -128,7 +130,7 @@ ${INFO_ICON_CSS}
 /* room for three lines, so the card keeps its size when the count lands */
 .sr-card .sr-result { margin: 6px 0 0; min-height: 4.2em; }
 /* an official map on its own says nothing about bikes, so our bike figures go */
-.sr-out.alone > :is(.sr-q, .sr-stats, .sr-trips) { display: none; }
+.sr-out.alone > :is(.sr-q, .sr-stats, .sr-note, .sr-trips) { display: none; }
 .sr-hover { position: absolute; z-index: 5; pointer-events: none; padding: 2px 7px; border-radius: 4px; background: var(--ink); color: #fff; font-size: 0.8rem; line-height: 1.4; white-space: nowrap; }
 .sr-hover[hidden] { display: none; }
 @keyframes sr-pulse { from { background-color: #dce6f7; } to { background-color: transparent; } }
@@ -684,11 +686,12 @@ export function render() {
     <div class="sr-card" hidden aria-live="polite"></div>
   </div>
   <div class="sr-out">
-    <p class="sr-q">Of about ${sig2(S0.commuters_in_window)} commutes inside SF, half a mile to ${S0.bike_max_mi.toFixed(1)} miles long, how many could be biked on streets most adults will ride?</p>
+    <p class="sr-q">Of about ${sig2(S0.commuters_in_window)} commutes inside SF, half a mile to ${S0.bike_max_mi.toFixed(1)} miles long, how many could be biked on low-stress streets, rated 1 or 2 out of 4?</p>
     <div class="sr-stats" aria-live="polite">
       <div class="sr-stat lead" data-card="network"><span class="when">With our network</span><span class="big" data-net>${sig2(S0.connected_network)}</span><span class="pct" data-net-span>${span(S0.range.network)}</span></div>
       <div class="sr-stat" data-card="today"><span class="when">Today</span><span class="big">${sig2(S0.connected_today)}</span><span class="pct">${span(S0.range.today)}</span></div>
     </div>
+    ${MARKET.map ? `<p class="sr-note">${MARKET.map}</p>` : ""}
     <div class="sr-trips">
       <p>Of ${sig2(RES)} residents, how many would be comfortable walking or biking up to ${COMFORT.params.short_min} minutes to a daily place?</p>
       <table>
@@ -697,6 +700,7 @@ export function render() {
           <tr><th scope="row">Walking</th><td colspan="3">${sig2(avg(Q0.walk.today))} either way</td></tr>
         </tbody>
       </table>
+      <p class="sr-note">A low-stress route isn't enough for everyone: we estimate under half of adults would be comfortable biking even a quiet street.</p>
     </div>
     <ul class="sr-key" data-key></ul>
     <p class="sr-asof"><a href="${ABOUT}">How we measured</a></p>

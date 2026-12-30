@@ -1,5 +1,5 @@
 // About the data for the Street Roles Map: the role rules with their reasons, how bike stress is rated today and
-// with the network, which commutes count and what "connected" means, how many residents would be comfortable walking or biking to
+// with the network, which commutes count and what "connected" means, how many residents would be comfortable biking to
 // daily places, the sources and the limits. The long form is the docstring of tools/street-roles/street-roles.py,
 // and every number here is read from out/street-roles/summary.json or site/data/street-roles/comfort.json, or for one example tools/street-roles/residents-cases.json.
 
@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path_ from "node:path";
 import { page } from "../layout.mjs";
 import { pathShown } from "../features.mjs";
-import { SLOW_CARS, OFFICIAL, DATA_UPDATED, SUMMARY, COMFORT, MARKET, ridesUnder, SOURCES, sig2 } from "../street-roles.mjs";
+import { SLOW_CARS, OFFICIAL, DATA_UPDATED, SUMMARY, COMFORT, TRIP_WEIGHTS, MARKET, ridesUnder, SOURCES, sig2 } from "../street-roles.mjs";
 
 export const path = "/transportation/street-roles/about";
 export const file = "transportation/street-roles/about/index.html";
@@ -21,7 +21,9 @@ const F = COMFORT.factor_basis, P = COMFORT.params;
 // Residents Page Street loses as a through street, by the build's own count, and with each home block split over the
 // corners nearly as close as its nearest (street-roles.py recount).
 const CASES = JSON.parse(fs.readFileSync(path_.resolve(import.meta.dirname, "..", "..", "..", "tools/street-roles/residents-cases.json"), "utf8")), TIES = CASES.near_ties;
-const PAGE = (COMFORT.figures.bike.network - CASES.cases.find((c) => c.name === "PAGE ST to through").residents) / COMFORT.kinds.length, PAGE_TIES = (TIES.network - TIES.residents) / COMFORT.kinds.length;
+const PAGE = COMFORT.figures.bike.network - CASES.cases.find((c) => c.name === "PAGE ST to through").residents, PAGE_TIES = TIES.network - TIES.residents;
+// The same with fewer (A) or more (C) trips counted as ones to a commercial district, and each kind of place's weight.
+const [PAGE_A, PAGE_C] = ["A", "C"].map((k) => CASES.shops[k].network - CASES.shops[k].residents), WT = TRIP_WEIGHTS.kinds;
 // The Slow Streets SFMTA counted before and after, by the names people use, and the comfort score's factor for the rest.
 const COUNTED = Object.entries(SLOW_CARS).filter(([, c]) => c[1]).map(([n, c]) => [n.toLowerCase().replace(/(^| )([a-z])/g, (m, a, b) => a + b.toUpperCase()), c]);
 const BACK = (COMFORT.factor_basis.through / COMFORT.factor_basis.slow_street).toFixed(1);
@@ -37,7 +39,7 @@ const chg = (f) => `${Math.round(100 * Math.abs(1 - f))}%`;
 export function render() {
   const body = `<div class="sr-about">
 <h1>About the Street Roles Map</h1>
-<p class="lede">How the <a href="/transportation/street-roles">Street Roles Map</a> picks each street's role, rates bike stress, counts connected commutes and counts the residents who'd be comfortable walking or biking to daily places, and what it leaves out. The "with our network" figures rest on the assumptions we name below.</p>
+<p class="lede">How the <a href="/transportation/street-roles">Street Roles Map</a> picks each street's role, rates bike stress, counts connected commutes and counts the residents who'd be comfortable biking to daily places, and what it leaves out. The "with our network" figures rest on the assumptions we name below.</p>
 
 <h2>The Three Roles</h2>
 <p>We follow the Dutch road safety approach, <a href="https://swov.nl/en/fact/sustainable-safety-has-sustainable-safety-increased-road-safety">Sustainable Safety</a>, where each street has one job and its design follows from it. We give each block the first role whose rule it fits, in this order. A divided street's miles count once, here and on the map:</p>
@@ -88,7 +90,10 @@ ${setRows}
 <p>The range beside each count shows how much rests on getting to a calm street. The low end counts a trip only if its home and work blocks each have a calm side. The high end lets it go one more block on any street.${MARKET.about ? ` ${MARKET.about}` : ""}</p>
 
 <h2 id="comfort">Comfortable Trips to Daily Places</h2>
-<p>The table on the <a href="/transportation/street-roles">map page</a> uses the comfort score from ${pathShown("/transportation/how-residents-travel/about") ? `<a href="/transportation/how-residents-travel/about">How Residents Travel</a>` : "How Residents Travel"}, on the same trips: every resident's walk or ride of up to ${P.short_min} minutes to the nearest grocery store, library, park, commercial district, elementary school and high school. Each block gets the share of people who'd be comfortable biking it, a ride scores as its least comfortable block on its best route within the time limit, and the table gives the residents expected to be comfortable. That's an expected count, not a head count: 100 residents whose route scores 42% count as 42. The figure is the plain average of six counts, one for each kind of place. Walking counts by time alone, so a role never changes it. Today's figures are How Residents Travel's.</p>
+<p>The table on the <a href="/transportation/street-roles">map page</a> uses the comfort score from ${pathShown("/transportation/how-residents-travel/about") ? `<a href="/transportation/how-residents-travel/about">How Residents Travel</a>` : "How Residents Travel"}, on the same trips: every resident's ride of up to ${P.short_min} minutes to the nearest grocery store, library, park, commercial district, elementary school and high school. Each block gets the share of people who'd be comfortable biking it, a ride scores as its least comfortable block on its best route within the time limit, and the table gives the residents expected to be comfortable. That's an expected count, not a head count: 100 residents whose route scores 42% count as 42. For each kind of place, today's count is How Residents Travel's.</p>
+<p>The figure averages six counts, one for each kind of place, and weights each by its share of the trips SF residents make to them: commercial districts ${pc(WT.commercial.weight)}, parks ${pc(WT.park.weight)}, grocery stores ${pc(WT.grocery.weight)}, libraries ${pc(WT.library.weight)}, elementary schools ${pc(WT.elementary.weight)} and high schools ${pc(WT.high.weight)}. The shares start from <a href="${TRIP_WEIGHTS.sources.bats.url}">MTC's 2023 Bay Area Travel Study</a> (Table 32), which gives SF residents' trips by purpose. The <a href="${TRIP_WEIGHTS.sources.nhts.url}">2017 National Household Travel Survey</a> and the <a href="${TRIP_WEIGHTS.sources.groceries.url}">American Time Use Survey</a> split those purposes further. Three splits are our choice: trips for exercise stand in for park visits, half of general errands count as library visits, and a trip to a commercial district is any shopping trip except groceries, so hardware stores and pharmacies count.</p>
+<p>That last choice matters most. With hardware stores and pharmacies left out, making Page Street a through street lowers the count by about ${sig2(PAGE_A)}. With restaurants, pizza and coffee added, it's about ${sig2(PAGE_C)}. We use the middle definition, which gives about ${sig2(PAGE)}.</p>
+<p>We don't give a walking figure. The build counts every walk of ${P.short_min} minutes or less as comfortable, whatever it crosses, so it can only say who has places nearby.</p>
 <p>With our network, each street's role changes what the score reads. Local streets carry ${chg(F.local)} less traffic, the median inside London's low traffic neighborhoods, and through streets ${chg(F.through)} more, the median on their boundary roads (Thomas and Aldred 2024, as <a href="https://researchonline.lshtm.ac.uk/id/eprint/4676732/1/Furlong-etal-2025-Low-traffic-neighbourhoods.pdf">Furlong and others, 2025</a>, report it). A shared bike street with one lane each way, off a Muni line and posted 25 mph or less, becomes a Slow Street, with ${chg(F.slow_street)} less traffic and cars ${F.slow_street_mph_cut} mph slower where SFMTA counted them (elsewhere it takes a 15 mph limit, as every Slow Street does in the score), as on SF's own Slow Streets (<a href="https://www.sfmta.com/sites/default/files/reports-and-documents/2023/12/2023_slow_streets_evaluation_report_accessible.pdf">SFMTA's 2023 evaluation</a>), and it's scored as a Slow Street in <a href="https://www.sfmta.com/media/36093/download?inline">SFMTA's 2023 survey</a>. Where the plan puts a separated bikeway, the block gets a lane with flexible posts. We have no measured speed change for filtered local streets, so their speed stays as it is.</p>
 <p>When you make a Slow Street a through street, the comfort score puts back the cars SFMTA counted before it was one, where its <a href="https://www.sfmta.com/sites/default/files/reports-and-documents/2023/12/2023_slow_streets_evaluation_report_accessible.pdf">2023 evaluation</a> gives counts from before and from 2023. In cars a day, those are ${COUNTED.map(([n, [a, b]]) => `${n} ${a.toLocaleString("en-US")} and ${b.toLocaleString("en-US")}`).join(", ")}. That's what the street carried, not a forecast. The other Slow Streets weren't counted both times, so they take the average change on SF's Slow Streets, about ${BACK} times today's cars. So these streets are scored on two bases, SFMTA's own counts for some and the average for the rest, and a counted street's result can't be ranked against an uncounted one's.</p>
 <p>With our network, connected commutes reach ${(SUMMARY.connected_network / SUMMARY.connected_today).toFixed(1)} times today's count while this figure grows ${pc(COMFORT.figures.bike.network / COMFORT.figures.bike.today - 1)}, because the two measure different things. A commute counts when every block is rated 1 or 2, so fixing one stressful block can connect the whole route. The comfort score is the share of all adults who'd be comfortable, including people who never bike. In <a href="https://www.sfmta.com/media/36093/download?inline">SFMTA's 2023 survey</a> of 1,000 residents, 53% never use a bike, scooter or similar device, and 20% were very uncomfortable on every kind of bike facility or unable to use one.</p>
@@ -113,7 +118,7 @@ ${setRows}
 </div>`;
   return page({
     title: "About the Street Roles Map",
-    description: "How the Street Roles Map picks each San Francisco street's role, rates traffic stress, counts connected commutes and counts the residents who'd be comfortable walking or biking to daily places.",
+    description: "How the Street Roles Map picks each San Francisco street's role, rates traffic stress, counts connected commutes and counts the residents who'd be comfortable biking to daily places.",
     path,
     body,
     sources: SOURCES,

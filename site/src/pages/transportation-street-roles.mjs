@@ -1,7 +1,7 @@
 // Street Roles Map: every San Francisco street gets one job (through traffic, local trips or bikes), its bike
 // traffic stress today and with those roles and the Biking and Rolling Plan network built, one stat row (commutes
 // inside SF connected on low-stress streets, today and with the network), and how many
-// residents would be comfortable walking or biking to daily places, today and with the network (lib/comfort.py, the
+// residents would be comfortable biking to daily places, today and with the network (lib/comfort.py, the
 // comfort score How Residents Travel uses, on its trips: tools/street-roles/street-roles.py comfort).
 //
 // Bryan, on the preview, 2026-11-28: "we should be assessing traffic stress metrics somehow to summarize impact on
@@ -50,13 +50,10 @@ export const dataUpdated = DATA_UPDATED;
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 // A commute count's range, by how far a trip can go to reach a calm street (street-roles.py RANGE).
 const span = ([lo, hi]) => `(${sig2(lo)} to ${sig2(hi)})`;
-const Q0 = COMFORT.figures, NK = COMFORT.kinds.length, RES = COMFORT.residents;
-// Expected residents comfortable, on average over the kinds of daily place, and their share of all residents.
-const avg = (x) => x / NK;
+const Q0 = COMFORT.figures, RES = COMFORT.residents;
 const S0 = SUMMARY;
-// Roles leave walking as it is, so its row gives one figure for both columns, unless the build ever has them differ.
-const WALK = sig2(avg(Q0.walk.today)) === sig2(avg(Q0.walk.network)) ? `<td colspan="2">${sig2(avg(Q0.walk.today))}</td>`
-  : `<td>${sig2(avg(Q0.walk.today))}</td><td>${sig2(avg(Q0.walk.network))}</td>`;
+// No walking row: the build counts every walk within the time limit as comfortable, so its walking figure says how many
+// residents have places nearby, not how many are comfortable walking to them.
 // Beside a figure a change is too small to move, since each is rounded to 10,000.
 const SMALL = "small changes don't show", ROUNDED = "We round each figure to 10,000, so a change under 5,000 doesn't move it.";
 const MOVED = "Cars moved to nearby streets aren't counted.";
@@ -103,7 +100,6 @@ const CSS = `<style>
 .sr-trips thead th { font-size: 0.76rem; color: var(--muted); }
 .sr-trips th[scope=row] { padding-left: 0; }
 .sr-trips tbody td { font-weight: 600; }
-.sr-trips tbody td[colspan] { text-align: center; }
 /* The list and the switch keep their height until Web Awesome draws them, and the switch keeps its place while our own
    map shows, so nothing under them moves. */
 .sr-off { min-height: 86px; }
@@ -223,7 +219,7 @@ const roleKey = Object.keys(ROLE_LABELS).filter((r) => r !== "walk").map((r) => 
 const CONFIG = {
   colours: ROLE_COLOURS, labels: ROLE_LABELS, bands: STRESS_BANDS, total: S0.commuters_in_window,
   own: OFFICIAL_COLOURS, compare: COMPARE_COLOURS, official: OFFICIAL.map((o) => ({ id: o.id, name: o.name, date: mapDate(o), classes: o.classes })), oursDate: OURS_DATE(), closed: CLOSED, met: MET, way: WAY, slow: SLOW_INDEX, slowCars: SLOW_CARS, slowShares: SLOW_SHARES,
-  network: S0.connected_network, residents: RES, biking: avg(Q0.bike.network), range: S0.range.network, views: VIEWS.map((v) => v[0]), kinds: NK,
+  network: S0.connected_network, residents: RES, biking: Q0.bike.network, range: S0.range.network, views: VIEWS.map((v) => v[0]),
 };
 
 const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONFIG)}</script>
@@ -341,7 +337,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   }
   function counted(e) {
     var d = e.data;
-    delete asked[d.key]; held[d.key] = [d.commutes, d.residents / C.kinds, d.today];
+    delete asked[d.key]; held[d.key] = [d.commutes, d.residents, d.today];
     if (counting) land(); else if (sel.length && !card.hidden) resay();
     total();
   }
@@ -892,8 +888,7 @@ export function render() {
       <table>
         <thead><tr><td></td><th scope="col">Today</th><th scope="col">With our network</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Biking<span class="sr-note" data-small="bike">${SMALL}</span></th><td>${sig2(avg(Q0.bike.today))}</td><td data-trip="bike">${sig2(avg(Q0.bike.network))}</td></tr>
-          <tr><th scope="row">Walking<span class="sr-note">roles don't change it</span></th>${WALK}</tr>
+          <tr><th scope="row">Biking<span class="sr-note" data-small="bike">${SMALL}</span></th><td>${sig2(Q0.bike.today)}</td><td data-trip="bike">${sig2(Q0.bike.network)}</td></tr>
         </tbody>
       </table>
     </div>
@@ -927,7 +922,7 @@ ${MAP_HEAD}
 ${SCRIPT}`;
   return page({
     title: "Street Roles Map",
-    description: "Every San Francisco street given one role, through, local or bike, with its traffic stress today and with our network, how many commutes inside SF it connects, and how many residents would be comfortable walking or biking to daily places.",
+    description: "Every San Francisco street given one role, through, local or bike, with its traffic stress today and with our network, how many commutes inside SF it connects, and how many residents would be comfortable biking to daily places.",
     path,
     body,
     mapTool: true,

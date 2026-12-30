@@ -24,9 +24,15 @@ export const SLOW_INDEX = SLOW.ratings;
 // Cars a day SFMTA counted before each street was a Slow Street and in 2023 (null: not counted), and the share of
 // people comfortable biking its blocks with the count from before, used only where a reader makes one a through street.
 export const SLOW_CARS = SLOW.cars, SLOW_SHARES = SLOW.shares;
+// How much each kind of place counts, and the surveys that say so.
+export const TRIP_WEIGHTS = { ...read("tools/street-roles/trip-weights.json"), shown: [
+  ["bats", "MTC, 2023 Bay Area Travel Study (SF residents' trips by purpose)"],
+  ["nhts", "2017 National Household Travel Survey (what school, errand and recreation trips are for)"],
+  ["groceries", "American Time Use Survey, by USDA and the Bureau of Labor Statistics (how often shopping is for groceries)"],
+] };
 // The comfort figures the build wrote (tools/street-roles/street-roles.py comfort, lib/comfort.py on How Residents
 // Travel's trips), today and with the default roles: everything but the per-trip tables the page loads.
-export const COMFORT = (({ figures, kinds, residents, params, factor_basis, checks, data_read }) => ({ figures, kinds, residents, params, factor_basis, checks, data_read }))(read(COMFORT_FILE));
+export const COMFORT = (({ figures, kinds, weights, residents, params, factor_basis, checks, data_read }) => ({ figures, kinds, weights, residents, params, factor_basis, checks, data_read }))(read(COMFORT_FILE));
 
 // The role colours: an unordered set, so Observable 10's first, second, fourth and seventh hues (CLAUDE.md,
 // colour rule: observable10 for categories; its third, a coral, is left out because red is not a category).
@@ -113,6 +119,7 @@ export const SOURCES = [
   { label: "EMC Research for SFMTA, 2023 survey of residents' comfort on bike facilities", href: "https://www.sfmta.com/media/36093/download?inline", read: "2026-11-29" },
   { label: "S. U. Jensen, Pedestrian and Bicycle Level of Service on Roadway Segments (2007), and at Intersections, Roundabouts and other Crossings", href: "https://trafitec.dk/wp-content/uploads/2023/11/68-Pedestrian-and-Bicyclist-Level-of-Service-on-Roadway-Segments.pdf", read: "2026-11-29" },
   { label: "SF Works, Daily Trips map's places (schools, libraries, parks, grocery stores and commercial districts)", href: shown("/daily-trips/about"), read: "2026-11-29" },
+  ...TRIP_WEIGHTS.shown.map(([id, label]) => ({ label, href: TRIP_WEIGHTS.sources[id].url, read: TRIP_WEIGHTS.sources[id].read })),
   { label: "SFMTA, corridor counts (car speeds)", href: "https://www.sfmta.com/media/40635", read: "2026-11-29" },
   { label: "SFMTA, stop signs and traffic signals (DataSF)", href: "https://data.sfgov.org/d/4542-gpa3", read: "2026-12-01" },
   { label: "SFMTA, Slow Streets Evaluation Report, 2023 (traffic and speed on Slow Streets)", href: "https://www.sfmta.com/sites/default/files/reports-and-documents/2023/12/2023_slow_streets_evaluation_report_accessible.pdf", read: "2026-10-05" },

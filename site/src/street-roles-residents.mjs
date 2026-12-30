@@ -6,7 +6,7 @@ import { MODEL_SRC } from "./street-roles.mjs";
 /**
  * ES5, because the page inlines its source as it stands. B is streets.json's blocks (a, b, ft), nodes its corners, and
  * R residents.json (tools/street-roles/street-roles.py residents_file()). Returns count(level, today): expected
- * residents comfortable, summed over the kinds of place, with level(i) block i's comfort in whole percent (-1: not
+ * residents comfortable, averaged over the kinds of place by R.weights, with level(i) block i's comfort in whole percent (-1: not
  * ridden). today: with the one-way directions bikes may ride today.
  *
  * A trip's comfort is the best over its routes within the ride limit of the route's worst block. So each kind of place
@@ -37,7 +37,7 @@ export function residentCounter(B, nodes, R) {
   var kinds = Object.keys(R.places).map(function (k) {
     var gap = new Float64Array(nodes).fill(Infinity);
     sums(R.places[k].at).forEach(function (c, j) { gap[c] = R.places[k].gap[j]; });
-    return gap;
+    return { gap: gap, w: R.weights[k] };
   });
   var far = new Float64Array(N), from = new Float64Array(nodes), best = new Int16Array(nodes), on = new Uint8Array(N), left = new Int32Array(home.length);
   var hk = new Float64Array(8 * N), hv = new Int32Array(8 * N), size = 0;
@@ -72,8 +72,8 @@ export function residentCounter(B, nodes, R) {
         if (lv > best[head[v]]) best[head[v]] = lv;
       }
     }
-    kinds.forEach(function (gap) {
-      var todo = home.length, h, e, k, u, d;
+    kinds.forEach(function (kind) {
+      var gap = kind.gap, sum = 0, todo = home.length, h, e, k, u, d;
       far.fill(Infinity); from.fill(Infinity); on.fill(0);
       for (h = 0; h < todo; h++) left[h] = h;
       for (lv = 100; lv >= 0 && todo; lv--) {
@@ -97,10 +97,11 @@ export function residentCounter(B, nodes, R) {
         }
         for (h = k = 0; h < todo; h++) {
           u = home[left[h]]; d = best[u] >= lv && gap[u] < from[u] ? gap[u] : from[u];
-          if (d + hgap[left[h]] <= limit) total += pop[left[h]] * lv; else left[k++] = left[h];
+          if (d + hgap[left[h]] <= limit) sum += pop[left[h]] * lv; else left[k++] = left[h];
         }
         todo = k;
       }
+      total += kind.w * sum;
     });
     return total / 100;
   };
@@ -119,7 +120,7 @@ export function residentLevel(S, R, shares, edits) {
 
 /** The worker: both counts for a set of changes, off the page's thread. First it gets the streets, the two files as they
  *  came and the build's commute count; then {key, edits} for each count, and answers {key, commutes, residents, today}:
- *  the commutes connected, the change in residents from the default roles, summed over the kinds of place, and by CNN
+ *  the commutes connected, the change in residents from the default roles, averaged over the kinds of place by their share of trips, and by CNN
  *  the changed blocks whose comfort level is within a point of today's. */
 function counter(M, make, levels) {
   var S, C, R, X, count, lows = {};
@@ -132,7 +133,7 @@ function counter(M, make, levels) {
     if (!(k in lows)) lows[k] = M.connected(S, C, function (i) { return k.charAt(i) === "1" ? 1 : 4; })[0];
     var level = levels(S, R, X.shares, d.edits), same = {};
     S.blocks.cnn.forEach(function (c, i) { if (d.edits[c] && Math.abs(level(i) - R.level.today[i]) <= 1) same[c] = 1; });
-    self.postMessage({ key: d.key, commutes: lows[k], residents: count(level) - R.figures.network, today: same });
+    self.postMessage({ key: d.key, commutes: lows[k], residents: Math.round(100 * (count(level) - R.figures.network)) / 100 || 0, today: same });
   };
 }
 export const WORKER_SRC = `(${counter.toString()})(${MODEL_SRC}, ${residentCounter.toString()}, ${residentLevel.toString()});`;

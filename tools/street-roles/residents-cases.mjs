@@ -22,7 +22,7 @@ const inRing = ([px, py], ring) => ring.reduce((c, [ax, ay], i) => { const [bx, 
 const district = (i) => (DISTRICTS.find(([, polys]) => polys.some(([outer]) => inRing(first[i], outer))) || [0])[0];
 
 const count = residentCounter(B, S.nodes, R), base = R.figures.network;
-const moves = (e) => Math.abs(count(residentLevel(S, R, SLOW_SHARES, e)) - base) >= 6;
+const moves = (e) => Math.abs(count(residentLevel(S, R, SLOW_SHARES, e)) - base) >= 1;
 const cases = [], used = new Set();
 const add = (s, r, d) => { used.add(s); cases.push({ name: `${B.name[s[0]]} to ${r}`, district: d, edits: edits(s, r) }); };
 const named = (name, r) => { const s = OPEN.filter((o) => B.name[o[0]] === name && roleOf[o[0]] !== r).sort((a, b) => b.length - a.length)[0]; add(s, r, district(s[0])); };
@@ -40,8 +40,8 @@ for (let q = 0; q < 36; q++) {
 const pick = (...ix) => { const c = ix.map((i) => cases[i]); cases.push({ name: `Together: ${c.map((q) => q.name).join(", ")}`, edits: Object.assign({}, ...c.map((q) => q.edits)) }); };
 pick(0, 2, 3, 4); pick(1, 5, 7, 9, 12, 14); pick(6, 8, 10, 11, 13, 15, 16, 17); pick(...Array.from({ length: 20 }, (_, i) => 20 + i));
 fs.writeFileSync(path.join(HERE, "residents-cases.json"), JSON.stringify({
-  about: "Changed streets and the residents comfortable biking with each, summed over the kinds of daily place. The streets are picked by residents-cases.mjs and counted by street-roles.py recount.",
+  about: "Changed streets and the residents comfortable biking with each, averaged over the kinds of daily place by trip-weights.json. The streets are picked by residents-cases.mjs and counted by street-roles.py recount.",
   streets_sha256: R.streets_sha256, cases,
 }, null, 1) + "\n");
 console.log(cases.length, "cases;", new Set(cases.map((c) => c.district)).size - 1, "districts");
-cases.forEach((c) => console.log(c.district ?? "-", c.name.slice(0, 90), Math.round((count(residentLevel(S, R, SLOW_SHARES, c.edits)) - base) / 6)));
+cases.forEach((c) => console.log(c.district ?? "-", c.name.slice(0, 90), Math.round((count(residentLevel(S, R, SLOW_SHARES, c.edits)) - base))));

@@ -22,7 +22,21 @@ assert.ok(Math.abs(count((i) => R.level.today[i], true) - F.today) < 0.51, "toda
 assert.ok(Math.abs(count((i) => R.level.network[i]) - F.network) < 0.51, "with the default roles");
 const html = await tool.render();
 assert.match(html, /Biking<span[^>]*>[^<]*<\/span><\/th><td>380,000<\/td><td data-trip="bike">400,000<\/td>/);
-assert.match(html, /<td colspan="2">750,000<\/td>/);
+// The build calls every short walk comfortable, so the page gives no walking figure.
+assert.equal(COMFORT.figures.walk.today, COMFORT.figures.walk.short);
+assert.ok(!/<th scope="row">Walking/.test(html), "no walking row");
+
+// One file weighs the kinds of place, by their share of SF residents' trips, and the build and the page both use it.
+{
+  const W = JSON.parse(text("tools/street-roles/trip-weights.json")), kinds = Object.keys(W.kinds), weight = Object.fromEntries(kinds.map((k) => [k, W.kinds[k].weight]));
+  assert.deepEqual(W.kinds.commercial.parts, W.shops.B); assert.equal(W.shops.used, "B");
+  const raw = kinds.map((k) => W.kinds[k].parts.reduce((t, p) => t + W.trips.percent[W.parts[p].purpose] * W.parts[p].share, 0)), all = raw.reduce((a, b) => a + b);
+  kinds.forEach((k, i) => assert.ok(Math.abs(weight[k] - raw[i] / all) < 0.0001, `${k}: ${weight[k]} is what the surveys give, ${raw[i] / all}`));
+  assert.ok(Math.abs(Object.values(weight).reduce((a, b) => a + b) - 1) < 1e-9);
+  for (const [k, p] of Object.entries(W.parts)) assert.ok((p.choice || p.measured) && (!p.measured || W.sources[p.source]?.url), `${k} says what was measured, with its source, or that it's our choice`);
+  assert.deepEqual(R.weights, weight); assert.deepEqual(COMFORT.weights, weight);
+  for (const w of ["today", "network"]) assert.ok(Math.abs(kinds.reduce((t, k) => t + weight[k] * F.kinds[k][w], 0) - F[w]) < 1.01, `${w} is the weighted average`);
+}
 
 // The file holds totals by corner and by block, and no rows for people or addresses.
 assert.deepEqual(Object.keys(R.homes), ["at", "gap", "pop"]); assert.ok(R.homes.pop.every((p) => Number.isInteger(p) && p > 0));
@@ -52,7 +66,7 @@ assert.equal(new Set(one.map((c) => { const [cnn, r] = Object.entries(c.edits)[0
 let worst = 0;
 for (const c of K.cases) {
   const got = send({ key: c.name, edits: c.edits }).residents, want = c.residents - R.figures.network;
-  worst = Math.max(worst, Math.abs(got - want) / COMFORT.kinds.length);
-  assert.ok(Math.abs(got - want) < 0.6, `${c.name}: the page counts ${(got / 6).toFixed(1)} residents, the build ${(want / 6).toFixed(1)}`);
+  worst = Math.max(worst, Math.abs(got - want));
+  assert.ok(Math.abs(got - want) < 0.1, `${c.name}: the page counts ${got.toFixed(1)} residents, the build ${want.toFixed(1)}`);
 }
 console.log(`street-roles-residents-test: ok, ${K.cases.length} sets of changes within ${worst.toFixed(2)} residents of the build`);

@@ -24,7 +24,7 @@ if (!isMainThread) {
     const at = now.slice(), lv = residentLevel(S, R, SLOW_SHARES, e);
     let c = false, p = false;
     for (const k of Object.keys(e)) { const i = B.cnn.indexOf(k); at[i] = M.edited(S, SLOW_INDEX, e, i); c ||= low(at[i]) !== low(now[i]); p ||= lv(i) !== R.level.network[i]; }
-    return [c ? M.connected(S, C, (i) => at[i])[0] - SUMMARY.connected_network : 0, p ? (count(lv) - base) / 6 : 0];
+    return [c ? M.connected(S, C, (i) => at[i])[0] - SUMMARY.connected_network : 0, p ? count(lv) - base : 0];
   };
   const out = [], same = (e) => { const lv = residentLevel(S, R, SLOW_SHARES, e); return Object.keys(e).filter((k) => { const i = B.cnn.indexOf(k); return Math.abs(lv(i) - R.level.today[i]) <= 1; }); };
   changes().forEach(([s, r], q) => {
@@ -184,7 +184,7 @@ if (!isMainThread) {
   assert.ok(back.length >= 138 && back.some(([s]) => B.name[s[0]] === "41ST AVE"), `${back.length} bike streets lose residents as local ones`);
   // The card a reviewer read: Page's residents lead, and its commutes follow.
   const pq = all.findIndex(([s, r]) => B.name[s[0]] === "PAGE ST" && r === "through" && s.length > 5), pg = W.change(...all[pq], { commutes: Math.round(counts[pq][0]), people: Math.round(counts[pq][1]), only: true });
-  assert.deepEqual([pg.lead, pg.lines.includes("About 20 fewer commutes have a low-stress bike route.")], ["About 620 fewer residents would be comfortable biking than with our network.", true], JSON.stringify(pg));
-  assert.match(W.total(...counts[pq].slice(0, 2).map(Math.round), false), /^About 620 fewer residents .* About 20 fewer commutes have/);
+  assert.deepEqual([pg.lead, pg.lines.includes("About 20 fewer commutes have a low-stress bike route.")], ["About 410 fewer residents would be comfortable biking than with our network.", true], JSON.stringify(pg));
+  assert.match(W.total(...counts[pq].slice(0, 2).map(Math.round), false), /^About 410 fewer residents .* About 20 fewer commutes have/);
   console.log(`street-roles-card-test: ok, ${cards} cards for ${OPEN.length} streets and ${grey} greyed-out Bike roles, ${kinds.size} kinds of sentence`);
 }

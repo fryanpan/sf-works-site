@@ -156,7 +156,7 @@ assert.ok(many > 0.8 * C.bg.length, `${many} of ${C.bg.length} work ends have th
   const page = B.cnn.map((c, i) => i).filter((i) => B.name[i] === "PAGE ST" && now[i] === "bike"), odd = page.filter((i) => S.slow[i] !== "1");
   assert.deepEqual(odd.map((i) => [B.cnn[i], B.plan[i], B.ft[i]]), [["10169000", "H", 481]]);
   const R = read("site/data/street-roles/residents.json"), count = residentCounter(B, S.nodes, R), lose = (ix) => count(residentLevel(S, R, SR.SLOW_SHARES, Object.fromEntries(ix.map((i) => [B.cnn[i], "local"])))) - R.figures.network;
-  assert.ok(lose(odd) < 0 && Math.abs(lose(page) - lose(odd)) < 1e-6 && Math.abs(lose(page.filter((i) => !odd.includes(i)))) < 1e-6, "all of the loss is on that block");
+  assert.ok(lose(odd) < 0 && Math.abs(lose(page) - lose(odd)) < 0.01 && Math.abs(lose(page.filter((i) => !odd.includes(i)))) < 0.01, "all of the loss is on that block");
 }
 
 B.cnn.forEach((c, i) => { for (const r of ["through", "bike"]) assert.ok(M.stress("local", B, i) <= Math.max(2, M.stress(r, B, i)), `${c}: local rates worse than ${r}`); });
@@ -194,7 +194,7 @@ assert.equal(M.LOW, 2, "the commute test is stress 1 or 2");
 assert.deepEqual(SR.STRESS_BANDS.map((b) => b[1]), ["Low stress (1 or 2)", "Stressful (3)", "Most stressful (4)"]);
 const score = fs.readFileSync(path.join(ROOT, "lib/comfort.py"), "utf8"), quiet = Math.round(100 * +/^QUIET_ANCHOR = ([\d.]+)/m.exec(score)[1]);
 assert.ok(quiet < 50, `a quiet street is ${quiet}% comfortable, so "under half" is wrong`);
-assert.match(words, /Today With our network Biking small changes don't show [\d,]+ [\d,]+ Walking roles don't change it ([\d,]+) (?!\1)/, "the walking row, its figure once, and that roles don't move it");
+assert.match(words, /Today With our network Biking small changes don't show 380,000 400,000 (?!Walking)/, "biking today and with our network, and no walking row");
 assert.match(words, /nearest school, park, library or shops\. Commutes jump because one fixed block can open a route\. Residents rise less: we estimate under half of adults are comfortable sharing quiet streets\./);
 for (const id of ["sr-q-i", "sr-t-i", "sr-off-i"]) assert.ok(html.includes(`id="${id}"`) && html.includes(`<wa-popover for="${id}" class="ii-pop"`), `${id}: the shared popover`);
 assert.ok(say.includes(`we estimate ${quiet}% of SF adults would be comfortable on one shared with cars`), "About gives the quiet street's share");
@@ -207,7 +207,7 @@ assert.ok(say.includes(`a Slow Street at ${type("slow")}% and a lane with flexib
   assert.deepEqual([Y.connected_network, Y.connected_today].map(k), ["160,000", "56,000"], "the published counts");
   assert.deepEqual(Object.keys(X.ratings).sort(), Bk.cnn.filter((c, i) => st.slow[i] === "1").sort(), "a rating for every Slow Street block");
   assert.deepEqual(X.unrated, [], "the index rates every Slow Street block, so About names no other source");
-  assert.ok(html.includes("return M.edited(S, C.slow, st.edits, i);") && html.includes("M.edited(S, X.slow, edits, i)") && html.includes("level = levels(S, R, X.shares, d.edits)") && html.includes("residents: count(level) - R.figures.network"), "the map and the counts use it");
+  assert.ok(html.includes("return M.edited(S, C.slow, st.edits, i);") && html.includes("M.edited(S, X.slow, edits, i)") && html.includes("level = levels(S, R, X.shares, d.edits)") && html.includes("count(level) - R.figures.network"), "the map and the counts use it");
   // Its cars are SFMTA's own counts, never the 4% of a boundary road; a street with no count from before gets no figure.
   assert.deepEqual([X.cars["LAKE ST"], X.cars["GOLDEN GATE AVE"], X.cars["CLAY ST"]], [[5310, 820], [1770, 790], undefined]);
   assert.ok(say.includes("Lake St 5,310 and 820") && say.includes("not a forecast"), "About gives the counts");
@@ -246,14 +246,18 @@ const reasons = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/street-roles/r
 for (const r of reasons) assert.ok(say.includes(r.reason.replace(/<[^>]+>/g, "")), `About's table has ${r.id}`);
 // What the residents' figure is, and what it can't say: each of these is on "How we measured", and the two counts'
 // different rules are behind the question's (i) too.
-const K = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/street-roles/residents-cases.json"), "utf8")), near = K.near_ties, tens = (n) => Math.round(n / Q.kinds.length / 10) * 10, pageOne = K.cases.find((c) => c.name === "PAGE ST to through");
-assert.deepEqual([tens(bike.network - pageOne.residents), tens(near.network - near.residents)], [620, 820]);
+const K = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/street-roles/residents-cases.json"), "utf8")), near = K.near_ties, tens = (n) => Math.round(n / 10) * 10, pageOne = K.cases.find((c) => c.name === "PAGE ST to through");
+assert.deepEqual([tens(bike.network - pageOne.residents), tens(near.network - near.residents)], [410, 610]);
 for (const [what, re] of [
   ["an expected count", /That's an expected count, not a head count: 100 residents whose route scores 42% count as 42\./],
-  ["averaged over kinds of place", /The figure is the plain average of six counts, one for each kind of place\./],
+  ["weighted by trips", /weights each by its share of the trips SF residents make to them: commercial districts 37%, parks 28%, grocery stores 19%, libraries 7%, elementary schools 5% and high schools 3%\./],
+  ["the weights' sources", /MTC's 2023 Bay Area Travel Study \(Table 32\).*2017 National Household Travel Survey and the American Time Use Survey split those purposes further\./],
+  ["what's our choice", /Three splits are our choice: .* any shopping trip except groceries, so hardware stores and pharmacies count\./],
+  ["how much the shops definition matters", /lowers the count by about 490\. With restaurants, pizza and coffee added, it's about 340\./],
+  ["no walking figure", /We don't give a walking figure\./],
   ["set against our network", /compares the result with our network, not with today\./],
   ["homes at the nearest corner", /We place each Census block's residents at its nearest corner/],
-  ["what near ties do to Page", /lowers the count by about 620\b.*split them among all the corners nearly as close \(within 25 feet\), Page Street's figure is about 820\./],
+  ["what near ties do to Page", /lowers the count by about 410\b.*split them among all the corners nearly as close \(within 25 feet\), Page Street's figure is about 610\./],
   ["no limit on detours", /We set no limit on detours beyond that/],
   ["no number for a small gain", /We give no number for a gain under 100 residents, only "slightly more"\. Making a street like Geary Boulevard local .* could really be a loss\./],
   ["two rules", /The two counts on a card follow different rules, so one can move a lot while the other stays put\./],

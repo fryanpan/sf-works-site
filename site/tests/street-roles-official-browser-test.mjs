@@ -92,7 +92,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
     if (w > 500) { const over = await page.evaluate((id) => { const p = [...document.querySelectorAll(`wa-popover[for=${id}] li`)].map((n) => n.getBoundingClientRect()), o = document.querySelector(".sr-out").getBoundingClientRect(); return [Math.round(Math.min(...p.map((b) => b.left))), Math.round(Math.max(...p.map((b) => b.right))), Math.round(o.left)]; }, id); check(over[0] > 0 && over[1] <= over[2], `${w}: ${id} opens beside the figures, not over them (${over})`); }
     await page.keyboard.press("Escape"); await page.waitForTimeout(300);
   }
-  check(/roles don.t change it/.test(await page.$eval(".sr-trips tbody tr:last-child th", (n) => n.innerText)), `${w}: the walking row says roles don't move it`);
+  check((await page.$$eval(".sr-trips tbody th", (l) => l.map((n) => n.firstChild.textContent))).join() === "Biking", `${w}: the residents table is biking alone`);
   if (w > 500) { const end = await page.$eval(".sr-asof", (n) => Math.round(n.getBoundingClientRect().bottom)); check(end <= h, `${w}: the figures panel fits the screen (${end} of ${h})`); }
   if (w < 500) await page.evaluate(() => document.querySelector(".sr-off").scrollIntoView({ block: "center" }));
   await pickMap("map6");
@@ -458,10 +458,10 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const trip = () => page.$eval("[data-trip=bike]", (n) => n.textContent), net0 = () => page.$eval("[data-net]", (n) => n.textContent);
   await page.evaluate(() => localStorage.clear()); await page.goto(url); await ready();
   const figs0 = [await net0(), await trip()].join();
-  const page1 = await press("10170000", "through"); await shot("page-through"); check([await net0(), await trip()].join() === figs0 && page1[0] === "About 620 fewer residents would be comfortable biking than with our network." && /^It has more cars than as a bike street, so it's less comfortable\. About 20 fewer commutes have a low-stress bike route\.$/.test(page1[1]), `${w}: Page made through leads with its larger loss, and moves neither figure (${figs0}; ${await net0()}, ${await trip()}; ${page1.join(" | ")})`);
+  const page1 = await press("10170000", "through"); await shot("page-through"); check([await net0(), await trip()].join() === figs0 && page1[0] === "About 410 fewer residents would be comfortable biking than with our network." && /^It has more cars than as a bike street, so it's less comfortable\. About 20 fewer commutes have a low-stress bike route\.$/.test(page1[1]), `${w}: Page made through leads with its larger loss, and moves neither figure (${figs0}; ${await net0()}, ${await trip()}; ${page1.join(" | ")})`);
   const why0 = () => page.$$eval("[data-small]", (l) => l.map((n) => [n.textContent, getComputedStyle(n).visibility, Math.round(n.getBoundingClientRect().top + scrollY)].join())); const s1 = await why0();
   check(s1.length === 2 && s1.every((t) => /^small changes don't show,visible/.test(t)), `${w}: and beside each it says why (${s1.join(" | ")})`);
-  await page.click(".sr-x"); await page.waitForTimeout(300); check(await all() === "About 620 fewer residents would be comfortable biking than with our network. About 20 fewer commutes have a low-stress bike route.", `${w}: the panel keeps both (${await all()})`);
+  await page.click(".sr-x"); await page.waitForTimeout(300); check(await all() === "About 410 fewer residents would be comfortable biking than with our network. About 20 fewer commutes have a low-stress bike route.", `${w}: the panel keeps both (${await all()})`);
   // While a count runs, neither the card nor a figure shows one from before the change. Then all three agree.
   await page.evaluate(() => localStorage.clear()); await page.goto(url + "?sel=8020000"); await ready(); await page.waitForTimeout(1500);
   const cdp = await page.context().newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
@@ -474,7 +474,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   await page.evaluate(() => localStorage.clear()); await page.goto(url); await ready();
   const lakeNow = () => page.evaluate(async () => { const S = await (await fetch(document.querySelector("link[rel=sr-streets]").href)).json(), i = S.blocks.cnn.indexOf("8020000"); return document.getElementById("sr-map").sfGL.querySourceFeatures("sr").find((f) => f.properties.i === i)?.properties.s1; });
   const lake = await press("8020000", "through"), lakeOn = await lakeNow(); await shot("lake-through");
-  check(/^About 400 fewer residents would be comfortable biking than with our network\.$/.test(lake[0]) && /About 210 fewer commutes have/.test(lake[1]) && /to (most stressful \(4\)|4)/.test(lake[1] + lake[2]) && lakeOn === 2, `${w}: Lake made through is rated by the index (${lake.join(" | ")}; ${lakeOn})`);
+  check(/^About 410 fewer residents would be comfortable biking than with our network\.$/.test(lake[0]) && /About 210 fewer commutes have/.test(lake[1]) && /to (most stressful \(4\)|4)/.test(lake[1] + lake[2]) && lakeOn === 2, `${w}: Lake made through is rated by the index (${lake.join(" | ")}; ${lakeOn})`);
   await page.click("[data-reset]"); await page.waitForTimeout(1500);
   check([await net0(), await trip()].join() === figs0 && await lakeNow() === 0 && await page.isDisabled("[data-reset]") && !(await seen(".sr-card")), `${w}: undo puts Lake and both figures back (${await net0()}, ${await trip()}; ${await lakeNow()})`);
   await page.evaluate(() => localStorage.clear());

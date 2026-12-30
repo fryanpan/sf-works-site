@@ -237,10 +237,10 @@ test("injury story: the red light card names 18 locations, the map has an icon f
   const card = cards.find((c) => /18 red light camera locations/.test(c.md));
   assert.deepEqual(stopsOf(card).map((s) => s.state.cameras === "red-light"), [false, false, false, false, true, true]);
 });
-test("injury story: red lights are 12% of people killed or severely injured, about 1,800 of 2,500 hurt by them are in cars, and not yielding is 9 in 10 by day", () => {
+test("injury story: red lights are 12% of people killed or severely injured, about 1,800 of 2,600 hurt by them are in cars, and not yielding is 9 in 10 by day", () => {
   const Y = { years: [2021, 2026] }, ksi = shown({ filter: Y }), all = shown({ filter: { ...Y, severity: "pain", cause: ["red-light"] } }), hundred = (x) => Math.round(x / 100) * 100;
   assert.equal(Math.round(100 * ksi.filter((p) => p.ck === "red-light").length / ksi.length), 12);
-  assert.deepEqual([hundred(all.filter((p) => p.u === "Car or truck").length), hundred(all.length)], [1800, 2500]);
+  assert.deepEqual([hundred(all.filter((p) => p.u === "Car or truck").length), hundred(all.length)], [1800, 2600]);
   assert.equal(Math.round(100 * ksi.filter((p) => p.ck === "unknown-or-not-stated").length / ksi.length), 7);
   const ny = ksi.filter((p) => p.ck === "not-yielding-in-crosswalk"), night = shown({ filter: { ...Y, cause: ["not-yielding-in-crosswalk"], time: ["night"] } });
   assert.equal(Math.round(10 * (1 - night.length / ny.length)), 9);

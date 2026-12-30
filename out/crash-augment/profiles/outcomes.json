@@ -2216,7 +2216,7 @@
      0.056,
      0.425,
      0.237,
-     0.568,
+     0.567,
      0.0822
     ],
     "circulation-plan-sectors": [
@@ -4214,8 +4214,8 @@
   }
  },
  "calm_separated": {
-  "blocks": 541,
-  "class_iv_not_in_network": 20,
+  "blocks": 544,
+  "class_iv_not_in_network": 23,
   "count": 521,
   "hard_only": 320,
   "hard_words": [

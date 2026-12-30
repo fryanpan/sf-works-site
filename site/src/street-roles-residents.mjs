@@ -119,9 +119,9 @@ export function residentLevel(S, R, shares, edits) {
 }
 
 /** The worker: both counts for a set of changes, off the page's thread. First it gets the streets, the two files as they
- *  came and the build's commute count; then {key, edits} for each count, and answers {key, commutes, residents, today}:
+ *  came and the build's commute count; then {key, edits} for each count, and answers {key, commutes, residents, moves}:
  *  the commutes connected, the change in residents from the default roles, averaged over the kinds of place by their share of trips, and by CNN
- *  the changed blocks whose comfort level is within a point of today's. */
+ *  each changed block's comfort level with our network, after the change and today, so the card's reasons come from the blocks. */
 function counter(M, make, levels) {
   var S, C, R, X, count, lows = {};
   // the commutes turn on which blocks are low stress and nothing else, so the same ones give the same count
@@ -131,9 +131,9 @@ function counter(M, make, levels) {
     if (d.S) { S = d.S; C = JSON.parse(d.commutes); R = JSON.parse(d.residents); X = d; count = make(S.blocks, S.nodes, R); lows[low({})] = d.network; return; }
     var k = low(d.edits);
     if (!(k in lows)) lows[k] = M.connected(S, C, function (i) { return k.charAt(i) === "1" ? 1 : 4; })[0];
-    var level = levels(S, R, X.shares, d.edits), same = {};
-    S.blocks.cnn.forEach(function (c, i) { if (d.edits[c] && Math.abs(level(i) - R.level.today[i]) <= 1) same[c] = 1; });
-    self.postMessage({ key: d.key, commutes: lows[k], residents: Math.round(100 * (count(level) - R.figures.network)) / 100 || 0, today: same });
+    var level = levels(S, R, X.shares, d.edits), moves = {};
+    S.blocks.cnn.forEach(function (c, i) { if (d.edits[c]) moves[c] = [R.level.network[i], level(i), R.level.today[i]]; });
+    self.postMessage({ key: d.key, commutes: lows[k], residents: Math.round(100 * (count(level) - R.figures.network)) / 100 || 0, moves: moves });
   };
 }
 export const WORKER_SRC = `(${counter.toString()})(${MODEL_SRC}, ${residentCounter.toString()}, ${residentLevel.toString()});`;

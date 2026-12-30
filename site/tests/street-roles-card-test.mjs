@@ -26,17 +26,17 @@ if (!isMainThread) {
     for (const k of Object.keys(e)) { const i = B.cnn.indexOf(k); at[i] = M.edited(S, SLOW_INDEX, e, i); c ||= low(at[i]) !== low(now[i]); p ||= lv(i) !== R.level.network[i]; }
     return [c ? M.connected(S, C, (i) => at[i])[0] - SUMMARY.connected_network : 0, p ? count(lv) - base : 0];
   };
-  const out = [], same = (e) => { const lv = residentLevel(S, R, SLOW_SHARES, e); return Object.keys(e).filter((k) => { const i = B.cnn.indexOf(k); return Math.abs(lv(i) - R.level.today[i]) <= 1; }); };
+  const out = [], moves = (e) => { const lv = residentLevel(S, R, SLOW_SHARES, e); return Object.keys(e).map((k) => { const i = B.cnn.indexOf(k); return [k, [R.level.network[i], lv(i), R.level.today[i]]]; }); };
   changes().forEach(([s, r], q) => {
     if (q % workerData.of !== workerData.at) return;
-    out.push([q, ...both(edits(s, r)), same(edits(s, r))]);
+    out.push([q, ...both(edits(s, r)), moves(edits(s, r))]);
   });
   parentPort.postMessage(out);
 } else {
   const of = Math.max(1, os.availableParallelism()), all = changes(), counts = [];
   await Promise.all(Array.from({ length: of }, (_, at) => new Promise((done, fail) => {
     const w = new Worker(new URL(import.meta.url), { workerData: { of, at } });
-    w.on("message", (l) => { l.forEach(([q, c, p, same]) => { counts[q] = [c, p, same]; }); done(); }); w.on("error", fail);
+    w.on("message", (l) => { l.forEach(([q, c, p, moves]) => { counts[q] = [c, p, Object.fromEntries(moves)]; }); done(); }); w.on("error", fail);
   })));
 
   // ---- the blocks, by this file's own reading of the build's rules ----
@@ -55,28 +55,65 @@ if (!isMainThread) {
   const near = (t, ft) => Math.abs(feet(t) - ft) <= (/miles/.test(t) ? 265 : 10.1);
   const D = "([\\d.]+ miles|\\d+ ft)", kinds = new Map();
   let cards = 0;
+  const noReason = [];   // a residents' count that moves with nothing on its blocks the card can name
 
-  const verify = (s, r, c, p, today, t, only) => {
+  // ---- three things no card may do, read off the words alone, so they hold whatever else a card says ----
+  // The change on one block between the two roles: its rating, its comfort score, its cars, whether it's a new Slow
+  // Street, and its separated bikeway, which the plan builds in either role.
+  const extent = (w, x, all) => (/^(it|here)$/i.test(w) ? x >= 0.95 * all - 1e-6 : /^most/i.test(w) ? x > 0.5 * all : near(/([\d.]+ miles|\d+ ft)/.exec(w)[1], x));
+  const faults = (s, r, c, p, moves, t) => {
+    const def = roleOf[s[0]], all = sum(s), out = new Set(), texts = [t.lead, ...t.lines, ...t.details], e = edits(s, r);
+    const low = (j) => M.edited(S, SLOW_INDEX, {}, j) <= 2, lvl = (j) => moves[B.cnn[j]], newSlow = (j) => traffic(j, r) === 0.434 || traffic(j, def) === 0.434;
+    const cross = s.some((j) => low(j) !== (M.edited(S, SLOW_INDEX, e, j) <= 2));
+    const parts = texts.flatMap((x) => x.split(/(?<=\.) (?=[A-Z])/));
+    for (const x of parts) {
+      let m;
+      // 1. a cause the card names must differ between the two roles, on the blocks it names, where comfort moves with it
+      const some = "(it|most of it|about (?:[\\d.]+ miles|\\d+ ft) of it)";
+      if ((m = new RegExp(`${some} (?:has (more|fewer) cars(?: than as an? \\w+ street)?|(isn't|becomes) a Slow Street), so .* (less|more) comfortable`, "i").exec(x))) {
+        const cause = m[2] ? (j) => (m[2] === "more" ? traffic(j, r) > traffic(j, def) : traffic(j, r) < traffic(j, def)) : newSlow, moves = (j) => (m[4] === "less" ? lvl(j)[1] < lvl(j)[0] : lvl(j)[1] > lvl(j)[0]);
+        if (!extent(m[1], sum(s.filter(cause)), all) || !s.some((j) => cause(j) && moves(j))) out.add(1);
+      }
+      if (/separated bikeway/.test(x) && !/either role/.test(x)) out.add(1);   // it's built whatever the role
+      if (/^Bike (makes|keeps (it|most of it) a)/.test(x) && !s.some((j) => (slow(j) ? 0 : traffic(j, r) !== traffic(j, def)))) out.add(1);
+      // cars left out are no reason for a commute count that couldn't move: no block of it was low stress to lose
+      if (!c && !cross && !s.some(low) && (/^The commute count doesn't change(: it leaves out cars|, for the same reason)/.test(x) || /^They leave out cars/.test(x))) out.add(1);
+      // 2. a count that moves, on a street called too stressful in both roles
+      if ((c || p) && /too stressful .*either way|isn't low stress with our network either|(isn't|not) low stress (either way|in either role)/i.test(x)) out.add(2);
+    }
+    // 3. where a card compares with our network and with today, each comparison names its own
+    const compared = parts.filter((x) => /\b(more|fewer|goes from|gets?|reach(es)?|stops?|same as|raise it)\b/.test(x) && !/^(Our counts|The commute count|The residents count|We don't|Cars|SFMTA|It's|Counted|Bike|Some blocks|The blocks|No commute|The same blocks|Other|Its|They|The City|Most of it is|It )/.test(x)).map((x) => {
+      const names = [/our network|without this change|than as an? \w+ street|[Aa]s an? \w+ street/.test(x) && "network", /today/.test(x) && "today"].filter(Boolean);
+      return [names, /(This|Most of this|Part of this|this|most of this|part of this) street/.test(x) || names.join() === "today" ? "today" : "network"];
+    });
+    if (new Set(compared.map(([, on]) => on)).size > 1 && compared.some(([names, on]) => !names.includes(on))) out.add(3);
+    return out;
+  };
+
+  const verify = (s, r, c, p, moves, t, only) => {
     const def = roleOf[s[0]], all = sum(s), share = (f) => sum(s.filter(f)) / all, name = `${B.name[s[0]]} ${B.cnn[s[0]]}, ${def} to ${r} (${c.toFixed(1)} commutes, ${p.toFixed(1)} residents)`;
     c = Math.round(c); p = Math.round(p);
-    const e = edits(s, r), was = (j) => band(M.edited(S, SLOW_INDEX, {}, j)), is = (j) => band(M.edited(S, SLOW_INDEX, e, j));
+    const e = edits(s, r), was = (j) => band(M.edited(S, SLOW_INDEX, {}, j)), is = (j) => band(M.edited(S, SLOW_INDEX, e, j)), lvl = (j) => moves[B.cnn[j]];
     const up = (j) => is(j) > was(j), down = (j) => is(j) < was(j), won = (j) => down(j) && !is(j), lost = (j) => up(j) && !was(j), low = (j) => !is(j);
     const more = (j) => traffic(j, r) > traffic(j, def), fewer = (j) => traffic(j, r) < traffic(j, def), like = (j) => traffic(j, "bike") === traffic(j, "local") && M.stress("bike", B, j) === M.stress("local", B, j);
     const texts = [t.lead, ...t.lines, ...t.details], whole = texts.join(" | ");
     const ok = (yes, why) => assert.ok(yes, `${name}: ${why}\n  ${whole}`);
-    const who = (w, x) => (/^(It|This street|this|it|here)$/.test(w) ? x >= 0.95 - 1e-9 : /^(Most|most)/.test(w) ? x > 0.5 : /^Part/.test(w) ? x > 0 && x <= 0.5 : false);
+    const who = (w, x) => (/^(It|This street|this street|this|it|here)$/.test(w) ? x >= 0.95 - 1e-9 : /^(Most|most)/.test(w) ? x > 0.5 : /^[Pp]art/.test(w) ? x > 0 && x <= 0.5 : false);
     const round2 = (x) => { const a = Math.abs(x), q = a < 100 ? 10 : 10 ** (String(Math.round(a)).length - 2); return Math.round(a / q) * q; };
     // more or fewer, with the number, or "Slightly" under 10, and for a gain in residents under 100
     const effect = (word, n, x, least) => ok(x !== 0 && (word === "more") === (x > 0) && (n ? Math.abs(x) >= least && num(n) === round2(x) : Math.abs(x) < least), `the figure should be ${x}`);
-    const asToday = share((j) => today.has(j)), end = only ? "than with our network" : "than without this change";
+    // back at today's score, having lost what our network adds
+    const asToday = share((j) => lvl(j)[1] < lvl(j)[0] && Math.abs(lvl(j)[1] - lvl(j)[2]) <= 1), end = only ? "than with our network" : "than without this change";
     const same = (word, x) => ok(who(word, x), `"${word}" for ${(100 * x).toFixed(0)}% of it`);
+    // blocks a reason names: how much of the street it says, where the comfort score moves that way
+    const moved = (word, less, f) => { ok(p && less === (p < 0), "the way the residents move"); ok(extent(word, sum(s.filter((j) => f(j) && (less ? lvl(j)[1] < lvl(j)[0] : lvl(j)[1] > lvl(j)[0]))), all), `the length in "${word}"`); };
 
     // the sentence about the street's own rating, taken apart clause by clause
     const rating = (t) => {
-      const main = /^For biking, (it|most of it) (?:(stays) |goes from )(low stress|stressful \(3\)|most stressful \(4\)|3|4)(?: to (low stress|stressful \(3\)|most stressful \(4\)|3|4))?(, but |, and another |\.)/.exec(t), a = main && BAND[main[3]], b = main && (main[2] ? a : BAND[main[4]]);
+      const main = /^Compared with our network, biking( on most of it)? (?:(stays) |goes from )(low stress|stressful \(3\)|most stressful \(4\))(?: to (low stress|stressful \(3\)|most stressful \(4\)))?(, but |, and another |\.)/.exec(t), a = main && BAND[main[3]], b = main && (main[2] ? a : BAND[main[4]]);
       const inMain = main ? (j) => was(j) === a && is(j) === b : () => false;
-      if (main) { ok(a !== undefined && b !== undefined, "names a rating"); ok(main[1] === "it" ? s.every(inMain) : share(inMain) > 0.5, "the rating's share"); if (main[1] === "it" || main[5] === ".") ok(main[5] === "." && (main[1] === "it" || !s.some((j) => !inMain(j) && is(j) !== was(j))), "leaves out blocks that change"); }
-      const rest = main ? (main[5] === "." ? "" : t.slice(main[0].length)) : t.replace(/^For biking, /, "");
+      if (main) { ok(a !== undefined && b !== undefined, "names a rating"); ok(!main[1] ? s.every(inMain) : share(inMain) > 0.5, "the rating's share"); if (!main[1] || main[5] === ".") ok(main[5] === "." && (!main[1] || !s.some((j) => !inMain(j) && is(j) !== was(j))), "leaves out blocks that change"); }
+      const rest = main ? (main[5] === "." ? "" : t.slice(main[0].length)) : t.replace(/^Compared with our network, /, "");
       const clause = [[/ reach(es)? low stress$/, won], [/ stops? being low stress$/, lost], [/ gets? calmer but not low stress$/, (j) => down(j) && !won(j)], [/ gets? more stressful$/, (j) => up(j) && !lost(j)]];
       const got = rest ? rest.replace(/\.$/, "").split(" and ") : [], used = new Set();
       for (const g of got) {
@@ -86,56 +123,43 @@ if (!isMainThread) {
       }
       if (rest) clause.forEach(([, f], k) => ok(used.has(k) || !s.some((j) => f(j) && !inMain(j)), "leaves out blocks that change"));
     };
-    // why the commute count stays: each reason's own facts
+    // why the commute count stays: each reason's own facts. Low-stress blocks only added, or only lost, can't cancel out.
     const reason = (t) => ({
-      "some blocks open for biking and others close, and the commutes even out.": () => s.some(won) && s.some(lost),
-      "other low-stress streets connect the same trips.": () => s.some(lost) && !s.some(won),
-      "its calmer blocks complete no new route.": () => s.some(won) && !s.some(lost),
-      "it stays low stress for biking either way.": () => s.every((j) => !was(j) && !is(j)),
-      "it's too stressful for biking either way.": () => s.every((j) => was(j) && is(j)),
-      "the same blocks stay too stressful for biking.": () => s.every((j) => was(j) === is(j)) && s.some(low) && !s.every(low),
-      "the blocks that change don't become low stress.": () => s.some(up) && s.some(down) && !s.some(won) && !s.some(lost),
-      "the blocks that get more stressful weren't low stress before.": () => s.some(up) && !s.some(lost) && !s.some(down),
-      "most of it is already low stress, and the calmer blocks don't get there.": () => share(low) > 0.5 && s.some(down) && !s.some(won),
-      "some blocks get calmer, but none of them reaches low stress.": () => s.some(down) && !s.some(won) && share(low) <= 0.5,
+      "some blocks become low stress, others stop, and the commutes come out even.": () => s.some(won) && s.some(lost),
+      "no commute depends on the blocks that stop being low stress.": () => s.some(lost) && !s.some(won),
+      "the blocks that become low stress connect no more commutes.": () => s.some(won) && !s.some(lost),
+      "it's low stress for biking, as with our network.": () => s.every((j) => !was(j) && !is(j)),
+      "the same blocks are low stress as with our network.": () => s.every((j) => !was(j) === !is(j)) && s.some(low) && !s.every(low),
+      "it isn't low stress with our network either.": () => !c && !p && s.every((j) => was(j) && is(j)),
     })[t.charAt(0).toLowerCase() + t.slice(1)];
-    const city = {   // the City's plan where Bike does what Local does
-      "the City plans no bike route on most of it.": () => share((j) => like(j) && !B.plan[j]) > 0.5,
-      "the City hasn't picked its kind of bike route.": () => share((j) => like(j) && B.plan[j] === "U") > 0.5,
-      "the City has no set plan for most of it.": () => share((j) => like(j) && (!B.plan[j] || B.plan[j] === "U")) > 0.5,
-      "it's a Slow Street in both.": () => s.filter(like).every(slow),
-    };
+    const sep = (j) => /[SCP]/.test(B.plan[j]);
     const KNOWN = [
-      [/^(?:About ([\d,]+)|Slightly) (more|fewer) commutes have a low-stress bike route( than [a-z ]+)?\.$/, (m) => { effect(m[2], m[1], c, 10); ok((m[3] || "") === (p ? "" : " " + end), "says what it's set against once"); }],
+      [/^(?:About ([\d,]+)|Slightly) (more|fewer) commutes have a low-stress bike route (than [a-z ]+)\.$/, (m) => { effect(m[2], m[1], c, 10); ok(m[3] === end, "says what it's set against"); }],
       [/^(?:About ([\d,]+)|Slightly) (more|fewer) residents would be comfortable biking (than [a-z ]+)\.$/, (m) => { effect(m[2], m[1], p, p > 0 ? 100 : 10); ok(m[3] === end, "says what it's set against"); }],
       [/^Our counts don't show a change\.$/, () => ok(!c && !p, "both counts stay")],
-      [/^(?:Our counts don't change\. )?They leave out cars that would move here\.$/, () => ok(r === "through" && !c && !p, "a street made through, and neither count moves")],
-      [/^Our counts don't change(?:\.|: (.*))$/, (m) => { ok(r !== "through" && !c && !p && s.some((j) => is(j) !== was(j)), "neither count moves, and the rating does"); ok(m[1] ? reason(m[1])?.() : r === "bike", `the reason "${m[1]}"`); }],
-      [/^The residents count can't show this: it leaves out cars that would move here\.$/, () => ok(r === "through" && c && !p, "a street made through, and no resident moves")],
-      [/^The commute count doesn't change(?:: it leaves out cars that would move here|, for the same reason)\.$/, (m, t) => ok(r === "through" && !c && p && !s.some(lost) && /same reason/.test(t) === /Cars that would move here aren't counted\./.test(whole), "a street made through, and no commute moves")],
-      [/^Biking comfort( on most of it)? is about the same as today(, even with calmer traffic)?; our network would raise it\.( Cars that would move here aren't counted\.)?$/, (m) => {
-        ok(p < 0 && (!m[1] ? asToday >= 0.95 - 1e-9 : asToday > 0.5 && asToday < 0.95), "the score is about today's"); ok(!!m[3] === (r === "through"), "why");
-        ok(!!m[2] === share((j) => traffic(j, r) === 0.68) > 0.5, "calmer than today"); }],
+      [/^We don't count the cars other streets would send here\.$/, () => ok(r === "through" && (!c || !p || asToday > 0.5), "a street made through, and a count that doesn't fall")],
+      [/^Our counts don't change: (.*)$/, (m) => { ok(!c && !p && s.some((j) => is(j) !== was(j)), "neither count moves, and the rating does"); ok(reason(m[1])?.(), `the reason "${m[1]}"`); }],
+      [/^The commute count doesn't change\.$/, () => ok(!c && p && s.every((j) => was(j) && is(j)), "only the residents move, and no block is low stress to count")],
       [/^The commute count doesn't change: (.*)$/, (m) => { ok(!c && p, "only the residents move"); ok(reason(m[1])?.(), `the reason "${m[1]}"`); }],
-      [/^For biking, /, (m, t) => rating(t)],
-      [/^(It|Most of it|About ([\d.]+ miles|\d+ ft) of it) has (more|fewer) cars than as a (through|local|bike) street, so it's (less|more) comfortable\.$/, (m) => {
-        const f = m[3] === "more" ? more : fewer; ok(m[4] === def && (m[3] === "more") === (m[5] === "less") && (p < 0) === (m[5] === "less"), "the way the residents move");
-        if (m[2]) ok(near(m[2], sum(s.filter(f))) && share(f) <= 0.5, "the length"); else same(m[1], share(f)); }],
+      [/^Biking comfort( on most of it)? is about the same as today(, even with calmer traffic)?; our network would raise it\.$/, (m) => {
+        ok(p < 0 && (!m[1] ? asToday >= 0.95 - 1e-9 : asToday > 0.5 && asToday < 0.95), "the score is about today's"); ok(!!m[2] === share((j) => traffic(j, r) === 0.68) > 0.5, "calmer than today"); }],
+      [/^Compared with our network, (it|most of it|about (?:[\d.]+ miles|\d+ ft) of it) (?:has (more|fewer) cars|(isn't|becomes) a Slow Street), so (it's|(?:most of it|about (?:[\d.]+ miles|\d+ ft) of it) is) (less|more) comfortable\.$/, (m) => {
+        const less = m[5] === "less"; ok(less === (m[2] === "more" || m[3] === "isn't"), "the cause and the comfort go together");
+        const cause = m[2] ? (less ? more : fewer) : (j) => traffic(j, m[3] === "isn't" ? def : r) === 0.434 && traffic(j, m[3] === "isn't" ? r : def) !== 0.434;
+        ok(extent(m[1], sum(s.filter(cause)), all), `the cause's length, "${m[1]}"`); moved(m[4] === "it's" ? m[1] : m[4].replace(/ is$/, ""), less, cause);
+      }],
+      [/^Compared with our network, /, (m, t) => rating(t)],
       [/^Counted with your other changes\.$/, () => ok(!only, "there are other changes")],
-      [/^Bike matches Local (here|on most of it): (.*)$/, (m) => { ok(r === "bike", "the Bike role"); same(m[1] === "here" ? "here" : "most", share(like)); ok(city[m[2]]?.(), `the reason "${m[2]}"`); }],
-      [/^Bike keeps (it|most of it) a Slow Street\.$/, (m) => { ok(r === "bike", "the Bike role"); same(m[1], share(slow)); }],
-      [/^Bike makes (this|most of this) a Slow Street, with fewer cars than Local\.$/, (m) => { ok(r === "bike", "the Bike role"); same(m[1], share((j) => traffic(j, "bike") === 0.434)); }],
-      [/^Bike keeps today's cars, and the plan's separated bikeway keeps bikes apart from them\.$/, () => ok(r === "bike" && share((j) => traffic(j, "bike") === 1) > 0.5 && share((j) => /[SCP]/.test(B.plan[j])) > 0.5, "a separated bikeway on most of it")],
-      [/^Bike keeps today's cars: it adds no diverters on busy streets or Muni lines\.$/, () => ok(r === "bike" && share((j) => traffic(j, "bike") === 1) > 0.5, "today's cars on most of it")],
-      [/^Bike follows the City's plan, which changes from block to block\.$/, () => ok(r === "bike" && new Set(s.map((j) => traffic(j, "bike"))).size > 1, "more than one kind of block")],
-      [/^(This street|Most of this street|Part of this street) (gets busier|gets calmer: diverters \(barriers that make cars turn\) keep through drivers out|gets calmer: it becomes a Slow Street|keeps the car traffic it has today)(; we can't say by how much)?\.(?: SFMTA counted about ([\d,]+) cars a day before it was a Slow Street(?: and ([\d,]+) in 2023)?\.| (We don't know how much traffic would return)\.)?(?: As a (through|local|bike) street, (it|([\d.]+ miles|\d+ ft) of it) would have fewer cars\.)?$/, (m) => {
+      [/^The City's planned separated bikeway is built in either role(, on most of it)?\.$/, (m) => { ok(r === "bike", "the Bike role"); same(m[1] ? "most" : "it", share(sep)); }],
+      [/^(It's|Most of it is) a Slow Street in either role\.$/, (m) => { ok(r === "bike" && def === "local", "the Bike role, from Local"); same(m[1] === "It's" ? "it" : "most", share(slow)); }],
+      [/^The City (plans no bike route on|hasn't picked a kind of bike route for) (it|most of it), so Bike matches Local there\.$/, (m) => { ok(r === "bike" && def === "local", "the Bike role, from Local"); same(m[2], share((j) => like(j) && (/plans/.test(m[1]) ? !B.plan[j] : B.plan[j] === "U"))); }],
+      [/^(?:Compared with today, )?([Tt]his street|[Mm]ost of this street|[Pp]art of this street) (gets busier|gets calmer: diverters \(barriers that make cars turn\) keep through drivers out|gets calmer: it becomes a Slow Street|keeps the car traffic it has today)(; we can't say by how much)?\.(?: SFMTA counted about ([\d,]+) cars a day before it was a Slow Street(?: and ([\d,]+) in 2023)?\.| (We don't know how much traffic would return)\.)?(?: Compared with our network, (it|most of it|about (?:[\d.]+ miles|\d+ ft) of it) has more cars\.)?$/, (m, t) => {
         const f = { "gets busier": (j) => traffic(j, r) > 1 && slow(j) === !m[3], "gets calmer: it becomes a Slow Street": (j) => traffic(j, r) === 0.434, "keeps the car traffic it has today": (j) => traffic(j, r) === 1 }[m[2]] || ((j) => traffic(j, r) === 0.68);
-        same(m[1], share(f));
+        ok(/today/.test(t), "names today"); same(m[1], share(f));
         const k = SLOW_CARS[B.name[s[0]]];
         if (m[4]) ok(num(m[4]) === round2(k[0]) && (m[5] ? num(m[5]) === round2(k[1]) : !k[1]), "SFMTA's counts");
         ok(!m[6] || !k, "no count to give");
-        if (m[7]) { ok(m[7] === def, "the default role"); if (m[9]) ok(near(m[9], sum(s.filter(more))) && share(more) <= 0.5, "the length"); else ok(share(more) > 0.5, "most of it has more cars"); }
-        else ok(!s.some(more) || /has more cars than/.test(whole), "says nothing of the cars its default role would spare it");
+        if (m[7]) ok(extent(m[7], sum(s.filter(more)), all), "how much has more cars"); else ok(!s.some(more) || /has more cars, so/.test(whole), "says nothing of the cars its default role would spare it");
       }],
       [/./, (m, t) => { ok(!c && reason(t), `an unknown sentence, "${t}"`); ok(reason(t)(), `the reason "${t}"`); }],
     ];
@@ -148,27 +172,38 @@ if (!isMainThread) {
     // beside a loss with nothing to square the two
     ok(!/no longer|lose their/.test(whole), "reads as a loss from today");
     if (p < 0 && asToday > 0.5) ok(/Biking comfort( on most of it)? is about the same as today/.test(whole), "says the score is today's");
-    if (p < 0 && /gets calmer/.test(whole)) ok(/even with calmer traffic|has more cars than/.test(whole), "squares calmer traffic with the loss");
+    if (p < 0 && /gets calmer/.test(whole)) ok(/even with calmer traffic|has more cars|isn't a Slow Street/.test(whole), "squares calmer traffic with the loss");
     // a street made through moves cars onto it that neither count follows, so a count that stays says so
-    if (r === "through" && (!p || (!c && !s.some(lost)))) ok(/cars that would move here/i.test(whole), "says what the counts leave out");
+    if (r === "through" && (!p || !c)) ok(/We don't count the cars other streets would send here/.test(whole), "says what the counts leave out");
     // the larger effect leads, both show, and nothing is said twice
     ok(!p || texts.slice(0, 1 + t.lines.length).some((x) => /residents/.test(x)), "the residents show outside Details");
     ok(/residents/.test(t.lead) === Math.abs(p) > Math.abs(c), "the larger effect leads");
-    ok(new Set(texts).size === texts.length && !(/stays low stress for biking either way/i.test(whole) && /it stays low stress\./.test(whole)), "says a thing twice");
-    ok(!/none of them reaches/.test(whole) || !/most of it stays low stress/.test(whole), "contradicts itself");
+    ok(new Set(texts).size === texts.length, "says a thing twice");
+    ok(!/\b(from|to|stays) [34]\b/.test(whole), "a stress number without its words");
+    if (p && !/, so .* (less|more) comfortable\.|our network would raise it/.test(whole)) noReason.push(name);
     ok(t.lines.length >= 1, "gives a reason");
     // with neither count moved, the street's own rating leads if it changes, in words, and isn't said again
     const own = !c && !p && s.some((j) => is(j) !== was(j));
-    ok(/^For biking, /.test(t.lead) === own && (!own || (!/(from|to|stays) [34]\b/.test(t.lead) && texts.filter((x) => /^For biking/.test(x)).length === 1)), "leads with the street's rating where no count moves");
+    ok(/^Compared with our network, /.test(t.lead) === own, "leads with the street's rating where no count moves");
     ok(!/Cars moved to nearby streets/.test(whole), "says what's beside the figure already");
-    const panel = W.total(c, p, false), plain = (x) => x.replace(/ than without this change/, " than with our network"); ok(own ? panel === "Our counts don't show a change." : panel === [t.lead, ...t.lines.filter((x) => /(commutes|residents) (have|would)/.test(x))].map(plain).join(" ") || (!c && p && panel === `${plain(t.lead)} The commute count doesn't change.`), `the panel says "${panel}"`);
+    const lines = [t.lead, ...t.lines].filter((x) => /(commutes|residents) (have|would)/.test(x)).map((x) => x.replace(/ than without this change/, " than with our network"));
+    const panel = W.total(c, p, false), want = !lines.length ? "Our counts don't show a change." : !c ? `${lines[0]} The commute count doesn't change.` : lines.map((x) => (lines.length > 1 && /commutes/.test(x) ? x.replace(/ than with our network/, "") : x)).join(" "); ok(panel === want, `the panel says "${panel}"`);
     cards++;
   };
 
+  // The words for one change. today is what the card took before moves, so this file can read an older one too.
+  const words = (q, only) => { const [c, p, moves] = counts[q]; return W.change(...all[q], { commutes: Math.round(c), people: Math.round(p), only, moves, today: Object.fromEntries(Object.entries(moves).filter(([, m]) => Math.abs(m[1] - m[2]) <= 1).map(([k]) => [k, 1])) }); };
+  // First the three things no card may do, on every card, all counted before any fails.
+  const bad = { 1: [], 2: [], 3: [] }, any = new Set();
+  all.forEach(([s, r], q) => { for (const only of [true, false]) for (const k of faults(s, r, Math.round(counts[q][0]), Math.round(counts[q][1]), counts[q][2], words(q, only))) { bad[k].push(`${B.name[s[0]]} ${B.cnn[s[0]]} to ${r}`); any.add(q + "" + only); } });
+  const RULES = { 1: "name a cause that didn't change", 2: "move a count on a street they call too stressful either way", 3: "compare with two things without naming each" };
+  for (const k of [1, 2, 3]) console.log(`${bad[k].length} of ${2 * all.length} cards ${RULES[k]}${bad[k].length ? `: ${[...new Set(bad[k])].slice(0, 6).join("; ")}` : ""}`);
+  assert.equal(any.size, 0, `${any.size} of ${2 * all.length} cards fail one of the three rules`);
+
   const wrong = [];
   all.forEach(([s, r], q) => {
-    const [c, p, ids] = counts[q], today = Object.fromEntries(ids.map((k) => [k, 1])), at = new Set(s.filter((j) => today[B.cnn[j]]));
-    for (const only of [true, false]) try { verify(s, r, c, p, at, W.change(s, r, { commutes: Math.round(c), people: Math.round(p), only, today }), only); } catch (e) { wrong.push(e.message); }
+    const [c, p, moves] = counts[q];
+    for (const only of [true, false]) try { verify(s, r, c, p, moves, words(q, only), only); } catch (e) { wrong.push(e.message); }
   });
   // Why Bike is greyed out, on every street it is.
   let grey = 0;
@@ -187,8 +222,16 @@ if (!isMainThread) {
   const back = all.map(([s, r], q) => [s, r, q]).filter(([s, r, q]) => r === "local" && roleOf[s[0]] === "bike" && counts[q][1] < -0.5);
   assert.ok(back.length >= 138 && back.some(([s]) => B.name[s[0]] === "41ST AVE"), `${back.length} bike streets lose residents as local ones`);
   // The card a reviewer read: Page's residents lead, and its commutes follow.
-  const pq = all.findIndex(([s, r]) => B.name[s[0]] === "PAGE ST" && r === "through" && s.length > 5), pg = W.change(...all[pq], { commutes: Math.round(counts[pq][0]), people: Math.round(counts[pq][1]), only: true });
-  assert.deepEqual([pg.lead, pg.lines.includes("About 20 fewer commutes have a low-stress bike route.")], ["About 340 fewer residents would be comfortable biking than with our network.", true], JSON.stringify(pg));
+  const pq = all.findIndex(([s, r]) => B.name[s[0]] === "PAGE ST" && r === "through" && s.length > 5), pg = words(pq, true);
+  assert.deepEqual([pg.lead, pg.lines.includes("About 20 fewer commutes have a low-stress bike route than with our network.")], ["About 340 fewer residents would be comfortable biking than with our network.", true], JSON.stringify(pg));
   assert.match(W.total(...counts[pq].slice(0, 2).map(Math.round), false), /^About 340 fewer residents .* About 20 fewer commutes have/);
-  console.log(`street-roles-card-test: ok, ${cards} cards for ${OPEN.length} streets and ${grey} greyed-out Bike roles, ${kinds.size} kinds of sentence`);
+  console.log(`street-roles-card-test: ok, ${cards} cards for ${OPEN.length} streets and ${grey} greyed-out Bike roles, ${kinds.size} kinds of sentence; ${new Set(noReason).size} changes move the residents with no reason to give`);
+  if (process.argv.includes("--cards")) {   // random cards with the blocks behind them, to read by eye
+    let seed = +process.argv[process.argv.indexOf("--cards") + 1]; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, moving = all.map((_, q) => q).filter((q) => Math.round(counts[q][0]) || Math.round(counts[q][1]));
+    for (let k = 0; k < 40; k++) {
+      const q = k % 4 ? moving[Math.floor(rand() * moving.length)] : Math.floor(rand() * all.length), [s, r] = all[q], e = edits(s, r), t = words(q, true), by = {};
+      s.forEach((j) => { const m = counts[q][2][B.cnn[j]], k = `plan ${B.plan[j] || "-"}${slow(j) ? " slow" : ""}, rated ${M.edited(S, SLOW_INDEX, {}, j)}>${M.edited(S, SLOW_INDEX, e, j)}, cars ${traffic(j, roleOf[j]).toFixed(2)}>${traffic(j, r).toFixed(2)}, comfort ${m[0]}>${m[1]} (today ${m[2]})`; by[k] = (by[k] || 0) + ft(j); });
+      console.log(`\n${k + 1}. ${B.name[s[0]]} ${B.cnn[s[0]]} ${roleOf[s[0]]} to ${r}: ${counts[q][0].toFixed(0)} commutes, ${counts[q][1].toFixed(1)} residents\n   ${[t.lead, ...t.lines, "/", ...t.details].join(" ")}\n${Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, f]) => `     ${Math.round(f)} ft: ${k}`).join("\n")}`);
+    }
+  }
 }

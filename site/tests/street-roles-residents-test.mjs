@@ -52,14 +52,16 @@ const said = [], self = { postMessage: (m) => said.push(m) };
 new Function("self", WORKER_SRC)(self);
 const send = (data) => { self.onmessage({ data }); return said.at(-1); };
 send({ S: { blocks: B, nodes: S.nodes, roles: S.roles }, commutes: text("site/data/street-roles/commutes.json"), residents: text("site/data/street-roles/residents.json"), slow: SLOW_INDEX, shares: SLOW_SHARES, network: SUMMARY.connected_network });
-assert.deepEqual(send({ key: "none", edits: {} }), { key: "none", commutes: SUMMARY.connected_network, residents: 0, today: {} });
-// It names the changed blocks a change puts back at today's comfort: all of 41st Avenue made local, but not Page made through.
+assert.deepEqual(send({ key: "none", edits: {} }), { key: "none", commutes: SUMMARY.connected_network, residents: 0, moves: {} });
+// It gives each changed block's comfort with our network, after the change and today: all of 41st Avenue made local is back
+// at today's, but not Page made through.
 {
   const on = (name) => B.cnn.filter((c, i) => B.name[i] === name && roleOf[i] === "bike"), as = (ids, r) => Object.fromEntries(ids.map((c) => [c, r])), a41 = on("41ST AVE"), page = on("PAGE ST");
   assert.ok(a41.length > 5 && page.length > 5);
   const back = send({ key: "41st", edits: as(a41, "local") });
-  assert.ok(back.residents < 0); assert.deepEqual(Object.keys(back.today).sort(), [...a41].sort(), "41st Avenue made local is as comfortable as today");
-  assert.ok(Object.keys(send({ key: "Page", edits: as(page, "through") }).today).length < 0.1 * page.length, "Page made through isn't");
+  const like = (m) => Object.keys(m).filter((c) => Math.abs(m[c][1] - m[c][2]) <= 1);
+  assert.ok(back.residents < 0); assert.deepEqual(Object.keys(back.moves).sort(), [...a41].sort()); assert.ok(Object.values(back.moves).every(([ours, now]) => now < ours)); assert.deepEqual(like(back.moves).sort(), [...a41].sort(), "41st Avenue made local is as comfortable as today");
+  assert.ok(like(send({ key: "Page", edits: as(page, "through") }).moves).length < 0.1 * page.length, "Page made through isn't");
 }
 
 const K = JSON.parse(text("tools/street-roles/residents-cases.json"));

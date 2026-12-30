@@ -122,7 +122,7 @@ ${INFO_ICON_CSS}
 .sr-card { position: absolute; z-index: 4; width: 344px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.15); padding: 9px 12px 10px; font-size: 0.83rem; line-height: 1.4; }
 .sr-card h3 { font-size: 0.95rem; margin: 0 22px 2px 0; }
 .sr-card p { margin: 0 0 6px; }
-.sr-card .sr-x { position: absolute; top: 4px; right: 6px; border: 0; background: none; font-size: 1.1rem; line-height: 1; cursor: pointer; color: var(--muted); padding: 2px 4px; }
+.sr-card .sr-x { position: absolute; z-index: 1; /* over the words, which come later and may scroll */ top: 4px; right: 6px; border: 0; background: none; font-size: 1.1rem; line-height: 1; cursor: pointer; color: var(--muted); padding: 2px 4px; }
 .sr-card .sr-why { color: var(--muted); }
 .sr-card .sr-pick { display: flex; gap: 4px; margin-top: 4px; }
 .sr-card .sr-pick .sr-opt { flex: 1; text-align: center; padding: 4px 6px; position: relative; }
@@ -195,8 +195,8 @@ ${INFO_ICON_CSS}
   .sr-out > .sr-stats { order: 7; }
   .sr-q .sr-note > span { display: inline; }
   .sr-q .sr-moved::before { content: "· "; }
-  /* the commutes' note keeps what low stress, the range and the uncounted cars mean; How we measured has the rest */
-  wa-popover[for=sr-q-i] li:nth-child(n + 4) { display: none; }
+  /* the commutes' note keeps every note a phone shows; How we measured has the length of a commute */
+  wa-popover[for=sr-q-i] li:last-child { display: none; }
   .sr-out > .sr-trips { order: 9; }
   .sr-out > .sr-asof { order: 10; margin: 0; font-size: 0.84rem; }
   .sr-out > .sr-asof a { display: inline-block; padding: 14px 0; }
@@ -346,7 +346,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   }
   function counted(e) {
     var d = e.data;
-    delete asked[d.key]; held[d.key] = [d.commutes, d.residents, d.today];
+    delete asked[d.key]; held[d.key] = [d.commutes, d.residents, d.moves];
     if (counting) land(); else if (sel.length && !card.hidden) resay();
     total();
   }
@@ -380,7 +380,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     $("[data-reset]").disabled = !n;
     $$("[data-yours]").forEach(function (b) { var t = n ? b.dataset.yours : b.dataset.ours; if (b.textContent !== t) b.textContent = t; });
     total();
-    $("[data-edits]").textContent = !n ? (st.map ? "Tap a colored street" : "Tap a street to edit") : !S ? "Loading your changes" : "You changed " + streetsChanged();
+    $("[data-edits]").textContent = !n ? (!st.map ? "Tap a street to edit" : st.cmp ? "Tap a colored street" : "Compare with ours to edit") : !S ? "Loading your changes" : "You changed " + streetsChanged();
     title0.nodeValue = st.map ? "Through Streets: " + source().name + (st.cmp ? " and Ours" : "") + " " : TITLE;
     date0.textContent = st.map ? source().date + (st.cmp ? ". " + C.oursDate : "") : DATE;
     var mine = n ? '<li class="mine"><i></i>' + (st.view === "today" && !st.map ? "Your changes, not included" : "Changed by you") + "</li>" : "";
@@ -444,7 +444,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   function result() {
     var rest = without(sel), b = counts(rest);
     if (counting || !b) return null;
-    return { commutes: Math.round(count - b[0]), people: Math.round(comf - b[1]), only: JSON.stringify(rest) === "{}", today: (counts(st.edits) || [])[2] };
+    return { commutes: Math.round(count - b[0]), people: Math.round(comf - b[1]), only: JSON.stringify(rest) === "{}", moves: (counts(st.edits) || [])[2] };
   }
   function sfMapToken(t) { return window.sfMap ? sfMap.token(t) : "var(" + t + ")"; }
   function figures() {
@@ -650,17 +650,19 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   var room = 0, ROOM = 215, OPEN = 48, GAP = 10;   // about the most a change adds on a phone, and the least open details show, in pixels
   // The card's height at its tallest: every role the street can take, whichever way the two counts go.
   function tallest() {
-    var B = S.blocks, def = S.roles[B.role[sel[0]]], had = st.edits, rest = without(sel), only = JSON.stringify(rest) === "{}", all = {}, most = card.offsetHeight - spare(), box = card.cloneNode(false);
+    var B = S.blocks, def = S.roles[B.role[sel[0]]], had = st.edits, rest = without(sel), only = JSON.stringify(rest) === "{}", most = card.offsetHeight - spare(), box = card.cloneNode(false);
     if (!card.querySelector(".sr-pick")) return most;
-    sel.forEach(function (j) { all[B.cnn[j]] = 1; });
+    // every changed block's comfort score, or most of them, falling, falling to today's, or rising
+    var moves = function (m, most) { var o = {}; sel.forEach(function (j, k) { if (!most || k % 4) o[B.cnn[j]] = m; }); return o; };
+    var LESS = [[9, 7, 5], [9, 5, 5]].reduce(function (l, m) { return l.concat(moves(m), moves(m, true)); }, []), MORE = [moves([5, 9, 5]), moves([5, 9, 5], true)];
     box.removeAttribute("aria-live"); box.style.visibility = "hidden"; stage.appendChild(box);
     ["through", "local", "bike"].forEach(function (r) {
       if (r === def || (r === "bike" && words.noBike(sel))) return;
       st.edits = Object.assign({}, rest); sel.forEach(function (j) { st.edits[B.cnn[j]] = r; });
       (r === "through" ? [-1] : [1, -1]).forEach(function (way) {
         [[6400, 0], [0, 400], [210, 400], [4000, 400], [0, 0]].forEach(function (n) {
-          (way < 0 && n[1] ? [null, all] : [null]).forEach(function (today) {
-            say(box, { commutes: way * n[0], people: way * n[1], only: only, today: today }); most = Math.max(most, box.offsetHeight);
+          (!n[1] ? [null] : way < 0 ? LESS : MORE).forEach(function (moves) {
+            say(box, { commutes: way * n[0], people: way * n[1], only: only, moves: moves }); most = Math.max(most, box.offsetHeight);
           });
         });
       });
@@ -947,10 +949,9 @@ ${infoPopover("sr-off-i", OFFICIAL.map((o) => `<a href="${esc(o.url)}">${esc(o.n
     .concat(`The City calls its biggest streets arterials and the next size down collectors.`))}
 ${infoPopover("sr-q-i", [
     `A route is low stress when every block is rated 1 or 2 out of 4 for the stress of biking beside its cars.`,
-    `The range shows how much rests on getting to a calm street at each end. The low end needs a calm street beside both the home and work blocks. The high end lets a trip go one more block on any street.`,
+    `The low end of the range needs a calm street beside both home and work. The high end lets a trip go one more block on any street.`,
     `Barriers on local streets would move some cars to nearby streets. We don't count those cars, so these figures may run high.`,
-    `We count commutes of half a mile to ${S0.bike_max_mi.toFixed(1)} miles.`,
-  ].concat(MARKET.today || [], ROUNDED))}
+  ].concat(MARKET.today || [], ROUNDED, `We count commutes of half a mile to ${S0.bike_max_mi.toFixed(1)} miles.`))}
 ${infoPopover("sr-t-i", [
     `Residents we estimate would be comfortable the whole way, up to ${COMFORT.params.short_min} minutes, to the nearest grocery store, shopping street, park, library, elementary school or high school. It's an average over these six kinds of place, each counted by how often people go.`,
     `Commutes jump because one fixed block can open a route. Residents rise less: we estimate under half of adults are comfortable sharing quiet streets.`,

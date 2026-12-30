@@ -77,19 +77,21 @@ assert.ok(html.includes('"closed":{') && html.includes('"6436201":1'), "and the 
 
 // Every button, option, switch and hint is five words or fewer, and the network has one name.
 const labels = [...html.matchAll(/<(?:button|wa-option|wa-switch|p data-edits)\b[^>]*>([^<]+)</g)].map((m) => m[1].trim()).filter(Boolean)
-  .concat([...html.matchAll(/"(Tap a [^"]+)"/g)].map((m) => m[1]));
-assert.ok(labels.length > 12 && labels.includes("Tap a colored street"), labels.join(" | "));
+  .concat([...html.matchAll(/"(Tap a [^"]+|Compare with [^"]+)"/g)].map((m) => m[1]));
+assert.ok(labels.length > 12 && labels.includes("Tap a colored street") && labels.includes("Compare with ours to edit"), labels.join(" | "));
 labels.push(...[...html.matchAll(/<p class="sr-q">([^<\u2060]+)/g)].map((m) => m[1].trim()));
 assert.ok(labels.includes("Commutes with low-stress biking") && labels.includes("Residents comfortable reaching daily places"), "the two headings");
 // and every heading, tab, key entry, card button, summary and the few words beside a figure
-labels.push(...[...html.matchAll(/<(?:h2|summary|th|span class="when"|span data-small|span class="sr-note" data-small)(?=[ =>])[^>]*>(?:<span>)?([^<\u2060]+)/g)].map((m) => m[1].trim()), ...SR.STRESS_BANDS.map((b) => b[1].replace(/ \(.*/, "")), "With your changes", "How bikeable with your changes", "Rerouted cars aren't counted", "Changed by you", "Your changes, not included", "Range leaves out Market's rating", "Through on both", "Only on theirs", "Only on ours");
-assert.ok(labels.includes("small changes don't show") && html.includes("Your changes, not included") && html.includes("<span>Range leaves out Market's rating</span>"), "the words beside the figures");
+labels.push(...[...html.matchAll(/<(?:h2|summary|th|span class="when"|span data-small|span class="sr-note" data-small)(?=[ =>])[^>]*>(?:<span>)?([^<\u2060]+)/g)].map((m) => m[1].trim()), ...SR.STRESS_BANDS.map((b) => b[1].replace(/ \(.*/, "")), "With your changes", "How bikeable with your changes", "Rerouted cars aren't counted", "Changed by you", "Your changes, not included", "Market Street could raise this", "Through on both", "Only on theirs", "Only on ours");
+assert.ok(labels.includes("small changes don't show") && html.includes("Your changes, not included") && html.includes("<span>Market Street could raise this</span>"), "the words beside the figures");
 for (const l of labels) assert.ok(l.split(/\s+/).length <= 5, `"${l}" is over five words`);
 assert.ok(!/with (this|the) network/i.test(html.replace(/^ *\/\/.*$/gm, "")), "the network is always our network");
 
 // No date on the page is newer than its Data updated line, and Public Works' streets carry the day they were read.
 const long = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
-assert.ok(DATA_UPDATED >= OFFICIAL_READ && DATA_UPDATED >= SUMMARY.data_read, "Data updated is the newest read");
+const reads = [SUMMARY.data_read, OFFICIAL_READ, ...SR.SOURCES.map((x) => x.read).filter(Boolean)].sort();
+assert.equal(DATA_UPDATED, reads.at(-1), "Data updated is the newest date any source on the page was read");
+assert.ok(html.includes(`Data updated ${long(reads.at(-1))}`) && reads.every((d) => /^\d{4}-\d\d-\d\d$/.test(d)), "and the page prints it");
 const readAt = OFFICIAL.map((o) => /read (\w+ \d+, \d{4})/.exec(o.when)?.[1]).filter(Boolean);
 assert.equal(readAt.length, 1, "Public Works' read date");
 assert.ok(Date.parse(readAt[0]) <= Date.parse(long(DATA_UPDATED)));
@@ -188,8 +190,9 @@ assert.equal((figs.replace(/href="[^"]*"/g, "").match(/%/g) || []).length, 0, "n
 // The (i) on the commutes says Market Street's rating alone could take today's figure past its range, and what the City
 // calls its bigger streets is with the official maps, which use the words.
 const note = (id) => new RegExp(`<wa-popover for="${id}"[^]*?</wa-popover>`).exec(html)[0].replace(/<[^>]+>/g, " ");
-assert.equal(note("sr-q-i").includes(`Both ranges leave out an open question, how to rate Market Street. SFMTA's index rates most of it 4. If it counted as low stress, today's figure would be about ${k(Y.market_if["2"].today)}.`), Y.market_grade === null, "Market's rating is in the commutes' (i)");
-assert.equal(figs.includes("Range leaves out Market's rating"), Y.market_grade === null, "and the range says it leaves that out");
+assert.equal(note("sr-q-i").includes(`SFMTA's index rates most of Market Street 4, the most stressful. If it counted as low stress, today's figure would be about ${k(Y.market_if["2"].today)}, above the range we show.`), Y.market_grade === null, "Market's rating is in the commutes' (i)");
+if (Y.market_grade === null) assert.ok(Y.market_if["2"].today > Y.range.today[1], "and it is above the range");
+assert.equal(figs.includes("Market Street could raise this"), Y.market_grade === null, "and the words beside the range name it");
 assert.ok(!/arterial/.test(note("sr-q-i")) && /arterials and the next size down collectors/.test(note("sr-off-i")), "arterials are explained with the official maps");
 // Every source is for the one map, so none carries its name while others don't.
 assert.ok(!/<span class="for">/.test(html.slice(html.indexOf("<h2>Data Sources</h2>"))) && /How we worked out the <a href="\/transportation\/street-roles\/about">/.test(html), "no source is marked for the map while others aren't");

@@ -94,8 +94,6 @@ export const WAY = (() => {
 // The date under the map's title while an official map shows, in the words the (i) and About give it.
 export const mapDate = (o) => (/^read /.test(o.when) ? `Map ${o.when}` : `Map from ${/^(\w+ )?\d{4}/.exec(o.when)[0]}`);
 export const OURS_DATE = () => `Ours updated ${longDate(DATA_UPDATED)}`;
-// The page's "Data updated" date: the newest read of anything it shows, the official maps included.
-export const DATA_UPDATED = newest(SUMMARY.data_read, OFFICIAL_READ);
 
 // A source on a page not yet released (src/features.mjs) is named without a link on sf-works.org, and linked on staging.
 const shown = (href) => (pathShown(href) ? href : undefined);
@@ -129,6 +127,8 @@ export const SOURCES = [
   // Public Works' classes are the street centerlines', the first source above
   ...OFFICIAL.filter((o) => OFFICIAL_LABEL[o.id]).map((o) => ({ label: OFFICIAL_LABEL[o.id], href: o.url, read: OFFICIAL_READ })),
 ];
+// The page's "Data updated" date: the newest read of anything it lists, the official maps included.
+export const DATA_UPDATED = newest(SUMMARY.data_read, OFFICIAL_READ, ...SOURCES.map((x) => x.read));
 
 /** Two significant figures, as the tool rules ask (tool UX rule 30). */
 export function sig2(n) {
@@ -142,8 +142,8 @@ export function sig2(n) {
 // counts and ranges include it and the words go.
 const MARKET_IF = SUMMARY.market_if["2"];
 export const MARKET = SUMMARY.market_grade !== null ? { about: "", today: "", range: "" } : {
-  today: `Both ranges leave out an open question, how to rate Market Street. SFMTA's index rates most of it 4. If it counted as low stress, today's figure would be about ${sig2(MARKET_IF.today)}.`,
-  range: "Range leaves out Market's rating",
+  today: `SFMTA's index rates most of Market Street 4, the most stressful. If it counted as low stress, today's figure would be about ${sig2(MARKET_IF.today)}, above the range we show.`,
+  range: "Market Street could raise this",
   about: `Market Street's rating decides much of today's count: SFMTA's index rates most of it 4, and at level 2 both ways from Steuart Street to Van Ness Avenue, about ${sig2(MARKET_IF.today)} commutes would connect today and ${sig2(MARKET_IF.network)} with our network, both above the ranges we show.`,
 };
 

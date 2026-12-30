@@ -76,6 +76,8 @@ const CSS = `<style>
 .sr-opt:focus-visible { outline: 2px solid var(--seq-3); outline-offset: 2px; }
 .sr-edits p { margin: 0 0 6px; font-size: 0.84rem; line-height: 1.35; min-height: 1.35em; }
 .sr-edits .sr-total { margin: 6px 0 0; font-weight: 600; }
+.sr-edits .sr-names { margin: 6px 0 0; min-height: 0; color: var(--muted); }
+.sr-edits .sr-names:empty { display: none; }
 .sr-stage { position: relative; min-height: 0; height: 100%; }
 .sr-map { height: 100%; }
 .sr-out { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
@@ -124,6 +126,7 @@ ${INFO_ICON_CSS}
 .sr-card p { margin: 0 0 6px; }
 .sr-card .sr-x { position: absolute; z-index: 1; /* over the words, which come later and may scroll */ top: 4px; right: 6px; border: 0; background: none; font-size: 1.1rem; line-height: 1; cursor: pointer; color: var(--muted); padding: 2px 4px; }
 .sr-card .sr-why { color: var(--muted); }
+.sr-card .sr-lane { color: var(--ink); }
 .sr-card .sr-pick { display: flex; gap: 4px; margin-top: 4px; }
 .sr-card .sr-pick .sr-opt { flex: 1; text-align: center; padding: 4px 6px; position: relative; }
 /* the street's original role, on the button's edge so its word stays put */
@@ -134,7 +137,7 @@ ${INFO_ICON_CSS}
 .sr-stat .when { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; }
 .sr-stat .when [data-small] { font-size: 0.72rem; }
 .sr-card :is(.sr-fixed, .sr-more p) { margin: 6px 0 0; }
-.sr-card :is(.sr-result, .sr-line, .sr-nobike, .sr-more) { margin: 4px 0 0; }
+.sr-card :is(.sr-result, .sr-line, .sr-nobike, .sr-more, .sr-rate) { margin: 4px 0 0; }
 .sr-card .sr-nobike { color: var(--muted); }
 .sr-card :is(.sr-in, .sr-rest) { display: flow-root; }
 .sr-card .scrolls { position: relative; overflow-y: auto; overscroll-behavior: contain; }   /* fit(): open details that don't have room scroll. The box has no paper of its own: one that does can blank the map behind it. */
@@ -142,7 +145,7 @@ ${INFO_ICON_CSS}
 .sr-card .sr-more, .sr-card .sr-more[open] { border: 0; padding: 0; background: none; box-shadow: none; }
 .sr-card .sr-more summary, .sr-card .sr-more[open] summary { cursor: pointer; color: var(--muted); width: fit-content; margin: 0; padding: 0; border: 0; }
 /* an official map on its own says nothing about bikes, so our bike figures go */
-.sr.alone .sr-net { visibility: hidden; }   /* hidden, not gone, so the controls under it stay put */
+.sr.alone :is(.sr-net, .sr-one) { visibility: hidden; }   /* nor does it give streets our roles. Hidden, not gone, so the controls under them stay put */
 .sr-out.alone > :is(.sr-q, .sr-stats, .sr-trips) { display: none; }
 .sr-hover { position: absolute; z-index: 5; pointer-events: none; padding: 2px 7px; border-radius: 4px; background: var(--ink); color: #fff; font-size: 0.8rem; line-height: 1.4; white-space: nowrap; }
 .sr-hover[hidden] { display: none; }
@@ -169,6 +172,7 @@ ${INFO_ICON_CSS}
   .sr-off wa-select::part(combobox) { min-height: 44px; }
   .sr-edits { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
   .sr-edits .sr-total { flex: 1 0 100%; min-height: 0; }
+  .sr-edits .sr-names { display: none; }   /* no room for them here */
   .sr-card .sr-more summary, .sr-card .sr-more[open] summary { min-height: 44px; line-height: 44px; width: auto; }
   .sr-off wa-option { min-height: 44px; }
   .sr-edits p { margin: 0; font-size: 0.78rem; flex: 1; }
@@ -227,7 +231,7 @@ const roleKey = Object.keys(ROLE_LABELS).filter((r) => r !== "walk").map((r) => 
 
 const CONFIG = {
   colours: ROLE_COLOURS, labels: ROLE_LABELS, bands: STRESS_BANDS, total: S0.commuters_in_window,
-  own: OFFICIAL_COLOURS, compare: COMPARE_COLOURS, official: OFFICIAL.map((o) => ({ id: o.id, name: o.name, date: mapDate(o), classes: o.classes })), oursDate: OURS_DATE(), closed: CLOSED, met: MET, way: WAY, slow: SLOW_INDEX, slowCars: SLOW_CARS, slowShares: SLOW_SHARES,
+  own: OFFICIAL_COLOURS, compare: COMPARE_COLOURS, official: OFFICIAL.map((o) => ({ id: o.id, name: o.name, date: mapDate(o), classes: o.classes })), oursDate: OURS_DATE(), closed: CLOSED, met: MET, way: WAY, slow: SLOW_INDEX, slowCars: SLOW_CARS, slowShares: SLOW_SHARES, busier: Math.round(100 * (COMFORT.factor_basis.through - 1)),
   network: S0.connected_network, residents: RES, biking: Q0.bike.network, range: S0.range.network, views: VIEWS.map((v) => v[0]),
 };
 
@@ -245,6 +249,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   var KEY = "sfworks.street-roles.edits";
   var S = null, W = null, model = null, modelP = null, map = null, runs = null, nodeBlocks = null, net = null, count = C.network, sel = [], comf = 0, late = 0;
   var more = false;   // whether the card shows its details
+  var undone = null;   // the changes Undo took off, which the same button puts back until the next change
   var O = null, officialP = null, official = null, ready = false, counting = false, layerKey = null, layerNow = null;
   var st = { view: "roles", edits: {}, map: "", cmp: false };   // map: the official map showing, or ours; cmp: compared with ours
   // On a phone the card goes below the map's key, which is outside the map's own box.
@@ -350,18 +355,25 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     if (counting) land(); else if (sel.length && !card.hidden) resay();
     total();
   }
-  function changedCount() {
+  function changedNames() {
     var names = {}, B = S.blocks;
     if (!cnnIx) { cnnIx = {}; B.cnn.forEach(function (c, i) { cnnIx[c] = i; }); }
-    Object.keys(st.edits).forEach(function (c) { var i = cnnIx[c]; if (i !== undefined) names[B.name[i]] = 1; });
-    return Object.keys(names).length;
+    Object.keys(st.edits).forEach(function (c) { var i = cnnIx[c]; if (i !== undefined) names[title(B.name[i]) || "Unnamed street"] = 1; });
+    return Object.keys(names).sort(function (a, b) { return a.localeCompare(b, "en", { numeric: true }); });
   }
+  function changedCount() { return changedNames().length; }
+  // The first five by name, then how many more.
+  function named() { var l = changedNames(); return l.slice(0, 5).join(", ") + (l.length > 5 ? " and " + (l.length - 5) + " more" : ""); }
   function streetsChanged() { var k = changedCount(); return k === 1 ? "1 street" : k + " streets"; }
   // All the changes counted together, in the panel, so the result outlives the card. While the card is open on the only
   // change, the card has it.
   function total() {
     var none = !S || !Object.keys(st.edits).length || (st.map && !st.cmp) || (sel.length && JSON.stringify(without(sel)) === "{}"), t = none || counting ? "" : words.total(Math.round(count - C.network), Math.round(comf), changedCount() > 1);
-    $("[data-total]").textContent = none ? "" : t || "Counting\u2026";
+    // with another change made, but the open card's street behind nearly all of it, the panel says that and not the
+    // card's figures again
+    var own = t && sel.length && result(), same = own && words.total(own.commutes, own.people, false) === words.total(Math.round(count - C.network), Math.round(comf), false);
+    if (same) t = own.commutes || own.people ? "Nearly all from " + label(sel[0]) + "." : "";
+    $("[data-total]").textContent = none || same && !t ? "" : t || "Counting\u2026";
   }
   // A brief tint on a figure that just changed, so a reader sees the recount land.
   function pulse(node, moved) {
@@ -377,7 +389,8 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     root.classList.toggle("official", !!st.map); root.classList.toggle("alone", !!st.map && !st.cmp);
     if (ready) { mapSel.value = st.map || "ours"; cmpSw.checked = st.cmp; }
     var n = Object.keys(st.edits).length;
-    $("[data-reset]").disabled = !n;
+    $("[data-reset]").disabled = !n && !undone; $("[data-reset]").textContent = !n && undone ? "Restore" : "Undo My Changes";
+    $("[data-names]").textContent = n && S ? named() : "";
     $$("[data-yours]").forEach(function (b) { var t = n ? b.dataset.yours : b.dataset.ours; if (b.textContent !== t) b.textContent = t; });
     total();
     $("[data-edits]").textContent = !n ? (!st.map ? "Tap a street to edit" : st.cmp ? "Tap a colored street" : "Compare with ours to edit") : !S ? "Loading your changes" : "You changed " + streetsChanged();
@@ -578,10 +591,11 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     var size = ft < 1000 ? Math.round(ft / 10) * 10 + " ft" : (ft / 5280).toFixed(ft < 52800 ? 1 : 0) + " mi", len = size;
     var changed = sel.some(function (j) { return st.edits[B.cnn[j]]; }), slow = words.part(sel, words.isSlow);
     len += slow > 0.9 ? ", a Slow Street today" : slow > 0.5 ? ", mostly a Slow Street today" : "";
-    var way = C.way[B.cnn[i]], why = shut ? closed(i, role) : (way ? words.cap(way) + " is open to private cars. " + words.cap(OTHER[way]) + " is closed to them. " : "") + rule(B.why[i]);
+    var way = C.way[B.cnn[i]], why = shut ? closed(i, role) : (way ? words.cap(way) + " is open to private cars. " + words.cap(OTHER[way]) + " is closed to them. " : "") + rule(B.why[i]), plans = shut || def === "walk" ? "" : words.plans(sel, why);
+    if (plans) why = why.replace(/ Collectors space through streets .*$/, "");   // the bikeway takes that sentence's room, so the card still fits beside its street
     var nobike = role === "bike" || def === "bike" ? "" : words.noBike(sel);
     var html = '<button type="button" class="sr-x" aria-label="Close">\\u00d7</button><div class="sr-body"><h3>' + h(label(i)) + "</h3>"
-      + (st.map && O ? "<p>" + len + "</p>" + says(i, buttons, why) + (!buttons && (st.cmp || shut || way) ? '<p class="sr-why">' + h(why) + "</p>" : "") : "<p>" + len + ". <span class=\\"sr-why\\">" + h(why) + "</span></p>");
+      + (st.map && O ? "<p>" + len + "</p>" + says(i, buttons, why + plans) + (!buttons && (st.cmp || shut || way) ? '<p class="sr-why">' + h(why + plans) + "</p>" : "") : "<p>" + len + ". <span class=\\"sr-why\\">" + h(why + plans) + "</span></p>");
     // An official map on its own doesn't move with our roles, so its card has no buttons to change them.
     if (buttons) html += '<div class="sr-pick" role="group" aria-label="Role for this street">' + ["through", "local", "bike"].map(function (r) {
       var ours = changed && r === def, face = C.labels[r] + (ours ? '<span class="sr-ours">Ours</span>' : "");
@@ -589,21 +603,26 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     }).join("") + "</div>";
     // Why Bike is greyed out, under the buttons, or in Details once there's a result to read first.
     var res = changed ? fake || result() : null, off = nobike && buttons ? '<p class="sr-nobike" id="sr-nobike">' + h(nobike) + "</p>" : "";
+    // In the two bike views, the street's own rating there. It's under the buttons, so changing the view never moves them.
+    if (fake || (!st.map && st.view !== "roles")) html += '<p class="sr-rate">' + h(words.rating(sel, function (j) { return def === "walk" ? null : st.view === "today" ? B.today[j] : stressNow(j); }, st.view === "today" ? "today" : Object.keys(st.edits).length ? "with your changes" : "with our network")) + "</p>";
     if (!res) html += off;
     // What a change adds goes under the buttons, so they stay under the pointer for the next press: the larger of the
     // two counts, the other one, why, and the rest behind Details (street-roles-card.mjs).
     if (changed) {
       var w = res && words.change(sel, role, res), p = function (t, c) { return "<p" + (c ? ' class="' + c + '"' : "") + ">" + h(t) + "</p>"; };
-      html += !w ? p("Counting\u2026", "sr-result") : p(w.lead, "sr-result") + '<div class="sr-rest">' + w.lines.map(function (t) { return p(t, "sr-line"); }).join("")
+      html += !w ? p("Counting\u2026", "sr-result") : p(w.lead, "sr-result") + '<div class="sr-rest">' + w.lines.concat(st.map && words.bikeway(sel) || []).map(function (t) { return p(t, "sr-line"); }).join("")
         + '<details class="sr-more"' + (more || fake ? " open" : "") + '><summary>Details</summary><div class="sr-in">' + w.details.map(function (t) { return p(t); }).join("") + off + "</div></details></div>";
     }
     else if (shut && (!st.map || st.cmp)) html += '<p class="sr-fixed">' + (way ? "This side's" : "Its") + " role is fixed because it's closed to private cars.</p>";
     to.innerHTML = html + "</div>";
-    // A changed street's reason is shorter. It keeps the default's height, so the buttons under it stay under the pointer.
-    var reason = to.querySelector(".sr-why");
-    if (reason && !shut && role !== def) {
-      var p = reason.closest("p"); p.style.minHeight = p.getBoundingClientRect().height + "px";
-      reason.textContent = theirs(why);
+    // A changed street's reason leaves out the job it no longer has, and says the plan's separated bikeway comes with any
+    // role. It has the height of the longer of the two, so the buttons under it stay under the pointer.
+    var reason = to.querySelector(".sr-why"), lane = shut || def === "walk" ? "" : words.bikeway(sel);
+    if (reason && !shut && (role !== def || lane)) {
+      var p = reason.closest("p"), was = reason.innerHTML, tall = p.getBoundingClientRect().height;
+      reason.innerHTML = h(theirs(why)) + (lane && !st.map ? ' <span class="sr-lane">' + h(lane) + "</span>" : "");
+      p.style.minHeight = Math.max(tall, p.getBoundingClientRect().height) + "px";
+      if (role === def) reason.innerHTML = was;
     }
   }
   // The card's reason on a street closed to cars: which way it's closed, where only one is, then the role it keeps and
@@ -647,7 +666,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   // with room for the most it can say in any role with its details open, or for the most there is where that leaves no
   // clear spot. So it's placed once: a role, a count or Details never moves it. Where nowhere is clear it covers as
   // little of the street as it can: the map never moves for the card. On a phone it sits under the map.
-  var room = 0, ROOM = 215, OPEN = 48, GAP = 10;   // about the most a change adds on a phone, and the least open details show, in pixels
+  var room = 0, ROOM = 215, OPEN = 48, REST = 66, GAP = 10;   // about the most a change adds on a phone, the least open details show, and the least that's left under a result, in pixels
   // The card's height at its tallest: every role the street can take, whichever way the two counts go.
   function tallest() {
     var B = S.blocks, def = S.roles[B.role[sel[0]]], had = st.edits, rest = without(sel), only = JSON.stringify(rest) === "{}", most = card.offsetHeight - spare(), box = card.cloneNode(false);
@@ -737,8 +756,18 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
       if (!less) return;
       b.style.maxHeight = px - less + "px"; b.classList.add("scrolls"); b.tabIndex = 0; less = 0;
     });
-    // past the map's edge all the same: the whole card scrolls
-    var body = card.querySelector(".sr-body"), by = card.offsetTop + card.offsetHeight + 1 - el.offsetHeight;
+    // Still over the street, details or not: what's under the result scrolls too, where that clears it.
+    var under = card.querySelector(".sr-rest"), had = under && under.offsetHeight;
+    if (under && covers(0)) {
+      for (less = 0; had - less > REST && covers(less);) less = Math.min(had - REST, less + 10);
+      if (!covers(less)) { under.style.maxHeight = had - less + "px"; under.classList.add("scrolls"); under.tabIndex = 0; }
+    }
+    // Past the map's edge all the same: what's under the result gives up the rest, so the title and the buttons stay whole.
+    var body = card.querySelector(".sr-body"), by = card.offsetTop + card.offsetHeight + 1 - el.offsetHeight, rest = card.querySelector(".sr-rest");
+    if (by > 0 && rest && rest.offsetHeight > REST) {
+      rest.style.maxHeight = Math.max(REST, rest.offsetHeight - by) + "px"; rest.classList.add("scrolls"); rest.tabIndex = 0;
+      by = card.offsetTop + card.offsetHeight + 1 - el.offsetHeight;
+    }
     if (by > 0) { body.style.maxHeight = body.offsetHeight - by + "px"; body.classList.add("scrolls"); body.tabIndex = 0; }
   }
   // Whether the card as it stands, less some of its height, is over its street, the title or a button, or past the map's edge.
@@ -761,28 +790,48 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     }
   }
   function setRole(r) {
-    var B = S.blocks;
+    var B = S.blocks; undone = null;
     sel.forEach(function (j) { var c = B.cnn[j]; if (S.roles[B.role[j]] === r) delete st.edits[c]; else st.edits[c] = r; });
     // That view shows today's streets, which a change doesn't touch, so a change moves to the one that shows it.
     if (st.view === "today" && !st.map && Object.keys(st.edits).length) st.view = "network";
     recount(); controls(); paint(); resay(); setUrl();
   }
-  // Opened details stay open while the reader tries other roles.
-  card.addEventListener("toggle", function (e) { if (!e.target.classList.contains("sr-others")) more = e.target.open; fit(); names(); }, true);
+  // Opened details stay open while the reader tries other roles. Opening them where the card is short of room scrolls
+  // to their first lines, and closing them puts everything back at its top.
+  card.addEventListener("toggle", function (e) {
+    var d = e.target, was = more, body = card.querySelector(".sr-body");
+    if (!d.classList.contains("sr-others")) more = d.open;
+    fit(); names();
+    var b = d.closest(".sr-rest"); body.scrollTop = 0;
+    if (!b) return;
+    b.scrollTop = 0;
+    // the least that shows two lines of them, to the top of a sentence, so none is cut
+    var need = !d.open || was ? 0 : d.offsetTop + d.querySelector("summary").offsetHeight + Math.min(44, d.querySelector(".sr-in").offsetHeight) - b.clientHeight;
+    if (need > 0) b.scrollTop = Array.prototype.map.call(b.children, function (n) { return n.offsetTop; }).filter(function (t) { return t >= need; })[0] || d.offsetTop;
+  }, true);
+  var NOTE = 380;   // room for the longest note on a phone, in pixels
   // On a laptop a figure's note opens to the left of the panel, over the map, so the figures it explains stay in view.
   root.addEventListener("click", function (e) {
     var b = e.target.closest(".sr-out .ii"), p = b && document.querySelector('wa-popover[for="' + b.id + '"]');
     if (!p) return;
+    var at = b.getBoundingClientRect();
     p.setAttribute("placement", narrow.matches ? "bottom-start" : "left-start");
-    p.setAttribute("distance", narrow.matches ? 6 : Math.round(b.getBoundingClientRect().left - $(".sr-out").getBoundingClientRect().left + 8));
+    if (!narrow.matches) { p.setAttribute("distance", Math.round(at.left - $(".sr-out").getBoundingClientRect().left + 8)); return; }
+    // On a phone it opens under the figures it explains, with the page brought up first where there's no room there.
+    var figs = $(b.id === "sr-t-i" ? ".sr-trips" : ".sr-stats").getBoundingClientRect(), by = Math.min(figs.bottom + NOTE - window.innerHeight, at.top - 12);
+    if (by > 0) window.scrollBy({ top: by, behavior: "instant" });
+    p.setAttribute("distance", Math.round(figs.bottom - at.bottom + 6));
   }, true);
   root.addEventListener("click", function (e) {
     var v = e.target.closest("[data-view]");
-    if (v) { st.view = v.dataset.view; if (st.map) show("ours", false); else { controls(); paint(); setUrl(); toMap(); } return; }
+    if (v) { st.view = v.dataset.view; if (st.map) show("ours", false); else { controls(); paint(); if (sel.length) resay(); setUrl(); toMap(); } return; }
     var r = e.target.closest("[data-role]");
     if (r && S) { setRole(r.dataset.role); return; }
     if (e.target.closest(".sr-x")) { pick(null); return; }
-    if (e.target.closest("[data-reset]") && S) { st.edits = {}; pick(null); recount(); controls(); paint(); setUrl(); }
+    if (e.target.closest("[data-reset]") && S) {
+      var back = undone; undone = Object.keys(st.edits).length ? st.edits : null; st.edits = undone ? {} : back || {};
+      pick(null); recount(); controls(); paint(); setUrl();
+    }
   });
   // Escape closes the card, unless it's closing a list or a note that is open over it.
   document.addEventListener("keydown", function (e) {
@@ -909,7 +958,7 @@ export function render() {
     <div class="sr-off ours"><h2>Through streets on${infoButton("sr-off-i", "the official maps")}</h2>
       <wa-select size="small" value="ours" data-map aria-label="Whose through streets the map shows"><wa-option value="ours">Our map</wa-option>${OFFICIAL.map((o) => `<wa-option value="${o.id}">${esc(o.name)}</wa-option>`).join("")}</wa-select>
       <wa-switch size="small" data-cmp>Compare with ours</wa-switch></div>
-    <div class="sr-edits"><h2>Your changes</h2><p data-edits>Tap a street to edit</p><button type="button" class="sr-opt" data-reset disabled>Undo My Changes</button><p class="sr-total" data-total aria-live="polite"></p></div>
+    <div class="sr-edits"><h2>Your changes</h2><p data-edits>Tap a street to edit</p><button type="button" class="sr-opt" data-reset disabled>Undo My Changes</button><p class="sr-names" data-names></p><p class="sr-total" data-total aria-live="polite"></p></div>
   </div>
   <div class="sr-stage">
     <div class="map-title sr-title" data-site-share>

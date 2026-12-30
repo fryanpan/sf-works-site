@@ -4,7 +4,7 @@
 
 /**
  * ES5, because the page inlines its source as it stands. S is streets.json, C the page's config (slow, slowCars,
- * closed, way), M the model (street-roles.mjs). A stretch is a list of block indexes, and res is what a change does to
+ * closed, way, busier: the percent the residents count adds to a through street's cars), M the model (street-roles.mjs). A stretch is a list of block indexes, and res is what a change does to
  * the citywide counts: {commutes, people, only, moves}, only false when the reader has changed other streets too, and
  * moves by CNN each changed block's comfort score with our network, after the change and today, in whole percent. Both
  * counts are set against our network, not today: a planned Slow Street the reader turns local loses the gain, not
@@ -47,7 +47,7 @@ export function cardWords(S, C, M) {
   function cars(sel, role, compared) {
     var k = kinds(sel, role), who = k.share >= 0.95 ? "this street" : k.share > 0.5 ? "most of this street" : "part of this street", more = sum(sel, function (j) { return shift(role, j) > 0; }), c = C.slowCars[B.name[sel[0]]];
     var now = k.top === "same" ? cap(who) + " keeps the car traffic it has today." : "Compared with today, " + who + (k.top === "back" ? " gets busier. " + (c ? "SFMTA counted about " + sig2(c[0]) + " cars a day before it was a Slow Street" + (c[1] ? " and " + sig2(c[1]) + " in 2023." : ".") : "We don't know how much traffic would return.")
-      : k.top === "through" ? " gets busier; we can't say by how much." : k.top === "local" ? " gets calmer: diverters (barriers that make cars turn) keep through drivers out." : " gets calmer: it becomes a Slow Street.");
+      : k.top === "through" ? " gets busier; we can't say by how much, so the residents count assumes " + C.busier + "% more cars." : k.top === "local" ? " gets calmer: diverters (barriers that make cars turn) keep through drivers out." : " gets calmer: it becomes a Slow Street.");
     return now + (more && !compared ? " Compared with our network, " + some(sel, more) + " has more cars." : "");
   }
   // Why the residents' count moves, from the blocks whose comfort score moves the same way: back to today's score,
@@ -62,7 +62,10 @@ export function cardWords(S, C, M) {
       var a = some(sel, sum(sel, cause)), b = some(sel, sum(on, cause));
       return "Compared with our network, " + a + words + ", so " + (a === b ? "it's" : b + " is") + (less ? " less" : " more") + " comfortable.";
     };
-    if (sum(on, isNew) >= 0.95 * sum(on)) return so(isNew, less ? " isn't a Slow Street" : " becomes a Slow Street");
+    if (sum(on, isNew) >= 0.95 * sum(on)) {
+      var a = some(sel, sum(sel, isNew)), b = some(sel, sum(on, isNew)), makes = " " + a + " a new Slow Street; ";
+      return (less ? "Our network makes" + makes + "this change" : "This change makes" + makes + "our network") + " doesn't, so " + (a !== b ? b + " is" : a === "it" ? "it's" : "that part is") + (less ? " less" : " more") + " comfortable.";
+    }
     return on.some(moved) ? so(moved, " has " + (less ? "more" : "fewer") + " cars") : "";
   }
   // ---- the Bike role ----
@@ -77,14 +80,45 @@ export function cardWords(S, C, M) {
   function noBike(sel) {
     return !sel.some(function (j) { return B.plan[j]; }) ? "Bike: the City plans no route here." : part(sel, same) >= 0.95 ? "Bike would match Local: " + sameWhy(sel) : "";
   }
-  // What the Bike role leaves as it is, on most of a street: where it does what Local does, or where the plan's separated
-  // bikeway or a Slow Street is there in either role.
+  // The plan's separated bikeway is there whatever a street's role, so the card says so on every change to a street with one.
+  function planned(j) { return /[SCP]/.test(B.plan[j]); }
+  function bikeway(sel) {
+    var ft = sum(sel, planned), on = some(sel, ft);
+    return !ft ? "" : "The City's planned separated bikeway is built in either role" + (on === "it" ? "." : ", on " + on + ".");
+  }
+  // The same on a card before any change, where the street's reason doesn't name the bikeway already.
+  function plans(sel, why) {
+    var ft = sum(sel, planned);
+    return !ft || /separated bikeway|protected bike lane/.test(why) ? "" : " The City's plan has a separated bikeway on " + some(sel, ft) + ".";
+  }
+  // What else the Bike role leaves as it is on a local street, on most of it.
   function bikeKeeps(sel) {
-    var no = part(sel, function (j) { return same(j) && !B.plan[j]; }), open = part(sel, function (j) { return same(j) && B.plan[j] === "U"; }), sep = part(sel, function (j) { return /[SCP]/.test(B.plan[j]); }), slow = part(sel, isSlow), was = def(sel[0]);
-    if (sep > 0.5) return "The City's planned separated bikeway is built in either role" + (sep >= 0.95 ? "." : ", on most of it.");
-    if (was !== "local") return "";
+    var no = part(sel, function (j) { return same(j) && !B.plan[j]; }), open = part(sel, function (j) { return same(j) && B.plan[j] === "U"; }), slow = part(sel, isSlow);
+    if (def(sel[0]) !== "local") return "";
     return slow > 0.5 ? cap(slow >= 0.95 ? "it's" : "most of it is") + " a Slow Street in either role."
       : no > 0.5 ? "The City plans no bike route on " + (no >= 0.95 ? "it" : "most of it") + ", so Bike matches Local there." : open > 0.5 ? "The City hasn't picked a kind of bike route for " + (open >= 0.95 ? "it" : "most of it") + ", so Bike matches Local there." : "";
+  }
+  // Why a local street made a bike street can lower a count: local streets get barriers against through cars, and this
+  // kind of bike street doesn't. From the blocks that lose them, and those of them that score or rate worse for it.
+  function barriers(sel, role, c, p, moves) {
+    if (role !== "bike" || def(sel[0]) !== "local" || !(p < 0 || c < 0)) return "";
+    var lose = function (j) { return carsOn("local", j) === "local" && carsOn("bike", j) === "same"; };
+    var worse = sum(sel, function (j) {
+      var m = moves && moves[B.cnn[j]] || [0, 0, 0], e = {}; e[B.cnn[j]] = role;
+      return lose(j) && (p < 0 ? m[1] < m[0] : band(M.edited(S, C.slow, e, j)) > band(M.edited(S, C.slow, {}, j)));
+    }), a = some(sel, sum(sel, lose)), b = some(sel, worse);
+    return !worse ? "" : "As a bike street, " + a + " loses the barriers that keep through cars off local streets, so " + (a !== b ? b + " is" : a === "it" ? "it's" : "that part is") + (p < 0 ? " less comfortable" : " more stressful") + " than with our network.";
+  }
+  // The street's rating in one view, in words with its number: rate gives a block's, or null where it has none.
+  function rating(sel, rate, when) {
+    var ft = [0, 0, 0], has = {}, all = 0;
+    sel.forEach(function (j) { var s = rate(j), b = band(s); if (b < 0) return; ft[b] += len1(j); all += len1(j); if (!b) has[s] = 1; });
+    var low = Object.keys(has), name = ["low stress (" + (low.length > 1 ? "1 or 2" : low[0]) + ")", BANDS[1], BANDS[2]];
+    var order = [0, 1, 2].filter(function (b) { return ft[b]; }).sort(function (a, z) { return ft[z] - ft[a]; }), top = order[0];
+    if (!all) return "Biking " + when + ": not rated.";
+    if (ft[top] >= 0.95 * all) return "Biking " + when + ": " + name[top] + ".";
+    var parts = order.map(function (b, k) { return name[b] + " on " + (!k && ft[b] > 0.5 * all ? "most of it" : dist(ft[b])); });
+    return "Biking " + when + ": " + parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] + ".";
   }
   // ---- the street's own bike rating with our network, from its default role to the one picked ----
   function rides(sel, role) {
@@ -138,27 +172,27 @@ export function cardWords(S, C, M) {
     var end = against(only), both = [commutes(c, p ? "." : end), people(p, end)];
     return (Math.abs(p) > Math.abs(c) ? both.reverse() : both).filter(Boolean);
   }
-  // Neither count follows cars onto a street made through, so where one doesn't fall the card says that too, on its own:
-  // it's something left out, not why the count stays.
+  // Neither count follows cars onto a street made through, so every card for one says that, on its own: it's something
+  // left out, not why a count moves or stays.
   var LEFT = "We don't count the cars other streets would send here.";
   function change(sel, role, res) {
     var r = rides(sel, role), c = res.commutes, p = res.people, led = Math.abs(p) > Math.abs(c), lines = [];
     // With neither count moved, what a change does to the street's own rating is the news, so it leads.
-    var rated = ride(r), own = !c && !p && !!rated, because = p ? why(sel, role, p, res.moves) : "", keeps = role === "bike" ? bikeKeeps(sel) : "", than = against(res.only);
-    if (keeps) lines.push(keeps);
+    var rated = ride(r), own = !c && !p && !!rated, lost = barriers(sel, role, c, p, res.moves), because = p && !(lost && p < 0) ? why(sel, role, p, res.moves) : "", than = against(res.only);
+    if (lost) lines.push(lost);
     if (led && because) lines.push(because);
     // on a street that gains or loses residents, it doesn't add that the street isn't low stress either way
     if (led) lines.push(c ? commutes(c, than) : "The commute count doesn't change" + (r.won || r.lost || r.now[0] ? ": " + noChange(r) : "."));
     else if (c) { if (p) lines.push(people(p, than)); else lines.push(rated); }
     else lines.push(own ? "Our counts don't change: " + noChange(r) : cap(noChange(r)));
-    if (role === "through" && (!c || !p || /same as today/.test(because))) lines.push(LEFT);
+    lines = lines.concat(role === "bike" && bikeKeeps(sel) || [], role === "through" ? LEFT : []);
     if (!res.only) lines.push("Counted with your other changes.");
     return { lead: own ? rated : led ? people(p, than) : c ? commutes(c, than) : "Our counts don't show a change.", lines: lines,
-      details: [cars(sel, role, /more cars/.test(because))].concat(!led && because || [], rated && !own && lines.indexOf(rated) < 0 ? rated : []) };
+      details: [cars(sel, role, !!lost || /more cars/.test(because))].concat(!led && because || [], rated && !own && lines.indexOf(rated) < 0 ? rated : []) };
   }
   // All the reader's changes together, for the panel.
   function total(c, p, several) { var e = effects(c, p, true); if (several) e[0] = "Together, " + e[0].charAt(0).toLowerCase() + e[0].slice(1); return e.join(" "); }
-  return { len1: len1, isSlow: isSlow, part: part, cap: cap, sig2: sig2, dist: dist, carsOn: carsOn, rides: rides, noBike: noBike, change: change, total: total };
+  return { len1: len1, isSlow: isSlow, part: part, cap: cap, sig2: sig2, dist: dist, carsOn: carsOn, rides: rides, noBike: noBike, plans: plans, bikeway: bikeway, rating: rating, change: change, total: total };
 }
 
 export const CARD_SRC = cardWords.toString();

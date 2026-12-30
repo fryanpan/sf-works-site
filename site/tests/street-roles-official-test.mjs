@@ -149,7 +149,8 @@ assert.ok(many > 0.8 * C.bg.length, `${many} of ${C.bg.length} work ends have th
   const X = SR.SLOW_INDEX, cap = fs.readFileSync(path.join(ROOT, "site/src/pages/transportation-street-roles.mjs"), "utf8");
   B.cnn.forEach((c, i) => { for (const r of ["through", "bike", now[i]]) assert.ok(M.edited(S, X, { [c]: "local" }, i) <= Math.max(2, M.edited(S, X, { [c]: r }, i)), `${c}: local against ${r}`); });
   assert.equal((html.match(/Rerouted cars aren't counted|Cars moved to nearby streets aren't counted/g) || []).length, 1, "said once, beside the figure it limits"); assert.match(html, /<p class="sr-q">Commutes with low-stress biking(?:(?!<\/p>)[^])*Rerouted cars aren't counted/); assert.match(html, /We don't count those cars, so these figures may run high\./);   // on the opening screen, and in its (i)
-  assert.ok(!/% (more|fewer) cars|about a third|C\.traffic/.test(html) && html.includes(" gets busier; we can't say by how much."), "no percent change in traffic on a card");
+  assert.ok(!/% fewer cars|about a third|C\.traffic/.test(html) && html.includes(" gets busier; we can't say by how much, so the residents count assumes ") && html.includes('"busier":4,'), "the one percent of traffic a card gives is the 4% the residents count assumes");
+  assert.equal(Math.round(100 * (SR.COMFORT.factor_basis.through - 1)), 4);
   assert.ok(!/OFFICIAL_WHOSE/.test(cap));
 }
 // Why Page St loses residents as a local street: one block isn't a Slow Street today, and the plan would make it one.

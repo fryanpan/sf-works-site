@@ -21,7 +21,7 @@ const count = residentCounter(B, S.nodes, R);
 assert.ok(Math.abs(count((i) => R.level.today[i], true) - F.today) < 0.51, "today");
 assert.ok(Math.abs(count((i) => R.level.network[i]) - F.network) < 0.51, "with the default roles");
 const html = await tool.render();
-assert.match(html, /Biking<span[^>]*>[^<]*<\/span><\/th><td>380,000<\/td><td data-trip="bike">400,000<\/td>/);
+assert.match(html, /Biking<\/th><td>380,000<\/td><td data-trip="bike">400,000<\/td>/);
 // The build calls every short walk comfortable, so the page gives no walking figure.
 assert.equal(COMFORT.figures.walk.today, COMFORT.figures.walk.short);
 assert.ok(!/<th scope="row">Walking/.test(html), "no walking row");

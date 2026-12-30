@@ -143,15 +143,16 @@ a.share-btn { text-decoration: none; }
 .share-pop[hidden] { display: none; }
 .share-pop .status { display: block; margin-bottom: 8px; font-weight: 600; color: var(--ink); }
 .share-pop .status[data-done="1"] { color: var(--ok); }
+.share-pop .share-url { background: var(--raised); border: 1px solid var(--rule); border-radius: 4px; padding: 6px 8px; }
+/* a long address shows its first two lines; copying or selecting it still takes all of it */
 .share-pop code {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.85em;
   color: var(--ink);
-  background: var(--raised);
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  padding: 6px 8px;
   overflow-wrap: anywhere;
   user-select: all;
   -webkit-user-select: all;
@@ -921,7 +922,7 @@ document.querySelector(".crumbs").addEventListener("sl-select", function (e) {
       </button>
       <div class="share-pop" id="share-pop" role="dialog" aria-label="Share this page" hidden>
         <span class="status" data-share-status>Link to this page</span>
-        <code data-share-url>${shareUrl}</code>
+        <div class="share-url"><code data-share-url>${shareUrl}</code></div>
       </div>
     </div>`;
 

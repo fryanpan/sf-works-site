@@ -41,6 +41,13 @@ export function render() {
 <h1>About the Street Roles Map</h1>
 <p class="lede">How the <a href="/transportation/street-roles">Street Roles Map</a> picks each street's role, rates bike stress, counts connected commutes and counts the residents who'd be comfortable biking to daily places, and what it leaves out. The "with our network" figures rest on the assumptions we name below.</p>
 
+<h2>What the Two Main Figures Mean</h2>
+<ul>
+<li><strong>Commutes with low-stress biking</strong>: about ${sig2(SUMMARY.connected_today)} today and ${sig2(SUMMARY.connected_network)} with our network, of about ${sig2(SUMMARY.commuters_in_window)} commutes inside SF. These have a bike route that's low stress on every block and not much longer than the shortest one.</li>
+<li><strong>Residents comfortable reaching daily places</strong>: about ${sig2(COMFORT.figures.bike.today)} today and ${sig2(COMFORT.figures.bike.network)} with our network, of about ${sig2(COMFORT.residents)} residents. We estimate they'd be comfortable biking the whole way to places such as the nearest grocery store, park or school.</li>
+</ul>
+<p>Both say who could bike on these streets, not who would. Neither counts the cars that would move to other streets.</p>
+
 <h2>The Three Roles</h2>
 <p>We follow the Dutch road safety approach, <a href="https://swov.nl/en/fact/sustainable-safety-has-sustainable-safety-increased-road-safety">Sustainable Safety</a>, where each street has one job and its design follows from it. We give each block the first role whose rule it fits, in this order. A divided street's miles count once, here and on the map:</p>
 <ul>
@@ -101,7 +108,7 @@ ${setRows}
 <p>When you change a street's role, the page counts residents again in your browser, the same way, and compares the result with our network, not with today. So making a planned Slow Street local can lower the count while the street stays as comfortable as it is today: what's lost is the gain our network plans there. The card says when that's the case.</p>
 <p>Every trip can switch to its new best route, or to another place of the same kind, within the time limit. We set no limit on detours beyond that, so a trip can take a long way round to stay comfortable. Making Page Street a through street lowers the count by about ${sig2(PAGE)}, after allowing for those switches. That rests on where trips start. We place each Census block's residents at its nearest corner, often nearest by only a few feet. If we split them among all the corners nearly as close (within ${TIES.ft} feet), Page Street's figure is about ${sig2(PAGE_TIES)}.</p>
 <p>We give no number for a gain under 100 residents, only "slightly more". Making a street like Geary Boulevard local takes about a third of its cars away in our estimate and puts them nowhere, so a gain that small could really be a loss.</p>
-<p>The two counts on a card follow different rules, so one can move a lot while the other stays put. A commute counts only when every block is rated 1 or 2, so one block can connect or cut many commutes. Residents count by the comfort score of their route's least comfortable block, which can stay the same when that rating changes. Neither count adds the cars that would move onto a street you make a through street. When you make a street through, the card reminds you those cars aren't counted.</p>
+<p>The two counts on a card follow different rules, so one can move a lot while the other stays put. A commute counts only when every block is rated 1 or 2, so one block can connect or cut many commutes. Residents count by the comfort score of their route's least comfortable block, which can stay the same when that rating changes. Neither count adds the cars that would move onto a street you make a through street. It also doesn't add the cars a through street would send elsewhere when you make it local or bike. The card says so each time.</p>
 <h2>What This Doesn't Show</h2>
 <ul>
 <li>The two bikeability maps and the comfort figures rate blocks only, not crossings. The connected counts rate crossings with no signal.</li>

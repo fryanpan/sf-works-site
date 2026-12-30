@@ -57,10 +57,12 @@ if (!isMainThread) {
   let cards = 0;
   const noReason = [];   // a residents' count that moves with nothing on its blocks the card can name
 
-  // ---- eight things a card may not get wrong, read off the words alone, so they hold whatever else a card says ----
+  // ---- eleven things a card may not get wrong, read off the words alone, so they hold whatever else a card says ----
   // The change on one block between the two roles: its rating, its comfort score, its cars, whether it's a new Slow
   // Street, and its separated bikeway, which the plan builds in either role.
   const extent = (w, x, all) => (/^(it|here)$/i.test(w) ? x >= 0.95 * all - 1e-6 : /^most/i.test(w) ? x > 0.5 * all : near(/([\d.]+ miles|\d+ ft)/.exec(w)[1], x));
+  // whether the blocks that become low stress do so for different causes, so no one cause covers them
+  const mixed = (s, r) => { const e = edits(s, r), won = s.filter((j) => M.edited(S, SLOW_INDEX, {}, j) > 2 && M.edited(S, SLOW_INDEX, e, j) <= 2), by = [0.68, 0.434].map((x) => sum(won.filter((j) => traffic(j, r) === x))); return won.length > 0 && Math.max(...by) < 0.95 * sum(won); };
   const faults = (s, r, c, p, moves, t) => {
     const def = roleOf[s[0]], all = sum(s), out = new Set(), texts = [t.lead, ...t.lines, ...t.details], e = edits(s, r);
     const low = (j) => M.edited(S, SLOW_INDEX, {}, j) <= 2, lvl = (j) => moves[B.cnn[j]], newSlow = (j) => traffic(j, r) === 0.434 || traffic(j, def) === 0.434;
@@ -101,6 +103,16 @@ if (!isMainThread) {
     if (/can't say by how much/.test(whole) && !/can't say by how much, so the residents count assumes 4% more cars\./.test(whole)) out.add(7);
     // 8. a new Slow Street is said to be our network's or this change's, never that a stretch "isn't a Slow Street"
     if (/isn't a Slow Street/.test(whole)) out.add(8);
+    // 9. a through street given another role has its reason in the main text, once, from the blocks that change: a cause,
+    // or what the street's rating does. 10. And it says the cars it sends elsewhere aren't counted; no other card does.
+    const main = [t.lead, ...t.lines].flatMap((x) => x.split(/(?<=\.) (?=[A-Z])/)), gone = def === "through" && r !== "through";
+    const cause = main.filter((x) => /, so .* (more|less) comfortable\.$|, so .* low stress for biking\.$/.test(x)), says = main.some((x) => /^Compared with our network, biking|low stress with our network either|low stress for biking, as with|same blocks are low stress|^Compared with our network, .*(low stress|stressful|calmer)/.test(x));
+    if (gone && (cause.length > 1 || !(cause.length || says))) out.add(9);
+    if (gone && !cause.length && ((c > 0 && s.some((j) => !low(j) && M.edited(S, SLOW_INDEX, e, j) <= 2 && traffic(j, r) < 1)) || (!c && p > 0 && s.some((j) => lvl(j)[1] > lvl(j)[0] && traffic(j, r) < traffic(j, def)))) && !mixed(s, r)) out.add(9);
+    if (gone !== /We don't count where its cars would go\./.test(main.join(" "))) out.add(10);
+    // 11. a street that takes more cars while no block's comfort score or rating moves says that's why the residents hold
+    const holds = !c && !p && s.some((j) => traffic(j, r) > traffic(j, def)) && s.every((j) => lvl(j)[1] === lvl(j)[0] && M.edited(S, SLOW_INDEX, e, j) === M.edited(S, SLOW_INDEX, {}, j));
+    if (holds && !/more cars don't change its comfort score/.test(whole)) out.add(11);
     return out;
   };
 
@@ -138,14 +150,15 @@ if (!isMainThread) {
       if (rest) clause.forEach(([, f], k) => ok(used.has(k) || !s.some((j) => f(j) && !inMain(j)), "leaves out blocks that change"));
     };
     // why the commute count stays: each reason's own facts. Low-stress blocks only added, or only lost, can't cancel out.
-    const reason = (t) => ({
+    const steady = ", and more cars don't change its comfort score.";
+    const reason = (t) => (t.endsWith(steady) ? () => { ok(!c && !p && s.some(more) && s.every((j) => lvl(j)[1] === lvl(j)[0]), "more cars, and the same comfort score on every block"); return reason(t.replace(steady, "."))(); } : ({
       "some blocks become low stress, others stop, and the commutes come out even.": () => s.some(won) && s.some(lost),
       "no commute depends on the blocks that stop being low stress.": () => s.some(lost) && !s.some(won),
       "the blocks that become low stress connect no more commutes.": () => s.some(won) && !s.some(lost),
       "it's low stress for biking, as with our network.": () => s.every((j) => !was(j) && !is(j)),
       "the same blocks are low stress as with our network.": () => s.every((j) => !was(j) === !is(j)) && s.some(low) && !s.every(low),
       "it isn't low stress with our network either.": () => !c && !p && s.every((j) => was(j) && is(j)),
-    })[t.charAt(0).toLowerCase() + t.slice(1)];
+    })[t.charAt(0).toLowerCase() + t.slice(1)]);
     const part = (w, a) => (/^(it's|that part is)$/.test(w) ? a : w.replace(/ is$/, ""));   // "that part" is the length just named
     const sep = (j) => /[SCP]/.test(B.plan[j]);
     const KNOWN = [
@@ -153,6 +166,12 @@ if (!isMainThread) {
       [/^(?:About ([\d,]+)|Slightly) (more|fewer) residents would be comfortable biking (than [a-z ]+)\.$/, (m) => { effect(m[2], m[1], p, p > 0 ? 100 : 10); ok(m[3] === end, "says what it's set against"); }],
       [/^Our counts don't show a change\.$/, () => ok(!c && !p, "both counts stay")],
       [/^We don't count the cars other streets would send here\.$/, () => ok(r === "through", "a street made through")],
+      [/^We don't count where its cars would go\.$/, () => ok(def === "through" && r !== "through", "a through street given another role")],
+      [/^As a (local|bike) street, (it|most of it|about (?:[\d.]+ miles|\d+ ft) of it) (gets barriers that keep through cars off|becomes a Slow Street), so (it|that part|most of it|about (?:[\d.]+ miles|\d+ ft) of it) becomes low stress for biking\.$/, (m) => {
+        const cause = (j) => traffic(j, r) === (/^gets/.test(m[3]) ? 0.68 : 0.434);
+        ok(def === "through" && r === m[1], "a through street given that role"); ok(extent(m[2], sum(s.filter(cause)), all), `the cause's length, "${m[2]}"`);
+        ok(sum(s.filter((j) => won(j) && cause(j))) >= 0.95 * sum(s.filter(won)) - 1e-6 && extent(m[4] === "that part" ? m[2] : m[4], sum(s.filter((j) => won(j) && cause(j))), all), `the length that becomes low stress, "${m[4]}"`);
+      }],
       [/^Our counts don't change: (.*)$/, (m) => { ok(!c && !p && s.some((j) => is(j) !== was(j)), "neither count moves, and the rating does"); ok(reason(m[1])?.(), `the reason "${m[1]}"`); }],
       [/^The commute count doesn't change\.$/, () => ok(!c && p && s.every((j) => was(j) && is(j)), "only the residents move, and no block is low stress to count")],
       [/^The commute count doesn't change: (.*)$/, (m) => { ok(!c && p, "only the residents move"); ok(reason(m[1])?.(), `the reason "${m[1]}"`); }],
@@ -215,13 +234,14 @@ if (!isMainThread) {
   // The words for one change. The page writes the plan's bikeway after the
   // street's own reason. today is what the card took before moves, so this file can read an older one too.
   const words = (q, only) => { const [c, p, moves] = counts[q]; const t = W.change(...all[q], { commutes: Math.round(c), people: Math.round(p), only, moves, today: Object.fromEntries(Object.entries(moves).filter(([, m]) => Math.abs(m[1] - m[2]) <= 1).map(([k]) => [k, 1])) }), lane = W.bikeway?.(all[q][0]); return { ...t, lines: t.lines.concat(lane || []) }; };
-  // First the eight things no card may get wrong, on every card, all counted before any fails.
-  const bad = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [], 8: [] }, any = new Set();
+  // First the eleven things no card may get wrong, on every card, all counted before any fails.
+  const bad = Object.fromEntries(Array.from({ length: 11 }, (_, k) => [k + 1, []])), any = new Set();
   all.forEach(([s, r], q) => { for (const only of [true, false]) for (const k of faults(s, r, Math.round(counts[q][0]), Math.round(counts[q][1]), counts[q][2], words(q, only))) { bad[k].push(`${B.name[s[0]]} ${B.cnn[s[0]]} to ${r}`); any.add(q + "" + only); } });
   const RULES = { 1: "name a cause that didn't change", 2: "move a count on a street they call too stressful either way", 3: "compare with two things without naming each",
-    4: "leave out the plan's separated bikeway", 5: "lower a count without saying the barriers go", 6: "leave out the cars other streets would send", 7: "leave out the 4% more cars", 8: "say a stretch isn't a Slow Street" };
+    4: "leave out the plan's separated bikeway", 5: "lower a count without saying the barriers go", 6: "leave out the cars other streets would send", 7: "leave out the 4% more cars", 8: "say a stretch isn't a Slow Street",
+    9: "take a street's through traffic without one reason in the main text", 10: "leave out where a through street's cars go, or say it of another", 11: "take more cars without saying why the residents hold" };
   for (const k of Object.keys(RULES)) console.log(`${bad[k].length} of ${2 * all.length} cards ${RULES[k]}${bad[k].length ? `: ${[...new Set(bad[k])].slice(0, 6).join("; ")}` : ""}`);
-  assert.equal(any.size, 0, `${any.size} of ${2 * all.length} cards fail one of the eight rules`);
+  assert.equal(any.size, 0, `${any.size} of ${2 * all.length} cards fail one of the eleven rules`);
 
   const wrong = [];
   all.forEach(([s, r], q) => {

@@ -27,6 +27,7 @@ let fail = 0;
 const check = (ok, msg) => { if (!ok) fail++; console.log((ok ? "ok   " : "FAIL ") + msg); };
 const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
 for (const [w, h] of [[1366, 768], [390, 844]]) {
+  const TAP = w > 500 ? "Tap a street to edit" : "Zoom in, tap a street";   // a phone's opening map is too small to hit one street
   const page = await browser.newPage({ viewport: { width: w, height: h } });
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   const url = `http://127.0.0.1:${server.address().port}${roles.path}/`;
@@ -144,7 +145,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   await page.click("wa-switch[data-cmp]"); await page.waitForTimeout(1200); check(await hint() === "Tap a colored street", `${w}: the hint (${await hint()})`);
   await page.click("[data-view=today]"); await page.waitForTimeout(1200);
   check(/Low stress \(1 or 2\)/.test(await key()) && !page.url().includes("map="), `${w}: a view button goes back to our map (${await key()})`);
-  check(await title() === "Estimated Street Roles Map" && await hint() === "Tap a street to edit", `${w}: the title and hint go back (${await title()}; ${await hint()})`);
+  check(await title() === "Estimated Street Roles Map" && await hint() === TAP, `${w}: the title and hint go back (${await title()}; ${await hint()})`);
   // the view buttons and Undo are Web Awesome's, and the pressed one says so to a screen reader; a button that's off is grey once, not faded twice
   const kit = await page.evaluate(() => [...document.querySelectorAll("[data-view], [data-reset]")].map((n) => [n.localName, n.dataset.view ? n.shadowRoot.querySelector("[part~=base]").getAttribute("aria-pressed") === n.getAttribute("aria-pressed") : true, !n.disabled || [n, n.shadowRoot.querySelector("[part~=base]")].every((x) => getComputedStyle(x).opacity === "1")].join()));
   check(kit.length === 4 && kit.every((k) => k === "wa-button,true,true"), `${w}: the page's buttons are Web Awesome buttons (${kit.join("; ")})`);
@@ -202,7 +203,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
     const c = await page.$eval(".sr-card", (n) => n.innerText.replace(/\s+/g, " "));
     check(c.includes(name) && /Closed to private cars/.test(c) && !/more cars|fewer cars|gets busier|gets calmer|NaN|undefined/.test(c) && !(await page.$(".sr-card [data-role]")), `${w}: ${name}${more} is closed, with no role to pick (${c.slice(0, 260)})`);
   }
-  check(await page.$eval("[data-edits]", (n) => n.textContent) === "Tap a street to edit" && !/[?&]t=/.test(page.url()), `${w}: a link's change to a closed road is dropped (${new URL(page.url()).search})`);
+  check(await page.$eval("[data-edits]", (n) => n.textContent) === TAP && !/[?&]t=/.test(page.url()), `${w}: a link's change to a closed road is dropped (${new URL(page.url()).search})`);
   // one side of Market closed and the other open: each card, and the name under the pointer, gives its direction
   const cardOf = async (q) => { await page.goto(url + q); await ready(); await page.waitForTimeout(1500); return page.$eval(".sr-card", (n) => n.innerText.replace(/\s+/g, " ")); };
   for (const [cnn, head, says, roles] of [["8754201", "Market St, westbound", /720 ft\. Westbound is closed to private cars.*Eastbound is open\./, 0], ["8754101", "Market St, eastbound", /730 ft\. Eastbound is open to private cars\. Westbound is closed to them\./, 2],
@@ -282,7 +283,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   await page.click(".sr-x"); check(await all() === "Our counts don't show a change.", `${w}: it keeps the result once the card closes (${await all()})`); await shot("closed-total");
   await page.goto(page.url().replace(/([?&])sel=\d+/, "$1") + "&sel=4875101"); await ready(); await page.waitForTimeout(2500);
   await page.click(".sr-card [data-role=local]"); await page.waitForTimeout(800);
-  check(await hint() === "Tap a street to edit" && /^With our network,With our network,How bikeable with our network$/.test(await named()) && !(await page.$(".sr-ours")), `${w}: back at its default there's no change (${await hint()}; ${await named()})`);
+  check(await hint() === TAP && /^With our network,With our network,How bikeable with our network$/.test(await named()) && !(await page.$(".sr-ours")), `${w}: back at its default there's no change (${await hint()}; ${await named()})`);
   check(await tall() === tall1, `${w}: naming the changes moves nothing (${tall1} then ${await tall()})`);
   await page.click(".sr-card [data-role=through]"); await page.waitForTimeout(800);
   const at2 = await page.evaluate(async () => { const el = document.getElementById("sr-map"), m = el.sfGL; el.scrollIntoView({ block: "center" });
@@ -308,7 +309,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const read = async () => { await page.waitForFunction(() => { const r = document.querySelector(".sr-result"); return r && /\.$/.test(r.textContent.trim()) && !document.querySelector(".busy"); }, null, { timeout: 60000 }); return page.evaluate(() => [".sr-result", ".sr-line", ".sr-more", "[data-total]"].map((q) => [...document.querySelectorAll(q === ".sr-more" ? ".sr-more:not(.sr-others) p" : q)].map((n) => n.textContent).join(" "))); };
   const press = async (cnn, role, q = "") => { if (cnn) { await page.goto(url + "?sel=" + cnn + q); await ready(); await page.waitForTimeout(1500); } await page.click(`.sr-card [data-role=${role}]`); await page.waitForTimeout(300); return read(); };
   const GEARY = "6070101", asLocal = await press(GEARY, "local"); await shot("geary-local");
-  check(/^About [\d,]+ more commutes have a low-stress bike route than with our network\.$/.test(asLocal[0]) && !asLocal[3] && /^Slightly more residents would be comfortable biking than with our network\.$/.test(asLocal[1]) && /Compared with our network, biking on most of it goes from most stressful \(4\) to stressful \(3\), and another 0\.6 miles reach low stress\./.test(asLocal[2]), `${w}: Geary made local names the blocks that gain, and what the count leaves out (${asLocal.join(" | ")})`);
+  check(/^About [\d,]+ more commutes have a low-stress bike route than with our network\.$/.test(asLocal[0]) && /^As a local street, it gets barriers that keep through cars off, so about 0\.6 miles of it becomes low stress for biking\. Slightly more residents would be comfortable biking than with our network\. We don't count where its cars would go\.$/.test(asLocal[1]) && /Compared with our network, biking on most of it goes from most stressful \(4\) to stressful \(3\), and another 0\.6 miles reach low stress\./.test(asLocal[2]), `${w}: Geary made local names the blocks that gain, and what the count leaves out (${asLocal.join(" | ")})`);
   const off = async () => page.evaluate(() => [document.querySelector(".sr-card [data-role=bike]")?.disabled, document.querySelector(".sr-nobike")?.textContent || ""]);
   const geary = await off(); check(geary[0] && geary[1] === "Bike would match Local: the City plans no bike route on most of it.", `${w}: Geary's bike role is greyed out, with why (${geary})`);
   await page.click(".sr-card [data-role=through]"); await page.waitForTimeout(600); await press("", "local"); const again = await read();
@@ -373,6 +374,22 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
     check(new Set(seenAt).size === 1 && !bad.length, `${w}: ${cnn}${view}: one place in every role, and Details leaves the title, the buttons and the result whole (${[...new Set(seenAt)].join(" then ")}; ${bad.join(" | ")})`);
     if (await page.$eval(".sr-more:not(.sr-others)", (n) => n.open).catch(() => false)) await page.click(".sr-more:not(.sr-others) summary");
   }
+  // With Details closed, its line is always in view on the card, and lines that don't fit fade at their end until they're
+  // scrolled to it.
+  let cut = 0;
+  if (w > 500) for (const [cnn, role, view] of [["10170000", "through", ""], ["9119000", "through", ""], ["5650000", "through", ""], [GEARY, "local", ""], ["8757101", "local", "&lat=37.7705&lng=-122.4235&z=15"], ["8020000", "through", "&lat=37.7862&lng=-122.472&z=15"]]) {
+    await page.evaluate(() => localStorage.clear()); await press(cnn, role, view); if (await page.$eval(".sr-more:not(.sr-others)", (n) => n.open)) await page.click(".sr-more:not(.sr-others) summary"); await page.waitForTimeout(400);
+    const see = () => page.evaluate(() => { const q = (x) => document.querySelector(x), b = q(".sr-more:not(.sr-others) summary").getBoundingClientRect(), c = q(".sr-card").getBoundingClientRect(), g = document.getElementById("sr-map").getBoundingClientRect(), on = document.elementFromPoint(b.left + 5, b.top + b.height / 2), l = q(".sr-lines") || q(".sr-rest");
+      return { details: b.bottom <= Math.min(c.bottom, g.bottom) && !!on?.closest("summary"), more: Math.round(l.scrollHeight - l.clientHeight - l.scrollTop), fades: [...document.querySelectorAll(".sr-fade.on")].length }; });
+    const a = await see(); await shot(`more-${cnn}`); await page.evaluate(() => { const l = document.querySelector(".sr-lines"); if (l) l.scrollTop = 1e4; }); await page.waitForTimeout(200); const z = await see();
+    check(a.details && z.details && a.fades === (a.more > 3 ? 1 : 0) && !z.fades, `${w}: ${cnn} made ${role}${view}: Details shows, and what's cut off says so (${JSON.stringify(a)}; at the end ${JSON.stringify(z)})`); cut += a.more > 3;
+  }
+  if (w > 500) check(cut > 0, `${w}: and at least one of those cards has more than fits (${cut})`);
+  // Geary as a local street gives one reason, and says its cars aren't followed; Valencia as a through street says why the residents hold.
+  await page.evaluate(() => localStorage.clear()); const gl = await press(GEARY, "local"); await shot("geary-local-card");
+  check(/^About \d+ more commutes have/.test(gl[0]) && /^As a local street, it gets barriers that keep through cars off, so about [\d.]+ miles of it becomes low stress for biking\. Slightly more residents .* We don't count where its cars would go\.$/.test(gl[1]), `${w}: Geary made local gives its reason and what's left out (${gl.join(" | ")})`);
+  await page.evaluate(() => localStorage.clear()); const vt = await press("13052101", "through");
+  check(vt[0] === "Our counts don't show a change." && /^It's low stress for biking, as with our network, and more cars don't change its comfort score\. We don't count the cars other streets would send here\.$/.test(vt[1]), `${w}: Valencia made through says why both counts hold (${vt.join(" | ")})`);
   // Opening Details, and pressing a role with it open, leaves the card and its buttons where they are. It scrolls inside.
   if (w > 500) for (const [cnn, other] of [[GEARY, "local"], ["8020000", "through"], ["3566000", "local"]]) for (const view of ["&lat=37.7815&lng=-122.476&z=13.6", ""]) {
     await page.evaluate(() => localStorage.clear()); await press(cnn, other, view); await page.waitForTimeout(400);
@@ -453,7 +470,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const tap = await middle(CALI); await page.mouse.click(...tap); await page.waitForTimeout(900); const l1 = await len(); await read(); await shot("california-again");
   const shared = new URL(page.url()).search; await cali(shared); const l2 = await len();
   await page.click(".sr-card [data-role=through]"); await page.waitForTimeout(900);
-  check(l0 === l1 && l0 === l2 && l0 === "2.1 mi" && await hint() === "Tap a street to edit" && !/[?&][tlb]=/.test(page.url()), `${w}: California is one stretch, tapped again and shared, and its old role puts it back (${l0}, ${l1}, ${l2}; ${await hint()}; ${new URL(page.url()).search})`);
+  check(l0 === l1 && l0 === l2 && l0 === "2.1 mi" && await hint() === TAP && !/[?&][tlb]=/.test(page.url()), `${w}: California is one stretch, tapped again and shared, and its old role puts it back (${l0}, ${l1}, ${l2}; ${await hint()}; ${new URL(page.url()).search})`);
   await cali("?sel=" + GEARY); const g0 = await len(), roles0 = await page.$$eval(".sr-card [data-role]", (l) => l.map((n) => n.textContent).join());
   await cali("?map=map6&compare=1&sel=" + GEARY); const g1 = await len(), roles1 = await page.$$eval(".sr-card [data-role]", (l) => l.map((n) => n.textContent).join());
   check(g0 === g1 && roles0 === roles1, `${w}: Geary is the same stretch compared (${g0} ${roles0}; ${g1} ${roles1})`); await shot("geary-compare");
@@ -538,7 +555,8 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const figs0 = [await net0(), await trip()].join();
   const page1 = await press("10170000", "through"); await shot("page-through"); check([await net0(), await trip()].join() === figs0 && page1[0] === "About 340 fewer residents would be comfortable biking than with our network." && /^Compared with our network, .* more cars, so .* less comfortable\. About 20 fewer commutes have a low-stress bike route than with our network\./.test(page1[1]), `${w}: Page made through leads with its larger loss, and moves neither figure (${figs0}; ${await net0()}, ${await trip()}; ${page1.join(" | ")})`);
   const why0 = () => page.$$eval("[data-small]", (l) => l.map((n) => [n.textContent, getComputedStyle(n).visibility, Math.round(n.getBoundingClientRect().top + scrollY)].join())); const s1 = await why0();
-  check(s1.length === 2 && s1.every((t) => /^small changes don't show,visible/.test(t)), `${w}: and beside each it says why (${s1.join(" | ")})`);
+  const foot = await page.$eval(".sr-trips table", (n) => n.getBoundingClientRect().bottom + scrollY);
+  check(s1.length === 1 && /^Small changes don't show,visible/.test(s1[0]) && +s1[0].split(",")[2] >= Math.round(foot) - 1, `${w}: and says why once, under both (${s1.join(" | ")}; ${Math.round(foot)})`);
   await page.click(".sr-x"); await page.waitForTimeout(300); check(await all() === "About 340 fewer residents would be comfortable biking than with our network. About 20 fewer commutes have a low-stress bike route.", `${w}: the panel keeps both (${await all()})`);
   // While a count runs, neither the card nor a figure shows one from before the change. Then all three agree.
   await page.evaluate(() => localStorage.clear()); await page.goto(url + "?sel=8020000"); await ready(); await page.waitForTimeout(1500);

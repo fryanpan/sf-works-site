@@ -172,23 +172,41 @@ export function cardWords(S, C, M) {
     var end = against(only), both = [commutes(c, p ? "." : end), people(p, end)];
     return (Math.abs(p) > Math.abs(c) ? both.reverse() : both).filter(Boolean);
   }
-  // Neither count follows cars onto a street made through, so every card for one says that, on its own: it's something
-  // left out, not why a count moves or stays.
-  var LEFT = "We don't count the cars other streets would send here.";
+  // Neither count follows cars from one street to another, so a card for a street made through says whose cars it leaves
+  // out, and so does one for a through street that takes another role. It's its own line: something left out, not why a
+  // count moves or stays.
+  var LEFT = "We don't count the cars other streets would send here.", GONE = "We don't count where its cars would go.";
+  // Why a through street with another role gains commutes: the blocks that become low stress, where what makes them so is
+  // the barriers a local street gets, or being a new Slow Street. Nothing where the blocks don't say.
+  function calmer(sel, role) {
+    if (role === "through" || def(sel[0]) !== "through") return "";
+    var e = {}; sel.forEach(function (j) { e[B.cnn[j]] = role; });
+    var won = sel.filter(function (j) { return band(M.edited(S, C.slow, {}, j)) > 0 && band(M.edited(S, C.slow, e, j)) === 0; }), kind = kinds(won, role);
+    if (!won.length || kind.share < 0.95 || (kind.top !== "local" && kind.top !== "slow")) return "";
+    var on = function (j) { return carsOn(role, j) === kind.top; }, a = some(sel, sum(sel, on)), b = some(sel, sum(won, on));
+    return "As a " + role + " street, " + a + (kind.top === "local" ? " gets barriers that keep through cars off" : " becomes a Slow Street") + ", so " + (a !== b ? b : a === "it" ? "it" : "that part") + " becomes low stress for biking.";
+  }
+  // A street that takes more cars and scores the same on every block: that's why the residents' count holds.
+  function steady(sel, role, moves) {
+    return !!moves && sel.some(function (j) { return shift(role, j) > 0; }) && sel.every(function (j) { var m = moves[B.cnn[j]]; return m && m[1] === m[0]; });
+  }
   function change(sel, role, res) {
     var r = rides(sel, role), c = res.commutes, p = res.people, led = Math.abs(p) > Math.abs(c), lines = [];
     // With neither count moved, what a change does to the street's own rating is the news, so it leads.
-    var rated = ride(r), own = !c && !p && !!rated, lost = barriers(sel, role, c, p, res.moves), because = p && !(lost && p < 0) ? why(sel, role, p, res.moves) : "", than = against(res.only);
+    var rated = ride(r), own = !c && !p && !!rated, lost = barriers(sel, role, c, p, res.moves), because = p && !(lost && p < 0) ? why(sel, role, p, res.moves) : "", than = against(res.only), was = def(sel[0]);
+    // a through street given another role has one reason, right under the result: for the count that leads, where it has one
+    var calm = calmer(sel, role), first = was !== "through" || role === "through" || (!c && !p) ? "" : led ? because || calm || rated : calm || rated || because;
     if (lost) lines.push(lost);
-    if (led && because) lines.push(because);
+    if (first) lines.push(first);
+    else if (led && because) lines.push(because);
     // on a street that gains or loses residents, it doesn't add that the street isn't low stress either way
     if (led) lines.push(c ? commutes(c, than) : "The commute count doesn't change" + (r.won || r.lost || r.now[0] ? ": " + noChange(r) : "."));
-    else if (c) { if (p) lines.push(people(p, than)); else lines.push(rated); }
-    else lines.push(own ? "Our counts don't change: " + noChange(r) : cap(noChange(r)));
-    lines = lines.concat(role === "bike" && bikeKeeps(sel) || [], role === "through" ? LEFT : []);
+    else if (c) { if (p) lines.push(people(p, than)); else if (!first) lines.push(rated); }
+    else lines.push(own ? "Our counts don't change: " + noChange(r) : cap(noChange(r)).replace(/\.$/, steady(sel, role, res.moves) ? ", and more cars don't change its comfort score." : "."));
+    lines = lines.concat(role === "bike" && bikeKeeps(sel) || [], role === "through" ? LEFT : was === "through" ? GONE : []);
     if (!res.only) lines.push("Counted with your other changes.");
     return { lead: own ? rated : led ? people(p, than) : c ? commutes(c, than) : "Our counts don't show a change.", lines: lines,
-      details: [cars(sel, role, !!lost || /more cars/.test(because))].concat(!led && because || [], rated && !own && lines.indexOf(rated) < 0 ? rated : []) };
+      details: [cars(sel, role, !!lost || /more cars/.test(because))].concat(!led && because && lines.indexOf(because) < 0 ? because : [], rated && !own && lines.indexOf(rated) < 0 ? rated : []) };
   }
   // All the reader's changes together, for the panel.
   function total(c, p, several) { var e = effects(c, p, true); if (several) e[0] = "Together, " + e[0].charAt(0).toLowerCase() + e[0].slice(1); return e.join(" "); }

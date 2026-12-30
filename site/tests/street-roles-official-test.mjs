@@ -82,8 +82,8 @@ assert.ok(labels.length > 12 && labels.includes("Tap a colored street") && label
 labels.push(...[...html.matchAll(/<p class="sr-q">([^<\u2060]+)/g)].map((m) => m[1].trim()));
 assert.ok(labels.includes("Commutes with low-stress biking") && labels.includes("Residents comfortable reaching daily places"), "the two headings");
 // and every heading, tab, key entry, card button, summary and the few words beside a figure
-labels.push(...[...html.matchAll(/<(?:h2|summary|th|span class="when"|span data-small|span class="sr-note" data-small)(?=[ =>])[^>]*>(?:<span>)?([^<\u2060]+)/g)].map((m) => m[1].trim()), ...SR.STRESS_BANDS.map((b) => b[1].replace(/ \(.*/, "")), "With your changes", "How bikeable with your changes", "Rerouted cars aren't counted", "Changed by you", "Your changes, not included", "Market Street could raise this", "Through on both", "Only on theirs", "Only on ours");
-assert.ok(labels.includes("small changes don't show") && html.includes("Your changes, not included") && html.includes("<span>Market Street could raise this</span>"), "the words beside the figures");
+labels.push(...[...html.matchAll(/<(?:h2|summary|th|span class="when"|p class="sr-note" data-small)(?=[ =>])[^>]*>(?:<span>)?([^<\u2060]+)/g)].map((m) => m[1].trim()), ...SR.STRESS_BANDS.map((b) => b[1].replace(/ \(.*/, "")), "Zoom in, tap a street", "With your changes", "How bikeable with your changes", "Rerouted cars aren't counted", "Changed by you", "Your changes, not included", "Market Street's rating is uncertain", "Through on both", "Only on theirs", "Only on ours");
+assert.ok(labels.includes("Small changes don't show") && html.split("mall changes don't show").length === 2 && html.includes("Your changes, not included") && html.includes("<span>Market Street's rating is uncertain</span>"), "the words beside the figures");
 for (const l of labels) assert.ok(l.split(/\s+/).length <= 5, `"${l}" is over five words`);
 assert.ok(!/with (this|the) network/i.test(html.replace(/^ *\/\/.*$/gm, "")), "the network is always our network");
 
@@ -193,7 +193,7 @@ assert.equal((figs.replace(/href="[^"]*"/g, "").match(/%/g) || []).length, 0, "n
 const note = (id) => new RegExp(`<wa-popover for="${id}"[^]*?</wa-popover>`).exec(html)[0].replace(/<[^>]+>/g, " ");
 assert.equal(note("sr-q-i").includes(`SFMTA's index rates most of Market Street 4, the most stressful. If it counted as low stress, today's figure would be about ${k(Y.market_if["2"].today)}, above the range we show.`), Y.market_grade === null, "Market's rating is in the commutes' (i)");
 if (Y.market_grade === null) assert.ok(Y.market_if["2"].today > Y.range.today[1], "and it is above the range");
-assert.equal(figs.includes("Market Street could raise this"), Y.market_grade === null, "and the words beside the range name it");
+assert.equal(figs.includes("Market Street's rating is uncertain"), Y.market_grade === null, "and the words beside the range name it");
 assert.ok(!/arterial/.test(note("sr-q-i")) && /arterials and the next size down collectors/.test(note("sr-off-i")), "arterials are explained with the official maps");
 // Every source is for the one map, so none carries its name while others don't.
 assert.ok(!/<span class="for">/.test(html.slice(html.indexOf("<h2>Data Sources</h2>"))) && /How we worked out the <a href="\/transportation\/street-roles\/about">/.test(html), "no source is marked for the map while others aren't");
@@ -203,11 +203,29 @@ assert.ok(!/<span class="for">/.test(html.slice(html.indexOf("<h2>Data Sources</
 const words = figs.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 for (const [k, t] of [["map", html], ["About", say]]) assert.ok(!/(most|few) (adults |people )?will ride|confident riders/i.test(t), `${k}: no claim about who would ride a street`);
 assert.match(words, /low stress when every block is rated 1 or 2 out of 4 for the stress of biking/);
+// The commutes' (i) says only the figures with our network are rounded to 10,000, since today's isn't; and by the page's own
+// rounding a change under 5,000 never moves one, whichever way, while one over it does.
+assert.match(note("sr-q-i"), /We round the figures with our network to 10,000, so a change under 5,000 doesn't move them\./); assert.ok(!/each figure/.test(note("sr-q-i")));
+assert.ok([Y.connected_today, ...Y.range.today].some((n) => num(k(n)) % 1e4) && [Y.connected_network, ...Y.range.network, SR.COMFORT.figures.bike.today, SR.COMFORT.figures.bike.network].every((n) => num(k(n)) % 1e4 === 0), "which figures are round");
+{
+  const src = ["sig2", "rounded", "shown"].map((f) => new RegExp(`^  function ${f}\\(.*\\}$`, "m").exec(html)[0]).join("\n"), shown = new Function(src + "; return shown;")();
+  for (const [n, top] of [Y.connected_network, ...Y.range.network].map((x) => [x, Y.commuters_in_window]).concat([[SR.COMFORT.figures.bike.network, SR.COMFORT.residents]])) for (const d of [1, 340, 2500, 4999]) {
+    assert.equal(shown(n, d, top), k(n)); assert.equal(shown(n, -d, top), k(n)); assert.notEqual(shown(n, -5001, top), k(n)); assert.notEqual(shown(n, 5001, top), k(n));
+  }
+}
+// How we measured opens with what the two main figures mean, before the roles, in a few lines.
+{
+  const first = say.slice(0, say.indexOf("The Three Roles")), top = first.slice(first.indexOf("What the Two Main Figures Mean"));
+  assert.ok(first.includes("What the Two Main Figures Mean") && top.split(" ").length < 130, `a short summary first (${top.split(" ").length} words)`);
+  for (const t of ["Commutes with low-stress biking", "Residents comfortable reaching daily places", k(Y.connected_today), k(Y.connected_network), k(SR.COMFORT.figures.bike.today), k(SR.COMFORT.figures.bike.network)]) assert.ok(top.includes(t), `the summary has ${t}`);
+}
+// A phone's hint says to zoom in first.
+assert.ok(html.includes('narrow.matches ? "Zoom in, tap a street" : "Tap a street to edit"'));
 assert.equal(M.LOW, 2, "the commute test is stress 1 or 2");
 assert.deepEqual(SR.STRESS_BANDS.map((b) => b[1]), ["Low stress (1 or 2)", "Stressful (3)", "Most stressful (4)"]);
 const score = fs.readFileSync(path.join(ROOT, "lib/comfort.py"), "utf8"), quiet = Math.round(100 * +/^QUIET_ANCHOR = ([\d.]+)/m.exec(score)[1]);
 assert.ok(quiet < 50, `a quiet street is ${quiet}% comfortable, so "under half" is wrong`);
-assert.match(words, /Today With our network Biking small changes don't show 380,000 400,000 (?!Walking)/, "biking today and with our network, and no walking row");
+assert.match(words, /Today With our network Biking 380,000 400,000 Small changes don't show (?!Walking)/, "biking today and with our network, and no walking row");
 assert.match(words, /nearest grocery store, shopping street, park, library, elementary school or high school\. It's an average over these six kinds of place, each counted by how often people go\. Commutes jump because one fixed block can open a route\. Residents rise less: we estimate under half of adults are comfortable sharing quiet streets\./);
 for (const id of ["sr-q-i", "sr-t-i", "sr-off-i"]) assert.ok(html.includes(`id="${id}"`) && html.includes(`<wa-popover for="${id}" class="ii-pop"`), `${id}: the shared popover`);
 assert.ok(say.includes(`we estimate ${quiet}% of SF adults would be comfortable on one shared with cars`), "About gives the quiet street's share");

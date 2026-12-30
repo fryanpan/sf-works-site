@@ -52,6 +52,16 @@ for (const [w, h] of [[390, 844], [1366, 768]]) for (const [name, url] of at) {
   const [l, t, r, b] = o.box;
   check(o.open && l >= 0 && t >= 0 && r <= o.vw && b <= o.vh, `${w} ${name}: the popover is whole on screen (${o.box.join(", ")} in ${o.vw} by ${o.vh})`);
   check(!o.under.length, `${w} ${name}: nothing covers it (${o.under.join(", ") || "clear"})`);
+  if (name === "street-roles") {   // a long address shows two lines, and copying it, by the button or by hand, takes all of it
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.evaluate((q) => { history.replaceState(null, "", location.pathname + q); document.querySelector("[data-share-open]").click(); document.querySelector("[data-share-open]").click(); }, "?t=" + Array.from({ length: 60 }, (_, i) => (10170000 + i * 1000).toString(36)).join("."));
+    await page.waitForTimeout(400);
+    const a = await page.evaluate(async () => { const c = document.querySelector("[data-share-url]"), s = getComputedStyle(c), sel = getSelection(); sel.selectAllChildren(c); const line = document.createRange(); line.setStart(c.firstChild, 0); line.setEnd(c.firstChild, 1);
+      return { lines: c.getBoundingClientRect().height / parseFloat(s.lineHeight === "normal" ? line.getBoundingClientRect().height : s.lineHeight), want: location.pathname + location.search, held: c.textContent, copied: await navigator.clipboard.readText(), picked: String(sel) }; });
+    check(a.lines < 2.6 && a.lines > 1.5, `${w} ${name}: a long address takes two lines (${a.lines.toFixed(1)})`);
+    check(a.want.length > 300 && [a.held, a.copied, a.picked].every((t) => t.endsWith(a.want)), `${w} ${name}: and copies whole (${[a.held, a.copied, a.picked].map((t) => t.length)})`);
+    await page.evaluate(() => getSelection().removeAllRanges());
+  }
   if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `share-${name}-${w}.png`) });
   await page.close();
 }

@@ -143,7 +143,7 @@ export function sig2(n) {
 const MARKET_IF = SUMMARY.market_if["2"];
 export const MARKET = SUMMARY.market_grade !== null ? { about: "", today: "", range: "" } : {
   today: `SFMTA's index rates most of Market Street 4, the most stressful. If it counted as low stress, today's figure would be about ${sig2(MARKET_IF.today)}, above the range we show.`,
-  range: "Market Street could raise this",
+  range: "Market Street's rating is uncertain",
   about: `Market Street's rating decides much of today's count: SFMTA's index rates most of it 4, and at level 2 both ways from Steuart Street to Van Ness Avenue, about ${sig2(MARKET_IF.today)} commutes would connect today and ${sig2(MARKET_IF.network)} with our network, both above the ranges we show.`,
 };
 

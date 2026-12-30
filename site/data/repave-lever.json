@@ -1,15 +1,15 @@
 {
- "generated": "2026-12-29",
+ "generated": "2026-12-30",
  "mileBasis": "per direction of travel",
  "sources": {
   "pci": {
    "id": "78va-8dhi",
-   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-27]",
-   "queried": "2026-12-27",
-   "rows": 307731,
-   "blocks": 18423,
-   "repaveEvents": 24924,
-   "repavedBlocks": 16267,
+   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-30]",
+   "queried": "2026-12-30",
+   "rows": 307748,
+   "blocks": 18425,
+   "repaveEvents": 24938,
+   "repavedBlocks": 16269,
    "lightEvents": 3743,
    "undatedTreatments": 70,
    "widenedEventsAdded": 1172,
@@ -61,10 +61,10 @@
    ]
   },
   "layer": {
-   "tag": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-29]",
-   "queried": "2026-12-29",
-   "rows": 5498,
-   "lastEdited": "2026-12-28"
+   "tag": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-30]",
+   "queried": "2026-12-30",
+   "rows": 5506,
+   "lastEdited": "2026-12-29"
   },
   "snapshots": {
    "tag": "[web.archive.org captures of DataSF ygmz-vaxd \u2014 read 2026-09-22]",
@@ -96,24 +96,24 @@
   },
   "feed": {
    "id": "btxj-k9uh",
-   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-26]",
-   "queried": "2026-12-26",
-   "rows": 7611,
+   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-30]",
+   "queried": "2026-12-30",
+   "rows": 7646,
    "completedRows": 5
   },
   "centerlines": {
    "id": "3psu-pn9h",
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-29]",
-   "queried": "2026-12-29",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-30]",
+   "queried": "2026-12-30",
    "blocks": {
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-29]",
-    "queried": "2026-12-29",
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-30]",
+    "queried": "2026-12-30",
     "all": 17176,
     "active": 16378,
     "accepted": 13190
    },
-   "pciIdsNotInCenterlines": 4234,
-   "pciIdsNotInCenterlinesNamedIntersection": 4232,
+   "pciIdsNotInCenterlines": 4236,
+   "pciIdsNotInCenterlinesNamedIntersection": 4234,
    "pciIdsInCenterlines": 14189
   }
  },
@@ -123,22 +123,22 @@
   "rated": 2886,
   "unrated": 191,
   "milesUnit": "per direction of travel, as the plan's 472 miles (printed p. 20) are counted, times the share of each block the plan draws",
-  "miles": 458.3,
+  "miles": 458.5,
   "partialBlocks": 72,
   "directions": {
    "rule": "A plan block's miles are the block's miles per direction of travel, times the part of it the plan draws where the plan's line stops partway along it: the sum of its bikeway layer rows' own lengths where the layer carries it, else its centerline length once where the street centerline's oneway flag is F or T, else twice.",
    "blocks_by_basis": {
-    "centerline two-way": 1672,
-    "layer rows": 3868,
+    "centerline two-way": 1670,
+    "layer rows": 3870,
     "centerline one-way": 614
    },
    "layer": {
-    "queried": "2026-12-29"
+    "queried": "2026-12-30"
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-29]",
-    "queried": "2026-12-29"
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-30]",
+    "queried": "2026-12-30"
    }
   }
  },
@@ -1731,15 +1731,15 @@
   },
   {
    "year": 2026,
-   "blocks": 96,
-   "miles": 10.67,
-   "milesShort": 4.46,
+   "blocks": 97,
+   "miles": 10.85,
+   "milesShort": 4.65,
    "milesReceived": 0.94,
    "milesAlready": 5.26,
    "milesUndated": 0.0,
    "milesLater": 0.0,
    "blocks_by_grade": {
-    "short": 46,
+    "short": 47,
     "already": 46,
     "received": 4
    },
@@ -1747,7 +1747,7 @@
     "Folsom St",
     "Winston Dr"
    ],
-   "snapshotAgree": 92,
+   "snapshotAgree": 93,
    "snapshotDisagree": 4,
    "snapshotReceived": 0,
    "layerReceivedWhereSnapshotsExist": 4
@@ -1851,7 +1851,7 @@
  "intervals": {
   "recordSpan": [
    "1947-11-01",
-   "2026-12-24"
+   "2026-12-29"
   ],
   "cuts": {
    "plan blocks, accepted streets, 2010\u20132025": {
@@ -1936,21 +1936,21 @@
    }
   },
   "gapAllBlocks": {
-   "gaps": 8408,
+   "gaps": 8420,
    "droppedUnderOneYear": 249,
    "medianYears": 26.1,
    "p25": 19.6,
-   "p75": 34.7
+   "p75": 34.8
   },
   "gapPlanBlocks": {
-   "gaps": 1685,
+   "gaps": 1686,
    "droppedUnderOneYear": 31,
-   "medianYears": 26.1,
+   "medianYears": 26.0,
    "p25": 19.3,
    "p75": 33.5
   },
   "gapPlanBlocksSince1990": {
-   "gaps": 609,
+   "gaps": 610,
    "droppedUnderOneYear": 30,
    "medianYears": 21.4,
    "p25": 14.8,
@@ -1959,14 +1959,14 @@
   "planBlocks": 3077,
   "planBlocksEverRepaved": 2442,
   "planBlocksRepavedSince2000": 2017,
-  "planBlocksRepavedSince2010": 1534,
+  "planBlocksRepavedSince2010": 1535,
   "planBlocksRepavedPerYear2010to2025": 92.1,
   "planBlocksRepavedPerYear2021to2025": 69.4,
   "impliedPlanCycleYears": 33.4,
   "impliedPlanCycleYearsRecent": 44.3,
   "cityBlocks": {
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-29]",
-   "queried": "2026-12-29",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-30]",
+   "queried": "2026-12-30",
    "all": 17176,
    "active": 16378,
    "accepted": 13190
@@ -2007,7 +2007,7 @@
    "2023": 45,
    "2024": 90,
    "2025": 92,
-   "2026": 113
+   "2026": 114
   },
   "cityBlocksByYear": {
    "2000": 360,
@@ -2036,7 +2036,7 @@
    "2023": 382,
    "2024": 470,
    "2025": 454,
-   "2026": 426
+   "2026": 437
   }
  },
  "openings": [
@@ -2067,15 +2067,15 @@
   {
    "year": 2026,
    "agency": "Public Works",
-   "blocks": 109,
-   "miles": 15.76,
-   "milesShort": 11.17,
-   "blocksAlsoRepavedSameOrNextYear": 14
+   "blocks": 122,
+   "miles": 18.17,
+   "milesShort": 12.83,
+   "blocksAlsoRepavedSameOrNextYear": 18
   }
  ],
  "openingAgencies": {
   "SF DPW IDC - Streets & Highways": 139,
-  "SF DPW IDC - Hydraulic": 46,
+  "SF DPW IDC - Hydraulic": 61,
   "SF DPW BDC - Architecture": 8,
   "SF DPW BDC - Building Project Management": 2
  },
@@ -3696,6 +3696,14 @@
     "street": "Octavia St",
     "facility": "Shared",
     "miles": 0.1246,
+    "grade": "short"
+   },
+   {
+    "cnn": "6276000",
+    "date": "2026-12-29",
+    "street": "Golden Gate Ave",
+    "facility": "Shared",
+    "miles": 0.1841,
     "grade": "short"
    }
   ]

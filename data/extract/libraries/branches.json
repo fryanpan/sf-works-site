@@ -1,7 +1,7 @@
 {
  "source": "libraries",
  "key": "branches",
- "fetched_on": "2026-09-22",
+ "fetched_on": "2026-12-30",
  "meta": {
   "source": "DataSF City Facilities, department Public Library, minus Library Support Services",
   "dataset": "https://data.sf.gov/d/nc68-ngbr",
@@ -15,6 +15,16 @@
   "not_counted": "SFPL Book Stop kiosks (Treasure Island, Dogpatch, Sunnydale) and the Mission temporary site"
  },
  "records": [
+  {
+   "name": "Presidio Branch Library",
+   "facility_id": "1340.0",
+   "address": "3150 SACRAMENTO ST",
+   "lat": 37.788910970000074,
+   "lon": -122.44485234499996,
+   "closed_from": null,
+   "reopens": null,
+   "closure_source": null
+  },
   {
    "name": "Ocean View Branch Library",
    "facility_id": "1200.0",
@@ -281,16 +291,6 @@
    "address": "850 COLUMBUS AVE",
    "lat": 37.80253081500007,
    "lon": -122.41313485899997,
-   "closed_from": null,
-   "reopens": null,
-   "closure_source": null
-  },
-  {
-   "name": "Presidio Branch Library",
-   "facility_id": "1340.0",
-   "address": "3150 SACRAMENTO ST",
-   "lat": 37.788910970000074,
-   "lon": -122.44485234499996,
    "closed_from": null,
    "reopens": null,
    "closure_source": null

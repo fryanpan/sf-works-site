@@ -151,6 +151,18 @@ def status(facility, rows):
     return ("meets" if met == len(rows) else "partial" if met else "short"), met
 
 
+def baseline_metres(met_m, met_rows, before):
+    """How much of a block's met_m was there before its work: the lengths of the `before` rows that met then.
+
+    `met_rows` is (metres, dated since adoption) for each row that meets the plan now. The rows that met before are
+    the undated ones first, then the rest in order. Splitting by the number of rows instead took each row to be as
+    long as the next: on 2026-12-30 three short pieces of Avenue of the Palms' new bikeway (18 to 148 m) landed beside
+    its two 2002 lanes (678 m each), and 3 of 5 rows, not 190 of 1,546 m, counted as added."""
+    old_first = [m for m, since in sorted(met_rows, key=lambda r: bool(r[1]))]
+    total = sum(old_first)
+    return met_m * sum(old_first[:before]) / total if total else 0.0
+
+
 def months(a, b):
     """['2025-03', ..., b] inclusive."""
     y, m = int(a[:4]), int(a[5:7])
@@ -324,7 +336,9 @@ def main():
                                   "metres": round(met_m)})
                 since = None
             elif before:
-                met_base_m = met_m * before / met_rows
+                met_base_m = baseline_metres(met_m, [
+                    (row_metres(r), any(d and d >= ADOPTED for d in row_dates(r)))
+                    for r in rows if row_meets(p["facility"], r["FACILITY_T"])], before)
         kind = flags.get(cnn)
         g = kind if kind in ("upgrade", "new") else "other"
         status_rows.append({"cnn": cnn, "street": p["street"], "facility": p["facility"], "status": st,

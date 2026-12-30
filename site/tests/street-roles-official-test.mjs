@@ -207,7 +207,7 @@ assert.ok(say.includes(`a Slow Street at ${type("slow")}% and a lane with flexib
   assert.deepEqual([Y.connected_network, Y.connected_today].map(k), ["160,000", "56,000"], "the published counts");
   assert.deepEqual(Object.keys(X.ratings).sort(), Bk.cnn.filter((c, i) => st.slow[i] === "1").sort(), "a rating for every Slow Street block");
   assert.deepEqual(X.unrated, [], "the index rates every Slow Street block, so About names no other source");
-  assert.ok(html.includes("return M.edited(S, C.slow, st.edits, i);") && html.includes("M.edited(S, X.slow, edits, i)") && html.includes("count(levels(S, R, X.shares, d.edits))"), "the map and the counts use it");
+  assert.ok(html.includes("return M.edited(S, C.slow, st.edits, i);") && html.includes("M.edited(S, X.slow, edits, i)") && html.includes("level = levels(S, R, X.shares, d.edits)") && html.includes("residents: count(level) - R.figures.network"), "the map and the counts use it");
   // Its cars are SFMTA's own counts, never the 4% of a boundary road; a street with no count from before gets no figure.
   assert.deepEqual([X.cars["LAKE ST"], X.cars["GOLDEN GATE AVE"], X.cars["CLAY ST"]], [[5310, 820], [1770, 790], undefined]);
   assert.ok(say.includes("Lake St 5,310 and 820") && say.includes("not a forecast"), "About gives the counts");
@@ -244,4 +244,22 @@ assert.ok(!/Market Street is rated/.test(words), "Market's rating is on About, n
 assert.equal(say.includes(`about ${k(mkt.today)} commutes would connect today and ${k(mkt.network)} with our network, both above the ranges we show`), open, "and About gives the counts");
 const reasons = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/street-roles/rulings.json"), "utf8")).rulings;
 for (const r of reasons) assert.ok(say.includes(r.reason.replace(/<[^>]+>/g, "")), `About's table has ${r.id}`);
+// What the residents' figure is, and what it can't say: each of these is on "How we measured", and the two counts'
+// different rules are behind the question's (i) too.
+const K = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/street-roles/residents-cases.json"), "utf8")), near = K.near_ties, tens = (n) => Math.round(n / Q.kinds.length / 10) * 10, pageOne = K.cases.find((c) => c.name === "PAGE ST to through");
+assert.deepEqual([tens(bike.network - pageOne.residents), tens(near.network - near.residents)], [620, 820]);
+for (const [what, re] of [
+  ["an expected count", /That's an expected count, not a head count: 100 residents whose route scores 42% count as 42\./],
+  ["averaged over kinds of place", /The figure is the plain average of six counts, one for each kind of place\./],
+  ["set against our network", /compares the result with our network, not with today\./],
+  ["homes at the nearest corner", /We place each Census block's residents at its nearest corner/],
+  ["what near ties do to Page", /lowers the count by about 620\b.*split them among all the corners nearly as close \(within 25 feet\), Page Street's figure is about 820\./],
+  ["no limit on detours", /We set no limit on detours beyond that/],
+  ["no number for a small gain", /We give no number for a gain under 100 residents, only "slightly more"\. Making a street like Geary Boulevard local .* could really be a loss\./],
+  ["two rules", /The two counts on a card follow different rules, so one can move a lot while the other stays put\./],
+  ["cars left out", /Neither count adds the cars that would move onto a street you make a through street\./],
+  ["two bases for Slow Streets", /these streets are scored on two bases, SFMTA's own counts for some and the average for the rest, and a counted street's result can't be ranked against an uncounted one's\./],
+]) assert.match(say, re, `How we measured says: ${what}`);
+assert.ok(!/\b(18|20) (more )?residents/.test(say), "and it gives no number for Geary's gain");
+assert.match(words, /The two counts follow different rules, so one can move without the other\. A commute needs every block to be low stress\. Residents count by the comfort of their route's least comfortable block\./);
 console.log("street-roles-official-test: ok");

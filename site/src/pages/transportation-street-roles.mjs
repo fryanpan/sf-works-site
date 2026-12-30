@@ -341,7 +341,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   }
   function counted(e) {
     var d = e.data;
-    delete asked[d.key]; held[d.key] = [d.commutes, d.residents / C.kinds];
+    delete asked[d.key]; held[d.key] = [d.commutes, d.residents / C.kinds, d.today];
     if (counting) land(); else if (sel.length && !card.hidden) resay();
     total();
   }
@@ -438,7 +438,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   function result() {
     var rest = without(sel), b = counts(rest);
     if (counting || !b) return null;
-    return { commutes: Math.round(count - b[0]), people: Math.round(comf - b[1]), only: JSON.stringify(rest) === "{}" };
+    return { commutes: Math.round(count - b[0]), people: Math.round(comf - b[1]), only: JSON.stringify(rest) === "{}", today: (counts(st.edits) || [])[2] };
   }
   function sfMapToken(t) { return window.sfMap ? sfMap.token(t) : "var(" + t + ")"; }
   function figures() {
@@ -919,6 +919,7 @@ ${infoPopover("sr-q-i", [
 ${infoPopover("sr-t-i", [
     `Residents we estimate would be comfortable the whole way, up to ${COMFORT.params.short_min} minutes, to the nearest school, park, library or shops.`,
     `Commutes jump because one fixed block can open a route. Residents rise less: we estimate under half of adults are comfortable sharing quiet streets.`,
+    `The two counts follow different rules, so one can move without the other. A commute needs every block to be low stress. Residents count by the comfort of their route's least comfortable block.`,
     ROUNDED,
   ])}
 ${WA_HEAD}

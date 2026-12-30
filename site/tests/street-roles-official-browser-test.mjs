@@ -85,7 +85,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const alone = await page.$$eval(".sr-q", (l) => l.map((q) => { const r = document.createRange(), t = q.firstChild, e = t.nodeValue.replace(/[\s\u2060]+$/, "").length; r.setStart(t, e - 1); r.setEnd(t, e); const a = r.getBoundingClientRect(), b = q.querySelector(".ii").getBoundingClientRect(); return b.top < a.bottom && b.bottom > a.top; }));
   check(alone.length === 2 && alone.every(Boolean), `${w}: each (i) is beside its question (${alone})`);
   // what the words and ranges mean is behind each question's (i), and the panel fits the laptop screen
-  for (const [id, want] of [["sr-q-i", /rated 1 or 2 out of 4.*The low end.*We don't count those cars.*Both ranges leave out an open question, how to rate Market Street.*today's figure would be about 92,000/], ["sr-t-i", /one fixed block can open a route.*we estimate under half of adults/]]) {
+  for (const [id, want] of [["sr-q-i", /rated 1 or 2 out of 4.*The low end.*We don't count those cars.*Both ranges leave out an open question, how to rate Market Street.*today's figure would be about 92,000/], ["sr-t-i", /one fixed block can open a route.*we estimate under half of adults.*The two counts follow different rules/]]) {
     await page.click("#" + id); await page.waitForTimeout(500);
     const say = await page.$eval(`wa-popover[for=${id}]`, (n) => n.innerText.replace(/\s+/g, " "));
     check(want.test(say) && await page.isVisible(`wa-popover[for=${id}] li`), `${w}: ${id} explains the figure (${say.slice(0, 80)})`); if (id === "sr-q-i") await shot("info-question");
@@ -254,8 +254,8 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const res = await page.$eval(".sr-result", (n) => n.textContent), weight = (q) => page.$eval(q, (n) => +getComputedStyle(n).fontWeight);
   const inside = () => page.$eval(".sr-more:not(.sr-others)", (n) => [n.open, [...n.querySelectorAll("p:not(.sr-nobike)")].map((p) => p.textContent)]);
   check(/^2\.[01] mi\. Guerrero Street and San Jose Avenue carry through traffic a block away\.$/.test(dol[0]) && dol[1] === res && dol.length === 3, `${w}: under the buttons, one result and why (${text})`);
-  check(res === "The commute count doesn't change." && await weight(".sr-result") > 500 && await weight(".sr-line") < 500, `${w}: the result in bold, and the line isn't (${res})`);
-  check(dol[2] === "It's too stressful for biking either way.", `${w}: then why (${dol.slice(2).join(" ")})`);
+  check(res === "Our counts don't show a change." && await weight(".sr-result") > 500 && await weight(".sr-line") < 500, `${w}: the result in bold, and the line isn't (${res})`);
+  check(dol[2] === "They leave out cars that would move here.", `${w}: then why (${dol.slice(2).join(" ")})`);
   const [isOpen, more] = await inside();
   check(!isOpen && more.length === 2, `${w}: the rest is behind Details, closed (${more.join(" | ")})`);
   check(more[0] === "This street gets busier; we can't say by how much. As a local street, it would have fewer cars.", `${w}: cars (${more[0]})`);
@@ -293,7 +293,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const read = async () => { await page.waitForFunction(() => { const r = document.querySelector(".sr-result"); return r && /\.$/.test(r.textContent.trim()) && !document.querySelector(".busy"); }, null, { timeout: 60000 }); return page.evaluate(() => [".sr-result", ".sr-line", ".sr-more", "[data-total]"].map((q) => [...document.querySelectorAll(q === ".sr-more" ? ".sr-more:not(.sr-others) p" : q)].map((n) => n.textContent).join(" "))); };
   const press = async (cnn, role, q = "") => { if (cnn) { await page.goto(url + "?sel=" + cnn + q); await ready(); await page.waitForTimeout(1500); } await page.click(`.sr-card [data-role=${role}]`); await page.waitForTimeout(300); return read(); };
   const GEARY = "6070101", asLocal = await press(GEARY, "local"); await shot("geary-local");
-  check(/^About [\d,]+ more commutes have a low-stress bike route\.$/.test(asLocal[0]) && !asLocal[3] && /^About 20 more residents would be comfortable biking\. Cars moved to nearby streets aren't counted\.$/.test(asLocal[1]) && /For biking, most of it goes from 4 to 3, and another 0\.6 miles reach low stress\./.test(asLocal[2]), `${w}: Geary made local names the blocks that gain, and what the count leaves out (${asLocal.join(" | ")})`);
+  check(/^About [\d,]+ more commutes have a low-stress bike route\.$/.test(asLocal[0]) && !asLocal[3] && /^Slightly more residents would be comfortable biking than with our network\. Cars moved to nearby streets aren't counted\.$/.test(asLocal[1]) && /For biking, most of it goes from 4 to 3, and another 0\.6 miles reach low stress\./.test(asLocal[2]), `${w}: Geary made local names the blocks that gain, and what the count leaves out (${asLocal.join(" | ")})`);
   const off = async () => page.evaluate(() => [document.querySelector(".sr-card [data-role=bike]")?.disabled, document.querySelector(".sr-nobike")?.textContent || ""]);
   const geary = await off(); check(geary[0] && geary[1] === "Bike would match Local: the City plans no bike route on most of it.", `${w}: Geary's bike role is greyed out, with why (${geary})`);
   await page.click(".sr-card [data-role=through]"); await page.waitForTimeout(600); await press("", "local"); const again = await read();
@@ -306,7 +306,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const q1 = new URL(page.url()).search.replace(/^\?/, "&").replace(/&sel=\d+/, ""), lakeOnly = gain(editsIn(q1));
   await page.goto(url + "?sel=" + GEARY + q1); await ready(); await page.waitForTimeout(2500); await page.click(".sr-card [data-role=local]");
   const during = await all(); await read(); await page.waitForTimeout(300); const both2 = await all(), e2 = editsIn(new URL(page.url()).search), sumAll = gain(e2);
-  const geOnly = gain(Object.fromEntries(Object.entries(e2).filter(([, v]) => v === "local"))), near10 = (x) => Math.round(x / 10) * 10, given = +(/about ([\d,]+) (more )?commutes/i.exec(both2)?.[1] || "0").replace(",", "") * (/lose/.test(both2) ? -1 : 1);
+  const geOnly = gain(Object.fromEntries(Object.entries(e2).filter(([, v]) => v === "local"))), near10 = (x) => Math.round(x / 10) * 10, given = +(/about ([\d,]+) (more|fewer) commutes/i.exec(both2)?.[1] || "0").replace(",", "") * (/fewer commutes/.test(both2) ? -1 : 1);
   check(during !== "" && /^Together, about [\d,]+ /.test(both2) && Math.abs(given - sumAll) <= 5.5, `${w}: Lake and Geary together (${during}; ${both2}; the model gives ${Math.round(sumAll)}, one at a time ${Math.round(lakeOnly)} and ${Math.round(geOnly)}, ${near10(lakeOnly + geOnly)} added up)`); await shot("together");
   await page.click(".sr-x"); await page.waitForTimeout(300); check(await all() === both2 && await seen("[data-total]"), `${w}: and it stays once the card closes (${await all()})`); await shot("together-closed");
   const link2 = new URL(page.url()).search; await page.goto(url + link2); await ready(); await page.waitForFunction(() => /\.$/.test(document.querySelector("[data-total]").textContent), null, { timeout: 60000 }).catch(() => {}); check(await all() === both2, `${w}: and in a link (${await all()})`);
@@ -317,7 +317,13 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   }
   // Cards whose lines once read as if they disagreed: each gives the cause.
   const pageLocal = await press("10170000", "local");
-  check(pageLocal[0] === "Fewer than 10 residents would no longer be comfortable biking." && /^About 480 ft of it has more cars than as a bike street, so it's less comfortable\. The commute count doesn't change: it stays low stress for biking either way\./.test(pageLocal[1]) && /^This street keeps the car traffic it has today\.$/.test(pageLocal[2]), `${w}: Page made local says what it loses (${pageLocal.join(" | ")})`); await shot("page-local");
+  check(pageLocal[0] === "Slightly fewer residents would be comfortable biking than with our network." && /^Biking comfort is about the same as today; our network would raise it\. The commute count doesn't change: it stays low stress for biking either way\./.test(pageLocal[1]) && /^This street keeps the car traffic it has today\. As a bike street, 480 ft of it would have fewer cars\.$/.test(pageLocal[2]), `${w}: Page made local says what it loses (${pageLocal.join(" | ")})`); await shot("page-local");
+  // A bike street that only loses our network's gain says so, and a quiet street made through says what the counts leave out.
+  const first = (name, role) => ST.blocks.cnn[ST.blocks.name.findIndex((n, i) => n === name && ST.roles[ST.blocks.role[i]] === role)];
+  await page.evaluate(() => localStorage.clear()); const a41 = await press(first("41ST AVE", "bike"), "local"); await shot("41st-local");
+  check(/^About \d{3} fewer residents would be comfortable biking than with our network\.$/.test(a41[0]) && /^Biking comfort is about the same as today, even with calmer traffic; our network would raise it\./.test(a41[1]) && !/no longer|lose/.test(a41.join()), `${w}: 41st Ave made local (${a41.join(" | ")})`);
+  await page.evaluate(() => localStorage.clear()); const quiet = await press(first("ECKER ST", "local"), "through"); await shot("ecker-through");
+  check(/commutes have a low-stress bike route than with our network\.$/.test(quiet[0]) && /The residents count can't show this: it leaves out cars that would move here\./.test(quiet[1]), `${w}: Ecker St made through (${quiet.join(" | ")})`);
   await page.evaluate(() => localStorage.clear()); const up1 = await press("8757101", "local");
   check(/ost of it is already low stress, and the calmer blocks don't get there\. Cars moved to nearby streets/.test(up1[1]) && !/none/.test(up1.join()) && !/same blocks/.test(up1.join()), `${w}: Upper Market made local (${up1.join(" | ")})`);
   await page.evaluate(() => localStorage.clear()); const fif = await press(ST.blocks.cnn[ST.blocks.name.findIndex((n, i) => n === "15TH ST" && ST.roles[ST.blocks.role[i]] === "local")], "through");
@@ -452,10 +458,10 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const trip = () => page.$eval("[data-trip=bike]", (n) => n.textContent), net0 = () => page.$eval("[data-net]", (n) => n.textContent);
   await page.evaluate(() => localStorage.clear()); await page.goto(url); await ready();
   const figs0 = [await net0(), await trip()].join();
-  const page1 = await press("10170000", "through"); await shot("page-through"); check([await net0(), await trip()].join() === figs0 && page1[0] === "About 620 residents would no longer be comfortable biking." && /^It has more cars than as a bike street, so it's less comfortable\. About 20 commutes lose their low-stress bike route\.$/.test(page1[1]), `${w}: Page made through leads with its larger loss, and moves neither figure (${figs0}; ${await net0()}, ${await trip()}; ${page1.join(" | ")})`);
+  const page1 = await press("10170000", "through"); await shot("page-through"); check([await net0(), await trip()].join() === figs0 && page1[0] === "About 620 fewer residents would be comfortable biking than with our network." && /^It has more cars than as a bike street, so it's less comfortable\. About 20 fewer commutes have a low-stress bike route\.$/.test(page1[1]), `${w}: Page made through leads with its larger loss, and moves neither figure (${figs0}; ${await net0()}, ${await trip()}; ${page1.join(" | ")})`);
   const why0 = () => page.$$eval("[data-small]", (l) => l.map((n) => [n.textContent, getComputedStyle(n).visibility, Math.round(n.getBoundingClientRect().top + scrollY)].join())); const s1 = await why0();
   check(s1.length === 2 && s1.every((t) => /^small changes don't show,visible/.test(t)), `${w}: and beside each it says why (${s1.join(" | ")})`);
-  await page.click(".sr-x"); await page.waitForTimeout(300); check(await all() === "About 620 residents would no longer be comfortable biking. About 20 commutes lose their low-stress bike route.", `${w}: the panel keeps both (${await all()})`);
+  await page.click(".sr-x"); await page.waitForTimeout(300); check(await all() === "About 620 fewer residents would be comfortable biking than with our network. About 20 fewer commutes have a low-stress bike route.", `${w}: the panel keeps both (${await all()})`);
   // While a count runs, neither the card nor a figure shows one from before the change. Then all three agree.
   await page.evaluate(() => localStorage.clear()); await page.goto(url + "?sel=8020000"); await ready(); await page.waitForTimeout(1500);
   const cdp = await page.context().newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
@@ -468,7 +474,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   await page.evaluate(() => localStorage.clear()); await page.goto(url); await ready();
   const lakeNow = () => page.evaluate(async () => { const S = await (await fetch(document.querySelector("link[rel=sr-streets]").href)).json(), i = S.blocks.cnn.indexOf("8020000"); return document.getElementById("sr-map").sfGL.querySourceFeatures("sr").find((f) => f.properties.i === i)?.properties.s1; });
   const lake = await press("8020000", "through"), lakeOn = await lakeNow(); await shot("lake-through");
-  check(/^About 400 residents would no longer be comfortable biking\.$/.test(lake[0]) && /About 210 commutes lose/.test(lake[1]) && /to (most stressful \(4\)|4)/.test(lake[1] + lake[2]) && lakeOn === 2, `${w}: Lake made through is rated by the index (${lake.join(" | ")}; ${lakeOn})`);
+  check(/^About 400 fewer residents would be comfortable biking than with our network\.$/.test(lake[0]) && /About 210 fewer commutes have/.test(lake[1]) && /to (most stressful \(4\)|4)/.test(lake[1] + lake[2]) && lakeOn === 2, `${w}: Lake made through is rated by the index (${lake.join(" | ")}; ${lakeOn})`);
   await page.click("[data-reset]"); await page.waitForTimeout(1500);
   check([await net0(), await trip()].join() === figs0 && await lakeNow() === 0 && await page.isDisabled("[data-reset]") && !(await seen(".sr-card")), `${w}: undo puts Lake and both figures back (${await net0()}, ${await trip()}; ${await lakeNow()})`);
   await page.evaluate(() => localStorage.clear());

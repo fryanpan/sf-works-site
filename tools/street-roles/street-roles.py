@@ -2056,11 +2056,18 @@ def comfort(args):
     check()
 
 
+NEAR_TIE_FT = 25   # corners this much farther than a home's nearest count as nearly as close (recount())
+
+
 def recount(args):
     """tools/street-roles/residents-cases.json: the biking count for each case's changed streets by the comfort build's own
     search, lib/comfort.py scoring the changed network, for site/tests/street-roles-residents-test.mjs to hold the page's
     recount to. Each case has its edits, a role by CNN; this fills in residents, summed over the kinds of place. A
-    Slow Street made through takes SFMTA's own counts where it has them, as the page does (slow-index.json)."""
+    Slow Street made through takes SFMTA's own counts where it has them, as the page does (slow-index.json).
+
+    near_ties sizes one choice for the About page. A census block's residents all start at its nearest corner, often by
+    a foot or two. This counts the first case again with each block split evenly over every corner within NEAR_TIE_FT of
+    its nearest. `recount --ties` counts only that."""
     sys.path.insert(0, os.path.join(ROOT, "lib"))
     import comfort as CF
     RT = paths.load("residents-travel.py", "residents_travel")
@@ -2073,17 +2080,34 @@ def recount(args):
     homes, gaps = T["homes"]["bike"]
     places, limit = {k: T["places"][k]["bike"] for k in kinds}, RT.SHORT_MIN * RT.RIDE_FPM
     doc = json.load(open(CASES_FILE, encoding="utf-8"))
-    for case in doc["cases"]:
-        roles = [case["edits"].get(str(c), ROLES[r]) for c, r in zip(B["cnn"], B["role"])]
+
+    def total(edits, homes, gaps, pop):
+        roles = [edits.get(str(c), ROLES[r]) for c, r in zip(B["cnn"], B["role"])]
         f, sep, on, off = role_changes(B, roles, slow_today, O.FILTER_TRAFFIC["ltn"][0], O.FILTER_TRAFFIC["slow"][0])
         for i in off:
             if all(cars.get(B["name"][i], (None, None))):
                 f[i] = cars[B["name"][i]][0] / cars[B["name"][i]][1]
         net = base.with_changes([a * b for a, b in zip(f, f_tod)], sep, on, off, slow_cut_mph=O.SLOW["mph"][1], speed_factor=g_tod, tod=True)
         net.tod_factor = list(f_tod)
-        fig = RT.comfort_access(streets, net, homes, gaps, T["pop"], places, None, "bike", limit, RT.Net(streets, net, "bike"))
-        case["residents"] = round(sum(fig[k][1] for k in kinds), 2)
-        print("recount %s: %.2f" % (case["name"], case["residents"]), file=sys.stderr, flush=True)
+        fig = RT.comfort_access(streets, net, homes, gaps, pop, places, None, "bike", limit, RT.Net(streets, net, "bike"))
+        return sum(fig[k][1] for k in kinds)
+
+    if not args.ties:
+        for case in doc["cases"]:
+            case["residents"] = round(total(case["edits"], homes, gaps, T["pop"]), 2)
+            print("recount %s: %.2f" % (case["name"], case["residents"]), file=sys.stderr, flush=True)
+    import numpy as np
+    corners_ = np.array(T["usable"]["bike"])
+    xy = np.array([RT.fxy(*T["pts"][c]) for c in corners_])
+    split = []
+    for r, h, g, p in zip(T["recs"], homes, gaps, T["pop"]):
+        d = np.hypot(*(xy - np.array(RT.fxy(r["lon"], r["lat"]))).T)
+        near = np.nonzero(d <= g + NEAR_TIE_FT)[0] if h >= 0 else []
+        split += [(corners_[c], d[c], p / len(near)) for c in near] or [(h, g, p)]
+    split = [np.array(x) for x in zip(*split)]
+    first = doc["cases"][0]
+    doc["near_ties"] = {"ft": NEAR_TIE_FT, "name": first["name"], "network": round(total({}, *split), 2), "residents": round(total(first["edits"], *split), 2)}
+    print("near ties %s" % doc["near_ties"], file=sys.stderr)
     stable.write_json(CASES_FILE, doc, indent=1)
 
 
@@ -2270,7 +2294,8 @@ def main():
     sub.add_parser("slow")
     sub.add_parser("calm")
     sub.add_parser("comfort")
-    sub.add_parser("recount")
+    p = sub.add_parser("recount")
+    p.add_argument("--ties", action="store_true", help="only near_ties")
     sub.add_parser("check")
     a = ap.parse_args()
     {"prepare": prepare, "rulings": rulings, "ends": ends, "route": route, "slow": slow, "calm": calm, "comfort": comfort, "recount": recount, "check": lambda _a: check()}[a.cmd](a)

@@ -11,7 +11,7 @@ The Street Roles Map (`/transportation/street-roles`): a role for every street b
     python3 analysis/crash-profiles/calm-inputs.py --turns   # after route: the commute turns, from held files
     python3 tools/street-roles/street-roles.py calm      # the calm shares, on the laptop: site/data/street-roles/calm.json
     tools/street-roles/street-roles-vm.sh comfort        # the comfort figures, on the GCP VM: site/data/street-roles/comfort.json, and residents.json for the page to count again after a change
-    node tools/street-roles/residents-cases.mjs    # after comfort: the changed streets that test that count, then street-roles.py recount on the VM to count them
+    node tools/street-roles/residents-cases.mjs    # after comfort: the changed streets that test that count, then street-roles.py recount on the VM to count them (recount --ties redoes only the near-tie figure on the About page)
     python3 lib/tests/test_street_roles_calm.py    # the calm rules' tests
     node tools/street-roles/parity.mjs             # the browser model against the build
     python3 tools/street-roles/official-sources.py build --held DIR   # the five official maps of through streets: site/data/street-roles/official-sources.json

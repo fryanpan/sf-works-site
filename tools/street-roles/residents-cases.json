@@ -1463,5 +1463,11 @@
    },
    "residents": 2373200.47
   }
- ]
+ ],
+ "near_ties": {
+  "ft": 25,
+  "name": "PAGE ST to through",
+  "network": 2374719.84,
+  "residents": 2369797.72
+ }
 }

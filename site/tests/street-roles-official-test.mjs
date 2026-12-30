@@ -76,7 +76,7 @@ assert.ok(!MET["8748101"]);
 assert.ok(html.includes('"closed":{') && html.includes('"6436201":1'), "and the page carries the list");
 
 // Every button, option, switch and hint is five words or fewer, and the network has one name.
-const labels = [...html.matchAll(/<(?:button|wa-option|wa-switch|p data-edits)\b[^>]*>([^<]+)</g)].map((m) => m[1].trim()).filter(Boolean)
+const labels = [...html.matchAll(/<(?:button|wa-button(?!-)|wa-option|wa-switch|p data-edits)\b[^>]*>([^<]+)</g)].map((m) => m[1].trim()).filter(Boolean)
   .concat([...html.matchAll(/"(Tap a [^"]+|Compare with [^"]+)"/g)].map((m) => m[1]));
 assert.ok(labels.length > 12 && labels.includes("Tap a colored street") && labels.includes("Compare with ours to edit"), labels.join(" | "));
 labels.push(...[...html.matchAll(/<p class="sr-q">([^<\u2060]+)/g)].map((m) => m[1].trim()));

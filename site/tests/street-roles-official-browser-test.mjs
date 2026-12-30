@@ -145,9 +145,12 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   await page.click("[data-view=today]"); await page.waitForTimeout(1200);
   check(/Low stress \(1 or 2\)/.test(await key()) && !page.url().includes("map="), `${w}: a view button goes back to our map (${await key()})`);
   check(await title() === "Estimated Street Roles Map" && await hint() === "Tap a street to edit", `${w}: the title and hint go back (${await title()}; ${await hint()})`);
+  // the view buttons and Undo are Web Awesome's, and the pressed one says so to a screen reader; a button that's off is grey once, not faded twice
+  const kit = await page.evaluate(() => [...document.querySelectorAll("[data-view], [data-reset]")].map((n) => [n.localName, n.dataset.view ? n.shadowRoot.querySelector("[part~=base]").getAttribute("aria-pressed") === n.getAttribute("aria-pressed") : true, !n.disabled || [n, n.shadowRoot.querySelector("[part~=base]")].every((x) => getComputedStyle(x).opacity === "1")].join()));
+  check(kit.length === 4 && kit.every((k) => k === "wa-button,true,true"), `${w}: the page's buttons are Web Awesome buttons (${kit.join("; ")})`);
   // a pressed button under the pointer keeps dark behind its white words
   await page.hover("[data-view=today]");
-  const [ink, back] = await page.$eval("[data-view=today]", (b) => [getComputedStyle(b).color, getComputedStyle(b).backgroundColor].map((c) => c.match(/\d+/g).slice(0, 3).reduce((s, v) => s + +v, 0)));
+  const [ink, back] = await page.$eval("[data-view=today]", (b) => [getComputedStyle(b.shadowRoot.querySelector("[part~=base]")).color, getComputedStyle(b.shadowRoot.querySelector("[part~=base]")).backgroundColor].map((c) => c.match(/\d+/g).slice(0, 3).reduce((s, v) => s + +v, 0)));
   check(ink > 700 && back < 200, `${w}: a pressed button reads under the pointer (words ${ink}, button ${back} of 765)`);
   // a tap in the middle of a block picks that street at the opening zoom, whatever is drawn over it
   await page.goto(url); await ready(); await page.waitForTimeout(1500);
@@ -264,6 +267,8 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const [isOpen, more] = await inside();
   check(!isOpen && more.length === 1, `${w}: the rest is behind Details, closed (${more.join(" | ")})`);
   check(more[0] === "Compared with today, this street gets busier; we can't say by how much, so the residents count assumes 4% more cars. Compared with our network, it has more cars.", `${w}: cars (${more[0]})`);
+  const role3 = await page.$$eval(".sr-card [data-role]", (l) => l.map((n) => [n.localName, n.shadowRoot.querySelector("[part~=base]").getAttribute("aria-pressed") === n.getAttribute("aria-pressed"), Math.round(n.shadowRoot.querySelector("[part~=base]").getBoundingClientRect().height)].join()));
+  check(role3.length === 3 && role3.every((k) => k === `wa-button,true,${w > 500 ? 28 : 44}`) && await page.$eval(".sr-more", (n) => n.localName) === "details", `${w}: the role buttons are Web Awesome's, Details is the browser's own (${role3.join("; ")})`);
   await page.click(".sr-more summary"); await page.waitForTimeout(300); await clear("details open"); await shot("details");
   check(await page.isVisible(".sr-more p"), `${w}: Details opens`); await page.click(".sr-more summary");
   check(!/\bstill\b/.test(text), `${w}: no "still"`);
@@ -273,7 +278,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   const named = () => page.evaluate(() => [document.querySelector(".sr-stat.lead .when span").textContent, document.querySelector(".sr-trips thead th:last-child").textContent, document.querySelector("[data-view=network]").textContent].join()), tall = () => page.evaluate(() => [".sr-stat.lead", ".sr-trips", ".sr-views"].map((q) => document.querySelector(q).offsetHeight).join()), tall1 = await tall();
   check(await page.$eval(".sr-stat.lead", (n) => [...n.querySelectorAll(".when span")].every((s) => s.getBoundingClientRect().right <= n.getBoundingClientRect().right - 8)), `${w}: the lead figure's words fit its card`);
   check(await named() === "With your changes,With your changes,How bikeable with your changes", `${w}: the figures are named for the changes (${await named()})`);
-  check(await page.$$eval(".sr-ours", (l) => l.map((n) => n.textContent + n.closest("button").dataset.role + n.closest("button").title).join()) === "OurslocalOur role. Press to undo this street.", `${w}: the street's original role is marked`);
+  check(await page.$$eval(".sr-ours", (l) => l.map((n) => n.textContent + n.closest("wa-button").dataset.role + n.closest("wa-button").title).join()) === "OurslocalOur role. Press to undo this street.", `${w}: the street's original role is marked`);
   await page.click(".sr-x"); check(await all() === "Our counts don't show a change.", `${w}: it keeps the result once the card closes (${await all()})`); await shot("closed-total");
   await page.goto(page.url().replace(/([?&])sel=\d+/, "$1") + "&sel=4875101"); await ready(); await page.waitForTimeout(2500);
   await page.click(".sr-card [data-role=local]"); await page.waitForTimeout(800);
@@ -357,7 +362,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   // The card has one place for a street, whatever role is pressed, with Details closed or open, and opening Details shows the reason from its first line.
   if (w > 500) for (const [cnn, view] of [["10170000", ""], ["4875101", ""], [GEARY, ""], ["9119000", ""], ["8020000", ""], ["10170000", "&lat=37.7722&lng=-122.44&z=14.5"]]) {
     await page.evaluate(() => localStorage.clear()); await page.goto(url + "?sel=" + cnn + view); await ready(); await page.waitForTimeout(1500);
-    const spotOf = () => page.$eval(".sr-card", (n) => [n.offsetLeft, n.offsetTop].join()), seenAt = [await spotOf()], bad = [], can = await page.$$eval(".sr-card [data-role]:not(:disabled)", (l) => l.map((n) => n.dataset.role)), home = await page.getAttribute(".sr-card [aria-pressed=true]", "data-role");
+    const spotOf = () => page.$eval(".sr-card", (n) => [n.offsetLeft, n.offsetTop].join()), seenAt = [await spotOf()], bad = [], can = await page.$$eval(".sr-card [data-role]:not([disabled])", (l) => l.map((n) => n.dataset.role)), home = await page.getAttribute(".sr-card [aria-pressed=true]", "data-role");
     for (const open of [false, true]) for (const r of [...can.filter((k) => k !== home), home]) {
       await page.click(`.sr-card [data-role=${r}]`); await page.waitForTimeout(150); seenAt.push(await spotOf()); if (r === home) continue; await read(); seenAt.push(await spotOf());
       if (open !== await page.$eval(".sr-more:not(.sr-others)", (n) => n.open)) { await page.click(".sr-more:not(.sr-others) summary"); await page.waitForTimeout(300); seenAt.push(await spotOf()); }

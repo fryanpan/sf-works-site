@@ -68,12 +68,21 @@ const CSS = `<style>
 .sr { display: grid; grid-template-columns: 210px minmax(0, 1fr) 280px; gap: 16px; height: max(520px, calc(100dvh - 120px)); }
 .sr h2 { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 5px; font-weight: 600; font-family: inherit; }
 .sr-ctl { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
-.sr-views { display: flex; flex-direction: column; gap: 3px; }
-.sr-opt { font: inherit; font-size: 0.86rem; text-align: left; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 6px; padding: 4px 9px; cursor: pointer; line-height: 1.3; }
-.sr-opt:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--raised); }
-.sr-opt[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
-.sr-opt:disabled { color: var(--grey-light); cursor: default; }
-.sr-opt:focus-visible { outline: 2px solid var(--seq-3); outline-offset: 2px; }
+/* The view, role and Undo buttons are Web Awesome's (wa-button, in a wa-button-group), as on the Street Safety map. The
+   page gives them their look and size, before Web Awesome draws them too, so nothing moves when it does. A group's buttons
+   stand apart, each with its own corners. */
+.sr-views, .sr-views::part(base) { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 3px; }
+.sr-views::part(base), .sr-pick::part(base) { flex: 1; min-width: 0; }
+.sr-opt { display: block; position: relative; margin: 0; font: inherit; font-size: 0.86rem; font-weight: 400; line-height: 1.3; cursor: pointer; }
+.sr-opt:not(:defined), .sr-opt::part(base) { box-sizing: border-box; width: 100%; height: 100%; min-height: 0; padding: 4px 9px; justify-content: flex-start; font: inherit; text-align: left; white-space: normal; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper); color: var(--ink); box-shadow: none; transition: none; cursor: inherit; }
+.sr-opt::part(label) { flex: 1; }
+.sr-opt:hover:not([disabled]):not([aria-pressed="true"])::part(base) { background: var(--raised); }
+.sr-opt[aria-pressed="true"] { font-weight: 600; }
+.sr-opt[aria-pressed="true"]:not(:defined), .sr-opt[aria-pressed="true"]::part(base) { background: var(--ink); border-color: var(--ink); color: #fff; }
+.sr-opt[disabled] { cursor: default; opacity: 1; }
+.sr-opt[disabled]:not(:defined), .sr-opt[disabled]::part(base) { color: var(--grey-light); opacity: 1; }
+.sr-opt::part(base):focus-visible { outline: 2px solid var(--seq-3); outline-offset: 2px; }
+.sr-edits .sr-opt { width: fit-content; }
 .sr-edits p { margin: 0 0 6px; font-size: 0.84rem; line-height: 1.35; min-height: 1.35em; }
 .sr-edits .sr-total { margin: 6px 0 0; font-weight: 600; }
 .sr-edits .sr-names { margin: 6px 0 0; min-height: 0; color: var(--muted); }
@@ -127,8 +136,11 @@ ${INFO_ICON_CSS}
 .sr-card .sr-x { position: absolute; z-index: 1; /* over the words, which come later and may scroll */ top: 4px; right: 6px; border: 0; background: none; font-size: 1.1rem; line-height: 1; cursor: pointer; color: var(--muted); padding: 2px 4px; }
 .sr-card .sr-why { color: var(--muted); }
 .sr-card .sr-lane { color: var(--ink); }
-.sr-card .sr-pick { display: flex; gap: 4px; margin-top: 4px; }
-.sr-card .sr-pick .sr-opt { flex: 1; text-align: center; padding: 4px 6px; position: relative; }
+/* its height is set, since the card is measured before Web Awesome draws the buttons in it */
+.sr-card .sr-pick, .sr-card .sr-pick::part(base) { display: flex; align-items: stretch; gap: 4px; height: 28px; }
+.sr-card .sr-pick { margin-top: 4px; }
+.sr-card .sr-pick .sr-opt { flex: 1; min-width: 0; }
+.sr-card .sr-pick .sr-opt:not(:defined), .sr-card .sr-pick .sr-opt::part(base) { padding: 4px 6px; justify-content: center; text-align: center; }
 /* the street's original role, on the button's edge so its word stays put */
 .sr-card .sr-ours { position: absolute; top: -8px; right: 5px; padding: 0 4px; border-radius: 3px; background: var(--paper); color: var(--muted); font-size: 0.7rem; line-height: 1.3; }
 .sr-stat.busy .big, .sr-stat.busy .pct, td.busy { opacity: 0.35; }
@@ -163,9 +175,11 @@ ${INFO_ICON_CSS}
   .sr-stage .glmap.home .sf-reset { visibility: hidden; }
   .sr { grid-template-columns: minmax(0, 1fr); height: auto; gap: 10px; }
   .sr-ctl h2 { display: none; }
-  .sr-views { flex-direction: row; gap: 4px; }
-  .sr-opt, .sr-card .sr-pick .sr-opt { min-height: 44px; }
-  .sr-views .sr-opt { flex: 1 1 auto; font-size: 0.78rem; line-height: 1.2; padding: 3px 7px; text-align: center; }
+  .sr-views, .sr-views::part(base) { flex-direction: row; gap: 4px; }
+  .sr-opt, .sr-opt::part(base) { min-height: 44px; }
+  .sr-card .sr-pick, .sr-card .sr-pick::part(base) { height: 44px; }
+  .sr-views .sr-opt { flex: 1 1 auto; font-size: 0.78rem; line-height: 1.2; }
+  .sr-views .sr-opt:not(:defined), .sr-views .sr-opt::part(base) { padding: 3px 7px; justify-content: center; text-align: center; }
   .sr-stage .glmap .maplibregl-ctrl-group button, .sr-stage .glmap.sr-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
   .sr-stage .glmap.sr-map .sf-reset button { width: auto; }
   .sr-title .share-btn { min-width: 44px; min-height: 44px; justify-content: center; }
@@ -226,7 +240,7 @@ ${INFO_ICON_CSS}
 
 // Words that name our network until the reader changes a street, and their changes after.
 const YOURS = (t) => t.replace("our network", "your changes"), yours = (t) => `data-ours="${esc(t)}" data-yours="${esc(YOURS(t))}"`;
-const viewBtn = ([k, l]) => `<button type="button" class="sr-opt" data-view="${k}"${k === "network" ? " " + yours(l) : ""} aria-pressed="${k === "roles"}">${esc(l)}</button>`;
+const viewBtn = ([k, l]) => `<wa-button size="small" appearance="outlined" class="sr-opt" data-view="${k}"${k === "network" ? " " + yours(l) : ""} aria-pressed="${k === "roles"}">${esc(l)}</wa-button>`;
 const roleKey = Object.keys(ROLE_LABELS).filter((r) => r !== "walk").map((r) => `<li><i style="background:${ROLE_COLOURS[r]}"></i>${ROLE_LABELS[r]}</li>`).join("");
 
 const CONFIG = {
@@ -380,16 +394,28 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     if (!moved) return;
     node.classList.remove("sr-pulse"); void node.offsetWidth; node.classList.add("sr-pulse");
   }
+  // Web Awesome doesn't pass a button's pressed state, or why it's off, to the real button inside it, which is the one a
+  // screen reader meets.
+  function pressed(box) {
+    Array.prototype.forEach.call(box.querySelectorAll("wa-button[aria-pressed]"), function (b) {
+      customElements.whenDefined("wa-button").then(function () { return b.updateComplete; }).then(function () {
+        var real = b.shadowRoot && b.shadowRoot.querySelector("button"); if (!real) return;
+        real.setAttribute("aria-pressed", b.getAttribute("aria-pressed"));
+        var why = b.hasAttribute("disabled") && card.querySelector(".sr-nobike"); if (why) real.setAttribute("aria-description", why.textContent);
+      });
+    });
+  }
   // ---- the page around the map ----
   function controls() {
     $$("[data-view]").forEach(function (b) { b.setAttribute("aria-pressed", String(!st.map && b.dataset.view === st.view)); });
+    pressed(root);
     var on = layer();
     $(".sr-out").classList.toggle("alone", !!st.map && !st.cmp);
     $(".sr-off").classList.toggle("ours", !st.map);
     root.classList.toggle("official", !!st.map); root.classList.toggle("alone", !!st.map && !st.cmp);
     if (ready) { mapSel.value = st.map || "ours"; cmpSw.checked = st.cmp; }
     var n = Object.keys(st.edits).length;
-    $("[data-reset]").disabled = !n && !undone; $("[data-reset]").textContent = !n && undone ? "Restore" : "Undo My Changes";
+    $("[data-reset]").toggleAttribute("disabled", !n && !undone); $("[data-reset]").textContent = !n && undone ? "Restore" : "Undo My Changes";
     $("[data-names]").textContent = n && S ? named() : "";
     $$("[data-yours]").forEach(function (b) { var t = n ? b.dataset.yours : b.dataset.ours; if (b.textContent !== t) b.textContent = t; });
     total();
@@ -597,10 +623,10 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     var html = '<button type="button" class="sr-x" aria-label="Close">\\u00d7</button><div class="sr-body"><h3>' + h(label(i)) + "</h3>"
       + (st.map && O ? "<p>" + len + "</p>" + says(i, buttons, why + plans) + (!buttons && (st.cmp || shut || way) ? '<p class="sr-why">' + h(why + plans) + "</p>" : "") : "<p>" + len + ". <span class=\\"sr-why\\">" + h(why + plans) + "</span></p>");
     // An official map on its own doesn't move with our roles, so its card has no buttons to change them.
-    if (buttons) html += '<div class="sr-pick" role="group" aria-label="Role for this street">' + ["through", "local", "bike"].map(function (r) {
+    if (buttons) html += '<wa-button-group class="sr-pick" label="Role for this street">' + ["through", "local", "bike"].map(function (r) {
       var ours = changed && r === def, face = C.labels[r] + (ours ? '<span class="sr-ours">Ours</span>' : "");
-      return '<button type="button" class="sr-opt" data-role="' + r + '" aria-pressed="' + (r === role) + '"' + (r === "bike" && nobike ? ' disabled aria-describedby="sr-nobike"' : "") + (ours ? ' title="Our role. Press to undo this street."' : "") + ">" + face + "</button>";
-    }).join("") + "</div>";
+      return '<wa-button size="small" appearance="outlined" class="sr-opt" data-role="' + r + '" aria-pressed="' + (r === role) + '"' + (r === "bike" && nobike ? " disabled" : "") + (ours ? ' title="Our role. Press to undo this street."' : "") + ">" + face + "</wa-button>";
+    }).join("") + "</wa-button-group>";
     // Why Bike is greyed out, under the buttons, or in Details once there's a result to read first.
     var res = changed ? fake || result() : null, off = nobike && buttons ? '<p class="sr-nobike" id="sr-nobike">' + h(nobike) + "</p>" : "";
     // In the two bike views, the street's own rating there. It's under the buttons, so changing the view never moves them.
@@ -615,6 +641,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     }
     else if (shut && (!st.map || st.cmp)) html += '<p class="sr-fixed">' + (way ? "This side's" : "Its") + " role is fixed because it's closed to private cars.</p>";
     to.innerHTML = html + "</div>";
+    if (!fake) pressed(to);
     // A changed street's reason leaves out the job it no longer has, and says the plan's separated bikeway comes with any
     // role. It has the height of the longer of the two, so the buttons under it stay under the pointer.
     var reason = to.querySelector(".sr-why"), lane = shut || def === "walk" ? "" : words.bikeway(sel);
@@ -954,11 +981,11 @@ export function render() {
   <div class="sr-ctl">
     <p class="sr-lede sr-one">Each street gets one role: through<span> traffic</span>, local<span> trips</span>, or bike<span>s</span>.</p>
     <p class="sr-lede sr-net">With our network: barriers keep through cars off local streets, and the City's planned bike routes are built.</p>
-    <div class="sr-show"><h2>Show</h2><div class="sr-views" role="group" aria-label="What the map shows">${VIEWS.map(viewBtn).join("")}</div></div>
+    <div class="sr-show"><h2>Show</h2><wa-button-group class="sr-views" orientation="vertical" label="What the map shows">${VIEWS.map(viewBtn).join("")}</wa-button-group></div>
     <div class="sr-off ours"><h2>Through streets on${infoButton("sr-off-i", "the official maps")}</h2>
       <wa-select size="small" value="ours" data-map aria-label="Whose through streets the map shows"><wa-option value="ours">Our map</wa-option>${OFFICIAL.map((o) => `<wa-option value="${o.id}">${esc(o.name)}</wa-option>`).join("")}</wa-select>
       <wa-switch size="small" data-cmp>Compare with ours</wa-switch></div>
-    <div class="sr-edits"><h2>Your changes</h2><p data-edits>Tap a street to edit</p><button type="button" class="sr-opt" data-reset disabled>Undo My Changes</button><p class="sr-names" data-names></p><p class="sr-total" data-total aria-live="polite"></p></div>
+    <div class="sr-edits"><h2>Your changes</h2><p data-edits>Tap a street to edit</p><wa-button size="small" appearance="outlined" class="sr-opt" data-reset disabled>Undo My Changes</wa-button><p class="sr-names" data-names></p><p class="sr-total" data-total aria-live="polite"></p></div>
   </div>
   <div class="sr-stage">
     <div class="map-title sr-title" data-site-share>

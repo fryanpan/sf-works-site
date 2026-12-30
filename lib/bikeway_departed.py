@@ -9,11 +9,14 @@ deleted row here, before its re-read of the layer replaces the extract, and the 
 
 data/extract/sfmta-bikeway/departed.json: {"note", "records": [{"oid", "departed", "row", "pts"}]}, sorted by oid. A
 row is never removed. `departed` is the date of the read that no longer had it.
+
+The opposite case, a row SFMTA adds, is captured_row_miles() below: a new row measures nothing in an older capture.
 """
 
 import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
 from lib import paths  # noqa: E402
+import datetime as dt
 import json
 import os
 
@@ -53,3 +56,21 @@ def record(old_rows, new_rows, old_geometry, day):
     if added:
         stable.write_json(PATH, {"note": NOTE, "records": [kept[k] for k in sorted(kept)]}, indent=1)
     return added
+
+
+def captured_row_miles(rows, captured):
+    """{block: [miles]}: the live row lengths that may measure a block's rows in the archived captures.
+
+    `rows` is (block, row's CREATED_DATE in epoch milliseconds or None, miles) and `captured` the last capture's date.
+    A row SFMTA created after the last capture was in none of them, so it is left out, unless a block has no other
+    row to measure it by.
+
+    On 2026-12-29 SFMTA added Avenue of the Palms' new separated bikeway to the layer. Three short pieces of it (0.01
+    to 0.09 miles) lie on the block that holds the avenue's two older painted lanes (0.42 miles each). The block's
+    mean row length, which every capture's rows are measured at, fell from 0.42 to 0.19, and each year from 2015 to
+    2025 lost 0.46 miles though nothing in those years had changed."""
+    end = dt.datetime.combine(captured + dt.timedelta(days=1), dt.time(), dt.timezone.utc).timestamp() * 1000
+    old, new = {}, {}
+    for block, created, miles in rows:
+        (old if (created or 0) < end else new).setdefault(block, []).append(miles)
+    return {**new, **old}

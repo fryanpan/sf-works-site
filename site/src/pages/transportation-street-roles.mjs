@@ -503,6 +503,8 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     if (n) {
       var W = el.offsetWidth, H = el.offsetHeight, wide = 8.6 * n.length + 8, half = wide / 2, pts = line(6), keep = walls(2);
       if (!narrow.matches && !card.hidden) keep.push([card.offsetLeft - 2, card.offsetTop - 2, card.offsetLeft + card.offsetWidth + 2, card.offsetTop + card.offsetHeight + 2]);
+      var gr = el.getBoundingClientRect(), credit = el.querySelector(".maplibregl-ctrl-attrib"), cr = credit && credit.getBoundingClientRect();
+      if (cr) keep.push([cr.left - gr.left - 2, cr.top - gr.top - 2, cr.right - gr.left + 2, cr.bottom - gr.top + 2]);   // the map's credits, along its foot
       // whether a name centred at x, y and turned by a lies on the map and clear of everything over it
       var clear = function (x, y, a) {
         var c = Math.cos(a), s = Math.sin(a);

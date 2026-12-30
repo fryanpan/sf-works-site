@@ -82,7 +82,7 @@ assert.ok(labels.length > 12 && labels.includes("Tap a colored street"), labels.
 labels.push(...[...html.matchAll(/<p class="sr-q">([^<\u2060]+)/g)].map((m) => m[1].trim()));
 assert.ok(labels.includes("Commutes with low-stress biking") && labels.includes("Residents comfortable reaching daily places"), "the two headings");
 // and every heading, tab, key entry, card button, summary and the few words beside a figure
-labels.push(...[...html.matchAll(/<(?:h2|summary|th|span class="when"|span data-small|span class="sr-note" data-small)(?=[ =>])[^>]*>(?:<span>)?([^<\u2060]+)/g)].map((m) => m[1].trim()), ...SR.STRESS_BANDS.map((b) => b[1].replace(/ \(.*/, "")), "Changed by you", "Your changes, not included", "Range leaves out Market's rating", "Through on both", "Only on theirs", "Only on ours");
+labels.push(...[...html.matchAll(/<(?:h2|summary|th|span class="when"|span data-small|span class="sr-note" data-small)(?=[ =>])[^>]*>(?:<span>)?([^<\u2060]+)/g)].map((m) => m[1].trim()), ...SR.STRESS_BANDS.map((b) => b[1].replace(/ \(.*/, "")), "With your changes", "How bikeable with your changes", "Rerouted cars aren't counted", "Changed by you", "Your changes, not included", "Range leaves out Market's rating", "Through on both", "Only on theirs", "Only on ours");
 assert.ok(labels.includes("small changes don't show") && html.includes("Your changes, not included") && html.includes("<span>Range leaves out Market's rating</span>"), "the words beside the figures");
 for (const l of labels) assert.ok(l.split(/\s+/).length <= 5, `"${l}" is over five words`);
 assert.ok(!/with (this|the) network/i.test(html.replace(/^ *\/\/.*$/gm, "")), "the network is always our network");
@@ -146,8 +146,7 @@ assert.ok(many > 0.8 * C.bg.length, `${many} of ${C.bg.length} work ends have th
 {
   const X = SR.SLOW_INDEX, cap = fs.readFileSync(path.join(ROOT, "site/src/pages/transportation-street-roles.mjs"), "utf8");
   B.cnn.forEach((c, i) => { for (const r of ["through", "bike", now[i]]) assert.ok(M.edited(S, X, { [c]: "local" }, i) <= Math.max(2, M.edited(S, X, { [c]: r }, i)), `${c}: local against ${r}`); });
-  assert.match(html, /Cars moved to nearby streets aren't counted\./); assert.match(html, /We don't count those cars, so these figures may run high\./);   // on the opening screen, and in its (i)
-  assert.ok(html.includes('var MOVES = "Cars moved to nearby streets aren\'t counted."'), "the card says so");
+  assert.equal((html.match(/Rerouted cars aren't counted|Cars moved to nearby streets aren't counted/g) || []).length, 1, "said once, beside the figure it limits"); assert.match(html, /<p class="sr-q">Commutes with low-stress biking(?:(?!<\/p>)[^])*Rerouted cars aren't counted/); assert.match(html, /We don't count those cars, so these figures may run high\./);   // on the opening screen, and in its (i)
   assert.ok(!/% (more|fewer) cars|about a third|C\.traffic/.test(html) && html.includes(" gets busier; we can't say by how much."), "no percent change in traffic on a card");
   assert.ok(!/OFFICIAL_WHOSE/.test(cap));
 }
@@ -170,7 +169,17 @@ assert.match(say, /making a street local never lowers our commute count\./); ass
   assert.equal(theirs(S.rules.art), "An arterial or major street in the city's street classification.");
   assert.equal(theirs(S.rules.col), "A collector street in the city's street classification.");
   assert.equal(theirs(S.rules.loc), "A residential street in the city's street classification.");
-  for (const [id, t] of Object.entries(S.rules)) assert.ok(!/so (it|this one|this street) (carries|serves)|It carries|make it a bike/.test(theirs(t)) && /\.$/.test(theirs(t)), `${id}: ${theirs(t)}`);
+  for (const [id, t] of Object.entries(S.rules)) assert.ok(!/so (it|this one|this street) (carries|serves)|so it's a|It carries|make it a bike|carries the through traffic|[Dd]iverters/.test(theirs(t)) && /\.$/.test(theirs(t)), `${id}: ${theirs(t)}`);
+}
+// A plan route's reason says what follows from being one, as the other two roles' reasons do.
+{
+  const rule = new Function("S", "k", /function rule\(k\) \{([^]*?)\n?  ?\}\n/.exec(html)[1]);
+  assert.match(rule(S, "brp"), /, so it's a bike street\.$/); assert.equal(rule(S, "art"), S.rules.art);
+}
+// Once there are changes, every label that named our network names them, and back.
+{
+  const twin = [...html.matchAll(/data-ours="([^"]+)" data-yours="([^"]+)"[^>]*>([^<]+)</g)].map((m) => m.slice(1));
+  assert.deepEqual(twin.map((t) => t[1]).sort(), ["How bikeable with your changes", "With your changes", "With your changes"]); assert.ok(twin.every((t) => t[0] === t[2]), JSON.stringify(twin));
 }
 const cards = [...figs.matchAll(/class="big"[^>]*>([\d,]+)<\/span><span class="pct"[^>]*>\(([\d,]+) to ([\d,]+)\)</g)];
 assert.deepEqual(cards.map((c) => c.slice(1)), ["network", "today"].map((w) => [Y["connected_" + w], ...Y.range[w]].map(k)));

@@ -10,10 +10,9 @@
  * set against our network, not today: a planned Slow Street the reader turns local loses the gain, not today's comfort.
  */
 export function cardWords(S, C, M) {
-  var B = S.blocks, BANDS = ["low stress", "stressful (3)", "most stressful (4)"], SHORT = ["low stress", "3", "4"], AS = { through: "a through", local: "a local", bike: "a bike" };
+  var B = S.blocks, BANDS = ["low stress", "stressful (3)", "most stressful (4)"], NUMBERS = ["low stress", "3", "4"], AS = { through: "a through", local: "a local", bike: "a bike" };
   // How busy each kind of change leaves a block, least first (street-roles.py role_effect()).
   var BUSY = { slow: 1, local: 2, same: 3, through: 4, back: 5 };
-  var MOVES = "Cars moved to nearby streets aren't counted.";
   function len1(j) { return B.ft[j] / (S.half.charAt(j) === "1" ? 2 : 1); }
   function def(j) { return S.roles[B.role[j]]; }
   function band(s) { return s === null ? -1 : s <= 2 ? 0 : s === 3 ? 1 : 2; }
@@ -52,8 +51,8 @@ export function cardWords(S, C, M) {
   // with the default role.
   function why(sel, role, people, today) {
     var at = people < 0 && today ? part(sel, function (j) { return today[B.cnn[j]]; }) : 0;
-    if (at > 0.5) return "Biking comfort" + (at >= 0.95 ? "" : " on most of it") + " is about the same as today" + (role === "through" ? ", as cars that would move here aren't counted."
-      : (part(sel, function (j) { return carsOn(role, j) === "local"; }) > 0.5 ? ", even with calmer traffic" : "") + "; our network would raise it.");
+    if (at > 0.5) return "Biking comfort" + (at >= 0.95 ? "" : " on most of it") + " is about the same as today" + (part(sel, function (j) { return carsOn(role, j) === "local"; }) > 0.5 ? ", even with calmer traffic" : "")
+      + "; our network would raise it." + (role === "through" ? " Cars that would move here aren't counted." : "");
     var ft = people < 0 ? busier(sel, role) : calmer(sel, role);
     return !ft ? "" : some(sel, ft) + " has " + (people < 0 ? "more" : "fewer") + " cars than as " + AS[def(sel[0])] + " street, so it's " + (people < 0 ? "less" : "more") + " comfortable.";
   }
@@ -90,7 +89,9 @@ export function cardWords(S, C, M) {
     });
     return r;
   }
-  function ride(r) {
+  // full: every rating in words, for the sentence that leads the card.
+  function ride(r, full) {
+    var SHORT = full ? BANDS : NUMBERS;
     var top = Object.keys(r.pair).sort(function (a, z) { return r.pair[z] - r.pair[a]; })[0], a = +top.charAt(0), b = +top.charAt(1), ft = r.pair[top], out = [];
     if (ft === r.all) return "For biking, it " + (a === b ? "stays " + BANDS[a] : "goes from " + BANDS[a] + " to " + BANDS[b]) + ".";
     var goes = a === b ? "stays " + SHORT[a] : "goes from " + SHORT[a] + " to " + SHORT[b];   // with more to say, a stressful rating is its number
@@ -133,7 +134,9 @@ export function cardWords(S, C, M) {
     return (Math.abs(p) > Math.abs(c) ? both.reverse() : both).filter(Boolean);
   }
   function change(sel, role, res) {
-    var r = rides(sel, role), e = effects(res.commutes, res.people, res.only), led = Math.abs(res.people) > Math.abs(res.commutes), lines = [], said = false, gone = role === "through" && !r.lost;
+    var r = rides(sel, role), e = effects(res.commutes, res.people, res.only), led = Math.abs(res.people) > Math.abs(res.commutes), lines = [], gone = role === "through" && !r.lost;
+    // With neither count moved, what a change does to the street's own rating is the news, so it leads.
+    var own = !res.commutes && !res.people && (r.up || r.down), said = !!own;
     var because = role === "bike" ? bikeAdds(sel) : led ? why(sel, role, res.people, res.today) : "";
     if (because && !(role === "local" && res.people > 0)) lines.push(because);   // Details says how Local gets calmer
     if (role === "bike" && led && res.people < 0) lines = lines.concat(why(sel, role, res.people, res.today) || []);
@@ -141,20 +144,20 @@ export function cardWords(S, C, M) {
     if (led) lines.push(res.commutes ? e[1] : "The commute count doesn't change" + (!gone ? ": " + noChange(r) : /aren't counted/.test(because) ? ", for the same reason." : ": it leaves out cars that would move here."));
     else if (role === "through" && !res.people) {
       if (res.commutes) { lines.push(ride(r)); said = true; }
-      lines.push(res.commutes ? "The residents count can't show this: it leaves out cars that would move here." : "They leave out cars that would move here.");
+      lines.push(res.commutes ? "The residents count can't show this: it leaves out cars that would move here." : (own ? "Our counts don't change. " : "") + "They leave out cars that would move here.");
     } else {
       if (e[1]) lines.push(e[1]);
-      if (!res.commutes) { if (!because) lines.push(cap(noChange(r))); }
+      if (own) lines.push("Our counts don't change" + (because ? "." : ": " + noChange(r)));
+      else if (!res.commutes) { if (!because) lines.push(cap(noChange(r))); }
       else if (!because && !e[1]) { lines.push(ride(r)); said = true; }   // with both counts to read, it waits in Details
     }
-    if (role === "local") lines.push(MOVES);
     if (!res.only) lines.push("Counted with your other changes.");
     var score = !led && res.people < 0 ? why(sel, role, res.people, res.today) : "";   // a smaller loss says so in Details
-    return { lead: e[0], lines: lines, details: [cars(sel, role, /more cars than/.test(because))].concat(/today/.test(score) ? score : [], !said && (r.up || r.down || gone) ? ride(r) || [] : []) };
+    return { lead: own ? ride(r, true) : e[0], lines: lines, details: [cars(sel, role, /more cars than/.test(because))].concat(/today/.test(score) ? score : [], !said && (r.up || r.down || gone) ? ride(r) || [] : []) };
   }
   // All the reader's changes together, for the panel.
   function total(c, p, several) { var e = effects(c, p, true); if (several) e[0] = "Together, " + e[0].charAt(0).toLowerCase() + e[0].slice(1); return e.join(" "); }
-  return { len1: len1, isSlow: isSlow, part: part, cap: cap, sig2: sig2, dist: dist, carsOn: carsOn, busier: busier, calmer: calmer, rides: rides, noBike: noBike, change: change, total: total, MOVES: MOVES };
+  return { len1: len1, isSlow: isSlow, part: part, cap: cap, sig2: sig2, dist: dist, carsOn: carsOn, busier: busier, calmer: calmer, rides: rides, noBike: noBike, change: change, total: total };
 }
 
 export const CARD_SRC = cardWords.toString();

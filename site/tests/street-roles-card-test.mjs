@@ -109,18 +109,18 @@ if (!isMainThread) {
       [/^(?:About ([\d,]+)|Slightly) (more|fewer) commutes have a low-stress bike route( than [a-z ]+)?\.$/, (m) => { effect(m[2], m[1], c, 10); ok((m[3] || "") === (p ? "" : " " + end), "says what it's set against once"); }],
       [/^(?:About ([\d,]+)|Slightly) (more|fewer) residents would be comfortable biking (than [a-z ]+)\.$/, (m) => { effect(m[2], m[1], p, p > 0 ? 100 : 10); ok(m[3] === end, "says what it's set against"); }],
       [/^Our counts don't show a change\.$/, () => ok(!c && !p, "both counts stay")],
-      [/^They leave out cars that would move here\.$/, () => ok(r === "through" && !c && !p, "a street made through, and neither count moves")],
+      [/^(?:Our counts don't change\. )?They leave out cars that would move here\.$/, () => ok(r === "through" && !c && !p, "a street made through, and neither count moves")],
+      [/^Our counts don't change(?:\.|: (.*))$/, (m) => { ok(r !== "through" && !c && !p && s.some((j) => is(j) !== was(j)), "neither count moves, and the rating does"); ok(m[1] ? reason(m[1])?.() : r === "bike", `the reason "${m[1]}"`); }],
       [/^The residents count can't show this: it leaves out cars that would move here\.$/, () => ok(r === "through" && c && !p, "a street made through, and no resident moves")],
-      [/^The commute count doesn't change(?:: it leaves out cars that would move here|, for the same reason)\.$/, (m, t) => ok(r === "through" && !c && p && !s.some(lost) && /same reason/.test(t) === /as cars that would move here aren't counted\./.test(whole), "a street made through, and no commute moves")],
-      [/^Biking comfort( on most of it)? is about the same as today(?:(, as cars that would move here aren't counted)|(, even with calmer traffic)?; our network would raise it)\.$/, (m) => {
-        ok(p < 0 && (!m[1] ? asToday >= 0.95 - 1e-9 : asToday > 0.5 && asToday < 0.95), "the score is about today's"); ok(!!m[2] === (r === "through"), "why");
-        if (r !== "through") ok(!!m[3] === share((j) => traffic(j, r) === 0.68) > 0.5, "calmer than today"); }],
+      [/^The commute count doesn't change(?:: it leaves out cars that would move here|, for the same reason)\.$/, (m, t) => ok(r === "through" && !c && p && !s.some(lost) && /same reason/.test(t) === /Cars that would move here aren't counted\./.test(whole), "a street made through, and no commute moves")],
+      [/^Biking comfort( on most of it)? is about the same as today(, even with calmer traffic)?; our network would raise it\.( Cars that would move here aren't counted\.)?$/, (m) => {
+        ok(p < 0 && (!m[1] ? asToday >= 0.95 - 1e-9 : asToday > 0.5 && asToday < 0.95), "the score is about today's"); ok(!!m[3] === (r === "through"), "why");
+        ok(!!m[2] === share((j) => traffic(j, r) === 0.68) > 0.5, "calmer than today"); }],
       [/^The commute count doesn't change: (.*)$/, (m) => { ok(!c && p, "only the residents move"); ok(reason(m[1])?.(), `the reason "${m[1]}"`); }],
       [/^For biking, /, (m, t) => rating(t)],
       [/^(It|Most of it|About ([\d.]+ miles|\d+ ft) of it) has (more|fewer) cars than as a (through|local|bike) street, so it's (less|more) comfortable\.$/, (m) => {
         const f = m[3] === "more" ? more : fewer; ok(m[4] === def && (m[3] === "more") === (m[5] === "less") && (p < 0) === (m[5] === "less"), "the way the residents move");
         if (m[2]) ok(near(m[2], sum(s.filter(f))) && share(f) <= 0.5, "the length"); else same(m[1], share(f)); }],
-      [/^Cars moved to nearby streets aren't counted\.$/, () => ok(r === "local" && c >= 0, "Local never lowers the commutes, and says why")],
       [/^Counted with your other changes\.$/, () => ok(!only, "there are other changes")],
       [/^Bike matches Local (here|on most of it): (.*)$/, (m) => { ok(r === "bike", "the Bike role"); same(m[1] === "here" ? "here" : "most", share(like)); ok(city[m[2]]?.(), `the reason "${m[2]}"`); }],
       [/^Bike keeps (it|most of it) a Slow Street\.$/, (m) => { ok(r === "bike", "the Bike role"); same(m[1], share(slow)); }],
@@ -150,14 +150,18 @@ if (!isMainThread) {
     if (p < 0 && asToday > 0.5) ok(/Biking comfort( on most of it)? is about the same as today/.test(whole), "says the score is today's");
     if (p < 0 && /gets calmer/.test(whole)) ok(/even with calmer traffic|has more cars than/.test(whole), "squares calmer traffic with the loss");
     // a street made through moves cars onto it that neither count follows, so a count that stays says so
-    if (r === "through" && (!p || (!c && !s.some(lost)))) ok(/cars that would move here/.test(whole), "says what the counts leave out");
+    if (r === "through" && (!p || (!c && !s.some(lost)))) ok(/cars that would move here/i.test(whole), "says what the counts leave out");
     // the larger effect leads, both show, and nothing is said twice
     ok(!p || texts.slice(0, 1 + t.lines.length).some((x) => /residents/.test(x)), "the residents show outside Details");
     ok(/residents/.test(t.lead) === Math.abs(p) > Math.abs(c), "the larger effect leads");
     ok(new Set(texts).size === texts.length && !(/stays low stress for biking either way/i.test(whole) && /it stays low stress\./.test(whole)), "says a thing twice");
     ok(!/none of them reaches/.test(whole) || !/most of it stays low stress/.test(whole), "contradicts itself");
     ok(t.lines.length >= 1, "gives a reason");
-    const panel = W.total(c, p, false), plain = (x) => x.replace(/ than without this change/, " than with our network"); ok(panel === [t.lead, ...t.lines.filter((x) => /(commutes|residents) (have|would)/.test(x))].map(plain).join(" ") || (!c && p && panel === `${plain(t.lead)} The commute count doesn't change.`), `the panel says "${panel}"`);
+    // with neither count moved, the street's own rating leads if it changes, in words, and isn't said again
+    const own = !c && !p && s.some((j) => is(j) !== was(j));
+    ok(/^For biking, /.test(t.lead) === own && (!own || (!/(from|to|stays) [34]\b/.test(t.lead) && texts.filter((x) => /^For biking/.test(x)).length === 1)), "leads with the street's rating where no count moves");
+    ok(!/Cars moved to nearby streets/.test(whole), "says what's beside the figure already");
+    const panel = W.total(c, p, false), plain = (x) => x.replace(/ than without this change/, " than with our network"); ok(own ? panel === "Our counts don't show a change." : panel === [t.lead, ...t.lines.filter((x) => /(commutes|residents) (have|would)/.test(x))].map(plain).join(" ") || (!c && p && panel === `${plain(t.lead)} The commute count doesn't change.`), `the panel says "${panel}"`);
     cards++;
   };
 

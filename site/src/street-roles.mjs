@@ -28,6 +28,7 @@ export const SLOW_CARS = SLOW.cars, SLOW_SHARES = SLOW.shares;
 export const TRIP_WEIGHTS = { ...read("tools/street-roles/trip-weights.json"), shown: [
   ["bats", "MTC, 2023 Bay Area Travel Study (SF residents' trips by purpose)"],
   ["nhts", "2017 National Household Travel Survey (what school, errand and recreation trips are for)"],
+  ["sfpl", "San Francisco Public Library, 2024-25 statistics (library visits)"],
   ["groceries", "American Time Use Survey, by USDA and the Bureau of Labor Statistics (how often shopping is for groceries)"],
 ] };
 // The comfort figures the build wrote (tools/street-roles/street-roles.py comfort, lib/comfort.py on How Residents

@@ -952,7 +952,7 @@ ${infoPopover("sr-q-i", [
     `We count commutes of half a mile to ${S0.bike_max_mi.toFixed(1)} miles.`,
   ].concat(MARKET.today || [], ROUNDED))}
 ${infoPopover("sr-t-i", [
-    `Residents we estimate would be comfortable the whole way, up to ${COMFORT.params.short_min} minutes, to the nearest school, park, library or shops.`,
+    `Residents we estimate would be comfortable the whole way, up to ${COMFORT.params.short_min} minutes, to the nearest grocery store, shopping street, park, library, elementary school or high school. It's an average over these six kinds of place, each counted by how often people go.`,
     `Commutes jump because one fixed block can open a route. Residents rise less: we estimate under half of adults are comfortable sharing quiet streets.`,
     `The two counts follow different rules, so one can move without the other. A commute needs every block to be low stress. Residents count by the comfort of their route's least comfortable block.`,
     ROUNDED,

@@ -181,6 +181,7 @@ import copy
 import csv
 import gzip
 import heapq
+import itertools
 import json
 import math
 import os
@@ -1897,15 +1898,19 @@ def fixed_route_estimate(el, trips, role_of, roles=None):
     return sum(w * ((lo1[a] + 50) // 100 - (lo0[a] + 50) // 100) for a, w in zip(at, trips["w"])) / 100.0
 
 
-def trip_weights(shops=None):
+def trip_weights(shops=None, **shares):
     """{kind of place: its share of the trips SF residents make to the six kinds}, adding to 1, from trip-weights.json.
-    shops: "A", "B" or "C", which trips count as ones to a commercial district; the file's own choice by default. Stops
-    if the weights written there, which the build uses, aren't what its survey shares give."""
+    shops: "A", "B" or "C", which trips count as ones to a commercial district; the file's own choice by default. shares: another
+    share for a part, such as library=0.04; what groceries don't take of shopping still splits evenly over the rest. Stops if the weights written there, which the build uses, aren't what its survey shares give."""
     d = json.load(open(WEIGHTS_FILE, encoding="utf-8"))
     of = {k: d["shops"][shops or d["shops"]["used"]] if k == "commercial" else x["parts"] for k, x in d["kinds"].items()}
-    raw = {k: sum(d["trips"]["percent"][d["parts"][p]["purpose"]] * d["parts"][p]["share"] for p in ps) for k, ps in of.items()}
+    share = {p: x["share"] for p, x in d["parts"].items()}
+    if "groceries" in shares:
+        share.update({p: (1 - shares["groceries"]) / 3 for p in ("shops", "hardware", "pharmacy")})
+    share.update(shares)
+    raw = {k: sum(d["trips"]["percent"][d["parts"][p]["purpose"]] * share[p] for p in ps) for k, ps in of.items()}
     w = {k: v / sum(raw.values()) for k, v in raw.items()}
-    if shops:
+    if shops or shares:
         return w
     held = {k: x["weight"] for k, x in d["kinds"].items()}
     if abs(sum(held.values()) - 1) > 1e-9 or any(abs(held[k] - w[k]) > 0.0001 for k in w):
@@ -2092,8 +2097,9 @@ def recount(args):
 
     near_ties sizes one choice for the About page. A census block's residents all start at its nearest corner, often by
     a foot or two. This counts the first case again with each block split evenly over every corner within NEAR_TIE_FT of
-    its nearest. shops gives the first case with each other reading of a commercial district trip (trip-weights.json).
-    `recount --ties` counts only these two."""
+    its nearest. shops gives the first case with each other reading of a commercial district trip, library its loss with
+    the least and most library trips, and choices the lowest and highest loss and citywide counts over every combination of
+    trip-weights.json's "vary" with A, B and C. `recount --ties` counts only these."""
     sys.path.insert(0, os.path.join(ROOT, "lib"))
     import comfort as CF
     RT = paths.load("residents-travel.py", "residents_travel")
@@ -2143,6 +2149,16 @@ def recount(args):
     doc["shops"] = {s: {"network": round(sum(w[k] * was[k] for k in kinds), 2), "residents": round(sum(w[k] * now[k] for k in kinds), 2)}
                     for s, w in ((s, trip_weights(s)) for s in "AC")}
     print("shops %s" % doc["shops"], file=sys.stderr)
+    held = json.load(open(WEIGHTS_FILE, encoding="utf-8"))
+    today = {k: json.load(open(COMFORT_FILE, encoding="utf-8"))["figures"]["bike"]["kinds"][k]["today"] for k in kinds}
+    loss = lambda w: sum(w[k] * (was[k] - now[k]) for k in kinds)   # noqa: E731
+    doc["library"] = [round(loss(trip_weights(library=x)), 2) for x in held["vary"]["library"]]
+    ways = [trip_weights(s, **dict(zip(("library", "park", "groceries"), x))) for s in "ABC" for x in itertools.product(
+        *([held["vary"][p][0], held["parts"][p]["share"], held["vary"][p][1]] for p in ("library", "park", "groceries")))]
+    span = lambda v: [round(min(v), 2), round(max(v), 2)]   # noqa: E731
+    doc["choices"] = {"loss": span([loss(w) for w in ways]), "today": span([sum(w[k] * today[k] for k in kinds) for w in ways]),
+                      "network": span([sum(w[k] * was[k] for k in kinds) for w in ways])}
+    print("library %s; every choice together %s" % (doc["library"], doc["choices"]), file=sys.stderr)
     stable.write_json(CASES_FILE, doc, indent=1)
 
 
@@ -2330,7 +2346,7 @@ def main():
     sub.add_parser("calm")
     sub.add_parser("comfort")
     p = sub.add_parser("recount")
-    p.add_argument("--ties", action="store_true", help="only near_ties and shops")
+    p.add_argument("--ties", action="store_true", help="only near_ties and the ranges for the choices of trip weights")
     sub.add_parser("check")
     a = ap.parse_args()
     {"prepare": prepare, "rulings": rulings, "ends": ends, "route": route, "slow": slow, "calm": calm, "comfort": comfort, "recount": recount, "check": lambda _a: check()}[a.cmd](a)

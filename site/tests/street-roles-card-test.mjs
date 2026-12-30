@@ -188,7 +188,7 @@ if (!isMainThread) {
   assert.ok(back.length >= 138 && back.some(([s]) => B.name[s[0]] === "41ST AVE"), `${back.length} bike streets lose residents as local ones`);
   // The card a reviewer read: Page's residents lead, and its commutes follow.
   const pq = all.findIndex(([s, r]) => B.name[s[0]] === "PAGE ST" && r === "through" && s.length > 5), pg = W.change(...all[pq], { commutes: Math.round(counts[pq][0]), people: Math.round(counts[pq][1]), only: true });
-  assert.deepEqual([pg.lead, pg.lines.includes("About 20 fewer commutes have a low-stress bike route.")], ["About 410 fewer residents would be comfortable biking than with our network.", true], JSON.stringify(pg));
-  assert.match(W.total(...counts[pq].slice(0, 2).map(Math.round), false), /^About 410 fewer residents .* About 20 fewer commutes have/);
+  assert.deepEqual([pg.lead, pg.lines.includes("About 20 fewer commutes have a low-stress bike route.")], ["About 340 fewer residents would be comfortable biking than with our network.", true], JSON.stringify(pg));
+  assert.match(W.total(...counts[pq].slice(0, 2).map(Math.round), false), /^About 340 fewer residents .* About 20 fewer commutes have/);
   console.log(`street-roles-card-test: ok, ${cards} cards for ${OPEN.length} streets and ${grey} greyed-out Bike roles, ${kinds.size} kinds of sentence`);
 }

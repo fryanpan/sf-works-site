@@ -184,7 +184,7 @@ assert.match(say, /making a street local never lowers our commute count\./); ass
 const cards = [...figs.matchAll(/class="big"[^>]*>([\d,]+)<\/span><span class="pct"[^>]*>\(([\d,]+) to ([\d,]+)\)</g)];
 assert.deepEqual(cards.map((c) => c.slice(1)), ["network", "today"].map((w) => [Y["connected_" + w], ...Y.range[w]].map(k)));
 for (const [, n, lo, hi] of cards) assert.ok(num(lo) < num(n) && num(n) < num(hi), `${n} within ${lo} to ${hi}`);
-assert.equal((figs.match(/%/g) || []).length, 0, "no percent");
+assert.equal((figs.replace(/href="[^"]*"/g, "").match(/%/g) || []).length, 0, "no percent");
 // The (i) on the commutes says Market Street's rating alone could take today's figure past its range, and what the City
 // calls its bigger streets is with the official maps, which use the words.
 const note = (id) => new RegExp(`<wa-popover for="${id}"[^]*?</wa-popover>`).exec(html)[0].replace(/<[^>]+>/g, " ");
@@ -204,7 +204,7 @@ assert.deepEqual(SR.STRESS_BANDS.map((b) => b[1]), ["Low stress (1 or 2)", "Stre
 const score = fs.readFileSync(path.join(ROOT, "lib/comfort.py"), "utf8"), quiet = Math.round(100 * +/^QUIET_ANCHOR = ([\d.]+)/m.exec(score)[1]);
 assert.ok(quiet < 50, `a quiet street is ${quiet}% comfortable, so "under half" is wrong`);
 assert.match(words, /Today With our network Biking small changes don't show 380,000 400,000 (?!Walking)/, "biking today and with our network, and no walking row");
-assert.match(words, /nearest school, park, library or shops\. Commutes jump because one fixed block can open a route\. Residents rise less: we estimate under half of adults are comfortable sharing quiet streets\./);
+assert.match(words, /nearest grocery store, shopping street, park, library, elementary school or high school\. It's an average over these six kinds of place, each counted by how often people go\. Commutes jump because one fixed block can open a route\. Residents rise less: we estimate under half of adults are comfortable sharing quiet streets\./);
 for (const id of ["sr-q-i", "sr-t-i", "sr-off-i"]) assert.ok(html.includes(`id="${id}"`) && html.includes(`<wa-popover for="${id}" class="ii-pop"`), `${id}: the shared popover`);
 assert.ok(say.includes(`we estimate ${quiet}% of SF adults would be comfortable on one shared with cars`), "About gives the quiet street's share");
 const type = (t) => new RegExp(`^  ${t} .* (\\d+)%$`, "m").exec(score)[1];
@@ -256,17 +256,20 @@ for (const r of reasons) assert.ok(say.includes(r.reason.replace(/<[^>]+>/g, "")
 // What the residents' figure is, and what it can't say: each of these is on "How we measured", and the two counts'
 // different rules are behind the question's (i) too.
 const K = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/street-roles/residents-cases.json"), "utf8")), near = K.near_ties, tens = (n) => Math.round(n / 10) * 10, pageOne = K.cases.find((c) => c.name === "PAGE ST to through");
-assert.deepEqual([tens(bike.network - pageOne.residents), tens(near.network - near.residents)], [410, 610]);
+assert.deepEqual([tens(bike.network - pageOne.residents), tens(near.network - near.residents)], [340, 540]);
 for (const [what, re] of [
   ["an expected count", /That's an expected count, not a head count: 100 residents whose route scores 42% count as 42\./],
-  ["weighted by trips", /weights each by its share of the trips SF residents make to them: commercial districts 37%, parks 28%, grocery stores 19%, libraries 7%, elementary schools 5% and high schools 3%\./],
-  ["the weights' sources", /MTC's 2023 Bay Area Travel Study \(Table 32\).*2017 National Household Travel Survey and the American Time Use Survey split those purposes further\./],
-  ["what's our choice", /Three splits are our choice: .* any shopping trip except groceries, so hardware stores and pharmacies count\./],
-  ["how much the shops definition matters", /lowers the count by about 490\. With restaurants, pizza and coffee added, it's about 340\./],
+  ["weighted by trips", /weights each by its share of the weekday trips SF residents make to them: commercial districts 39%, parks 30%, grocery stores 20%, libraries 3%, elementary schools 5% and high schools 3%\./],
+  ["the weights' sources", /MTC's 2023 Bay Area Travel Study \(Table 32\).*2017 National Household Travel Survey and the American Time Use Survey split those purposes further, for dense parts of the SF and Oakland metro and for the whole country\./],
+  ["weekdays only", /on Tuesdays, Wednesdays and Thursdays, so it leaves out weekend trips to parks and shops\./],
+  ["the library's own count", /San Francisco Public Library's own count ?, 4,315,363 visits in the year to June 2025\./],
+  ["what's our choice", /Two splits are our choice\. Trips for exercise stand in for park visits, because the travel surveys count parks together with outings such as movies and museums\. .* any shopping trip except groceries, so hardware stores and pharmacies count\./],
+  ["the two choices that matter most", /Two of these move one street's result the most: what counts as a commercial district, and how many trips go to libraries\. .* lowers the count by about 340\. .* left out it's about 390, and .* added it's about 290\. With library trips at half to one and a half times the library's count, it's about 310 to 360\./],
+  ["every choice together", /With all our choices varied together, parks and groceries too, Page Street's figure runs from about 250 to 460, today's count from 380,000 to 390,000, and the count with our network from 400,000 to 410,000\./],
   ["no walking figure", /We don't give a walking figure\./],
   ["set against our network", /compares the result with our network, not with today\./],
   ["homes at the nearest corner", /We place each Census block's residents at its nearest corner/],
-  ["what near ties do to Page", /lowers the count by about 410\b.*split them among all the corners nearly as close \(within 25 feet\), Page Street's figure is about 610\./],
+  ["what near ties do to Page", /lowers the count by about 340\b.*split them among all the corners nearly as close \(within 25 feet\), Page Street's figure is about 540\./],
   ["no limit on detours", /We set no limit on detours beyond that/],
   ["no number for a small gain", /We give no number for a gain under 100 residents, only "slightly more"\. Making a street like Geary Boulevard local .* could really be a loss\./],
   ["two rules", /The two counts on a card follow different rules, so one can move a lot while the other stays put\./],

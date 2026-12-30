@@ -27,7 +27,7 @@
     "10187000": "through",
     "10188000": "through"
    },
-   "residents": 402670.44
+   "residents": 403655.2
   },
   {
    "name": "PAGE ST to local",
@@ -54,7 +54,7 @@
     "10187000": "local",
     "10188000": "local"
    },
-   "residents": 403080.48
+   "residents": 403991.57
   },
   {
    "name": "LAKE ST to through",
@@ -92,7 +92,7 @@
     "8038000": "through",
     "8039000": "through"
    },
-   "residents": 402670.68
+   "residents": 403577.74
   },
   {
    "name": "SANCHEZ ST to through",
@@ -113,7 +113,7 @@
     "11539000": "through",
     "11540000": "through"
    },
-   "residents": 402768.32
+   "residents": 403677.08
   },
   {
    "name": "41ST AVE to local",
@@ -134,7 +134,7 @@
     "1922000": "local",
     "1923000": "local"
    },
-   "residents": 402539.12
+   "residents": 403464.66
   },
   {
    "name": "GEARY BLVD to local",
@@ -277,7 +277,7 @@
     "10534000": "local",
     "10535000": "local"
    },
-   "residents": 403097.29
+   "residents": 404007.68
   },
   {
    "name": "30TH AVE to through",
@@ -288,7 +288,7 @@
     "1643000": "through",
     "1644000": "through"
    },
-   "residents": 403081.42
+   "residents": 403992.15
   },
   {
    "name": "FRANCISCO ST to local",
@@ -300,7 +300,7 @@
     "5778000": "local",
     "5779000": "local"
    },
-   "residents": 403020.04
+   "residents": 403927.91
   },
   {
    "name": "STOCKTON ST to local",
@@ -316,7 +316,7 @@
     "12211000": "local",
     "12212000": "local"
    },
-   "residents": 403085.59
+   "residents": 403996.22
   },
   {
    "name": "RIVERA ST to through",
@@ -325,7 +325,7 @@
     "11055000": "through",
     "11056000": "through"
    },
-   "residents": 403035.0
+   "residents": 403945.9
   },
   {
    "name": "ADA CT to bike",
@@ -334,7 +334,7 @@
     "2088000": "bike",
     "2089000": "bike"
    },
-   "residents": 403083.75
+   "residents": 403994.48
   },
   {
    "name": "DIVISION ST to bike",
@@ -345,7 +345,7 @@
     "4846101": "bike",
     "4846201": "bike"
    },
-   "residents": 403084.55
+   "residents": 403995.32
   },
   {
    "name": "JUNIPERO SERRA BLVD to through",
@@ -353,7 +353,7 @@
    "edits": {
     "12974000": "through"
    },
-   "residents": 403081.25
+   "residents": 403991.98
   },
   {
    "name": "CHATTANOOGA ST to local",
@@ -363,7 +363,7 @@
     "3911000": "local",
     "3912000": "local"
    },
-   "residents": 403075.53
+   "residents": 403986.14
   },
   {
    "name": "SAN BRUNO AV OFF RAMP to local",
@@ -371,7 +371,7 @@
    "edits": {
     "11399000": "local"
    },
-   "residents": 403083.75
+   "residents": 403994.48
   },
   {
    "name": "GIRARD ST to through",
@@ -379,7 +379,7 @@
    "edits": {
     "6208000": "through"
    },
-   "residents": 403076.46
+   "residents": 403986.86
   },
   {
    "name": "HAROLD AVE to bike",
@@ -387,7 +387,7 @@
    "edits": {
     "6693000": "bike"
    },
-   "residents": 403083.75
+   "residents": 403994.48
   },
   {
    "name": "ATALAYA TER to through",
@@ -395,7 +395,7 @@
    "edits": {
     "2530000": "through"
    },
-   "residents": 403081.42
+   "residents": 403992.05
   },
   {
    "name": "WEBSTER ST to local",
@@ -408,7 +408,7 @@
     "13549000": "local",
     "13550000": "local"
    },
-   "residents": 403053.73
+   "residents": 403963.14
   },
   {
    "name": "MISSION ST to local",
@@ -431,7 +431,7 @@
     "9095201": "local",
     "9095202": "local"
    },
-   "residents": 403091.33
+   "residents": 404001.92
   },
   {
    "name": "JOHN F KENNEDY DR to through",
@@ -439,7 +439,7 @@
    "edits": {
     "1798000": "through"
    },
-   "residents": 403083.75
+   "residents": 403994.48
   },
   {
    "name": "WILLOW ST to bike",
@@ -447,7 +447,7 @@
    "edits": {
     "13664000": "bike"
    },
-   "residents": 403083.75
+   "residents": 403994.48
   },
   {
    "name": "MISSION ST to bike",
@@ -469,7 +469,7 @@
     "9109102": "bike",
     "9109201": "bike"
    },
-   "residents": 403115.3
+   "residents": 404025.21
   },
   {
    "name": "MEYER LN to through",
@@ -477,7 +477,7 @@
    "edits": {
     "15352000": "through"
    },
-   "residents": 403083.75
+   "residents": 403994.48
   },
   {
    "name": "TWIN PEAKS BLVD to local",
@@ -492,7 +492,7 @@
     "12765000": "local",
     "12767000": "local"
    },
-   "residents": 403069.19
+   "residents": 403980.16
   },
   {
    "name": "ALEMANY BLVD to local",
@@ -564,7 +564,7 @@
     "2179201": "local",
     "2180101": "local"
    },
-   "residents": 403114.66
+   "residents": 404026.44
   },
   {
    "name": "HUDSON AVE to through",
@@ -572,7 +572,7 @@
    "edits": {
     "7078000": "through"
    },
-   "residents": 403083.75
+   "residents": 403994.48
   },
   {
    "name": "CAPITOL AVE to bike",
@@ -593,7 +593,7 @@
     "3669000": "bike",
     "3670000": "bike"
    },
-   "residents": 403083.75
+   "residents": 403994.48
   },
   {
    "name": "19TH AVE to through",
@@ -608,7 +608,7 @@
     "907000": "through",
     "908000": "through"
    },
-   "residents": 403082.08
+   "residents": 403992.81
   },
   {
    "name": "LETTERMAN DR to local",
@@ -619,7 +619,7 @@
     "19429000": "local",
     "19430000": "local"
    },
-   "residents": 403083.77
+   "residents": 403994.51
   },
   {
    "name": "BUSH ST to local",
@@ -630,7 +630,7 @@
     "3426000": "local",
     "3427000": "local"
    },
-   "residents": 403086.89
+   "residents": 403997.51
   },
   {
    "name": "28TH AVE to through",
@@ -651,7 +651,7 @@
     "1595000": "through",
     "1596000": "through"
    },
-   "residents": 402873.3
+   "residents": 403784.41
   },
   {
    "name": "DELMAR ST to bike",
@@ -660,7 +660,7 @@
     "4695000": "bike",
     "4696000": "bike"
    },
-   "residents": 403083.75
+   "residents": 403994.48
   },
   {
    "name": "03RD ST to bike",
@@ -777,7 +777,7 @@
     "232201": "bike",
     "233101": "bike"
    },
-   "residents": 403086.31
+   "residents": 403996.99
   },
   {
    "name": "ARDENWOOD WAY to through",
@@ -785,7 +785,7 @@
    "edits": {
     "2404000": "through"
    },
-   "residents": 403080.72
+   "residents": 403991.45
   },
   {
    "name": "DIAMOND ST to local",
@@ -793,7 +793,7 @@
    "edits": {
     "4770000": "local"
    },
-   "residents": 403083.99
+   "residents": 403994.58
   },
   {
    "name": "SAN JOSE AVE to local",
@@ -834,7 +834,7 @@
     "11449000": "local",
     "11450000": "local"
    },
-   "residents": 403116.48
+   "residents": 404028.54
   },
   {
    "name": "INNES AVE to through",
@@ -843,7 +843,7 @@
     "7261000": "through",
     "7262000": "through"
    },
-   "residents": 403069.52
+   "residents": 403979.61
   },
   {
    "name": "MARGARET AVE to bike",
@@ -852,7 +852,7 @@
     "8687000": "bike",
     "8688000": "bike"
    },
-   "residents": 403083.75
+   "residents": 403994.48
   },
   {
    "name": "14TH AVE to through",
@@ -860,7 +860,7 @@
    "edits": {
     "555000": "through"
    },
-   "residents": 403081.61
+   "residents": 403992.25
   },
   {
    "name": "LYON ST to local",
@@ -870,7 +870,7 @@
     "8581000": "local",
     "8582000": "local"
    },
-   "residents": 403073.91
+   "residents": 403984.2
   },
   {
    "name": "ROBERT C LEVY TUNL to local",
@@ -879,7 +879,7 @@
     "3186101": "local",
     "3186201": "local"
    },
-   "residents": 403083.75
+   "residents": 403994.48
   },
   {
    "name": "Together: PAGE ST to through, LAKE ST to through, SANCHEZ ST to through, 41ST AVE to local",
@@ -964,7 +964,7 @@
     "11539000": "through",
     "11540000": "through"
    },
-   "residents": 401396.52
+   "residents": 402390.91
   },
   {
    "name": "Together: PAGE ST to local, GEARY BLVD to local, FRANCISCO ST to local, RIVERA ST to through, JUNIPERO SERRA BLVD to through, SAN BRUNO AV OFF RAMP to local",
@@ -1135,7 +1135,7 @@
     "11399000": "local",
     "12974000": "through"
    },
-   "residents": 402979.06
+   "residents": 403887.1
   },
   {
    "name": "Together: 30TH AVE to through, STOCKTON ST to local, ADA CT to bike, DIVISION ST to bike, CHATTANOOGA ST to local, GIRARD ST to through, HAROLD AVE to bike, ATALAYA TER to through",
@@ -1166,7 +1166,7 @@
     "12211000": "local",
     "12212000": "local"
    },
-   "residents": 403066.22
+   "residents": 403976.32
   },
   {
    "name": "Together: JOHN F KENNEDY DR to through, WILLOW ST to bike, MISSION ST to bike, MEYER LN to through, TWIN PEAKS BLVD to local, ALEMANY BLVD to local, HUDSON AVE to through, CAPITOL AVE to bike, 19TH AVE to through, LETTERMAN DR to local, BUSH ST to local, 28TH AVE to through, DELMAR ST to bike, 03RD ST to bike, ARDENWOOD WAY to through, DIAMOND ST to local, SAN JOSE AVE to local, INNES AVE to through, MARGARET AVE to bike, 14TH AVE to through",
@@ -1461,23 +1461,41 @@
     "19429000": "local",
     "19430000": "local"
    },
-   "residents": 402938.83
+   "residents": 403850.65
   }
  ],
  "near_ties": {
   "ft": 25,
   "name": "PAGE ST to through",
-  "network": 403280.42,
-  "residents": 402667.87
+  "network": 404209.94,
+  "residents": 403671.52
  },
  "shops": {
   "A": {
-   "network": 400768.04,
-   "residents": 400279.12
+   "network": 401853.62,
+   "residents": 401459.82
   },
   "C": {
-   "network": 405417.53,
-   "residents": 405080.38
+   "network": 406088.38,
+   "residents": 405802.42
   }
+ },
+ "library": [
+  314.91,
+  362.98
+ ],
+ "choices": {
+  "loss": [
+   253.84,
+   456.13
+  ],
+  "today": [
+   378800.02,
+   385369.14
+  ],
+  "network": [
+   399322.34,
+   406934.52
+  ]
  }
 }

@@ -34,10 +34,10 @@
   },
   "library": {
    "purpose": "errand",
-   "share": 0.22,
-   "measured": "General errands are 2.31 of 5.25 errand trips, beside health visits (1.14) and services such as a dry cleaner or a bank (1.80)",
-   "source": "nhts",
-   "choice": "Half of general errands count as library visits and half as the post office"
+   "share": 0.0843,
+   "measured": "San Francisco Public Library counted 4,315,363 visits in the year to June 2025, 11,823 a day, against 140,331 errand trips a day by SF residents (4.0% of 3,508,274)",
+   "source": "sfpl",
+   "choice": "Every visit counts as one trip by an SF resident, on a weekday or a weekend"
   },
   "restaurants, pizza and coffee": {
    "purpose": "meal",
@@ -50,7 +50,7 @@
    "share": 0.3412,
    "measured": "Exercise, such as a walk, a run or the dog, is 4.89 of 14.33 social and recreational trips",
    "source": "nhts",
-   "choice": "Exercise trips stand in for park visits, since no survey here counts park visits"
+   "choice": "Exercise trips stand in for park visits, since neither trip survey counts them on their own. Each names parks beside other outings, such as movies and museums"
   },
   "elementary": {
    "purpose": "school",
@@ -70,19 +70,19 @@
    "parts": [
     "groceries"
    ],
-   "weight": 0.1931
+   "weight": 0.2018
   },
   "library": {
    "parts": [
     "library"
    ],
-   "weight": 0.0697
+   "weight": 0.0279
   },
   "park": {
    "parts": [
     "park"
    ],
-   "weight": 0.2838
+   "weight": 0.2966
   },
   "commercial": {
    "parts": [
@@ -90,19 +90,19 @@
     "hardware",
     "pharmacy"
    ],
-   "weight": 0.3694
+   "weight": 0.386
   },
   "elementary": {
    "parts": [
     "elementary"
    ],
-   "weight": 0.0509
+   "weight": 0.0531
   },
   "high": {
    "parts": [
     "high"
    ],
-   "weight": 0.0331
+   "weight": 0.0346
   }
  },
  "shops": {
@@ -122,6 +122,26 @@
    "pharmacy",
    "restaurants, pizza and coffee"
   ]
+ },
+ "vary": {
+  "about": "How far each choice could be off, as shares of its purpose. street-roles.py recount tries every combination, with A, B and C above, for the range on the About page",
+  "library": [
+   0.0421,
+   0.1264
+  ],
+  "park": [
+   0.17,
+   0.69
+  ],
+  "groceries": [
+   0.25,
+   0.45
+  ],
+  "why": {
+   "library": "Half to one and a half times the library's count, since visits include people from outside SF and weekends",
+   "park": "Half of exercise trips, to exercise and every visit to a park, movie, bar or museum together (9.87 of 14.33)",
+   "groceries": "About a quarter to nearly half of shopping, around the 34% measured"
+  }
  },
  "left_out": "Middle school, work, clinics, laundromats, post offices, stations, and visits to friends, which the residents figures don't cover",
  "sources": {
@@ -145,6 +165,11 @@
    "url": "https://www.ers.usda.gov/media/8917/eib-213.pdf",
    "url2": "https://www.bls.gov/news.release/archives/atus_06282018.htm",
    "read": "2026-12-25"
+  },
+  "sfpl": {
+   "what": "San Francisco Public Library, system-wide statistics for fiscal year 2024-25 (July 2024 to June 2025): 4,315,363 library visits, at the Main Library, the branches and mobile outreach",
+   "url": "https://sfpl.org/sites/default/files/2025-11/SFPL%20Statistics_System-wide_FY2025.pdf",
+   "read": "2026-12-29"
   }
  }
 }

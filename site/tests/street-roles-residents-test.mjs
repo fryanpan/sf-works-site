@@ -34,6 +34,10 @@ assert.ok(!/<th scope="row">Walking/.test(html), "no walking row");
   kinds.forEach((k, i) => assert.ok(Math.abs(weight[k] - raw[i] / all) < 0.0001, `${k}: ${weight[k]} is what the surveys give, ${raw[i] / all}`));
   assert.ok(Math.abs(Object.values(weight).reduce((a, b) => a + b) - 1) < 1e-9);
   for (const [k, p] of Object.entries(W.parts)) assert.ok((p.choice || p.measured) && (!p.measured || W.sources[p.source]?.url), `${k} says what was measured, with its source, or that it's our choice`);
+  // libraries by the library's own visits a day, against the errand trips the survey counts in a day
+  const lib = W.parts.library, [visits, trips] = [/([\d,]+) library visits/.exec(W.sources.sfpl.what), /([\d,]+) weighted/.exec(W.sources.bats.what)].map((m) => +m[1].replace(/,/g, ""));
+  assert.equal(lib.source, "sfpl"); assert.ok(Math.abs(lib.share - visits / 365 / (trips * W.trips.percent[lib.purpose] / 100)) < 0.0001, `${lib.share} of errands are library visits`);
+  for (const p of ["library", "park", "groceries"]) assert.ok(W.vary[p][0] < W.parts[p].share && W.parts[p].share < W.vary[p][1], `${p}: the range holds our share`);
   assert.deepEqual(R.weights, weight); assert.deepEqual(COMFORT.weights, weight);
   for (const w of ["today", "network"]) assert.ok(Math.abs(kinds.reduce((t, k) => t + weight[k] * F.kinds[k][w], 0) - F[w]) < 1.01, `${w} is the weighted average`);
 }

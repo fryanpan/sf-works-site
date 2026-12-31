@@ -6,7 +6,7 @@ Bikeway layer [SFMTA ArcGIS Bicycle/bicycle layer 0 — queried 2026-12-30], las
 |---|---|---|---|---|---|---|
 | Upgrade existing | 1475 | 218.9 | 79.0 (36.1%) | 4.0 (1.8%, 34 segments) | **37.9%** | 0.19 mi/month |
 | Build new | 382 | 53.3 | 7.1 (13.3%) | 1.2 (2.2%, 6 segments) | **15.5%** | 0.06 mi/month |
-| Not flagged by Appendix L | 1059 | 166.1 | 59.7 (35.9%) | 1.3 (0.8%, 9 segments) | **36.7%** | 0.06 mi/month |
+| Not flagged by Appendix L | 1059 | 166.1 | 60.1 (36.2%) | 0.9 (0.5%, 9 segments) | **36.7%** | 0.04 mi/month |
 
 1142 of 5506 layer rows (20.7%) carry no install year, 32.8% of the layer's miles, so every rate above is a floor.
 

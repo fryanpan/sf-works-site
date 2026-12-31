@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-30",
+ "generated": "2026-12-31",
  "adopted": "2025-03-04",
  "window": {
   "from": "2025-03",
@@ -672,70 +672,70 @@
   "totalMetres": 267339,
   "totalCenterlineMetres": 144806,
   "metCenterlineMetres": 54218,
-  "baselineMetres": 96018,
-  "baselinePct": 35.9,
-  "addedMetres": 2158,
-  "addedPct": 0.8,
+  "baselineMetres": 96728,
+  "baselinePct": 36.2,
+  "addedMetres": 1447,
+  "addedPct": 0.5,
   "addedSegments": 9,
   "partialSegments": 60,
   "nowPct": 36.7,
   "remainingMetres": 169164,
-  "milesPerMonth": 0.06,
+  "milesPerMonth": 0.04,
   "cumulative": [
    {
     "month": "2025-03",
-    "metres": 96624,
-    "pct": 36.1
+    "metres": 97335,
+    "pct": 36.4
    },
    {
     "month": "2025-04",
-    "metres": 96624,
-    "pct": 36.1
+    "metres": 97335,
+    "pct": 36.4
    },
    {
     "month": "2025-05",
-    "metres": 96624,
-    "pct": 36.1
+    "metres": 97335,
+    "pct": 36.4
    },
    {
     "month": "2025-06",
-    "metres": 96624,
-    "pct": 36.1
+    "metres": 97335,
+    "pct": 36.4
    },
    {
     "month": "2025-07",
-    "metres": 96624,
-    "pct": 36.1
+    "metres": 97335,
+    "pct": 36.4
    },
    {
     "month": "2025-08",
-    "metres": 96624,
-    "pct": 36.1
+    "metres": 97335,
+    "pct": 36.4
    },
    {
     "month": "2025-09",
-    "metres": 97695,
-    "pct": 36.5
+    "metres": 97717,
+    "pct": 36.6
    },
    {
     "month": "2025-10",
-    "metres": 97695,
-    "pct": 36.5
+    "metres": 97717,
+    "pct": 36.6
    },
    {
     "month": "2025-11",
-    "metres": 97695,
-    "pct": 36.5
+    "metres": 97717,
+    "pct": 36.6
    },
    {
     "month": "2025-12",
-    "metres": 97695,
-    "pct": 36.5
+    "metres": 97717,
+    "pct": 36.6
    },
    {
     "month": "2026-01",
-    "metres": 97695,
-    "pct": 36.5
+    "metres": 97717,
+    "pct": 36.6
    },
    {
     "month": "2026-02",
@@ -812,9 +812,9 @@
   "metMetres": 244907,
   "remainingMetres": 460458,
   "nowPct": 34.7,
-  "addedMetres": 10421,
-  "milesPerYear": 3.7,
-  "yearsToGo": 77.3,
+  "addedMetres": 9710,
+  "milesPerYear": 3.45,
+  "yearsToGo": 83.0,
   "totalCenterlineMetres": 388968,
   "metCenterlineMetres": 135792
  },

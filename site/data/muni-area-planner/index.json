@@ -3,19 +3,19 @@
   {
    "area": "Bayview Hunters Point",
    "commute": [
-    4198.2,
+    4052.6,
     12163.0
    ],
    "free": [
-    5308.0,
+    5232.2,
     12163.0
    ],
    "freeHigh": [
-    681.8,
+    672.5,
     1858.5
    ],
    "high": [
-    504.5,
+    486.2,
     1858.5
    ],
    "kind": "neighborhood",
@@ -26,19 +26,19 @@
   {
    "area": "Bernal Heights",
    "commute": [
-    3249.9,
+    3151.9,
     6508.0
    ],
    "free": [
-    3696.1,
+    3640.5,
     6508.0
    ],
    "freeHigh": [
-    263.7,
+    259.1,
     496.5
    ],
    "high": [
-    229.5,
+    222.4,
     496.5
    ],
    "kind": "neighborhood",
@@ -49,19 +49,19 @@
   {
    "area": "Castro/Upper Market",
    "commute": [
-    4122.4,
+    4000.1,
     7003.0
    ],
    "free": [
-    4578.7,
+    4506.9,
     7003.0
    ],
    "freeHigh": [
-    65.8,
+    64.8,
     107.7
    ],
    "high": [
-    59.7,
+    58.0,
     107.7
    ],
    "kind": "neighborhood",
@@ -72,19 +72,19 @@
   {
    "area": "Chinatown",
    "commute": [
-    2661.1,
+    2577.9,
     4313.0
    ],
    "free": [
-    3048.5,
+    3019.4,
     4313.0
    ],
    "freeHigh": [
-    109.3,
+    108.3,
     167.5
    ],
    "high": [
-    102.1,
+    100.7,
     167.5
    ],
    "kind": "neighborhood",
@@ -95,19 +95,19 @@
   {
    "area": "Excelsior",
    "commute": [
-    5248.5,
+    5140.2,
     11183.0
    ],
    "free": [
-    5944.7,
+    5881.2,
     11183.0
    ],
    "freeHigh": [
-    614.1,
+    605.9,
     1183.1
    ],
    "high": [
-    507.9,
+    492.9,
     1183.1
    ],
    "kind": "neighborhood",
@@ -118,19 +118,19 @@
   {
    "area": "Financial District/South Beach",
    "commute": [
-    4802.8,
+    4634.7,
     8257.0
    ],
    "free": [
-    5798.2,
+    5750.4,
     8257.0
    ],
    "freeHigh": [
-    112.1,
+    111.1,
     177.7
    ],
    "high": [
-    105.3,
+    103.8,
     177.7
    ],
    "kind": "neighborhood",
@@ -141,19 +141,19 @@
   {
    "area": "Glen Park",
    "commute": [
-    1133.2,
+    1104.0,
     2114.0
    ],
    "free": [
-    1232.9,
+    1213.9,
     2114.0
    ],
    "freeHigh": [
-    45.1,
+    43.9,
     90.1
    ],
    "high": [
-    39.1,
+    37.4,
     90.1
    ],
    "kind": "neighborhood",
@@ -164,15 +164,15 @@
   {
    "area": "Golden Gate Park",
    "commute": [
-    39.6,
+    38.5,
     80.0
    ],
    "free": [
-    47.6,
+    47.0,
     80.0
    ],
    "freeHigh": [
-    2.7,
+    2.6,
     3.6
    ],
    "high": [
@@ -187,19 +187,19 @@
   {
    "area": "Haight Ashbury",
    "commute": [
-    2970.0,
+    2874.7,
     5430.0
    ],
    "free": [
-    3412.1,
+    3361.5,
     5430.0
    ],
    "freeHigh": [
-    59.1,
+    58.1,
     99.0
    ],
    "high": [
-    51.8,
+    50.1,
     99.0
    ],
    "kind": "neighborhood",
@@ -210,19 +210,19 @@
   {
    "area": "Hayes Valley",
    "commute": [
-    3543.0,
+    3433.0,
     6321.0
    ],
    "free": [
-    4115.0,
+    4061.7,
     6321.0
    ],
    "freeHigh": [
-    120.3,
+    118.7,
     191.8
    ],
    "high": [
-    108.7,
+    105.8,
     191.8
    ],
    "kind": "neighborhood",
@@ -233,19 +233,19 @@
   {
    "area": "Inner Richmond",
    "commute": [
-    2730.8,
+    2652.2,
     6109.0
    ],
    "free": [
-    3361.0,
+    3322.4,
     6109.0
    ],
    "freeHigh": [
-    106.1,
+    103.9,
     175.4
    ],
    "high": [
-    94.8,
+    91.1,
     175.4
    ],
    "kind": "neighborhood",
@@ -256,19 +256,19 @@
   {
    "area": "Inner Sunset",
    "commute": [
-    4098.6,
+    3978.9,
     7608.0
    ],
    "free": [
-    4680.6,
+    4621.9,
     7608.0
    ],
    "freeHigh": [
-    247.9,
+    241.8,
     426.1
    ],
    "high": [
-    212.1,
+    201.9,
     426.1
    ],
    "kind": "neighborhood",
@@ -279,19 +279,19 @@
   {
    "area": "Japantown",
    "commute": [
-    505.8,
+    492.9,
     963.0
    ],
    "free": [
-    595.2,
+    588.7,
     963.0
    ],
    "freeHigh": [
-    18.3,
+    18.2,
     29.5
    ],
    "high": [
-    16.9,
+    16.6,
     29.5
    ],
    "kind": "neighborhood",
@@ -302,19 +302,19 @@
   {
    "area": "Lakeshore",
    "commute": [
-    952.3,
+    918.9,
     2328.0
    ],
    "free": [
-    1066.8,
+    1044.1,
     2328.0
    ],
    "freeHigh": [
-    134.1,
+    131.2,
     251.5
    ],
    "high": [
-    119.4,
+    115.0,
     251.5
    ],
    "kind": "neighborhood",
@@ -325,11 +325,11 @@
   {
    "area": "Lincoln Park",
    "commute": [
-    8.1,
+    7.9,
     37.0
    ],
    "free": [
-    12.9,
+    12.8,
     37.0
    ],
    "freeHigh": [
@@ -348,19 +348,19 @@
   {
    "area": "Lone Mountain/USF",
    "commute": [
-    2098.0,
+    2029.2,
     4248.0
    ],
    "free": [
-    2513.3,
+    2477.5,
     4248.0
    ],
    "freeHigh": [
-    72.1,
+    70.9,
     117.2
    ],
    "high": [
-    62.0,
+    59.4,
     117.2
    ],
    "kind": "neighborhood",
@@ -371,19 +371,19 @@
   {
    "area": "Marina",
    "commute": [
-    3292.2,
+    3205.0,
     7466.0
    ],
    "free": [
-    4053.1,
+    4007.9,
     7466.0
    ],
    "freeHigh": [
-    23.4,
+    23.1,
     40.5
    ],
    "high": [
-    20.9,
+    20.2,
     40.5
    ],
    "kind": "neighborhood",
@@ -394,19 +394,19 @@
   {
    "area": "McLaren Park",
    "commute": [
-    129.9,
+    127.9,
     294.0
    ],
    "free": [
-    141.8,
+    140.6,
     294.0
    ],
    "freeHigh": [
-    12.5,
+    12.4,
     30.1
    ],
    "high": [
-    10.0,
+    9.7,
     30.1
    ],
    "kind": "neighborhood",
@@ -417,19 +417,19 @@
   {
    "area": "Mission Bay",
    "commute": [
-    2577.5,
+    2493.3,
     4966.0
    ],
    "free": [
-    3130.3,
+    3090.2,
     4966.0
    ],
    "freeHigh": [
-    100.6,
+    99.6,
     184.9
    ],
    "high": [
-    86.4,
+    84.7,
     184.9
    ],
    "kind": "neighborhood",
@@ -440,19 +440,19 @@
   {
    "area": "Mission",
    "commute": [
-    9812.6,
+    9536.7,
     17118.0
    ],
    "free": [
-    11214.3,
+    11075.5,
     17118.0
    ],
    "freeHigh": [
-    722.8,
+    714.6,
     1160.7
    ],
    "high": [
-    630.1,
+    611.7,
     1160.7
    ],
    "kind": "neighborhood",
@@ -463,19 +463,19 @@
   {
    "area": "Nob Hill",
    "commute": [
-    4775.7,
+    4631.9,
     8562.0
    ],
    "free": [
-    5676.2,
+    5613.4,
     8562.0
    ],
    "freeHigh": [
-    152.8,
+    150.4,
     235.0
    ],
    "high": [
-    138.4,
+    134.6,
     235.0
    ],
    "kind": "neighborhood",
@@ -486,19 +486,19 @@
   {
    "area": "Noe Valley",
    "commute": [
-    3055.2,
+    2999.5,
     5959.0
    ],
    "free": [
-    3522.0,
+    3493.5,
     5959.0
    ],
    "freeHigh": [
-    96.7,
+    94.7,
     194.8
    ],
    "high": [
-    83.9,
+    80.8,
     194.8
    ],
    "kind": "neighborhood",
@@ -509,19 +509,19 @@
   {
    "area": "North Beach",
    "commute": [
-    2081.5,
+    2018.7,
     3900.0
    ],
    "free": [
-    2493.6,
+    2470.8,
     3900.0
    ],
    "freeHigh": [
-    82.5,
+    81.7,
     146.6
    ],
    "high": [
-    71.9,
+    70.0,
     146.6
    ],
    "kind": "neighborhood",
@@ -532,19 +532,19 @@
   {
    "area": "Oceanview/Merced/Ingleside",
    "commute": [
-    4010.7,
+    3913.7,
     8227.0
    ],
    "free": [
-    4444.0,
+    4378.2,
     8227.0
    ],
    "freeHigh": [
-    370.6,
+    365.1,
     710.2
    ],
    "high": [
-    315.5,
+    307.1,
     710.2
    ],
    "kind": "neighborhood",
@@ -555,19 +555,19 @@
   {
    "area": "Outer Mission",
    "commute": [
-    3345.0,
+    3274.7,
     6597.0
    ],
    "free": [
-    3647.5,
+    3599.2,
     6597.0
    ],
    "freeHigh": [
-    369.7,
+    365.2,
     696.1
    ],
    "high": [
-    303.0,
+    294.3,
     696.1
    ],
    "kind": "neighborhood",
@@ -578,19 +578,19 @@
   {
    "area": "Outer Richmond",
    "commute": [
-    5163.1,
+    5029.6,
     13222.0
    ],
    "free": [
-    6529.4,
+    6462.7,
     13222.0
    ],
    "freeHigh": [
-    426.7,
+    419.9,
     729.7
    ],
    "high": [
-    354.9,
+    340.2,
     729.7
    ],
    "kind": "neighborhood",
@@ -601,19 +601,19 @@
   {
    "area": "Pacific Heights",
    "commute": [
-    3683.0,
+    3599.0,
     7294.0
    ],
    "free": [
-    4397.9,
+    4353.3,
     7294.0
    ],
    "freeHigh": [
-    112.9,
+    111.7,
     180.1
    ],
    "high": [
-    101.1,
+    99.0,
     180.1
    ],
    "kind": "neighborhood",
@@ -624,19 +624,19 @@
   {
    "area": "Portola",
    "commute": [
-    1893.1,
+    1840.8,
     5077.0
    ],
    "free": [
-    2336.8,
+    2311.7,
     5077.0
    ],
    "freeHigh": [
-    234.9,
+    232.5,
     547.6
    ],
    "high": [
-    172.8,
+    167.2,
     547.6
    ],
    "kind": "neighborhood",
@@ -647,19 +647,19 @@
   {
    "area": "Potrero Hill",
    "commute": [
-    2015.5,
+    1944.4,
     4783.0
    ],
    "free": [
-    2544.2,
+    2507.6,
     4783.0
    ],
    "freeHigh": [
-    59.4,
+    58.6,
     131.3
    ],
    "high": [
-    48.2,
+    47.0,
     131.3
    ],
    "kind": "neighborhood",
@@ -670,19 +670,19 @@
   {
    "area": "Presidio Heights",
    "commute": [
-    1256.6,
+    1219.3,
     2790.0
    ],
    "free": [
-    1555.1,
+    1535.8,
     2790.0
    ],
    "freeHigh": [
-    50.2,
+    49.6,
     83.8
    ],
    "high": [
-    44.4,
+    43.2,
     83.8
    ],
    "kind": "neighborhood",
@@ -693,19 +693,19 @@
   {
    "area": "Presidio",
    "commute": [
-    197.3,
+    190.1,
     966.0
    ],
    "free": [
-    352.5,
+    348.4,
     966.0
    ],
    "freeHigh": [
-    18.5,
+    18.1,
     35.1
    ],
    "high": [
-    16.4,
+    15.8,
     35.1
    ],
    "kind": "neighborhood",
@@ -716,19 +716,19 @@
   {
    "area": "Russian Hill",
    "commute": [
-    2935.3,
+    2857.7,
     5828.0
    ],
    "free": [
-    3567.4,
+    3527.8,
     5828.0
    ],
    "freeHigh": [
-    100.1,
+    99.4,
     160.5
    ],
    "high": [
-    82.6,
+    80.2,
     160.5
    ],
    "kind": "neighborhood",
@@ -739,19 +739,19 @@
   {
    "area": "Seacliff",
    "commute": [
-    173.7,
+    169.0,
     563.0
    ],
    "free": [
-    245.8,
+    243.3,
     563.0
    ],
    "freeHigh": [
-    21.3,
+    20.9,
     40.0
    ],
    "high": [
-    18.3,
+    17.7,
     40.0
    ],
    "kind": "neighborhood",
@@ -762,19 +762,19 @@
   {
    "area": "South of Market",
    "commute": [
-    4619.9,
+    4472.3,
     8023.0
    ],
    "free": [
-    5465.1,
+    5401.6,
     8023.0
    ],
    "freeHigh": [
-    310.1,
+    305.5,
     477.1
    ],
    "high": [
-    287.1,
+    280.1,
     477.1
    ],
    "kind": "neighborhood",
@@ -785,19 +785,19 @@
   {
    "area": "Sunset/Parkside",
    "commute": [
-    9998.0,
+    9694.3,
     22683.0
    ],
    "free": [
-    11912.6,
+    11738.5,
     22683.0
    ],
    "freeHigh": [
-    765.9,
+    748.9,
     1440.2
    ],
    "high": [
-    628.7,
+    596.8,
     1440.2
    ],
    "kind": "neighborhood",
@@ -808,19 +808,19 @@
   {
    "area": "Tenderloin",
    "commute": [
-    5173.6,
+    4999.3,
     8466.0
    ],
    "free": [
-    6008.5,
+    5944.8,
     8466.0
    ],
    "freeHigh": [
-    278.1,
+    274.2,
     407.8
    ],
    "high": [
-    262.0,
+    256.0,
     407.8
    ],
    "kind": "neighborhood",
@@ -831,11 +831,11 @@
   {
    "area": "Treasure Island",
    "commute": [
-    130.7,
+    128.9,
     524.0
    ],
    "free": [
-    130.7,
+    128.9,
     524.0
    ],
    "freeHigh": [
@@ -854,19 +854,19 @@
   {
    "area": "Twin Peaks",
    "commute": [
-    1007.8,
+    970.5,
     2072.0
    ],
    "free": [
-    1167.0,
+    1145.1,
     2072.0
    ],
    "freeHigh": [
-    44.1,
+    43.3,
     77.5
    ],
    "high": [
-    37.5,
+    36.0,
     77.5
    ],
    "kind": "neighborhood",
@@ -877,19 +877,19 @@
   {
    "area": "Visitacion Valley",
    "commute": [
-    1853.6,
+    1802.5,
     5136.0
    ],
    "free": [
-    2139.9,
+    2112.8,
     5136.0
    ],
    "freeHigh": [
-    238.2,
+    236.1,
     618.3
    ],
    "high": [
-    175.8,
+    170.5,
     618.3
    ],
    "kind": "neighborhood",
@@ -900,19 +900,19 @@
   {
    "area": "West of Twin Peaks",
    "commute": [
-    5064.8,
+    4918.5,
     9755.0
    ],
    "free": [
-    5565.0,
+    5463.2,
     9755.0
    ],
    "freeHigh": [
-    362.0,
+    353.5,
     673.4
    ],
    "high": [
-    298.0,
+    283.5,
     673.4
    ],
    "kind": "neighborhood",
@@ -923,19 +923,19 @@
   {
    "area": "Western Addition",
    "commute": [
-    3612.7,
+    3502.7,
     6724.0
    ],
    "free": [
-    4228.4,
+    4172.4,
     6724.0
    ],
    "freeHigh": [
-    118.9,
+    117.3,
     189.5
    ],
    "high": [
-    109.4,
+    106.5,
     189.5
    ],
    "kind": "neighborhood",
@@ -1433,12 +1433,12 @@
     "15:sa15": {
      "mean_abs_minutes": 0.54,
      "people": 3530,
-     "people_differ": 18
+     "people_differ": 17
     },
     "15:sl15": {
      "mean_abs_minutes": 0.59,
      "people": 5026,
-     "people_differ": 27
+     "people_differ": 26
     },
     "29:sa15": {
      "mean_abs_minutes": 0.67,
@@ -1458,7 +1458,7 @@
     "8:sl15": {
      "mean_abs_minutes": 0.77,
      "people": 3450,
-     "people_differ": 23
+     "people_differ": 22
     }
    },
    "map": {
@@ -1503,7 +1503,7 @@
     "14:sl15": {
      "mean_abs_minutes": 0.55,
      "people": 3557,
-     "people_differ": 24
+     "people_differ": 23
     }
    },
    "map": {
@@ -1627,17 +1627,17 @@
     "14:sa15": {
      "mean_abs_minutes": 0.68,
      "people": 1805,
-     "people_differ": 14
+     "people_differ": 13
     },
     "14:sl15": {
      "mean_abs_minutes": 0.7,
      "people": 7038,
-     "people_differ": 51
+     "people_differ": 50
     },
     "29:sa15": {
      "mean_abs_minutes": 0.63,
      "people": 1941,
-     "people_differ": 13
+     "people_differ": 12
     },
     "29:sl15": {
      "mean_abs_minutes": 0.55,
@@ -1652,7 +1652,7 @@
     "8:sl15": {
      "mean_abs_minutes": 0.64,
      "people": 3007,
-     "people_differ": 19
+     "people_differ": 18
     }
    },
    "map": {
@@ -2039,7 +2039,7 @@
     "29:sl15": {
      "mean_abs_minutes": 0.58,
      "people": 590,
-     "people_differ": 4
+     "people_differ": 3
     }
    },
    "map": {
@@ -2241,7 +2241,7 @@
     "14:sl15": {
      "mean_abs_minutes": 0.54,
      "people": 4992,
-     "people_differ": 38
+     "people_differ": 37
     }
    },
    "map": {
@@ -2286,7 +2286,7 @@
     "15:sl15": {
      "mean_abs_minutes": 0.52,
      "people": 1630,
-     "people_differ": 11
+     "people_differ": 10
     },
     "8:sl15": {
      "mean_abs_minutes": 0.57,
@@ -2426,7 +2426,7 @@
     "8:sl15": {
      "mean_abs_minutes": 0.5,
      "people": 2129,
-     "people_differ": 14
+     "people_differ": 13
     }
    },
    "map": {
@@ -2466,7 +2466,7 @@
     "14:sl15": {
      "mean_abs_minutes": 0.61,
      "people": 1706,
-     "people_differ": 12
+     "people_differ": 11
     },
     "29:sa15": {
      "mean_abs_minutes": 0.6,
@@ -2476,7 +2476,7 @@
     "29:sl15": {
      "mean_abs_minutes": 0.53,
      "people": 4085,
-     "people_differ": 24
+     "people_differ": 23
     },
     "8:sa15": {
      "mean_abs_minutes": null,
@@ -2531,7 +2531,7 @@
     "14:sl15": {
      "mean_abs_minutes": 0.86,
      "people": 4128,
-     "people_differ": 39
+     "people_differ": 38
     },
     "29:sa15": {
      "mean_abs_minutes": 0.57,
@@ -2730,7 +2730,7 @@
     "15:sl15": {
      "mean_abs_minutes": 0.61,
      "people": 2250,
-     "people_differ": 16
+     "people_differ": 15
     }
    },
    "map": {
@@ -2999,12 +2999,12 @@
     "29:sa15": {
      "mean_abs_minutes": 0.66,
      "people": 6145,
-     "people_differ": 45
+     "people_differ": 43
     },
     "29:sl15": {
      "mean_abs_minutes": 0.6,
      "people": 6981,
-     "people_differ": 44
+     "people_differ": 42
     }
    },
    "map": {
@@ -3217,7 +3217,7 @@
     "29:sa15": {
      "mean_abs_minutes": 0.54,
      "people": 441,
-     "people_differ": 3
+     "people_differ": 2
     },
     "29:sl15": {
      "mean_abs_minutes": 0.59,
@@ -3361,5 +3361,5 @@
   "service": "2027-01-13",
   "transit_read": "2026-12-26"
  },
- "wait": "show-up"
+ "wait": "gap 0.65"
 }

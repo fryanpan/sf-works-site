@@ -193,7 +193,7 @@ export const STOPS = model.sliderStops(MAX / 1e6, MARKS);
 /** The largest budget any full check covers, in millions a year, 0 for none. */
 export const TESTED = Math.max(0, ...MARKS);
 /** What the counts leave out, on the (i): the hour, and today's wait on a line that seldom comes. */
-const COUNTS = `Morning rush trips only.${BUDGET.wait === "show-up" ? " People who time a bus that comes every 15 to 20 minutes would save less." : ""}`;
+const COUNTS = `Morning rush trips only.${BUDGET.wait === "show-up" ? " People who time a bus that comes every 15 to 20 minutes would save less." : /^gap /.test(BUDGET.wait) ? " A shorter gap between buses counts too, at a value borrowed from European studies." : ""}`;
 const DEFINE = "A safe alternative is a Muni, walking or comfortable bike trip quick enough to compete with driving. A couple of minutes off a 40 minute trip is rarely enough for that.";
 /** Why a line everyone knows can get nothing, on the (i): the 38R comes every 5 or 6 minutes, and one more bus on it saves a
  * commuter's trip about 6 seconds (tests/muni-area-planner-test.mjs works both out from the area files). */
@@ -485,7 +485,7 @@ ${MODEL_JS}
     // how far to trust it, in every view: what the range is, or what wasn't checked
     document.getElementById("bp-gain-own").textContent = G.kind === "unchecked" ? "We added up what each line does on its own. We haven't tested " + (hasEdits() ? "line edits" : !CK ? (own ? "a neighborhood's student plan" : "this district's student plan") : "this budget") + " with every bus running at once." :
       (G.kind === "checked" ? "We tested this plan 8 times with every bus running at once, starting at different minutes." : "We tested a smaller and a larger budget with every bus running at once, and this one falls between.") +
-      (G.unsure ? " The results ran from " + G.range + ", so we can't tell." : G.tiny ? " The results ran from " + G.range + "." : " The range is the lowest and highest result" + (G.ran ? ", stretched to take in our own estimate." : "."));
+      (G.unsure ? " The results ran from " + G.range + ", so we can't tell." : G.tiny ? (G.range.includes(" to ") ? " The results ran from " + G.range + "." : " Every result came out at about " + G.range + ".") : " The range is the lowest and highest result" + (G.ran ? ", stretched to take in our own estimate." : "."));
     document.getElementById("bp-bars-l").textContent = LB.bars;
     document.getElementById("bp-buys-l").textContent = LB.buys;
     // today's count in each group, and what the plan adds to it, unless the tests can't tell a gain from a loss

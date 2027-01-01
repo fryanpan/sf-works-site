@@ -29,7 +29,7 @@ All of it is about 12 to 13 VM hours. The line runs are matched to a saved run b
 
 ## The Wait Rule
 
-`planner-settings.json` says how the wait before a trip's first bus counts, in today's minutes and in every saving. `"show-up"` has riders reach the stop at any minute and wait about half the gap between buses. `"timed"` is the convenience map's rule, where riders time a line that comes less often than every 12 minutes. To switch, change that one word, then run `area-scenario-build.py` and `muni-budget-build.mjs` again, no routing needed. The budget's plans change with it, so the page says "not checked" for them until the full check is run on the new plans. The build needs `muni-legs.json` for today's waits, from the convenience map build or `--legs`.
+`planner-settings.json` says how the wait before a trip's first bus counts, in today's minutes and in every saving. `"gap"`, the rule in use, counts each minute between buses as `GAP_COST` minutes of riding (`lib/first_wait.py`, 0.65, borrowed from European studies; test with `--gap-cost 0.5` and `--gap-cost 0.78`). The gap is the trip's own, from its itinerary, so two lines on one street count together. `"show-up"` has riders reach the stop at any minute and wait about half the gap between buses. `"timed"` is the convenience map's rule, where riders time a line that comes less often than every 12 minutes. To switch, change that one word, then run `area-scenario-build.py` and `muni-budget-build.mjs` again, no routing needed. The budget's plans change with it, so the page says "not checked" for them until the full check is run on the new plans. The build needs `muni-legs.json` for today's waits, from the convenience map build or `--legs`.
 
 ## Slower Trips
 

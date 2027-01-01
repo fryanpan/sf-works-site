@@ -1,4 +1,4 @@
 {
- "about": "wait: how the Muni planner counts the wait before a trip's first bus, today and after a change alike. \"show-up\": riders reach the stop at any minute, so they wait about half the gap between buses. \"timed\": the convenience map's rule (lib/timed_wait.py), where riders time a line that comes less often than every 12 minutes and wait 2 minutes for it. After a change here, run area-scenario-build.py and site/scripts/muni-budget-build.mjs again.",
- "wait": "show-up"
+ "about": "wait: how the Muni planner counts the wait before a trip's first bus, today and after a change alike. \"gap\": a minute between buses is worth 0.65 minutes of riding (lib/first_wait.py). \"show-up\": riders reach the stop at any minute, so they wait about half the gap between buses. \"timed\": the convenience map's rule (lib/timed_wait.py), where riders time a line that comes less often than every 12 minutes and wait 2 minutes for it. After a change here, run area-scenario-build.py and site/scripts/muni-budget-build.mjs again.",
+ "wait": "gap"
 }

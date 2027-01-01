@@ -46,14 +46,23 @@ export function districtPlansOf(B, areas) {
   return { city: {}, own, keep: [] };
 }
 
+/** The minutes of riding a minute between buses costs under the files' wait rule ("gap 0.65"), or 0.5 where riders reach the stop at any minute. */
+export const gapCost = (wait) => (/^gap /.test(wait) ? +wait.slice(4) : 0.5);
+/** R5's change in a trip's minutes with the first gap's part counted at the rule, as lib/first_wait.py felt_after(). first:
+ * [the trip's first line today, half its gap]; often: {line: times as often}. */
+export function felt(d, first, often, cost) {
+  const k = first && often && often[first[0]];
+  return d < 0 && k > 1 ? d - (2 * cost - 1) * Math.min(first[1] * (1 - 1 / k), -d) : d;
+}
+
 /** One neighborhood's plans on the page and routed: rows {area, name, buses, page, runs, fast: [page, routed]}, and for a plan
  * made for one district ("w50d10") only that district's homes, whose district is dist. */
-export function score(slug, D, R, K, B) {
+export function score(slug, D, R, K, B, G = null) {
   const M = leverMaps(D), at = {}, now = scenario(D, M, { lines: {} }), out = [];
   for (const t of Object.keys(R.keys)) at[t] = new Map(R.keys[t].map((k, i) => [k, i]));
   if (K.length !== D.pairs.length || K.some((k, i) => k[0] !== D.pairs[i][0] || at[k[0]].get(k) === undefined)) throw new Error(`${slug}: the runs are of other trips`);
   // a plan that adds no line serving this neighborhood has no runs, and changes nothing here
-  const still = Object.keys(R.plans).filter((n) => /d\d+$/.test(n) && !R.runs[n]).map((n) => [n, { plan: Array(8).fill([]), today: Array(8).fill([]) }]);
+  const cost = gapCost(D.wait), still = Object.keys(R.plans).filter((n) => /d\d+$/.test(n) && !R.runs[n]).map((n) => [n, { plan: Array(8).fill([]), today: Array(8).fill([]) }]);
   for (const [name, r] of [...Object.entries(R.runs), ...still]) {
     const own = name.startsWith("own"), t = name[0] === "h" ? "h" : "w", dist = (/d(\d+)$/.exec(name) || [])[1], P = B.trips[t].plans;
     const buses = allocate(own ? B.trips.w.plans.hood[slug] : dist ? P.district[dist] : P.city, +name.replace(/d\d+$/, "").replace(/\D/g, "") * 1e6).buses;
@@ -64,7 +73,7 @@ export function score(slug, D, R, K, B) {
     D.pairs.forEach((p, k) => {
       if (p[0] !== t || !(p[2] > 0) || (dist && D.odist[p[6]] !== dist)) return;
       const a = pairShare(D, p, now[k]), gain = (d) => (d ? p[1] * (pairShare(D, p, Math.max(0, now[k] + d)) - a) : 0), i = at[t].get(K[k]);
-      const ds = r.plan.map((m, s) => (m[i] ?? 90) - (r.today[s][i] ?? 90));
+      const raw = r.plan.map((m, s) => (m[i] ?? 90) - (r.today[s][i] ?? 90)), avg = mean(raw), more = felt(avg, G && G[k], R.plans[name], cost) - avg, ds = raw.map((d) => d + more);   // R5 gives whole minutes, so the gap's part goes by the average saving
       page += gain(then[k] - now[k]);
       ds.forEach((d, s) => { runs[s] += gain(d); });
       if (faster(now[k] - then[k])) fast[0] += p[1];
@@ -111,11 +120,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   else {
     if (!c) throw new Error("usage: node site/scripts/muni-routed-plans.mjs RUNS KEYS STAMP.json, or --plans PLANS.json");
     const index = read(path.join(HERE, "index.json"));
+    const gaps = /^gap /.test(index.wait) ? read(path.join(HERE, "../../../out/muni-area-scenarios/first-gaps.json")) : {};
     const scored = (dir, plans) => files().flatMap(({ slug, D }) => {
       const R = read(path.join(dir, `${slug}.json`)), here = new Set(D.lines.map((l) => l.name));
       const same = (x) => JSON.stringify(Object.entries(x || {}).filter(([l]) => here.has(l)).sort());
       for (const name of new Set([...Object.keys(R.plans), ...Object.keys(plans[slug])])) if (same(R.plans[name]) !== same(plans[slug][name])) throw new Error(`${slug} ${name}: not the page's plan, route it again`);
-      return score(slug, D, R, read(path.join(b, `${slug}.json`)), B);
+      return score(slug, D, R, read(path.join(b, `${slug}.json`)), B, gaps[slug]);
     });
     const doc = build(scored(a, plansOf(B).own), read(c), index, B);
     if (d) doc.district = buildDistricts(scored(d, districtPlansOf(B, files()).own));

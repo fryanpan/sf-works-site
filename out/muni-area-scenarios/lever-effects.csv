@@ -1,38 +1,38 @@
 area,lever,line,commuters_gained,commuters_gained_no_car,students_gained,students_gained_no_car,car_trips_low,car_trips_mid,car_trips_high
-Bayview Hunters Point,15:f1.25,15,26,2,2,0,29,148,522
-Bayview Hunters Point,15:f1.5,15,47,4,3,0,54,282,1044
-Bayview Hunters Point,15:f2,15,68,5,4,1,97,519,2088
-Bayview Hunters Point,15:f3,15,110,9,7,1,163,917,4176
-Bayview Hunters Point,15:sa30,15,41,3,3,0,38,143,286
-Bayview Hunters Point,15:sl30,15,182,13,8,1,50,188,376
-Bayview Hunters Point,15:st,15,16,1,1,0,,,
-Bayview Hunters Point,19:f1.25,19,11,1,1,0,49,250,884
-Bayview Hunters Point,19:f1.5,19,20,1,2,0,91,477,1768
-Bayview Hunters Point,19:f2,19,32,2,3,1,163,879,3536
-Bayview Hunters Point,19:f3,19,52,3,5,1,276,1553,7072
-Bayview Hunters Point,19:sa30,19,28,2,3,1,30,113,227
-Bayview Hunters Point,19:sl30,19,105,7,11,2,85,318,636
-Bayview Hunters Point,19:st,19,27,2,4,1,,,
+Bayview Hunters Point,15:f1.25,15,30,3,2,0,29,148,522
+Bayview Hunters Point,15:f1.5,15,54,5,3,1,54,282,1044
+Bayview Hunters Point,15:f2,15,79,7,5,1,97,519,2088
+Bayview Hunters Point,15:f3,15,127,10,7,1,163,917,4176
+Bayview Hunters Point,15:sa30,15,39,3,3,0,38,143,286
+Bayview Hunters Point,15:sl30,15,175,13,8,1,50,188,376
+Bayview Hunters Point,15:st,15,15,1,1,0,,,
+Bayview Hunters Point,19:f1.25,19,12,1,1,0,49,250,884
+Bayview Hunters Point,19:f1.5,19,21,1,2,0,91,477,1768
+Bayview Hunters Point,19:f2,19,34,2,4,1,163,879,3536
+Bayview Hunters Point,19:f3,19,55,3,6,1,276,1553,7072
+Bayview Hunters Point,19:sa30,19,27,2,3,1,30,113,227
+Bayview Hunters Point,19:sl30,19,101,7,11,2,85,318,636
+Bayview Hunters Point,19:st,19,26,2,4,1,,,
 Bayview Hunters Point,23:f1.25,23,2,0,2,0,24,122,432
-Bayview Hunters Point,23:f1.5,23,11,1,4,1,45,233,863
-Bayview Hunters Point,23:f2,23,18,1,8,1,80,429,1726
-Bayview Hunters Point,23:f3,23,39,2,12,2,135,758,3453
-Bayview Hunters Point,23:sa30,23,12,1,4,1,11,42,85
-Bayview Hunters Point,23:sl30,23,26,2,18,2,41,155,311
+Bayview Hunters Point,23:f1.5,23,12,1,5,1,45,233,863
+Bayview Hunters Point,23:f2,23,20,1,9,1,80,429,1726
+Bayview Hunters Point,23:f3,23,42,2,14,2,135,758,3453
+Bayview Hunters Point,23:sa30,23,11,1,4,1,11,42,85
+Bayview Hunters Point,23:sl30,23,25,2,18,2,41,155,311
 Bayview Hunters Point,23:st,23,3,0,1,0,,,
 Bayview Hunters Point,24:f1.25,24,5,0,0,0,93,474,1675
 Bayview Hunters Point,24:f1.5,24,6,0,1,0,173,903,3349
 Bayview Hunters Point,24:f2,24,11,1,1,0,310,1665,6699
 Bayview Hunters Point,24:f3,24,17,1,2,0,523,2942,13398
-Bayview Hunters Point,24:sa30,24,15,1,1,0,25,94,187
-Bayview Hunters Point,24:sl30,24,90,5,14,2,161,603,1206
+Bayview Hunters Point,24:sa30,24,14,1,1,0,25,94,187
+Bayview Hunters Point,24:sl30,24,88,5,14,2,161,603,1206
 Bayview Hunters Point,24:st,24,1,0,0,0,,,
-Bayview Hunters Point,29:f1.25,29,7,0,3,0,154,787,2779
-Bayview Hunters Point,29:f1.5,29,13,0,6,1,288,1499,5557
-Bayview Hunters Point,29:f2,29,22,1,9,1,514,2762,11114
-Bayview Hunters Point,29:f3,29,32,1,13,2,868,4882,22228
-Bayview Hunters Point,29:sa30,29,8,0,6,1,31,116,232
-Bayview Hunters Point,29:sl30,29,51,2,32,4,267,1000,2001
+Bayview Hunters Point,29:f1.25,29,8,0,3,1,154,787,2779
+Bayview Hunters Point,29:f1.5,29,13,1,6,1,288,1499,5557
+Bayview Hunters Point,29:f2,29,23,1,10,2,514,2762,11114
+Bayview Hunters Point,29:f3,29,33,1,14,2,868,4882,22228
+Bayview Hunters Point,29:sa30,29,8,0,5,1,31,116,232
+Bayview Hunters Point,29:sl30,29,49,2,31,4,267,1000,2001
 Bayview Hunters Point,29:st,29,4,0,1,0,,,
 Bayview Hunters Point,33:f1.25,33,0,0,0,0,35,181,638
 Bayview Hunters Point,33:f1.5,33,0,0,0,0,66,344,1276
@@ -40,11 +40,11 @@ Bayview Hunters Point,33:f2,33,0,0,0,0,118,634,2552
 Bayview Hunters Point,33:f3,33,1,0,1,0,199,1121,5104
 Bayview Hunters Point,33:sl30,33,1,0,1,0,61,230,459
 Bayview Hunters Point,44:f1.25,44,12,1,4,1,117,598,2112
-Bayview Hunters Point,44:f1.5,44,24,1,7,1,219,1139,4224
-Bayview Hunters Point,44:f2,44,47,3,13,2,391,2100,8449
-Bayview Hunters Point,44:f3,44,73,4,18,3,660,3711,16897
-Bayview Hunters Point,44:sa30,44,44,3,12,2,80,300,601
-Bayview Hunters Point,44:sl30,44,167,9,43,6,203,760,1521
+Bayview Hunters Point,44:f1.5,44,25,1,7,1,219,1139,4224
+Bayview Hunters Point,44:f2,44,48,3,14,2,391,2100,8449
+Bayview Hunters Point,44:f3,44,74,4,19,3,660,3711,16897
+Bayview Hunters Point,44:sa30,44,43,3,11,2,80,300,601
+Bayview Hunters Point,44:sl30,44,163,9,42,6,203,760,1521
 Bayview Hunters Point,44:st,44,13,1,4,1,,,
 Bayview Hunters Point,48:f1.25,48,0,0,0,0,77,392,1384
 Bayview Hunters Point,48:f1.5,48,1,0,1,0,143,746,2767
@@ -54,16 +54,16 @@ Bayview Hunters Point,48:sa30,48,0,0,1,0,12,44,89
 Bayview Hunters Point,48:sl30,48,5,0,6,1,133,498,996
 Bayview Hunters Point,48:st,48,0,0,1,0,,,
 Bayview Hunters Point,54:f1.25,54,4,0,2,0,43,222,782
-Bayview Hunters Point,54:f1.5,54,8,0,4,0,81,422,1564
-Bayview Hunters Point,54:f2,54,16,1,6,1,145,777,3128
-Bayview Hunters Point,54:f3,54,30,1,11,1,244,1374,6256
-Bayview Hunters Point,54:sa30,54,8,0,4,1,30,111,222
-Bayview Hunters Point,54:sl30,54,28,1,9,1,75,282,563
+Bayview Hunters Point,54:f1.5,54,9,0,4,0,81,422,1564
+Bayview Hunters Point,54:f2,54,17,1,7,1,145,777,3128
+Bayview Hunters Point,54:f3,54,32,1,12,1,244,1374,6256
+Bayview Hunters Point,54:sa30,54,7,0,4,1,30,111,222
+Bayview Hunters Point,54:sl30,54,27,1,8,1,75,282,563
 Bayview Hunters Point,54:st,54,0,0,0,0,,,
 Bayview Hunters Point,56:f1.25,56,2,0,1,0,5,26,92
 Bayview Hunters Point,56:f1.5,56,4,0,1,0,10,50,185
-Bayview Hunters Point,56:f2,56,4,0,2,0,17,92,369
-Bayview Hunters Point,56:f3,56,11,0,3,0,29,162,739
+Bayview Hunters Point,56:f2,56,5,0,2,0,17,92,369
+Bayview Hunters Point,56:f3,56,12,0,3,0,29,162,739
 Bayview Hunters Point,56:sa30,56,0,0,0,0,3,10,20
 Bayview Hunters Point,56:sl30,56,0,0,1,0,9,33,67
 Bayview Hunters Point,56:st,56,0,0,0,0,,,
@@ -77,90 +77,90 @@ Bayview Hunters Point,8:f1.5,8,6,0,0,0,247,1289,4781
 Bayview Hunters Point,8:f2,8,7,0,1,0,442,2376,9561
 Bayview Hunters Point,8:f3,8,11,0,1,0,747,4200,19123
 Bayview Hunters Point,8:sa30,8,0,0,0,0,11,42,84
-Bayview Hunters Point,8:sl30,8,25,1,3,0,229,861,1721
+Bayview Hunters Point,8:sl30,8,24,1,3,0,229,861,1721
 Bayview Hunters Point,8:st,8,-1,0,0,0,,,
 Bayview Hunters Point,8AX:f1.25,8AX,6,0,0,0,20,101,356
-Bayview Hunters Point,8AX:f1.5,8AX,9,0,0,0,37,192,713
-Bayview Hunters Point,8AX:f2,8AX,11,0,1,0,66,354,1426
+Bayview Hunters Point,8AX:f1.5,8AX,8,0,0,0,37,192,713
+Bayview Hunters Point,8AX:f2,8AX,10,0,1,0,66,354,1426
 Bayview Hunters Point,8AX:f3,8AX,23,1,2,0,111,626,2851
 Bayview Hunters Point,8AX:sa30,8AX,0,0,0,0,1,3,6
-Bayview Hunters Point,8AX:sl30,8AX,104,3,1,0,34,128,257
+Bayview Hunters Point,8AX:sl30,8AX,100,3,1,0,34,128,257
 Bayview Hunters Point,8BX:f1.25,8BX,6,0,0,0,28,141,498
 Bayview Hunters Point,8BX:f1.5,8BX,12,1,1,0,52,269,996
 Bayview Hunters Point,8BX:f2,8BX,21,1,1,0,92,495,1991
 Bayview Hunters Point,8BX:f3,8BX,26,1,1,0,155,875,3982
 Bayview Hunters Point,8BX:sa30,8BX,2,0,0,0,1,4,9
-Bayview Hunters Point,8BX:sl30,8BX,50,2,2,0,48,179,358
+Bayview Hunters Point,8BX:sl30,8BX,49,2,2,0,48,179,358
 Bayview Hunters Point,8BX:st,8BX,-3,0,0,0,,,
 Bayview Hunters Point,9:f1.25,9,6,0,1,0,47,241,852
-Bayview Hunters Point,9:f1.5,9,7,0,1,0,88,459,1704
-Bayview Hunters Point,9:f2,9,15,1,3,0,158,847,3407
-Bayview Hunters Point,9:f3,9,22,1,4,0,266,1497,6815
-Bayview Hunters Point,9:sa30,9,25,1,1,0,13,48,96
-Bayview Hunters Point,9:sl30,9,165,6,12,1,82,307,613
+Bayview Hunters Point,9:f1.5,9,8,0,2,0,88,459,1704
+Bayview Hunters Point,9:f2,9,16,1,3,0,158,847,3407
+Bayview Hunters Point,9:f3,9,24,1,5,0,266,1497,6815
+Bayview Hunters Point,9:sa30,9,24,1,1,0,13,48,96
+Bayview Hunters Point,9:sl30,9,160,6,12,1,82,307,613
 Bayview Hunters Point,9:st,9,3,0,0,0,,,
-Bayview Hunters Point,9R:f1.25,9R,3,0,0,0,72,366,1293
+Bayview Hunters Point,9R:f1.25,9R,4,0,0,0,72,366,1293
 Bayview Hunters Point,9R:f1.5,9R,5,0,1,0,134,697,2585
 Bayview Hunters Point,9R:f2,9R,19,1,2,0,239,1285,5170
-Bayview Hunters Point,9R:f3,9R,28,1,3,0,404,2271,10341
+Bayview Hunters Point,9R:f3,9R,29,1,3,0,404,2271,10341
 Bayview Hunters Point,9R:sa30,9R,0,0,0,0,17,63,126
-Bayview Hunters Point,9R:sl30,9R,214,8,13,2,124,465,931
+Bayview Hunters Point,9R:sl30,9R,208,8,13,2,124,465,931
 Bayview Hunters Point,9R:st,9R,-4,0,0,0,,,
 Bayview Hunters Point,NEW:new,new route,1,0,1,0,,,
-Bayview Hunters Point,T:f2,T,34,2,3,0,669,3599,14479
-Bayview Hunters Point,T:f3,T,44,2,4,1,1131,6360,28959
-Bayview Hunters Point,T:sa30,T,55,3,3,0,194,727,1455
-Bayview Hunters Point,T:sl30,T,194,10,10,1,348,1303,2606
+Bayview Hunters Point,T:f2,T,35,2,3,0,669,3599,14479
+Bayview Hunters Point,T:f3,T,45,2,4,1,1131,6360,28959
+Bayview Hunters Point,T:sa30,T,52,2,3,0,194,727,1455
+Bayview Hunters Point,T:sl30,T,187,10,9,1,348,1303,2606
 Bayview Hunters Point,T:st,T,0,0,-1,0,,,
 Bernal Heights,12:f1.25,12,1,0,0,0,43,221,781
 Bernal Heights,12:f1.5,12,2,0,1,0,81,421,1561
 Bernal Heights,12:f2,12,5,0,1,0,144,776,3123
 Bernal Heights,12:f3,12,9,1,2,0,244,1372,6246
 Bernal Heights,12:sa30,12,-1,0,0,0,6,23,46
-Bernal Heights,12:sl30,12,26,2,1,0,75,281,562
-Bernal Heights,12:st,12,-4,0,0,0,,,
+Bernal Heights,12:sl30,12,25,2,0,0,75,281,562
+Bernal Heights,12:st,12,-3,0,0,0,,,
 Bernal Heights,14:f1.25,14,2,0,0,0,155,792,2797
-Bernal Heights,14:f1.5,14,5,0,1,0,289,1509,5593
+Bernal Heights,14:f1.5,14,5,1,1,0,289,1509,5593
 Bernal Heights,14:f2,14,8,1,1,0,517,2780,11187
 Bernal Heights,14:f3,14,19,2,2,0,873,4914,22374
-Bernal Heights,14:sa30,14,5,0,1,0,47,177,354
-Bernal Heights,14:sl30,14,53,5,3,0,268,1007,2014
+Bernal Heights,14:sa30,14,4,0,1,0,47,177,354
+Bernal Heights,14:sl30,14,51,5,2,0,268,1007,2014
 Bernal Heights,14:st,14,2,0,0,0,,,
 Bernal Heights,14R:f1.25,14R,11,1,0,0,153,781,2759
-Bernal Heights,14R:f1.5,14R,17,2,1,0,285,1488,5517
-Bernal Heights,14R:f2,14R,24,2,1,0,510,2742,11035
-Bernal Heights,14R:f3,14R,33,3,2,0,862,4847,22069
-Bernal Heights,14R:sa30,14R,12,1,0,0,24,88,177
-Bernal Heights,14R:sl30,14R,173,16,3,0,265,993,1986
+Bernal Heights,14R:f1.5,14R,18,2,1,0,285,1488,5517
+Bernal Heights,14R:f2,14R,26,2,1,0,510,2742,11035
+Bernal Heights,14R:f3,14R,35,3,2,0,862,4847,22069
+Bernal Heights,14R:sa30,14R,11,1,0,0,24,88,177
+Bernal Heights,14R:sl30,14R,170,15,3,0,265,993,1986
 Bernal Heights,19:f1.25,19,1,0,0,0,49,250,884
 Bernal Heights,19:f1.5,19,1,0,0,0,91,477,1768
 Bernal Heights,19:f2,19,2,0,0,0,163,879,3536
 Bernal Heights,19:f3,19,4,0,0,0,276,1553,7072
-Bernal Heights,19:sl30,19,3,0,0,0,85,318,636
-Bernal Heights,23:f1.25,23,7,0,1,0,24,122,432
-Bernal Heights,23:f1.5,23,21,1,3,0,45,233,863
-Bernal Heights,23:f2,23,33,2,5,1,80,429,1726
-Bernal Heights,23:f3,23,55,4,7,1,135,758,3453
+Bernal Heights,19:sl30,19,2,0,0,0,85,318,636
+Bernal Heights,23:f1.25,23,8,1,2,0,24,122,432
+Bernal Heights,23:f1.5,23,24,2,3,0,45,233,863
+Bernal Heights,23:f2,23,37,2,5,1,80,429,1726
+Bernal Heights,23:f3,23,63,4,8,1,135,758,3453
 Bernal Heights,23:sa30,23,11,1,1,0,8,29,58
-Bernal Heights,23:sl30,23,17,1,6,1,41,155,311
+Bernal Heights,23:sl30,23,16,1,6,1,41,155,311
 Bernal Heights,23:st,23,6,0,1,0,,,
 Bernal Heights,24:f1.25,24,5,0,0,0,93,474,1675
 Bernal Heights,24:f1.5,24,10,1,1,0,173,903,3349
 Bernal Heights,24:f2,24,15,1,1,0,310,1665,6699
-Bernal Heights,24:f3,24,24,2,2,0,523,2942,13398
-Bernal Heights,24:sa30,24,18,1,1,0,33,125,249
-Bernal Heights,24:sl30,24,94,8,4,1,161,603,1206
+Bernal Heights,24:f3,24,25,2,2,0,523,2942,13398
+Bernal Heights,24:sa30,24,17,1,1,0,33,125,249
+Bernal Heights,24:sl30,24,91,8,4,1,161,603,1206
 Bernal Heights,24:st,24,6,0,0,0,,,
 Bernal Heights,27:f1.25,27,6,1,0,0,33,167,591
-Bernal Heights,27:f1.5,27,11,1,0,0,61,319,1182
-Bernal Heights,27:f2,27,17,2,1,0,109,587,2364
-Bernal Heights,27:f3,27,26,3,1,0,185,1038,4727
+Bernal Heights,27:f1.5,27,12,1,0,0,61,319,1182
+Bernal Heights,27:f2,27,18,2,1,0,109,587,2364
+Bernal Heights,27:f3,27,28,3,1,0,185,1038,4727
 Bernal Heights,27:sa30,27,2,0,0,0,6,23,46
-Bernal Heights,27:sl30,27,20,2,1,0,57,213,425
+Bernal Heights,27:sl30,27,19,2,1,0,57,213,425
 Bernal Heights,27:st,27,0,0,0,0,,,
 Bernal Heights,33:f1.25,33,0,0,0,0,35,181,638
 Bernal Heights,33:f1.5,33,0,0,0,0,66,344,1276
-Bernal Heights,33:f2,33,1,0,0,0,118,634,2552
+Bernal Heights,33:f2,33,0,0,0,0,118,634,2552
 Bernal Heights,33:f3,33,1,0,1,0,199,1121,5104
 Bernal Heights,33:sl30,33,2,0,1,0,61,230,459
 Bernal Heights,35:f2,35,0,0,0,0,,,
@@ -184,22 +184,22 @@ Bernal Heights,48:f2,48,3,0,2,0,256,1375,5534
 Bernal Heights,48:f3,48,6,1,3,0,432,2431,11068
 Bernal Heights,48:sl30,48,8,1,5,1,133,498,996
 Bernal Heights,49:f1.25,49,5,1,1,0,260,1330,4696
-Bernal Heights,49:f1.5,49,12,1,1,0,486,2533,9392
-Bernal Heights,49:f2,49,22,2,2,0,868,4668,18784
-Bernal Heights,49:f3,49,40,4,3,0,1467,8251,37569
+Bernal Heights,49:f1.5,49,13,1,1,0,486,2533,9392
+Bernal Heights,49:f2,49,23,2,2,0,868,4668,18784
+Bernal Heights,49:f3,49,41,4,3,0,1467,8251,37569
 Bernal Heights,49:sa30,49,15,1,2,0,97,366,731
-Bernal Heights,49:sl30,49,162,15,9,1,451,1691,3381
+Bernal Heights,49:sl30,49,158,15,9,1,451,1691,3381
 Bernal Heights,49:st,49,-2,0,0,0,,,
 Bernal Heights,52:f1.25,52,0,0,0,0,16,82,289
 Bernal Heights,52:f1.5,52,0,0,0,0,30,156,577
 Bernal Heights,52:f2,52,0,0,0,0,53,287,1155
 Bernal Heights,52:f3,52,0,0,1,0,90,507,2310
 Bernal Heights,52:sl30,52,0,0,0,0,28,104,208
-Bernal Heights,67:f1.25,67,14,1,0,0,8,43,150
-Bernal Heights,67:f1.5,67,31,3,1,0,16,81,300
-Bernal Heights,67:f2,67,51,4,2,0,28,149,600
-Bernal Heights,67:f3,67,72,6,4,0,47,264,1201
-Bernal Heights,67:sa30,67,6,0,1,0,12,45,90
+Bernal Heights,67:f1.25,67,16,1,1,0,8,43,150
+Bernal Heights,67:f1.5,67,36,3,1,0,16,81,300
+Bernal Heights,67:f2,67,60,5,2,0,28,149,600
+Bernal Heights,67:f3,67,85,7,4,1,47,264,1201
+Bernal Heights,67:sa30,67,5,0,1,0,12,45,90
 Bernal Heights,67:sl30,67,9,1,1,0,14,54,108
 Bernal Heights,67:st,67,-4,0,1,0,,,
 Bernal Heights,9:f1.25,9,1,0,0,0,47,241,852
@@ -207,51 +207,51 @@ Bernal Heights,9:f1.5,9,1,0,0,0,88,459,1704
 Bernal Heights,9:f2,9,2,0,0,0,158,847,3407
 Bernal Heights,9:f3,9,4,0,1,0,266,1497,6815
 Bernal Heights,9:sa30,9,4,0,0,0,5,20,39
-Bernal Heights,9:sl30,9,24,2,1,0,82,307,613
+Bernal Heights,9:sl30,9,23,2,1,0,82,307,613
 Bernal Heights,9:st,9,1,0,0,0,,,
 Bernal Heights,9R:f1.25,9R,1,0,0,0,72,366,1293
 Bernal Heights,9R:f1.5,9R,1,0,0,0,134,697,2585
 Bernal Heights,9R:f2,9R,3,0,0,0,239,1285,5170
-Bernal Heights,9R:f3,9R,4,0,0,0,404,2271,10341
+Bernal Heights,9R:f3,9R,4,0,1,0,404,2271,10341
 Bernal Heights,9R:sa30,9R,1,0,0,0,7,25,50
-Bernal Heights,9R:sl30,9R,30,3,1,0,124,465,931
+Bernal Heights,9R:sl30,9R,29,2,1,0,124,465,931
 Bernal Heights,9R:st,9R,0,0,0,0,,,
 Bernal Heights,J:f2,J,3,0,1,0,193,1039,4179
 Bernal Heights,J:f3,J,3,0,1,0,326,1835,8358
 Bernal Heights,J:sa30,J,0,0,0,0,4,16,31
-Bernal Heights,J:sl30,J,14,1,1,0,100,376,752
+Bernal Heights,J:sl30,J,13,1,1,0,100,376,752
 Bernal Heights,NEW:new,new route,4,0,0,0,,,
 Castro/Upper Market,22:f1.25,22,4,1,0,0,143,730,2577
-Castro/Upper Market,22:f1.5,22,7,2,0,0,267,1390,5154
-Castro/Upper Market,22:f2,22,12,4,0,0,477,2562,10308
-Castro/Upper Market,22:f3,22,17,5,0,0,805,4527,20615
-Castro/Upper Market,22:sa30,22,5,1,0,0,24,92,183
-Castro/Upper Market,22:sl30,22,33,9,0,0,247,928,1855
-Castro/Upper Market,22:st,22,-3,-1,0,0,,,
+Castro/Upper Market,22:f1.5,22,8,2,0,0,267,1390,5154
+Castro/Upper Market,22:f2,22,13,4,0,0,477,2562,10308
+Castro/Upper Market,22:f3,22,19,6,0,0,805,4527,20615
+Castro/Upper Market,22:sa30,22,4,1,0,0,24,92,183
+Castro/Upper Market,22:sl30,22,32,9,0,0,247,928,1855
+Castro/Upper Market,22:st,22,-2,-1,0,0,,,
 Castro/Upper Market,24:f1.25,24,4,1,0,0,93,474,1675
 Castro/Upper Market,24:f1.5,24,10,2,0,0,173,903,3349
-Castro/Upper Market,24:f2,24,17,3,0,0,310,1665,6699
-Castro/Upper Market,24:f3,24,29,6,0,0,523,2942,13398
-Castro/Upper Market,24:sa30,24,9,2,0,0,25,94,187
-Castro/Upper Market,24:sl30,24,33,7,0,0,161,603,1206
+Castro/Upper Market,24:f2,24,18,3,0,0,310,1665,6699
+Castro/Upper Market,24:f3,24,30,6,0,0,523,2942,13398
+Castro/Upper Market,24:sa30,24,8,2,0,0,25,94,187
+Castro/Upper Market,24:sl30,24,32,6,0,0,161,603,1206
 Castro/Upper Market,24:st,24,-1,0,0,0,,,
-Castro/Upper Market,33:f1.25,33,8,1,0,0,35,181,638
-Castro/Upper Market,33:f1.5,33,14,2,0,0,66,344,1276
-Castro/Upper Market,33:f2,33,19,3,0,0,118,634,2552
-Castro/Upper Market,33:f3,33,31,6,1,0,199,1121,5104
+Castro/Upper Market,33:f1.25,33,9,2,0,0,35,181,638
+Castro/Upper Market,33:f1.5,33,15,2,0,0,66,344,1276
+Castro/Upper Market,33:f2,33,21,4,0,0,118,634,2552
+Castro/Upper Market,33:f3,33,34,6,1,0,199,1121,5104
 Castro/Upper Market,33:sa30,33,12,2,0,0,18,67,134
-Castro/Upper Market,33:sl30,33,18,3,0,0,61,230,459
+Castro/Upper Market,33:sl30,33,17,3,0,0,61,230,459
 Castro/Upper Market,33:st,33,-1,0,0,0,,,
 Castro/Upper Market,35:f2,35,1,0,0,0,,,
 Castro/Upper Market,35:f3,35,1,0,0,0,,,
 Castro/Upper Market,35:sa30,35,3,0,0,0,,,
-Castro/Upper Market,35:sl30,35,2,0,0,0,,,
+Castro/Upper Market,35:sl30,35,1,0,0,0,,,
 Castro/Upper Market,35:st,35,3,0,0,0,,,
-Castro/Upper Market,37:f1.25,37,8,1,0,0,11,56,197
-Castro/Upper Market,37:f1.5,37,12,2,0,0,20,106,394
-Castro/Upper Market,37:f2,37,18,3,0,0,36,196,789
-Castro/Upper Market,37:f3,37,29,5,1,0,62,347,1578
-Castro/Upper Market,37:sa30,37,6,1,0,0,11,41,82
+Castro/Upper Market,37:f1.25,37,9,1,0,0,11,56,197
+Castro/Upper Market,37:f1.5,37,13,2,0,0,20,106,394
+Castro/Upper Market,37:f2,37,20,3,0,0,36,196,789
+Castro/Upper Market,37:f3,37,32,6,1,0,62,347,1578
+Castro/Upper Market,37:sa30,37,5,1,0,0,11,41,82
 Castro/Upper Market,37:sl30,37,3,1,0,0,19,71,142
 Castro/Upper Market,37:st,37,1,0,0,0,,,
 Castro/Upper Market,6:f1.25,6,0,0,0,0,20,103,365
@@ -269,45 +269,45 @@ Castro/Upper Market,F:f3,F,0,0,0,0,,,
 Castro/Upper Market,F:sa30,F,0,0,0,0,,,
 Castro/Upper Market,F:sl30,F,1,0,0,0,,,
 Castro/Upper Market,F:st,F,0,0,0,0,,,
-Castro/Upper Market,J:f2,J,8,1,0,0,193,1039,4179
-Castro/Upper Market,J:f3,J,13,2,0,0,326,1835,8358
+Castro/Upper Market,J:f2,J,10,2,0,0,193,1039,4179
+Castro/Upper Market,J:f3,J,16,3,0,0,326,1835,8358
 Castro/Upper Market,J:sa30,J,7,1,0,0,27,102,204
-Castro/Upper Market,J:sl30,J,14,3,0,0,100,376,752
+Castro/Upper Market,J:sl30,J,13,3,0,0,100,376,752
 Castro/Upper Market,J:st,J,0,0,0,0,,,
 Castro/Upper Market,K:f2,K,4,1,0,0,393,2115,8511
-Castro/Upper Market,K:f3,K,39,9,1,0,665,3738,17022
+Castro/Upper Market,K:f3,K,43,9,1,0,665,3738,17022
 Castro/Upper Market,K:sa30,K,-1,-1,0,0,19,73,146
-Castro/Upper Market,K:sl30,K,34,7,0,0,204,766,1532
-Castro/Upper Market,L:f2,L,9,2,0,0,475,2555,10279
-Castro/Upper Market,L:f3,L,39,8,0,0,803,4515,20559
+Castro/Upper Market,K:sl30,K,33,7,0,0,204,766,1532
+Castro/Upper Market,L:f2,L,10,2,0,0,475,2555,10279
+Castro/Upper Market,L:f3,L,42,9,0,0,803,4515,20559
 Castro/Upper Market,L:sa30,L,1,0,0,0,19,71,142
-Castro/Upper Market,L:sl30,L,25,5,0,0,247,925,1850
+Castro/Upper Market,L:sl30,L,24,5,0,0,247,925,1850
 Castro/Upper Market,M:f2,M,12,2,1,0,588,3162,12722
 Castro/Upper Market,M:f3,M,39,9,1,0,993,5588,25443
 Castro/Upper Market,M:sa30,M,-1,-1,0,0,22,82,164
-Castro/Upper Market,M:sl30,M,23,5,1,0,305,1145,2290
-Castro/Upper Market,N:f2,N,9,2,0,0,876,4709,18946
-Castro/Upper Market,N:f3,N,14,4,0,0,1479,8321,37891
+Castro/Upper Market,M:sl30,M,22,5,1,0,305,1145,2290
+Castro/Upper Market,N:f2,N,10,3,0,0,876,4709,18946
+Castro/Upper Market,N:f3,N,15,4,0,0,1479,8321,37891
 Castro/Upper Market,N:sa30,N,1,0,0,0,28,107,213
-Castro/Upper Market,N:sl30,N,20,5,0,0,455,1705,3410
+Castro/Upper Market,N:sl30,N,19,5,0,0,455,1705,3410
 Castro/Upper Market,NEW:new,new route,0,0,0,0,,,
-Chinatown,12:f1.25,12,3,2,0,0,43,221,781
-Chinatown,12:f1.5,12,6,3,0,0,81,421,1561
-Chinatown,12:f2,12,11,6,0,0,144,776,3123
-Chinatown,12:f3,12,17,10,0,0,244,1372,6246
+Chinatown,12:f1.25,12,4,2,0,0,43,221,781
+Chinatown,12:f1.5,12,7,4,0,0,81,421,1561
+Chinatown,12:f2,12,14,7,0,0,144,776,3123
+Chinatown,12:f3,12,21,11,0,0,244,1372,6246
 Chinatown,12:sa30,12,3,2,0,0,14,53,106
-Chinatown,12:sl30,12,13,7,0,0,75,281,562
+Chinatown,12:sl30,12,12,6,0,0,75,281,562
 Chinatown,12:st,12,1,1,0,0,,,
 Chinatown,15:f1.25,15,0,0,0,0,29,148,522
 Chinatown,15:f1.5,15,0,0,0,0,54,282,1044
 Chinatown,15:f2,15,0,0,0,0,97,519,2088
 Chinatown,15:f3,15,0,0,0,0,163,917,4176
 Chinatown,15:sl30,15,2,1,0,0,50,188,376
-Chinatown,1:f1.25,1,3,2,0,0,123,631,2227
-Chinatown,1:f1.5,1,6,3,0,0,230,1201,4455
-Chinatown,1:f2,1,11,6,0,0,412,2214,8909
-Chinatown,1:f3,1,16,8,1,0,696,3913,17818
-Chinatown,1:sa30,1,9,5,0,0,29,110,219
+Chinatown,1:f1.25,1,4,2,0,0,123,631,2227
+Chinatown,1:f1.5,1,7,4,0,0,230,1201,4455
+Chinatown,1:f2,1,13,7,0,0,412,2214,8909
+Chinatown,1:f3,1,18,10,1,0,696,3913,17818
+Chinatown,1:sa30,1,9,4,0,0,29,110,219
 Chinatown,1:sl30,1,32,17,3,2,214,802,1604
 Chinatown,1:st,1,-2,-1,0,0,,,
 Chinatown,1X:f2,1X,0,0,0,0,,,
@@ -319,11 +319,11 @@ Chinatown,2:f2,2,0,0,0,0,44,238,957
 Chinatown,2:f3,2,0,0,0,0,75,420,1915
 Chinatown,2:sl30,2,0,0,0,0,23,86,172
 Chinatown,30:f1.25,30,1,1,0,0,99,507,1788
-Chinatown,30:f1.5,30,3,1,1,0,185,965,3577
+Chinatown,30:f1.5,30,3,2,1,1,185,965,3577
 Chinatown,30:f2,30,4,2,1,1,331,1778,7153
-Chinatown,30:f3,30,7,4,2,1,558,3142,14306
-Chinatown,30:sa30,30,4,2,2,1,29,107,215
-Chinatown,30:sl30,30,16,9,3,3,172,644,1288
+Chinatown,30:f3,30,8,4,2,1,558,3142,14306
+Chinatown,30:sa30,30,4,2,1,1,29,107,215
+Chinatown,30:sl30,30,16,9,3,2,172,644,1288
 Chinatown,30:st,30,-1,0,0,0,,,
 Chinatown,30X:f2,30X,0,0,0,0,,,
 Chinatown,30X:f3,30X,0,0,0,0,,,
@@ -340,12 +340,12 @@ Chinatown,38R:f1.5,38R,2,1,0,0,339,1770,6561
 Chinatown,38R:f2,38R,3,2,0,0,607,3261,13122
 Chinatown,38R:f3,38R,5,3,0,0,1025,5764,26245
 Chinatown,38R:sl30,38R,14,7,2,1,315,1181,2362
-Chinatown,45:f1.25,45,0,0,0,0,62,318,1124
+Chinatown,45:f1.25,45,1,0,0,0,62,318,1124
 Chinatown,45:f1.5,45,3,2,0,0,116,606,2248
-Chinatown,45:f2,45,5,3,1,0,208,1118,4497
-Chinatown,45:f3,45,10,5,1,1,351,1975,8994
+Chinatown,45:f2,45,6,3,1,1,208,1118,4497
+Chinatown,45:f3,45,10,6,1,1,351,1975,8994
 Chinatown,45:sa30,45,2,1,0,0,22,82,165
-Chinatown,45:sl30,45,20,11,1,0,108,405,809
+Chinatown,45:sl30,45,19,10,1,0,108,405,809
 Chinatown,45:st,45,0,0,0,0,,,
 Chinatown,5R:f1.25,5R,0,0,0,0,66,336,1185
 Chinatown,5R:f1.5,5R,0,0,0,0,123,639,2370
@@ -359,11 +359,11 @@ Chinatown,7:f3,7,1,1,0,0,516,2901,13210
 Chinatown,7:sl30,7,3,2,0,0,159,594,1189
 Chinatown,8:f1.25,8,4,2,0,0,132,677,2390
 Chinatown,8:f1.5,8,6,3,0,0,247,1289,4781
-Chinatown,8:f2,8,11,6,0,0,442,2376,9561
-Chinatown,8:f3,8,17,9,0,0,747,4200,19123
+Chinatown,8:f2,8,12,7,0,0,442,2376,9561
+Chinatown,8:f3,8,17,10,0,0,747,4200,19123
 Chinatown,8:sa30,8,4,2,0,0,29,110,219
-Chinatown,8:sl30,8,36,20,0,0,229,861,1721
-Chinatown,8:st,8,-2,-2,0,0,,,
+Chinatown,8:sl30,8,36,19,0,0,229,861,1721
+Chinatown,8:st,8,-2,-1,0,0,,,
 Chinatown,8AX:f1.25,8AX,0,0,0,0,20,101,356
 Chinatown,8AX:f1.5,8AX,0,0,0,0,37,192,713
 Chinatown,8AX:f2,8AX,0,0,0,0,66,354,1426
@@ -373,8 +373,8 @@ Chinatown,8AX:sl30,8AX,0,0,0,0,34,128,257
 Chinatown,8AX:st,8AX,0,0,0,0,,,
 Chinatown,8BX:f1.25,8BX,2,1,0,0,28,141,498
 Chinatown,8BX:f1.5,8BX,3,2,0,0,52,269,996
-Chinatown,8BX:f2,8BX,4,2,0,0,92,495,1991
-Chinatown,8BX:f3,8BX,6,3,0,0,155,875,3982
+Chinatown,8BX:f2,8BX,5,3,0,0,92,495,1991
+Chinatown,8BX:f3,8BX,7,4,0,0,155,875,3982
 Chinatown,8BX:sa30,8BX,1,0,0,0,4,15,31
 Chinatown,8BX:sl30,8BX,2,1,0,0,48,179,358
 Chinatown,8BX:st,8BX,0,0,0,0,,,
@@ -406,7 +406,7 @@ Chinatown,M:sl30,M,4,2,1,0,305,1145,2290
 Chinatown,N:f2,N,3,2,0,0,876,4709,18946
 Chinatown,N:f3,N,4,2,0,0,1479,8321,37891
 Chinatown,N:sl30,N,7,4,0,0,455,1705,3410
-Chinatown,NEW:new,new route,9,5,0,0,,,
+Chinatown,NEW:new,new route,8,5,0,0,,,
 Chinatown,PH:f2,PH,1,1,0,0,,,
 Chinatown,PH:f3,PH,4,2,1,1,,,
 Chinatown,PH:sa30,PH,0,0,0,0,,,
@@ -415,71 +415,71 @@ Chinatown,PH:st,PH,0,0,0,0,,,
 Chinatown,PM:f2,PM,4,2,0,0,,,
 Chinatown,PM:f3,PM,8,4,0,0,,,
 Chinatown,PM:sa30,PM,3,1,0,0,,,
-Chinatown,PM:sl30,PM,9,4,0,0,,,
+Chinatown,PM:sl30,PM,8,4,0,0,,,
 Chinatown,PM:st,PM,4,2,0,0,,,
-Chinatown,T:f2,T,27,15,0,0,669,3599,14479
-Chinatown,T:f3,T,43,23,0,0,1131,6360,28959
+Chinatown,T:f2,T,31,17,0,0,669,3599,14479
+Chinatown,T:f3,T,50,27,1,0,1131,6360,28959
 Chinatown,T:sa30,T,0,0,0,0,8,30,61
-Chinatown,T:sl30,T,21,11,0,0,348,1303,2606
-Excelsior,14:f1.25,14,6,0,2,0,155,792,2797
-Excelsior,14:f1.5,14,7,1,2,0,289,1509,5593
-Excelsior,14:f2,14,16,1,4,0,517,2780,11187
-Excelsior,14:f3,14,26,2,7,1,873,4914,22374
-Excelsior,14:sa30,14,10,1,4,0,80,299,597
-Excelsior,14:sl30,14,117,9,6,1,268,1007,2014
+Chinatown,T:sl30,T,20,11,0,0,348,1303,2606
+Excelsior,14:f1.25,14,7,0,2,0,155,792,2797
+Excelsior,14:f1.5,14,8,1,3,0,289,1509,5593
+Excelsior,14:f2,14,17,1,4,1,517,2780,11187
+Excelsior,14:f3,14,27,2,7,1,873,4914,22374
+Excelsior,14:sa30,14,10,1,3,0,80,299,597
+Excelsior,14:sl30,14,115,9,6,1,268,1007,2014
 Excelsior,14:st,14,1,0,0,0,,,
-Excelsior,14R:f1.25,14R,11,1,1,0,153,781,2759
-Excelsior,14R:f1.5,14R,20,1,2,0,285,1488,5517
-Excelsior,14R:f2,14R,29,2,3,0,510,2742,11035
-Excelsior,14R:f3,14R,42,2,5,1,862,4847,22069
-Excelsior,14R:sa30,14R,93,7,4,1,65,243,486
-Excelsior,14R:sl30,14R,501,35,12,1,265,993,1986
+Excelsior,14R:f1.25,14R,12,1,1,0,153,781,2759
+Excelsior,14R:f1.5,14R,22,1,2,0,285,1488,5517
+Excelsior,14R:f2,14R,32,2,3,0,510,2742,11035
+Excelsior,14R:f3,14R,46,3,5,1,862,4847,22069
+Excelsior,14R:sa30,14R,91,7,4,1,65,243,486
+Excelsior,14R:sl30,14R,494,34,12,1,265,993,1986
 Excelsior,23:f1.25,23,1,0,0,0,24,122,432
 Excelsior,23:f1.5,23,2,0,1,0,45,233,863
 Excelsior,23:f2,23,6,0,2,0,80,429,1726
 Excelsior,23:f3,23,11,1,3,0,135,758,3453
 Excelsior,23:sl30,23,3,0,3,0,41,155,311
-Excelsior,29:f1.25,29,11,1,3,0,154,787,2779
-Excelsior,29:f1.5,29,17,1,5,1,288,1499,5557
-Excelsior,29:f2,29,28,2,9,1,514,2762,11114
-Excelsior,29:f3,29,41,3,12,1,868,4882,22228
+Excelsior,29:f1.25,29,12,1,3,0,154,787,2779
+Excelsior,29:f1.5,29,18,1,5,1,288,1499,5557
+Excelsior,29:f2,29,29,2,9,1,514,2762,11114
+Excelsior,29:f3,29,43,3,13,2,868,4882,22228
 Excelsior,29:sa30,29,15,1,3,0,24,90,181
-Excelsior,29:sl30,29,61,5,26,3,267,1000,2001
+Excelsior,29:sl30,29,60,5,26,3,267,1000,2001
 Excelsior,29:st,29,-13,-1,3,0,,,
-Excelsior,43:f1.25,43,15,1,1,0,86,441,1558
-Excelsior,43:f1.5,43,28,2,2,0,161,840,3115
-Excelsior,43:f2,43,20,1,2,0,288,1548,6230
-Excelsior,43:f3,43,48,3,4,0,486,2737,12461
+Excelsior,43:f1.25,43,17,1,1,0,86,441,1558
+Excelsior,43:f1.5,43,32,2,2,0,161,840,3115
+Excelsior,43:f2,43,24,1,2,0,288,1548,6230
+Excelsior,43:f3,43,56,3,4,1,486,2737,12461
 Excelsior,43:sa30,43,16,1,3,0,25,92,185
-Excelsior,43:sl30,43,88,5,8,1,150,561,1121
+Excelsior,43:sl30,43,86,5,8,1,150,561,1121
 Excelsior,43:st,43,-2,0,1,0,,,
-Excelsior,44:f1.25,44,8,1,1,0,117,598,2112
-Excelsior,44:f1.5,44,17,1,3,0,219,1139,4224
-Excelsior,44:f2,44,34,3,5,1,391,2100,8449
-Excelsior,44:f3,44,52,4,7,1,660,3711,16897
-Excelsior,44:sa30,44,18,2,3,0,20,74,147
-Excelsior,44:sl30,44,119,9,12,1,203,760,1521
+Excelsior,44:f1.25,44,9,1,1,0,117,598,2112
+Excelsior,44:f1.5,44,19,2,3,0,219,1139,4224
+Excelsior,44:f2,44,37,3,5,1,391,2100,8449
+Excelsior,44:f3,44,56,5,7,1,660,3711,16897
+Excelsior,44:sa30,44,17,2,3,0,20,74,147
+Excelsior,44:sl30,44,117,9,11,1,203,760,1521
 Excelsior,44:st,44,1,0,-1,0,,,
 Excelsior,49:f1.25,49,3,0,1,0,260,1330,4696
 Excelsior,49:f1.5,49,6,0,1,0,486,2533,9392
 Excelsior,49:f2,49,10,1,2,0,868,4668,18784
 Excelsior,49:f3,49,17,1,4,0,1467,8251,37569
-Excelsior,49:sa30,49,3,0,2,0,49,183,366
-Excelsior,49:sl30,49,190,14,10,1,451,1691,3381
+Excelsior,49:sa30,49,3,0,1,0,49,183,366
+Excelsior,49:sl30,49,188,14,9,1,451,1691,3381
 Excelsior,49:st,49,6,0,0,0,,,
 Excelsior,52:f1.25,52,2,0,0,0,16,82,289
 Excelsior,52:f1.5,52,3,0,1,0,30,156,577
 Excelsior,52:f2,52,9,1,1,0,53,287,1155
 Excelsior,52:f3,52,17,1,2,0,90,507,2310
 Excelsior,52:sa30,52,6,0,0,0,8,32,63
-Excelsior,52:sl30,52,14,1,2,0,28,104,208
+Excelsior,52:sl30,52,13,1,2,0,28,104,208
 Excelsior,52:st,52,0,0,0,0,,,
-Excelsior,54:f1.25,54,6,0,2,0,43,222,782
-Excelsior,54:f1.5,54,8,1,3,0,81,422,1564
-Excelsior,54:f2,54,18,1,5,1,145,777,3128
-Excelsior,54:f3,54,47,4,9,1,244,1374,6256
-Excelsior,54:sa30,54,11,1,3,0,18,69,137
-Excelsior,54:sl30,54,25,2,4,1,75,282,563
+Excelsior,54:f1.25,54,7,0,2,0,43,222,782
+Excelsior,54:f1.5,54,9,1,3,0,81,422,1564
+Excelsior,54:f2,54,20,2,6,1,145,777,3128
+Excelsior,54:f3,54,52,4,10,1,244,1374,6256
+Excelsior,54:sa30,54,10,1,3,0,18,69,137
+Excelsior,54:sl30,54,24,2,4,1,75,282,563
 Excelsior,54:st,54,3,0,1,0,,,
 Excelsior,67:f1.25,67,0,0,0,0,8,43,150
 Excelsior,67:f1.5,67,0,0,0,0,16,81,300
@@ -497,8 +497,8 @@ Excelsior,8BX:f1.25,8BX,2,0,0,0,28,141,498
 Excelsior,8BX:f1.5,8BX,5,0,0,0,52,269,996
 Excelsior,8BX:f2,8BX,6,0,0,0,92,495,1991
 Excelsior,8BX:f3,8BX,9,1,0,0,155,875,3982
-Excelsior,8BX:sa30,8BX,5,0,0,0,4,15,31
-Excelsior,8BX:sl30,8BX,40,2,0,0,48,179,358
+Excelsior,8BX:sa30,8BX,4,0,0,0,4,15,31
+Excelsior,8BX:sl30,8BX,39,2,0,0,48,179,358
 Excelsior,8BX:st,8BX,0,0,0,0,,,
 Excelsior,9R:f1.25,9R,0,0,0,0,72,366,1293
 Excelsior,9R:f1.5,9R,1,0,0,0,134,697,2585
@@ -506,26 +506,26 @@ Excelsior,9R:f2,9R,1,0,0,0,239,1285,5170
 Excelsior,9R:f3,9R,2,0,0,0,404,2271,10341
 Excelsior,9R:sl30,9R,5,0,0,0,124,465,931
 Excelsior,NEW:new,new route,0,0,0,0,,,
-Financial District/South Beach,12:f1.25,12,7,2,0,0,43,221,781
-Financial District/South Beach,12:f1.5,12,14,4,0,0,81,421,1561
-Financial District/South Beach,12:f2,12,27,9,0,0,144,776,3123
-Financial District/South Beach,12:f3,12,46,15,0,0,244,1372,6246
-Financial District/South Beach,12:sa30,12,11,3,0,0,19,69,139
-Financial District/South Beach,12:sl30,12,22,7,1,0,75,281,562
+Financial District/South Beach,12:f1.25,12,8,2,0,0,43,221,781
+Financial District/South Beach,12:f1.5,12,16,5,0,0,81,421,1561
+Financial District/South Beach,12:f2,12,31,10,0,0,144,776,3123
+Financial District/South Beach,12:f3,12,53,17,0,0,244,1372,6246
+Financial District/South Beach,12:sa30,12,10,3,0,0,19,69,139
+Financial District/South Beach,12:sl30,12,21,7,1,0,75,281,562
 Financial District/South Beach,12:st,12,-5,-1,0,0,,,
 Financial District/South Beach,14:f1.25,14,1,0,0,0,155,792,2797
 Financial District/South Beach,14:f1.5,14,1,1,0,0,289,1509,5593
 Financial District/South Beach,14:f2,14,3,1,0,0,517,2780,11187
 Financial District/South Beach,14:f3,14,4,1,0,0,873,4914,22374
 Financial District/South Beach,14:sa30,14,2,1,0,0,38,144,288
-Financial District/South Beach,14:sl30,14,10,4,0,0,268,1007,2014
+Financial District/South Beach,14:sl30,14,10,3,0,0,268,1007,2014
 Financial District/South Beach,14:st,14,0,0,0,0,,,
 Financial District/South Beach,14R:f1.25,14R,2,1,0,0,153,781,2759
 Financial District/South Beach,14R:f1.5,14R,4,2,0,0,285,1488,5517
 Financial District/South Beach,14R:f2,14R,7,2,0,0,510,2742,11035
 Financial District/South Beach,14R:f3,14R,11,4,0,0,862,4847,22069
 Financial District/South Beach,14R:sa30,14R,4,1,0,0,77,287,574
-Financial District/South Beach,14R:sl30,14R,25,9,0,0,265,993,1986
+Financial District/South Beach,14R:sl30,14R,24,9,0,0,265,993,1986
 Financial District/South Beach,14R:st,14R,-1,0,0,0,,,
 Financial District/South Beach,15:f1.25,15,0,0,0,0,29,148,522
 Financial District/South Beach,15:f1.5,15,1,0,0,0,54,282,1044
@@ -536,10 +536,10 @@ Financial District/South Beach,15:sl30,15,4,2,0,0,50,188,376
 Financial District/South Beach,15:st,15,0,0,0,0,,,
 Financial District/South Beach,1:f1.25,1,1,1,0,0,123,631,2227
 Financial District/South Beach,1:f1.5,1,3,1,0,0,230,1201,4455
-Financial District/South Beach,1:f2,1,3,1,0,0,412,2214,8909
-Financial District/South Beach,1:f3,1,6,2,0,0,696,3913,17818
+Financial District/South Beach,1:f2,1,4,2,0,0,412,2214,8909
+Financial District/South Beach,1:f3,1,6,3,0,0,696,3913,17818
 Financial District/South Beach,1:sa30,1,3,1,0,0,16,59,118
-Financial District/South Beach,1:sl30,1,16,6,2,1,214,802,1604
+Financial District/South Beach,1:sl30,1,16,6,1,1,214,802,1604
 Financial District/South Beach,1:st,1,-1,0,0,0,,,
 Financial District/South Beach,1X:f2,1X,0,0,0,0,,,
 Financial District/South Beach,1X:f3,1X,0,0,0,0,,,
@@ -562,7 +562,7 @@ Financial District/South Beach,2:st,2,0,0,0,0,,,
 Financial District/South Beach,30:f1.25,30,0,0,0,0,99,507,1788
 Financial District/South Beach,30:f1.5,30,1,1,0,0,185,965,3577
 Financial District/South Beach,30:f2,30,2,1,0,0,331,1778,7153
-Financial District/South Beach,30:f3,30,3,2,1,0,558,3142,14306
+Financial District/South Beach,30:f3,30,4,2,1,0,558,3142,14306
 Financial District/South Beach,30:sa30,30,2,1,0,0,26,98,197
 Financial District/South Beach,30:sl30,30,7,3,1,1,172,644,1288
 Financial District/South Beach,30:st,30,0,0,0,0,,,
@@ -580,22 +580,22 @@ Financial District/South Beach,38:f1.25,38,0,0,0,0,121,620,2188
 Financial District/South Beach,38:f1.5,38,1,0,0,0,226,1180,4376
 Financial District/South Beach,38:f2,38,1,1,0,0,405,2175,8753
 Financial District/South Beach,38:f3,38,3,1,0,0,683,3845,17506
-Financial District/South Beach,38:sa30,38,4,2,0,0,29,109,217
+Financial District/South Beach,38:sa30,38,3,2,0,0,29,109,217
 Financial District/South Beach,38:sl30,38,12,5,1,1,210,788,1576
 Financial District/South Beach,38:st,38,0,0,0,0,,,
 Financial District/South Beach,38R:f1.25,38R,2,1,0,0,182,929,3281
 Financial District/South Beach,38R:f1.5,38R,4,2,0,0,339,1770,6561
-Financial District/South Beach,38R:f2,38R,6,2,1,0,607,3261,13122
-Financial District/South Beach,38R:f3,38R,11,4,1,0,1025,5764,26245
+Financial District/South Beach,38R:f2,38R,7,3,1,0,607,3261,13122
+Financial District/South Beach,38R:f3,38R,12,5,1,0,1025,5764,26245
 Financial District/South Beach,38R:sa30,38R,13,5,1,0,82,308,616
 Financial District/South Beach,38R:sl30,38R,28,11,4,1,315,1181,2362
 Financial District/South Beach,38R:st,38R,1,0,0,0,,,
 Financial District/South Beach,45:f1.25,45,1,0,0,0,62,318,1124
 Financial District/South Beach,45:f1.5,45,2,1,0,0,116,606,2248
 Financial District/South Beach,45:f2,45,3,1,0,0,208,1118,4497
-Financial District/South Beach,45:f3,45,5,2,0,0,351,1975,8994
+Financial District/South Beach,45:f3,45,6,2,0,0,351,1975,8994
 Financial District/South Beach,45:sa30,45,5,2,0,0,20,75,151
-Financial District/South Beach,45:sl30,45,11,4,1,0,108,405,809
+Financial District/South Beach,45:sl30,45,10,4,1,0,108,405,809
 Financial District/South Beach,45:st,45,0,0,0,0,,,
 Financial District/South Beach,5R:f1.25,5R,0,0,0,0,66,336,1185
 Financial District/South Beach,5R:f1.5,5R,0,0,0,0,123,639,2370
@@ -612,23 +612,23 @@ Financial District/South Beach,7:sa30,7,3,2,0,0,17,65,131
 Financial District/South Beach,7:sl30,7,6,3,0,0,159,594,1189
 Financial District/South Beach,7:st,7,1,0,0,0,,,
 Financial District/South Beach,8:f1.25,8,1,0,0,0,132,677,2390
-Financial District/South Beach,8:f1.5,8,1,1,0,0,247,1289,4781
-Financial District/South Beach,8:f2,8,2,1,0,0,442,2376,9561
+Financial District/South Beach,8:f1.5,8,2,1,0,0,247,1289,4781
+Financial District/South Beach,8:f2,8,3,1,0,0,442,2376,9561
 Financial District/South Beach,8:f3,8,3,1,0,0,747,4200,19123
 Financial District/South Beach,8:sa30,8,0,0,0,0,25,93,186
 Financial District/South Beach,8:sl30,8,7,3,0,0,229,861,1721
 Financial District/South Beach,8:st,8,0,0,0,0,,,
 Financial District/South Beach,8AX:f1.25,8AX,2,1,0,0,20,101,356
-Financial District/South Beach,8AX:f1.5,8AX,5,2,0,0,37,192,713
+Financial District/South Beach,8AX:f1.5,8AX,6,2,0,0,37,192,713
 Financial District/South Beach,8AX:f2,8AX,10,4,0,0,66,354,1426
-Financial District/South Beach,8AX:f3,8AX,17,7,0,0,111,626,2851
-Financial District/South Beach,8AX:sa30,8AX,1,1,0,0,5,20,40
+Financial District/South Beach,8AX:f3,8AX,18,7,0,0,111,626,2851
+Financial District/South Beach,8AX:sa30,8AX,1,0,0,0,5,20,40
 Financial District/South Beach,8AX:sl30,8AX,2,1,0,0,34,128,257
 Financial District/South Beach,8AX:st,8AX,-1,0,0,0,,,
-Financial District/South Beach,8BX:f1.25,8BX,6,3,0,0,28,141,498
-Financial District/South Beach,8BX:f1.5,8BX,12,5,0,0,52,269,996
-Financial District/South Beach,8BX:f2,8BX,20,8,0,0,92,495,1991
-Financial District/South Beach,8BX:f3,8BX,31,13,1,0,155,875,3982
+Financial District/South Beach,8BX:f1.25,8BX,7,3,0,0,28,141,498
+Financial District/South Beach,8BX:f1.5,8BX,13,5,0,0,52,269,996
+Financial District/South Beach,8BX:f2,8BX,22,9,0,0,92,495,1991
+Financial District/South Beach,8BX:f3,8BX,34,14,1,0,155,875,3982
 Financial District/South Beach,8BX:sa30,8BX,11,4,0,0,4,15,31
 Financial District/South Beach,8BX:sl30,8BX,15,6,0,0,48,179,358
 Financial District/South Beach,8BX:st,8BX,1,1,0,0,,,
@@ -649,26 +649,26 @@ Financial District/South Beach,F:f3,F,3,1,0,0,,,
 Financial District/South Beach,F:sa30,F,2,1,0,0,,,
 Financial District/South Beach,F:sl30,F,2,1,0,0,,,
 Financial District/South Beach,F:st,F,-1,0,0,0,,,
-Financial District/South Beach,J:f2,J,4,2,0,0,193,1039,4179
+Financial District/South Beach,J:f2,J,5,2,0,0,193,1039,4179
 Financial District/South Beach,J:f3,J,3,1,0,0,326,1835,8358
-Financial District/South Beach,J:sa30,J,4,2,0,0,13,47,94
+Financial District/South Beach,J:sa30,J,3,1,0,0,13,47,94
 Financial District/South Beach,J:sl30,J,8,3,0,0,100,376,752
 Financial District/South Beach,K:f2,K,5,2,0,0,393,2115,8511
 Financial District/South Beach,K:f3,K,8,3,0,0,665,3738,17022
 Financial District/South Beach,K:sa30,K,3,1,0,0,29,109,219
-Financial District/South Beach,K:sl30,K,15,6,1,0,204,766,1532
+Financial District/South Beach,K:sl30,K,14,6,1,0,204,766,1532
 Financial District/South Beach,L:f2,L,3,2,0,0,475,2555,10279
-Financial District/South Beach,L:f3,L,9,3,0,0,803,4515,20559
+Financial District/South Beach,L:f3,L,9,4,0,0,803,4515,20559
 Financial District/South Beach,L:sa30,L,4,2,0,0,33,125,249
 Financial District/South Beach,L:sl30,L,12,5,1,0,247,925,1850
 Financial District/South Beach,M:f2,M,5,2,0,0,588,3162,12722
 Financial District/South Beach,M:f3,M,9,4,1,0,993,5588,25443
 Financial District/South Beach,M:sa30,M,3,1,0,0,38,143,286
 Financial District/South Beach,M:sl30,M,13,5,1,1,305,1145,2290
-Financial District/South Beach,N:f2,N,34,12,1,0,876,4709,18946
-Financial District/South Beach,N:f3,N,43,15,1,0,1479,8321,37891
-Financial District/South Beach,N:sa30,N,26,9,1,0,71,266,533
-Financial District/South Beach,N:sl30,N,50,18,1,1,455,1705,3410
+Financial District/South Beach,N:f2,N,39,13,1,0,876,4709,18946
+Financial District/South Beach,N:f3,N,49,18,1,0,1479,8321,37891
+Financial District/South Beach,N:sa30,N,25,9,1,0,71,266,533
+Financial District/South Beach,N:sl30,N,49,17,1,1,455,1705,3410
 Financial District/South Beach,NEW:new,new route,2,1,0,0,,,
 Financial District/South Beach,PH:f2,PH,0,0,0,0,,,
 Financial District/South Beach,PH:f3,PH,0,0,0,0,,,
@@ -693,9 +693,9 @@ Glen Park,14:sl30,14,8,1,0,0,268,1007,2014
 Glen Park,14:st,14,0,0,0,0,,,
 Glen Park,14R:f1.25,14R,1,0,0,0,153,781,2759
 Glen Park,14R:f1.5,14R,3,0,0,0,285,1488,5517
-Glen Park,14R:f2,14R,5,0,0,0,510,2742,11035
+Glen Park,14R:f2,14R,4,0,0,0,510,2742,11035
 Glen Park,14R:f3,14R,5,0,0,0,862,4847,22069
-Glen Park,14R:sl30,14R,44,3,0,0,265,993,1986
+Glen Park,14R:sl30,14R,43,3,0,0,265,993,1986
 Glen Park,23:f1.25,23,1,0,0,0,24,122,432
 Glen Park,23:f1.5,23,1,0,1,0,45,233,863
 Glen Park,23:f2,23,2,0,1,0,80,429,1726
@@ -708,10 +708,10 @@ Glen Park,24:f1.5,24,3,0,0,0,173,903,3349
 Glen Park,24:f2,24,3,0,0,0,310,1665,6699
 Glen Park,24:f3,24,6,0,0,0,523,2942,13398
 Glen Park,24:sa30,24,0,0,0,0,11,42,83
-Glen Park,24:sl30,24,33,2,1,0,161,603,1206
+Glen Park,24:sl30,24,32,2,1,0,161,603,1206
 Glen Park,24:st,24,0,0,0,0,,,
 Glen Park,35:f2,35,4,0,0,0,,,
-Glen Park,35:f3,35,10,1,0,0,,,
+Glen Park,35:f3,35,11,1,0,0,,,
 Glen Park,35:sa30,35,4,0,0,0,,,
 Glen Park,35:sl30,35,17,1,0,0,,,
 Glen Park,35:st,35,-2,0,0,0,,,
@@ -719,7 +719,7 @@ Glen Park,36:f1.25,36,2,0,0,0,8,41,146
 Glen Park,36:f1.5,36,3,0,0,0,15,79,292
 Glen Park,36:f2,36,5,0,0,0,27,145,584
 Glen Park,36:f3,36,9,1,0,0,46,256,1167
-Glen Park,36:sa30,36,2,0,0,0,2,9,18
+Glen Park,36:sa30,36,1,0,0,0,2,9,18
 Glen Park,36:sl30,36,3,0,0,0,14,53,105
 Glen Park,36:st,36,-1,0,0,0,,,
 Glen Park,37:f1.25,37,0,0,0,0,11,56,197
@@ -729,28 +729,28 @@ Glen Park,37:f3,37,0,0,0,0,62,347,1578
 Glen Park,37:sl30,37,2,0,0,0,19,71,142
 Glen Park,44:f1.25,44,1,0,0,0,117,598,2112
 Glen Park,44:f1.5,44,3,0,0,0,219,1139,4224
-Glen Park,44:f2,44,5,0,1,0,391,2100,8449
+Glen Park,44:f2,44,6,0,1,0,391,2100,8449
 Glen Park,44:f3,44,8,0,1,0,660,3711,16897
 Glen Park,44:sa30,44,9,1,0,0,20,74,147
-Glen Park,44:sl30,44,45,3,1,0,203,760,1521
+Glen Park,44:sl30,44,44,2,1,0,203,760,1521
 Glen Park,44:st,44,-5,0,0,0,,,
 Glen Park,48:f1.25,48,0,0,0,0,77,392,1384
 Glen Park,48:f1.5,48,1,0,0,0,143,746,2767
 Glen Park,48:f2,48,1,0,0,0,256,1375,5534
-Glen Park,48:f3,48,2,0,1,0,432,2431,11068
+Glen Park,48:f3,48,1,0,1,0,432,2431,11068
 Glen Park,48:sa30,48,0,0,0,0,3,11,22
-Glen Park,48:sl30,48,3,0,1,0,133,498,996
+Glen Park,48:sl30,48,3,0,0,0,133,498,996
 Glen Park,49:f1.25,49,0,0,0,0,260,1330,4696
 Glen Park,49:f1.5,49,1,0,0,0,486,2533,9392
 Glen Park,49:f2,49,2,0,0,0,868,4668,18784
 Glen Park,49:f3,49,3,0,0,0,1467,8251,37569
 Glen Park,49:sa30,49,0,0,0,0,6,23,46
-Glen Park,49:sl30,49,22,2,1,0,451,1691,3381
+Glen Park,49:sl30,49,21,2,1,0,451,1691,3381
 Glen Park,49:st,49,0,0,0,0,,,
 Glen Park,52:f1.25,52,2,0,0,0,16,82,289
-Glen Park,52:f1.5,52,3,0,1,0,30,156,577
-Glen Park,52:f2,52,8,0,1,0,53,287,1155
-Glen Park,52:f3,52,20,1,1,0,90,507,2310
+Glen Park,52:f1.5,52,4,0,1,0,30,156,577
+Glen Park,52:f2,52,9,0,1,0,53,287,1155
+Glen Park,52:f3,52,23,1,2,0,90,507,2310
 Glen Park,52:sa30,52,-3,0,0,0,12,44,87
 Glen Park,52:sl30,52,8,0,0,0,28,104,208
 Glen Park,52:st,52,-1,0,0,0,,,
@@ -847,7 +847,7 @@ Golden Gate Park,6:st,6,0,0,0,0,,,
 Golden Gate Park,7:f1.25,7,0,0,0,0,91,468,1651
 Golden Gate Park,7:f1.5,7,1,0,0,0,171,891,3303
 Golden Gate Park,7:f2,7,1,0,0,0,305,1642,6605
-Golden Gate Park,7:f3,7,1,0,0,0,516,2901,13210
+Golden Gate Park,7:f3,7,2,0,0,0,516,2901,13210
 Golden Gate Park,7:sa30,7,1,0,0,0,40,149,297
 Golden Gate Park,7:sl30,7,2,1,0,0,159,594,1189
 Golden Gate Park,7:st,7,0,0,0,0,,,
@@ -861,46 +861,46 @@ Haight Ashbury,22:f2,22,4,1,0,0,477,2562,10308
 Haight Ashbury,22:f3,22,6,2,0,0,805,4527,20615
 Haight Ashbury,22:sl30,22,14,5,0,0,247,928,1855
 Haight Ashbury,24:f1.25,24,2,1,0,0,93,474,1675
-Haight Ashbury,24:f1.5,24,5,2,0,0,173,903,3349
+Haight Ashbury,24:f1.5,24,6,2,0,0,173,903,3349
 Haight Ashbury,24:f2,24,11,4,0,0,310,1665,6699
-Haight Ashbury,24:f3,24,17,6,0,0,523,2942,13398
+Haight Ashbury,24:f3,24,18,7,0,0,523,2942,13398
 Haight Ashbury,24:sa30,24,-2,-1,0,0,8,31,62
 Haight Ashbury,24:sl30,24,18,6,0,0,161,603,1206
 Haight Ashbury,24:st,24,-3,-1,0,0,,,
-Haight Ashbury,33:f1.25,33,4,1,0,0,35,181,638
-Haight Ashbury,33:f1.5,33,7,2,0,0,66,344,1276
-Haight Ashbury,33:f2,33,13,3,0,0,118,634,2552
-Haight Ashbury,33:f3,33,20,4,1,0,199,1121,5104
+Haight Ashbury,33:f1.25,33,5,1,0,0,35,181,638
+Haight Ashbury,33:f1.5,33,8,2,0,0,66,344,1276
+Haight Ashbury,33:f2,33,14,3,0,0,118,634,2552
+Haight Ashbury,33:f3,33,22,5,1,0,199,1121,5104
 Haight Ashbury,33:sa30,33,8,2,0,0,12,45,90
-Haight Ashbury,33:sl30,33,18,4,0,0,61,230,459
+Haight Ashbury,33:sl30,33,17,4,0,0,61,230,459
 Haight Ashbury,33:st,33,-2,0,0,0,,,
 Haight Ashbury,37:f1.25,37,9,2,0,0,11,56,197
 Haight Ashbury,37:f1.5,37,16,4,0,0,20,106,394
-Haight Ashbury,37:f2,37,22,5,0,0,36,196,789
-Haight Ashbury,37:f3,37,32,7,0,0,62,347,1578
-Haight Ashbury,37:sa30,37,15,3,0,0,5,17,34
-Haight Ashbury,37:sl30,37,20,4,0,0,19,71,142
+Haight Ashbury,37:f2,37,23,5,0,0,36,196,789
+Haight Ashbury,37:f3,37,33,7,0,0,62,347,1578
+Haight Ashbury,37:sa30,37,14,3,0,0,5,17,34
+Haight Ashbury,37:sl30,37,19,4,0,0,19,71,142
 Haight Ashbury,37:st,37,-3,-1,0,0,,,
-Haight Ashbury,43:f1.25,43,7,2,0,0,86,441,1558
-Haight Ashbury,43:f1.5,43,14,3,0,0,161,840,3115
-Haight Ashbury,43:f2,43,22,5,1,0,288,1548,6230
-Haight Ashbury,43:f3,43,33,7,1,0,486,2737,12461
+Haight Ashbury,43:f1.25,43,8,2,0,0,86,441,1558
+Haight Ashbury,43:f1.5,43,15,4,0,0,161,840,3115
+Haight Ashbury,43:f2,43,23,5,1,0,288,1548,6230
+Haight Ashbury,43:f3,43,36,8,1,0,486,2737,12461
 Haight Ashbury,43:sa30,43,13,3,0,0,16,62,123
-Haight Ashbury,43:sl30,43,34,8,1,0,150,561,1121
+Haight Ashbury,43:sl30,43,32,7,1,0,150,561,1121
 Haight Ashbury,43:st,43,5,1,0,0,,,
 Haight Ashbury,6:f1.25,6,1,0,0,0,20,103,365
 Haight Ashbury,6:f1.5,6,3,1,0,0,38,197,730
 Haight Ashbury,6:f2,6,7,2,0,0,68,363,1460
-Haight Ashbury,6:f3,6,15,4,0,0,114,641,2920
-Haight Ashbury,6:sa30,6,6,1,0,0,8,31,63
-Haight Ashbury,6:sl30,6,10,3,0,0,35,131,263
+Haight Ashbury,6:f3,6,15,4,1,0,114,641,2920
+Haight Ashbury,6:sa30,6,5,1,0,0,8,31,63
+Haight Ashbury,6:sl30,6,10,2,0,0,35,131,263
 Haight Ashbury,6:st,6,4,1,0,0,,,
-Haight Ashbury,7:f1.25,7,12,4,0,0,91,468,1651
-Haight Ashbury,7:f1.5,7,29,9,1,0,171,891,3303
-Haight Ashbury,7:f2,7,48,14,1,0,305,1642,6605
-Haight Ashbury,7:f3,7,80,24,1,0,516,2901,13210
-Haight Ashbury,7:sa30,7,34,9,0,0,24,89,178
-Haight Ashbury,7:sl30,7,80,22,1,0,159,594,1189
+Haight Ashbury,7:f1.25,7,15,4,0,0,91,468,1651
+Haight Ashbury,7:f1.5,7,33,10,1,0,171,891,3303
+Haight Ashbury,7:f2,7,56,17,1,0,305,1642,6605
+Haight Ashbury,7:f3,7,93,28,1,0,516,2901,13210
+Haight Ashbury,7:sa30,7,33,8,0,0,24,89,178
+Haight Ashbury,7:sl30,7,77,21,1,0,159,594,1189
 Haight Ashbury,7:st,7,-9,-3,0,0,,,
 Haight Ashbury,F:f2,F,0,0,0,0,,,
 Haight Ashbury,F:f3,F,0,0,0,0,,,
@@ -912,22 +912,22 @@ Haight Ashbury,K:f2,K,0,0,0,0,393,2115,8511
 Haight Ashbury,K:f3,K,11,3,0,0,665,3738,17022
 Haight Ashbury,K:sl30,K,14,4,0,0,204,766,1532
 Haight Ashbury,L:f2,L,5,1,0,0,475,2555,10279
-Haight Ashbury,L:f3,L,13,3,0,0,803,4515,20559
+Haight Ashbury,L:f3,L,12,3,0,0,803,4515,20559
 Haight Ashbury,L:sl30,L,15,4,0,0,247,925,1850
 Haight Ashbury,M:f2,M,5,1,0,0,588,3162,12722
 Haight Ashbury,M:f3,M,12,3,0,0,993,5588,25443
-Haight Ashbury,M:sl30,M,7,2,0,0,305,1145,2290
-Haight Ashbury,N:f2,N,54,15,0,0,876,4709,18946
-Haight Ashbury,N:f3,N,75,20,0,0,1479,8321,37891
-Haight Ashbury,N:sa30,N,36,8,0,0,43,160,320
-Haight Ashbury,N:sl30,N,114,29,1,0,455,1705,3410
+Haight Ashbury,M:sl30,M,7,1,0,0,305,1145,2290
+Haight Ashbury,N:f2,N,60,16,0,0,876,4709,18946
+Haight Ashbury,N:f3,N,82,21,0,0,1479,8321,37891
+Haight Ashbury,N:sa30,N,35,7,0,0,43,160,320
+Haight Ashbury,N:sl30,N,111,28,1,0,455,1705,3410
 Haight Ashbury,N:st,N,-19,-3,0,0,,,
 Haight Ashbury,NEW:new,new route,6,2,0,0,,,
 Hayes Valley,14:f1.25,14,0,0,0,0,155,792,2797
 Hayes Valley,14:f1.5,14,1,0,0,0,289,1509,5593
 Hayes Valley,14:f2,14,2,1,0,0,517,2780,11187
 Hayes Valley,14:f3,14,3,1,0,0,873,4914,22374
-Hayes Valley,14:sl30,14,4,2,0,0,268,1007,2014
+Hayes Valley,14:sl30,14,4,1,0,0,268,1007,2014
 Hayes Valley,14R:f1.25,14R,1,0,0,0,153,781,2759
 Hayes Valley,14R:f1.5,14R,1,0,0,0,285,1488,5517
 Hayes Valley,14R:f2,14R,2,1,0,0,510,2742,11035
@@ -940,15 +940,15 @@ Hayes Valley,19:f3,19,5,2,0,0,276,1553,7072
 Hayes Valley,19:sl30,19,5,2,0,0,85,318,636
 Hayes Valley,22:f1.25,22,6,2,0,0,143,730,2577
 Hayes Valley,22:f1.5,22,13,5,0,0,267,1390,5154
-Hayes Valley,22:f2,22,25,9,1,0,477,2562,10308
-Hayes Valley,22:f3,22,34,12,1,0,805,4527,20615
+Hayes Valley,22:f2,22,26,10,1,0,477,2562,10308
+Hayes Valley,22:f3,22,35,13,1,0,805,4527,20615
 Hayes Valley,22:sa30,22,22,8,0,0,37,137,275
-Hayes Valley,22:sl30,22,51,19,1,1,247,928,1855
-Hayes Valley,22:st,22,5,2,0,0,,,
+Hayes Valley,22:sl30,22,50,18,1,1,247,928,1855
+Hayes Valley,22:st,22,4,2,0,0,,,
 Hayes Valley,24:f1.25,24,3,1,0,0,93,474,1675
 Hayes Valley,24:f1.5,24,7,2,0,0,173,903,3349
-Hayes Valley,24:f2,24,13,5,0,0,310,1665,6699
-Hayes Valley,24:f3,24,20,8,0,0,523,2942,13398
+Hayes Valley,24:f2,24,14,5,0,0,310,1665,6699
+Hayes Valley,24:f3,24,21,8,0,0,523,2942,13398
 Hayes Valley,24:sa30,24,0,0,0,0,6,21,42
 Hayes Valley,24:sl30,24,16,6,0,0,161,603,1206
 Hayes Valley,24:st,24,0,0,0,0,,,
@@ -956,7 +956,7 @@ Hayes Valley,31:f1.25,31,0,0,0,0,30,155,547
 Hayes Valley,31:f1.5,31,1,0,0,0,57,295,1094
 Hayes Valley,31:f2,31,1,0,0,0,101,544,2189
 Hayes Valley,31:f3,31,2,1,1,0,171,961,4378
-Hayes Valley,31:sl30,31,3,1,1,0,53,197,394
+Hayes Valley,31:sl30,31,2,1,1,0,53,197,394
 Hayes Valley,37:f1.25,37,0,0,0,0,11,56,197
 Hayes Valley,37:f1.5,37,0,0,0,0,20,106,394
 Hayes Valley,37:f2,37,0,0,0,0,36,196,789
@@ -964,41 +964,41 @@ Hayes Valley,37:f3,37,1,0,0,0,62,347,1578
 Hayes Valley,37:sl30,37,0,0,0,0,19,71,142
 Hayes Valley,49:f1.25,49,3,1,0,0,260,1330,4696
 Hayes Valley,49:f1.5,49,5,2,1,0,486,2533,9392
-Hayes Valley,49:f2,49,6,2,1,0,868,4668,18784
-Hayes Valley,49:f3,49,9,3,1,1,1467,8251,37569
-Hayes Valley,49:sa30,49,1,1,1,0,24,91,183
-Hayes Valley,49:sl30,49,16,6,3,1,451,1691,3381
+Hayes Valley,49:f2,49,7,2,1,1,868,4668,18784
+Hayes Valley,49:f3,49,10,4,2,1,1467,8251,37569
+Hayes Valley,49:sa30,49,1,0,1,0,24,91,183
+Hayes Valley,49:sl30,49,15,6,3,1,451,1691,3381
 Hayes Valley,5:f1.25,5,1,0,0,0,35,180,635
 Hayes Valley,5:f1.5,5,3,1,0,0,66,343,1271
 Hayes Valley,5:f2,5,7,2,0,0,117,632,2542
-Hayes Valley,5:f3,5,12,4,1,0,198,1116,5083
+Hayes Valley,5:f3,5,12,5,1,0,198,1116,5083
 Hayes Valley,5:sa30,5,2,1,0,0,3,11,23
-Hayes Valley,5:sl30,5,15,5,0,0,61,229,457
+Hayes Valley,5:sl30,5,14,5,0,0,61,229,457
 Hayes Valley,5:st,5,-1,0,0,0,,,
 Hayes Valley,5R:f1.25,5R,2,1,0,0,66,336,1185
-Hayes Valley,5R:f1.5,5R,4,1,0,0,123,639,2370
+Hayes Valley,5R:f1.5,5R,3,1,0,0,123,639,2370
 Hayes Valley,5R:f2,5R,6,2,0,0,219,1178,4741
 Hayes Valley,5R:f3,5R,10,3,1,0,370,2082,9481
 Hayes Valley,5R:sa30,5R,0,0,0,0,4,14,28
-Hayes Valley,5R:sl30,5R,22,8,1,1,114,427,853
-Hayes Valley,6:f1.25,6,6,2,0,0,20,103,365
-Hayes Valley,6:f1.5,6,12,4,0,0,38,197,730
-Hayes Valley,6:f2,6,17,6,0,0,68,363,1460
-Hayes Valley,6:f3,6,32,12,1,0,114,641,2920
-Hayes Valley,6:sa30,6,14,5,0,0,9,33,66
-Hayes Valley,6:sl30,6,17,6,1,0,35,131,263
+Hayes Valley,5R:sl30,5R,21,8,1,1,114,427,853
+Hayes Valley,6:f1.25,6,7,3,0,0,20,103,365
+Hayes Valley,6:f1.5,6,14,5,0,0,38,197,730
+Hayes Valley,6:f2,6,19,7,0,0,68,363,1460
+Hayes Valley,6:f3,6,37,13,1,0,114,641,2920
+Hayes Valley,6:sa30,6,13,5,0,0,9,33,66
+Hayes Valley,6:sl30,6,16,6,0,0,35,131,263
 Hayes Valley,6:st,6,2,1,0,0,,,
 Hayes Valley,7:f1.25,7,6,2,0,0,91,468,1651
-Hayes Valley,7:f1.5,7,14,5,0,0,171,891,3303
-Hayes Valley,7:f2,7,28,11,1,0,305,1642,6605
-Hayes Valley,7:f3,7,56,21,1,0,516,2901,13210
-Hayes Valley,7:sa30,7,16,6,0,0,14,54,107
-Hayes Valley,7:sl30,7,37,14,1,0,159,594,1189
-Hayes Valley,7:st,7,-7,-3,0,0,,,
+Hayes Valley,7:f1.5,7,15,5,0,0,171,891,3303
+Hayes Valley,7:f2,7,30,11,1,0,305,1642,6605
+Hayes Valley,7:f3,7,61,22,1,0,516,2901,13210
+Hayes Valley,7:sa30,7,15,6,0,0,14,54,107
+Hayes Valley,7:sl30,7,36,13,1,0,159,594,1189
+Hayes Valley,7:st,7,-6,-2,0,0,,,
 Hayes Valley,9:f1.25,9,1,0,0,0,47,241,852
 Hayes Valley,9:f1.5,9,1,0,0,0,88,459,1704
-Hayes Valley,9:f2,9,2,1,0,0,158,847,3407
-Hayes Valley,9:f3,9,4,1,0,0,266,1497,6815
+Hayes Valley,9:f2,9,3,1,0,0,158,847,3407
+Hayes Valley,9:f3,9,4,2,0,0,266,1497,6815
 Hayes Valley,9:sl30,9,5,2,0,0,82,307,613
 Hayes Valley,9R:f1.25,9R,0,0,0,0,72,366,1293
 Hayes Valley,9R:f1.5,9R,1,0,0,0,134,697,2585
@@ -1010,34 +1010,34 @@ Hayes Valley,F:f3,F,2,1,0,0,,,
 Hayes Valley,F:sa30,F,2,1,0,0,,,
 Hayes Valley,F:sl30,F,3,1,0,0,,,
 Hayes Valley,F:st,F,0,0,0,0,,,
-Hayes Valley,J:f2,J,11,4,0,0,193,1039,4179
-Hayes Valley,J:f3,J,8,3,1,0,326,1835,8358
+Hayes Valley,J:f2,J,12,4,0,0,193,1039,4179
+Hayes Valley,J:f3,J,9,3,1,0,326,1835,8358
 Hayes Valley,J:sa30,J,5,2,0,0,6,24,47
 Hayes Valley,J:sl30,J,18,7,0,0,100,376,752
 Hayes Valley,J:st,J,-1,-1,0,0,,,
 Hayes Valley,K:f2,K,5,2,0,0,393,2115,8511
 Hayes Valley,K:f3,K,21,8,0,0,665,3738,17022
 Hayes Valley,K:sa30,K,0,0,0,0,10,36,73
-Hayes Valley,K:sl30,K,20,8,0,0,204,766,1532
+Hayes Valley,K:sl30,K,20,7,0,0,204,766,1532
 Hayes Valley,L:f2,L,7,3,0,0,475,2555,10279
 Hayes Valley,L:f3,L,25,9,0,0,803,4515,20559
 Hayes Valley,L:sa30,L,0,0,0,0,9,36,71
 Hayes Valley,L:sl30,L,14,5,0,0,247,925,1850
 Hayes Valley,M:f2,M,11,4,0,0,588,3162,12722
-Hayes Valley,M:f3,M,20,8,0,0,993,5588,25443
+Hayes Valley,M:f3,M,20,7,0,0,993,5588,25443
 Hayes Valley,M:sa30,M,0,0,0,0,11,41,82
-Hayes Valley,M:sl30,M,12,5,1,0,305,1145,2290
-Hayes Valley,N:f2,N,19,7,0,0,876,4709,18946
+Hayes Valley,M:sl30,M,12,4,1,0,305,1145,2290
+Hayes Valley,N:f2,N,20,7,0,0,876,4709,18946
 Hayes Valley,N:f3,N,37,14,0,0,1479,8321,37891
 Hayes Valley,N:sa30,N,5,2,0,0,28,107,213
-Hayes Valley,N:sl30,N,46,17,0,0,455,1705,3410
+Hayes Valley,N:sl30,N,45,17,0,0,455,1705,3410
 Hayes Valley,NEW:new,new route,0,0,0,0,,,
-Inner Richmond,1:f1.25,1,4,1,0,0,123,631,2227
-Inner Richmond,1:f1.5,1,11,2,1,0,230,1201,4455
-Inner Richmond,1:f2,1,19,3,1,0,412,2214,8909
-Inner Richmond,1:f3,1,27,4,1,0,696,3913,17818
+Inner Richmond,1:f1.25,1,5,1,0,0,123,631,2227
+Inner Richmond,1:f1.5,1,12,2,1,0,230,1201,4455
+Inner Richmond,1:f2,1,21,3,1,0,412,2214,8909
+Inner Richmond,1:f3,1,30,5,2,0,696,3913,17818
 Inner Richmond,1:sa30,1,5,1,0,0,32,118,236
-Inner Richmond,1:sl30,1,79,13,2,0,214,802,1604
+Inner Richmond,1:sl30,1,77,12,2,0,214,802,1604
 Inner Richmond,1:st,1,0,0,0,0,,,
 Inner Richmond,1X:f2,1X,3,1,0,0,,,
 Inner Richmond,1X:f3,1X,6,1,0,0,,,
@@ -1046,167 +1046,167 @@ Inner Richmond,1X:sl30,1X,7,1,0,0,,,
 Inner Richmond,1X:st,1X,1,0,0,0,,,
 Inner Richmond,28:f1.25,28,3,0,0,0,100,511,1803
 Inner Richmond,28:f1.5,28,5,1,0,0,187,972,3606
-Inner Richmond,28:f2,28,8,1,1,0,333,1792,7211
-Inner Richmond,28:f3,28,12,2,1,0,563,3167,14422
+Inner Richmond,28:f2,28,9,1,1,0,333,1792,7211
+Inner Richmond,28:f3,28,13,2,1,0,563,3167,14422
 Inner Richmond,28:sa30,28,4,1,0,0,19,72,144
-Inner Richmond,28:sl30,28,20,3,2,0,173,649,1298
-Inner Richmond,28R:f1.25,28R,2,0,0,0,47,241,850
+Inner Richmond,28:sl30,28,19,3,2,0,173,649,1298
+Inner Richmond,28R:f1.25,28R,2,0,1,0,47,241,850
 Inner Richmond,28R:f1.5,28R,4,1,1,0,88,459,1700
-Inner Richmond,28R:f2,28R,7,1,1,0,157,845,3401
-Inner Richmond,28R:f3,28R,10,2,1,0,266,1494,6801
+Inner Richmond,28R:f2,28R,8,1,1,0,157,845,3401
+Inner Richmond,28R:f3,28R,11,2,2,0,266,1494,6801
 Inner Richmond,28R:sa30,28R,2,0,0,0,25,94,188
 Inner Richmond,28R:sl30,28R,10,2,2,0,82,306,612
 Inner Richmond,28R:st,28R,0,0,0,0,,,
-Inner Richmond,31:f1.25,31,1,0,0,0,30,155,547
-Inner Richmond,31:f1.5,31,6,1,1,0,57,295,1094
-Inner Richmond,31:f2,31,12,2,3,1,101,544,2189
-Inner Richmond,31:f3,31,23,3,4,1,171,961,4378
+Inner Richmond,31:f1.25,31,2,0,0,0,30,155,547
+Inner Richmond,31:f1.5,31,7,1,2,0,57,295,1094
+Inner Richmond,31:f2,31,14,2,3,1,101,544,2189
+Inner Richmond,31:f3,31,26,3,4,1,171,961,4378
 Inner Richmond,31:sa30,31,2,0,0,0,8,29,58
-Inner Richmond,31:sl30,31,27,3,2,0,53,197,394
+Inner Richmond,31:sl30,31,26,3,1,0,53,197,394
 Inner Richmond,31:st,31,0,0,0,0,,,
 Inner Richmond,33:f1.25,33,4,1,0,0,35,181,638
-Inner Richmond,33:f1.5,33,7,1,0,0,66,344,1276
-Inner Richmond,33:f2,33,10,1,0,0,118,634,2552
-Inner Richmond,33:f3,33,16,2,0,0,199,1121,5104
+Inner Richmond,33:f1.5,33,8,1,0,0,66,344,1276
+Inner Richmond,33:f2,33,11,1,0,0,118,634,2552
+Inner Richmond,33:f3,33,18,2,0,0,199,1121,5104
 Inner Richmond,33:sa30,33,4,1,0,0,7,28,56
-Inner Richmond,33:sl30,33,19,2,0,0,61,230,459
+Inner Richmond,33:sl30,33,18,2,0,0,61,230,459
 Inner Richmond,33:st,33,-2,0,0,0,,,
 Inner Richmond,38:f1.25,38,1,0,0,0,121,620,2188
 Inner Richmond,38:f1.5,38,2,0,0,0,226,1180,4376
 Inner Richmond,38:f2,38,4,1,1,0,405,2175,8753
 Inner Richmond,38:f3,38,7,1,1,0,683,3845,17506
-Inner Richmond,38:sa30,38,4,1,1,0,24,91,181
-Inner Richmond,38:sl30,38,59,9,2,0,210,788,1576
+Inner Richmond,38:sa30,38,4,1,0,0,24,91,181
+Inner Richmond,38:sl30,38,58,8,2,0,210,788,1576
 Inner Richmond,38:st,38,0,0,0,0,,,
-Inner Richmond,38R:f1.25,38R,12,2,0,0,182,929,3281
-Inner Richmond,38R:f1.5,38R,22,3,0,0,339,1770,6561
-Inner Richmond,38R:f2,38R,32,4,1,0,607,3261,13122
-Inner Richmond,38R:f3,38R,46,7,1,0,1025,5764,26245
-Inner Richmond,38R:sa30,38R,13,2,1,0,41,154,308
-Inner Richmond,38R:sl30,38R,191,27,3,1,315,1181,2362
-Inner Richmond,44:f1.25,44,6,1,0,0,117,598,2112
+Inner Richmond,38R:f1.25,38R,14,2,0,0,182,929,3281
+Inner Richmond,38R:f1.5,38R,24,3,0,0,339,1770,6561
+Inner Richmond,38R:f2,38R,35,5,1,0,607,3261,13122
+Inner Richmond,38R:f3,38R,51,7,1,0,1025,5764,26245
+Inner Richmond,38R:sa30,38R,12,2,1,0,41,154,308
+Inner Richmond,38R:sl30,38R,187,27,2,1,315,1181,2362
+Inner Richmond,44:f1.25,44,7,1,0,0,117,598,2112
 Inner Richmond,44:f1.5,44,12,2,0,0,219,1139,4224
-Inner Richmond,44:f2,44,20,3,1,0,391,2100,8449
-Inner Richmond,44:f3,44,30,4,1,0,660,3711,16897
-Inner Richmond,44:sa30,44,9,1,0,0,18,67,135
-Inner Richmond,44:sl30,44,49,7,2,0,203,760,1521
+Inner Richmond,44:f2,44,22,3,1,0,391,2100,8449
+Inner Richmond,44:f3,44,31,5,1,0,660,3711,16897
+Inner Richmond,44:sa30,44,8,1,0,0,18,67,135
+Inner Richmond,44:sl30,44,48,7,1,0,203,760,1521
 Inner Richmond,44:st,44,-5,-1,0,0,,,
 Inner Richmond,5:f1.25,5,2,0,0,0,35,180,635
 Inner Richmond,5:f1.5,5,4,1,0,0,66,343,1271
-Inner Richmond,5:f2,5,6,1,0,0,117,632,2542
-Inner Richmond,5:f3,5,11,1,0,0,198,1116,5083
+Inner Richmond,5:f2,5,7,1,0,0,117,632,2542
+Inner Richmond,5:f3,5,12,2,0,0,198,1116,5083
 Inner Richmond,5:sa30,5,2,0,0,0,11,40,80
-Inner Richmond,5:sl30,5,32,4,0,0,61,229,457
+Inner Richmond,5:sl30,5,31,4,0,0,61,229,457
 Inner Richmond,5:st,5,-1,0,0,0,,,
-Inner Richmond,5R:f1.25,5R,3,0,0,0,66,336,1185
+Inner Richmond,5R:f1.25,5R,2,0,0,0,66,336,1185
 Inner Richmond,5R:f1.5,5R,5,1,0,0,123,639,2370
 Inner Richmond,5R:f2,5R,8,1,0,0,219,1178,4741
-Inner Richmond,5R:f3,5R,14,2,1,0,370,2082,9481
+Inner Richmond,5R:f3,5R,13,2,1,0,370,2082,9481
 Inner Richmond,5R:sa30,5R,5,1,0,0,18,69,138
-Inner Richmond,5R:sl30,5R,60,8,1,0,114,427,853
+Inner Richmond,5R:sl30,5R,58,8,1,0,114,427,853
 Inner Richmond,5R:st,5R,1,0,0,0,,,
 Inner Richmond,NEW:new,new route,1,0,0,0,,,
-Inner Sunset,28:f1.25,28,2,0,1,0,100,511,1803
-Inner Sunset,28:f1.5,28,5,0,1,0,187,972,3606
-Inner Sunset,28:f2,28,10,1,2,0,333,1792,7211
-Inner Sunset,28:f3,28,15,1,3,1,563,3167,14422
-Inner Sunset,28:sa30,28,6,0,2,0,34,126,252
-Inner Sunset,28:sl30,28,27,3,5,1,173,649,1298
+Inner Sunset,28:f1.25,28,3,0,1,0,100,511,1803
+Inner Sunset,28:f1.5,28,6,0,1,0,187,972,3606
+Inner Sunset,28:f2,28,11,1,2,0,333,1792,7211
+Inner Sunset,28:f3,28,17,1,3,1,563,3167,14422
+Inner Sunset,28:sa30,28,5,0,2,0,34,126,252
+Inner Sunset,28:sl30,28,26,3,5,1,173,649,1298
 Inner Sunset,28:st,28,-1,0,0,0,,,
 Inner Sunset,28R:f1.25,28R,2,0,1,0,47,241,850
 Inner Sunset,28R:f1.5,28R,4,0,2,0,88,459,1700
-Inner Sunset,28R:f2,28R,7,0,2,0,157,845,3401
-Inner Sunset,28R:f3,28R,12,1,4,1,266,1494,6801
+Inner Sunset,28R:f2,28R,8,1,3,0,157,845,3401
+Inner Sunset,28R:f3,28R,13,1,4,1,266,1494,6801
 Inner Sunset,28R:sa30,28R,-1,0,0,0,25,94,188
-Inner Sunset,28R:sl30,28R,9,1,3,1,82,306,612
+Inner Sunset,28R:sl30,28R,8,1,3,1,82,306,612
 Inner Sunset,29:f1.25,29,1,0,1,0,154,787,2779
 Inner Sunset,29:f1.5,29,2,0,1,0,288,1499,5557
 Inner Sunset,29:f2,29,4,1,2,0,514,2762,11114
 Inner Sunset,29:f3,29,5,1,2,0,868,4882,22228
 Inner Sunset,29:sa30,29,0,0,0,0,3,13,26
 Inner Sunset,29:sl30,29,6,1,3,1,267,1000,2001
-Inner Sunset,29:st,29,-3,0,-1,0,,,
+Inner Sunset,29:st,29,-2,0,-1,0,,,
 Inner Sunset,33:f1.25,33,0,0,0,0,35,181,638
 Inner Sunset,33:f1.5,33,1,0,0,0,66,344,1276
 Inner Sunset,33:f2,33,2,0,0,0,118,634,2552
 Inner Sunset,33:f3,33,3,0,0,0,199,1121,5104
 Inner Sunset,33:sa30,33,0,0,0,0,2,8,17
-Inner Sunset,33:sl30,33,4,1,0,0,61,230,459
+Inner Sunset,33:sl30,33,3,1,0,0,61,230,459
 Inner Sunset,33:st,33,0,0,0,0,,,
 Inner Sunset,36:f1.25,36,1,0,0,0,8,41,146
 Inner Sunset,36:f1.5,36,5,0,0,0,15,79,292
-Inner Sunset,36:f2,36,12,1,1,0,27,145,584
-Inner Sunset,36:f3,36,26,1,1,0,46,256,1167
+Inner Sunset,36:f2,36,13,1,1,0,27,145,584
+Inner Sunset,36:f3,36,27,1,1,0,46,256,1167
 Inner Sunset,36:sa30,36,-1,0,0,0,2,9,17
 Inner Sunset,36:sl30,36,1,0,0,0,14,53,105
 Inner Sunset,36:st,36,0,0,0,0,,,
 Inner Sunset,37:f1.25,37,0,0,0,0,11,56,197
 Inner Sunset,37:f1.5,37,1,0,0,0,20,106,394
-Inner Sunset,37:f2,37,5,0,0,0,36,196,789
-Inner Sunset,37:f3,37,6,0,0,0,62,347,1578
+Inner Sunset,37:f2,37,6,0,0,0,36,196,789
+Inner Sunset,37:f3,37,7,0,0,0,62,347,1578
 Inner Sunset,37:sa30,37,0,0,0,0,2,7,14
-Inner Sunset,37:sl30,37,6,0,0,0,19,71,142
+Inner Sunset,37:sl30,37,5,0,0,0,19,71,142
 Inner Sunset,37:st,37,0,0,0,0,,,
-Inner Sunset,43:f1.25,43,3,0,0,0,86,441,1558
-Inner Sunset,43:f1.5,43,14,1,1,0,161,840,3115
-Inner Sunset,43:f2,43,22,2,1,0,288,1548,6230
-Inner Sunset,43:f3,43,48,5,2,0,486,2737,12461
-Inner Sunset,43:sa30,43,25,3,1,0,24,89,178
-Inner Sunset,43:sl30,43,50,6,3,1,150,561,1121
+Inner Sunset,43:f1.25,43,4,0,0,0,86,441,1558
+Inner Sunset,43:f1.5,43,16,1,1,0,161,840,3115
+Inner Sunset,43:f2,43,25,2,2,0,288,1548,6230
+Inner Sunset,43:f3,43,53,6,3,1,486,2737,12461
+Inner Sunset,43:sa30,43,24,3,1,0,24,89,178
+Inner Sunset,43:sl30,43,48,6,2,0,150,561,1121
 Inner Sunset,43:st,43,8,1,0,0,,,
 Inner Sunset,44:f1.25,44,12,1,1,0,117,598,2112
 Inner Sunset,44:f1.5,44,21,2,1,0,219,1139,4224
-Inner Sunset,44:f2,44,42,5,2,0,391,2100,8449
-Inner Sunset,44:f3,44,59,7,3,1,660,3711,16897
+Inner Sunset,44:f2,44,43,5,2,0,391,2100,8449
+Inner Sunset,44:f3,44,60,7,3,1,660,3711,16897
 Inner Sunset,44:sa30,44,0,0,1,0,26,98,196
-Inner Sunset,44:sl30,44,54,6,4,1,203,760,1521
+Inner Sunset,44:sl30,44,53,6,4,1,203,760,1521
 Inner Sunset,44:st,44,-9,-1,-1,0,,,
-Inner Sunset,48:f1.25,48,2,0,1,0,77,392,1384
+Inner Sunset,48:f1.25,48,1,0,0,0,77,392,1384
 Inner Sunset,48:f1.5,48,4,0,1,0,143,746,2767
-Inner Sunset,48:f2,48,7,0,2,0,256,1375,5534
+Inner Sunset,48:f2,48,6,0,1,0,256,1375,5534
 Inner Sunset,48:f3,48,11,0,2,0,432,2431,11068
 Inner Sunset,48:sa30,48,-1,0,0,0,4,15,30
 Inner Sunset,48:sl30,48,12,1,0,0,133,498,996
-Inner Sunset,48:st,48,-3,0,-2,0,,,
+Inner Sunset,48:st,48,-3,0,-1,0,,,
 Inner Sunset,52:f1.25,52,0,0,0,0,16,82,289
 Inner Sunset,52:f1.5,52,0,0,0,0,30,156,577
 Inner Sunset,52:f2,52,0,0,0,0,53,287,1155
 Inner Sunset,52:f3,52,0,0,0,0,90,507,2310
-Inner Sunset,52:sl30,52,1,0,0,0,28,104,208
-Inner Sunset,66:f1.25,66,3,0,1,0,6,32,113
+Inner Sunset,52:sl30,52,0,0,0,0,28,104,208
+Inner Sunset,66:f1.25,66,3,0,2,0,6,32,113
 Inner Sunset,66:f1.5,66,5,0,3,0,12,61,225
-Inner Sunset,66:f2,66,15,0,6,1,21,112,451
-Inner Sunset,66:f3,66,26,1,8,1,35,198,901
+Inner Sunset,66:f2,66,16,0,6,1,21,112,451
+Inner Sunset,66:f3,66,27,1,9,1,35,198,901
 Inner Sunset,66:sa30,66,2,0,2,0,6,23,45
-Inner Sunset,66:sl30,66,3,0,2,0,11,41,81
+Inner Sunset,66:sl30,66,2,0,2,0,11,41,81
 Inner Sunset,66:st,66,-2,0,2,0,,,
-Inner Sunset,6:f1.25,6,3,0,0,0,20,103,365
+Inner Sunset,6:f1.25,6,4,0,0,0,20,103,365
 Inner Sunset,6:f1.5,6,6,0,0,0,38,197,730
-Inner Sunset,6:f2,6,11,1,1,0,68,363,1460
-Inner Sunset,6:f3,6,19,1,1,0,114,641,2920
-Inner Sunset,6:sa30,6,7,1,0,0,16,59,119
+Inner Sunset,6:f2,6,13,1,1,0,68,363,1460
+Inner Sunset,6:f3,6,21,1,2,0,114,641,2920
+Inner Sunset,6:sa30,6,6,1,0,0,16,59,119
 Inner Sunset,6:sl30,6,12,1,2,0,35,131,263
 Inner Sunset,6:st,6,-4,0,0,0,,,
-Inner Sunset,7:f1.25,7,10,2,0,0,91,468,1651
-Inner Sunset,7:f1.5,7,17,3,1,0,171,891,3303
-Inner Sunset,7:f2,7,32,6,1,0,305,1642,6605
-Inner Sunset,7:f3,7,50,9,2,1,516,2901,13210
-Inner Sunset,7:sa30,7,17,3,0,0,30,113,226
-Inner Sunset,7:sl30,7,74,13,1,0,159,594,1189
+Inner Sunset,7:f1.25,7,12,2,0,0,91,468,1651
+Inner Sunset,7:f1.5,7,19,3,1,0,171,891,3303
+Inner Sunset,7:f2,7,36,7,2,0,305,1642,6605
+Inner Sunset,7:f3,7,57,10,3,1,516,2901,13210
+Inner Sunset,7:sa30,7,16,3,0,0,30,113,226
+Inner Sunset,7:sl30,7,71,13,1,0,159,594,1189
 Inner Sunset,7:st,7,-3,-1,0,0,,,
 Inner Sunset,K:f2,K,8,1,0,0,393,2115,8511
 Inner Sunset,K:f3,K,13,1,1,0,665,3738,17022
 Inner Sunset,K:sl30,K,19,1,0,0,204,766,1532
 Inner Sunset,L:f2,L,12,1,0,0,475,2555,10279
 Inner Sunset,L:f3,L,29,2,0,0,803,4515,20559
-Inner Sunset,L:sl30,L,59,5,0,0,247,925,1850
+Inner Sunset,L:sl30,L,58,4,0,0,247,925,1850
 Inner Sunset,M:f2,M,4,0,1,0,588,3162,12722
 Inner Sunset,M:f3,M,14,1,1,0,993,5588,25443
-Inner Sunset,M:sl30,M,67,7,1,0,305,1145,2290
-Inner Sunset,N:f2,N,36,6,1,0,876,4709,18946
-Inner Sunset,N:f3,N,56,10,2,0,1479,8321,37891
-Inner Sunset,N:sa30,N,37,6,1,0,142,533,1066
-Inner Sunset,N:sl30,N,167,26,1,0,455,1705,3410
+Inner Sunset,M:sl30,M,66,7,1,0,305,1145,2290
+Inner Sunset,N:f2,N,40,7,1,0,876,4709,18946
+Inner Sunset,N:f3,N,63,11,2,0,1479,8321,37891
+Inner Sunset,N:sa30,N,36,6,1,0,142,533,1066
+Inner Sunset,N:sl30,N,163,26,1,0,455,1705,3410
 Inner Sunset,N:st,N,2,0,0,0,,,
 Inner Sunset,NEW:new,new route,1,0,0,0,,,
 Japantown,1:f1.25,1,0,0,0,0,123,631,2227
@@ -1222,7 +1222,7 @@ Japantown,22:sa30,22,0,0,0,0,12,46,92
 Japantown,22:sl30,22,7,3,0,0,247,928,1855
 Japantown,22:st,22,0,0,0,0,,,
 Japantown,24:f1.25,24,0,0,0,0,93,474,1675
-Japantown,24:f1.5,24,0,0,0,0,173,903,3349
+Japantown,24:f1.5,24,1,0,0,0,173,903,3349
 Japantown,24:f2,24,1,0,0,0,310,1665,6699
 Japantown,24:f3,24,1,1,0,0,523,2942,13398
 Japantown,24:sa30,24,0,0,0,0,6,21,42
@@ -1230,7 +1230,7 @@ Japantown,24:sl30,24,3,1,0,0,161,603,1206
 Japantown,24:st,24,0,0,0,0,,,
 Japantown,2:f1.25,2,0,0,0,0,13,68,239
 Japantown,2:f1.5,2,1,0,0,0,25,129,479
-Japantown,2:f2,2,1,1,0,0,44,238,957
+Japantown,2:f2,2,2,1,0,0,44,238,957
 Japantown,2:f3,2,4,2,0,0,75,420,1915
 Japantown,2:sa30,2,2,1,0,0,8,31,63
 Japantown,2:sl30,2,6,3,0,0,23,86,172
@@ -1247,28 +1247,28 @@ Japantown,38:f3,38,2,1,0,0,683,3845,17506
 Japantown,38:sa30,38,1,0,0,0,29,109,217
 Japantown,38:sl30,38,11,5,0,0,210,788,1576
 Japantown,38:st,38,0,0,0,0,,,
-Japantown,38R:f1.25,38R,4,2,0,0,182,929,3281
-Japantown,38R:f1.5,38R,6,3,0,0,339,1770,6561
-Japantown,38R:f2,38R,10,5,0,0,607,3261,13122
-Japantown,38R:f3,38R,14,6,0,0,1025,5764,26245
+Japantown,38R:f1.25,38R,5,2,0,0,182,929,3281
+Japantown,38R:f1.5,38R,7,3,0,0,339,1770,6561
+Japantown,38R:f2,38R,12,5,0,0,607,3261,13122
+Japantown,38R:f3,38R,16,7,0,0,1025,5764,26245
 Japantown,38R:sa30,38R,2,1,0,0,41,154,308
-Japantown,38R:sl30,38R,30,14,1,0,315,1181,2362
+Japantown,38R:sl30,38R,30,13,1,0,315,1181,2362
 Japantown,43:f1.25,43,0,0,0,0,86,441,1558
 Japantown,43:f1.5,43,1,0,0,0,161,840,3115
-Japantown,43:f2,43,1,1,0,0,288,1548,6230
+Japantown,43:f2,43,2,1,0,0,288,1548,6230
 Japantown,43:f3,43,2,1,0,0,486,2737,12461
 Japantown,43:sl30,43,3,1,0,0,150,561,1121
 Japantown,49:f1.25,49,1,0,0,0,260,1330,4696
-Japantown,49:f1.5,49,1,1,0,0,486,2533,9392
+Japantown,49:f1.5,49,2,1,0,0,486,2533,9392
 Japantown,49:f2,49,2,1,0,0,868,4668,18784
-Japantown,49:f3,49,3,1,0,0,1467,8251,37569
+Japantown,49:f3,49,3,2,0,0,1467,8251,37569
 Japantown,49:sl30,49,4,2,0,0,451,1691,3381
 Japantown,NEW:new,new route,1,1,0,0,,,
 Lakeshore,14R:f1.25,14R,0,0,0,0,153,781,2759
 Lakeshore,14R:f1.5,14R,0,0,0,0,285,1488,5517
 Lakeshore,14R:f2,14R,1,0,0,0,510,2742,11035
 Lakeshore,14R:f3,14R,1,0,0,0,862,4847,22069
-Lakeshore,14R:sl30,14R,7,0,0,0,265,993,1986
+Lakeshore,14R:sl30,14R,6,0,0,0,265,993,1986
 Lakeshore,18:f1.25,18,0,0,0,0,26,133,470
 Lakeshore,18:f1.5,18,1,0,0,0,49,253,940
 Lakeshore,18:f2,18,1,0,0,0,87,467,1879
@@ -1281,55 +1281,55 @@ Lakeshore,23:f1.5,23,1,0,0,0,45,233,863
 Lakeshore,23:f2,23,1,0,0,0,80,429,1726
 Lakeshore,23:f3,23,2,0,0,0,135,758,3453
 Lakeshore,23:sa30,23,0,0,0,0,3,11,21
-Lakeshore,23:sl30,23,5,0,0,0,41,155,311
+Lakeshore,23:sl30,23,4,0,0,0,41,155,311
 Lakeshore,23:st,23,0,0,0,0,,,
 Lakeshore,28:f1.25,28,5,0,0,0,100,511,1803
 Lakeshore,28:f1.5,28,6,1,1,0,187,972,3606
 Lakeshore,28:f2,28,12,1,1,0,333,1792,7211
 Lakeshore,28:f3,28,18,2,1,0,563,3167,14422
 Lakeshore,28:sa30,28,7,1,1,0,29,108,216
-Lakeshore,28:sl30,28,21,2,3,1,173,649,1298
+Lakeshore,28:sl30,28,20,2,3,1,173,649,1298
 Lakeshore,28:st,28,0,0,0,0,,,
 Lakeshore,28R:f1.25,28R,2,0,1,0,47,241,850
-Lakeshore,28R:f1.5,28R,6,1,1,0,88,459,1700
-Lakeshore,28R:f2,28R,9,1,2,0,157,845,3401
-Lakeshore,28R:f3,28R,14,2,3,1,266,1494,6801
-Lakeshore,28R:sa30,28R,4,0,1,0,19,71,141
-Lakeshore,28R:sl30,28R,17,2,2,1,82,306,612
+Lakeshore,28R:f1.5,28R,7,1,1,0,88,459,1700
+Lakeshore,28R:f2,28R,10,1,2,1,157,845,3401
+Lakeshore,28R:f3,28R,16,2,3,1,266,1494,6801
+Lakeshore,28R:sa30,28R,4,0,0,0,19,71,141
+Lakeshore,28R:sl30,28R,17,2,2,0,82,306,612
 Lakeshore,29:f1.25,29,1,0,1,0,154,787,2779
-Lakeshore,29:f1.5,29,1,0,1,0,288,1499,5557
+Lakeshore,29:f1.5,29,2,0,1,0,288,1499,5557
 Lakeshore,29:f2,29,3,0,2,0,514,2762,11114
 Lakeshore,29:f3,29,4,1,3,1,868,4882,22228
-Lakeshore,29:sa30,29,3,0,2,0,19,71,142
-Lakeshore,29:sl30,29,17,2,6,1,267,1000,2001
+Lakeshore,29:sa30,29,2,0,1,0,19,71,142
+Lakeshore,29:sl30,29,16,2,6,1,267,1000,2001
 Lakeshore,29:st,29,-2,0,-1,0,,,
 Lakeshore,54:f1.25,54,0,0,0,0,43,222,782
 Lakeshore,54:f1.5,54,0,0,0,0,81,422,1564
 Lakeshore,54:f2,54,0,0,0,0,145,777,3128
 Lakeshore,54:f3,54,0,0,0,0,244,1374,6256
 Lakeshore,54:sl30,54,3,0,0,0,75,282,563
-Lakeshore,57:f1.25,57,6,1,1,0,15,79,278
-Lakeshore,57:f1.5,57,13,1,1,0,29,150,555
-Lakeshore,57:f2,57,27,3,2,0,51,276,1110
-Lakeshore,57:f3,57,39,4,3,1,87,488,2220
+Lakeshore,57:f1.25,57,7,1,1,0,15,79,278
+Lakeshore,57:f1.5,57,16,2,1,0,29,150,555
+Lakeshore,57:f2,57,31,3,2,1,51,276,1110
+Lakeshore,57:f3,57,46,5,4,1,87,488,2220
 Lakeshore,57:sa30,57,27,3,2,0,20,74,147
-Lakeshore,57:sl30,57,24,2,2,0,27,100,200
-Lakeshore,57:st,57,25,3,1,0,,,
-Lakeshore,58:f2,58,9,0,3,0,,,
-Lakeshore,58:f3,58,13,0,4,0,,,
+Lakeshore,57:sl30,57,23,2,2,0,27,100,200
+Lakeshore,57:st,57,24,2,1,0,,,
+Lakeshore,58:f2,58,11,0,3,0,,,
+Lakeshore,58:f3,58,16,1,4,1,,,
 Lakeshore,58:sa30,58,4,0,1,0,,,
 Lakeshore,58:sl30,58,5,0,2,0,,,
 Lakeshore,58:st,58,0,0,0,0,,,
 Lakeshore,K:f2,K,11,1,0,0,393,2115,8511
-Lakeshore,K:f3,K,18,2,1,0,665,3738,17022
-Lakeshore,K:sl30,K,42,4,1,0,204,766,1532
+Lakeshore,K:f3,K,17,2,1,0,665,3738,17022
+Lakeshore,K:sl30,K,41,4,1,0,204,766,1532
 Lakeshore,L:f2,L,0,0,0,0,475,2555,10279
 Lakeshore,L:f3,L,2,0,0,0,803,4515,20559
-Lakeshore,L:sl30,L,27,3,1,0,247,925,1850
-Lakeshore,M:f2,M,27,3,1,0,588,3162,12722
+Lakeshore,L:sl30,L,26,2,1,0,247,925,1850
+Lakeshore,M:f2,M,26,3,1,0,588,3162,12722
 Lakeshore,M:f3,M,35,4,1,0,993,5588,25443
 Lakeshore,M:sa30,M,17,2,1,0,38,143,286
-Lakeshore,M:sl30,M,90,9,3,1,305,1145,2290
+Lakeshore,M:sl30,M,88,9,3,1,305,1145,2290
 Lakeshore,M:st,M,-5,0,0,0,,,
 Lakeshore,NEW:new,new route,1,0,0,0,,,
 Lincoln Park,18:f1.25,18,0,0,0,0,26,133,470
@@ -1368,7 +1368,7 @@ Lone Mountain/USF,24:f1.25,24,2,0,0,0,93,474,1675
 Lone Mountain/USF,24:f1.5,24,3,1,0,0,173,903,3349
 Lone Mountain/USF,24:f2,24,7,2,0,0,310,1665,6699
 Lone Mountain/USF,24:f3,24,12,3,0,0,523,2942,13398
-Lone Mountain/USF,24:sl30,24,19,4,0,0,161,603,1206
+Lone Mountain/USF,24:sl30,24,18,4,0,0,161,603,1206
 Lone Mountain/USF,2:f1.25,2,0,0,0,0,13,68,239
 Lone Mountain/USF,2:f1.5,2,0,0,0,0,25,129,479
 Lone Mountain/USF,2:f2,2,0,0,0,0,44,238,957
@@ -1376,8 +1376,8 @@ Lone Mountain/USF,2:f3,2,0,0,0,0,75,420,1915
 Lone Mountain/USF,2:sl30,2,1,0,0,0,23,86,172
 Lone Mountain/USF,31:f1.25,31,1,0,0,0,30,155,547
 Lone Mountain/USF,31:f1.5,31,4,1,1,0,57,295,1094
-Lone Mountain/USF,31:f2,31,7,1,2,0,101,544,2189
-Lone Mountain/USF,31:f3,31,15,2,3,1,171,961,4378
+Lone Mountain/USF,31:f2,31,8,1,2,1,101,544,2189
+Lone Mountain/USF,31:f3,31,16,3,4,1,171,961,4378
 Lone Mountain/USF,31:sa30,31,2,0,0,0,11,39,79
 Lone Mountain/USF,31:sl30,31,15,3,1,0,53,197,394
 Lone Mountain/USF,31:st,31,-1,0,0,0,,,
@@ -1398,68 +1398,68 @@ Lone Mountain/USF,38:f1.5,38,2,0,0,0,226,1180,4376
 Lone Mountain/USF,38:f2,38,4,1,0,0,405,2175,8753
 Lone Mountain/USF,38:f3,38,6,1,0,0,683,3845,17506
 Lone Mountain/USF,38:sa30,38,2,0,0,0,29,109,217
-Lone Mountain/USF,38:sl30,38,26,4,1,0,210,788,1576
+Lone Mountain/USF,38:sl30,38,25,4,1,0,210,788,1576
 Lone Mountain/USF,38:st,38,0,0,0,0,,,
 Lone Mountain/USF,38R:f1.25,38R,5,1,0,0,182,929,3281
-Lone Mountain/USF,38R:f1.5,38R,7,1,0,0,339,1770,6561
-Lone Mountain/USF,38R:f2,38R,11,2,0,0,607,3261,13122
-Lone Mountain/USF,38R:f3,38R,15,3,0,0,1025,5764,26245
+Lone Mountain/USF,38R:f1.5,38R,8,1,0,0,339,1770,6561
+Lone Mountain/USF,38R:f2,38R,12,2,0,0,607,3261,13122
+Lone Mountain/USF,38R:f3,38R,17,3,0,0,1025,5764,26245
 Lone Mountain/USF,38R:sa30,38R,5,1,0,0,27,103,205
-Lone Mountain/USF,38R:sl30,38R,61,11,1,0,315,1181,2362
-Lone Mountain/USF,43:f1.25,43,4,1,0,0,86,441,1558
-Lone Mountain/USF,43:f1.5,43,9,2,0,0,161,840,3115
-Lone Mountain/USF,43:f2,43,13,3,0,0,288,1548,6230
-Lone Mountain/USF,43:f3,43,21,4,0,0,486,2737,12461
+Lone Mountain/USF,38R:sl30,38R,59,11,1,0,315,1181,2362
+Lone Mountain/USF,43:f1.25,43,5,1,0,0,86,441,1558
+Lone Mountain/USF,43:f1.5,43,10,2,0,0,161,840,3115
+Lone Mountain/USF,43:f2,43,15,3,0,0,288,1548,6230
+Lone Mountain/USF,43:f3,43,24,5,0,0,486,2737,12461
 Lone Mountain/USF,43:sa30,43,5,1,0,0,9,34,68
-Lone Mountain/USF,43:sl30,43,21,4,1,0,150,561,1121
+Lone Mountain/USF,43:sl30,43,20,4,1,0,150,561,1121
 Lone Mountain/USF,43:st,43,1,0,0,0,,,
-Lone Mountain/USF,5:f1.25,5,8,1,0,0,35,180,635
-Lone Mountain/USF,5:f1.5,5,15,3,0,0,66,343,1271
-Lone Mountain/USF,5:f2,5,31,6,0,0,117,632,2542
-Lone Mountain/USF,5:f3,5,49,9,0,0,198,1116,5083
-Lone Mountain/USF,5:sa30,5,12,3,0,0,9,34,69
-Lone Mountain/USF,5:sl30,5,68,14,0,0,61,229,457
+Lone Mountain/USF,5:f1.25,5,9,2,0,0,35,180,635
+Lone Mountain/USF,5:f1.5,5,18,3,0,0,66,343,1271
+Lone Mountain/USF,5:f2,5,36,7,0,0,117,632,2542
+Lone Mountain/USF,5:f3,5,57,11,0,0,198,1116,5083
+Lone Mountain/USF,5:sa30,5,11,3,0,0,9,34,69
+Lone Mountain/USF,5:sl30,5,66,14,0,0,61,229,457
 Lone Mountain/USF,5:st,5,4,0,0,0,,,
 Lone Mountain/USF,5R:f1.25,5R,4,1,0,0,66,336,1185
 Lone Mountain/USF,5R:f1.5,5R,8,2,0,0,123,639,2370
-Lone Mountain/USF,5R:f2,5R,15,3,1,0,219,1178,4741
+Lone Mountain/USF,5R:f2,5R,14,3,1,0,219,1178,4741
 Lone Mountain/USF,5R:f3,5R,23,5,1,0,370,2082,9481
-Lone Mountain/USF,5R:sa30,5R,6,2,0,0,11,41,83
-Lone Mountain/USF,5R:sl30,5R,74,17,1,0,114,427,853
+Lone Mountain/USF,5R:sa30,5R,5,2,0,0,11,41,83
+Lone Mountain/USF,5R:sl30,5R,72,17,1,0,114,427,853
 Lone Mountain/USF,6:f1.25,6,1,0,0,0,20,103,365
 Lone Mountain/USF,6:f1.5,6,6,2,0,0,38,197,730
-Lone Mountain/USF,6:f2,6,10,3,0,0,68,363,1460
-Lone Mountain/USF,6:f3,6,19,5,0,0,114,641,2920
+Lone Mountain/USF,6:f2,6,11,3,0,0,68,363,1460
+Lone Mountain/USF,6:f3,6,22,6,0,0,114,641,2920
 Lone Mountain/USF,6:sa30,6,4,1,0,0,3,9,19
-Lone Mountain/USF,6:sl30,6,13,4,0,0,35,131,263
+Lone Mountain/USF,6:sl30,6,13,3,0,0,35,131,263
 Lone Mountain/USF,6:st,6,0,0,0,0,,,
 Lone Mountain/USF,7:f1.25,7,2,1,0,0,91,468,1651
 Lone Mountain/USF,7:f1.5,7,5,1,0,0,171,891,3303
 Lone Mountain/USF,7:f2,7,9,3,0,0,305,1642,6605
 Lone Mountain/USF,7:f3,7,17,5,0,0,516,2901,13210
-Lone Mountain/USF,7:sl30,7,23,7,0,0,159,594,1189
+Lone Mountain/USF,7:sl30,7,22,6,0,0,159,594,1189
 Lone Mountain/USF,NEW:new,new route,1,0,0,0,,,
 Marina,12:f1.25,12,0,0,0,0,43,221,781
 Marina,12:f1.5,12,2,0,0,0,81,421,1561
 Marina,12:f2,12,6,1,0,0,144,776,3123
-Marina,12:f3,12,11,3,0,0,244,1372,6246
-Marina,12:sl30,12,33,7,0,0,75,281,562
+Marina,12:f3,12,12,3,0,0,244,1372,6246
+Marina,12:sl30,12,32,7,0,0,75,281,562
 Marina,19:f1.25,19,2,0,0,0,49,250,884
-Marina,19:f1.5,19,2,0,0,0,91,477,1768
-Marina,19:f2,19,5,1,0,0,163,879,3536
+Marina,19:f1.5,19,2,1,0,0,91,477,1768
+Marina,19:f2,19,6,1,0,0,163,879,3536
 Marina,19:f3,19,8,2,0,0,276,1553,7072
-Marina,19:sl30,19,24,5,0,0,85,318,636
+Marina,19:sl30,19,23,5,0,0,85,318,636
 Marina,22:f1.25,22,6,1,0,0,143,730,2577
-Marina,22:f1.5,22,10,2,0,0,267,1390,5154
-Marina,22:f2,22,16,4,0,0,477,2562,10308
-Marina,22:f3,22,27,6,0,0,805,4527,20615
+Marina,22:f1.5,22,11,3,0,0,267,1390,5154
+Marina,22:f2,22,17,4,0,0,477,2562,10308
+Marina,22:f3,22,28,7,0,0,805,4527,20615
 Marina,22:sa30,22,13,3,0,0,52,195,389
-Marina,22:sl30,22,107,24,0,0,247,928,1855
+Marina,22:sl30,22,105,23,0,0,247,928,1855
 Marina,22:st,22,4,1,0,0,,,
 Marina,24:f1.25,24,1,0,0,0,93,474,1675
 Marina,24:f1.5,24,2,0,0,0,173,903,3349
 Marina,24:f2,24,3,1,0,0,310,1665,6699
-Marina,24:f3,24,5,1,0,0,523,2942,13398
+Marina,24:f3,24,6,1,0,0,523,2942,13398
 Marina,24:sl30,24,17,3,0,0,161,603,1206
 Marina,27:f1.25,27,0,0,0,0,33,167,591
 Marina,27:f1.5,27,0,0,0,0,61,319,1182
@@ -1467,48 +1467,48 @@ Marina,27:f2,27,0,0,0,0,109,587,2364
 Marina,27:f3,27,0,0,0,0,185,1038,4727
 Marina,27:sl30,27,1,0,0,0,57,213,425
 Marina,28:f1.25,28,11,2,0,0,100,511,1803
-Marina,28:f1.5,28,18,4,0,0,187,972,3606
-Marina,28:f2,28,25,5,1,0,333,1792,7211
-Marina,28:f3,28,38,7,1,0,563,3167,14422
-Marina,28:sa30,28,7,2,1,0,38,144,288
-Marina,28:sl30,28,65,13,2,0,173,649,1298
+Marina,28:f1.5,28,19,4,1,0,187,972,3606
+Marina,28:f2,28,27,5,1,0,333,1792,7211
+Marina,28:f3,28,42,8,1,0,563,3167,14422
+Marina,28:sa30,28,7,1,0,0,38,144,288
+Marina,28:sl30,28,63,12,2,0,173,649,1298
 Marina,28:st,28,1,0,0,0,,,
 Marina,30:f1.25,30,9,2,0,0,99,507,1788
-Marina,30:f1.5,30,14,2,0,0,185,965,3577
+Marina,30:f1.5,30,13,2,0,0,185,965,3577
 Marina,30:f2,30,26,5,0,0,331,1778,7153
 Marina,30:f3,30,40,7,0,0,558,3142,14306
-Marina,30:sa30,30,12,2,0,0,64,241,483
-Marina,30:sl30,30,106,20,0,0,172,644,1288
+Marina,30:sa30,30,11,2,0,0,64,241,483
+Marina,30:sl30,30,103,20,0,0,172,644,1288
 Marina,30:st,30,-7,-2,0,0,,,
 Marina,30X:f2,30X,1,0,0,0,,,
-Marina,30X:f3,30X,8,2,0,0,,,
+Marina,30X:f3,30X,9,2,0,0,,,
 Marina,30X:sa30,30X,2,0,0,0,,,
-Marina,30X:sl30,30X,15,3,0,0,,,
+Marina,30X:sl30,30X,14,3,0,0,,,
 Marina,30X:st,30X,-2,0,0,0,,,
 Marina,43:f1.25,43,4,1,0,0,86,441,1558
-Marina,43:f1.5,43,5,1,0,0,161,840,3115
-Marina,43:f2,43,11,2,0,0,288,1548,6230
-Marina,43:f3,43,18,4,0,0,486,2737,12461
+Marina,43:f1.5,43,6,1,0,0,161,840,3115
+Marina,43:f2,43,12,3,0,0,288,1548,6230
+Marina,43:f3,43,20,4,0,0,486,2737,12461
 Marina,43:sa30,43,3,1,0,0,12,44,89
-Marina,43:sl30,43,27,5,0,0,150,561,1121
+Marina,43:sl30,43,26,5,0,0,150,561,1121
 Marina,43:st,43,0,0,0,0,,,
 Marina,45:f1.25,45,8,2,0,0,62,318,1124
-Marina,45:f1.5,45,16,3,0,0,116,606,2248
-Marina,45:f2,45,35,8,0,0,208,1118,4497
-Marina,45:f3,45,54,12,0,0,351,1975,8994
-Marina,45:sa30,45,40,8,0,0,35,130,261
-Marina,45:sl30,45,148,32,0,0,108,405,809
+Marina,45:f1.5,45,17,4,0,0,116,606,2248
+Marina,45:f2,45,37,8,0,0,208,1118,4497
+Marina,45:f3,45,57,13,0,0,351,1975,8994
+Marina,45:sa30,45,39,8,0,0,35,130,261
+Marina,45:sl30,45,145,31,0,0,108,405,809
 Marina,45:st,45,-2,-1,0,0,,,
-Marina,49:f1.25,49,18,4,0,0,260,1330,4696
-Marina,49:f1.5,49,27,6,0,0,486,2533,9392
-Marina,49:f2,49,40,9,0,0,868,4668,18784
-Marina,49:f3,49,55,12,0,0,1467,8251,37569
-Marina,49:sa30,49,11,2,0,0,55,206,411
-Marina,49:sl30,49,120,26,0,0,451,1691,3381
-Marina,49:st,49,-30,-6,0,0,,,
-Marina,NEW:new,new route,154,35,0,0,,,
+Marina,49:f1.25,49,19,4,0,0,260,1330,4696
+Marina,49:f1.5,49,29,6,0,0,486,2533,9392
+Marina,49:f2,49,44,10,0,0,868,4668,18784
+Marina,49:f3,49,61,13,0,0,1467,8251,37569
+Marina,49:sa30,49,10,2,0,0,55,206,411
+Marina,49:sl30,49,117,25,0,0,451,1691,3381
+Marina,49:st,49,-29,-6,0,0,,,
+Marina,NEW:new,new route,149,34,0,0,,,
 McLaren Park,29:f1.25,29,0,0,0,0,154,787,2779
-McLaren Park,29:f1.5,29,0,0,0,0,288,1499,5557
+McLaren Park,29:f1.5,29,1,0,0,0,288,1499,5557
 McLaren Park,29:f2,29,1,0,0,0,514,2762,11114
 McLaren Park,29:f3,29,1,0,0,0,868,4882,22228
 McLaren Park,29:sa30,29,1,0,0,0,17,65,129
@@ -1562,26 +1562,26 @@ Mission Bay,12:f1.5,12,1,0,0,0,81,421,1561
 Mission Bay,12:f2,12,2,1,0,0,144,776,3123
 Mission Bay,12:f3,12,4,1,0,0,244,1372,6246
 Mission Bay,12:sl30,12,2,1,0,0,75,281,562
-Mission Bay,15:f1.25,15,11,3,0,0,29,148,522
-Mission Bay,15:f1.5,15,23,6,0,0,54,282,1044
-Mission Bay,15:f2,15,35,9,0,0,97,519,2088
-Mission Bay,15:f3,15,53,13,1,0,163,917,4176
+Mission Bay,15:f1.25,15,13,3,0,0,29,148,522
+Mission Bay,15:f1.5,15,26,6,0,0,54,282,1044
+Mission Bay,15:f2,15,40,10,0,0,97,519,2088
+Mission Bay,15:f3,15,60,15,1,0,163,917,4176
 Mission Bay,15:sa30,15,1,0,0,0,3,12,25
-Mission Bay,15:sl30,15,30,8,1,0,50,188,376
+Mission Bay,15:sl30,15,29,7,0,0,50,188,376
 Mission Bay,19:f1.25,19,3,1,0,0,49,250,884
 Mission Bay,19:f1.5,19,8,2,0,0,91,477,1768
-Mission Bay,19:f2,19,12,3,0,0,163,879,3536
-Mission Bay,19:f3,19,21,5,1,0,276,1553,7072
+Mission Bay,19:f2,19,14,3,0,0,163,879,3536
+Mission Bay,19:f3,19,23,5,1,0,276,1553,7072
 Mission Bay,19:sa30,19,2,1,0,0,8,30,59
 Mission Bay,19:sl30,19,16,4,1,0,85,318,636
 Mission Bay,19:st,19,2,0,0,0,,,
 Mission Bay,22:f1.25,22,0,0,0,0,143,730,2577
-Mission Bay,22:f1.5,22,5,1,1,0,267,1390,5154
-Mission Bay,22:f2,22,12,3,1,0,477,2562,10308
-Mission Bay,22:f3,22,20,5,1,0,805,4527,20615
+Mission Bay,22:f1.5,22,6,2,1,0,267,1390,5154
+Mission Bay,22:f2,22,14,3,1,0,477,2562,10308
+Mission Bay,22:f3,22,23,6,2,0,805,4527,20615
 Mission Bay,22:sa30,22,17,4,1,0,43,160,321
-Mission Bay,22:sl30,22,50,12,4,1,247,928,1855
-Mission Bay,22:st,22,-3,-1,0,0,,,
+Mission Bay,22:sl30,22,49,12,4,1,247,928,1855
+Mission Bay,22:st,22,-2,-1,0,0,,,
 Mission Bay,30:f1.25,30,0,0,0,0,99,507,1788
 Mission Bay,30:f1.5,30,1,0,0,0,185,965,3577
 Mission Bay,30:f2,30,3,1,0,0,331,1778,7153
@@ -1602,10 +1602,10 @@ Mission Bay,45:sl30,45,13,3,1,0,108,405,809
 Mission Bay,45:st,45,0,0,0,0,,,
 Mission Bay,55:f1.25,55,0,0,0,0,14,71,249
 Mission Bay,55:f1.5,55,1,0,0,0,26,134,498
-Mission Bay,55:f2,55,3,1,0,0,46,247,996
+Mission Bay,55:f2,55,2,1,0,0,46,247,996
 Mission Bay,55:f3,55,3,1,0,0,78,437,1991
 Mission Bay,55:sa30,55,0,0,0,0,5,19,38
-Mission Bay,55:sl30,55,2,0,0,0,24,90,179
+Mission Bay,55:sl30,55,1,0,0,0,24,90,179
 Mission Bay,55:st,55,0,0,0,0,,,
 Mission Bay,8:f1.25,8,0,0,0,0,132,677,2390
 Mission Bay,8:f1.5,8,0,0,0,0,247,1289,4781
@@ -1632,60 +1632,60 @@ Mission Bay,9R:f1.5,9R,0,0,0,0,134,697,2585
 Mission Bay,9R:f2,9R,2,0,0,0,239,1285,5170
 Mission Bay,9R:f3,9R,3,1,0,0,404,2271,10341
 Mission Bay,9R:sl30,9R,3,1,0,0,124,465,931
-Mission Bay,N:f2,N,27,7,0,0,876,4709,18946
-Mission Bay,N:f3,N,37,9,0,0,1479,8321,37891
+Mission Bay,N:f2,N,31,8,0,0,876,4709,18946
+Mission Bay,N:f3,N,42,10,0,0,1479,8321,37891
 Mission Bay,N:sa30,N,7,2,0,0,28,107,213
-Mission Bay,N:sl30,N,75,19,1,0,455,1705,3410
-Mission Bay,NEW:new,new route,62,16,0,0,,,
-Mission Bay,T:f2,T,25,6,1,0,669,3599,14479
-Mission Bay,T:f3,T,42,10,2,1,1131,6360,28959
-Mission Bay,T:sa30,T,13,3,0,0,48,182,364
-Mission Bay,T:sl30,T,56,14,3,1,348,1303,2606
-Mission,12:f1.25,12,4,1,0,0,43,221,781
-Mission,12:f1.5,12,13,3,1,0,81,421,1561
-Mission,12:f2,12,23,5,2,0,144,776,3123
-Mission,12:f3,12,40,9,3,1,244,1372,6246
-Mission,12:sa30,12,29,7,0,0,19,73,145
-Mission,12:sl30,12,63,14,1,0,75,281,562
+Mission Bay,N:sl30,N,73,18,1,0,455,1705,3410
+Mission Bay,NEW:new,new route,59,15,0,0,,,
+Mission Bay,T:f2,T,27,7,2,0,669,3599,14479
+Mission Bay,T:f3,T,45,11,2,1,1131,6360,28959
+Mission Bay,T:sa30,T,12,3,0,0,48,182,364
+Mission Bay,T:sl30,T,54,14,3,1,348,1303,2606
+Mission,12:f1.25,12,5,1,0,0,43,221,781
+Mission,12:f1.5,12,14,3,1,0,81,421,1561
+Mission,12:f2,12,25,6,2,0,144,776,3123
+Mission,12:f3,12,44,10,3,1,244,1372,6246
+Mission,12:sa30,12,28,6,0,0,19,73,145
+Mission,12:sl30,12,61,13,0,0,75,281,562
 Mission,12:st,12,0,0,0,0,,,
 Mission,14:f1.25,14,3,1,0,0,155,792,2797
 Mission,14:f1.5,14,5,2,0,0,289,1509,5593
-Mission,14:f2,14,14,5,1,0,517,2780,11187
+Mission,14:f2,14,15,5,1,0,517,2780,11187
 Mission,14:f3,14,34,11,1,0,873,4914,22374
-Mission,14:sa30,14,40,13,2,1,56,210,420
-Mission,14:sl30,14,75,24,4,1,268,1007,2014
+Mission,14:sa30,14,39,13,2,1,56,210,420
+Mission,14:sl30,14,74,23,4,1,268,1007,2014
 Mission,14:st,14,-1,0,0,0,,,
-Mission,14R:f1.25,14R,5,1,0,0,153,781,2759
-Mission,14R:f1.5,14R,12,4,0,0,285,1488,5517
-Mission,14R:f2,14R,24,7,1,0,510,2742,11035
-Mission,14R:f3,14R,35,10,1,0,862,4847,22069
-Mission,14R:sa30,14R,47,12,1,0,41,154,309
-Mission,14R:sl30,14R,226,67,5,2,265,993,1986
+Mission,14R:f1.25,14R,5,2,0,0,153,781,2759
+Mission,14R:f1.5,14R,13,4,0,0,285,1488,5517
+Mission,14R:f2,14R,26,8,1,0,510,2742,11035
+Mission,14R:f3,14R,38,11,1,0,862,4847,22069
+Mission,14R:sa30,14R,46,12,1,0,41,154,309
+Mission,14R:sl30,14R,223,66,5,2,265,993,1986
 Mission,19:f1.25,19,2,0,0,0,49,250,884
 Mission,19:f1.5,19,5,1,0,0,91,477,1768
-Mission,19:f2,19,9,3,0,0,163,879,3536
-Mission,19:f3,19,16,4,1,0,276,1553,7072
-Mission,19:sl30,19,16,4,1,0,85,318,636
+Mission,19:f2,19,10,3,0,0,163,879,3536
+Mission,19:f3,19,17,4,1,0,276,1553,7072
+Mission,19:sl30,19,15,4,1,0,85,318,636
 Mission,22:f1.25,22,11,3,1,0,143,730,2577
-Mission,22:f1.5,22,20,6,1,0,267,1390,5154
-Mission,22:f2,22,30,9,2,1,477,2562,10308
-Mission,22:f3,22,46,14,3,1,805,4527,20615
-Mission,22:sa30,22,33,10,2,1,37,137,275
-Mission,22:sl30,22,97,29,6,2,247,928,1855
-Mission,22:st,22,-9,-3,0,0,,,
-Mission,27:f1.25,27,6,1,0,0,33,167,591
-Mission,27:f1.5,27,15,3,1,0,61,319,1182
-Mission,27:f2,27,27,5,1,0,109,587,2364
-Mission,27:f3,27,48,8,2,0,185,1038,4727
-Mission,27:sa30,27,41,7,2,0,28,106,213
-Mission,27:sl30,27,56,10,2,0,57,213,425
+Mission,22:f1.5,22,21,6,1,0,267,1390,5154
+Mission,22:f2,22,31,9,2,1,477,2562,10308
+Mission,22:f3,22,48,14,3,1,805,4527,20615
+Mission,22:sa30,22,32,10,2,1,37,137,275
+Mission,22:sl30,22,94,28,6,2,247,928,1855
+Mission,22:st,22,-8,-3,0,0,,,
+Mission,27:f1.25,27,7,1,0,0,33,167,591
+Mission,27:f1.5,27,17,3,1,0,61,319,1182
+Mission,27:f2,27,30,5,1,0,109,587,2364
+Mission,27:f3,27,54,9,2,0,185,1038,4727
+Mission,27:sa30,27,39,7,1,0,28,106,213
+Mission,27:sl30,27,54,10,2,0,57,213,425
 Mission,27:st,27,-1,0,0,0,,,
-Mission,33:f1.25,33,4,1,0,0,35,181,638
+Mission,33:f1.25,33,4,1,1,0,35,181,638
 Mission,33:f1.5,33,7,2,1,0,66,344,1276
-Mission,33:f2,33,13,4,2,1,118,634,2552
-Mission,33:f3,33,21,7,4,1,199,1121,5104
+Mission,33:f2,33,14,5,2,1,118,634,2552
+Mission,33:f3,33,23,8,4,2,199,1121,5104
 Mission,33:sa30,33,11,3,1,0,21,78,157
-Mission,33:sl30,33,21,6,2,1,61,230,459
+Mission,33:sl30,33,20,5,2,1,61,230,459
 Mission,33:st,33,0,0,0,0,,,
 Mission,36:f1.25,36,0,0,0,0,8,41,146
 Mission,36:f1.5,36,0,0,0,0,15,79,292
@@ -1700,25 +1700,25 @@ Mission,37:f2,37,1,0,0,0,36,196,789
 Mission,37:f3,37,2,1,0,0,62,347,1578
 Mission,37:sl30,37,1,0,0,0,19,71,142
 Mission,48:f1.25,48,9,2,2,1,77,392,1384
-Mission,48:f1.5,48,15,3,3,1,143,746,2767
-Mission,48:f2,48,27,5,5,2,256,1375,5534
-Mission,48:f3,48,43,8,8,2,432,2431,11068
+Mission,48:f1.5,48,15,3,4,1,143,746,2767
+Mission,48:f2,48,27,5,6,2,256,1375,5534
+Mission,48:f3,48,43,8,8,3,432,2431,11068
 Mission,48:sa30,48,18,4,3,1,21,77,155
-Mission,48:sl30,48,56,14,18,6,133,498,996
+Mission,48:sl30,48,54,13,18,6,133,498,996
 Mission,48:st,48,-1,0,0,0,,,
-Mission,49:f1.25,49,14,4,1,0,260,1330,4696
-Mission,49:f1.5,49,27,9,2,1,486,2533,9392
-Mission,49:f2,49,48,15,3,1,868,4668,18784
-Mission,49:f3,49,78,24,5,2,1467,8251,37569
-Mission,49:sa30,49,209,63,9,4,116,434,868
-Mission,49:sl30,49,254,75,21,8,451,1691,3381
-Mission,49:st,49,21,6,0,0,,,
+Mission,49:f1.25,49,15,5,1,0,260,1330,4696
+Mission,49:f1.5,49,29,9,2,1,486,2533,9392
+Mission,49:f2,49,51,16,4,2,868,4668,18784
+Mission,49:f3,49,82,26,6,2,1467,8251,37569
+Mission,49:sa30,49,206,62,9,4,116,434,868
+Mission,49:sl30,49,250,74,20,8,451,1691,3381
+Mission,49:st,49,20,6,0,0,,,
 Mission,55:f1.25,55,2,1,0,0,14,71,249
 Mission,55:f1.5,55,6,2,0,0,26,134,498
-Mission,55:f2,55,10,3,1,0,46,247,996
-Mission,55:f3,55,17,5,1,1,78,437,1991
-Mission,55:sa30,55,3,1,0,0,7,26,51
-Mission,55:sl30,55,11,4,0,0,24,90,179
+Mission,55:f2,55,11,4,1,0,46,247,996
+Mission,55:f3,55,18,6,1,1,78,437,1991
+Mission,55:sa30,55,2,1,0,0,7,26,51
+Mission,55:sl30,55,10,4,0,0,24,90,179
 Mission,55:st,55,1,0,0,0,,,
 Mission,67:f1.25,67,3,1,0,0,8,43,150
 Mission,67:f1.5,67,7,1,0,0,16,81,300
@@ -1730,27 +1730,27 @@ Mission,67:st,67,-2,0,0,0,,,
 Mission,6:f1.25,6,0,0,0,0,20,103,365
 Mission,6:f1.5,6,1,0,0,0,38,197,730
 Mission,6:f2,6,1,0,0,0,68,363,1460
-Mission,6:f3,6,3,1,0,0,114,641,2920
+Mission,6:f3,6,2,1,0,0,114,641,2920
 Mission,6:sl30,6,2,1,0,0,35,131,263
 Mission,7:f1.25,7,1,0,0,0,91,468,1651
 Mission,7:f1.5,7,3,1,0,0,171,891,3303
 Mission,7:f2,7,5,2,0,0,305,1642,6605
-Mission,7:f3,7,8,3,0,0,516,2901,13210
+Mission,7:f3,7,9,3,0,0,516,2901,13210
 Mission,7:sa30,7,1,0,0,0,6,24,48
 Mission,7:sl30,7,13,4,1,0,159,594,1189
-Mission,9:f1.25,9,7,1,0,0,47,241,852
-Mission,9:f1.5,9,10,2,1,0,88,459,1704
-Mission,9:f2,9,21,5,1,0,158,847,3407
-Mission,9:f3,9,34,7,2,0,266,1497,6815
-Mission,9:sa30,9,63,11,1,0,18,68,135
-Mission,9:sl30,9,60,12,3,1,82,307,613
+Mission,9:f1.25,9,8,2,0,0,47,241,852
+Mission,9:f1.5,9,11,2,1,0,88,459,1704
+Mission,9:f2,9,24,5,1,0,158,847,3407
+Mission,9:f3,9,38,8,2,1,266,1497,6815
+Mission,9:sa30,9,61,11,1,0,18,68,135
+Mission,9:sl30,9,58,11,3,1,82,307,613
 Mission,9:st,9,-14,-2,-1,0,,,
-Mission,9R:f1.25,9R,3,1,0,0,72,366,1293
-Mission,9R:f1.5,9R,6,1,0,0,134,697,2585
-Mission,9R:f2,9R,12,2,1,0,239,1285,5170
-Mission,9R:f3,9R,18,3,1,0,404,2271,10341
-Mission,9R:sa30,9R,34,6,0,0,17,63,126
-Mission,9R:sl30,9R,63,11,3,1,124,465,931
+Mission,9R:f1.25,9R,4,1,0,0,72,366,1293
+Mission,9R:f1.5,9R,7,1,0,0,134,697,2585
+Mission,9R:f2,9R,13,2,1,0,239,1285,5170
+Mission,9R:f3,9R,20,4,1,0,404,2271,10341
+Mission,9R:sa30,9R,33,6,0,0,17,63,126
+Mission,9R:sl30,9R,61,11,2,1,124,465,931
 Mission,9R:st,9R,-5,-1,0,0,,,
 Mission,F:f2,F,1,0,0,0,,,
 Mission,F:f3,F,2,1,0,0,,,
@@ -1762,79 +1762,79 @@ Mission,J:f3,J,23,7,1,0,326,1835,8358
 Mission,J:sa30,J,0,0,0,0,4,16,31
 Mission,J:sl30,J,46,14,1,0,100,376,752
 Mission,K:f2,K,11,3,0,0,393,2115,8511
-Mission,K:f3,K,34,11,2,1,665,3738,17022
+Mission,K:f3,K,35,11,2,1,665,3738,17022
 Mission,K:sa30,K,0,0,0,0,10,36,73
 Mission,K:sl30,K,34,11,2,1,204,766,1532
 Mission,L:f2,L,11,3,0,0,475,2555,10279
 Mission,L:f3,L,26,8,1,0,803,4515,20559
 Mission,L:sa30,L,0,0,0,0,9,36,71
-Mission,L:sl30,L,33,10,2,1,247,925,1850
+Mission,L:sl30,L,32,10,2,1,247,925,1850
 Mission,M:f2,M,23,7,2,1,588,3162,12722
 Mission,M:f3,M,28,8,2,1,993,5588,25443
 Mission,M:sa30,M,0,0,0,0,11,41,82
-Mission,M:sl30,M,34,11,5,2,305,1145,2290
-Mission,N:f2,N,26,8,0,0,876,4709,18946
+Mission,M:sl30,M,34,11,4,2,305,1145,2290
+Mission,N:f2,N,27,8,0,0,876,4709,18946
 Mission,N:f3,N,44,13,0,0,1479,8321,37891
 Mission,N:sa30,N,0,0,0,0,14,53,107
-Mission,N:sl30,N,64,19,1,0,455,1705,3410
-Mission,NEW:new,new route,18,4,1,0,,,
-Nob Hill,12:f1.25,12,2,1,0,0,43,221,781
-Nob Hill,12:f1.5,12,6,2,0,0,81,421,1561
-Nob Hill,12:f2,12,11,3,0,0,144,776,3123
-Nob Hill,12:f3,12,18,5,0,0,244,1372,6246
+Mission,N:sl30,N,63,19,1,0,455,1705,3410
+Mission,NEW:new,new route,17,4,1,0,,,
+Nob Hill,12:f1.25,12,3,1,0,0,43,221,781
+Nob Hill,12:f1.5,12,7,2,0,0,81,421,1561
+Nob Hill,12:f2,12,13,4,0,0,144,776,3123
+Nob Hill,12:f3,12,21,6,0,0,244,1372,6246
 Nob Hill,12:sa30,12,2,1,0,0,7,26,53
 Nob Hill,12:sl30,12,22,6,0,0,75,281,562
 Nob Hill,12:st,12,2,0,0,0,,,
 Nob Hill,15:f1.25,15,0,0,0,0,29,148,522
 Nob Hill,15:f1.5,15,1,0,0,0,54,282,1044
 Nob Hill,15:f2,15,1,1,0,0,97,519,2088
-Nob Hill,15:f3,15,1,1,0,0,163,917,4176
+Nob Hill,15:f3,15,2,1,0,0,163,917,4176
 Nob Hill,15:sl30,15,5,3,0,0,50,188,376
-Nob Hill,19:f1.25,19,4,2,0,0,49,250,884
-Nob Hill,19:f1.5,19,6,3,1,0,91,477,1768
-Nob Hill,19:f2,19,11,6,1,1,163,879,3536
-Nob Hill,19:f3,19,18,10,2,1,276,1553,7072
+Nob Hill,19:f1.25,19,4,2,1,0,49,250,884
+Nob Hill,19:f1.5,19,6,4,1,0,91,477,1768
+Nob Hill,19:f2,19,12,7,1,1,163,879,3536
+Nob Hill,19:f3,19,19,11,3,1,276,1553,7072
 Nob Hill,19:sa30,19,1,0,0,0,4,15,30
-Nob Hill,19:sl30,19,20,11,1,1,85,318,636
+Nob Hill,19:sl30,19,20,10,1,1,85,318,636
 Nob Hill,19:st,19,-1,-1,0,0,,,
-Nob Hill,1:f1.25,1,14,7,0,0,123,631,2227
-Nob Hill,1:f1.5,1,25,13,1,0,230,1201,4455
-Nob Hill,1:f2,1,40,21,1,0,412,2214,8909
-Nob Hill,1:f3,1,56,29,1,1,696,3913,17818
-Nob Hill,1:sa30,1,38,19,1,1,38,143,287
-Nob Hill,1:sl30,1,101,53,4,2,214,802,1604
+Nob Hill,1:f1.25,1,16,8,0,0,123,631,2227
+Nob Hill,1:f1.5,1,28,15,1,0,230,1201,4455
+Nob Hill,1:f2,1,45,24,1,0,412,2214,8909
+Nob Hill,1:f3,1,64,33,1,1,696,3913,17818
+Nob Hill,1:sa30,1,37,19,1,1,38,143,287
+Nob Hill,1:sl30,1,98,52,4,2,214,802,1604
 Nob Hill,1:st,1,0,-2,0,0,,,
 Nob Hill,27:f1.25,27,1,1,0,0,33,167,591
-Nob Hill,27:f1.5,27,2,1,0,0,61,319,1182
-Nob Hill,27:f2,27,5,3,0,0,109,587,2364
-Nob Hill,27:f3,27,11,6,0,0,185,1038,4727
+Nob Hill,27:f1.5,27,3,2,0,0,61,319,1182
+Nob Hill,27:f2,27,6,3,0,0,109,587,2364
+Nob Hill,27:f3,27,12,8,0,0,185,1038,4727
 Nob Hill,27:sa30,27,0,0,0,0,10,38,76
 Nob Hill,27:sl30,27,12,7,0,0,57,213,425
 Nob Hill,27:st,27,-1,-1,0,0,,,
 Nob Hill,2:f1.25,2,3,2,0,0,13,68,239
 Nob Hill,2:f1.5,2,8,5,0,0,25,129,479
 Nob Hill,2:f2,2,15,9,0,0,44,238,957
-Nob Hill,2:f3,2,37,23,0,0,75,420,1915
+Nob Hill,2:f3,2,40,25,0,0,75,420,1915
 Nob Hill,2:sa30,2,5,3,0,0,8,28,56
 Nob Hill,2:sl30,2,8,5,0,0,23,86,172
-Nob Hill,2:st,2,-4,-3,0,0,,,
+Nob Hill,2:st,2,-4,-2,0,0,,,
 Nob Hill,30:f1.25,30,0,0,0,0,99,507,1788
 Nob Hill,30:f1.5,30,1,1,0,0,185,965,3577
 Nob Hill,30:f2,30,1,1,0,0,331,1778,7153
 Nob Hill,30:f3,30,3,2,0,0,558,3142,14306
 Nob Hill,30:sa30,30,0,0,0,0,5,18,36
-Nob Hill,30:sl30,30,7,4,0,0,172,644,1288
+Nob Hill,30:sl30,30,6,4,0,0,172,644,1288
 Nob Hill,30:st,30,0,0,0,0,,,
-Nob Hill,38:f1.25,38,3,1,0,0,121,620,2188
+Nob Hill,38:f1.25,38,3,2,0,0,121,620,2188
 Nob Hill,38:f1.5,38,5,3,0,0,226,1180,4376
 Nob Hill,38:f2,38,9,5,0,0,405,2175,8753
-Nob Hill,38:f3,38,16,9,0,0,683,3845,17506
-Nob Hill,38:sl30,38,25,15,1,1,210,788,1576
+Nob Hill,38:f3,38,17,9,0,0,683,3845,17506
+Nob Hill,38:sl30,38,24,14,1,1,210,788,1576
 Nob Hill,38R:f1.25,38R,3,2,0,0,182,929,3281
 Nob Hill,38R:f1.5,38R,5,3,0,0,339,1770,6561
-Nob Hill,38R:f2,38R,10,6,0,0,607,3261,13122
+Nob Hill,38R:f2,38R,10,6,1,0,607,3261,13122
 Nob Hill,38R:f3,38R,16,10,1,1,1025,5764,26245
-Nob Hill,38R:sl30,38R,36,22,3,2,315,1181,2362
+Nob Hill,38R:sl30,38R,35,21,3,2,315,1181,2362
 Nob Hill,45:f1.25,45,1,1,0,0,62,318,1124
 Nob Hill,45:f1.5,45,2,1,0,0,116,606,2248
 Nob Hill,45:f2,45,3,2,0,0,208,1118,4497
@@ -1843,28 +1843,28 @@ Nob Hill,45:sa30,45,0,0,0,0,4,14,27
 Nob Hill,45:sl30,45,9,4,0,0,108,405,809
 Nob Hill,45:st,45,-1,0,0,0,,,
 Nob Hill,49:f1.25,49,8,4,0,0,260,1330,4696
-Nob Hill,49:f1.5,49,15,8,1,1,486,2533,9392
-Nob Hill,49:f2,49,22,12,2,1,868,4668,18784
-Nob Hill,49:f3,49,30,16,3,2,1467,8251,37569
-Nob Hill,49:sa30,49,5,2,0,0,24,91,183
-Nob Hill,49:sl30,49,55,28,3,2,451,1691,3381
+Nob Hill,49:f1.5,49,16,9,1,1,486,2533,9392
+Nob Hill,49:f2,49,23,12,2,1,868,4668,18784
+Nob Hill,49:f3,49,32,17,3,2,1467,8251,37569
+Nob Hill,49:sa30,49,4,2,0,0,24,91,183
+Nob Hill,49:sl30,49,54,28,3,2,451,1691,3381
 Nob Hill,49:st,49,-13,-7,0,0,,,
 Nob Hill,5R:f1.25,5R,0,0,0,0,66,336,1185
 Nob Hill,5R:f1.5,5R,0,0,0,0,123,639,2370
 Nob Hill,5R:f2,5R,1,0,0,0,219,1178,4741
 Nob Hill,5R:f3,5R,1,1,0,0,370,2082,9481
-Nob Hill,5R:sl30,5R,3,2,0,0,114,427,853
+Nob Hill,5R:sl30,5R,3,1,0,0,114,427,853
 Nob Hill,7:f1.25,7,0,0,0,0,91,468,1651
 Nob Hill,7:f1.5,7,0,0,0,0,171,891,3303
 Nob Hill,7:f2,7,1,1,0,0,305,1642,6605
 Nob Hill,7:f3,7,1,1,0,0,516,2901,13210
-Nob Hill,7:sl30,7,4,3,0,0,159,594,1189
+Nob Hill,7:sl30,7,4,2,0,0,159,594,1189
 Nob Hill,8:f1.25,8,1,1,0,0,132,677,2390
 Nob Hill,8:f1.5,8,2,1,0,0,247,1289,4781
-Nob Hill,8:f2,8,3,2,0,0,442,2376,9561
-Nob Hill,8:f3,8,5,3,0,0,747,4200,19123
+Nob Hill,8:f2,8,4,2,0,0,442,2376,9561
+Nob Hill,8:f3,8,6,3,0,0,747,4200,19123
 Nob Hill,8:sa30,8,0,0,0,0,2,8,17
-Nob Hill,8:sl30,8,15,8,0,0,229,861,1721
+Nob Hill,8:sl30,8,14,7,0,0,229,861,1721
 Nob Hill,8AX:f1.25,8AX,0,0,0,0,20,101,356
 Nob Hill,8AX:f1.5,8AX,0,0,0,0,37,192,713
 Nob Hill,8AX:f2,8AX,0,0,0,0,66,354,1426
@@ -1873,16 +1873,16 @@ Nob Hill,8AX:sl30,8AX,0,0,0,0,34,128,257
 Nob Hill,8BX:f1.25,8BX,1,1,0,0,28,141,498
 Nob Hill,8BX:f1.5,8BX,2,1,0,0,52,269,996
 Nob Hill,8BX:f2,8BX,3,2,0,0,92,495,1991
-Nob Hill,8BX:f3,8BX,4,2,0,0,155,875,3982
-Nob Hill,8BX:sl30,8BX,3,1,0,0,48,179,358
+Nob Hill,8BX:f3,8BX,4,3,0,0,155,875,3982
+Nob Hill,8BX:sl30,8BX,2,1,0,0,48,179,358
 Nob Hill,9R:f1.25,9R,0,0,0,0,72,366,1293
 Nob Hill,9R:f1.5,9R,0,0,0,0,134,697,2585
 Nob Hill,9R:f2,9R,1,0,0,0,239,1285,5170
 Nob Hill,9R:f3,9R,1,1,0,0,404,2271,10341
 Nob Hill,9R:sl30,9R,3,2,0,0,124,465,931
-Nob Hill,CA:f2,CA,23,14,0,0,,,
-Nob Hill,CA:f3,CA,44,26,0,0,,,
-Nob Hill,CA:sa30,CA,9,5,0,0,,,
+Nob Hill,CA:f2,CA,24,15,0,0,,,
+Nob Hill,CA:f3,CA,45,27,0,0,,,
+Nob Hill,CA:sa30,CA,8,5,0,0,,,
 Nob Hill,CA:sl30,CA,16,10,0,0,,,
 Nob Hill,CA:st,CA,2,1,0,0,,,
 Nob Hill,F:f2,F,0,0,0,0,,,
@@ -1897,11 +1897,11 @@ Nob Hill,PH:st,PH,-1,-1,0,0,,,
 Nob Hill,PM:f2,PM,11,4,0,0,,,
 Nob Hill,PM:f3,PM,16,6,0,0,,,
 Nob Hill,PM:sa30,PM,11,3,0,0,,,
-Nob Hill,PM:sl30,PM,14,6,0,0,,,
+Nob Hill,PM:sl30,PM,14,5,0,0,,,
 Nob Hill,PM:st,PM,1,0,0,0,,,
-Nob Hill,T:f2,T,14,7,0,0,669,3599,14479
-Nob Hill,T:f3,T,23,12,0,0,1131,6360,28959
-Nob Hill,T:sl30,T,18,9,0,0,348,1303,2606
+Nob Hill,T:f2,T,16,8,0,0,669,3599,14479
+Nob Hill,T:f3,T,25,12,0,0,1131,6360,28959
+Nob Hill,T:sl30,T,17,9,0,0,348,1303,2606
 Noe Valley,12:f1.25,12,1,0,0,0,43,221,781
 Noe Valley,12:f1.5,12,1,0,0,0,81,421,1561
 Noe Valley,12:f2,12,2,0,0,0,144,776,3123
@@ -1911,19 +1911,19 @@ Noe Valley,14:f1.25,14,0,0,0,0,155,792,2797
 Noe Valley,14:f1.5,14,0,0,0,0,289,1509,5593
 Noe Valley,14:f2,14,1,0,0,0,517,2780,11187
 Noe Valley,14:f3,14,1,0,0,0,873,4914,22374
-Noe Valley,14:sl30,14,6,1,0,0,268,1007,2014
+Noe Valley,14:sl30,14,5,1,0,0,268,1007,2014
 Noe Valley,14R:f1.25,14R,1,0,0,0,153,781,2759
 Noe Valley,14R:f1.5,14R,3,0,0,0,285,1488,5517
 Noe Valley,14R:f2,14R,6,1,0,0,510,2742,11035
 Noe Valley,14R:f3,14R,9,1,0,0,862,4847,22069
-Noe Valley,14R:sl30,14R,43,4,1,0,265,993,1986
-Noe Valley,24:f1.25,24,25,3,0,0,93,474,1675
-Noe Valley,24:f1.5,24,54,7,1,0,173,903,3349
-Noe Valley,24:f2,24,78,10,1,0,310,1665,6699
-Noe Valley,24:f3,24,118,14,2,0,523,2942,13398
-Noe Valley,24:sa30,24,57,6,1,0,42,156,312
-Noe Valley,24:sl30,24,137,16,2,0,161,603,1206
-Noe Valley,24:st,24,15,1,0,0,,,
+Noe Valley,14R:sl30,14R,42,4,0,0,265,993,1986
+Noe Valley,24:f1.25,24,26,3,0,0,93,474,1675
+Noe Valley,24:f1.5,24,57,7,1,0,173,903,3349
+Noe Valley,24:f2,24,82,10,1,0,310,1665,6699
+Noe Valley,24:f3,24,124,15,2,0,523,2942,13398
+Noe Valley,24:sa30,24,56,6,1,0,42,156,312
+Noe Valley,24:sl30,24,135,15,2,0,161,603,1206
+Noe Valley,24:st,24,14,1,0,0,,,
 Noe Valley,27:f1.25,27,0,0,0,0,33,167,591
 Noe Valley,27:f1.5,27,0,0,0,0,61,319,1182
 Noe Valley,27:f2,27,1,0,0,0,109,587,2364
@@ -1937,7 +1937,7 @@ Noe Valley,35:st,35,5,1,0,0,,,
 Noe Valley,36:f1.25,36,0,0,0,0,8,41,146
 Noe Valley,36:f1.5,36,0,0,0,0,15,79,292
 Noe Valley,36:f2,36,1,0,0,0,27,145,584
-Noe Valley,36:f3,36,1,0,0,0,46,256,1167
+Noe Valley,36:f3,36,2,0,0,0,46,256,1167
 Noe Valley,36:sa30,36,0,0,0,0,1,2,4
 Noe Valley,36:sl30,36,0,0,0,0,14,53,105
 Noe Valley,36:st,36,0,0,0,0,,,
@@ -1947,43 +1947,43 @@ Noe Valley,37:f2,37,4,0,0,0,36,196,789
 Noe Valley,37:f3,37,7,1,0,0,62,347,1578
 Noe Valley,37:sa30,37,0,0,0,0,1,4,8
 Noe Valley,37:sl30,37,10,1,0,0,19,71,142
-Noe Valley,37:st,37,-3,0,0,0,,,
+Noe Valley,37:st,37,-2,0,0,0,,,
 Noe Valley,44:f1.25,44,0,0,0,0,117,598,2112
 Noe Valley,44:f1.5,44,1,0,0,0,219,1139,4224
-Noe Valley,44:f2,44,2,0,0,0,391,2100,8449
+Noe Valley,44:f2,44,1,0,0,0,391,2100,8449
 Noe Valley,44:f3,44,3,0,0,0,660,3711,16897
 Noe Valley,44:sl30,44,5,1,0,0,203,760,1521
 Noe Valley,48:f1.25,48,7,1,1,0,77,392,1384
 Noe Valley,48:f1.5,48,11,1,1,0,143,746,2767
-Noe Valley,48:f2,48,20,2,2,0,256,1375,5534
-Noe Valley,48:f3,48,30,4,3,0,432,2431,11068
+Noe Valley,48:f2,48,21,2,2,0,256,1375,5534
+Noe Valley,48:f3,48,31,4,3,0,432,2431,11068
 Noe Valley,48:sa30,48,15,2,2,0,21,77,155
-Noe Valley,48:sl30,48,39,5,4,1,133,498,996
+Noe Valley,48:sl30,48,38,5,4,1,133,498,996
 Noe Valley,48:st,48,1,0,0,0,,,
 Noe Valley,49:f1.25,49,1,0,0,0,260,1330,4696
 Noe Valley,49:f1.5,49,3,0,0,0,486,2533,9392
 Noe Valley,49:f2,49,5,1,0,0,868,4668,18784
 Noe Valley,49:f3,49,8,1,0,0,1467,8251,37569
-Noe Valley,49:sl30,49,28,3,2,0,451,1691,3381
+Noe Valley,49:sl30,49,27,3,2,0,451,1691,3381
 Noe Valley,52:f1.25,52,4,0,0,0,16,82,289
 Noe Valley,52:f1.5,52,5,0,1,0,30,156,577
 Noe Valley,52:f2,52,8,1,1,0,53,287,1155
-Noe Valley,52:f3,52,12,1,1,0,90,507,2310
+Noe Valley,52:f3,52,13,1,2,0,90,507,2310
 Noe Valley,52:sa30,52,0,0,0,0,6,21,42
 Noe Valley,52:sl30,52,-2,0,0,0,28,104,208
 Noe Valley,52:st,52,-3,0,0,0,,,
-Noe Valley,J:f2,J,24,3,1,0,193,1039,4179
-Noe Valley,J:f3,J,32,5,1,0,326,1835,8358
+Noe Valley,J:f2,J,25,4,1,0,193,1039,4179
+Noe Valley,J:f3,J,35,5,2,0,326,1835,8358
 Noe Valley,J:sa30,J,13,1,0,0,31,118,235
-Noe Valley,J:sl30,J,66,8,1,0,100,376,752
+Noe Valley,J:sl30,J,64,8,1,0,100,376,752
 Noe Valley,J:st,J,0,0,0,0,,,
 Noe Valley,NEW:new,new route,4,0,0,0,,,
-North Beach,12:f1.25,12,7,2,0,0,43,221,781
-North Beach,12:f1.5,12,14,5,0,0,81,421,1561
-North Beach,12:f2,12,23,8,0,0,144,776,3123
-North Beach,12:f3,12,40,14,0,0,244,1372,6246
+North Beach,12:f1.25,12,8,3,0,0,43,221,781
+North Beach,12:f1.5,12,16,6,0,0,81,421,1561
+North Beach,12:f2,12,27,10,0,0,144,776,3123
+North Beach,12:f3,12,47,17,0,0,244,1372,6246
 North Beach,12:sa30,12,3,1,0,0,5,20,40
-North Beach,12:sl30,12,20,7,0,0,75,281,562
+North Beach,12:sl30,12,19,7,0,0,75,281,562
 North Beach,12:st,12,0,0,0,0,,,
 North Beach,19:f1.25,19,0,0,0,0,49,250,884
 North Beach,19:f1.5,19,1,0,0,0,91,477,1768
@@ -1994,37 +1994,37 @@ North Beach,1:f1.25,1,1,0,0,0,123,631,2227
 North Beach,1:f1.5,1,1,0,0,0,230,1201,4455
 North Beach,1:f2,1,3,1,0,0,412,2214,8909
 North Beach,1:f3,1,5,1,0,0,696,3913,17818
-North Beach,1:sl30,1,10,3,1,0,214,802,1604
+North Beach,1:sl30,1,9,3,1,0,214,802,1604
 North Beach,28:f1.25,28,1,0,0,0,100,511,1803
-North Beach,28:f1.5,28,1,0,0,0,187,972,3606
+North Beach,28:f1.5,28,2,0,0,0,187,972,3606
 North Beach,28:f2,28,3,1,1,0,333,1792,7211
-North Beach,28:f3,28,4,1,1,0,563,3167,14422
-North Beach,28:sa30,28,2,0,0,0,12,45,90
+North Beach,28:f3,28,5,1,1,0,563,3167,14422
+North Beach,28:sa30,28,1,0,0,0,12,45,90
 North Beach,28:sl30,28,10,2,2,1,173,649,1298
 North Beach,28:st,28,0,0,0,0,,,
 North Beach,30:f1.25,30,1,0,0,0,99,507,1788
 North Beach,30:f1.5,30,3,1,1,0,185,965,3577
-North Beach,30:f2,30,5,1,2,1,331,1778,7153
-North Beach,30:f3,30,10,2,2,1,558,3142,14306
-North Beach,30:sa30,30,0,0,1,1,31,116,232
+North Beach,30:f2,30,6,1,2,1,331,1778,7153
+North Beach,30:f3,30,10,3,2,1,558,3142,14306
+North Beach,30:sa30,30,0,0,1,0,31,116,232
 North Beach,30:sl30,30,14,5,2,1,172,644,1288
 North Beach,30:st,30,-2,0,0,0,,,
 North Beach,30X:f2,30X,0,0,0,0,,,
 North Beach,30X:f3,30X,0,0,0,0,,,
 North Beach,30X:sl30,30X,0,0,0,0,,,
-North Beach,45:f1.25,45,1,0,0,0,62,318,1124
-North Beach,45:f1.5,45,4,1,0,0,116,606,2248
-North Beach,45:f2,45,7,2,0,0,208,1118,4497
-North Beach,45:f3,45,11,4,1,1,351,1975,8994
-North Beach,45:sa30,45,3,1,0,0,7,27,55
-North Beach,45:sl30,45,17,6,0,0,108,405,809
+North Beach,45:f1.25,45,1,1,0,0,62,318,1124
+North Beach,45:f1.5,45,4,2,0,0,116,606,2248
+North Beach,45:f2,45,7,3,1,0,208,1118,4497
+North Beach,45:f3,45,12,4,1,1,351,1975,8994
+North Beach,45:sa30,45,2,1,0,0,7,27,55
+North Beach,45:sl30,45,16,6,0,0,108,405,809
 North Beach,45:st,45,-2,-1,0,0,,,
-North Beach,8:f1.25,8,6,2,0,0,132,677,2390
+North Beach,8:f1.25,8,7,2,0,0,132,677,2390
 North Beach,8:f1.5,8,12,3,0,0,247,1289,4781
-North Beach,8:f2,8,23,6,0,0,442,2376,9561
-North Beach,8:f3,8,34,9,0,0,747,4200,19123
+North Beach,8:f2,8,24,6,0,0,442,2376,9561
+North Beach,8:f3,8,35,9,0,0,747,4200,19123
 North Beach,8:sa30,8,7,1,0,0,38,143,287
-North Beach,8:sl30,8,59,15,1,0,229,861,1721
+North Beach,8:sl30,8,57,15,1,0,229,861,1721
 North Beach,8:st,8,-4,-1,0,0,,,
 North Beach,8AX:f1.25,8AX,0,0,0,0,20,101,356
 North Beach,8AX:f1.5,8AX,0,0,0,0,37,192,713
@@ -2035,26 +2035,26 @@ North Beach,8AX:sl30,8AX,0,0,0,0,34,128,257
 North Beach,8BX:f1.25,8BX,1,0,0,0,28,141,498
 North Beach,8BX:f1.5,8BX,1,1,0,0,52,269,996
 North Beach,8BX:f2,8BX,2,1,0,0,92,495,1991
-North Beach,8BX:f3,8BX,3,1,0,0,155,875,3982
+North Beach,8BX:f3,8BX,3,2,0,0,155,875,3982
 North Beach,8BX:sa30,8BX,0,0,0,0,5,20,39
 North Beach,8BX:sl30,8BX,1,1,0,0,48,179,358
 North Beach,8BX:st,8BX,0,0,0,0,,,
-North Beach,F:f2,F,6,1,0,0,,,
-North Beach,F:f3,F,11,3,0,0,,,
+North Beach,F:f2,F,7,2,0,0,,,
+North Beach,F:f3,F,13,3,0,0,,,
 North Beach,F:sa30,F,1,0,0,0,,,
 North Beach,F:sl30,F,9,2,0,0,,,
 North Beach,F:st,F,1,0,0,0,,,
-North Beach,NEW:new,new route,26,8,0,0,,,
+North Beach,NEW:new,new route,25,7,0,0,,,
 North Beach,PH:f2,PH,0,0,0,0,,,
 North Beach,PH:f3,PH,0,0,0,0,,,
 North Beach,PH:sl30,PH,0,0,0,0,,,
 North Beach,PM:f2,PM,4,1,0,0,,,
 North Beach,PM:f3,PM,8,1,0,0,,,
 North Beach,PM:sa30,PM,-1,0,0,0,,,
-North Beach,PM:sl30,PM,15,3,0,0,,,
+North Beach,PM:sl30,PM,15,2,0,0,,,
 North Beach,PM:st,PM,-2,0,0,0,,,
-North Beach,T:f2,T,10,3,0,0,669,3599,14479
-North Beach,T:f3,T,15,5,0,0,1131,6360,28959
+North Beach,T:f2,T,11,3,0,0,669,3599,14479
+North Beach,T:f3,T,16,5,0,0,1131,6360,28959
 North Beach,T:sl30,T,12,4,0,0,348,1303,2606
 Oceanview/Merced/Ingleside,14:f1.25,14,0,0,0,0,155,792,2797
 Oceanview/Merced/Ingleside,14:f1.5,14,0,0,0,0,289,1509,5593
@@ -2065,53 +2065,53 @@ Oceanview/Merced/Ingleside,14R:f1.25,14R,0,0,0,0,153,781,2759
 Oceanview/Merced/Ingleside,14R:f1.5,14R,1,0,0,0,285,1488,5517
 Oceanview/Merced/Ingleside,14R:f2,14R,2,0,0,0,510,2742,11035
 Oceanview/Merced/Ingleside,14R:f3,14R,4,0,0,0,862,4847,22069
-Oceanview/Merced/Ingleside,14R:sl30,14R,156,16,3,1,265,993,1986
-Oceanview/Merced/Ingleside,28:f1.25,28,2,0,0,0,100,511,1803
-Oceanview/Merced/Ingleside,28:f1.5,28,6,0,1,0,187,972,3606
-Oceanview/Merced/Ingleside,28:f2,28,11,1,1,0,333,1792,7211
-Oceanview/Merced/Ingleside,28:f3,28,18,1,2,0,563,3167,14422
+Oceanview/Merced/Ingleside,14R:sl30,14R,153,16,3,0,265,993,1986
+Oceanview/Merced/Ingleside,28:f1.25,28,3,0,0,0,100,511,1803
+Oceanview/Merced/Ingleside,28:f1.5,28,7,0,1,0,187,972,3606
+Oceanview/Merced/Ingleside,28:f2,28,12,1,1,0,333,1792,7211
+Oceanview/Merced/Ingleside,28:f3,28,21,1,2,0,563,3167,14422
 Oceanview/Merced/Ingleside,28:sa30,28,4,0,1,0,14,54,108
-Oceanview/Merced/Ingleside,28:sl30,28,52,5,7,1,173,649,1298
+Oceanview/Merced/Ingleside,28:sl30,28,51,5,7,1,173,649,1298
 Oceanview/Merced/Ingleside,28:st,28,3,0,0,0,,,
-Oceanview/Merced/Ingleside,28R:f1.25,28R,4,0,2,0,47,241,850
+Oceanview/Merced/Ingleside,28R:f1.25,28R,5,0,2,0,47,241,850
 Oceanview/Merced/Ingleside,28R:f1.5,28R,10,1,3,0,88,459,1700
-Oceanview/Merced/Ingleside,28R:f2,28R,13,1,3,1,157,845,3401
+Oceanview/Merced/Ingleside,28R:f2,28R,13,1,4,1,157,845,3401
 Oceanview/Merced/Ingleside,28R:f3,28R,21,2,5,1,266,1494,6801
-Oceanview/Merced/Ingleside,28R:sl30,28R,32,3,3,0,82,306,612
+Oceanview/Merced/Ingleside,28R:sl30,28R,31,3,3,0,82,306,612
 Oceanview/Merced/Ingleside,29:f1.25,29,17,1,4,1,154,787,2779
-Oceanview/Merced/Ingleside,29:f1.5,29,27,2,7,1,288,1499,5557
-Oceanview/Merced/Ingleside,29:f2,29,45,4,11,2,514,2762,11114
-Oceanview/Merced/Ingleside,29:f3,29,66,6,15,3,868,4882,22228
-Oceanview/Merced/Ingleside,29:sa30,29,39,4,10,2,53,200,400
-Oceanview/Merced/Ingleside,29:sl30,29,99,10,25,4,267,1000,2001
+Oceanview/Merced/Ingleside,29:f1.5,29,28,3,8,1,288,1499,5557
+Oceanview/Merced/Ingleside,29:f2,29,48,4,12,2,514,2762,11114
+Oceanview/Merced/Ingleside,29:f3,29,70,6,17,3,868,4882,22228
+Oceanview/Merced/Ingleside,29:sa30,29,38,3,10,2,53,200,400
+Oceanview/Merced/Ingleside,29:sl30,29,96,9,24,4,267,1000,2001
 Oceanview/Merced/Ingleside,29:st,29,12,1,2,0,,,
 Oceanview/Merced/Ingleside,43:f1.25,43,2,0,0,0,86,441,1558
 Oceanview/Merced/Ingleside,43:f1.5,43,3,0,0,0,161,840,3115
 Oceanview/Merced/Ingleside,43:f2,43,6,1,0,0,288,1548,6230
-Oceanview/Merced/Ingleside,43:f3,43,9,1,1,0,486,2737,12461
+Oceanview/Merced/Ingleside,43:f3,43,10,1,1,0,486,2737,12461
 Oceanview/Merced/Ingleside,43:sa30,43,0,0,0,0,2,7,14
-Oceanview/Merced/Ingleside,43:sl30,43,65,7,2,0,150,561,1121
+Oceanview/Merced/Ingleside,43:sl30,43,64,7,2,0,150,561,1121
 Oceanview/Merced/Ingleside,43:st,43,0,0,0,0,,,
 Oceanview/Merced/Ingleside,49:f1.25,49,1,0,0,0,260,1330,4696
-Oceanview/Merced/Ingleside,49:f1.5,49,3,0,0,0,486,2533,9392
+Oceanview/Merced/Ingleside,49:f1.5,49,3,0,1,0,486,2533,9392
 Oceanview/Merced/Ingleside,49:f2,49,5,0,1,0,868,4668,18784
 Oceanview/Merced/Ingleside,49:f3,49,8,1,1,0,1467,8251,37569
 Oceanview/Merced/Ingleside,49:sa30,49,1,0,0,0,18,69,137
-Oceanview/Merced/Ingleside,49:sl30,49,96,10,5,1,451,1691,3381
+Oceanview/Merced/Ingleside,49:sl30,49,94,10,5,1,451,1691,3381
 Oceanview/Merced/Ingleside,49:st,49,2,0,0,0,,,
-Oceanview/Merced/Ingleside,54:f1.25,54,9,1,1,0,43,222,782
+Oceanview/Merced/Ingleside,54:f1.25,54,10,1,1,0,43,222,782
 Oceanview/Merced/Ingleside,54:f1.5,54,11,1,1,0,81,422,1564
-Oceanview/Merced/Ingleside,54:f2,54,46,5,3,0,145,777,3128
-Oceanview/Merced/Ingleside,54:f3,54,79,8,5,1,244,1374,6256
+Oceanview/Merced/Ingleside,54:f2,54,51,5,3,0,145,777,3128
+Oceanview/Merced/Ingleside,54:f3,54,88,9,5,1,244,1374,6256
 Oceanview/Merced/Ingleside,54:sa30,54,8,1,1,0,16,60,120
-Oceanview/Merced/Ingleside,54:sl30,54,22,2,4,1,75,282,563
+Oceanview/Merced/Ingleside,54:sl30,54,21,2,3,1,75,282,563
 Oceanview/Merced/Ingleside,54:st,54,3,0,1,0,,,
 Oceanview/Merced/Ingleside,57:f1.25,57,2,0,0,0,15,79,278
-Oceanview/Merced/Ingleside,57:f1.5,57,5,0,0,0,29,150,555
-Oceanview/Merced/Ingleside,57:f2,57,10,1,0,0,51,276,1110
-Oceanview/Merced/Ingleside,57:f3,57,11,1,1,0,87,488,2220
+Oceanview/Merced/Ingleside,57:f1.5,57,5,1,0,0,29,150,555
+Oceanview/Merced/Ingleside,57:f2,57,11,1,0,0,51,276,1110
+Oceanview/Merced/Ingleside,57:f3,57,12,1,1,0,87,488,2220
 Oceanview/Merced/Ingleside,57:sa30,57,0,0,0,0,2,6,11
-Oceanview/Merced/Ingleside,57:sl30,57,19,2,1,0,27,100,200
+Oceanview/Merced/Ingleside,57:sl30,57,18,2,1,0,27,100,200
 Oceanview/Merced/Ingleside,57:st,57,-1,0,0,0,,,
 Oceanview/Merced/Ingleside,58:f2,58,2,0,0,0,,,
 Oceanview/Merced/Ingleside,58:f3,58,1,0,0,0,,,
@@ -2134,35 +2134,35 @@ Oceanview/Merced/Ingleside,8BX:sl30,8BX,11,1,0,0,48,179,358
 Oceanview/Merced/Ingleside,8BX:st,8BX,1,0,0,0,,,
 Oceanview/Merced/Ingleside,J:f2,J,2,0,1,0,193,1039,4179
 Oceanview/Merced/Ingleside,J:f3,J,4,0,1,0,326,1835,8358
-Oceanview/Merced/Ingleside,J:sl30,J,45,5,3,1,100,376,752
-Oceanview/Merced/Ingleside,K:f2,K,53,6,1,0,393,2115,8511
-Oceanview/Merced/Ingleside,K:f3,K,79,9,2,0,665,3738,17022
+Oceanview/Merced/Ingleside,J:sl30,J,44,5,3,1,100,376,752
+Oceanview/Merced/Ingleside,K:f2,K,54,6,1,0,393,2115,8511
+Oceanview/Merced/Ingleside,K:f3,K,80,9,2,0,665,3738,17022
 Oceanview/Merced/Ingleside,K:sa30,K,22,3,1,0,39,146,292
-Oceanview/Merced/Ingleside,K:sl30,K,255,27,5,1,204,766,1532
+Oceanview/Merced/Ingleside,K:sl30,K,251,27,5,1,204,766,1532
 Oceanview/Merced/Ingleside,K:st,K,-8,-1,0,0,,,
 Oceanview/Merced/Ingleside,M:f2,M,78,7,5,1,588,3162,12722
-Oceanview/Merced/Ingleside,M:f3,M,106,10,6,1,993,5588,25443
-Oceanview/Merced/Ingleside,M:sa30,M,41,4,4,0,98,368,736
-Oceanview/Merced/Ingleside,M:sl30,M,334,31,10,1,305,1145,2290
-Oceanview/Merced/Ingleside,M:st,M,-4,0,0,0,,,
+Oceanview/Merced/Ingleside,M:f3,M,107,10,6,1,993,5588,25443
+Oceanview/Merced/Ingleside,M:sa30,M,40,4,4,0,98,368,736
+Oceanview/Merced/Ingleside,M:sl30,M,328,30,10,1,305,1145,2290
+Oceanview/Merced/Ingleside,M:st,M,-3,0,0,0,,,
 Oceanview/Merced/Ingleside,NEW:new,new route,1,0,0,0,,,
 Outer Mission,14:f1.25,14,3,1,1,0,155,792,2797
 Outer Mission,14:f1.5,14,4,1,2,0,289,1509,5593
-Outer Mission,14:f2,14,9,1,3,0,517,2780,11187
-Outer Mission,14:f3,14,12,2,5,1,873,4914,22374
-Outer Mission,14:sa30,14,12,2,3,1,86,321,642
-Outer Mission,14:sl30,14,83,12,6,1,268,1007,2014
+Outer Mission,14:f2,14,9,1,3,1,517,2780,11187
+Outer Mission,14:f3,14,13,2,5,1,873,4914,22374
+Outer Mission,14:sa30,14,12,2,3,0,86,321,642
+Outer Mission,14:sl30,14,81,11,6,1,268,1007,2014
 Outer Mission,14:st,14,2,0,0,0,,,
-Outer Mission,14R:f1.25,14R,4,1,0,0,153,781,2759
+Outer Mission,14R:f1.25,14R,5,1,0,0,153,781,2759
 Outer Mission,14R:f1.5,14R,11,2,1,0,285,1488,5517
-Outer Mission,14R:f2,14R,22,3,2,0,510,2742,11035
-Outer Mission,14R:f3,14R,31,5,3,0,862,4847,22069
-Outer Mission,14R:sa30,14R,68,10,3,0,65,243,486
-Outer Mission,14R:sl30,14R,347,42,8,1,265,993,1986
+Outer Mission,14R:f2,14R,23,3,2,0,510,2742,11035
+Outer Mission,14R:f3,14R,32,5,3,1,862,4847,22069
+Outer Mission,14R:sa30,14R,67,9,3,0,65,243,486
+Outer Mission,14R:sl30,14R,343,41,8,1,265,993,1986
 Outer Mission,23:f1.25,23,1,0,0,0,24,122,432
-Outer Mission,23:f1.5,23,4,0,1,0,45,233,863
+Outer Mission,23:f1.5,23,5,0,1,0,45,233,863
 Outer Mission,23:f2,23,7,1,2,0,80,429,1726
-Outer Mission,23:f3,23,12,1,3,0,135,758,3453
+Outer Mission,23:f3,23,13,1,3,0,135,758,3453
 Outer Mission,23:sa30,23,1,0,0,0,2,8,16
 Outer Mission,23:sl30,23,5,0,2,0,41,155,311
 Outer Mission,23:st,23,1,0,0,0,,,
@@ -2178,10 +2178,10 @@ Outer Mission,28R:f3,28R,6,1,3,0,266,1494,6801
 Outer Mission,28R:sl30,28R,13,2,3,0,82,306,612
 Outer Mission,29:f1.25,29,2,0,1,0,154,787,2779
 Outer Mission,29:f1.5,29,4,0,2,0,288,1499,5557
-Outer Mission,29:f2,29,6,0,3,0,514,2762,11114
+Outer Mission,29:f2,29,6,0,4,0,514,2762,11114
 Outer Mission,29:f3,29,10,1,5,1,868,4882,22228
 Outer Mission,29:sa30,29,2,0,2,0,17,65,129
-Outer Mission,29:sl30,29,24,2,12,2,267,1000,2001
+Outer Mission,29:sl30,29,23,2,12,1,267,1000,2001
 Outer Mission,29:st,29,-5,0,-1,0,,,
 Outer Mission,35:f2,35,0,0,0,0,,,
 Outer Mission,35:f3,35,0,0,0,0,,,
@@ -2193,24 +2193,24 @@ Outer Mission,36:f3,36,1,0,0,0,46,256,1167
 Outer Mission,36:sl30,36,0,0,0,0,14,53,105
 Outer Mission,43:f1.25,43,4,1,0,0,86,441,1558
 Outer Mission,43:f1.5,43,6,1,0,0,161,840,3115
-Outer Mission,43:f2,43,4,0,0,0,288,1548,6230
-Outer Mission,43:f3,43,11,1,1,0,486,2737,12461
-Outer Mission,43:sa30,43,2,0,0,0,5,21,41
-Outer Mission,43:sl30,43,48,6,3,0,150,561,1121
+Outer Mission,43:f2,43,4,1,0,0,288,1548,6230
+Outer Mission,43:f3,43,12,2,1,0,486,2737,12461
+Outer Mission,43:sa30,43,1,0,0,0,5,21,41
+Outer Mission,43:sl30,43,47,5,3,0,150,561,1121
 Outer Mission,43:st,43,-1,0,0,0,,,
 Outer Mission,44:f1.25,44,1,0,0,0,117,598,2112
 Outer Mission,44:f1.5,44,4,0,1,0,219,1139,4224
-Outer Mission,44:f2,44,8,1,2,0,391,2100,8449
-Outer Mission,44:f3,44,13,1,3,0,660,3711,16897
+Outer Mission,44:f2,44,9,1,2,0,391,2100,8449
+Outer Mission,44:f3,44,14,1,3,0,660,3711,16897
 Outer Mission,44:sa30,44,5,0,1,0,11,43,86
-Outer Mission,44:sl30,44,55,5,5,1,203,760,1521
+Outer Mission,44:sl30,44,54,5,5,1,203,760,1521
 Outer Mission,44:st,44,-8,-1,-2,0,,,
 Outer Mission,49:f1.25,49,1,0,0,0,260,1330,4696
 Outer Mission,49:f1.5,49,4,0,1,0,486,2533,9392
-Outer Mission,49:f2,49,6,1,1,0,868,4668,18784
-Outer Mission,49:f3,49,11,1,2,0,1467,8251,37569
-Outer Mission,49:sa30,49,19,2,2,0,116,434,868
-Outer Mission,49:sl30,49,147,13,6,1,451,1691,3381
+Outer Mission,49:f2,49,7,1,1,0,868,4668,18784
+Outer Mission,49:f3,49,12,1,2,0,1467,8251,37569
+Outer Mission,49:sa30,49,18,2,2,0,116,434,868
+Outer Mission,49:sl30,49,145,13,6,1,451,1691,3381
 Outer Mission,49:st,49,-7,-1,0,0,,,
 Outer Mission,52:f1.25,52,0,0,0,0,16,82,289
 Outer Mission,52:f1.5,52,1,0,0,0,30,156,577
@@ -2222,13 +2222,13 @@ Outer Mission,52:st,52,0,0,0,0,,,
 Outer Mission,54:f1.25,54,0,0,0,0,43,222,782
 Outer Mission,54:f1.5,54,1,0,0,0,81,422,1564
 Outer Mission,54:f2,54,6,1,1,0,145,777,3128
-Outer Mission,54:f3,54,9,1,1,0,244,1374,6256
+Outer Mission,54:f3,54,10,2,2,0,244,1374,6256
 Outer Mission,54:sa30,54,2,0,0,0,3,11,21
 Outer Mission,54:sl30,54,5,1,1,0,75,282,563
 Outer Mission,54:st,54,0,0,0,0,,,
 Outer Mission,57:f1.25,57,0,0,0,0,15,79,278
 Outer Mission,57:f1.5,57,0,0,0,0,29,150,555
-Outer Mission,57:f2,57,1,0,0,0,51,276,1110
+Outer Mission,57:f2,57,0,0,0,0,51,276,1110
 Outer Mission,57:f3,57,1,0,0,0,87,488,2220
 Outer Mission,57:sl30,57,0,0,0,0,27,100,200
 Outer Mission,58:f2,58,0,0,0,0,,,
@@ -2237,7 +2237,7 @@ Outer Mission,58:sl30,58,1,0,0,0,,,
 Outer Mission,8:f1.25,8,1,0,0,0,132,677,2390
 Outer Mission,8:f1.5,8,3,0,0,0,247,1289,4781
 Outer Mission,8:f2,8,6,1,0,0,442,2376,9561
-Outer Mission,8:f3,8,17,2,1,0,747,4200,19123
+Outer Mission,8:f3,8,16,2,1,0,747,4200,19123
 Outer Mission,8:sa30,8,0,0,0,0,13,51,101
 Outer Mission,8:sl30,8,4,0,0,0,229,861,1721
 Outer Mission,8:st,8,0,0,0,0,,,
@@ -2249,127 +2249,127 @@ Outer Mission,8BX:sa30,8BX,1,0,0,0,2,7,13
 Outer Mission,8BX:sl30,8BX,11,1,0,0,48,179,358
 Outer Mission,8BX:st,8BX,0,0,0,0,,,
 Outer Mission,J:f2,J,5,0,1,0,193,1039,4179
-Outer Mission,J:f3,J,9,1,1,0,326,1835,8358
+Outer Mission,J:f3,J,9,1,2,0,326,1835,8358
 Outer Mission,J:sa30,J,5,0,0,0,21,78,157
 Outer Mission,J:sl30,J,49,4,2,0,100,376,752
 Outer Mission,J:st,J,0,0,0,0,,,
 Outer Mission,K:f2,K,2,0,0,0,393,2115,8511
 Outer Mission,K:f3,K,4,0,0,0,665,3738,17022
 Outer Mission,K:sa30,K,0,0,0,0,10,36,73
-Outer Mission,K:sl30,K,42,5,1,0,204,766,1532
+Outer Mission,K:sl30,K,41,5,1,0,204,766,1532
 Outer Mission,M:f2,M,8,1,1,0,588,3162,12722
 Outer Mission,M:f3,M,9,1,1,0,993,5588,25443
 Outer Mission,M:sa30,M,1,0,0,0,33,123,245
-Outer Mission,M:sl30,M,61,10,3,0,305,1145,2290
+Outer Mission,M:sl30,M,60,9,3,0,305,1145,2290
 Outer Mission,M:st,M,0,0,0,0,,,
 Outer Mission,NEW:new,new route,0,0,0,0,,,
 Outer Richmond,18:f1.25,18,4,0,1,0,26,133,470
-Outer Richmond,18:f1.5,18,10,1,3,0,49,253,940
-Outer Richmond,18:f2,18,16,1,5,1,87,467,1879
-Outer Richmond,18:f3,18,26,1,8,1,147,825,3759
-Outer Richmond,18:sa30,18,6,0,1,0,15,57,114
-Outer Richmond,18:sl30,18,39,2,6,1,45,169,338
-Outer Richmond,18:st,18,0,0,-2,0,,,
+Outer Richmond,18:f1.5,18,11,1,3,0,49,253,940
+Outer Richmond,18:f2,18,17,1,5,1,87,467,1879
+Outer Richmond,18:f3,18,28,1,8,1,147,825,3759
+Outer Richmond,18:sa30,18,5,0,1,0,15,57,114
+Outer Richmond,18:sl30,18,38,2,6,1,45,169,338
+Outer Richmond,18:st,18,0,0,-1,0,,,
 Outer Richmond,1:f1.25,1,6,1,1,0,123,631,2227
-Outer Richmond,1:f1.5,1,13,2,2,0,230,1201,4455
-Outer Richmond,1:f2,1,20,3,3,1,412,2214,8909
-Outer Richmond,1:f3,1,30,4,4,1,696,3913,17818
+Outer Richmond,1:f1.5,1,14,2,2,0,230,1201,4455
+Outer Richmond,1:f2,1,22,3,3,1,412,2214,8909
+Outer Richmond,1:f3,1,32,4,4,1,696,3913,17818
 Outer Richmond,1:sa30,1,9,1,1,0,47,177,354
-Outer Richmond,1:sl30,1,127,16,2,0,214,802,1604
-Outer Richmond,1:st,1,-4,0,0,0,,,
+Outer Richmond,1:sl30,1,125,16,2,0,214,802,1604
+Outer Richmond,1:st,1,-3,0,0,0,,,
 Outer Richmond,1X:f2,1X,4,0,0,0,,,
 Outer Richmond,1X:f3,1X,4,0,0,0,,,
 Outer Richmond,1X:sa30,1X,1,0,0,0,,,
-Outer Richmond,1X:sl30,1X,11,1,0,0,,,
+Outer Richmond,1X:sl30,1X,10,1,0,0,,,
 Outer Richmond,1X:st,1X,0,0,0,0,,,
 Outer Richmond,28:f1.25,28,5,1,1,0,100,511,1803
 Outer Richmond,28:f1.5,28,11,2,1,0,187,972,3606
 Outer Richmond,28:f2,28,21,3,2,0,333,1792,7211
-Outer Richmond,28:f3,28,34,4,3,1,563,3167,14422
-Outer Richmond,28:sa30,28,11,1,1,0,19,72,144
-Outer Richmond,28:sl30,28,52,7,7,1,173,649,1298
-Outer Richmond,28R:f1.25,28R,3,0,1,0,47,241,850
-Outer Richmond,28R:f1.5,28R,6,1,1,0,88,459,1700
-Outer Richmond,28R:f2,28R,11,2,2,0,157,845,3401
-Outer Richmond,28R:f3,28R,20,3,4,1,266,1494,6801
+Outer Richmond,28:f3,28,34,5,3,1,563,3167,14422
+Outer Richmond,28:sa30,28,10,1,1,0,19,72,144
+Outer Richmond,28:sl30,28,50,7,7,1,173,649,1298
+Outer Richmond,28R:f1.25,28R,4,0,1,0,47,241,850
+Outer Richmond,28R:f1.5,28R,6,1,2,0,88,459,1700
+Outer Richmond,28R:f2,28R,12,2,3,1,157,845,3401
+Outer Richmond,28R:f3,28R,21,3,4,1,266,1494,6801
 Outer Richmond,28R:sa30,28R,2,0,1,0,16,59,118
 Outer Richmond,28R:sl30,28R,16,2,5,1,82,306,612
 Outer Richmond,29:f1.25,29,7,1,1,0,154,787,2779
-Outer Richmond,29:f1.5,29,12,2,2,0,288,1499,5557
-Outer Richmond,29:f2,29,24,3,3,1,514,2762,11114
-Outer Richmond,29:f3,29,37,5,4,1,868,4882,22228
-Outer Richmond,29:sa30,29,3,1,2,0,17,65,129
-Outer Richmond,29:sl30,29,52,7,10,2,267,1000,2001
+Outer Richmond,29:f1.5,29,13,2,2,0,288,1499,5557
+Outer Richmond,29:f2,29,26,3,3,1,514,2762,11114
+Outer Richmond,29:f3,29,39,5,4,1,868,4882,22228
+Outer Richmond,29:sa30,29,3,0,2,0,17,65,129
+Outer Richmond,29:sl30,29,50,7,10,2,267,1000,2001
 Outer Richmond,29:st,29,-4,0,0,0,,,
 Outer Richmond,31:f1.25,31,8,1,1,0,30,155,547
-Outer Richmond,31:f1.5,31,19,2,3,1,57,295,1094
-Outer Richmond,31:f2,31,38,4,6,1,101,544,2189
-Outer Richmond,31:f3,31,74,8,10,2,171,961,4378
+Outer Richmond,31:f1.5,31,20,2,4,1,57,295,1094
+Outer Richmond,31:f2,31,42,5,7,1,101,544,2189
+Outer Richmond,31:f3,31,81,9,11,2,171,961,4378
 Outer Richmond,31:sa30,31,8,0,1,0,19,71,141
-Outer Richmond,31:sl30,31,112,11,3,1,53,197,394
+Outer Richmond,31:sl30,31,110,11,3,1,53,197,394
 Outer Richmond,31:st,31,-7,-1,-2,0,,,
-Outer Richmond,38:f1.25,38,5,1,1,0,121,620,2188
+Outer Richmond,38:f1.25,38,6,1,1,0,121,620,2188
 Outer Richmond,38:f1.5,38,8,1,1,0,226,1180,4376
-Outer Richmond,38:f2,38,16,2,3,1,405,2175,8753
-Outer Richmond,38:f3,38,28,4,5,1,683,3845,17506
+Outer Richmond,38:f2,38,17,2,3,1,405,2175,8753
+Outer Richmond,38:f3,38,29,4,5,1,683,3845,17506
 Outer Richmond,38:sa30,38,15,2,2,0,70,263,525
-Outer Richmond,38:sl30,38,151,20,4,1,210,788,1576
-Outer Richmond,38:st,38,-6,-1,1,0,,,
-Outer Richmond,38R:f1.25,38R,34,4,2,0,182,929,3281
-Outer Richmond,38R:f1.5,38R,56,7,2,0,339,1770,6561
-Outer Richmond,38R:f2,38R,79,10,3,1,607,3261,13122
-Outer Richmond,38R:f3,38R,112,14,6,1,1025,5764,26245
-Outer Richmond,38R:sa30,38R,101,8,5,1,123,462,924
-Outer Richmond,38R:sl30,38R,560,64,8,1,315,1181,2362
+Outer Richmond,38:sl30,38,148,19,4,1,210,788,1576
+Outer Richmond,38:st,38,-5,-1,1,0,,,
+Outer Richmond,38R:f1.25,38R,38,5,2,0,182,929,3281
+Outer Richmond,38R:f1.5,38R,64,8,3,0,339,1770,6561
+Outer Richmond,38R:f2,38R,91,11,4,1,607,3261,13122
+Outer Richmond,38R:f3,38R,128,16,6,1,1025,5764,26245
+Outer Richmond,38R:sa30,38R,99,8,5,1,123,462,924
+Outer Richmond,38R:sl30,38R,549,63,7,1,315,1181,2362
 Outer Richmond,38R:st,38R,-12,-2,-2,0,,,
 Outer Richmond,44:f1.25,44,1,0,0,0,117,598,2112
 Outer Richmond,44:f1.5,44,2,0,1,0,219,1139,4224
 Outer Richmond,44:f2,44,6,1,1,0,391,2100,8449
 Outer Richmond,44:f3,44,12,1,1,0,660,3711,16897
-Outer Richmond,44:sl30,44,41,5,3,1,203,760,1521
+Outer Richmond,44:sl30,44,40,4,3,1,203,760,1521
 Outer Richmond,5R:f1.25,5R,10,1,1,0,66,336,1185
-Outer Richmond,5R:f1.5,5R,19,2,1,0,123,639,2370
-Outer Richmond,5R:f2,5R,34,3,2,0,219,1178,4741
-Outer Richmond,5R:f3,5R,49,5,2,0,370,2082,9481
-Outer Richmond,5R:sa30,5R,52,4,2,1,50,186,372
-Outer Richmond,5R:sl30,5R,239,23,3,1,114,427,853
+Outer Richmond,5R:f1.5,5R,20,2,1,0,123,639,2370
+Outer Richmond,5R:f2,5R,36,3,2,0,219,1178,4741
+Outer Richmond,5R:f3,5R,52,5,2,0,370,2082,9481
+Outer Richmond,5R:sa30,5R,50,4,2,1,50,186,372
+Outer Richmond,5R:sl30,5R,235,22,3,1,114,427,853
 Outer Richmond,5R:st,5R,8,1,1,0,,,
 Outer Richmond,NEW:new,new route,3,0,0,0,,,
 Pacific Heights,12:f1.25,12,2,0,0,0,43,221,781
-Pacific Heights,12:f1.5,12,5,1,0,0,81,421,1561
-Pacific Heights,12:f2,12,9,2,0,0,144,776,3123
-Pacific Heights,12:f3,12,13,3,0,0,244,1372,6246
+Pacific Heights,12:f1.5,12,6,1,0,0,81,421,1561
+Pacific Heights,12:f2,12,10,2,0,0,144,776,3123
+Pacific Heights,12:f3,12,15,3,0,0,244,1372,6246
 Pacific Heights,12:sa30,12,0,0,0,0,2,7,13
 Pacific Heights,12:sl30,12,28,6,0,0,75,281,562
 Pacific Heights,12:st,12,-2,0,0,0,,,
-Pacific Heights,19:f1.25,19,2,1,0,0,49,250,884
+Pacific Heights,19:f1.25,19,3,1,0,0,49,250,884
 Pacific Heights,19:f1.5,19,4,1,0,0,91,477,1768
-Pacific Heights,19:f2,19,6,1,0,0,163,879,3536
-Pacific Heights,19:f3,19,10,2,0,0,276,1553,7072
+Pacific Heights,19:f2,19,7,2,0,0,163,879,3536
+Pacific Heights,19:f3,19,11,3,0,0,276,1553,7072
 Pacific Heights,19:sl30,19,18,4,0,0,85,318,636
-Pacific Heights,1:f1.25,1,19,5,0,0,123,631,2227
-Pacific Heights,1:f1.5,1,32,8,1,0,230,1201,4455
-Pacific Heights,1:f2,1,49,12,1,0,412,2214,8909
-Pacific Heights,1:f3,1,68,17,2,0,696,3913,17818
-Pacific Heights,1:sa30,1,81,20,2,0,54,203,405
-Pacific Heights,1:sl30,1,207,50,4,1,214,802,1604
+Pacific Heights,1:f1.25,1,22,5,1,0,123,631,2227
+Pacific Heights,1:f1.5,1,36,9,1,0,230,1201,4455
+Pacific Heights,1:f2,1,56,14,1,0,412,2214,8909
+Pacific Heights,1:f3,1,78,19,2,1,696,3913,17818
+Pacific Heights,1:sa30,1,79,20,1,0,54,203,405
+Pacific Heights,1:sl30,1,203,49,4,1,214,802,1604
 Pacific Heights,1:st,1,19,5,0,0,,,
 Pacific Heights,1X:f2,1X,0,0,0,0,,,
 Pacific Heights,1X:f3,1X,0,0,0,0,,,
 Pacific Heights,1X:sl30,1X,2,0,0,0,,,
 Pacific Heights,22:f1.25,22,4,1,0,0,143,730,2577
 Pacific Heights,22:f1.5,22,8,2,0,0,267,1390,5154
-Pacific Heights,22:f2,22,12,3,0,0,477,2562,10308
-Pacific Heights,22:f3,22,19,4,1,0,805,4527,20615
+Pacific Heights,22:f2,22,13,3,0,0,477,2562,10308
+Pacific Heights,22:f3,22,21,5,1,0,805,4527,20615
 Pacific Heights,22:sa30,22,13,3,0,0,49,183,366
-Pacific Heights,22:sl30,22,62,15,2,0,247,928,1855
+Pacific Heights,22:sl30,22,61,14,2,0,247,928,1855
 Pacific Heights,22:st,22,-1,0,0,0,,,
 Pacific Heights,24:f1.25,24,8,2,0,0,93,474,1675
-Pacific Heights,24:f1.5,24,12,3,0,0,173,903,3349
-Pacific Heights,24:f2,24,23,6,1,0,310,1665,6699
-Pacific Heights,24:f3,24,36,9,1,0,523,2942,13398
+Pacific Heights,24:f1.5,24,13,3,0,0,173,903,3349
+Pacific Heights,24:f2,24,24,6,1,0,310,1665,6699
+Pacific Heights,24:f3,24,38,9,1,0,523,2942,13398
 Pacific Heights,24:sa30,24,6,1,0,0,24,88,177
-Pacific Heights,24:sl30,24,43,11,1,0,161,603,1206
+Pacific Heights,24:sl30,24,42,10,1,0,161,603,1206
 Pacific Heights,24:st,24,-6,-1,0,0,,,
 Pacific Heights,27:f1.25,27,0,0,0,0,33,167,591
 Pacific Heights,27:f1.5,27,0,0,0,0,61,319,1182
@@ -2380,47 +2380,47 @@ Pacific Heights,27:sl30,27,2,0,0,0,57,213,425
 Pacific Heights,27:st,27,0,0,0,0,,,
 Pacific Heights,2:f1.25,2,3,1,0,0,13,68,239
 Pacific Heights,2:f1.5,2,5,1,0,0,25,129,479
-Pacific Heights,2:f2,2,8,2,0,0,44,238,957
-Pacific Heights,2:f3,2,11,3,0,0,75,420,1915
+Pacific Heights,2:f2,2,9,2,0,0,44,238,957
+Pacific Heights,2:f3,2,12,3,0,0,75,420,1915
 Pacific Heights,2:sa30,2,4,1,0,0,7,27,53
-Pacific Heights,2:sl30,2,23,5,0,0,23,86,172
+Pacific Heights,2:sl30,2,22,5,0,0,23,86,172
 Pacific Heights,2:st,2,1,0,0,0,,,
 Pacific Heights,38:f1.25,38,1,0,0,0,121,620,2188
 Pacific Heights,38:f1.5,38,1,0,0,0,226,1180,4376
 Pacific Heights,38:f2,38,2,0,0,0,405,2175,8753
 Pacific Heights,38:f3,38,3,1,0,0,683,3845,17506
-Pacific Heights,38:sl30,38,29,7,1,0,210,788,1576
+Pacific Heights,38:sl30,38,28,7,1,0,210,788,1576
 Pacific Heights,38R:f1.25,38R,8,2,0,0,182,929,3281
 Pacific Heights,38R:f1.5,38R,13,3,0,0,339,1770,6561
 Pacific Heights,38R:f2,38R,20,5,0,0,607,3261,13122
-Pacific Heights,38R:f3,38R,27,6,0,0,1025,5764,26245
-Pacific Heights,38R:sl30,38R,97,23,3,1,315,1181,2362
+Pacific Heights,38R:f3,38R,28,7,0,0,1025,5764,26245
+Pacific Heights,38R:sl30,38R,95,23,3,1,315,1181,2362
 Pacific Heights,43:f1.25,43,5,1,0,0,86,441,1558
-Pacific Heights,43:f1.5,43,6,2,0,0,161,840,3115
-Pacific Heights,43:f2,43,10,2,0,0,288,1548,6230
-Pacific Heights,43:f3,43,14,4,0,0,486,2737,12461
+Pacific Heights,43:f1.5,43,7,2,0,0,161,840,3115
+Pacific Heights,43:f2,43,10,3,0,0,288,1548,6230
+Pacific Heights,43:f3,43,15,4,0,0,486,2737,12461
 Pacific Heights,43:sl30,43,17,4,0,0,150,561,1121
 Pacific Heights,45:f1.25,45,1,0,0,0,62,318,1124
 Pacific Heights,45:f1.5,45,2,0,0,0,116,606,2248
 Pacific Heights,45:f2,45,2,1,0,0,208,1118,4497
 Pacific Heights,45:f3,45,4,1,0,0,351,1975,8994
 Pacific Heights,45:sl30,45,14,3,0,0,108,405,809
-Pacific Heights,49:f1.25,49,7,2,0,0,260,1330,4696
-Pacific Heights,49:f1.5,49,12,3,1,0,486,2533,9392
-Pacific Heights,49:f2,49,19,4,1,0,868,4668,18784
-Pacific Heights,49:f3,49,27,6,2,1,1467,8251,37569
+Pacific Heights,49:f1.25,49,8,2,1,0,260,1330,4696
+Pacific Heights,49:f1.5,49,14,3,1,0,486,2533,9392
+Pacific Heights,49:f2,49,21,5,2,0,868,4668,18784
+Pacific Heights,49:f3,49,30,7,2,1,1467,8251,37569
 Pacific Heights,49:sa30,49,6,1,0,0,37,137,274
-Pacific Heights,49:sl30,49,45,10,2,1,451,1691,3381
-Pacific Heights,49:st,49,-5,-1,0,0,,,
+Pacific Heights,49:sl30,49,44,10,2,1,451,1691,3381
+Pacific Heights,49:st,49,-4,-1,0,0,,,
 Pacific Heights,CA:f2,CA,1,0,0,0,,,
 Pacific Heights,CA:f3,CA,1,0,0,0,,,
 Pacific Heights,CA:sa30,CA,0,0,0,0,,,
 Pacific Heights,CA:sl30,CA,5,1,0,0,,,
-Pacific Heights,NEW:new,new route,22,6,0,0,,,
+Pacific Heights,NEW:new,new route,22,5,0,0,,,
 Portola,23:f1.25,23,1,0,1,0,24,122,432
 Portola,23:f1.5,23,1,0,1,0,45,233,863
 Portola,23:f2,23,2,0,1,0,80,429,1726
-Portola,23:f3,23,3,0,2,0,135,758,3453
+Portola,23:f3,23,3,0,3,0,135,758,3453
 Portola,23:sa30,23,0,0,0,0,0,1,3
 Portola,23:sl30,23,3,0,3,0,41,155,311
 Portola,23:st,23,0,0,0,0,,,
@@ -2429,26 +2429,26 @@ Portola,24:f1.5,24,1,0,0,0,173,903,3349
 Portola,24:f2,24,1,0,0,0,310,1665,6699
 Portola,24:f3,24,2,0,0,0,523,2942,13398
 Portola,24:sa30,24,0,0,0,0,3,10,21
-Portola,24:sl30,24,9,1,1,0,161,603,1206
+Portola,24:sl30,24,8,1,1,0,161,603,1206
 Portola,24:st,24,0,0,0,0,,,
 Portola,29:f1.25,29,6,0,1,0,154,787,2779
 Portola,29:f1.5,29,9,1,2,0,288,1499,5557
-Portola,29:f2,29,13,1,3,0,514,2762,11114
-Portola,29:f3,29,20,2,4,1,868,4882,22228
+Portola,29:f2,29,14,1,3,0,514,2762,11114
+Portola,29:f3,29,22,2,5,1,868,4882,22228
 Portola,29:sa30,29,8,1,2,0,31,116,232
-Portola,29:sl30,29,33,3,14,2,267,1000,2001
+Portola,29:sl30,29,33,3,13,2,267,1000,2001
 Portola,29:st,29,4,0,0,0,,,
-Portola,44:f1.25,44,10,1,1,0,117,598,2112
-Portola,44:f1.5,44,21,2,3,0,219,1139,4224
-Portola,44:f2,44,41,3,5,0,391,2100,8449
-Portola,44:f3,44,60,4,7,1,660,3711,16897
-Portola,44:sa30,44,23,2,4,0,23,86,172
-Portola,44:sl30,44,101,8,13,1,203,760,1521
+Portola,44:f1.25,44,11,1,1,0,117,598,2112
+Portola,44:f1.5,44,23,2,3,0,219,1139,4224
+Portola,44:f2,44,44,3,5,0,391,2100,8449
+Portola,44:f3,44,64,5,7,1,660,3711,16897
+Portola,44:sa30,44,22,2,4,0,23,86,172
+Portola,44:sl30,44,99,8,12,1,203,760,1521
 Portola,44:st,44,8,1,1,0,,,
-Portola,54:f1.25,54,2,0,0,0,43,222,782
+Portola,54:f1.25,54,3,0,0,0,43,222,782
 Portola,54:f1.5,54,4,0,1,0,81,422,1564
 Portola,54:f2,54,9,1,2,0,145,777,3128
-Portola,54:f3,54,17,1,3,0,244,1374,6256
+Portola,54:f3,54,19,1,3,0,244,1374,6256
 Portola,54:sa30,54,4,0,1,0,12,44,88
 Portola,54:sl30,54,9,1,2,0,75,282,563
 Portola,54:st,54,2,0,0,0,,,
@@ -2465,58 +2465,58 @@ Portola,67:f2,67,0,0,0,0,28,149,600
 Portola,67:f3,67,1,0,0,0,47,264,1201
 Portola,67:sl30,67,0,0,0,0,14,54,108
 Portola,8:f1.25,8,1,0,0,0,132,677,2390
-Portola,8:f1.5,8,4,0,0,0,247,1289,4781
+Portola,8:f1.5,8,5,0,0,0,247,1289,4781
 Portola,8:f2,8,7,1,0,0,442,2376,9561
 Portola,8:f3,8,10,1,1,0,747,4200,19123
 Portola,8:sa30,8,9,1,0,0,29,110,219
 Portola,8:sl30,8,17,2,1,0,229,861,1721
 Portola,8:st,8,-1,0,0,0,,,
 Portola,8AX:f1.25,8AX,6,1,0,0,20,101,356
-Portola,8AX:f1.5,8AX,6,1,0,0,37,192,713
+Portola,8AX:f1.5,8AX,7,1,0,0,37,192,713
 Portola,8AX:f2,8AX,9,1,0,0,66,354,1426
-Portola,8AX:f3,8AX,18,2,0,0,111,626,2851
+Portola,8AX:f3,8AX,19,2,0,0,111,626,2851
 Portola,8AX:sa30,8AX,6,1,0,0,5,20,40
-Portola,8AX:sl30,8AX,108,12,1,0,34,128,257
+Portola,8AX:sl30,8AX,106,11,0,0,34,128,257
 Portola,8AX:st,8AX,-2,0,0,0,,,
 Portola,9:f1.25,9,3,0,0,0,47,241,852
-Portola,9:f1.5,9,4,1,0,0,88,459,1704
+Portola,9:f1.5,9,5,1,0,0,88,459,1704
 Portola,9:f2,9,9,1,1,0,158,847,3407
-Portola,9:f3,9,14,2,2,0,266,1497,6815
-Portola,9:sa30,9,11,1,1,0,15,56,113
-Portola,9:sl30,9,97,11,4,1,82,307,613
+Portola,9:f3,9,15,2,2,0,266,1497,6815
+Portola,9:sa30,9,10,1,1,0,15,56,113
+Portola,9:sl30,9,94,10,4,1,82,307,613
 Portola,9:st,9,5,0,0,0,,,
 Portola,9R:f1.25,9R,3,0,0,0,72,366,1293
 Portola,9R:f1.5,9R,5,1,0,0,134,697,2585
-Portola,9R:f2,9R,9,1,1,0,239,1285,5170
-Portola,9R:f3,9R,15,2,1,0,404,2271,10341
+Portola,9R:f2,9R,10,1,1,0,239,1285,5170
+Portola,9R:f3,9R,17,2,1,0,404,2271,10341
 Portola,9R:sa30,9R,4,0,0,0,13,50,101
-Portola,9R:sl30,9R,118,12,4,1,124,465,931
+Portola,9R:sl30,9R,115,12,4,1,124,465,931
 Portola,NEW:new,new route,2,0,0,0,,,
 Portola,T:f2,T,3,0,0,0,669,3599,14479
 Portola,T:f3,T,6,0,0,0,1131,6360,28959
-Portola,T:sl30,T,16,1,0,0,348,1303,2606
-Potrero Hill,15:f1.25,15,7,1,0,0,29,148,522
-Potrero Hill,15:f1.5,15,14,3,0,0,54,282,1044
-Potrero Hill,15:f2,15,24,5,0,0,97,519,2088
-Potrero Hill,15:f3,15,33,6,0,0,163,917,4176
+Portola,T:sl30,T,15,1,0,0,348,1303,2606
+Potrero Hill,15:f1.25,15,8,2,0,0,29,148,522
+Potrero Hill,15:f1.5,15,15,3,0,0,54,282,1044
+Potrero Hill,15:f2,15,26,5,0,0,97,519,2088
+Potrero Hill,15:f3,15,36,7,0,0,163,917,4176
 Potrero Hill,15:sa30,15,0,0,0,0,2,8,16
-Potrero Hill,15:sl30,15,48,8,0,0,50,188,376
-Potrero Hill,19:f1.25,19,14,1,0,0,49,250,884
-Potrero Hill,19:f1.5,19,28,3,0,0,91,477,1768
-Potrero Hill,19:f2,19,41,4,0,0,163,879,3536
-Potrero Hill,19:f3,19,66,7,1,0,276,1553,7072
-Potrero Hill,19:sa30,19,34,3,0,0,24,89,178
-Potrero Hill,19:sl30,19,87,9,2,0,85,318,636
+Potrero Hill,15:sl30,15,46,8,0,0,50,188,376
+Potrero Hill,19:f1.25,19,15,1,0,0,49,250,884
+Potrero Hill,19:f1.5,19,30,3,0,0,91,477,1768
+Potrero Hill,19:f2,19,46,5,0,0,163,879,3536
+Potrero Hill,19:f3,19,74,7,1,0,276,1553,7072
+Potrero Hill,19:sa30,19,33,3,0,0,24,89,178
+Potrero Hill,19:sl30,19,84,9,2,0,85,318,636
 Potrero Hill,19:st,19,7,1,0,0,,,
 Potrero Hill,22:f1.25,22,3,0,0,0,143,730,2577
 Potrero Hill,22:f1.5,22,7,1,0,0,267,1390,5154
 Potrero Hill,22:f2,22,12,2,0,0,477,2562,10308
-Potrero Hill,22:f3,22,18,2,1,0,805,4527,20615
+Potrero Hill,22:f3,22,19,2,1,0,805,4527,20615
 Potrero Hill,22:sa30,22,1,0,0,0,12,46,92
-Potrero Hill,22:sl30,22,40,5,2,0,247,928,1855
+Potrero Hill,22:sl30,22,39,5,2,0,247,928,1855
 Potrero Hill,22:st,22,-1,0,0,0,,,
 Potrero Hill,27:f1.25,27,0,0,0,0,33,167,591
-Potrero Hill,27:f1.5,27,1,0,0,0,61,319,1182
+Potrero Hill,27:f1.5,27,0,0,0,0,61,319,1182
 Potrero Hill,27:f2,27,1,0,0,0,109,587,2364
 Potrero Hill,27:f3,27,1,0,0,0,185,1038,4727
 Potrero Hill,27:sl30,27,1,0,0,0,57,213,425
@@ -2529,83 +2529,83 @@ Potrero Hill,33:sl30,33,2,0,0,0,61,230,459
 Potrero Hill,48:f1.25,48,5,1,0,0,77,392,1384
 Potrero Hill,48:f1.5,48,8,1,1,0,143,746,2767
 Potrero Hill,48:f2,48,13,2,1,0,256,1375,5534
-Potrero Hill,48:f3,48,19,2,1,0,432,2431,11068
+Potrero Hill,48:f3,48,20,2,1,0,432,2431,11068
 Potrero Hill,48:sa30,48,2,0,0,0,27,100,199
-Potrero Hill,48:sl30,48,17,2,4,1,133,498,996
+Potrero Hill,48:sl30,48,16,2,4,1,133,498,996
 Potrero Hill,48:st,48,0,0,0,0,,,
-Potrero Hill,55:f1.25,55,4,1,0,0,14,71,249
-Potrero Hill,55:f1.5,55,18,3,0,0,26,134,498
-Potrero Hill,55:f2,55,32,5,1,0,46,247,996
-Potrero Hill,55:f3,55,57,8,1,0,78,437,1991
-Potrero Hill,55:sa30,55,11,2,0,0,14,51,102
-Potrero Hill,55:sl30,55,28,4,1,0,24,90,179
+Potrero Hill,55:f1.25,55,5,1,0,0,14,71,249
+Potrero Hill,55:f1.5,55,19,3,1,0,26,134,498
+Potrero Hill,55:f2,55,35,5,1,0,46,247,996
+Potrero Hill,55:f3,55,62,9,2,0,78,437,1991
+Potrero Hill,55:sa30,55,10,2,0,0,14,51,102
+Potrero Hill,55:sl30,55,27,4,1,0,24,90,179
 Potrero Hill,55:st,55,-1,0,0,0,,,
 Potrero Hill,9:f1.25,9,1,0,0,0,47,241,852
 Potrero Hill,9:f1.5,9,1,0,0,0,88,459,1704
 Potrero Hill,9:f2,9,3,0,0,0,158,847,3407
 Potrero Hill,9:f3,9,4,0,0,0,266,1497,6815
 Potrero Hill,9:sa30,9,0,0,0,0,1,3,6
-Potrero Hill,9:sl30,9,20,2,1,0,82,307,613
+Potrero Hill,9:sl30,9,19,2,1,0,82,307,613
 Potrero Hill,9R:f1.25,9R,1,0,0,0,72,366,1293
 Potrero Hill,9R:f1.5,9R,1,0,0,0,134,697,2585
 Potrero Hill,9R:f2,9R,2,0,0,0,239,1285,5170
 Potrero Hill,9R:f3,9R,3,0,0,0,404,2271,10341
-Potrero Hill,9R:sl30,9R,20,2,1,0,124,465,931
-Potrero Hill,NEW:new,new route,45,7,0,0,,,
+Potrero Hill,9R:sl30,9R,19,2,1,0,124,465,931
+Potrero Hill,NEW:new,new route,43,7,0,0,,,
 Potrero Hill,T:f2,T,5,1,0,0,669,3599,14479
 Potrero Hill,T:f3,T,11,2,0,0,1131,6360,28959
 Potrero Hill,T:sa30,T,4,1,0,0,48,182,364
-Potrero Hill,T:sl30,T,32,6,1,0,348,1303,2606
+Potrero Hill,T:sl30,T,31,6,1,0,348,1303,2606
 Presidio Heights,1:f1.25,1,5,1,0,0,123,631,2227
-Presidio Heights,1:f1.5,1,10,2,1,0,230,1201,4455
-Presidio Heights,1:f2,1,18,3,1,0,412,2214,8909
-Presidio Heights,1:f3,1,26,4,1,0,696,3913,17818
+Presidio Heights,1:f1.5,1,11,2,1,0,230,1201,4455
+Presidio Heights,1:f2,1,20,3,1,0,412,2214,8909
+Presidio Heights,1:f3,1,28,5,1,0,696,3913,17818
 Presidio Heights,1:sa30,1,12,2,0,0,29,110,219
-Presidio Heights,1:sl30,1,69,12,2,0,214,802,1604
-Presidio Heights,1:st,1,-1,0,0,0,,,
+Presidio Heights,1:sl30,1,67,12,2,0,214,802,1604
+Presidio Heights,1:st,1,0,0,0,0,,,
 Presidio Heights,1X:f2,1X,3,1,0,0,,,
-Presidio Heights,1X:f3,1X,8,1,0,0,,,
+Presidio Heights,1X:f3,1X,9,2,0,0,,,
 Presidio Heights,1X:sa30,1X,0,0,0,0,,,
 Presidio Heights,1X:sl30,1X,6,1,0,0,,,
 Presidio Heights,1X:st,1X,1,0,0,0,,,
 Presidio Heights,24:f1.25,24,1,0,0,0,93,474,1675
 Presidio Heights,24:f1.5,24,1,0,0,0,173,903,3349
-Presidio Heights,24:f2,24,3,0,0,0,310,1665,6699
+Presidio Heights,24:f2,24,2,0,0,0,310,1665,6699
 Presidio Heights,24:f3,24,4,1,0,0,523,2942,13398
 Presidio Heights,24:sl30,24,10,2,0,0,161,603,1206
 Presidio Heights,2:f1.25,2,0,0,0,0,13,68,239
 Presidio Heights,2:f1.5,2,1,0,0,0,25,129,479
 Presidio Heights,2:f2,2,1,0,0,0,44,238,957
-Presidio Heights,2:f3,2,2,0,0,0,75,420,1915
+Presidio Heights,2:f3,2,3,1,0,0,75,420,1915
 Presidio Heights,2:sa30,2,1,0,0,0,3,10,20
 Presidio Heights,2:sl30,2,14,3,0,0,23,86,172
 Presidio Heights,2:st,2,0,0,0,0,,,
 Presidio Heights,33:f1.25,33,2,0,0,0,35,181,638
-Presidio Heights,33:f1.5,33,3,1,0,0,66,344,1276
-Presidio Heights,33:f2,33,5,1,0,0,118,634,2552
-Presidio Heights,33:f3,33,8,1,0,0,199,1121,5104
+Presidio Heights,33:f1.5,33,4,1,0,0,66,344,1276
+Presidio Heights,33:f2,33,6,1,0,0,118,634,2552
+Presidio Heights,33:f3,33,10,1,0,0,199,1121,5104
 Presidio Heights,33:sa30,33,1,0,0,0,6,22,45
-Presidio Heights,33:sl30,33,6,1,0,0,61,230,459
+Presidio Heights,33:sl30,33,5,1,0,0,61,230,459
 Presidio Heights,33:st,33,-2,0,0,0,,,
 Presidio Heights,38:f1.25,38,1,0,0,0,121,620,2188
 Presidio Heights,38:f1.5,38,1,0,0,0,226,1180,4376
-Presidio Heights,38:f2,38,3,1,0,0,405,2175,8753
-Presidio Heights,38:f3,38,5,1,0,0,683,3845,17506
+Presidio Heights,38:f2,38,4,1,0,0,405,2175,8753
+Presidio Heights,38:f3,38,6,1,0,0,683,3845,17506
 Presidio Heights,38:sa30,38,1,0,0,0,29,109,217
-Presidio Heights,38:sl30,38,32,6,1,0,210,788,1576
+Presidio Heights,38:sl30,38,31,6,1,0,210,788,1576
 Presidio Heights,38:st,38,-2,0,0,0,,,
 Presidio Heights,38R:f1.25,38R,6,1,0,0,182,929,3281
 Presidio Heights,38R:f1.5,38R,11,2,0,0,339,1770,6561
-Presidio Heights,38R:f2,38R,17,3,0,0,607,3261,13122
-Presidio Heights,38R:f3,38R,22,4,0,0,1025,5764,26245
-Presidio Heights,38R:sa30,38R,4,1,0,0,27,103,205
-Presidio Heights,38R:sl30,38R,84,15,1,0,315,1181,2362
+Presidio Heights,38R:f2,38R,18,3,0,0,607,3261,13122
+Presidio Heights,38R:f3,38R,23,4,0,0,1025,5764,26245
+Presidio Heights,38R:sa30,38R,3,1,0,0,27,103,205
+Presidio Heights,38R:sl30,38R,82,14,1,0,315,1181,2362
 Presidio Heights,43:f1.25,43,4,1,0,0,86,441,1558
-Presidio Heights,43:f1.5,43,7,1,0,0,161,840,3115
-Presidio Heights,43:f2,43,11,2,0,0,288,1548,6230
-Presidio Heights,43:f3,43,16,3,0,0,486,2737,12461
-Presidio Heights,43:sa30,43,3,1,0,0,11,41,82
-Presidio Heights,43:sl30,43,17,3,1,0,150,561,1121
+Presidio Heights,43:f1.5,43,8,2,0,0,161,840,3115
+Presidio Heights,43:f2,43,12,2,0,0,288,1548,6230
+Presidio Heights,43:f3,43,19,4,0,0,486,2737,12461
+Presidio Heights,43:sa30,43,2,1,0,0,11,41,82
+Presidio Heights,43:sl30,43,16,3,1,0,150,561,1121
 Presidio Heights,43:st,43,-4,-1,0,0,,,
 Presidio Heights,NEW:new,new route,1,0,0,0,,,
 Presidio,1:f1.25,1,1,0,0,0,123,631,2227
@@ -2619,19 +2619,19 @@ Presidio,1X:sl30,1X,1,0,0,0,,,
 Presidio,28:f1.25,28,1,0,0,0,100,511,1803
 Presidio,28:f1.5,28,1,0,0,0,187,972,3606
 Presidio,28:f2,28,2,0,0,0,333,1792,7211
-Presidio,28:f3,28,3,0,0,0,563,3167,14422
+Presidio,28:f3,28,3,0,1,0,563,3167,14422
 Presidio,28:sa30,28,1,0,0,0,7,27,54
 Presidio,28:sl30,28,5,0,1,0,173,649,1298
 Presidio,28:st,28,0,0,0,0,,,
 Presidio,28R:f1.25,28R,1,0,0,0,47,241,850
 Presidio,28R:f1.5,28R,1,0,0,0,88,459,1700
 Presidio,28R:f2,28R,1,0,0,0,157,845,3401
-Presidio,28R:f3,28R,2,0,0,0,266,1494,6801
+Presidio,28R:f3,28R,3,0,0,0,266,1494,6801
 Presidio,28R:sl30,28R,1,0,0,0,82,306,612
 Presidio,29:f1.25,29,0,0,0,0,154,787,2779
 Presidio,29:f1.5,29,1,0,0,0,288,1499,5557
 Presidio,29:f2,29,2,0,0,0,514,2762,11114
-Presidio,29:f3,29,3,0,0,0,868,4882,22228
+Presidio,29:f3,29,3,0,1,0,868,4882,22228
 Presidio,29:sa30,29,0,0,0,0,9,32,65
 Presidio,29:sl30,29,3,0,1,0,267,1000,2001
 Presidio,29:st,29,0,0,0,0,,,
@@ -2650,12 +2650,12 @@ Presidio,33:f1.5,33,0,0,0,0,66,344,1276
 Presidio,33:f2,33,0,0,0,0,118,634,2552
 Presidio,33:f3,33,0,0,0,0,199,1121,5104
 Presidio,33:sl30,33,0,0,0,0,61,230,459
-Presidio,43:f1.25,43,3,0,0,0,86,441,1558
-Presidio,43:f1.5,43,6,0,0,0,161,840,3115
-Presidio,43:f2,43,9,0,0,0,288,1548,6230
-Presidio,43:f3,43,13,0,0,0,486,2737,12461
+Presidio,43:f1.25,43,4,0,0,0,86,441,1558
+Presidio,43:f1.5,43,7,0,0,0,161,840,3115
+Presidio,43:f2,43,11,0,0,0,288,1548,6230
+Presidio,43:f3,43,16,0,0,0,486,2737,12461
 Presidio,43:sa30,43,0,0,0,0,11,41,82
-Presidio,43:sl30,43,9,0,0,0,150,561,1121
+Presidio,43:sl30,43,8,0,0,0,150,561,1121
 Presidio,43:st,43,1,0,0,0,,,
 Presidio,44:f1.25,44,0,0,0,0,117,598,2112
 Presidio,44:f1.5,44,0,0,0,0,219,1139,4224
@@ -2670,47 +2670,47 @@ Presidio,45:sa30,45,0,0,0,0,4,14,27
 Presidio,45:sl30,45,4,0,0,0,108,405,809
 Presidio,45:st,45,0,0,0,0,,,
 Presidio,NEW:new,new route,1,0,0,0,,,
-Russian Hill,12:f1.25,12,5,2,0,0,43,221,781
-Russian Hill,12:f1.5,12,11,3,0,0,81,421,1561
-Russian Hill,12:f2,12,20,6,0,0,144,776,3123
-Russian Hill,12:f3,12,32,10,0,0,244,1372,6246
+Russian Hill,12:f1.25,12,6,2,0,0,43,221,781
+Russian Hill,12:f1.5,12,13,4,0,0,81,421,1561
+Russian Hill,12:f2,12,23,7,0,0,144,776,3123
+Russian Hill,12:f3,12,38,11,0,0,244,1372,6246
 Russian Hill,12:sa30,12,4,1,0,0,9,33,66
-Russian Hill,12:sl30,12,53,17,0,0,75,281,562
+Russian Hill,12:sl30,12,51,16,0,0,75,281,562
 Russian Hill,12:st,12,0,0,0,0,,,
 Russian Hill,19:f1.25,19,5,2,0,0,49,250,884
-Russian Hill,19:f1.5,19,6,2,0,0,91,477,1768
-Russian Hill,19:f2,19,12,4,1,0,163,879,3536
-Russian Hill,19:f3,19,19,6,1,0,276,1553,7072
+Russian Hill,19:f1.5,19,7,2,0,0,91,477,1768
+Russian Hill,19:f2,19,13,4,1,0,163,879,3536
+Russian Hill,19:f3,19,21,7,1,0,276,1553,7072
 Russian Hill,19:sa30,19,6,2,0,0,10,37,74
-Russian Hill,19:sl30,19,31,10,1,0,85,318,636
+Russian Hill,19:sl30,19,30,9,1,0,85,318,636
 Russian Hill,19:st,19,0,0,0,0,,,
 Russian Hill,1:f1.25,1,8,3,0,0,123,631,2227
-Russian Hill,1:f1.5,1,14,5,0,0,230,1201,4455
-Russian Hill,1:f2,1,19,6,0,0,412,2214,8909
-Russian Hill,1:f3,1,29,9,0,0,696,3913,17818
+Russian Hill,1:f1.5,1,15,5,0,0,230,1201,4455
+Russian Hill,1:f2,1,21,7,0,0,412,2214,8909
+Russian Hill,1:f3,1,32,10,0,0,696,3913,17818
 Russian Hill,1:sa30,1,5,1,0,0,11,42,84
-Russian Hill,1:sl30,1,61,20,2,1,214,802,1604
+Russian Hill,1:sl30,1,59,19,2,1,214,802,1604
 Russian Hill,1:st,1,-8,-2,0,0,,,
 Russian Hill,27:f1.25,27,1,0,0,0,33,167,591
 Russian Hill,27:f1.5,27,1,0,0,0,61,319,1182
 Russian Hill,27:f2,27,2,1,0,0,109,587,2364
-Russian Hill,27:f3,27,3,1,0,0,185,1038,4727
+Russian Hill,27:f3,27,4,1,0,0,185,1038,4727
 Russian Hill,27:sa30,27,1,0,0,0,7,25,51
 Russian Hill,27:sl30,27,6,2,0,0,57,213,425
 Russian Hill,27:st,27,0,0,0,0,,,
 Russian Hill,28:f1.25,28,2,0,0,0,100,511,1803
 Russian Hill,28:f1.5,28,3,1,0,0,187,972,3606
-Russian Hill,28:f2,28,5,1,0,0,333,1792,7211
-Russian Hill,28:f3,28,9,2,1,0,563,3167,14422
+Russian Hill,28:f2,28,6,1,0,0,333,1792,7211
+Russian Hill,28:f3,28,10,2,1,0,563,3167,14422
 Russian Hill,28:sa30,28,2,0,0,0,19,72,144
-Russian Hill,28:sl30,28,10,3,1,0,173,649,1298
+Russian Hill,28:sl30,28,10,2,1,0,173,649,1298
 Russian Hill,28:st,28,-1,0,0,0,,,
 Russian Hill,30:f1.25,30,1,0,0,0,99,507,1788
 Russian Hill,30:f1.5,30,4,1,0,0,185,965,3577
-Russian Hill,30:f2,30,9,2,0,0,331,1778,7153
-Russian Hill,30:f3,30,15,2,0,0,558,3142,14306
+Russian Hill,30:f2,30,10,2,0,0,331,1778,7153
+Russian Hill,30:f3,30,15,3,0,0,558,3142,14306
 Russian Hill,30:sa30,30,3,1,0,0,41,152,304
-Russian Hill,30:sl30,30,23,5,0,0,172,644,1288
+Russian Hill,30:sl30,30,23,4,0,0,172,644,1288
 Russian Hill,30:st,30,-4,-1,0,0,,,
 Russian Hill,30X:f2,30X,2,0,0,0,,,
 Russian Hill,30X:f3,30X,2,1,0,0,,,
@@ -2718,18 +2718,18 @@ Russian Hill,30X:sa30,30X,0,0,0,0,,,
 Russian Hill,30X:sl30,30X,1,0,0,0,,,
 Russian Hill,30X:st,30X,0,0,0,0,,,
 Russian Hill,45:f1.25,45,6,2,0,0,62,318,1124
-Russian Hill,45:f1.5,45,12,4,0,0,116,606,2248
-Russian Hill,45:f2,45,21,7,0,0,208,1118,4497
-Russian Hill,45:f3,45,35,11,1,0,351,1975,8994
-Russian Hill,45:sa30,45,12,3,0,0,29,110,220
-Russian Hill,45:sl30,45,60,19,0,0,108,405,809
+Russian Hill,45:f1.5,45,13,4,0,0,116,606,2248
+Russian Hill,45:f2,45,23,7,0,0,208,1118,4497
+Russian Hill,45:f3,45,37,11,1,0,351,1975,8994
+Russian Hill,45:sa30,45,11,3,0,0,29,110,220
+Russian Hill,45:sl30,45,59,19,0,0,108,405,809
 Russian Hill,45:st,45,-1,0,0,0,,,
-Russian Hill,49:f1.25,49,9,3,0,0,260,1330,4696
-Russian Hill,49:f1.5,49,17,5,1,0,486,2533,9392
-Russian Hill,49:f2,49,26,8,1,1,868,4668,18784
-Russian Hill,49:f3,49,36,12,2,1,1467,8251,37569
+Russian Hill,49:f1.25,49,10,3,0,0,260,1330,4696
+Russian Hill,49:f1.5,49,18,6,1,0,486,2533,9392
+Russian Hill,49:f2,49,28,9,1,1,868,4668,18784
+Russian Hill,49:f3,49,39,13,2,1,1467,8251,37569
 Russian Hill,49:sa30,49,7,2,1,0,73,274,548
-Russian Hill,49:sl30,49,72,23,2,1,451,1691,3381
+Russian Hill,49:sl30,49,70,23,2,1,451,1691,3381
 Russian Hill,49:st,49,-3,-1,-1,0,,,
 Russian Hill,8:f1.25,8,1,0,0,0,132,677,2390
 Russian Hill,8:f1.5,8,2,0,0,0,247,1289,4781
@@ -2747,28 +2747,28 @@ Russian Hill,CA:sl30,CA,9,3,0,0,,,
 Russian Hill,F:f2,F,1,0,0,0,,,
 Russian Hill,F:f3,F,3,0,0,0,,,
 Russian Hill,F:sl30,F,6,1,0,0,,,
-Russian Hill,NEW:new,new route,69,17,1,0,,,
-Russian Hill,PH:f2,PH,18,5,0,0,,,
-Russian Hill,PH:f3,PH,46,15,0,0,,,
-Russian Hill,PH:sa30,PH,10,3,0,0,,,
-Russian Hill,PH:sl30,PH,32,10,0,0,,,
+Russian Hill,NEW:new,new route,67,17,1,0,,,
+Russian Hill,PH:f2,PH,18,6,0,0,,,
+Russian Hill,PH:f3,PH,47,15,0,0,,,
+Russian Hill,PH:sa30,PH,9,3,0,0,,,
+Russian Hill,PH:sl30,PH,31,9,0,0,,,
 Russian Hill,PH:st,PH,11,3,0,0,,,
 Russian Hill,PM:f2,PM,16,3,0,0,,,
 Russian Hill,PM:f3,PM,21,4,0,0,,,
 Russian Hill,PM:sa30,PM,1,0,0,0,,,
-Russian Hill,PM:sl30,PM,22,5,0,0,,,
+Russian Hill,PM:sl30,PM,21,5,0,0,,,
 Russian Hill,PM:st,PM,0,0,0,0,,,
 Seacliff,18:f1.25,18,0,0,0,0,26,133,470
 Seacliff,18:f1.5,18,0,0,0,0,49,253,940
 Seacliff,18:f2,18,0,0,0,0,87,467,1879
 Seacliff,18:f3,18,0,0,0,0,147,825,3759
 Seacliff,18:sl30,18,0,0,0,0,45,169,338
-Seacliff,1:f1.25,1,1,0,0,0,123,631,2227
+Seacliff,1:f1.25,1,1,0,1,0,123,631,2227
 Seacliff,1:f1.5,1,3,0,1,0,230,1201,4455
-Seacliff,1:f2,1,4,0,1,0,412,2214,8909
-Seacliff,1:f3,1,6,0,2,0,696,3913,17818
+Seacliff,1:f2,1,5,0,1,0,412,2214,8909
+Seacliff,1:f3,1,7,0,2,0,696,3913,17818
 Seacliff,1:sa30,1,0,0,0,0,14,51,101
-Seacliff,1:sl30,1,21,0,1,0,214,802,1604
+Seacliff,1:sl30,1,20,0,1,0,214,802,1604
 Seacliff,1:st,1,0,0,0,0,,,
 Seacliff,1X:f2,1X,1,0,0,0,,,
 Seacliff,1X:f3,1X,1,0,0,0,,,
@@ -2788,54 +2788,54 @@ Seacliff,28R:sl30,28R,0,0,0,0,82,306,612
 Seacliff,29:f1.25,29,0,0,0,0,154,787,2779
 Seacliff,29:f1.5,29,1,0,0,0,288,1499,5557
 Seacliff,29:f2,29,2,0,0,0,514,2762,11114
-Seacliff,29:f3,29,3,0,0,0,868,4882,22228
+Seacliff,29:f3,29,3,0,1,0,868,4882,22228
 Seacliff,29:sa30,29,0,0,0,0,3,13,26
 Seacliff,29:sl30,29,3,0,1,0,267,1000,2001
 Seacliff,29:st,29,0,0,0,0,,,
 Seacliff,NEW:new,new route,0,0,0,0,,,
 South of Market,12:f1.25,12,4,1,0,0,43,221,781
-South of Market,12:f1.5,12,8,3,1,1,81,421,1561
-South of Market,12:f2,12,20,7,2,1,144,776,3123
-South of Market,12:f3,12,37,13,3,1,244,1372,6246
-South of Market,12:sa30,12,11,4,0,0,15,56,112
-South of Market,12:sl30,12,15,5,2,1,75,281,562
+South of Market,12:f1.5,12,9,3,1,1,81,421,1561
+South of Market,12:f2,12,22,8,2,1,144,776,3123
+South of Market,12:f3,12,40,14,3,2,244,1372,6246
+South of Market,12:sa30,12,10,4,0,0,15,56,112
+South of Market,12:sl30,12,14,5,1,1,75,281,562
 South of Market,12:st,12,-1,0,0,0,,,
 South of Market,14:f1.25,14,2,1,0,0,155,792,2797
-South of Market,14:f1.5,14,6,3,0,0,289,1509,5593
+South of Market,14:f1.5,14,7,3,0,0,289,1509,5593
 South of Market,14:f2,14,12,6,0,0,517,2780,11187
-South of Market,14:f3,14,21,11,0,0,873,4914,22374
+South of Market,14:f3,14,22,11,0,0,873,4914,22374
 South of Market,14:sa30,14,5,3,0,0,41,155,310
 South of Market,14:sl30,14,25,12,1,1,268,1007,2014
 South of Market,14:st,14,-1,-1,0,0,,,
 South of Market,14R:f1.25,14R,6,3,0,0,153,781,2759
 South of Market,14R:f1.5,14R,11,5,1,0,285,1488,5517
-South of Market,14R:f2,14R,18,9,1,1,510,2742,11035
-South of Market,14R:f3,14R,27,13,2,1,862,4847,22069
-South of Market,14R:sa30,14R,11,6,1,0,47,177,353
-South of Market,14R:sl30,14R,41,20,2,1,265,993,1986
+South of Market,14R:f2,14R,19,9,1,1,510,2742,11035
+South of Market,14R:f3,14R,28,14,2,1,862,4847,22069
+South of Market,14R:sa30,14R,11,5,1,0,47,177,353
+South of Market,14R:sl30,14R,40,19,2,1,265,993,1986
 South of Market,14R:st,14R,0,0,0,0,,,
 South of Market,15:f1.25,15,0,0,0,0,29,148,522
 South of Market,15:f1.5,15,1,0,0,0,54,282,1044
 South of Market,15:f2,15,2,1,0,0,97,519,2088
-South of Market,15:f3,15,3,1,0,0,163,917,4176
+South of Market,15:f3,15,3,2,0,0,163,917,4176
 South of Market,15:sa30,15,1,1,0,0,4,16,33
 South of Market,15:sl30,15,4,2,0,0,50,188,376
 South of Market,15:st,15,-1,0,0,0,,,
-South of Market,19:f1.25,19,6,2,1,0,49,250,884
-South of Market,19:f1.5,19,12,5,1,1,91,477,1768
-South of Market,19:f2,19,21,8,2,1,163,879,3536
-South of Market,19:f3,19,41,15,4,2,276,1553,7072
-South of Market,19:sa30,19,12,5,1,0,11,42,84
-South of Market,19:sl30,19,27,11,5,3,85,318,636
+South of Market,19:f1.25,19,7,3,1,1,49,250,884
+South of Market,19:f1.5,19,13,5,2,1,91,477,1768
+South of Market,19:f2,19,23,9,3,2,163,879,3536
+South of Market,19:f3,19,44,17,4,2,276,1553,7072
+South of Market,19:sa30,19,12,4,1,0,11,42,84
+South of Market,19:sl30,19,25,10,5,2,85,318,636
 South of Market,19:st,19,2,1,0,0,,,
-South of Market,22:f1.25,22,1,0,0,0,143,730,2577
+South of Market,22:f1.25,22,0,0,0,0,143,730,2577
 South of Market,22:f1.5,22,1,0,0,0,267,1390,5154
 South of Market,22:f2,22,1,1,0,0,477,2562,10308
 South of Market,22:f3,22,2,1,0,0,805,4527,20615
 South of Market,22:sl30,22,3,1,0,0,247,928,1855
 South of Market,27:f1.25,27,3,1,0,0,33,167,591
 South of Market,27:f1.5,27,5,2,0,0,61,319,1182
-South of Market,27:f2,27,11,4,0,0,109,587,2364
+South of Market,27:f2,27,12,4,0,0,109,587,2364
 South of Market,27:f3,27,20,7,1,0,185,1038,4727
 South of Market,27:sa30,27,7,2,0,0,10,38,76
 South of Market,27:sl30,27,11,4,1,0,57,213,425
@@ -2855,7 +2855,7 @@ South of Market,30:st,30,0,0,0,0,,,
 South of Market,31:f1.25,31,0,0,0,0,30,155,547
 South of Market,31:f1.5,31,0,0,0,0,57,295,1094
 South of Market,31:f2,31,1,0,0,0,101,544,2189
-South of Market,31:f3,31,1,0,0,0,171,961,4378
+South of Market,31:f3,31,1,1,0,0,171,961,4378
 South of Market,31:sa30,31,0,0,0,0,1,4,8
 South of Market,31:sl30,31,3,1,1,1,53,197,394
 South of Market,31:st,31,0,0,0,0,,,
@@ -2870,20 +2870,20 @@ South of Market,38:f2,38,2,1,0,0,405,2175,8753
 South of Market,38:f3,38,2,1,0,0,683,3845,17506
 South of Market,38:sl30,38,7,3,1,1,210,788,1576
 South of Market,38R:f1.25,38R,1,1,0,0,182,929,3281
-South of Market,38R:f1.5,38R,3,1,0,0,339,1770,6561
-South of Market,38R:f2,38R,4,2,1,0,607,3261,13122
-South of Market,38R:f3,38R,7,3,1,1,1025,5764,26245
+South of Market,38R:f1.5,38R,4,2,0,0,339,1770,6561
+South of Market,38R:f2,38R,5,2,1,0,607,3261,13122
+South of Market,38R:f3,38R,8,3,1,1,1025,5764,26245
 South of Market,38R:sl30,38R,15,7,4,2,315,1181,2362
 South of Market,45:f1.25,45,1,0,0,0,62,318,1124
 South of Market,45:f1.5,45,1,1,0,0,116,606,2248
 South of Market,45:f2,45,2,1,0,0,208,1118,4497
-South of Market,45:f3,45,3,2,0,0,351,1975,8994
+South of Market,45:f3,45,3,1,0,0,351,1975,8994
 South of Market,45:sa30,45,2,1,0,0,18,69,137
 South of Market,45:sl30,45,5,2,0,0,108,405,809
 South of Market,45:st,45,0,0,0,0,,,
 South of Market,49:f1.25,49,1,1,0,0,260,1330,4696
 South of Market,49:f1.5,49,2,1,1,0,486,2533,9392
-South of Market,49:f2,49,3,2,1,1,868,4668,18784
+South of Market,49:f2,49,4,2,1,1,868,4668,18784
 South of Market,49:f3,49,6,3,2,1,1467,8251,37569
 South of Market,49:sl30,49,10,5,5,3,451,1691,3381
 South of Market,55:f1.25,55,0,0,0,0,14,71,249
@@ -2893,7 +2893,7 @@ South of Market,55:f3,55,2,1,0,0,78,437,1991
 South of Market,55:sl30,55,1,1,0,0,24,90,179
 South of Market,5:f1.25,5,0,0,0,0,35,180,635
 South of Market,5:f1.5,5,0,0,0,0,66,343,1271
-South of Market,5:f2,5,0,0,0,0,117,632,2542
+South of Market,5:f2,5,1,0,0,0,117,632,2542
 South of Market,5:f3,5,1,0,0,0,198,1116,5083
 South of Market,5:sa30,5,0,0,0,0,4,14,29
 South of Market,5:sl30,5,2,1,0,0,61,229,457
@@ -2910,35 +2910,35 @@ South of Market,6:f1.5,6,1,0,0,0,38,197,730
 South of Market,6:f2,6,1,1,0,0,68,363,1460
 South of Market,6:f3,6,3,1,0,0,114,641,2920
 South of Market,6:sa30,6,0,0,0,0,0,2,3
-South of Market,6:sl30,6,4,2,0,0,35,131,263
+South of Market,6:sl30,6,3,2,0,0,35,131,263
 South of Market,6:st,6,0,0,0,0,,,
-South of Market,7:f1.25,7,1,0,0,0,91,468,1651
+South of Market,7:f1.25,7,1,1,0,0,91,468,1651
 South of Market,7:f1.5,7,2,1,0,0,171,891,3303
 South of Market,7:f2,7,3,2,0,0,305,1642,6605
-South of Market,7:f3,7,5,3,0,0,516,2901,13210
+South of Market,7:f3,7,6,3,0,0,516,2901,13210
 South of Market,7:sa30,7,2,1,0,0,19,71,143
 South of Market,7:sl30,7,16,8,1,0,159,594,1189
 South of Market,7:st,7,0,0,0,0,,,
 South of Market,8:f1.25,8,1,0,0,0,132,677,2390
 South of Market,8:f1.5,8,2,1,0,0,247,1289,4781
 South of Market,8:f2,8,3,1,0,0,442,2376,9561
-South of Market,8:f3,8,4,2,1,0,747,4200,19123
+South of Market,8:f3,8,5,2,1,0,747,4200,19123
 South of Market,8:sa30,8,0,0,0,0,25,93,186
 South of Market,8:sl30,8,7,3,1,1,229,861,1721
 South of Market,8:st,8,-4,-2,-1,0,,,
 South of Market,8AX:f1.25,8AX,2,1,0,0,20,101,356
 South of Market,8AX:f1.5,8AX,5,2,0,0,37,192,713
-South of Market,8AX:f2,8AX,9,3,0,0,66,354,1426
-South of Market,8AX:f3,8AX,16,6,0,0,111,626,2851
+South of Market,8AX:f2,8AX,10,3,0,0,66,354,1426
+South of Market,8AX:f3,8AX,17,6,0,0,111,626,2851
 South of Market,8AX:sa30,8AX,-1,0,0,0,4,14,29
 South of Market,8AX:sl30,8AX,4,2,0,0,34,128,257
 South of Market,8AX:st,8AX,-1,0,0,0,,,
-South of Market,8BX:f1.25,8BX,6,2,0,0,28,141,498
-South of Market,8BX:f1.5,8BX,13,5,0,0,52,269,996
-South of Market,8BX:f2,8BX,19,8,0,0,92,495,1991
-South of Market,8BX:f3,8BX,31,12,1,0,155,875,3982
+South of Market,8BX:f1.25,8BX,7,3,0,0,28,141,498
+South of Market,8BX:f1.5,8BX,14,5,0,0,52,269,996
+South of Market,8BX:f2,8BX,20,8,0,0,92,495,1991
+South of Market,8BX:f3,8BX,33,13,1,0,155,875,3982
 South of Market,8BX:sa30,8BX,11,4,0,0,3,11,22
-South of Market,8BX:sl30,8BX,21,8,1,0,48,179,358
+South of Market,8BX:sl30,8BX,20,8,1,0,48,179,358
 South of Market,8BX:st,8BX,2,1,0,0,,,
 South of Market,9:f1.25,9,1,0,0,0,47,241,852
 South of Market,9:f1.5,9,1,1,0,0,88,459,1704
@@ -2949,9 +2949,9 @@ South of Market,9:sl30,9,4,2,1,0,82,307,613
 South of Market,9:st,9,-2,-1,0,0,,,
 South of Market,9R:f1.25,9R,1,1,0,0,72,366,1293
 South of Market,9R:f1.5,9R,2,1,0,0,134,697,2585
-South of Market,9R:f2,9R,4,2,0,0,239,1285,5170
-South of Market,9R:f3,9R,8,4,0,0,404,2271,10341
-South of Market,9R:sa30,9R,2,2,0,0,27,101,201
+South of Market,9R:f2,9R,4,3,0,0,239,1285,5170
+South of Market,9R:f3,9R,8,5,0,0,404,2271,10341
+South of Market,9R:sa30,9R,2,1,0,0,27,101,201
 South of Market,9R:sl30,9R,10,5,1,0,124,465,931
 South of Market,9R:st,9R,-1,-1,0,0,,,
 South of Market,F:f2,F,1,0,0,0,,,
@@ -2962,120 +2962,120 @@ South of Market,F:st,F,0,0,0,0,,,
 South of Market,J:f2,J,8,4,1,0,193,1039,4179
 South of Market,J:f3,J,7,3,2,1,326,1835,8358
 South of Market,J:sa30,J,4,2,0,0,8,31,63
-South of Market,J:sl30,J,10,5,1,0,100,376,752
-South of Market,K:f2,K,7,4,0,0,393,2115,8511
-South of Market,K:f3,K,20,10,1,1,665,3738,17022
+South of Market,J:sl30,J,10,4,1,0,100,376,752
+South of Market,K:f2,K,8,4,0,0,393,2115,8511
+South of Market,K:f3,K,21,10,1,1,665,3738,17022
 South of Market,K:sa30,K,5,2,0,0,19,73,146
-South of Market,K:sl30,K,16,8,1,1,204,766,1532
+South of Market,K:sl30,K,15,8,1,1,204,766,1532
 South of Market,L:f2,L,8,4,0,0,475,2555,10279
 South of Market,L:f3,L,19,9,1,0,803,4515,20559
 South of Market,L:sa30,L,4,1,0,0,19,71,142
 South of Market,L:sl30,L,12,5,1,1,247,925,1850
 South of Market,M:f2,M,11,6,1,0,588,3162,12722
-South of Market,M:f3,M,17,8,1,1,993,5588,25443
+South of Market,M:f3,M,16,8,1,1,993,5588,25443
 South of Market,M:sa30,M,6,3,0,0,22,82,164
-South of Market,M:sl30,M,17,8,2,1,305,1145,2290
-South of Market,N:f2,N,21,11,1,0,876,4709,18946
-South of Market,N:f3,N,30,16,1,0,1479,8321,37891
+South of Market,M:sl30,M,17,7,2,1,305,1145,2290
+South of Market,N:f2,N,23,12,1,0,876,4709,18946
+South of Market,N:f3,N,33,17,1,0,1479,8321,37891
 South of Market,N:sa30,N,7,3,0,0,28,107,213
-South of Market,N:sl30,N,32,16,1,1,455,1705,3410
+South of Market,N:sl30,N,31,15,1,1,455,1705,3410
 South of Market,NEW:new,new route,0,0,0,0,,,
 South of Market,PH:f2,PH,0,0,0,0,,,
 South of Market,PH:f3,PH,1,1,0,0,,,
 South of Market,PH:sa30,PH,0,0,0,0,,,
-South of Market,PH:sl30,PH,2,1,0,0,,,
+South of Market,PH:sl30,PH,1,1,0,0,,,
 South of Market,PM:f2,PM,1,1,0,0,,,
 South of Market,PM:f3,PM,1,1,0,0,,,
 South of Market,PM:sa30,PM,0,0,0,0,,,
 South of Market,PM:sl30,PM,2,1,0,0,,,
-South of Market,T:f2,T,14,6,1,0,669,3599,14479
-South of Market,T:f3,T,22,9,1,0,1131,6360,28959
+South of Market,T:f2,T,15,6,1,0,669,3599,14479
+South of Market,T:f3,T,24,9,1,0,1131,6360,28959
 South of Market,T:sa30,T,2,1,0,0,32,121,242
 South of Market,T:sl30,T,15,6,1,0,348,1303,2606
-Sunset/Parkside,18:f1.25,18,14,1,4,1,26,133,470
-Sunset/Parkside,18:f1.5,18,28,2,7,1,49,253,940
-Sunset/Parkside,18:f2,18,55,3,13,2,87,467,1879
-Sunset/Parkside,18:f3,18,96,5,19,2,147,825,3759
-Sunset/Parkside,18:sa30,18,39,2,7,1,25,94,187
-Sunset/Parkside,18:sl30,18,78,4,12,1,45,169,338
+Sunset/Parkside,18:f1.25,18,15,1,5,1,26,133,470
+Sunset/Parkside,18:f1.5,18,31,2,8,1,49,253,940
+Sunset/Parkside,18:f2,18,60,3,15,2,87,467,1879
+Sunset/Parkside,18:f3,18,104,6,22,3,147,825,3759
+Sunset/Parkside,18:sa30,18,37,2,7,1,25,94,187
+Sunset/Parkside,18:sl30,18,75,4,11,1,45,169,338
 Sunset/Parkside,18:st,18,11,1,2,0,,,
-Sunset/Parkside,23:f1.25,23,5,0,0,0,24,122,432
-Sunset/Parkside,23:f1.5,23,34,2,1,0,45,233,863
-Sunset/Parkside,23:f2,23,51,2,2,0,80,429,1726
-Sunset/Parkside,23:f3,23,101,5,4,0,135,758,3453
+Sunset/Parkside,23:f1.25,23,6,0,1,0,24,122,432
+Sunset/Parkside,23:f1.5,23,40,2,2,0,45,233,863
+Sunset/Parkside,23:f2,23,59,3,3,0,80,429,1726
+Sunset/Parkside,23:f3,23,118,5,5,1,135,758,3453
 Sunset/Parkside,23:sa30,23,11,1,1,0,9,33,66
-Sunset/Parkside,23:sl30,23,48,2,1,0,41,155,311
+Sunset/Parkside,23:sl30,23,47,2,1,0,41,155,311
 Sunset/Parkside,23:st,23,2,0,-1,0,,,
-Sunset/Parkside,28:f1.25,28,10,0,1,0,100,511,1803
-Sunset/Parkside,28:f1.5,28,20,1,2,0,187,972,3606
-Sunset/Parkside,28:f2,28,37,2,3,0,333,1792,7211
-Sunset/Parkside,28:f3,28,54,3,5,1,563,3167,14422
-Sunset/Parkside,28:sa30,28,45,2,5,1,58,216,433
-Sunset/Parkside,28:sl30,28,88,4,8,1,173,649,1298
+Sunset/Parkside,28:f1.25,28,11,1,1,0,100,511,1803
+Sunset/Parkside,28:f1.5,28,21,1,2,0,187,972,3606
+Sunset/Parkside,28:f2,28,39,2,3,0,333,1792,7211
+Sunset/Parkside,28:f3,28,58,3,5,1,563,3167,14422
+Sunset/Parkside,28:sa30,28,43,2,5,1,58,216,433
+Sunset/Parkside,28:sl30,28,85,4,8,1,173,649,1298
 Sunset/Parkside,28:st,28,3,0,0,0,,,
 Sunset/Parkside,28R:f1.25,28R,12,1,1,0,47,241,850
-Sunset/Parkside,28R:f1.5,28R,18,1,2,0,88,459,1700
-Sunset/Parkside,28R:f2,28R,33,2,3,0,157,845,3401
-Sunset/Parkside,28R:f3,28R,58,3,5,1,266,1494,6801
-Sunset/Parkside,28R:sa30,28R,33,2,3,0,38,141,283
-Sunset/Parkside,28R:sl30,28R,49,3,3,0,82,306,612
-Sunset/Parkside,29:f1.25,29,29,1,6,1,154,787,2779
-Sunset/Parkside,29:f1.5,29,47,2,11,1,288,1499,5557
-Sunset/Parkside,29:f2,29,71,3,14,1,514,2762,11114
-Sunset/Parkside,29:f3,29,108,5,20,2,868,4882,22228
-Sunset/Parkside,29:sa30,29,94,4,15,2,65,245,490
-Sunset/Parkside,29:sl30,29,175,8,23,2,267,1000,2001
+Sunset/Parkside,28R:f1.5,28R,19,1,2,0,88,459,1700
+Sunset/Parkside,28R:f2,28R,35,2,4,0,157,845,3401
+Sunset/Parkside,28R:f3,28R,61,3,6,1,266,1494,6801
+Sunset/Parkside,28R:sa30,28R,32,2,2,0,38,141,283
+Sunset/Parkside,28R:sl30,28R,47,3,3,0,82,306,612
+Sunset/Parkside,29:f1.25,29,31,1,7,1,154,787,2779
+Sunset/Parkside,29:f1.5,29,50,2,11,1,288,1499,5557
+Sunset/Parkside,29:f2,29,76,4,15,2,514,2762,11114
+Sunset/Parkside,29:f3,29,115,5,21,2,868,4882,22228
+Sunset/Parkside,29:sa30,29,91,4,15,2,65,245,490
+Sunset/Parkside,29:sl30,29,169,8,22,2,267,1000,2001
 Sunset/Parkside,29:st,29,10,1,2,0,,,
 Sunset/Parkside,48:f1.25,48,21,1,3,0,77,392,1384
 Sunset/Parkside,48:f1.5,48,44,2,7,1,143,746,2767
-Sunset/Parkside,48:f2,48,68,3,13,2,256,1375,5534
-Sunset/Parkside,48:f3,48,106,5,19,2,432,2431,11068
-Sunset/Parkside,48:sa30,48,50,3,7,1,37,140,280
-Sunset/Parkside,48:sl30,48,146,8,11,1,133,498,996
-Sunset/Parkside,48:st,48,31,2,4,0,,,
+Sunset/Parkside,48:f2,48,68,3,13,1,256,1375,5534
+Sunset/Parkside,48:f3,48,107,5,19,2,432,2431,11068
+Sunset/Parkside,48:sa30,48,49,3,6,1,37,140,280
+Sunset/Parkside,48:sl30,48,143,7,10,1,133,498,996
+Sunset/Parkside,48:st,48,31,2,3,0,,,
 Sunset/Parkside,57:f1.25,57,0,0,0,0,15,79,278
 Sunset/Parkside,57:f1.5,57,1,0,0,0,29,150,555
 Sunset/Parkside,57:f2,57,2,0,0,0,51,276,1110
 Sunset/Parkside,57:f3,57,4,0,0,0,87,488,2220
 Sunset/Parkside,57:sa30,57,0,0,0,0,1,4,8
-Sunset/Parkside,57:sl30,57,9,0,0,0,27,100,200
+Sunset/Parkside,57:sl30,57,8,0,0,0,27,100,200
 Sunset/Parkside,57:st,57,-1,0,0,0,,,
 Sunset/Parkside,58:f2,58,1,0,0,0,,,
 Sunset/Parkside,58:f3,58,2,0,0,0,,,
 Sunset/Parkside,58:sa30,58,2,0,0,0,,,
 Sunset/Parkside,58:sl30,58,3,0,0,0,,,
 Sunset/Parkside,58:st,58,0,0,0,0,,,
-Sunset/Parkside,66:f1.25,66,3,0,1,0,6,32,113
-Sunset/Parkside,66:f1.5,66,7,0,3,0,12,61,225
-Sunset/Parkside,66:f2,66,23,1,5,1,21,112,451
-Sunset/Parkside,66:f3,66,42,2,9,1,35,198,901
-Sunset/Parkside,66:sa30,66,7,0,1,0,5,20,39
-Sunset/Parkside,66:sl30,66,18,1,1,0,11,41,81
+Sunset/Parkside,66:f1.25,66,4,0,1,0,6,32,113
+Sunset/Parkside,66:f1.5,66,8,0,3,0,12,61,225
+Sunset/Parkside,66:f2,66,26,1,6,1,21,112,451
+Sunset/Parkside,66:f3,66,46,2,9,1,35,198,901
+Sunset/Parkside,66:sa30,66,6,0,1,0,5,20,39
+Sunset/Parkside,66:sl30,66,17,1,1,0,11,41,81
 Sunset/Parkside,66:st,66,2,0,-1,0,,,
-Sunset/Parkside,7:f1.25,7,37,2,1,0,91,468,1651
-Sunset/Parkside,7:f1.5,7,59,3,2,0,171,891,3303
-Sunset/Parkside,7:f2,7,100,5,3,0,305,1642,6605
-Sunset/Parkside,7:f3,7,154,8,6,1,516,2901,13210
-Sunset/Parkside,7:sa30,7,110,5,4,0,63,238,476
-Sunset/Parkside,7:sl30,7,372,19,5,1,159,594,1189
+Sunset/Parkside,7:f1.25,7,42,2,1,0,91,468,1651
+Sunset/Parkside,7:f1.5,7,68,4,2,0,171,891,3303
+Sunset/Parkside,7:f2,7,115,6,4,0,305,1642,6605
+Sunset/Parkside,7:f3,7,177,10,6,1,516,2901,13210
+Sunset/Parkside,7:sa30,7,106,5,4,0,63,238,476
+Sunset/Parkside,7:sl30,7,361,18,5,1,159,594,1189
 Sunset/Parkside,7:st,7,20,1,0,0,,,
 Sunset/Parkside,K:f2,K,14,1,0,0,393,2115,8511
 Sunset/Parkside,K:f3,K,40,2,1,0,665,3738,17022
-Sunset/Parkside,K:sl30,K,114,5,1,0,204,766,1532
-Sunset/Parkside,L:f2,L,140,7,3,0,475,2555,10279
-Sunset/Parkside,L:f3,L,203,10,4,0,803,4515,20559
-Sunset/Parkside,L:sa30,L,132,7,3,0,123,463,925
-Sunset/Parkside,L:sl30,L,547,27,5,1,247,925,1850
+Sunset/Parkside,K:sl30,K,112,5,1,0,204,766,1532
+Sunset/Parkside,L:f2,L,158,8,3,0,475,2555,10279
+Sunset/Parkside,L:f3,L,227,11,4,1,803,4515,20559
+Sunset/Parkside,L:sa30,L,129,7,2,0,123,463,925
+Sunset/Parkside,L:sl30,L,537,26,5,1,247,925,1850
 Sunset/Parkside,L:st,L,10,0,-1,0,,,
 Sunset/Parkside,M:f2,M,30,1,0,0,588,3162,12722
-Sunset/Parkside,M:f3,M,41,2,0,0,993,5588,25443
+Sunset/Parkside,M:f3,M,40,2,0,0,993,5588,25443
 Sunset/Parkside,M:sa30,M,0,0,0,0,11,41,82
-Sunset/Parkside,M:sl30,M,121,5,1,0,305,1145,2290
+Sunset/Parkside,M:sl30,M,118,5,1,0,305,1145,2290
 Sunset/Parkside,M:st,M,0,0,0,0,,,
-Sunset/Parkside,N:f2,N,90,5,2,0,876,4709,18946
-Sunset/Parkside,N:f3,N,130,7,3,0,1479,8321,37891
-Sunset/Parkside,N:sa30,N,97,5,3,0,156,586,1172
-Sunset/Parkside,N:sl30,N,463,25,4,0,455,1705,3410
+Sunset/Parkside,N:f2,N,101,6,2,0,876,4709,18946
+Sunset/Parkside,N:f3,N,145,8,3,0,1479,8321,37891
+Sunset/Parkside,N:sa30,N,94,5,3,0,156,586,1172
+Sunset/Parkside,N:sl30,N,452,25,4,0,455,1705,3410
 Sunset/Parkside,N:st,N,0,1,-1,0,,,
 Sunset/Parkside,NEW:new,new route,1,0,0,0,,,
 Tenderloin,14:f1.25,14,0,0,0,0,155,792,2797
@@ -3090,29 +3090,29 @@ Tenderloin,14R:f3,14R,7,5,1,1,862,4847,22069
 Tenderloin,14R:sl30,14R,15,10,1,1,265,993,1986
 Tenderloin,15:f1.25,15,0,0,0,0,29,148,522
 Tenderloin,15:f1.5,15,1,1,0,0,54,282,1044
-Tenderloin,15:f2,15,2,1,0,0,97,519,2088
-Tenderloin,15:f3,15,3,2,0,0,163,917,4176
-Tenderloin,15:sl30,15,7,4,0,0,50,188,376
-Tenderloin,19:f1.25,19,6,3,1,0,49,250,884
-Tenderloin,19:f1.5,19,9,6,1,1,91,477,1768
-Tenderloin,19:f2,19,16,10,2,1,163,879,3536
-Tenderloin,19:f3,19,25,16,3,2,276,1553,7072
-Tenderloin,19:sa30,19,9,5,1,1,11,39,79
-Tenderloin,19:sl30,19,27,17,3,3,85,318,636
-Tenderloin,19:st,19,-2,-2,-1,-1,,,
+Tenderloin,15:f2,15,2,2,0,0,97,519,2088
+Tenderloin,15:f3,15,4,2,0,0,163,917,4176
+Tenderloin,15:sl30,15,6,4,0,0,50,188,376
+Tenderloin,19:f1.25,19,6,4,1,1,49,250,884
+Tenderloin,19:f1.5,19,10,6,1,1,91,477,1768
+Tenderloin,19:f2,19,18,11,2,1,163,879,3536
+Tenderloin,19:f3,19,28,17,3,2,276,1553,7072
+Tenderloin,19:sa30,19,8,5,1,1,11,39,79
+Tenderloin,19:sl30,19,26,16,3,2,85,318,636
+Tenderloin,19:st,19,-2,-1,-1,-1,,,
 Tenderloin,27:f1.25,27,0,0,0,0,33,167,591
 Tenderloin,27:f1.5,27,1,1,0,0,61,319,1182
 Tenderloin,27:f2,27,3,2,0,0,109,587,2364
 Tenderloin,27:f3,27,6,4,0,0,185,1038,4727
 Tenderloin,27:sa30,27,2,2,0,0,9,33,66
-Tenderloin,27:sl30,27,11,7,0,0,57,213,425
+Tenderloin,27:sl30,27,10,7,0,0,57,213,425
 Tenderloin,27:st,27,0,0,0,0,,,
 Tenderloin,2:f1.25,2,2,1,0,0,13,68,239
 Tenderloin,2:f1.5,2,3,2,0,0,25,129,479
 Tenderloin,2:f2,2,6,4,0,0,44,238,957
-Tenderloin,2:f3,2,10,7,0,0,75,420,1915
+Tenderloin,2:f3,2,11,7,0,0,75,420,1915
 Tenderloin,2:sa30,2,3,2,0,0,4,13,27
-Tenderloin,2:sl30,2,8,5,0,0,23,86,172
+Tenderloin,2:sl30,2,7,5,0,0,23,86,172
 Tenderloin,2:st,2,0,0,0,0,,,
 Tenderloin,30:f1.25,30,0,0,0,0,99,507,1788
 Tenderloin,30:f1.5,30,0,0,0,0,185,965,3577
@@ -3121,43 +3121,43 @@ Tenderloin,30:f3,30,1,1,0,0,558,3142,14306
 Tenderloin,30:sl30,30,2,1,0,0,172,644,1288
 Tenderloin,31:f1.25,31,1,0,0,0,30,155,547
 Tenderloin,31:f1.5,31,1,1,0,0,57,295,1094
-Tenderloin,31:f2,31,3,2,0,0,101,544,2189
-Tenderloin,31:f3,31,6,4,1,1,171,961,4378
+Tenderloin,31:f2,31,3,2,1,0,101,544,2189
+Tenderloin,31:f3,31,7,4,1,1,171,961,4378
 Tenderloin,31:sa30,31,4,2,0,0,9,33,66
-Tenderloin,31:sl30,31,9,6,2,2,53,197,394
+Tenderloin,31:sl30,31,9,5,2,2,53,197,394
 Tenderloin,31:st,31,0,0,0,0,,,
-Tenderloin,38:f1.25,38,8,5,0,0,121,620,2188
-Tenderloin,38:f1.5,38,15,10,0,0,226,1180,4376
-Tenderloin,38:f2,38,24,16,0,0,405,2175,8753
-Tenderloin,38:f3,38,43,29,1,1,683,3845,17506
-Tenderloin,38:sa30,38,16,11,0,0,27,100,199
-Tenderloin,38:sl30,38,45,30,3,2,210,788,1576
+Tenderloin,38:f1.25,38,9,6,0,0,121,620,2188
+Tenderloin,38:f1.5,38,16,11,0,0,226,1180,4376
+Tenderloin,38:f2,38,26,17,0,0,405,2175,8753
+Tenderloin,38:f3,38,46,31,1,1,683,3845,17506
+Tenderloin,38:sa30,38,16,10,0,0,27,100,199
+Tenderloin,38:sl30,38,44,29,2,2,210,788,1576
 Tenderloin,38:st,38,-4,-3,0,0,,,
-Tenderloin,38R:f1.25,38R,7,5,0,0,182,929,3281
-Tenderloin,38R:f1.5,38R,14,10,1,1,339,1770,6561
-Tenderloin,38R:f2,38R,23,16,1,1,607,3261,13122
-Tenderloin,38R:f3,38R,36,26,2,2,1025,5764,26245
-Tenderloin,38R:sa30,38R,10,6,0,0,41,154,308
-Tenderloin,38R:sl30,38R,54,37,6,4,315,1181,2362
+Tenderloin,38R:f1.25,38R,8,6,1,0,182,929,3281
+Tenderloin,38R:f1.5,38R,15,10,1,1,339,1770,6561
+Tenderloin,38R:f2,38R,25,18,1,1,607,3261,13122
+Tenderloin,38R:f3,38R,39,28,2,2,1025,5764,26245
+Tenderloin,38R:sa30,38R,9,6,0,0,41,154,308
+Tenderloin,38R:sl30,38R,53,36,5,4,315,1181,2362
 Tenderloin,38R:st,38R,-1,-1,0,0,,,
 Tenderloin,45:f1.25,45,0,0,0,0,62,318,1124
 Tenderloin,45:f1.5,45,1,1,0,0,116,606,2248
 Tenderloin,45:f2,45,1,1,0,0,208,1118,4497
 Tenderloin,45:f3,45,2,1,0,0,351,1975,8994
 Tenderloin,45:sl30,45,1,1,0,0,108,405,809
-Tenderloin,49:f1.25,49,5,3,0,0,260,1330,4696
-Tenderloin,49:f1.5,49,10,6,1,1,486,2533,9392
-Tenderloin,49:f2,49,15,9,2,2,868,4668,18784
-Tenderloin,49:f3,49,22,14,3,3,1467,8251,37569
+Tenderloin,49:f1.25,49,6,3,0,0,260,1330,4696
+Tenderloin,49:f1.5,49,11,7,2,1,486,2533,9392
+Tenderloin,49:f2,49,15,10,3,2,868,4668,18784
+Tenderloin,49:f3,49,23,15,4,3,1467,8251,37569
 Tenderloin,49:sa30,49,11,7,0,0,49,183,366
-Tenderloin,49:sl30,49,32,21,7,5,451,1691,3381
+Tenderloin,49:sl30,49,32,20,7,5,451,1691,3381
 Tenderloin,49:st,49,-1,-1,0,0,,,
 Tenderloin,5:f1.25,5,0,0,0,0,35,180,635
 Tenderloin,5:f1.5,5,0,0,0,0,66,343,1271
 Tenderloin,5:f2,5,1,0,0,0,117,632,2542
 Tenderloin,5:f3,5,1,1,0,0,198,1116,5083
 Tenderloin,5:sa30,5,1,1,0,0,8,29,57
-Tenderloin,5:sl30,5,4,2,0,0,61,229,457
+Tenderloin,5:sl30,5,3,2,0,0,61,229,457
 Tenderloin,5:st,5,0,0,0,0,,,
 Tenderloin,5R:f1.25,5R,1,1,0,0,66,336,1185
 Tenderloin,5R:f1.5,5R,1,1,0,0,123,639,2370
@@ -3183,8 +3183,8 @@ Tenderloin,7:st,7,-1,0,0,0,,,
 Tenderloin,8:f1.25,8,1,1,0,0,132,677,2390
 Tenderloin,8:f1.5,8,2,1,0,0,247,1289,4781
 Tenderloin,8:f2,8,3,2,0,0,442,2376,9561
-Tenderloin,8:f3,8,4,2,0,0,747,4200,19123
-Tenderloin,8:sl30,8,10,7,1,0,229,861,1721
+Tenderloin,8:f3,8,4,3,0,0,747,4200,19123
+Tenderloin,8:sl30,8,10,6,1,0,229,861,1721
 Tenderloin,9:f1.25,9,0,0,0,0,47,241,852
 Tenderloin,9:f1.5,9,1,0,0,0,88,459,1704
 Tenderloin,9:f2,9,2,1,0,0,158,847,3407
@@ -3193,10 +3193,10 @@ Tenderloin,9:sa30,9,0,0,0,0,8,31,62
 Tenderloin,9:sl30,9,4,3,0,0,82,307,613
 Tenderloin,9:st,9,0,0,0,0,,,
 Tenderloin,9R:f1.25,9R,2,1,0,0,72,366,1293
-Tenderloin,9R:f1.5,9R,3,2,0,0,134,697,2585
-Tenderloin,9R:f2,9R,5,3,0,0,239,1285,5170
-Tenderloin,9R:f3,9R,11,7,0,0,404,2271,10341
-Tenderloin,9R:sa30,9R,3,2,0,0,18,69,138
+Tenderloin,9R:f1.5,9R,4,2,0,0,134,697,2585
+Tenderloin,9R:f2,9R,6,4,0,0,239,1285,5170
+Tenderloin,9R:f3,9R,12,8,0,0,404,2271,10341
+Tenderloin,9R:sa30,9R,2,2,0,0,18,69,138
 Tenderloin,9R:sl30,9R,16,10,1,1,124,465,931
 Tenderloin,9R:st,9R,-1,-1,0,0,,,
 Tenderloin,F:f2,F,1,1,0,0,,,
@@ -3205,25 +3205,25 @@ Tenderloin,F:sa30,F,2,1,0,0,,,
 Tenderloin,F:sl30,F,2,1,0,0,,,
 Tenderloin,F:st,F,-1,0,0,0,,,
 Tenderloin,J:f2,J,8,5,1,0,193,1039,4179
-Tenderloin,J:f3,J,8,5,1,1,326,1835,8358
+Tenderloin,J:f3,J,8,5,2,1,326,1835,8358
 Tenderloin,J:sa30,J,3,2,0,0,13,47,94
 Tenderloin,J:sl30,J,11,7,0,0,100,376,752
-Tenderloin,K:f2,K,8,5,0,0,393,2115,8511
-Tenderloin,K:f3,K,21,13,1,0,665,3738,17022
+Tenderloin,K:f2,K,9,5,0,0,393,2115,8511
+Tenderloin,K:f3,K,21,13,1,1,665,3738,17022
 Tenderloin,K:sa30,K,4,2,0,0,29,109,219
 Tenderloin,K:sl30,K,20,13,1,1,204,766,1532
 Tenderloin,L:f2,L,7,4,0,0,475,2555,10279
 Tenderloin,L:f3,L,20,12,0,0,803,4515,20559
-Tenderloin,L:sa30,L,5,3,0,0,28,107,213
-Tenderloin,L:sl30,L,16,10,1,1,247,925,1850
-Tenderloin,M:f2,M,15,9,0,0,588,3162,12722
+Tenderloin,L:sa30,L,4,3,0,0,28,107,213
+Tenderloin,L:sl30,L,15,10,1,1,247,925,1850
+Tenderloin,M:f2,M,15,9,1,0,588,3162,12722
 Tenderloin,M:f3,M,21,13,1,1,993,5588,25443
-Tenderloin,M:sa30,M,5,3,0,0,33,123,245
-Tenderloin,M:sl30,M,17,10,2,1,305,1145,2290
-Tenderloin,N:f2,N,19,12,0,0,876,4709,18946
-Tenderloin,N:f3,N,31,19,0,0,1479,8321,37891
+Tenderloin,M:sa30,M,4,3,0,0,33,123,245
+Tenderloin,M:sl30,M,16,10,2,1,305,1145,2290
+Tenderloin,N:f2,N,21,13,0,0,876,4709,18946
+Tenderloin,N:f3,N,34,21,0,0,1479,8321,37891
 Tenderloin,N:sa30,N,5,3,0,0,43,160,320
-Tenderloin,N:sl30,N,31,19,1,0,455,1705,3410
+Tenderloin,N:sl30,N,30,19,1,0,455,1705,3410
 Tenderloin,NEW:new,new route,1,0,0,0,,,
 Tenderloin,PH:f2,PH,1,1,0,0,,,
 Tenderloin,PH:f3,PH,2,1,0,0,,,
@@ -3236,12 +3236,12 @@ Tenderloin,PM:sa30,PM,1,1,0,0,,,
 Tenderloin,PM:sl30,PM,3,2,0,0,,,
 Tenderloin,PM:st,PM,0,0,0,0,,,
 Tenderloin,T:f2,T,9,6,0,0,669,3599,14479
-Tenderloin,T:f3,T,15,11,0,0,1131,6360,28959
+Tenderloin,T:f3,T,16,11,0,0,1131,6360,28959
 Tenderloin,T:sl30,T,15,10,0,0,348,1303,2606
-Treasure Island,25:f1.25,25,8,1,0,0,12,63,221
-Treasure Island,25:f1.5,25,12,1,1,0,23,119,441
-Treasure Island,25:f2,25,18,1,1,0,41,219,883
-Treasure Island,25:f3,25,22,2,1,0,69,388,1765
+Treasure Island,25:f1.25,25,8,1,1,0,12,63,221
+Treasure Island,25:f1.5,25,14,1,1,0,23,119,441
+Treasure Island,25:f2,25,20,1,1,0,41,219,883
+Treasure Island,25:f3,25,25,2,2,0,69,388,1765
 Treasure Island,25:sa30,25,7,1,0,0,16,61,121
 Treasure Island,25:sl30,25,14,1,1,0,21,79,159
 Treasure Island,25:st,25,-1,0,0,0,,,
@@ -3255,25 +3255,25 @@ Twin Peaks,33:f1.25,33,3,0,0,0,35,181,638
 Twin Peaks,33:f1.5,33,5,0,0,0,66,344,1276
 Twin Peaks,33:f2,33,7,0,0,0,118,634,2552
 Twin Peaks,33:f3,33,10,1,0,0,199,1121,5104
-Twin Peaks,33:sl30,33,4,0,0,0,61,230,459
-Twin Peaks,35:f2,35,9,1,0,0,,,
+Twin Peaks,33:sl30,33,3,0,0,0,61,230,459
+Twin Peaks,35:f2,35,8,1,0,0,,,
 Twin Peaks,35:f3,35,9,1,0,0,,,
 Twin Peaks,35:sa30,35,5,0,0,0,,,
-Twin Peaks,35:sl30,35,12,1,0,0,,,
-Twin Peaks,35:st,35,5,0,0,0,,,
+Twin Peaks,35:sl30,35,11,1,0,0,,,
+Twin Peaks,35:st,35,4,0,0,0,,,
 Twin Peaks,36:f1.25,36,0,0,0,0,8,41,146
-Twin Peaks,36:f1.5,36,1,0,0,0,15,79,292
-Twin Peaks,36:f2,36,5,0,0,0,27,145,584
-Twin Peaks,36:f3,36,12,0,1,0,46,256,1167
+Twin Peaks,36:f1.5,36,2,0,0,0,15,79,292
+Twin Peaks,36:f2,36,6,0,0,0,27,145,584
+Twin Peaks,36:f3,36,14,1,1,0,46,256,1167
 Twin Peaks,36:sa30,36,1,0,0,0,4,13,27
 Twin Peaks,36:sl30,36,1,0,0,0,14,53,105
 Twin Peaks,36:st,36,1,0,0,0,,,
-Twin Peaks,37:f1.25,37,25,1,0,0,11,56,197
-Twin Peaks,37:f1.5,37,26,2,0,0,20,106,394
-Twin Peaks,37:f2,37,40,2,0,0,36,196,789
-Twin Peaks,37:f3,37,52,3,1,0,62,347,1578
-Twin Peaks,37:sa30,37,6,0,0,0,5,17,34
-Twin Peaks,37:sl30,37,36,2,0,0,19,71,142
+Twin Peaks,37:f1.25,37,28,2,0,0,11,56,197
+Twin Peaks,37:f1.5,37,31,2,0,0,20,106,394
+Twin Peaks,37:f2,37,48,3,0,0,36,196,789
+Twin Peaks,37:f3,37,62,4,1,0,62,347,1578
+Twin Peaks,37:sa30,37,5,0,0,0,5,17,34
+Twin Peaks,37:sl30,37,35,2,0,0,19,71,142
 Twin Peaks,37:st,37,-1,0,0,0,,,
 Twin Peaks,43:f1.25,43,1,0,0,0,86,441,1558
 Twin Peaks,43:f1.5,43,1,0,0,0,161,840,3115
@@ -3294,12 +3294,12 @@ Twin Peaks,48:f1.5,48,3,0,0,0,143,746,2767
 Twin Peaks,48:f2,48,4,0,0,0,256,1375,5534
 Twin Peaks,48:f3,48,6,0,1,0,432,2431,11068
 Twin Peaks,48:sa30,48,0,0,0,0,5,18,37
-Twin Peaks,48:sl30,48,9,1,1,0,133,498,996
+Twin Peaks,48:sl30,48,9,0,1,0,133,498,996
 Twin Peaks,48:st,48,-3,0,0,0,,,
 Twin Peaks,52:f1.25,52,1,0,0,0,16,82,289
 Twin Peaks,52:f1.5,52,1,0,0,0,30,156,577
 Twin Peaks,52:f2,52,3,0,0,0,53,287,1155
-Twin Peaks,52:f3,52,3,0,0,0,90,507,2310
+Twin Peaks,52:f3,52,4,0,0,0,90,507,2310
 Twin Peaks,52:sa30,52,0,0,0,0,5,18,36
 Twin Peaks,52:sl30,52,-1,0,0,0,28,104,208
 Twin Peaks,52:st,52,0,0,0,0,,,
@@ -3311,68 +3311,68 @@ Twin Peaks,6:sl30,6,0,0,0,0,35,131,263
 Twin Peaks,K:f2,K,2,0,0,0,393,2115,8511
 Twin Peaks,K:f3,K,14,1,0,0,665,3738,17022
 Twin Peaks,K:sa30,K,0,0,0,0,10,36,73
-Twin Peaks,K:sl30,K,17,1,0,0,204,766,1532
+Twin Peaks,K:sl30,K,16,1,0,0,204,766,1532
 Twin Peaks,L:f2,L,4,0,0,0,475,2555,10279
 Twin Peaks,L:f3,L,15,1,0,0,803,4515,20559
 Twin Peaks,L:sa30,L,0,0,0,0,9,36,71
 Twin Peaks,L:sl30,L,11,1,0,0,247,925,1850
-Twin Peaks,M:f2,M,4,0,0,0,588,3162,12722
+Twin Peaks,M:f2,M,3,0,0,0,588,3162,12722
 Twin Peaks,M:f3,M,12,1,1,0,993,5588,25443
 Twin Peaks,M:sa30,M,0,0,0,0,11,41,82
-Twin Peaks,M:sl30,M,13,1,0,0,305,1145,2290
-Twin Peaks,NEW:new,new route,16,1,1,0,,,
-Visitacion Valley,29:f1.25,29,2,0,1,0,154,787,2779
-Visitacion Valley,29:f1.5,29,5,0,1,0,288,1499,5557
+Twin Peaks,M:sl30,M,12,1,0,0,305,1145,2290
+Twin Peaks,NEW:new,new route,16,1,0,0,,,
+Visitacion Valley,29:f1.25,29,3,0,1,0,154,787,2779
+Visitacion Valley,29:f1.5,29,5,0,2,0,288,1499,5557
 Visitacion Valley,29:f2,29,8,1,3,0,514,2762,11114
-Visitacion Valley,29:f3,29,12,1,4,1,868,4882,22228
-Visitacion Valley,29:sl30,29,32,3,16,3,267,1000,2001
+Visitacion Valley,29:f3,29,13,1,4,1,868,4882,22228
+Visitacion Valley,29:sl30,29,31,3,16,3,267,1000,2001
 Visitacion Valley,56:f1.25,56,2,0,0,0,5,26,92
-Visitacion Valley,56:f1.5,56,3,0,1,0,10,50,185
+Visitacion Valley,56:f1.5,56,4,0,1,0,10,50,185
 Visitacion Valley,56:f2,56,9,1,2,0,17,92,369
-Visitacion Valley,56:f3,56,12,1,2,0,29,162,739
-Visitacion Valley,56:sa30,56,4,0,0,0,5,20,39
+Visitacion Valley,56:f3,56,13,1,3,0,29,162,739
+Visitacion Valley,56:sa30,56,3,0,0,0,5,20,39
 Visitacion Valley,56:sl30,56,1,0,0,0,9,33,67
 Visitacion Valley,56:st,56,-3,0,0,0,,,
-Visitacion Valley,8:f1.25,8,9,1,1,0,132,677,2390
-Visitacion Valley,8:f1.5,8,21,2,3,1,247,1289,4781
-Visitacion Valley,8:f2,8,38,4,5,1,442,2376,9561
-Visitacion Valley,8:f3,8,61,7,7,1,747,4200,19123
-Visitacion Valley,8:sa30,8,14,1,4,1,65,245,489
-Visitacion Valley,8:sl30,8,60,6,10,2,229,861,1721
+Visitacion Valley,8:f1.25,8,10,1,1,0,132,677,2390
+Visitacion Valley,8:f1.5,8,23,2,3,1,247,1289,4781
+Visitacion Valley,8:f2,8,42,5,5,1,442,2376,9561
+Visitacion Valley,8:f3,8,67,7,7,1,747,4200,19123
+Visitacion Valley,8:sa30,8,13,1,4,1,65,245,489
+Visitacion Valley,8:sl30,8,59,6,10,2,229,861,1721
 Visitacion Valley,8:st,8,2,0,0,0,,,
 Visitacion Valley,8AX:f1.25,8AX,1,0,0,0,20,101,356
 Visitacion Valley,8AX:f1.5,8AX,1,0,0,0,37,192,713
 Visitacion Valley,8AX:f2,8AX,4,0,0,0,66,354,1426
 Visitacion Valley,8AX:f3,8AX,8,1,1,0,111,626,2851
 Visitacion Valley,8AX:sa30,8AX,0,0,0,0,3,11,23
-Visitacion Valley,8AX:sl30,8AX,94,8,2,0,34,128,257
+Visitacion Valley,8AX:sl30,8AX,92,8,2,0,34,128,257
 Visitacion Valley,8AX:st,8AX,1,0,0,0,,,
 Visitacion Valley,8BX:f1.25,8BX,4,0,0,0,28,141,498
 Visitacion Valley,8BX:f1.5,8BX,9,1,0,0,52,269,996
-Visitacion Valley,8BX:f2,8BX,11,1,0,0,92,495,1991
+Visitacion Valley,8BX:f2,8BX,12,1,0,0,92,495,1991
 Visitacion Valley,8BX:f3,8BX,16,2,1,0,155,875,3982
 Visitacion Valley,8BX:sa30,8BX,10,1,0,0,5,17,35
-Visitacion Valley,8BX:sl30,8BX,191,20,4,1,48,179,358
+Visitacion Valley,8BX:sl30,8BX,188,20,4,1,48,179,358
 Visitacion Valley,8BX:st,8BX,-16,-2,0,0,,,
 Visitacion Valley,9:f1.25,9,1,0,0,0,47,241,852
 Visitacion Valley,9:f1.5,9,1,0,0,0,88,459,1704
 Visitacion Valley,9:f2,9,3,0,0,0,158,847,3407
 Visitacion Valley,9:f3,9,5,0,1,0,266,1497,6815
 Visitacion Valley,9:sa30,9,3,0,0,0,15,56,113
-Visitacion Valley,9:sl30,9,86,8,5,1,82,307,613
+Visitacion Valley,9:sl30,9,84,8,5,1,82,307,613
 Visitacion Valley,9:st,9,1,0,0,0,,,
 Visitacion Valley,9R:f1.25,9R,4,0,0,0,72,366,1293
 Visitacion Valley,9R:f1.5,9R,7,1,1,0,134,697,2585
-Visitacion Valley,9R:f2,9R,9,1,1,0,239,1285,5170
-Visitacion Valley,9R:f3,9R,14,1,1,0,404,2271,10341
+Visitacion Valley,9R:f2,9R,10,1,1,0,239,1285,5170
+Visitacion Valley,9R:f3,9R,15,1,2,0,404,2271,10341
 Visitacion Valley,9R:sa30,9R,9,1,1,0,40,151,302
-Visitacion Valley,9R:sl30,9R,169,15,8,1,124,465,931
-Visitacion Valley,9R:st,9R,-3,0,0,0,,,
+Visitacion Valley,9R:sl30,9R,165,15,8,1,124,465,931
+Visitacion Valley,9R:st,9R,-2,0,0,0,,,
 Visitacion Valley,NEW:new,new route,1,0,1,0,,,
 Visitacion Valley,T:f2,T,9,1,0,0,669,3599,14479
 Visitacion Valley,T:f3,T,14,1,0,0,1131,6360,28959
-Visitacion Valley,T:sa30,T,-2,0,0,0,32,121,242
-Visitacion Valley,T:sl30,T,51,5,1,0,348,1303,2606
+Visitacion Valley,T:sa30,T,-1,0,0,0,32,121,242
+Visitacion Valley,T:sl30,T,49,5,1,0,348,1303,2606
 West of Twin Peaks,14:f1.25,14,0,0,0,0,155,792,2797
 West of Twin Peaks,14:f1.5,14,0,0,0,0,289,1509,5593
 West of Twin Peaks,14:f2,14,1,0,0,0,517,2780,11187
@@ -3384,26 +3384,26 @@ West of Twin Peaks,18:f2,18,2,0,0,0,87,467,1879
 West of Twin Peaks,18:f3,18,3,0,1,0,147,825,3759
 West of Twin Peaks,18:sa30,18,0,0,0,0,1,2,4
 West of Twin Peaks,18:sl30,18,1,0,0,0,45,169,338
-West of Twin Peaks,23:f1.25,23,8,0,2,0,24,122,432
-West of Twin Peaks,23:f1.5,23,25,1,5,0,45,233,863
-West of Twin Peaks,23:f2,23,45,1,8,1,80,429,1726
-West of Twin Peaks,23:f3,23,69,2,12,1,135,758,3453
-West of Twin Peaks,23:sa30,23,18,1,2,0,14,52,104
-West of Twin Peaks,23:sl30,23,29,1,5,0,41,155,311
-West of Twin Peaks,23:st,23,3,0,1,0,,,
+West of Twin Peaks,23:f1.25,23,9,0,2,0,24,122,432
+West of Twin Peaks,23:f1.5,23,28,1,6,0,45,233,863
+West of Twin Peaks,23:f2,23,51,2,9,1,80,429,1726
+West of Twin Peaks,23:f3,23,78,3,13,1,135,758,3453
+West of Twin Peaks,23:sa30,23,17,1,1,0,14,52,104
+West of Twin Peaks,23:sl30,23,28,1,4,0,41,155,311
+West of Twin Peaks,23:st,23,3,0,0,0,,,
 West of Twin Peaks,28:f1.25,28,1,0,0,0,100,511,1803
 West of Twin Peaks,28:f1.5,28,3,0,1,0,187,972,3606
 West of Twin Peaks,28:f2,28,6,0,1,0,333,1792,7211
 West of Twin Peaks,28:f3,28,11,0,2,0,563,3167,14422
 West of Twin Peaks,28:sa30,28,8,0,2,0,43,162,324
-West of Twin Peaks,28:sl30,28,21,1,3,0,173,649,1298
+West of Twin Peaks,28:sl30,28,21,0,3,0,173,649,1298
 West of Twin Peaks,28:st,28,1,0,0,0,,,
 West of Twin Peaks,28R:f1.25,28R,2,0,1,0,47,241,850
-West of Twin Peaks,28R:f1.5,28R,5,0,1,0,88,459,1700
-West of Twin Peaks,28R:f2,28R,10,0,2,0,157,845,3401
-West of Twin Peaks,28R:f3,28R,16,0,3,0,266,1494,6801
+West of Twin Peaks,28R:f1.5,28R,6,0,1,0,88,459,1700
+West of Twin Peaks,28R:f2,28R,11,0,2,0,157,845,3401
+West of Twin Peaks,28R:f3,28R,18,0,4,0,266,1494,6801
 West of Twin Peaks,28R:sa30,28R,5,0,1,0,31,118,235
-West of Twin Peaks,28R:sl30,28R,17,0,2,0,82,306,612
+West of Twin Peaks,28R:sl30,28R,16,0,2,0,82,306,612
 West of Twin Peaks,29:f1.25,29,1,0,1,0,154,787,2779
 West of Twin Peaks,29:f1.5,29,3,0,2,0,288,1499,5557
 West of Twin Peaks,29:f2,29,5,0,3,0,514,2762,11114
@@ -3415,41 +3415,41 @@ West of Twin Peaks,35:f2,35,0,0,0,0,,,
 West of Twin Peaks,35:f3,35,0,0,0,0,,,
 West of Twin Peaks,35:sa30,35,0,0,0,0,,,
 West of Twin Peaks,35:sl30,35,2,0,0,0,,,
-West of Twin Peaks,36:f1.25,36,7,0,0,0,8,41,146
-West of Twin Peaks,36:f1.5,36,15,0,0,0,15,79,292
-West of Twin Peaks,36:f2,36,31,0,1,0,27,145,584
-West of Twin Peaks,36:f3,36,53,1,2,0,46,256,1167
-West of Twin Peaks,36:sa30,36,27,0,1,0,8,29,59
-West of Twin Peaks,36:sl30,36,16,0,1,0,14,53,105
+West of Twin Peaks,36:f1.25,36,8,0,0,0,8,41,146
+West of Twin Peaks,36:f1.5,36,18,0,0,0,15,79,292
+West of Twin Peaks,36:f2,36,37,0,1,0,27,145,584
+West of Twin Peaks,36:f3,36,61,1,3,0,46,256,1167
+West of Twin Peaks,36:sa30,36,26,0,1,0,8,29,59
+West of Twin Peaks,36:sl30,36,15,0,1,0,14,53,105
 West of Twin Peaks,36:st,36,12,0,0,0,,,
-West of Twin Peaks,43:f1.25,43,14,0,1,0,86,441,1558
-West of Twin Peaks,43:f1.5,43,22,1,2,0,161,840,3115
-West of Twin Peaks,43:f2,43,43,1,3,0,288,1548,6230
-West of Twin Peaks,43:f3,43,62,2,4,0,486,2737,12461
-West of Twin Peaks,43:sa30,43,75,2,3,0,45,168,335
-West of Twin Peaks,43:sl30,43,97,3,4,0,150,561,1121
-West of Twin Peaks,43:st,43,62,2,2,0,,,
+West of Twin Peaks,43:f1.25,43,15,0,1,0,86,441,1558
+West of Twin Peaks,43:f1.5,43,25,1,2,0,161,840,3115
+West of Twin Peaks,43:f2,43,49,1,3,0,288,1548,6230
+West of Twin Peaks,43:f3,43,71,2,4,0,486,2737,12461
+West of Twin Peaks,43:sa30,43,72,2,3,0,45,168,335
+West of Twin Peaks,43:sl30,43,93,3,4,0,150,561,1121
+West of Twin Peaks,43:st,43,60,2,2,0,,,
 West of Twin Peaks,44:f1.25,44,4,0,0,0,117,598,2112
 West of Twin Peaks,44:f1.5,44,6,0,1,0,219,1139,4224
-West of Twin Peaks,44:f2,44,13,0,1,0,391,2100,8449
-West of Twin Peaks,44:f3,44,20,0,2,0,660,3711,16897
+West of Twin Peaks,44:f2,44,14,0,1,0,391,2100,8449
+West of Twin Peaks,44:f3,44,21,0,2,0,660,3711,16897
 West of Twin Peaks,44:sa30,44,13,0,1,0,38,141,282
-West of Twin Peaks,44:sl30,44,57,1,3,0,203,760,1521
+West of Twin Peaks,44:sl30,44,55,1,3,0,203,760,1521
 West of Twin Peaks,44:st,44,-7,0,0,0,,,
 West of Twin Peaks,48:f1.25,48,4,0,2,0,77,392,1384
 West of Twin Peaks,48:f1.5,48,7,0,3,0,143,746,2767
 West of Twin Peaks,48:f2,48,12,0,5,0,256,1375,5534
 West of Twin Peaks,48:f3,48,20,1,7,1,432,2431,11068
-West of Twin Peaks,48:sa30,48,10,0,5,0,30,114,229
-West of Twin Peaks,48:sl30,48,24,1,5,0,133,498,996
+West of Twin Peaks,48:sa30,48,10,0,4,0,30,114,229
+West of Twin Peaks,48:sl30,48,23,1,5,0,133,498,996
 West of Twin Peaks,48:st,48,2,0,2,0,,,
 West of Twin Peaks,49:f1.25,49,1,0,0,0,260,1330,4696
 West of Twin Peaks,49:f1.5,49,4,0,0,0,486,2533,9392
 West of Twin Peaks,49:f2,49,8,0,1,0,868,4668,18784
 West of Twin Peaks,49:f3,49,11,0,1,0,1467,8251,37569
 West of Twin Peaks,49:sa30,49,-1,0,0,0,24,91,183
-West of Twin Peaks,49:sl30,49,25,1,3,0,451,1691,3381
-West of Twin Peaks,49:st,49,2,0,0,0,,,
+West of Twin Peaks,49:sl30,49,24,1,3,0,451,1691,3381
+West of Twin Peaks,49:st,49,1,0,0,0,,,
 West of Twin Peaks,52:f1.25,52,1,0,0,0,16,82,289
 West of Twin Peaks,52:f1.5,52,0,0,0,0,30,156,577
 West of Twin Peaks,52:f2,52,1,0,0,0,53,287,1155
@@ -3464,7 +3464,7 @@ West of Twin Peaks,54:f3,54,0,0,0,0,244,1374,6256
 West of Twin Peaks,54:sl30,54,1,0,0,0,75,282,563
 West of Twin Peaks,57:f1.25,57,1,0,0,0,15,79,278
 West of Twin Peaks,57:f1.5,57,1,0,0,0,29,150,555
-West of Twin Peaks,57:f2,57,2,0,1,0,51,276,1110
+West of Twin Peaks,57:f2,57,3,0,1,0,51,276,1110
 West of Twin Peaks,57:f3,57,4,0,1,0,87,488,2220
 West of Twin Peaks,57:sa30,57,4,0,0,0,7,25,49
 West of Twin Peaks,57:sl30,57,3,0,0,0,27,100,200
@@ -3477,7 +3477,7 @@ West of Twin Peaks,66:f1.5,66,1,0,0,0,12,61,225
 West of Twin Peaks,66:f2,66,2,0,1,0,21,112,451
 West of Twin Peaks,66:f3,66,3,0,1,0,35,198,901
 West of Twin Peaks,66:sa30,66,0,0,0,0,1,5,9
-West of Twin Peaks,66:sl30,66,2,0,-1,0,11,41,81
+West of Twin Peaks,66:sl30,66,1,0,-1,0,11,41,81
 West of Twin Peaks,66:st,66,-1,0,0,0,,,
 West of Twin Peaks,6:f1.25,6,1,0,0,0,20,103,365
 West of Twin Peaks,6:f1.5,6,3,0,0,0,38,197,730
@@ -3502,45 +3502,45 @@ West of Twin Peaks,J:f2,J,1,0,1,0,193,1039,4179
 West of Twin Peaks,J:f3,J,2,0,1,0,326,1835,8358
 West of Twin Peaks,J:sa30,J,0,0,0,0,4,16,31
 West of Twin Peaks,J:sl30,J,8,0,1,0,100,376,752
-West of Twin Peaks,K:f2,K,39,0,1,0,393,2115,8511
-West of Twin Peaks,K:f3,K,74,1,3,0,665,3738,17022
-West of Twin Peaks,K:sa30,K,36,0,4,0,117,438,875
-West of Twin Peaks,K:sl30,K,164,3,4,0,204,766,1532
+West of Twin Peaks,K:f2,K,44,0,1,0,393,2115,8511
+West of Twin Peaks,K:f3,K,82,1,3,0,665,3738,17022
+West of Twin Peaks,K:sa30,K,35,0,4,0,117,438,875
+West of Twin Peaks,K:sl30,K,160,3,4,0,204,766,1532
 West of Twin Peaks,K:st,K,5,0,0,0,,,
-West of Twin Peaks,L:f2,L,27,1,0,0,475,2555,10279
-West of Twin Peaks,L:f3,L,63,2,1,0,803,4515,20559
+West of Twin Peaks,L:f2,L,31,1,0,0,475,2555,10279
+West of Twin Peaks,L:f3,L,69,2,1,0,803,4515,20559
 West of Twin Peaks,L:sa30,L,-22,0,0,0,47,178,356
-West of Twin Peaks,L:sl30,L,108,3,1,0,247,925,1850
+West of Twin Peaks,L:sl30,L,106,3,1,0,247,925,1850
 West of Twin Peaks,L:st,L,0,0,0,0,,,
 West of Twin Peaks,M:f2,M,17,0,1,0,588,3162,12722
 West of Twin Peaks,M:f3,M,48,1,2,0,993,5588,25443
 West of Twin Peaks,M:sa30,M,19,0,1,0,93,348,695
-West of Twin Peaks,M:sl30,M,87,2,2,0,305,1145,2290
+West of Twin Peaks,M:sl30,M,85,2,2,0,305,1145,2290
 West of Twin Peaks,M:st,M,3,0,0,0,,,
 West of Twin Peaks,NEW:new,new route,2,0,0,0,,,
 Western Addition,19:f1.25,19,2,1,0,0,49,250,884
 Western Addition,19:f1.5,19,3,1,0,0,91,477,1768
 Western Addition,19:f2,19,6,2,0,0,163,879,3536
-Western Addition,19:f3,19,9,3,0,0,276,1553,7072
-Western Addition,19:sl30,19,10,3,0,0,85,318,636
+Western Addition,19:f3,19,10,3,0,0,276,1553,7072
+Western Addition,19:sl30,19,9,3,0,0,85,318,636
 Western Addition,1:f1.25,1,2,1,0,0,123,631,2227
 Western Addition,1:f1.5,1,3,1,0,0,230,1201,4455
 Western Addition,1:f2,1,4,1,0,0,412,2214,8909
-Western Addition,1:f3,1,6,2,0,0,696,3913,17818
-Western Addition,1:sl30,1,21,6,0,0,214,802,1604
+Western Addition,1:f3,1,7,2,0,0,696,3913,17818
+Western Addition,1:sl30,1,20,5,0,0,214,802,1604
 Western Addition,22:f1.25,22,4,1,0,0,143,730,2577
-Western Addition,22:f1.5,22,9,3,0,0,267,1390,5154
-Western Addition,22:f2,22,16,5,0,0,477,2562,10308
-Western Addition,22:f3,22,24,7,1,0,805,4527,20615
+Western Addition,22:f1.5,22,10,3,0,0,267,1390,5154
+Western Addition,22:f2,22,17,5,0,0,477,2562,10308
+Western Addition,22:f3,22,25,7,1,0,805,4527,20615
 Western Addition,22:sa30,22,13,4,0,0,31,115,229
-Western Addition,22:sl30,22,54,15,2,1,247,928,1855
+Western Addition,22:sl30,22,52,15,2,1,247,928,1855
 Western Addition,22:st,22,0,0,0,0,,,
 Western Addition,24:f1.25,24,3,1,0,0,93,474,1675
 Western Addition,24:f1.5,24,7,2,0,0,173,903,3349
-Western Addition,24:f2,24,13,3,0,0,310,1665,6699
+Western Addition,24:f2,24,14,3,0,0,310,1665,6699
 Western Addition,24:f3,24,20,5,0,0,523,2942,13398
 Western Addition,24:sa30,24,0,0,0,0,8,31,62
-Western Addition,24:sl30,24,27,7,1,0,161,603,1206
+Western Addition,24:sl30,24,27,6,1,0,161,603,1206
 Western Addition,24:st,24,0,0,0,0,,,
 Western Addition,27:f1.25,27,0,0,0,0,33,167,591
 Western Addition,27:f1.5,27,0,0,0,0,61,319,1182
@@ -3549,61 +3549,61 @@ Western Addition,27:f3,27,0,0,0,0,185,1038,4727
 Western Addition,27:sl30,27,1,0,0,0,57,213,425
 Western Addition,2:f1.25,2,0,0,0,0,13,68,239
 Western Addition,2:f1.5,2,1,0,0,0,25,129,479
-Western Addition,2:f2,2,1,0,0,0,44,238,957
+Western Addition,2:f2,2,2,0,0,0,44,238,957
 Western Addition,2:f3,2,3,1,0,0,75,420,1915
 Western Addition,2:sa30,2,0,0,0,0,2,7,13
 Western Addition,2:sl30,2,8,2,0,0,23,86,172
 Western Addition,2:st,2,0,0,0,0,,,
 Western Addition,31:f1.25,31,1,0,0,0,30,155,547
 Western Addition,31:f1.5,31,6,2,1,0,57,295,1094
-Western Addition,31:f2,31,10,3,1,1,101,544,2189
+Western Addition,31:f2,31,11,3,1,1,101,544,2189
 Western Addition,31:f3,31,24,7,2,1,171,961,4378
 Western Addition,31:sa30,31,7,2,0,0,11,41,83
-Western Addition,31:sl30,31,17,5,1,1,53,197,394
+Western Addition,31:sl30,31,16,5,1,1,53,197,394
 Western Addition,31:st,31,1,0,0,0,,,
 Western Addition,38:f1.25,38,2,0,0,0,121,620,2188
 Western Addition,38:f1.5,38,2,1,0,0,226,1180,4376
 Western Addition,38:f2,38,4,1,0,0,405,2175,8753
 Western Addition,38:f3,38,6,2,0,0,683,3845,17506
-Western Addition,38:sa30,38,8,2,0,0,36,136,272
-Western Addition,38:sl30,38,37,11,1,1,210,788,1576
+Western Addition,38:sa30,38,7,2,0,0,36,136,272
+Western Addition,38:sl30,38,36,11,1,1,210,788,1576
 Western Addition,38:st,38,-1,0,0,0,,,
-Western Addition,38R:f1.25,38R,12,4,0,0,182,929,3281
-Western Addition,38R:f1.5,38R,21,6,0,0,339,1770,6561
-Western Addition,38R:f2,38R,32,10,0,0,607,3261,13122
-Western Addition,38R:f3,38R,45,14,1,0,1025,5764,26245
+Western Addition,38R:f1.25,38R,14,4,0,0,182,929,3281
+Western Addition,38R:f1.5,38R,23,7,0,0,339,1770,6561
+Western Addition,38R:f2,38R,36,11,0,0,607,3261,13122
+Western Addition,38R:f3,38R,50,16,1,0,1025,5764,26245
 Western Addition,38R:sa30,38R,29,8,1,0,55,205,411
-Western Addition,38R:sl30,38R,105,31,3,1,315,1181,2362
+Western Addition,38R:sl30,38R,103,30,3,1,315,1181,2362
 Western Addition,43:f1.25,43,2,1,0,0,86,441,1558
 Western Addition,43:f1.5,43,2,1,0,0,161,840,3115
-Western Addition,43:f2,43,5,2,0,0,288,1548,6230
-Western Addition,43:f3,43,9,3,0,0,486,2737,12461
+Western Addition,43:f2,43,5,1,0,0,288,1548,6230
+Western Addition,43:f3,43,8,2,0,0,486,2737,12461
 Western Addition,43:sl30,43,11,3,0,0,150,561,1121
 Western Addition,49:f1.25,49,8,3,1,0,260,1330,4696
-Western Addition,49:f1.5,49,14,5,1,0,486,2533,9392
-Western Addition,49:f2,49,21,7,1,1,868,4668,18784
-Western Addition,49:f3,49,31,11,2,1,1467,8251,37569
+Western Addition,49:f1.5,49,16,6,1,1,486,2533,9392
+Western Addition,49:f2,49,22,8,1,1,868,4668,18784
+Western Addition,49:f3,49,33,12,2,1,1467,8251,37569
 Western Addition,49:sa30,49,12,4,1,0,49,183,366
-Western Addition,49:sl30,49,40,13,3,2,451,1691,3381
+Western Addition,49:sl30,49,39,13,3,2,451,1691,3381
 Western Addition,49:st,49,-4,-2,0,0,,,
-Western Addition,5:f1.25,5,7,2,0,0,35,180,635
-Western Addition,5:f1.5,5,16,5,0,0,66,343,1271
-Western Addition,5:f2,5,33,9,0,0,117,632,2542
-Western Addition,5:f3,5,53,15,1,0,198,1116,5083
-Western Addition,5:sa30,5,24,6,0,0,11,40,80
-Western Addition,5:sl30,5,34,9,1,0,61,229,457
-Western Addition,5:st,5,-13,-3,0,0,,,
+Western Addition,5:f1.25,5,8,2,0,0,35,180,635
+Western Addition,5:f1.5,5,19,5,0,0,66,343,1271
+Western Addition,5:f2,5,38,11,0,0,117,632,2542
+Western Addition,5:f3,5,62,18,1,0,198,1116,5083
+Western Addition,5:sa30,5,23,6,0,0,11,40,80
+Western Addition,5:sl30,5,33,9,0,0,61,229,457
+Western Addition,5:st,5,-12,-3,0,0,,,
 Western Addition,5R:f1.25,5R,8,2,0,0,66,336,1185
 Western Addition,5R:f1.5,5R,17,5,0,0,123,639,2370
 Western Addition,5R:f2,5R,30,9,0,0,219,1178,4741
 Western Addition,5R:f3,5R,48,15,1,0,370,2082,9481
-Western Addition,5R:sa30,5R,37,11,1,0,15,55,110
-Western Addition,5R:sl30,5R,68,19,1,1,114,427,853
+Western Addition,5R:sa30,5R,36,10,1,0,15,55,110
+Western Addition,5R:sl30,5R,66,19,1,1,114,427,853
 Western Addition,6:f1.25,6,2,0,0,0,20,103,365
-Western Addition,6:f1.5,6,2,1,0,0,38,197,730
+Western Addition,6:f1.5,6,3,1,0,0,38,197,730
 Western Addition,6:f2,6,3,1,0,0,68,363,1460
-Western Addition,6:f3,6,7,2,0,0,114,641,2920
-Western Addition,6:sl30,6,5,1,0,0,35,131,263
+Western Addition,6:f3,6,8,2,0,0,114,641,2920
+Western Addition,6:sl30,6,4,1,0,0,35,131,263
 Western Addition,CA:f2,CA,1,0,0,0,,,
 Western Addition,CA:f3,CA,3,1,0,0,,,
 Western Addition,CA:sa30,CA,0,0,0,0,,,

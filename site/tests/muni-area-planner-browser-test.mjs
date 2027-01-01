@@ -111,25 +111,25 @@ try {
     const FACTS = pg.LINE_FACTS;
     const want = purchases(allocate(planFor(B, t, by, id), m * 1e6), {}, B.lines).rows.slice(0, 6).map((x) => `+${x.b} bus${x.b > 1 ? "es" : ""} on the ${x.name}${FACTS.find((l) => l.name === x.name).rush ? ", rush hours only" : ""}` + lineNote(FACTS.find((l) => l.name === x.name), B.lines[x.name].peak));
     ok(got.seen && got.pick === pick && JSON.stringify(got.rows) === JSON.stringify(want), `${q}: "${got.pick}", ${got.rows.join("; ")}`);
-    if (q === "?m=50") ok(got.rows.includes("+15 buses on the 238 now, 2,700 weekday rides") && got.rows.includes("+18 buses on the 8BX, rush hours only12 now, 4,300 weekday rides"), "the 23's few riders and the 8BX's hours are in view");
+    if (q === "?m=50") ok(got.rows.includes("+15 buses on the 238 now, 2,700 weekday rides") && got.rows.includes("+17 buses on the 8BX, rush hours only12 now, 4,300 weekday rides"), "the 23's few riders and the 8BX's hours are in view");
   }
 
   // every view says how far to trust its gain, in one form: a range where checks give one, "not checked" where none does,
   // in words where the range goes below zero (its figures on the (i)), and nothing at $0
   const checked = /^We tested this plan 8 times with every bus running at once/, between = /and this one falls between/, only = (x) => new RegExp("^We added up what each line does on its own\\. We haven't tested " + x + " with every bus running at once\\."), range = /^\+[\d,]+ to \+[\d,]+$/, about1 = /^about \+[\d,]+, rough estimate$/;
   for (const [q, want, trust] of [["", range, checked], ["?m=22", range, checked], ["?m=10", /^about \+160, rough estimate$/, only("this budget")], ["?m=2&area=excelsior", /^Almost no change$/, only("this budget")], ["?m=22&area=lincoln-park", /^Almost no change$/, checked], ["?m=40", range, between], ["?m=300", range, checked], ["?m=400", about1, only("this budget")], ["?m=22&trip=h", range, checked],
-    ["?m=10&area=excelsior", /^\+7 to \+39$/, checked], ["?m=20&area=excelsior", range, between], ["?m=22&area=excelsior", range, checked], ["?m=30&area=excelsior", /^about \+36, rough estimate$/, only("this budget")],
-    ["?m=10&area=portola", /^0 to \+18$/, checked], ["?m=10&area=oceanview-merced-ingleside", /^Too uncertain to tell$/, checked], ["?m=4&area=oceanview-merced-ingleside", /^Too uncertain to tell$/, checked], ["?m=8&area=oceanview-merced-ingleside", /^Too uncertain to tell$/, between],
+    ["?m=10&area=excelsior", /^\+8 to \+38$/, checked], ["?m=20&area=excelsior", range, between], ["?m=22&area=excelsior", range, checked], ["?m=30&area=excelsior", /^about \+36, rough estimate$/, only("this budget")],
+    ["?m=10&area=portola", /^\+1 to \+18$/, checked], ["?m=10&area=oceanview-merced-ingleside", /^Too uncertain to tell$/, checked], ["?m=4&area=oceanview-merced-ingleside", /^Too uncertain to tell$/, checked], ["?m=8&area=oceanview-merced-ingleside", /^Too uncertain to tell$/, between],
     ["?m=22&trip=h&area=bernal-heights", /^Almost no change$/, only("a neighborhood's student plan")], ["?m=22&by=district&area=9", about1, only("this budget")],
-    ["?m=22&by=district&area=10", /^\+77 to \+130$/, checked], ["?m=50&by=district&area=10", /^\+170 to \+200$/, checked], ["?m=30&by=district&area=10", range, between], ["?m=50&trip=h&by=district&area=10", /^\+14 to \+20$/, checked], ["?m=50&trip=h&by=district&area=1", about1, only("this district's student plan")],
+    ["?m=22&by=district&area=10", /^\+88 to \+140$/, checked], ["?m=50&by=district&area=10", /^\+180 to \+210$/, checked], ["?m=30&by=district&area=10", range, between], ["?m=50&trip=h&by=district&area=10", /^\+17 to \+23$/, checked], ["?m=50&trip=h&by=district&area=1", about1, only("this district's student plan")],
     ["?m=10&area=excelsior&adv=1&e=8.6.1.20.a.0.excelsior", about1, only("line edits")]]) {
     await page.goto(url(q)); const h = await headline(page);
     ok(want.test(h.chg) && trust.test(h.own) && await page.locator("#bp-gain-i").isVisible(), `${q || "as it opens"} reads "${h.line}", "${h.own}"`);
   }
   // where the full check of a district's plan counted over a tenth more or fewer faster trips, the page says so in plain sight
-  for (const [q, note] of [["?m=50&by=district&area=2", " A fuller check says 3,900."], ["?m=50&by=district&area=5", " A fuller check says 3,800."], ["?m=22&area=excelsior", " A fuller check says 1,700."], ["?m=50&by=district&area=10", ""], ["?m=49&by=district&area=2", null], ["?m=50", ""]]) {
+  for (const [q, note] of [["?m=50&by=district&area=2", " A fuller check says 4,800."], ["?m=50&by=district&area=5", " A fuller check says 4,100."], ["?m=22&area=excelsior", " A fuller check says 1,900."], ["?m=50&by=district&area=10", ""], ["?m=49&by=district&area=2", null], ["?m=50", ""]]) {
     await page.goto(url(q)); const h = await headline(page), says = (/ A fuller check.*$/.exec(h.what) || [""])[0], same = note === null && allocate(planFor(B, "w", "district", "2"), 49e6).n === allocate(planFor(B, "w", "district", "2"), 50e6).n;
-    ok(says === (note ?? (same ? " A fuller check says 3,900." : "")) && (!says || await page.locator("#bp-what").isVisible()), `${q}: "${h.what}"`);
+    ok(says === (note ?? (same ? " A fuller check says 4,800." : "")) && (!says || await page.locator("#bp-what").isVisible()), `${q}: "${h.what}"`);
   }
   for (const q of ["?m=0", "?area=bernal-heights"]) { await page.goto(url(q)); const h = await headline(page); ok(h.fast === "No change yet" && h.what === "" && !await page.locator("#bp-gain").isVisible() && /^Nothing yet\. The first purchase is \d+ bus(es)? on the \w+, \$[\d.]+M a year to run, up to \$[\d.]+M with buying (it|them)\.$/.test(h.buys), `${q} is $0: "${h.fast}", "${h.buys}"`); }
   // the total is today's, so it can't put the gain outside its range
@@ -228,10 +228,13 @@ try {
   await page.goto(url("?m=22&area=lincoln-park")); await headline(page); ok(/^Almost no change in who has a safe alternative, on top of \d+ today$/.test((await headline(page)).line), "almost no change is in safe alternatives");
   await page.goto(url("?m=22")); await headline(page); ok(await page.locator("#bp-what").isVisible(), "the count is in words");
   // results of under 10 people read the same way in both numbers, with the tests' own figures on the (i)
-  await page.goto(url("?m=5&area=japantown")); const tiny = await headline(page);
-  ok(tiny.fast === "Almost no change" && /^Fewer than 10 of about 960 commuters/.test(tiny.what) && /^Almost no change in who has a safe alternative, on top of/.test(tiny.line) && /The results ran from .* to .*\.$/.test(tiny.own), `Japantown at $5 million: "${tiny.fast} ${tiny.what}", "${tiny.line}", "${tiny.own}"`);
+  // where every run agrees there's no range to give, so the (i) says so: it once read "The results ran from 0."
+  for (const [slug, name, of, own] of [["golden-gate-park", "Golden Gate Park", "80", "Every result came out at about 0."], ["mclaren-park", "McLaren Park", "about 290", "The results ran from 0 to +1."]]) {
+    await page.goto(url("?m=5&area=" + slug)); const tiny = await headline(page);
+    ok(tiny.fast === "Almost no change" && tiny.what.startsWith(`Fewer than 10 of ${of} commuters`) && /^Almost no change in who has a safe alternative, on top of/.test(tiny.line) && tiny.own.endsWith(own), `${name} at $5 million: "${tiny.fast} ${tiny.what}", "${tiny.line}", "${tiny.own}"`);
+  }
   // a range stretched to take in our own estimate says so
-  for (const [q, ran, own] of [["?m=22&area=treasure-island", "+23 to +28", "+22"]]) { await page.goto(url(q)); await headline(page); const s = await page.locator("#bp-gain-own").textContent(); ok(s.endsWith("The range is the lowest and highest result, stretched to take in our own estimate.") && (await page.locator("#bp-chg").textContent()).startsWith(`${own} to `) && ran, `${q}: "${s}"`); }
+  for (const [q, ran, own] of [["?m=300&trip=h", "+241 to +250", "+230"]]) { await page.goto(url(q)); await headline(page); const s = await page.locator("#bp-gain-own").textContent(); ok(s.endsWith("The range is the lowest and highest result, stretched to take in our own estimate.") && (await page.locator("#bp-chg").textContent()).startsWith(`${own} to `) && ran, `${q}: "${s}"`); }
 
   await page.goto(url("?m=22&area=bernal-heights"));
   ok(await page.locator("wa-popover[for=bp-gain-i] a").getAttribute("href") === `${BASE}${about.path}/#routed-whole` && await page.locator(".about-link a").getAttribute("href") === `${BASE}${about.path}/` && about.render().includes('id="routed-whole"'), "the caution links to the accuracy section, and both About links end in a slash");
@@ -239,14 +242,14 @@ try {
   // the gain's (i) and the about page say the same thing about it, and the gain is the one they name
   await page.goto(url("?m=22"));
   const cityGain = "+" + (await headline(page)).n;
-  ok(cityGain === "+294" && pg.GAIN_NOTE.includes(`${cityGain} comes from`) && about.render().includes(pg.GAIN_NOTE), `the gain at $22 million is ${cityGain} on both pages`);
+  ok(cityGain === "+319" && pg.GAIN_NOTE.includes(`${cityGain} comes from`) && about.render().includes(pg.GAIN_NOTE), `the gain at $22 million is ${cityGain} on both pages`);
   await page.waitForFunction(() => customElements.get("wa-popover"), null, { timeout: 30000 }).catch(() => {});
   await page.locator("#bp-gain-i").click();
   const pop = page.locator("wa-popover[for=bp-gain-i] li");
   await pop.first().waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
-  ok(await pop.first().isVisible() && /^We tested this plan 8 times with every bus running at once, starting at different minutes\. The range is the lowest and highest result\. How we test plans$/.test(await pop.first().textContent()) && await pop.count() === 3 && (await pop.nth(1).textContent()).startsWith("The faster trips save 2.4 minutes on average. Morning rush trips only.") && await pop.nth(2).textContent() === pg.BUSY, `the (i) beside the gain says how the range was tested ("${await pop.first().textContent()}")`);
+  ok(await pop.first().isVisible() && /^We tested this plan 8 times with every bus running at once, starting at different minutes\. The range is the lowest and highest result\. How we test plans$/.test(await pop.first().textContent()) && await pop.count() === 3 && (await pop.nth(1).textContent()).startsWith("The faster trips save 2.7 minutes on average. Morning rush trips only.") && await pop.nth(2).textContent() === pg.BUSY, `the (i) beside the gain says how the range was tested ("${await pop.first().textContent()}")`);
   await page.goto(url("?m=10&area=oceanview-merced-ingleside")); await headline(page);
-  ok(/The results ran from −4 to \+49, so we can't tell\./.test(await page.locator("#bp-gain-own").textContent()), "a range below zero is on the (i)");
+  ok(/The results ran from −1 to \+50, so we can't tell\./.test(await page.locator("#bp-gain-own").textContent()), "a range below zero is on the (i)");
 
   // moving the slider moves nothing below the gain, on a laptop or a phone
   for (const width of [1366, 390]) {
@@ -276,9 +279,10 @@ try {
   await page.waitForFunction(() => document.activeElement?.id === "ss-area-find", null, { timeout: 10000 }).catch(() => {});
   await page.keyboard.type("portola"); await page.keyboard.press("Enter"); await headline(page);
   ok(await page.locator("#bp-area").textContent() === "Portola" && /area=portola/.test(page.url()) && await page.locator("[data-area-label]").textContent() === "Portola", "typing a neighborhood's name and Enter picks it");
+  // the list fades out over a tenth of a second, and a click in that time leaves it shut, so wait for it to close as a reader would
+  await page.locator("#ss-area-find").waitFor({ state: "hidden", timeout: 10000 });
   await page.locator("#ss-area-btn").click(); await page.locator('.ss-opt[data-value="district:9"]').click(); await headline(page);
   ok(await page.locator("#bp-area").textContent() === "District 9" && await page.locator('[data-by="district"]').getAttribute("aria-pressed") === "true", "picking a district switches the map to districts");
-  // the list fades out over a tenth of a second, and a click in that time leaves it shut, so wait for it to close as a reader would
   await page.locator("#ss-area-find").waitFor({ state: "hidden", timeout: 10000 });
   await page.locator("#ss-area-btn").click(); await page.locator('.ss-opt[data-value="all"]').click(); await headline(page);
   ok(await page.locator("#bp-area").textContent() === "Citywide" && !/area=/.test(page.url()), "All of San Francisco goes back to the city");

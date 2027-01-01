@@ -25,7 +25,9 @@ ONE WAIT RULE  Today's minutes and a change's saving count the wait before the f
   planner-settings.json. The routing has riders reach the stop at any minute, so a saving from it is off a wait of
   about half the gap. "show-up" counts today that way too, so today's minutes here are the map's without its timed
   arrival. "timed" keeps the map's minutes, and gives a saving only past the 2 minutes the map already counts
-  (timed_minutes()). A trip carries today's wait, all of it ("wait": the timetable's and the measured excess, from the
+  (timed_minutes()). "gap" counts a trip's first wait as lib/first_wait.py's GAP_COST minutes of riding for each minute
+  between buses, today and after: the show-up minutes plus first_wait.extra(). The gap is between the buses the
+  trip can take (MapTrips.half_gap()), so two lines on a street count together. A trip carries today's wait, all of it ("wait": the timetable's and the measured excess, from the
   map's own itinerary in muni-legs.json), and the page never lets more buses save a trip more than that.
 LEVERS  A lever changes a trip's Muni minutes by what R5 finds between the lever's run and the area's base run, on top of
   today's Muni minutes, so the measured waits and crowding stay as they are (frequency doesn't shorten the measured excess wait here, and a faster
@@ -58,7 +60,7 @@ holds to the map's.
 """
 import pathlib, sys  # noqa: E401
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
-from lib import paths, timed_wait  # noqa: E402
+from lib import first_wait, paths, timed_wait  # noqa: E402
 import argparse
 import collections
 import csv
@@ -80,7 +82,7 @@ MUNI_MAP = ROOT / "site/data/muni-map.json"
 CM = paths.load("convenience-map.py")   # the map's own rule and constants
 KIND = {"w": "work", "h": "high"}
 SETTINGS = pathlib.Path(__file__).with_name("planner-settings.json")
-WAITS = ("show-up", "timed")
+WAITS = ("gap", "show-up", "timed")
 EVERYONE = CM.NO_LIMIT_LEVEL
 
 
@@ -203,7 +205,7 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
         if vid not in prod:
             continue
         line, _, at = vid.partition(":")
-        k_line = float(at[1:]) if MM.rule == "timed" and re.match(r"f[\d.]+$", at) else None
+        k_line = float(at[1:]) if MM.rule != "show-up" and re.match(r"f[\d.]+$", at) else None
         name = L["lines"][line]["name"] if line in L["lines"] else line
         moved = []
         for t, part in (("w", "work"), ("h", "high")):
@@ -211,7 +213,11 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
                 k = idx.get((t, key))
                 if k is not None:
                     p = pairs[k]
-                    moved.append([k, r1(timed_minutes(p["r0"], m, k_line, MM.swt.get(name), p["hold"], p["rides"], name) if k_line else m)])
+                    if k_line and MM.rule == "gap":
+                        m = first_wait.felt_after(p["r0"], ROUTED_MIN if m is None else m, k_line, name, p["rides"], p["half"], MM.cost)
+                    elif k_line:
+                        m = timed_minutes(p["r0"], m, k_line, MM.swt.get(name), p["hold"], p["rides"], name)
+                    moved.append([k, r1(m)])
         levers[vid] = flat(moved)
     keyidx = {k: v for k, v in idx.items()}
     # line facts for the page and the rider chain
@@ -227,7 +233,7 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
                       "color": ml.get("color"), "shape": ml.get("shape")})
     nr = L.get("new_route")
     cols = ["t", "n", "car", "muni", "r0", "cl", "o", "alt", "wait"]
-    return {"area": area, "kind": L["kind"], "adj": adj, "rule": counting_rule(), "wait": MM.rule, "_map": [r1(p["map"]) for p in pairs],
+    return {"area": area, "kind": L["kind"], "adj": adj, "rule": counting_rule(), "wait": MM.stamp, "_first": [[p["rides"][0] if p["rides"] else "", round(p["half"], 2), k] for p, k in zip(pairs, ("%s|%s" % q for q in idx))], "_map": [r1(p["map"]) for p in pairs],
             "cols": cols, "pairs": [[p["t"], p["n"], r1(p["car"]), r1(p["muni"]), r1(p["r0"]), p["cl"], p["o"],
                        p["alt"], r1(p["wait"])] for p in pairs],
             "origins": origins, "odist": odist, "outline": outline,
@@ -264,10 +270,11 @@ class MapTrips:
     (muni-adjust.json); walks and rides per comfort band with each band's route level (routes.json, tiers.json,
     high.json), a ride with BIKE_START_MIN on it."""
 
-    def __init__(self, cm, rule, legs=None):
+    def __init__(self, cm, rule, legs=None, cost=first_wait.GAP_COST):
         if rule not in WAITS:
             sys.exit("CHECK FAILED: %s has no wait rule %r" % (SETTINGS.name, rule))
         d = pathlib.Path(cm)
+        self.cost, self.stamp = cost, "gap %g" % cost if rule == "gap" else rule   # the files' "wait": a check on another value isn't a check
         self.rule, self.swt = rule, {r: v[0] for (r, h), v in timed_wait.line_hour_table(EWT_FILE).items() if h == 8}
         G = read(legs or d / "muni-legs.json")
         self.legs = {t: {**G[p + "_over"], **G[p]} for t, p in KIND.items()}
@@ -306,14 +313,26 @@ class MapTrips:
         off = adj[3] if adj and len(adj) > 3 else 0.0   # what timed arrival changes, minutes taken off being below zero
         timed = self.rule == "timed"
         if kind == "w" and self.R["car_moving"][i] == 0:
-            return {"muni": 0.0, "wait": 0.0, "hold": 0.0, "rides": []}
-        rides, wait = [], 0.0
+            return {"muni": 0.0, "wait": 0.0, "hold": 0.0, "rides": [], "half": 0.0}
+        rides, wait, half = [], 0.0, 0.0
         if g:
             rides = [lg[1] for lg in g["legs"] if lg[0] != "WALK"]
             # the itinerary's minutes less its walks and rides: every wait, the one before the first bus included
             wait = max(0.0, g["min"] - sum(lg[4] for lg in g["legs"])) + max(0.0, adj[0] if adj else 0.0)
+            half = self.half_gap(g)
         muni = CM.tpair(t, adj if timed or not adj else list(adj[:3]) + [0.0])
-        return {"muni": muni, "wait": max(0.0, wait + (off if timed else 0.0)), "hold": max(0.0, -off) if timed else 0.0, "rides": rides}
+        more = first_wait.extra(half, self.cost) if self.rule == "gap" else 0.0
+        if muni is not None and more:   # the map's hour is of real minutes, so what the gap costs on top never drops a trip
+            muni = round(muni + more, 1)
+        return {"muni": muni, "wait": max(0.0, wait + more + (off if timed else 0.0)), "hold": max(0.0, -off) if timed else 0.0, "rides": rides, "half": half}
+
+    @staticmethod
+    def half_gap(g):
+        """Half the gap between buses a trip can take, the wait R5 has in it for riders who leave at any minute: the itinerary's
+        minutes less its walks, its rides and the waits for later lines. That's half the line's own gap where one line makes the
+        trip, and less where another trip is as quick when the line's next bus is far off."""
+        ride = [n for n, lg in enumerate(g["legs"]) if lg[0] != "WALK"]
+        return max(0.0, g["min"] - sum(lg[4] for lg in g["legs"]) - sum(lg[5] for lg in g["legs"][ride[0] + 1:])) if ride else 0.0
 
     def alternatives(self, kind, a, b, muni, car):
         """A trip's walks and rides as the page needs them: 0, or [level, minutes, ...], from the most comfortable to the
@@ -553,7 +572,8 @@ def main():
     ap.add_argument("--kpis", default="", help="the area dashboard's kpis.json (lib/area_kpis.py), to set each "
                     "neighborhood's count beside the planner's in index.json")
     ap.add_argument("--legs", default="", help="the map build's muni-legs.json, where it isn't in --cm")
-    ap.add_argument("--wait", default="", choices=("",) + WAITS, help="try the other wait rule without changing planner-settings.json")
+    ap.add_argument("--wait", default="", choices=("",) + WAITS, help="try another wait rule without changing planner-settings.json")
+    ap.add_argument("--gap-cost", type=float, default=first_wait.GAP_COST, help="the gap rule at another value (the tests at 0.5 and 0.78)")
     ap.add_argument("--partial", action="store_true", help="allow a library missing levels (a test run only)")
     a = ap.parse_args()
     from lib import r5_inputs
@@ -577,7 +597,7 @@ def main():
     MP = read(pathlib.Path(a.cm) / "map.json")["params"]   # the walk pace, which the library must route at, and the rule
     KP = read(a.kpis)["kinds"] if a.kpis else None
     rule = a.wait or read(SETTINGS)["wait"]
-    MM, OC = MapTrips(a.cm, rule, a.legs or None), OutOfCounty(a.cm, I)
+    MM, OC = MapTrips(a.cm, rule, a.legs or None, a.gap_cost), OutOfCounty(a.cm, I)
     if MM.legs_from != TO["params"]["gtfs_sha256"]:
         sys.exit("CHECK FAILED: the itineraries were routed on another feed than the convenience map's")
     dj = pathlib.Path(a.cm).parent.parent / "site/data/convenience-map/data.json"   # the build's own page data, else ours
@@ -595,7 +615,7 @@ def main():
         polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
         outlines[f["properties"]["nhood"]] = [[[round(x, 5), round(y, 5)] for x, y in ring[0::2] + ring[-1:]] for poly in polys for ring in poly[:1]]
     SITE.mkdir(parents=True, exist_ok=True)
-    index, stack, checks, streets, choose = [], [], {}, {}, {}
+    index, stack, checks, streets, choose, firsts = [], [], {}, {}, {}, {}
     for p in sorted((OUT / "library").glob("*.json")):
         if p.name.endswith(".timing.json"):
             continue
@@ -623,6 +643,7 @@ def main():
                 sys.exit("CHECK FAILED: %s: the choosing set has other trips or levels" % p.name)
             choose[slug(L["area"])] = {v: x for v, x in sorted(other["levers"].items()) if x != D["levers"][v]}
         keyidx = D.pop("_keyidx")
+        firsts[slug(L["area"])] = D.pop("_first")
         D["run"] = run
         on_map = {**D, "pairs": [p[:3] + [m] + p[4:] for p, m in zip(D["pairs"], D.pop("_map"))]}
         checks[L["area"]]["map"] = mc = map_counts(I, SP, DJ, L["area"], on_map, OC)
@@ -659,9 +680,10 @@ def main():
         w.writerows(stack)
     if a.choose:
         write_json(str(OUT / "choose-levels.json"), choose, separators=(",", ":"), sort_keys=True)
+    write_json(str(OUT / "first-gaps.json"), firsts, separators=(",", ":"), sort_keys=True)   # each trip's first line, half its gap and its key, for muni-routed-plans.mjs
     cal = read(OUT / "calibration.json") if (OUT / "calibration.json").exists() else None
     upd = DJ["updated"]   # the map's read dates
-    write_json(str(SITE / "index.json"), {"areas": index, "calibration": cal, "updated": upd, "checks": checks, "run": run, "rule": counting_rule(), "wait": rule,
+    write_json(str(SITE / "index.json"), {"areas": index, "calibration": cal, "updated": upd, "checks": checks, "run": run, "rule": counting_rule(), "wait": MM.stamp,
                                           "streets": {"today": MP["transit"]["inputs"]["sf.osm.pbf"], "levers": streets}, "gtfs_sha256": TO["params"]["gtfs_sha256"]},
                indent=1, sort_keys=True)
 

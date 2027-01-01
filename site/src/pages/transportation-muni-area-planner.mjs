@@ -610,7 +610,7 @@ ${MODEL_JS}
     document.getElementById("bp-key-t").textContent = "Percent of " + who + " with a faster Muni trip";
     document.getElementById("bp-map").setAttribute("aria-label", "Map of San Francisco's areas, shaded by the share of " + who + " with a faster Muni trip");
     document.getElementById("bp-key-unsure").hidden = !cur[st.by].some(function (r, i) { var L = look(r, i); return !L.thin && L.C.kind === "unknown"; });
-    document.getElementById("bp-key-low").hidden = !cur[st.by].some(function (r, i) { var L = look(r, i); return !L.thin && L.C.kind === "range"; });
+    document.getElementById("bp-key-low").hidden = !cur[st.by].some(function (r, i) { var L = look(r, i); return !L.thin && L.C.kind === "range" && (st.area == null || st.city || L.id === st.area); });   // an area's own plan labels that area alone
     if (!map || !map.getSource("areas")) return;
     map.getSource("areas").setData(features());
     var words = labels(); map.getSource("labels").setData(words); map.getSource("plan-badges").setData(badges(words));

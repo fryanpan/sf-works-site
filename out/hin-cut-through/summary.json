@@ -4,7 +4,7 @@
   "blocks": 592,
   "class_agree": 160,
   "class_within_one": 403,
-  "median": 0.1137,
+  "median": 0.1147,
   "modal_class_guess": 210,
   "note": "counted residential block's daily / its parallel main block's daily (counted or modelled)",
   "p25": 0.0457,
@@ -543,22 +543,22 @@
       "streets": 4
      },
      "3, 2014 to 2019": {
-      "blocks": 109,
+      "blocks": 110,
       "ci95": [
        0.854,
-       1.059
+       1.073
       ],
-      "factor": 1.0,
+      "factor": 1.0056,
       "streets": 29
      },
      "4, 2014 to 2019": {
-      "blocks": 174,
+      "blocks": 173,
       "ci95": [
-       0.807,
-       1.093
+       0.791,
+       1.073
       ],
-      "factor": 0.9158,
-      "streets": 59
+      "factor": 0.914,
+      "streets": 58
      },
      "4, 2022 on": {
       "blocks": 22,
@@ -606,11 +606,11 @@
        "streets": 3
       },
       "other, before 2022": {
-       "blocks": 143,
-       "error_curve": 1.357,
-       "error_refit": 1.924,
-       "median_count_over_curve": 0.974,
-       "streets": 49
+       "blocks": 142,
+       "error_curve": 1.36,
+       "error_refit": 1.865,
+       "median_count_over_curve": 0.945,
+       "streets": 48
       },
       "small, 2022 on": {
        "blocks": 17,
@@ -627,16 +627,16 @@
        "streets": 15
       }
      },
-     "curve_everywhere_error": 1.382,
+     "curve_everywhere_error": 1.391,
      "other": {
-      "blocks": 148,
-      "error_curve": 1.36,
-      "error_refit": 1.865,
-      "median_count_over_curve": 0.945,
-      "streets": 52
+      "blocks": 147,
+      "error_curve": 1.364,
+      "error_refit": 1.809,
+      "median_count_over_curve": 0.916,
+      "streets": 51
      },
      "refit_everywhere_error": 1.74,
-     "rule_error": 1.356,
+     "rule_error": 1.357,
      "small": {
       "blocks": 44,
       "error_curve": 1.786,
@@ -736,8 +736,8 @@
      "people": 2
     },
     "modelled": {
-     "blocks": 248,
-     "miles": 14.5,
+     "blocks": 249,
+     "miles": 14.6,
      "people": 10
     }
    },
@@ -764,8 +764,8 @@
      "people": 20
     },
     "modelled": {
-     "blocks": 1327,
-     "miles": 72.8,
+     "blocks": 1328,
+     "miles": 72.9,
      "people": 175
     }
    },
@@ -774,12 +774,12 @@
     "label": "24 to 48 a minute",
     "measured": {
      "blocks": 98,
-     "miles": 5.5,
+     "miles": 5.4,
      "people": 32
     },
     "modelled": {
-     "blocks": 1294,
-     "miles": 68.1,
+     "blocks": 1291,
+     "miles": 67.9,
      "people": 318
     }
    },
@@ -801,15 +801,15 @@
   "coverage": {
    "measured": {
     "blocks": 450,
-    "miles": 32.3
+    "miles": 32.2
    },
    "modelled": {
-    "blocks": 3605,
+    "blocks": 3604,
     "miles": 198.6
    },
    "none": {
-    "blocks": 363,
-    "miles": 26.2
+    "blocks": 364,
+    "miles": 26.3
    }
   },
   "divided_blocks": 1656,
@@ -883,15 +883,15 @@
   "Arlington Mateo-Richland"
  ],
  "sources": {
-  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-12-26]",
+  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-11-10]",
   "champ": "https://api.sfcta.org/api/hwynet_weekday",
   "counts": "SFMTA Corridor Counts CSV, https://www.sfmta.com/media/40635",
   "housing": "data/extract/census-blocks/2020.json",
   "people": {
-   "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-11-24]",
-   "fatality_log": "[DataSF dau3-4s8f \u2014 queried 2026-11-22]",
-   "parties": "[DataSF 8gtc-pjc6 \u2014 queried 2026-11-22]",
-   "victims": "[DataSF nwes-mmgh \u2014 queried 2026-11-22]"
+   "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-11-19]",
+   "fatality_log": "[DataSF dau3-4s8f \u2014 queried 2026-11-19]",
+   "parties": "[DataSF 8gtc-pjc6 \u2014 queried 2026-11-19]",
+   "victims": "[DataSF nwes-mmgh \u2014 queried 2026-11-19]"
   },
   "slow_streets": "data/slow-streets/evaluations.csv",
   "vehicles": "https://api.censusreporter.org/1.0/data/show/acs2024_5yr?table_ids=B25044&geo_ids=140|05000US06075"

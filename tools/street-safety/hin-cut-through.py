@@ -1346,6 +1346,28 @@ def tract_vehicles():
     return out
 
 
+# Fell and Oak's one-lane local roads beside the Panhandle, Shrader to Stanyan, by the three-lane roadway each runs beside:
+# {local road: (main roadway, the local road's own SF-CHAMP link)}. Both are classcode 4, so frontage_roads() misses them.
+# SF-CHAMP has Fell's local road as 26437_26445 and the roadway as 26437_32859, and no link for Oak's. SFMTA's 2015 count of
+# 29,470 a day on Oak is the roadway's: SF-CHAMP has 31,725 there, and one local lane can't carry it.
+LOCAL_ROADS = {"5460000": ("12890000", "26437_26445"), "9770000": ("12953000", None)}
+
+
+def split_local_roads(mod_main, meas_main, items):
+    """Give each of LOCAL_ROADS its own link, or no figure, and leave the roadway beside it the rest. A count filed on the
+    local road moves to the roadway."""
+    links = {it["a_b"]: it for _run, it in items}
+    for c, (main, own) in LOCAL_ROADS.items():
+        got = [x for x in mod_main[main]["a_b"].split("+") if x != own]
+        mod_main[main] = {"daily": sum(links[x]["daily"] for x in got), "a_b": "+".join(got), "ft": links[got[0]]["ft"], "links": len(got)}
+        mod_main.pop(c, None)
+        if own:
+            mod_main[c] = {"daily": links[own]["daily"], "a_b": own, "ft": links[own]["ft"], "links": 1}
+        if c in meas_main:
+            meas_main.setdefault(main, meas_main[c])
+            del meas_main[c]
+
+
 def frontage(blocks, vph):
     """cnn -> (housing units, vehicles) fronting it: each census block's units shared by frontage along its outline,
     vehicles = units x its tract's vehicles per household."""
@@ -1431,6 +1453,7 @@ def main():
     mains = {c: b for c, b in blocks.items() if b["layer"].startswith(("STREETS", "PARKS")) and not b["rampish"]
              and (b["cls"] in ("2", "3", "4") or c in main_like)}
     mod_main = modelled_main(mains, champ_links())
+    split_local_roads(mod_main, meas_main, champ_links())
     # Divided roads: two one-way centerlines of the same street side by side. Each half carries one direction, so
     # both get the pair's two-way figure: counts summed (or one side doubled), the model's larger sum. Paired by
     # geometry (carriageways()), since the halves often name different cross streets.

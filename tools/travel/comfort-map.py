@@ -837,7 +837,7 @@ def graded_volume(c):
 
 # The code the scores come from: commit() names the newest commit that changed one of these.
 SCORE_CODE = ("lib/comfort.py", "lib/calm.py", "lib/walk_comfort.py", "lib/signal_comfort.py", "lib/corner_waits.py",
-              "tools/travel/residents-travel.py", "tools/street-roles/uneven-lanes.json",
+              "tools/travel/residents-travel.py", "tools/street-roles/uneven-lanes.json", "tools/street-roles/one-lane-blocks.json",
               "data/extract/crossing-lanes/crossing-lanes.json")
 
 
@@ -901,9 +901,9 @@ def crossing_cell(c):
 
 
 def lane_source(comfort, *cnns):
-    """Where the panel's drive lane count comes from: OpenStreetMap on a block tools/street-roles/uneven-lanes.json
-    corrects (comfort.load_uneven_lanes()), else the centerlines' count."""
-    rows = [r for r in map(comfort.uneven_lanes().get, cnns) if r]
+    """Where the panel's drive lane count comes from: OpenStreetMap on a block comfort.load_lanes()
+    corrects (tools/street-roles/uneven-lanes.json and one-lane-blocks.json), else the centerlines' count."""
+    rows = [r for r in (comfort.uneven_lanes().get(c) or comfort.one_lane_blocks().get(c) for c in cnns) if r]
     if not rows:
         return "DataSF 3psu-pn9h street centerlines (Street Roles streets.json)"
     r = rows[0]

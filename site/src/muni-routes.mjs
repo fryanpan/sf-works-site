@@ -36,14 +36,15 @@ window.muniRoutes = {
     opts = opts || {};
     this.images(map);
     map.addLayer({ id: "routes", type: "line", source: source, layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": ["get", "c"], "line-width": opts.width || ["interpolate", ["linear"], ["zoom"], 11, 1.6, 14, 3, 17, 5], "line-opacity": 0.8 } }, before);
+      paint: { "line-color": ["get", "c"], "line-width": opts.width || ["interpolate", ["linear"], ["zoom"], 11, 1.6, 14, 3, 17, 5], "line-opacity": opts.opacity || 0.8 } }, before);
   },
   // Badges go on last, above the stop dots, so a badge is never cut by a dot; they are sparse and skip collisions.
   badges: function (map, source, before, opts) {
     opts = opts || {};
     map.addLayer({ id: "route-badges", type: "symbol", source: source,
       layout: { "symbol-placement": "line", "symbol-spacing": opts.spacing || 220, "icon-image": ["concat", "mb|", ["get", "r"], "|", ["get", "c"], "|", ["get", "t"], "|", ["to-string", ["get", "y"]]],
-        "icon-rotation-alignment": "viewport", "icon-allow-overlap": false, "icon-padding": 2 } }, before);
+        "icon-rotation-alignment": "viewport", "icon-allow-overlap": false, "icon-padding": 2 },
+      paint: { "icon-opacity": opts.opacity || 1 } }, before);
   },
 };
 </script>`;

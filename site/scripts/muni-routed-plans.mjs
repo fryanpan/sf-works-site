@@ -1,6 +1,6 @@
 // Writes site/data/muni-area-planner/routed-plans.json: the Muni planner's gains beside the same plans routed whole in R5.
 //
-//   node site/scripts/muni-routed-plans.mjs RUNS KEYS STAMP.json [DISTRICT_RUNS]
+//   node site/scripts/muni-routed-plans.mjs RUNS KEYS STAMP.json [DISTRICT_RUNS] [MANY]
 //
 // RUNS holds area-scenario-plans.py's files (tools/muni/area-scenarios), one a neighborhood, each with today's minutes and every
 // plan's: "w22" to "w300" and "h22" to "h300", the citywide plans at that many millions a year, and "own5" to "own22", the
@@ -14,6 +14,9 @@
 // DISTRICT_RUNS holds the same files for the plans made for one supervisor district, "w50d10" the commuter plan for District 10
 // at $50 million, each routed in every neighborhood with homes in the district (--district-plans PLANS.json). Without it the file
 // keeps the district checks it has, as long as they're of plans the page still buys.
+//
+// MANY holds the same files for a neighborhood or two routed at many more starts than eight, which show how far a count of faster trips
+// swings with them. Without it the file keeps what it has.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,7 +28,7 @@ const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 const CITY = [22, 50, 100, 300], OWN = [5, 10, 22];
 // the district plans checked: every district's commuter plan at $50 million, District 10's at $22 million too, and three districts' student plans
 const DISTRICT = { w: (d) => (d === "10" ? [22, 50] : [50]), h: (d) => (["4", "10", "11"].includes(d) ? [50] : []) };
-const ABOUT = "People newly free to choose under the plans: the page's figure, from each line's change on its own put together by together() in site/src/muni-area-model.mjs, and the same plan routed whole in R5. routed: 8 runs. In each, every line with more buses runs its own timetable more often and starts at its own random minute, with BART and Caltrain running. faster: people whose Muni trip is a minute or more faster, on the page and in the full check, a trip's saving there being its average over the 8 runs. areas: by home neighborhood, [the page's gain, the average run's, its lowest run, its highest]; fast, its people with a faster trip, [the page's, the check's]. w and h are the citywide plans; own is the commuter plan made for each neighborhood alone, its own residents, added up over them all. district is the plans made for one supervisor district, its own residents, by trip type, district and budget. buses: what the checked plan buys; the page uses a check only for a plan that buys the same. wait: how the first wait counted. students: today's school trips in the check, and how many of them match the map's minutes within a minute; under 95% the page doesn't use h. rail: the neighborhoods whose line runs had BART and Caltrain.";
+const ABOUT = "People newly free to choose under the plans: the page's figure, from each line's change on its own put together by together() in site/src/muni-area-model.mjs, and the same plan routed whole in R5. routed: 8 runs. In each, every line with more buses runs its own timetable more often and starts at its own random minute, with BART and Caltrain running. faster: people with a faster Muni trip by faster() in site/src/muni-area-model.mjs, on the page and in the full check, a trip's saving there being its average over the 8 runs; sets: the check's again on its first four runs alone and its last four. areas and districts: by home neighborhood and district, [the page's gain, the average run's, its lowest run, its highest]; parts, by home neighborhood and by home district, [faster on the page, in the check, sets' two]. many: plans routed at more starts, [faster on the page, in the check over all of them, over each four in turn]. w and h are the citywide plans; own is the commuter plan made for each neighborhood alone, its own residents, added up over them all. district is the plans made for one supervisor district, its own residents, by trip type, district and budget. buses: what the checked plan buys; the page uses a check only for a plan that buys the same. wait: how the first wait counted. students: today's school trips in the check, and how many of them match the map's minutes within a minute; under 95% the page doesn't use h. rail: the neighborhoods whose line runs had BART and Caltrain.";
 
 /** The plans to route, as area-scenario-plans.py reads them: each line's service, times as often as today. */
 export function plansOf(B) {
@@ -56,8 +59,9 @@ export function felt(d, first, often, cost) {
   return d < 0 && k > 1 ? d - (2 * cost - 1) * Math.min(first[1] * (1 - 1 / k), -d) : d;
 }
 
-/** One neighborhood's plans on the page and routed: rows {area, name, buses, page, runs, fast: [page, routed], mins: the minutes those save, [page, routed]}, and for a plan
- * made for one district ("w50d10") only that district's homes, whose district is dist. */
+/** One neighborhood's plans on the page and routed: rows {area, name, buses, page, runs, fast: people with a faster trip, [page, routed, then over
+ * each four runs in turn], split: {home district: {fast, gain: page then runs}}}, and for a plan made for one district ("w50d10") only that district's homes, whose
+ * district is dist. */
 export function score(slug, D, R, K, B, G = null) {
   const M = leverMaps(D), at = {}, now = scenario(D, M, { lines: {} }), out = [];
   for (const t of Object.keys(R.keys)) at[t] = new Map(R.keys[t].map((k, i) => [k, i]));
@@ -69,22 +73,24 @@ export function score(slug, D, R, K, B, G = null) {
     const buses = allocate(own ? B.trips.w.plans.hood[slug] : dist ? P.district[dist] : P.city, +name.replace(/d\d+$/, "").replace(/\D/g, "") * 1e6).buses;
     const L = {};
     for (const l of D.lines) if (buses[l.name]) L[l.id] = { k: busK(buses[l.name], B.lines[l.name].peak), p: 0 };
-    const then = scenario(D, M, { lines: L }), runs = r.plan.map(() => 0), fast = [0, 0], mins = [0, 0];
+    const then = scenario(D, M, { lines: L }), runs = r.plan.map(() => 0), fast = Array(2 + runs.length / 4).fill(0), split = {};
     let page = 0;
     D.pairs.forEach((p, k) => {
       if (p[0] !== t || !(p[2] > 0) || (dist && D.odist[p[6]] !== dist)) return;
       const a = pairShare(D, p, now[k]), gain = (d) => (d ? p[1] * (pairShare(D, p, Math.max(0, now[k] + d)) - a) : 0), i = at[t].get(K[k]);
       const raw = r.plan.map((m, s) => (m[i] ?? 90) - (r.today[s][i] ?? 90)), avg = mean(raw), more = felt(avg, G && G[k], R.plans[name], cost) - avg, ds = raw.map((d) => d + more);   // R5 gives whole minutes, so the gap's part goes by the average saving
-      page += gain(then[k] - now[k]);
-      ds.forEach((d, s) => { runs[s] += gain(d); });
-      if (faster(now[k] - then[k])) { fast[0] += p[1]; mins[0] += p[1] * (now[k] - then[k]); }
-      if (faster(-mean(ds))) { fast[1] += p[1]; mins[1] -= p[1] * mean(ds); }
+      const S = split[D.odist[p[6]]] ||= { fast: fast.map(() => 0), gain: [0, ...runs.map(() => 0)] };
+      [then[k] - now[k], ...ds].forEach((d, s) => { const g = gain(d); S.gain[s] += g; if (s) runs[s - 1] += g; else page += g; });
+      fast.forEach((_, j) => { const n = p[1] * faster(!j ? now[k] - then[k] : -mean(j === 1 ? ds : ds.slice(4 * j - 8, 4 * j - 4))); fast[j] += n; S.fast[j] += n; });
     });
-    out.push({ area: slug, name, ...(dist && { dist }), buses, page, runs, fast, mins });
+    out.push({ area: slug, name, ...(dist && { dist }), buses, page, runs, fast, split });
   }
   return out;
 }
 
+/** Rows' faster trips added up, and as a check's {faster: [page, check], sets: [its first four runs, its last four]}. */
+const fastSum = (L) => [0, 1, 2, 3].map((i) => Math.round(L.reduce((a, x) => a + x[i], 0)));
+const fasts = (R) => { const f = fastSum(R.map((r) => r.fast)); return { faster: f.slice(0, 2), sets: f.slice(2) }; };
 /** routed-plans.json from the scored runs. */
 export function build(rows, stamp, index, B) {
   if (stamp.run !== index.run || JSON.stringify(stamp.rule) !== JSON.stringify(index.rule)) throw new Error(`the runs are of build ${stamp.run}, the planner of ${index.run}: route the plans again`);
@@ -93,28 +99,28 @@ export function build(rows, stamp, index, B) {
   for (const [t, m] of [...["w", "h"].flatMap((x) => CITY.map((y) => [x, y])), ...OWN.map((y) => ["own", y])]) {
     const R = rows.filter((r) => r.name === t + m).sort((a, b) => (a.area < b.area ? -1 : 1));
     out[t].push({ budget: m * 1e6, page: r1(add(R.map((r) => r.page))), routed: R[0].runs.map((_, s) => r1(add(R.map((r) => r.runs[s])))),
-      faster: [0, 1].map((i) => Math.round(add(R.map((r) => r.fast[i])))),
-      buses: t === "own" ? Object.fromEntries(R.map((r) => [r.area, r.buses])) : allocate(B.trips[t].plans.city, m * 1e6).buses,
+      ...fasts(R), buses: t === "own" ? Object.fromEntries(R.map((r) => [r.area, r.buses])) : allocate(B.trips[t].plans.city, m * 1e6).buses,
       areas: Object.fromEntries(R.map((r) => [r.area, [r.page, mean(r.runs), Math.min(...r.runs), Math.max(...r.runs)].map(r2)])),
-      ...(t === "own" && { fast: Object.fromEntries(R.map((r) => [r.area, r.fast.map(Math.round)])), minutes: Object.fromEntries(R.map((r) => [r.area, r.mins.map(Math.round)])) }) });
+      parts: { hood: Object.fromEntries(R.map((r) => [r.area, r.fast.map(Math.round)])), ...(t !== "own" && { district: Object.fromEntries(B.districts.map(({ id }) => [id, fastSum(R.flatMap((r) => r.split[id]?.fast ? [r.split[id].fast] : []))]).filter((x) => x[1].some(Boolean))) }) },
+      ...(t !== "own" && { districts: Object.fromEntries(B.districts.map(({ id }) => { const L = R.flatMap((r) => r.split[id] ? [r.split[id].gain] : []), g = R[0].runs.concat(0).map((_, s) => add(L.map((x) => x[s]))), runs = g.slice(1); return [id, [g[0], mean(runs), Math.min(...runs), Math.max(...runs)].map(r2)]; })) }) });
   }
   return out;
 }
 
 /** routed-plans.json's district checks from the scored runs: {w: {district: [{budget, page, routed: [eight runs], faster: [page,
- * routed], buses}]}, h: the same}. */
+ * routed], sets, buses}]}, h: the same}. */
 export function buildDistricts(rows) {
   const out = { w: {}, h: {} }, add = (v) => v.reduce((a, b) => a + b, 0), r1 = (x) => +x.toFixed(1);
   for (const name of [...new Set(rows.filter((r) => r.dist).map((r) => r.name))].sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)))) {
     const R = rows.filter((r) => r.name === name);
     (out[name[0]][R[0].dist] ||= []).push({ budget: parseInt(name.slice(1)) * 1e6, page: r1(add(R.map((r) => r.page))), routed: R[0].runs.map((_, s) => r1(add(R.map((r) => r.runs[s])))),
-      faster: [0, 1].map((i) => Math.round(add(R.map((r) => r.fast[i])))), minutes: [0, 1].map((i) => Math.round(add(R.map((r) => r.mins[i])))), buses: R[0].buses });
+      ...fasts(R), buses: R[0].buses });
   }
   return out;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [a, b, c, d] = process.argv.slice(2), B = read(path.join(HERE, "budget.json")), OUT = path.join(HERE, "routed-plans.json");
+  const [a, b, c, d, e] = process.argv.slice(2), B = read(path.join(HERE, "budget.json")), OUT = path.join(HERE, "routed-plans.json");
   const files = () => read(path.join(HERE, "index.json")).areas.map(({ slug }) => ({ slug, D: read(path.join(HERE, `${slug}.json`)) }));
   if (a === "--plans" && b) fs.writeFileSync(b, JSON.stringify(plansOf(B)));
   else if (a === "--district-plans" && b) fs.writeFileSync(b, JSON.stringify(districtPlansOf(B, files())));
@@ -131,6 +137,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const doc = build(scored(a, plansOf(B).own), read(c), index, B);
     if (d) doc.district = buildDistricts(scored(d, districtPlansOf(B, files()).own));
     else if (fs.existsSync(OUT) && read(OUT).district && read(OUT).run === doc.run && read(OUT).wait === doc.wait) doc.district = read(OUT).district;
-    fs.writeFileSync(OUT, JSON.stringify(doc, null, 1).replace(/\[\s+(-?[\d.]+(?:,\s+-?[\d.]+){1,3})\s+\]/g, (_, x) => `[${x.replace(/\s+/g, " ")}]`) + "\n");
+    const was = fs.existsSync(OUT) ? read(OUT) : {};
+    if (e) {
+      doc.many = {};
+      for (const f of fs.readdirSync(e).filter((x) => x.endsWith(".json")).sort()) {
+        const slug = f.slice(0, -5), R = read(path.join(e, f)), D = read(path.join(HERE, f)), want = plansOf(B).own[slug], here = new Set(D.lines.map((l) => l.name));
+        const same = (x) => JSON.stringify(Object.entries(x || {}).filter(([l]) => here.has(l)).sort());
+        R.runs = Object.fromEntries(Object.entries(R.runs).filter(([name]) => want[name]));   // other mixes may be in the file too
+        for (const name of Object.keys(R.runs)) if (same(R.plans[name]) !== same(want[name])) throw new Error(`${slug} ${name}: not the page's plan, route it again`);
+        doc.many[slug] = Object.fromEntries(score(slug, D, R, read(path.join(b, f)), B, gaps[slug]).map((r) => [r.name, r.fast.map(Math.round)]));
+      }
+    } else if (was.many && was.run === doc.run && was.wait === doc.wait) doc.many = was.many;
+    fs.writeFileSync(OUT, JSON.stringify(doc, null, 1).replace(/\[\s+(-?[\d.]+(?:,\s+-?[\d.]+)+)\s+\]/g, (_, x) => `[${x.replace(/\s+/g, " ")}]`) + "\n");
   }
 }

@@ -92,21 +92,22 @@ export function build(log = () => {}) {
     });
     // keep: which split the purchases carry, "both" citywide; an area's plan only its own kind's, since the map shows
     // that kind while the area is picked
-    const replay = replayer(areas, price, trip);
+    const replay = replayer(areas, price, trip), twice = replayer(chosen, price, trip);   // twice: the same purchases on the minutes that chose them
     // a purchase chosen on one set of starts can lose people on the set its gain is counted on: its buses wait for the line's
     // next purchase, or aren't bought where there is none
     const plan = (P, keep, own, mine) => {
       for (let buys = pieces(P.buys, price); ;) {
         const out = lay(buys, keep, own, mine), bad = out.find((x) => x[3] < 0);
-        if (!bad) return out;
+        if (!bad) return lay(buys, keep, own, mine, true);
         const [from, to] = bad.span, held = buys.slice(from, to + 1).reduce((a, b) => a + b.buses, 0), next = buys.findIndex((b, i) => i > to && b.line === bad[0]);
         buys = buys.map((b, i) => (i === next ? { ...b, buses: b.buses + held } : b)).filter((_, i) => i < from || i > to);
       }
     };
-    const lay = (buys, keep = "both", own = () => true, mine = null) => {
-      const R = replay(buys), out = [];
+    // both: each row ends with the faster trips counted on the choosing set too, where they differ
+    const lay = (buys, keep = "both", own = () => true, mine = null, both = false) => {
+      const R = replay(buys), A = both ? twice(buys) : null, out = [];
       let T = null, first = true;   // first: no piece of this bundle is written yet
-      const add = (m, k, v) => { const x = m.get(k) || [0, 0, 0, 0]; v.forEach((y, i) => { x[i] += y; }); m.set(k, x); };
+      const add = (m, k, v) => { const x = m.get(k) || [0, 0, 0, 0, 0]; v.forEach((y, i) => { x[i] += y; }); m.set(k, x); };
       buys.forEach((b, i) => {
         used.add(b.line);
         T ||= { from: i, line: b.line, buses: 0, gain: 0, carless: 0, h: new Map(), d: new Map() };   // h, d: area index -> [free, no car, faster trips, their minutes]
@@ -115,6 +116,7 @@ export function build(log = () => {}) {
           if (own(ai, dd)) { T.gain += v[0]; T.carless += v[1]; }
           add(T.h, ai, v); add(T.d, di[dd], v);
         }
+        for (const [ai, dd, , , q] of A ? A[i] : []) { add(T.h, ai, [0, 0, 0, 0, q]); add(T.d, di[dd], [0, 0, 0, 0, q]); }
         // a piece that frees nobody goes with the next one, or with the one before it at the bundle's end
         if (T.gain < MIN_GAIN && !b.last) return;
         if (T.gain < MIN_GAIN && !first) {
@@ -127,9 +129,9 @@ export function build(log = () => {}) {
       // an area's plan keeps the whole row for its own area, and only the change in faster trips for the others, all the map
       // shows of them: rounded so that their sum up to any purchase is within half a person (a tenth of that for students,
       // whose areas are smaller), which keeps the file small
-      const one = trip === "h" ? 10 : 1, sofar = { h: new Map(), d: new Map() };
+      const one = trip === "h" ? 10 : 1, sofar = { h: new Map(), d: new Map(), hA: new Map(), dA: new Map() };
       const whole = (k, j, q) => { const s = sofar[k].get(j) || [0], was = Math.round(s[0] * one); s[0] += q; sofar[k].set(j, s); return (Math.round(s[0] * one) - was) / one + 0; };
-      const rows = (m, k) => [...m].sort((a, b) => a[0] - b[0]).map(([j, [g, c, q, m]]) => (mine == null || j === mine ? [j, r2(g), r2(c), r2(q), Math.round(m * 10) / 10] : [j, whole(k, j, q)])).filter((r) => r.slice(1).some(Boolean));
+      const rows = (m, k) => [...m].sort((a, b) => a[0] - b[0]).map(([j, [g, c, q, m, a]]) => { const r = mine == null || j === mine ? [j, r2(g), r2(c), r2(q), Math.round(m * 10) / 10] : [j, whole(k, j, q)], x = r.length > 2 ? r2(a) : whole(k + "A", j, a); return both && x !== r[r.length > 2 ? 3 : 1] ? [...r, x] : r; }).filter((r) => r.slice(1).some(Boolean));
       return out.map((x) => Object.defineProperty([x.line, x.buses, Math.round(x.buses * price[x.line].cost), r2(x.gain), r2(x.carless), keep === "district" ? [] : rows(x.h, "h"), keep === "hood" ? [] : rows(x.d, "d")], "span", { value: [x.from, x.to] }));
     };
     const city = plan(greedyPlan(chosen, price, { trip, log }));
@@ -145,7 +147,7 @@ export function build(log = () => {}) {
   }
   const lines = [...used].sort();
   return {
-    about: "trips: w commutes, h high school trips. today: per neighborhood and district, [free to choose, of them with no car, people, of them with no car]. plans: city, and per neighborhood slug and district number for that area's own residents; each purchase [line, buses added, cost a year in dollars, people newly free to choose in the plan's area, of them in households with no car, [[neighborhood index, people, no car, the change in people whose Muni trip is a minute or more faster than today, the change in the minutes those save]], [[district index, the same]]] (an area's plan carries only its own kind's split, and for areas other than its own just [index, the change in people with a faster Muni trip]), in the order money buys them (site/scripts/muni-budget-build.mjs).",
+    about: "trips: w commutes, h high school trips. today: per neighborhood and district, [free to choose, of them with no car, people, of them with no car]. plans: city, and per neighborhood slug and district number for that area's own residents; each purchase [line, buses added, cost a year in dollars, people newly free to choose in the plan's area, of them in households with no car, [[neighborhood index, people, no car, the change in people with a faster Muni trip, by faster() in site/src/muni-area-model.mjs, the change in the minutes those save, and that change in people on the starting minutes the plan was chosen on, where it differs]], [[district index, the same]]] (an area's plan carries only its own kind's split, and for areas other than its own just [index, the change in people with a faster Muni trip, the same on the choosing minutes where it differs]), in the order money buys them (site/scripts/muni-budget-build.mjs).",
     step: STEP,
     run: index.run,   // the convenience map build the area files' minutes come from
     rule: index.rule,   // and its counting rule

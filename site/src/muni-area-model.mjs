@@ -102,8 +102,10 @@ export function pairMinutes(D, M, groups, k) {
   return Math.max(0, anchor(D, p) + Math.max(together(Object.values(by)), ride - p[8]));
 }
 
-/** Whether a trip that saves this many minutes counts as a faster Muni trip: a minute or more. */
-export function faster(saved) { return saved >= 1 - 1e-6; }
+/** How much of a person a trip that saves this many minutes counts as, among the people with a faster Muni trip: none up to half a minute, half a
+ * person at one minute, a whole one from a minute and a half. A hard line at one minute let a few seconds' luck in when buses start move a thousand
+ * people in one neighborhood. The half and the one and a half are our choice. */
+export function faster(saved) { return Math.max(0, Math.min(1, saved - 0.5)); }
 
 /** The share of pair p's people free to choose at m Muni minutes. The map counts no Muni trip over 60 minutes, so
  * today such a trip has its walks and rides alone; a change adds what it's worth over the trip's real time today. */
@@ -156,7 +158,7 @@ export function spedUp(areas, buses, price) {
 }
 
 /** What the count of faster trips is made of under a budget's buses, commuters only: how many save at least half a minute,
- * one and two, and of those who save one, how many get their biggest saving from each line, most first: {cut: [[minutes,
+ * one and two, and how much of the count gets its biggest saving from each line, most first: {cut: [[minutes,
  * people], ...], top: [[line, people], ...]}. */
 export function fasterMakeup(areas, buses, price) {
   const cut = [[0.5, 0], [1, 0], [2, 0]], top = {};
@@ -168,11 +170,12 @@ export function fasterMakeup(areas, buses, price) {
       if (p[0] !== "w") return;
       const s = now[k] - then[k];
       for (const c of cut) if (s >= c[0] - 1e-6) c[1] += p[1];
-      if (!faster(s)) return;
+      const part = p[1] * faster(s);
+      if (!part) return;
       const by = {};
       for (const [l, g] of parts) for (const [lever, w] of g) by[l] = (by[l] || 0) + w * delta(M, lever, k, p[4]);
       const best = Object.keys(by).sort().reduce((a, l) => (a == null || by[l] < by[a] ? l : a), null);
-      top[best] = (top[best] || 0) + p[1];
+      top[best] = (top[best] || 0) + part;
     });
   }
   return { cut: cut.map(([m, x]) => [m, Math.round(x)]), top: Object.entries(top).map(([l, x]) => [l, Math.round(x)]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)) };
@@ -194,72 +197,87 @@ export function ownCheck(R) {
       half: gaps.filter((g) => g >= 50).length, quarter: gaps.filter((g) => g <= 25).length };
   });
 }
-/** The full checks the page can use, {city: {w, h}, area: {w: {slug: the city plan's, for that neighborhood}, h}, hood: {slug: ...}, district: {w: {district: ...}, h}}, each a list of {budget,
- * v: [the page's gain, the check's average, its lowest run, its highest]}, or null for none. One area's also has fast, the
- * people with a faster trip [on the page, in the check], and mins, the minutes they save between them. R: routed-plans.json; B: budget.json. A check counts only
- * where the plan still buys what the checked one did and the first wait counts the same way. */
+/** The full checks the page can use, {city: {w, h}, area: {w: {hood: {slug: the city plan's, for that neighborhood}, district: {...}}, h}, hood: {slug:
+ * its own plan's}, district: {w: {district: its own plan's}, h}}, each a list of {budget, v: [the page's gain, the check's average, its lowest run, its
+ * highest], fast: people with a faster trip [on the page, in the check over all its starts], sets: [the check's on its first four starts, its last
+ * four]}, or null for none. R: routed-plans.json; B: budget.json. A check counts only where the plan still buys what the checked one did and the
+ * first wait counts the same way. */
 export function checksOf(R, B) {
   const same = (x, plan, d) => JSON.stringify(Object.entries(x || {}).sort()) === JSON.stringify(Object.entries(allocate(plan || [], d).buses).sort());
-  const on = R.wait === B.wait && R.run === B.run, some = (L) => (L.length ? L : null);
-  const city = (t) => some((on ? R[t] : []).filter((r) => same(r.buses, B.trips[t].plans.city, r.budget)).map((r) => ({ budget: r.budget, v: [r.page, mean(r.routed), Math.min(...r.routed), Math.max(...r.routed)] })));
-  const dist = (t) => Object.fromEntries(B.districts.map(({ id }) => [id, some((on && (t === "w" || studentsChecked(R)) && R.district ? R.district[t][id] || [] : []).filter((r) => same(r.buses, B.trips[t].plans.district[id], r.budget))
-    .map((r) => ({ budget: r.budget, v: [r.page, mean(r.routed), Math.min(...r.routed), Math.max(...r.routed)], fast: r.faster, mins: r.minutes })))]));
-  // what the city's checked plans do for each neighborhood's own people
-  const area = (t) => Object.fromEntries(B.hoods.map((h) => [h.slug, some((on && (t === "w" || studentsChecked(R)) ? R[t] : []).filter((r) => r.areas && same(r.buses, B.trips[t].plans.city, r.budget)).map((r) => ({ budget: r.budget, v: r.areas[h.slug] || [0, 0, 0, 0] })))]));
-  return { city: { w: city("w"), h: studentsChecked(R) ? city("h") : null }, area: { w: area("w"), h: area("h") }, district: { w: dist("w"), h: dist("h") },
-    hood: Object.fromEntries(B.hoods.map((h) => [h.slug, some((on ? R.own : []).filter((r) => same(r.buses[h.slug], B.trips.w.plans.hood[h.slug], r.budget)).map((r) => ({ budget: r.budget, v: r.areas[h.slug] || [0, 0, 0, 0], fast: (r.fast || {})[h.slug], mins: (r.minutes || {})[h.slug] })))])) };
+  const on = R.wait === B.wait && R.run === B.run, some = (L) => (L.length ? L : null), good = (t) => on && (t === "w" || studentsChecked(R));
+  const whole = (r) => ({ budget: r.budget, v: [r.page, mean(r.routed), Math.min(...r.routed), Math.max(...r.routed)], fast: r.faster, sets: r.sets });
+  const part = (r, x = [0, 0, 0, 0], v = [0, 0, 0, 0]) => ({ budget: r.budget, v, fast: x.slice(0, 2), sets: x.slice(2) });
+  const city = (t) => some((good(t) ? R[t] : []).filter((r) => same(r.buses, B.trips[t].plans.city, r.budget)).map(whole));
+  const dist = (t) => Object.fromEntries(B.districts.map(({ id }) => [id, some((good(t) && R.district ? R.district[t][id] || [] : []).filter((r) => same(r.buses, B.trips[t].plans.district[id], r.budget)).map(whole))]));
+  // what the city's checked plans do for each area's own people
+  const area = (t) => Object.fromEntries([["hood", B.hoods.map((h) => h.slug)], ["district", B.districts.map((d) => d.id)]].map(([by, ids]) => [by, Object.fromEntries(ids.map((id) => [id,
+    some((good(t) ? R[t] : []).filter((r) => r.parts && same(r.buses, B.trips[t].plans.city, r.budget)).map((r) => part(r, r.parts[by][id], (by === "hood" ? r.areas : r.districts)[id])))]))]));
+  return { city: { w: city("w"), h: city("h") }, area: { w: area("w"), h: area("h") }, district: { w: dist("w"), h: dist("h") },
+    hood: Object.fromEntries(B.hoods.map((h) => [h.slug, some((on ? R.own : []).filter((r) => same(r.buses[h.slug], B.trips.w.plans.hood[h.slug], r.budget)).map((r) => part(r, r.parts.hood[h.slug], r.areas[h.slug])))])) };
 }
 /** The checks that are of a plan that buys something, in millions a year: the budgets the slider marks for a view. A
  * neighborhood whose plan buys nothing at $5 million has no check there. checks: as checkRange()'s. */
 export function checkedAt(checks, plan) {
   return (checks || []).filter((c) => allocate(plan, c.budget).n > 0).map((c) => c.budget / 1e6);
 }
-/** The counts of faster trips to show for a view, one for each purchase of its plan, {at: [{people, minutes, how, own}], checks}.
- * Adding up each line's own change can put a trip on the wrong side of the one minute line, so where a full check of the plan counted
- * over a tenth more or fewer, and either count is 100 or more, the check's own count is the one shown ("checked"). At other budgets in
- * such a view our count moves by what the checks around it were off: in proportion to the money spent between two of them ("between"),
- * by the same share below the smallest, and by the same number of people above the largest, up to our count where the plan runs out.
- * Those last two are "rough". Elsewhere it's our count (""). One more bus can't slow anyone down, so where a start time's luck
- * would take the count down, it holds level.
- * today: B.trips[t].today; by, i: the view ("hood", -1 for the city); checks, plan: as checkRange()'s. */
+/** The counts of faster trips to show for a view, one for each purchase of its plan: {at: [{people, minutes, lo, hi, own}]}. people is our count,
+ * on the starting minutes that didn't choose the plan, the one figure shown on every screen. lo and hi are the lowest and highest of every count we
+ * have of the same plan: ours on each of its two sets of starting minutes, and where a full check of it covers the view, the check's on its first
+ * four starts, its last four and all eight. Between two checked budgets a check's distance from our count moves in proportion to the money spent,
+ * below the smallest it shrinks with it, and above the largest it holds. One more bus can't slow anyone down, so where a start time's luck would
+ * take a figure down, it holds level.
+ * today: B.trips[t].today; by, i: the view ("hood", -1 for the city); checks, plan: as checkRange()'s, each check with fast and sets. */
 export function countSeries(today, plan, by, i, checks) {
-  const own = [[0, 0]], spent = [0], people = i < 0 ? today.hood.reduce((a, r) => a + r[2], 0) : today[by][i][2];
+  const own = [[0, 0, 0]], spent = [0], people = i < 0 ? today.hood.reduce((a, r) => a + r[2], 0) : today[by][i][2];
   for (const b of plan) {
     const x = own[own.length - 1].slice();
-    for (const r of by === "district" ? b[6] : b[5]) if (i < 0 || r[0] === i) { x[0] += (r.length === 2 ? r[1] : r[3]) || 0; x[1] += r[4] || 0; }
+    for (const r of by === "district" ? b[6] : b[5]) if (i < 0 || r[0] === i) {
+      const light = r.length < 4, q = (light ? r[1] : r[3]) || 0, other = light ? r[2] : r[5];
+      x[0] += q; x[1] += (light ? 0 : r[4]) || 0; x[2] += other == null ? q : other;
+    }
     own.push(x); spent.push(spent[spent.length - 1] + b[2]);
   }
-  const off = (c) => Math.max(...c.fast) >= 100 && Math.abs(c.fast[1] - c.fast[0]) > 0.1 * c.fast[0], end = own[own.length - 1][0];
-  const L = (checks || []).filter((c) => c.fast).map((c) => ({ c, n: allocate(plan, c.budget).n })).filter((x) => x.n > 0).map(({ c, n }) => ({ n, budget: c.budget, off: off(c), to: off(c) ? [c.fast[1], c.mins[1]] : own[n], by: off(c) ? [c.fast[1] - c.fast[0], c.mins[1] - c.mins[0]] : [0, 0], fast: c.fast, mins: c.mins }));
-  const some = L.some((c) => c.off), at = [];
-  let high = 0;
-  for (let n = 0; n < own.length; n++) {
-    const [p, m] = own[n], hi = L.findIndex((c) => c.n >= n), y = L[hi], x = hi > 0 ? L[hi - 1] : null;
-    let v = [p, m], how = "";
-    if (some && n > 0) {
-      if (y && y.n === n) { v = y.to; how = y.off ? "checked" : ""; }
-      else if (x) { const t = (spent[n] - spent[x.n]) / (spent[y.n] - spent[x.n]); v = [0, 1].map((k) => own[n][k] + x.by[k] + t * (y.by[k] - x.by[k])); how = "between"; }
-      else if (y) { v = [p * (y.off ? y.fast[1] / (y.fast[0] || 1) : 1), m * (y.off ? y.mins[1] / (y.mins[0] || 1) : 1)]; how = p < 100 ? "" : "rough"; }
-      else { const z = L[L.length - 1]; v = [Math.min(p + z.by[0], Math.max(end, z.to[0])), m + z.by[1]]; how = p < 100 ? "" : "rough"; }
-      if (y) v = [Math.min(v[0], y.to[0]), v[1]];
-    }
-    const each = v[0] > 0 ? Math.max(1, v[1] / v[0]) : 1;
-    high = Math.min(people, Math.max(high, v[0]));
-    at.push({ people: high, minutes: high === v[0] ? v[1] : high * each, how, own: p });
-  }
-  return { at, checks: L, some };
+  const end = own[own.length - 1], L = (checks || []).filter((c) => c.sets).map((c) => ({ c, n: allocate(plan, c.budget).n })).filter((x) => x.n > 0)
+    .map(({ c, n }) => { const v = [c.fast[1], ...c.sets]; return { n, off: [Math.min(...v) - c.fast[0], Math.max(...v) - c.fast[0]], top: Math.max(...v) }; });
+  const most = Math.min(people, Math.max(end[0], end[2], ...L.map((x) => x.top))), at = [], high = [0, 0, 0];
+  own.forEach(([p, m, q], n) => {
+    const k = L.findIndex((c) => c.n >= n), y = L[k], x = y ? L[k - 1] : L[L.length - 1];
+    let off = [0, 0];
+    if (x && y) { const t = (spent[n] - spent[x.n]) / (spent[y.n] - spent[x.n]); off = x.off.map((v, z) => v + t * (y.off[z] - v)); }
+    else if (y) off = y.off.map((v) => v * spent[n] / spent[y.n]);
+    else if (x) off = x.off;
+    const held = [p, Math.max(0, Math.min(p, q, p + off[0])), Math.min(most, Math.max(p, q, p + off[1]))].map((v, z) => (z === 1 ? Math.min(people, v) : (high[z] = Math.min(people, Math.max(high[z], v)))));
+    at.push({ people: held[0], minutes: p > 0 ? held[0] * m / p : 0, lo: Math.min(held[0], held[1]), hi: Math.max(held[0], held[2]), own: p });
+  });
+  for (let n = at.length - 2; n >= 0; n--) at[n].lo = Math.min(at[n].lo, at[n + 1].lo);   // the lowest can't be over what more money is sure of
+  return { at };
 }
-/** The count of faster trips to show at one budget: {people, minutes, how, near}. series: the view's countSeries(); n: the plan's
- * purchases so far; edited: [our count, its minutes] with the reader's line edits, or null. An edited count moves by as much as the
- * budget's own did, and is always rough. near: where the count is rough, the closest check's {budget, people} if its budget is
- * within twice or half this one, else null. */
-export function fasterCount(series, n, dollars, edited) {
-  const s = series.at[n], out = edited ? { people: Math.max(0, edited[0] + s.people - s.own), how: "rough" } : { people: s.people, minutes: s.minutes, how: s.how };
-  if (edited) out.minutes = edited[0] > 0 ? out.people * edited[1] / edited[0] : 0;
-  const L = out.how === "rough" && series.some ? series.checks : [];
-  const near = L.reduce((x, c) => (!x || Math.abs(c.budget - dollars) < Math.abs(x.budget - dollars) ? c : x), null);
-  return { ...out, near: near && Math.max(near.budget / dollars, dollars / near.budget) <= 2 ? { budget: near.budget, people: near.fast[1] } : null };
+/** The count of faster trips to show at one budget: {people, minutes, lo, hi}. series: the view's countSeries(); n: the plan's purchases so far;
+ * edited: [our count, its minutes] with the reader's line edits, or null; an edit moves the lowest and highest by as much as it moves our count. */
+export function fasterCount(series, n, edited) {
+  const s = series.at[n];
+  if (!edited) return { people: s.people, minutes: s.minutes, lo: s.lo, hi: s.hi };
+  const by = edited[0] - s.own, f = (x) => Math.max(0, x + by);
+  return { people: f(s.people), minutes: edited[0] > 0 ? f(s.people) * edited[1] / edited[0] : 0, lo: f(s.lo), hi: f(s.hi) };
 }
+/** How sure a count of faster trips is: "one", a single figure, where every count of the plan agrees as well as they do in a view we know to be
+ * steady (steady: R.steady's widest over its narrowest), or within 10 people; else "range", or "unknown" where the highest is over five times the
+ * lowest, which is our choice. c: fasterCount()'s. */
+export function countKind(c, steady) {
+  return c.hi - c.lo < 10 || c.hi <= steady * c.lo ? "one" : c.hi > 5 * c.lo ? "unknown" : "range";
+}
+/** A count's words by its kind: "About 640", "1,100 to 2,700" or "We don't know". */
+export function countWords(c, kind) {
+  const f = (x) => twoFigures(x).toLocaleString("en-US");
+  return kind === "unknown" ? "We don't know" : kind === "range" && f(c.lo) !== f(c.hi) ? f(c.lo) + " to " + f(c.hi) : aboutCount(c.people);
+}
+/** What an area's label on the map says: one percent, or the lowest and highest where its count isn't steady, "6–24%". people: everyone there. */
+export function areaShare(c, kind, people) {
+  const one = shareLabel(c.people / people, c.people), f = (x) => Math.round(100 * x / people);
+  return kind === "one" || f(c.lo) === f(c.hi) ? one : f(c.lo) + "\u2013" + f(c.hi) + "%";
+}
+/** How far a count swings with the starting minutes in a view routed at many starts: the widest over the narrowest of its blocks of four. */
+export const swingOf = (fours) => Math.max(...fours) / Math.min(...fours);
 /** The lowest and highest a gain could be by the full checks: {lo, hi, exact, ran}, in people, or null where no check
  * says. checks: one view's checked budgets, smallest first, each {budget, v: [the page's gain, the full check's average,
  * its lowest run, its highest]}; plan: the view's purchases; gain: the page's gain at `dollars`. A check is of what a
@@ -324,11 +342,10 @@ export function lineNote(L, peak) {
 export function shareLabel(share, people) {
   return Math.round(people) < 1 ? "" : share < 0.005 ? "<1%" : Math.round(100 * share) + "%";
 }
-/** The one line for a count no full check stands behind, or "" where one does. edited: lines changed by hand; tested: this
- * budget's plan was checked, or falls between two that were; part: an area's figure under the city's plan, whose count of
- * faster trips was checked for the city alone. */
-export function roughLine(edited, tested, part) {
-  return edited ? "Rough: we haven't tested this mix." : !tested ? "Rough: we haven't tested this budget." : part ? "Rough: we tested this citywide only." : "";
+/** The one line for a figure we're less sure of, or "". edited: lines changed by hand; tested: this budget's plan was checked, or falls between
+ * two that were; kind: countKind()'s. */
+export function roughLine(edited, tested, kind) {
+  return edited ? "Rough: we haven't tested this mix." : !tested ? "Rough: we haven't tested this budget." : kind !== "one" ? "Rough: our tests of this plan disagree." : "";
 }
 /** The slider's stops, in millions a year, one a position: every half million to $10 million and every million to $50
  * million over half its length, then steps that widen to max, the plan's end. A budget up to $22 million takes two
@@ -565,7 +582,7 @@ function engine(areas, price, trip, keep) {
     return i < T.mins.length ? ((100 - T.lvs[i]) * pm + T.tail[i]) / 100 : pm;
   }
   /** buys j buses on line i: [[area index, district, people, no car, people with a faster Muni trip, the minutes those save]]
-   * over the trips it moves, each the change since the purchase before */
+   * over the trips it moves, each the change since the purchase before, faster trips as faster() counts them */
   function buy(i, j) {
     n[i] += j;
     const by = new Map();
@@ -582,7 +599,7 @@ function engine(areas, price, trip, keep) {
       T.f = f; T.saved = saved;
       if (!d && !a && !b) continue;
       const key = `${T.ai}|${T.dist}`, x = by.get(key) || [T.ai, T.dist, 0, 0, 0, 0];
-      x[2] += T.people * d; x[3] += T.people * T.cl * d; x[4] += T.people * (b - a); x[5] += T.people * ((b ? saved : 0) - (a ? was : 0)); by.set(key, x);
+      x[2] += T.people * d; x[3] += T.people * T.cl * d; x[4] += T.people * (b - a); x[5] += T.people * (b * saved - a * was); by.set(key, x);
     }
     return [...by.values()].sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
   }
@@ -669,8 +686,8 @@ export function editScenario(D, edits, buses, price, slug) {
 }
 
 /** One neighborhood's commuters (or students) under a set of minutes, in all and by each home's district: {all: [free to
- * choose, of them with no car, people, of them with no car, people whose Muni trip is a minute or more faster than now,
- * the minutes those save], dist: {district: [the same]}}. now: today's minutes. Each person counts once. */
+ * choose, of them with no car, people, of them with no car, people with a faster Muni trip, by faster(), the
+ * minutes those save], dist: {district: [the same]}}. now: today's minutes. Each person counts once. */
 export function tallySplit(D, mins, trip = "w", now = mins) {
   const all = [0, 0, 0, 0, 0, 0], dist = {};
   D.pairs.forEach((p, k) => {
@@ -678,7 +695,7 @@ export function tallySplit(D, mins, trip = "w", now = mins) {
     if (t !== trip) return;
     const f = pairShare(D, p, mins[k]), d = D.odist[o], s = now[k] - mins[k], quick = faster(s);
     const x = dist[d] || (dist[d] = [0, 0, 0, 0, 0, 0]);
-    for (const y of [all, x]) { y[0] += n * f; y[1] += n * cl * f; y[2] += n; y[3] += n * cl; if (quick) { y[4] += n; y[5] += n * s; } }
+    for (const y of [all, x]) { y[0] += n * f; y[1] += n * cl * f; y[2] += n; y[3] += n * cl; if (quick) { y[4] += n * quick; y[5] += n * quick * s; } }
   });
   return { all, dist };
 }
@@ -721,7 +738,7 @@ export function budgetRows(today, P, n) {
   for (let i = 0; i < n; i++) {
     for (const [key, rows] of [["hood", P[i][5]], ["district", P[i][6]]]) for (const r of rows) {
       const x = F[key][r[0]];
-      if (r.length === 2) { x[4] += r[1]; continue; }
+      if (r.length < 4) { x[4] += r[1]; continue; }
       x[0] += r[1]; x[1] += r[2] || 0; x[4] += r[3] || 0; x[5] += r[4] || 0;
     }
   }

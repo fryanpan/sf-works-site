@@ -484,11 +484,13 @@ class NoCrosswalkAtAStopSign(unittest.TestCase):
         self.assertEqual(b["grade"], a["grade"] + 1)
 
     def test_never_worse_than_with_no_stop_sign(self):
-        quiet = self.net(vph=2.0)
-        free = self.net(vph=2.0, seen=())
-        free.stopped = set()
-        self.assertLessEqual(quiet.crossing(2, 2, (0, 1))["grade"], max(free.crossing(2, 2, (0, 1))["grade"], self.net(vph=2.0, seen=()).crossing(2, 2, (0, 1))["grade"]))
-        self.assertEqual(quiet.crossing(2, 2, (0, 1))["grade"], self.net(vph=2.0, seen=()).crossing(2, 2, (0, 1))["grade"])
+        for vph in (2.0, 50.0, 300.0, 700.0):
+            free = WC.WalkCorners.attach(TC.toy(), markings={"legs": [[0, 2, 0], [1, 2, 0]]})   # no stop sign, tagged unmarked
+            free.vol[0] = free.vol[1] = vph
+            free.stopped = set()
+            was, now = (self.net(vph=vph, seen=x).crossing(2, 2, (0, 1))["grade"] for x in ((), ((2, 0), (2, 1))))
+            self.assertLessEqual(now, max(was, free.crossing(2, 2, (0, 1))["grade"]), vph)
+        self.assertEqual(*(self.net(vph=2.0, seen=x).crossing(2, 2, (0, 1))["grade"] for x in ((), ((2, 0), (2, 1)))))
 
     def test_only_where_every_arm_is_confirmed_and_only_at_a_stop(self):
         self.assertEqual(self.net(seen=[(2, 0)]).crossing_today(2, 2, (0, 1))["grade"], self.net(seen=()).crossing_today(2, 2, (0, 1))["grade"])
@@ -500,7 +502,8 @@ class NoCrosswalkAtAStopSign(unittest.TestCase):
         import json
         net = WC.WalkCorners.attach(C.load())
         net.no_crosswalk = WC.load_no_crosswalk(net.B)
-        rows = json.load(open(WC.CROSSWALK_PHOTOS, encoding="utf-8"))["rows"]
+        with open(WC.CROSSWALK_PHOTOS, encoding="utf-8") as f:
+            rows = json.load(f)["rows"]
         for r in rows:
             t = net.street_read(r["corner"], r["street"])
             self.assertIn(t[2]["corner_control"], ("all_way", "side_stop"), r["at"])
@@ -509,6 +512,7 @@ class NoCrosswalkAtAStopSign(unittest.TestCase):
         self.assertEqual(g["BROADWAY & DIVISADERO ST", "DIVISADERO ST"], "C")    # no marked crosswalk: B before
         self.assertEqual(g["09TH AVE & MORAGA ST", "09TH AVE"], "B")             # no marked crosswalk: A before
         self.assertEqual(g["17TH ST & COLE ST", "17TH ST"], "B")                 # marked: no change
+        self.assertEqual(g["21ST AVE & PACHECO ST", "21ST AVE"], "A")            # road work in its photos: no change
         self.assertEqual(g["21ST AVE & ORTEGA ST", "21ST AVE"], "A")             # painted after its photos: no change
 
     def test_a_file_that_doesnt_fit_the_streets_fails(self):

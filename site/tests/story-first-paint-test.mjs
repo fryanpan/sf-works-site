@@ -44,7 +44,7 @@ const early = page.indexOf("window.sfEarly"), lib = page.search(/<script src="[^
 assert.ok(early > 0 && early < lib, "the map's data is asked for before MapLibre's script, not after it");
 assert.match(page, /function get\(u\) \{ var e = window\.sfEarly && sfEarly\[u\]; if \(e\) \{ delete sfEarly\[u\]; return e; \}/, "and get() takes each early answer once");
 const script = page.slice(early, page.indexOf("</script>", early));
-for (const [search, want] of [["?story&flow", [...comfort.EARLY_DATA, ...comfort.EARLY_STORY]], ["", comfort.EARLY_DATA]]) {
+for (const [search, want] of [["?story&flow", [...comfort.EARLY_DATA, ...comfort.EARLY_STORY]], ["", [...comfort.EARLY_DATA, ...comfort.EARLY_FULL]]]) {
   const asked = [];
   const ctx = { URLSearchParams, location: { search }, fetch: (u) => (asked.push(u), new Promise(() => {})) };
   ctx.window = ctx;

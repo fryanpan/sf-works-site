@@ -595,6 +595,11 @@ STEPS = [
     # those sources was read (comfort-map.py data_updated()), which pipeline/refresh-freshness.py checks. In LEAF and
     # AFTER. Interval: daily (the default), with the scheduled run.
     ("comfort-map", "build", venv("comfort-map.py", "--site"), ["site/data/comfort-map/**"], [], 0),
+    # Each block's walking grade on that map, and the sidewalk widths it's checked against (tools/travel/block-grades.py).
+    # Reads the map's own traffic and block order, so it runs right after it, and fetches nothing. Its checks exit 1 and
+    # keep the last grades. In LEAF and AFTER. Interval: daily.
+    ("block-grades", "build", [PY, os.path.join("tools", "travel", "block-grades.py")],
+     ["site/data/comfort-map/block-grades.json", "site/data/comfort-map/sidewalks.json"], [], 0),
     # The site's own collectors are node and fast; they run every time and
     # write only when their output changes.
     ("collect-transportation", "node", node("collect-transportation.mjs"), ["site/data/transportation.json"], [], 0),
@@ -678,12 +683,13 @@ AFTER = {
     "residential-traffic-map": ("hin-cut-through",),
     "comfort-map": ("street-safety-crashes", "street-safety-light", "street-safety-map", "telraam", "crossing-markings",
                     "walk-inputs", "calm-inputs", "supervisor-districts", "census-seniors"),
+    "block-grades": ("comfort-map", "walk-inputs", "calm-inputs"),
 }
 
 # Builds no later step reads. One that fails, or fails its quality checks, has its last good files put back and is named
 # under REFRESH FAILED, and the rest of the run goes on and ships, as Bryan ruled for a source past its interval
 # ("Ship the others", 2026-12-09). The freshness check alerts once it has had no good run for two of its intervals.
-LEAF = {"city-survey-night", "muni-crowded-commutes", "comfort-map"}
+LEAF = {"city-survey-night", "muni-crowded-commutes", "comfort-map", "block-grades"}
 
 _named = (LEAF | set(MANUAL) | set(INTERVAL_DAYS) | set(AFTER) | {u for v in AFTER.values() for u in v}) - {s[0] for s in STEPS}
 assert not _named, "LEAF, MANUAL, INTERVAL_DAYS or AFTER names a step not in STEPS: %s" % ", ".join(sorted(_named))

@@ -128,14 +128,14 @@ assert.equal(rows[3][1], "23/min, 25 mph");
 // 2026-12-09: with terms, reasons() never reached its own walk-time line, so the share shows here or nowhere)
 // and the 65+ share of residents within a quarter mile that weights it (Bryan, 2026-12-09: "Can we
 // use senior share within some radius as the most likely walkers")
-assert.equal(rows[5][1], "58 ft in 32 s; 24 in 100 residents nearby are 65+, about 22 in 100 of them can't finish",
+assert.equal(rows[5][1], "58 feet in 32 s; 24 in 100 residents nearby are 65+, about 22 in 100 of them can't finish",
   "the seniors' row: width, time, the local 65+ share of residents and the share of them who can't finish");
 assert.ok(!/%/.test(rows[5][1]), "no % on the walking panel");
 // where nobody lives within the radius, SF's share stands in and the row says citywide
 const cityOlder = JSON.parse(JSON.stringify(sig));
 cityOlder[3].terms.pts[5][2] = [0.218, 58, 32, 0.163, "citywide"];
 assert.equal(rowsOf(ctx.gradeTerms(cityOlder, ["", "", 4, 1375, 25]))[5][1],
-  "58 ft in 32 s; 16 in 100 residents citywide are 65+, about 22 in 100 of them can't finish");
+  "58 feet in 32 s; 16 in 100 residents citywide are 65+, about 22 in 100 of them can't finish");
 assert.ok(!/Estimated/.test(html), "no \"Estimated\" in the panel (Bryan, 2026-12-09: titles only)");
 assert.ok(rows.slice(0, 5).every((q) => q[1].length <= 16), "no other row carries explanatory text");
 assert.match(html, /<span class='tot'>Score<\/span><span class='pv tot'>Grade B: 2\.00 to 2\.75<\/span><span class='pt tot'>2\.49<\/span>/, "the score and its band");

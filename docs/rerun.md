@@ -80,6 +80,7 @@ $P tools/travel/residents-travel.py
 TELRAAM_API_KEY=<your-key> $P tools/street-safety/telraam-sf.py --update
 $P tools/travel/comfort-map.py --factors
 $P tools/travel/comfort-map.py --site
+$P tools/travel/block-grades.py
 ```
 
 The [refresh](../pipeline/README.md) that runs daily can also run any one step:

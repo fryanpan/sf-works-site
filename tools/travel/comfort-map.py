@@ -970,7 +970,8 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, tod=None):
         kind = comfort.road_kind(B, i)
         shared.append(["Average speed", "%.1f mph" % spd, "modelled",
                        "No count here: the %s limit, %d mph, x %.2f, the median measured-to-posted ratio on counted %s blocks"
-                       % ("Slow Street" if sl else "posted", lim, cnet.speed_ratio[kind], "residential" if kind == "res" else "main-street")])
+                       % ("Slow Street" if sl else "posted", lim, cnet.speed_ratio[kind], "residential" if kind == "res" else "main-street")
+                       + ("" if sl or cnn not in comfort.speed_gaps() else ". The limit is from %s" % comfort.speed_gaps()[cnn][1])])
     if tod is not None:
         shared.append(["Time of day", "%.2f x the peak hour%s; %s" % (tod[1], "" if abs(tod[2] - 1) < 0.005 else
                        ", speed x %.2f" % tod[2], tod[3]), "modelled", tod[4]])

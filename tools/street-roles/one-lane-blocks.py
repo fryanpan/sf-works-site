@@ -124,6 +124,7 @@ def judge(sfmta, osm, older, inrix, transit, curb):
     through count. transit: SFMTA has a transit lane here. curb: feet, or None."""
     n, xd = (osm[0] if osm else None), least(inrix)
     ours = "SFMTA" if sfmta else "default"
+    average = "%d" % xd if whole(inrix) else "averages %g, rounded down to %d" % (inrix, xd) if xd else ""
 
     def cant(why):
         return "can't tell", 1, ours, why
@@ -139,11 +140,12 @@ def judge(sfmta, osm, older, inrix, transit, curb):
         if not sfmta and xd and xd < n:
             if xd == 1:
                 return cant("SFMTA's layer has no count, OpenStreetMap has %d and INRIX 1" % n)
-            return "wrong", xd, "OpenStreetMap and INRIX", "SFMTA's layer has no count. OpenStreetMap has %d and INRIX %d, so the lower" % (n, xd)
+            return "wrong", xd, "OpenStreetMap and INRIX", "SFMTA's layer has no count. OpenStreetMap has %d and INRIX %s, so the lower" % (n, average)
         if not sfmta:
             return "wrong", n, "OpenStreetMap" + (" and INRIX" if xd == n else ""), "SFMTA's layer has no count, and OpenStreetMap has %d" % n
         if xd == n:
-            return "wrong", n, "OpenStreetMap and INRIX", "SFMTA's layer has 1, and OpenStreetMap and INRIX both have %d" % n
+            return "wrong", n, "OpenStreetMap and INRIX", "SFMTA's layer has 1, and OpenStreetMap and INRIX both have %d" % n if whole(inrix) else \
+                "SFMTA's layer has 1, OpenStreetMap has %d and INRIX %s" % (n, average)
         return cant("SFMTA has 1, OpenStreetMap %d and INRIX %s" % (n, "no count" if inrix is None else "%g" % inrix))
     if n == 1:
         return "right", 1, "OpenStreetMap", "OpenStreetMap has one through lane"

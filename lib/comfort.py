@@ -87,7 +87,7 @@ residential road with sidewalks", a 2.2 m bicycle track, a 1.5 m bicycle lane) o
          MOT at the bottom of Jensen's quadratic (ped_mot_floor(), our adjustment [inference — mine]), since his
          MOT^2 term would otherwise score a 6,000-an-hour arterial 99.9% comfortable.
   SPEED  Jensen's average speed: the measured mean from calm-inputs.json where SFMTA counted the block, else the
-         posted limit times the median ratio of measured mean to posted limit over the counted blocks of the same
+         posted limit (street-gaps.json's where SFMTA's table has no row for the block, load_speed_gaps()) times the median ratio of measured mean to posted limit over the counted blocks of the same
          kind (residential or main street; speed_ratio()). A Slow Street's limit is SLOW_MPH. SF has no mean speed for most blocks, and counted blocks
          run well under their limit.
   LANE   four or more drive lanes on the road: the block's lanes, plus its other carriageway's on a divided street
@@ -177,6 +177,7 @@ BIKEWAYS = os.path.join(ROOT, "site", "data", "bike-history", "components.json")
 WALK_INPUTS = os.path.join(ROOT, "data", "extract", "walk-inputs", "blocks.json")
 CAR_FREE = os.path.join(ROOT, "tools", "street-roles", "car-free.json")
 ONE_WAY_LANES = os.path.join(ROOT, "tools", "street-roles", "one-way-lanes.json")
+STREET_GAPS = os.path.join(ROOT, "tools", "street-roles", "street-gaps.json")
 ONE_LANE_BLOCKS = os.path.join(ROOT, "tools", "street-roles", "one-lane-blocks.json")
 UNEVEN_LANES = os.path.join(ROOT, "tools", "street-roles", "uneven-lanes.json")
 # Per-block traffic and speed factors for a time of day (lib/traffic_periods.py), written by tools/travel/comfort-map.py
@@ -1001,6 +1002,27 @@ def load_one_lane_blocks(B, path=ONE_LANE_BLOCKS):
     return was
 
 
+@functools.lru_cache(maxsize=None)
+def speed_gaps(path=STREET_GAPS):
+    """{cnn: (limit, source)} of street-gaps.json."""
+    with open(path, encoding="utf-8") as fh:
+        return {c: tuple(v) for c, v in json.load(fh)["mph"].items()}
+
+
+def load_speed_gaps(B, path=STREET_GAPS):
+    """Set the limits street-gaps.json lists, for blocks with no row in SFMTA's speed limits, which streets.json has at
+    25 mph. Returns the block indexes changed."""
+    rows = speed_gaps(path)
+    ix = {c: i for i, c in enumerate(B["cnn"])}
+    gone = sorted(set(rows) - set(ix))
+    if gone:
+        raise ValueError("street-gaps.json names CNNs streets.json doesn't hold: %s" % gone[:5])
+    changed = [ix[c] for c, (mph, _source) in rows.items() if B["mph"][ix[c]] != mph]
+    for c, (mph, _source) in rows.items():
+        B["mph"][ix[c]] = mph
+    return changed
+
+
 def load_lanes(B):
     """Every correction to streets.json's lanes, in the one place the walking grades, the bike score and the block panel
     get them. Returns {block index: the lanes streets.json had}, for traffic_lanes()."""
@@ -1072,6 +1094,7 @@ def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUP
             layer[r["cnn"]] = r["daily"] * k
     B = streets["blocks"]
     layer_lanes = load_lanes(B)
+    load_speed_gaps(B)
     vol = CALM.crossing_volumes(B, CP.traffic_tests(), layer)
     ix = {c: i for i, c in enumerate(B["cnn"])}
     res_peak = {ix[r["cnn"]]: float(r["res_peak"]) for r in lay["blocks"]

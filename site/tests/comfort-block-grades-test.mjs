@@ -20,10 +20,14 @@ const fn = (name) => {
   return one.endsWith("}") && one.split("{").length === one.split("}").length ? l[0] : l.slice(0, l.indexOf("  }") + 1).join("\n");
 };
 const NAMES = ["wkUnder", "wkGrade", "wkLeast", "blockHcm", "blockGrade", "walkLines"];
-const page = new Function("D", "GRADES", "esc", `var tod = "am"; ${tpl.match(/ {2}var WK_WHY = .*/)[0]}\n${NAMES.map(fn).join("\n")}\nreturn { ${NAMES.join(", ")}, at: function (t) { tod = t; } };`)({ w: W, g: G }, LET, String);
+const page = new Function("D", "GRADES", "esc", `var tod = "am"; ${tpl.match(/ {2}var WK_WHY = .*/)[0]}\n${NAMES.map(fn).join("\n")}\nreturn { ${NAMES.join(", ")}, at: function (t) { tod = t; } };`)({ w: W, g: G, meta: J("meta.json") }, LET, String);
 const from = (i) => W.from[W.f[i]];
 const lines = (i) => page.walkLines(page.blockHcm(i), W.w[i], page.wkLeast(i), W.d[i] ? W.sides[W.d[i] - 1] : "", from(i), from(i) === "rebuilt" ? W.rebuilt.projects[W.rebuilt.blocks[i]] : null, W.v[i]);
 const RULE = /^Too narrow for an A, by <a href="about\/#sidewalks"/, CLOSE = "Close call: widths can be 2 feet off";
+
+// the first draw runs before a time of day is picked, and takes the map's default
+page.at(null);
+assert.equal(LET[page.blockHcm(0)], G.hcm.am[0], "a grade before a time of day is set");
 
 // the rule
 assert.equal(G.under_ft, 3);

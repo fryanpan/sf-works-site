@@ -1393,7 +1393,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function wkUnder(w, least) { return w == null || !least ? null : Math.max(0, least - w); }
   function wkGrade(hcm, w, least) { return hcm === 0 && wkUnder(w, least) >= D.g.under_ft ? 1 : hcm; }
   function wkLeast(i) { var k = D.w.k[i]; return k ? D.w.kinds[k - 1][1] : 0; }
-  function blockHcm(i) { var k = D.g ? GRADES.indexOf(D.g.hcm[tod].charAt(i)) : -1; return k < 0 ? null : k; }   // null for no grade
+  function blockHcm(i) { var k = D.g ? GRADES.indexOf(D.g.hcm[tod || D.meta.period_default].charAt(i)) : -1; return k < 0 ? null : k; }   // null for no grade
   function blockGrade(i) { var h = blockHcm(i); return h == null ? null : wkGrade(h, D.w.w[i], wkLeast(i)); }
   var WK_WHY = { disagree: "City sources disagree", one_side: "Only # side surveyed", weak: "No trusted source", under: "Sources differ, wider shown" };
   // the panel's lines for a block: its width beside the minimum, then what the width did to the grade

@@ -139,7 +139,8 @@ class TheStep(unittest.TestCase):
     def test_lanes_that_dont_fit_between_the_curbs_need_a_reason(self):
         none = {"cars": {}, "grades": {}, "narrow": {}}
         self.assertEqual(len(T.hard_checks({}, {}, none, {"1": 8.9})), 1)
-        self.assertEqual(T.hard_checks({}, {}, {**none, "narrow": {"1": "why"}}, {"1": 8.9}), [])
+        self.assertEqual(T.hard_checks({}, {}, {**none, "narrow": {"1": [8.9, "why"]}}, {"1": 8.9}), [])
+        self.assertEqual(len(T.hard_checks({}, {}, {**none, "narrow": {"1": [8.9, "why"]}}, {"1": 7.6})), 1)     # a lane added to a named block
 
     def test_a_lane_too_many_is_caught(self):
         curbs, net = T.load(T.CURBS)["blocks"], T.network()
@@ -147,6 +148,10 @@ class TheStep(unittest.TestCase):
         net.B["lanes"][i] += 3
         bad = T.build(net, json.loads(OUT["sidewalks.json"]), curbs, self.periods())[1]
         self.assertEqual([b.split()[0] for b in bad if "feet for each lane" in b], ["5817000"])
+        j = net.ix["5174000"]      # Ellis is named already, at six lanes, and a seventh is caught too
+        net.B["lanes"][j] += 1
+        bad = T.build(net, json.loads(OUT["sidewalks.json"]), curbs, self.periods())[1]
+        self.assertEqual([b.split()[0] for b in bad if "feet for each lane" in b], ["5817000", "5174000"])
 
     def test_an_e_needs_a_reason_and_an_f_never_passes(self):
         named = {"cars": {}, "grades": {str(k): "why" for k in range(9)}, "narrow": {}}

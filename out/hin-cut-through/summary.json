@@ -82,9 +82,9 @@
    "daily_from": 0,
    "daily_to": 901,
    "estimated": {
-    "blocks": 738,
-    "blocks_after_residents": 850,
-    "miles": 57.6,
+    "blocks": 739,
+    "blocks_after_residents": 851,
+    "miles": 57.7,
     "people": 10
    },
    "label": "under 1.5 a minute",
@@ -114,9 +114,9 @@
    "daily_from": 901,
    "daily_to": 1802,
    "estimated": {
-    "blocks": 1101,
-    "blocks_after_residents": 1056,
-    "miles": 73.9,
+    "blocks": 1100,
+    "blocks_after_residents": 1055,
+    "miles": 73.8,
     "people": 19
    },
    "label": "1.5 to 3 a minute",
@@ -750,9 +750,9 @@
      "people": 6
     },
     "modelled": {
-     "blocks": 536,
+     "blocks": 538,
      "miles": 29.7,
-     "people": 43
+     "people": 44
     }
    },
    {
@@ -764,9 +764,9 @@
      "people": 20
     },
     "modelled": {
-     "blocks": 1332,
-     "miles": 73.1,
-     "people": 176
+     "blocks": 1330,
+     "miles": 73.0,
+     "people": 175
     }
    },
    {

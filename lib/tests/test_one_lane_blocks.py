@@ -139,7 +139,7 @@ class LocalRoads(unittest.TestCase):
             if c in ("6041101", "6041201"):
                 self.assertGreater(rows[c]["peak"], 2000, c)     # the underpass's own roadway
             else:
-                self.assertLess(rows[c]["peak"], 1100, c)        # 2,112 to 2,465 before, the underpass's cars with its own
+                self.assertLess(rows[c]["peak"], 900 if c in ("6045101", "6045201") else 800, c)      # 2,112 to 2,465 before, the underpass's cars with its own; Baker to Lyon has 855
 
     def test_each_level_gets_its_own_links(self):
         ids = {x for own, _o in HC.UNDERPASS_ROADS.values() for x in own}

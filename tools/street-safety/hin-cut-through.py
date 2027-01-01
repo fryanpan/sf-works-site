@@ -137,7 +137,9 @@ OUTPUTS
                                                  main_share (the parallel main block, feet away, its own record).
                                                  divided_with: the other half of a divided main street; both rows have
                                                  the two halves' cars. both_ways: 1 on any other block that is one side
-                                                 of a divided street and whose figure still counts both directions.
+                                                 of a divided street and whose figure still counts both directions;
+                                                 side_share: its own direction's share of those cars, where SF-CHAMP or
+                                                 the count gives each direction (without it a reader takes half).
   out/hin-cut-through/summary.json               class counts, miles and people by kind, coverage, K, checks.
 
 Checks (stop on failure): >= 8,000 count rows, no count-day summing more than one opposing pair of directions, >= 9,000 residential blocks, >= 1,000 residential count-days with peak
@@ -866,7 +868,8 @@ def measured(days, failed, blocks, nodes, Kof, units):
             continue
         hows = sorted({f[2] for f in figs})
         raw[cnn] = {"daily": statistics.mean(f[0] for f in figs), "peak": statistics.mean(f[1] for f in figs), "year": year,
-                    "keys": set(wk), "dirs": set(next(iter(dd[k] for k in wk))), "n_days": len(wk), "how": "; ".join(hows),
+                    "keys": set(wk), "dirs": set(next(iter(dd[k] for k in wk))), "by_dir": {d: statistics.mean(dd[k][d][0] for k in wk if d in dd[k]) for d in {d for k in wk for d in dd[k]}},
+                    "n_days": len(wk), "how": "; ".join(hows),
                     "pandemic": all(pandemic(k) for k in wk), "count_of": cnn}
     out = {}
     for cnn, m in raw.items():
@@ -887,6 +890,7 @@ def measured(days, failed, blocks, nodes, Kof, units):
             if mate:
                 m["daily"] += raw[mate]["daily"]
                 m["peak"] += raw[mate]["peak"]
+                m["by_dir"] = {**m["by_dir"], **raw[mate]["by_dir"]}
                 m["note"] = "other direction from the next block, same days"
             else:
                 m["daily"] *= 2
@@ -1367,7 +1371,7 @@ UNDERPASS_ROADS = {
     "6041103": (("26594_26590", "26590_26596"), "6041203"), "6041203": (("26594_26590", "26590_26596"), "6041103"),
     "6041204": (("26594_26590", "26596_26594"), "6041103"),
     "6045101": (("26835_26811", "26811_26808"), "6045201"), "6045201": (("26835_26811", "26811_26808"), "6045101"),
-    "6046101": (("26836_26834", "26834_26836"), "6046201"), "6046201": (("26836_26834", "26834_26836"), "6046101"),
+    "6046101": (("26836_26834",), "6046201"), "6046201": (("26836_26834",), "6046101"),
     "6047102": (("26908_26905", "26907_26908"), "6047203"), "6047203": (("26908_26905", "26907_26908"), "6047102"),
     "6045102": (("26834_32825", "26829_26834"), "6045202"), "6045202": (("26834_32825", "26829_26834"), "6045102"),
     "6047101": (("26905_26836", "26900_26907"), "6047202"), "6047202": (("26905_26836", "26900_26907"), "6047101"),
@@ -1378,6 +1382,8 @@ UNDERPASS_ROADS = {
 # direction's roadway beside it: Richardson Ave, Francisco to Gorgas, whose other side the centerlines don't draw; Alemany
 # Blvd at 101, whose two sides they give the same direction; and Bosworth St at Lyell, which they give both.
 ONE_DIRECTION = {"15173000", "2152000", "2156000", "3025202"}
+# The compass bearing each block's cars travel, where the centerlines have it two-way or backward, from OpenStreetMap's way.
+TRAVELS = {"2152000": 54, "2157201": 246, "3025202": 298, "9817201": 276, "11468201": 221, "11944102": 356, "11950204": 268}
 BOTH_WAYS = 0.2     # ours: the least share of a figure's cars going the other way for it to count both directions
 
 
@@ -1391,6 +1397,37 @@ def two_directions(links):
         ways[turned] += it["out"]
         ways[not turned] += it["back"]
     return min(ways) >= BOTH_WAYS * sum(ways) > 0
+
+
+def side_bearing(cnn, b):
+    """The bearing (degrees counterclockwise from east, as travel()) a one-direction block's cars travel, or None."""
+    return (90 - TRAVELS[cnn]) % 360 if cnn in TRAVELS else travel(b) if b["oneway"] in ("F", "T") else None
+
+
+def link_share(links, way):
+    """The share of SF-CHAMP links' cars that travel the bearing way, or None."""
+    along = total = 0
+    for it in links:
+        (x0, y0), (x1, y1) = it["P"][0], it["P"][-1]
+        along += it["out" if math.cos(math.atan2(y1 - y0, x1 - x0) - math.radians(way)) > 0 else "back"]
+        total += it["out"] + it["back"]
+    return along / total if total else None
+
+
+def count_share(m, way):
+    """The share of a count's cars in the direction nearest the bearing way, or None where it doesn't have two opposite directions."""
+    by = m.get("by_dir") or {}
+    if len(by) != 2 or OPP[min(by)] != max(by) or not sum(by.values()):
+        return None
+    east, north = math.cos(math.radians(way)), math.sin(math.radians(way))
+    d = ("E" if east > 0 else "W") if "E" in by else ("N" if north > 0 else "S")
+    return by[d] / sum(by.values()) if abs(east if "E" in by else north) >= 0.3 else None     # a label across the street says nothing
+
+
+def repeated_links(rows):
+    """CNNs whose figure sums one SF-CHAMP link twice, in one orientation or both. champ_links() gives a link both directions' cars."""
+    pairs = {r["cnn"]: [frozenset(x.split("_")) for x in r["source"]["link"].split("+")] for r in rows if r["kind"] == "modelled"}
+    return [c for c, p in pairs.items() if len(set(p)) < len(p)]
 
 
 def counts_both(m):
@@ -1422,17 +1459,22 @@ def divided_halves(blocks):
     return out
 
 
-def mark_one_side(rows, halves, links, counts):
+def mark_one_side(rows, halves, links, counts, blocks):
     """Set both_ways on each row whose block is one side of a divided street (halves), has no divided_with, and whose figure
     still counts both directions, so a reader who wants the cars beside one sidewalk halves it. An estimated figure is
-    two-way: its share was fitted on two-way counts. links: {a_b: champ_links() item}. counts: {cnn: measured() figure}."""
+    two-way: its share was fitted on two-way counts. side_share is its own direction's part where the source has each
+    direction. links: {a_b: champ_links() item}. counts: {cnn: measured() figure}."""
     for r in rows:
         if r["cnn"] not in halves or "divided_with" in r or "frontage_of" in r or r.get("daily") is None:
             continue
-        kind, src = r["kind"], r["source"]
-        if kind == "estimated" or (kind == "modelled" and two_directions([links[x] for x in src["link"].split("+")])) \
-                or (kind == "measured" and counts_both(counts[r["cnn"]])) or (kind == "carried" and counts_both(counts[src["cnn"]])):
+        kind, src, way = r["kind"], r["source"], side_bearing(r["cnn"], blocks[r["cnn"]])
+        its = [links[x] for x in src["link"].split("+")] if kind == "modelled" else None
+        count = counts[r["cnn"] if kind == "measured" else src["cnn"]] if kind in ("measured", "carried") else None
+        if kind == "estimated" or (its and two_directions(its)) or (count and counts_both(count)):
             r["both_ways"] = 1
+            share = None if way is None else link_share(its, way) if its else count_share(count, way) if count else None
+            if share is not None:
+                r["side_share"] = round(share, 3)
 
 
 def split_local_roads(mod_main, meas_main, items):
@@ -1888,7 +1930,9 @@ def main():
         row.update(caveats(mmeas.get(cnn), "main", disagree_main.get(cnn)))
         row.update(aside_fields(cnn))
         mrows_all.append(row)
-    mark_one_side(rows + mrows_all, divided_halves(blocks), {it["a_b"]: it for _run, it in champ_links()}, {**meas, **mmeas})
+    mark_one_side(rows + mrows_all, divided_halves(blocks), {it["a_b"]: it for _run, it in champ_links()}, {**meas, **mmeas}, blocks)
+    twice = repeated_links(rows + mrows_all)
+    check(not twice, "no block sums one SF-CHAMP link twice (%d: %s)" % (len(twice), twice[:5]))
     one_side = collections.Counter(r["kind"] for r in rows + mrows_all if r.get("both_ways"))
     check(100 <= sum(one_side.values()) <= 500, "blocks on one side of a divided street with both directions' cars 100 to 500 (%s)" % dict(one_side))
     # Few Telraam counters on a main street have an SFMTA count on their block to check them against (the summary's

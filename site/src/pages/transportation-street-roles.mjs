@@ -386,10 +386,10 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   // All the changes counted together, in the panel, so the result outlives the card. While the card is open on the only
   // change, the card has it.
   function total() {
-    var none = !S || !Object.keys(st.edits).length || (st.map && !st.cmp) || (sel.length && JSON.stringify(without(sel)) === "{}"), t = none || counting ? "" : words.total(Math.round(count - C.network), Math.round(comf), changedCount() > 1);
+    var none = !S || !Object.keys(st.edits).length || (st.map && !st.cmp) || (sel.length && JSON.stringify(without(sel)) === "{}"), t = none || counting ? "" : words.total(Math.round(count - C.network), comf, changedCount() > 1);
     // with another change made, but the open card's street behind nearly all of it, the panel says that and not the
     // card's figures again
-    var own = t && sel.length && result(), same = own && words.total(own.commutes, own.people, false) === words.total(Math.round(count - C.network), Math.round(comf), false);
+    var own = t && sel.length && result(), same = own && words.total(own.commutes, own.people, false) === words.total(Math.round(count - C.network), comf, false);
     if (same) t = own.commutes || own.people ? "Nearly all from " + label(sel[0]) + "." : "";
     $("[data-total]").textContent = none || same && !t ? "" : t || "Counting\u2026";
   }
@@ -488,7 +488,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   function result() {
     var rest = without(sel), b = counts(rest);
     if (counting || !b) return null;
-    return { commutes: Math.round(count - b[0]), people: Math.round(comf - b[1]), only: JSON.stringify(rest) === "{}", moves: (counts(st.edits) || [])[2] };
+    return { commutes: Math.round(count - b[0]), people: words.residents(comf - b[1]), only: JSON.stringify(rest) === "{}", moves: (counts(st.edits) || [])[2] };
   }
   function sfMapToken(t) { return window.sfMap ? sfMap.token(t) : "var(" + t + ")"; }
   function figures() {
@@ -502,7 +502,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   var figs = [shown(C.biking, 0, C.residents), shown(C.network, 0, C.total)];
   // Under both citywide figures, why one that a change is too small to move didn't.
   function small() {
-    $("[data-small]").classList.toggle("on", !counting && [comf, count - C.network].some(function (n) { n = Math.round(n); return !!n && !(Math.round(n / 1e4) * 1e4); }));
+    $("[data-small]").classList.toggle("on", !counting && [words ? words.residents(comf) : 0, count - C.network].some(function (n) { n = Math.round(n); return !!n && !(Math.round(n / 1e4) * 1e4); }));
   }
   // ---- the map ----
   function features() {

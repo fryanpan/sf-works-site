@@ -9,7 +9,8 @@ WHAT IT READS
   from the daily refresh: cars an hour and average speed for each time of day (the map's own periods/*.json), lanes (street-roles/streets.json with
     lib/comfort.py's corrections), bike lanes (bike-history/components.json) and parked cars (walk-inputs/blocks.json, SFMTA's parking census; a
     block the census skips takes street-roles/street-gaps.json's figure, else the middle of its kind of street). These are the inputs the map's corners
-    and biking scores read. A block that carries one direction, whose traffic figure counts both (both_ways in the traffic layer), gets half of it.
+    and biking scores read. A block that carries one direction, whose traffic figure counts both (both_ways in the traffic layer), gets its own direction's
+    share of it (side_share), or half where the source doesn't give each direction.
   dated, and not in the refresh: sidewalk widths (data/extract/sidewalks/, by tools/travel/sidewalks.py) and curb to curb widths
     (data/extract/block-grades/curbs.json). Both come from surveys and curb lines the City hasn't redone. A block with no curb width takes 11 feet
     a lane and 16 for parking, as lib/corner_waits.py does.
@@ -25,7 +26,7 @@ CHECKS, before either file is written (a failure exits 1 and keeps both old file
 99.9% at other times (a night has few cars); our rule lowers 300 to 1,500 blocks at each; no block carries more than
 900 cars an hour in each lane, about what a city street with signals can, unless tools/travel/busy-blocks.json names it with the reason and the most it may
 carry, about a tenth over its figure; the same for an E (5 blocks at most) or an F (none); and no block with two or more lanes a direction has less than
-9 feet a lane between measured curbs, unless the same file names it. A block that fails one of those has the wrong lanes, traffic or curbs more often than not.
+9 feet a lane between measured curbs, unless the same file names it, nor less than the feet a lane it records there. A block that fails one of those has the wrong lanes, traffic or curbs more often than not.
 """
 import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
@@ -66,7 +67,7 @@ def network():
     net = C.ComfortNetwork(B, load(C.INPUTS), {i: 0.0 for i in range(len(B["cnn"]))}, bikeways, C.divided_pairs(B, lay["blocks"]),
                             [streets["roles"][r] == "walk" for r in B["role"]], walk_data=C.load_walk_data(), simple=True,
                             car_free=C.load_car_free(B, counted=counted), layer_lanes=layer)
-    net.halved = {net.ix[r["cnn"]] for r in lay["blocks"] if r.get("both_ways") and r["cnn"] in net.ix}
+    net.halved = {net.ix[r["cnn"]]: r.get("side_share", 0.5) for r in lay["blocks"] if r.get("both_ways") and r["cnn"] in net.ix}
     return net
 
 
@@ -127,7 +128,7 @@ def build(net, walks, curbs, periods):
         bike = 5.0 * sum(share for share, kind in net.facilities(i) if kind)      # a 5 foot lane, by the share of directions that have one
         for p, d in periods.items():
             block = dict(sidewalk_ft=walk, curb_ft=curb[0] if curb else lanes * 11 + 16, lanes=lanes, sides=sides, divided=divided, parked=parked[i],
-                         bike_ft=bike, cars_both=d["vph"][i], mph=d["mph"][i])
+                         bike_ft=bike, cars_both=d["vph"][i] * 2 * net.halved.get(i, 0.5), mph=d["mph"][i])
             hcm[p].append(G.letter(G.block_score(**block)))
             cause[p].append(G.main_cause(**block) if hcm[p][-1] else "-")
             full[B["cnn"][i]] = max(full.get(B["cnn"][i], 0), lane_cars(block))
@@ -165,6 +166,8 @@ def hard_checks(full, worst, named, tight=None):
             if full.get(c, 0) > most]
     bad += ["%s has %.1f feet for each lane between its curbs, and busy-blocks.json doesn't say why" % (c, ft) for c, ft in (tight or {}).items()
             if c not in named["narrow"]]
+    bad += ["%s has %.2f feet for each lane between its curbs, under the %.1f busy-blocks.json records" % (c, ft, named["narrow"][c][0])
+            for c, ft in (tight or {}).items() if c in named["narrow"] and ft < named["narrow"][c][0] - 0.05]
     low = {c: k for c, k in worst.items() if k >= 4}
     bad += ["%s gets an %s, and busy-blocks.json doesn't say why" % (c, G.LETTERS[k]) for c, k in low.items() if c not in named["grades"]]
     if len(low) > MOST_E or 5 in low.values():

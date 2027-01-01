@@ -59,8 +59,33 @@ class BothDirections(unittest.TestCase):
 
     def test_a_row_is_marked_only_on_a_half_with_no_pair(self):
         rows = [dict(cnn=c, kind="modelled", daily=10, source={"link": "1_2"}, **k) for c, k in (("1", {}), ("2", {"divided_with": "3"}), ("4", {}), ("5", {"frontage_of": "6"}))]
-        HC.mark_one_side(rows, {"1", "2", "5"}, {"1_2": link(5, 5)}, {})
+        HC.mark_one_side(rows, {"1", "2", "5"}, {"1_2": link(5, 15)}, {}, {c: {"oneway": "F", "P": [(0, 0), (50, 1)]} for c in "1245"})
         self.assertEqual([r["cnn"] for r in rows if r.get("both_ways")], ["1"])
+        self.assertEqual(rows[0]["side_share"], 0.25)
+
+    def test_no_figure_sums_a_link_twice(self):
+        self.assertEqual(HC.repeated_links(ROWS.values()), [])
+        row = lambda c, link: {"cnn": c, "kind": "modelled", "source": {"link": link}}  # noqa: E731
+        self.assertEqual(HC.repeated_links([row("1", "5_6+6_5"), row("2", "5_6+5_6"), row("3", "5_6+6_7")]), ["1", "2"])
+
+    def test_a_share_is_the_blocks_own_direction(self):
+        self.assertEqual(HC.link_share([link(30, 70)], 0), 0.3)
+        self.assertEqual(HC.link_share([link(30, 70)], 180), 0.7)
+        self.assertEqual(HC.link_share([link(30, 0), link(70, 0, ((100, 0), (0, 0)))], 10), 0.3)      # a link for each direction
+        self.assertIsNone(HC.link_share([link(0, 0)], 0))
+        by = {"by_dir": {"N": 600, "S": 400}}
+        self.assertEqual([HC.count_share(by, w) for w in (90, 200 + 90, 0)], [0.6, 0.4, None])       # across the street, a label says nothing
+        self.assertEqual(HC.count_share({"by_dir": {"E": 1, "W": 3}}, 170), 0.75)
+        self.assertIsNone(HC.count_share({"by_dir": {"N": 600}}, 90))
+        self.assertIsNone(HC.count_share({}, 90))
+
+    def test_the_two_sides_shares_make_one(self):
+        for a, b in (("8640101", "8640201"), ("9817101", "9817201"), ("2152000", "2156000"), ("11950104", "11950204"), ("11468101", "11468201"), ("5716101", "5716201")):
+            self.assertAlmostEqual(ROWS[a]["side_share"] + ROWS[b]["side_share"], 1, 2, a)
+        for c, want in {"3240202": 0.25, "2181202": 0.32, "924201": 0.54}.items():
+            self.assertAlmostEqual(ROWS[c]["side_share"], want, 1, c)
+            self.assertEqual(NET.halved[NET.ix[c]], ROWS[c]["side_share"])
+        self.assertEqual({NET.halved[NET.ix[c]] for c, r in ROWS.items() if r.get("both_ways") and "side_share" not in r and c in NET.ix}, {0.5})
 
 
 class Gaps(unittest.TestCase):
@@ -82,6 +107,13 @@ class Gaps(unittest.TestCase):
         a, b = NET.ix["6051101"], NET.ix["6051201"]                               # Geary, Spruce to Parker: 14 spaces, filed on the second
         self.assertEqual(park[a], park[b])
         self.assertAlmostEqual(park[b], 14 * 17 / NET.B["ft"][b] / 2 * NET.occupancy, 2)
+
+    def test_a_row_under_an_old_number_names_the_same_street(self):
+        self.assertFalse({"12935001", "12935002"} & set(GAPS["parked"]))                 # Craig Ln, whose old number is 22nd St's
+        self.assertTrue(SG.same_street("22ND ST", {"22ND"}) and SG.same_street("MUSIC CONCOURSE DR", {"CONCOURSE"}))
+        self.assertFalse(SG.same_street("CRAIG LN", {"22ND"}) or SG.same_street("CRAIG LN", {"22ND", "CRAIG"}) or SG.same_street("CRAIG LN", set()))
+        rows = [{"cnn": "7000.0", "n": "22ND", "prkg": "13"}]
+        self.assertEqual(SG.rows_by(rows, "prkg", "n")[2], {"7000": {"22ND"}})
 
     def test_limits_and_parking_tags(self):
         self.assertEqual([SG.limit(v) for v in ("0", "99", "35")], [25, 45, 35])

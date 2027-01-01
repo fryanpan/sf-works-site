@@ -53,6 +53,7 @@ if (!isMainThread) {
   const BAND = { "low stress": 0, "stressful (3)": 1, "most stressful (4)": 2, 3: 1, 4: 2 }, band = (s) => (s <= 2 ? 0 : s - 2);
   const num = (t) => +t.replace(/,/g, ""), feet = (t) => (/miles/.test(t) ? parseFloat(t) * 5280 : num(t.replace(" ft", "")));
   const near = (t, ft) => Math.abs(feet(t) - ft) <= (/miles/.test(t) ? 265 : 10.1);
+  const printed = (p) => (Math.abs(p) < 5 ? 0 : Math.round(p));   // residents: a change that prints as zero, to the nearest 10, is none
   const D = "([\\d.]+ miles|\\d+ ft)", kinds = new Map();
   let cards = 0;
   const noReason = [];   // a residents' count that moves with nothing on its blocks the card can name
@@ -118,7 +119,7 @@ if (!isMainThread) {
 
   const verify = (s, r, c, p, moves, t, only) => {
     const def = roleOf[s[0]], all = sum(s), share = (f) => sum(s.filter(f)) / all, name = `${B.name[s[0]]} ${B.cnn[s[0]]}, ${def} to ${r} (${c.toFixed(1)} commutes, ${p.toFixed(1)} residents)`;
-    c = Math.round(c); p = Math.round(p);
+    c = Math.round(c); p = printed(p);
     const e = edits(s, r), was = (j) => band(M.edited(S, SLOW_INDEX, {}, j)), is = (j) => band(M.edited(S, SLOW_INDEX, e, j)), lvl = (j) => moves[B.cnn[j]];
     const up = (j) => is(j) > was(j), down = (j) => is(j) < was(j), won = (j) => down(j) && !is(j), lost = (j) => up(j) && !was(j), low = (j) => !is(j);
     const more = (j) => traffic(j, r) > traffic(j, def), fewer = (j) => traffic(j, r) < traffic(j, def), like = (j) => traffic(j, "bike") === traffic(j, "local") && M.stress("bike", B, j) === M.stress("local", B, j);
@@ -233,10 +234,10 @@ if (!isMainThread) {
 
   // The words for one change. The page writes the plan's bikeway after the
   // street's own reason. today is what the card took before moves, so this file can read an older one too.
-  const words = (q, only) => { const [c, p, moves] = counts[q]; const t = W.change(...all[q], { commutes: Math.round(c), people: Math.round(p), only, moves, today: Object.fromEntries(Object.entries(moves).filter(([, m]) => Math.abs(m[1] - m[2]) <= 1).map(([k]) => [k, 1])) }), lane = W.bikeway?.(all[q][0]); return { ...t, lines: t.lines.concat(lane || []) }; };
+  const words = (q, only) => { const [c, p, moves] = counts[q]; const t = W.change(...all[q], { commutes: Math.round(c), people: p, only, moves, today: Object.fromEntries(Object.entries(moves).filter(([, m]) => Math.abs(m[1] - m[2]) <= 1).map(([k]) => [k, 1])) }), lane = W.bikeway?.(all[q][0]); return { ...t, lines: t.lines.concat(lane || []) }; };
   // First the eleven things no card may get wrong, on every card, all counted before any fails.
   const bad = Object.fromEntries(Array.from({ length: 11 }, (_, k) => [k + 1, []])), any = new Set();
-  all.forEach(([s, r], q) => { for (const only of [true, false]) for (const k of faults(s, r, Math.round(counts[q][0]), Math.round(counts[q][1]), counts[q][2], words(q, only))) { bad[k].push(`${B.name[s[0]]} ${B.cnn[s[0]]} to ${r}`); any.add(q + "" + only); } });
+  all.forEach(([s, r], q) => { for (const only of [true, false]) for (const k of faults(s, r, Math.round(counts[q][0]), printed(counts[q][1]), counts[q][2], words(q, only))) { bad[k].push(`${B.name[s[0]]} ${B.cnn[s[0]]} to ${r}`); any.add(q + "" + only); } });
   const RULES = { 1: "name a cause that didn't change", 2: "move a count on a street they call too stressful either way", 3: "compare with two things without naming each",
     4: "leave out the plan's separated bikeway", 5: "lower a count without saying the barriers go", 6: "leave out the cars other streets would send", 7: "leave out the 4% more cars", 8: "say a stretch isn't a Slow Street",
     9: "take a street's through traffic without one reason in the main text", 10: "leave out where a through street's cars go, or say it of another", 11: "take more cars without saying why the residents hold" };
@@ -281,6 +282,13 @@ if (!isMainThread) {
   // Every bike street whose residents fall as a local street, the case that once read as people losing comfort they never had.
   const back = all.map(([s, r], q) => [s, r, q]).filter(([s, r, q]) => r === "local" && roleOf[s[0]] === "bike" && counts[q][1] < -0.5);
   assert.ok(back.length >= 138 && back.some(([s]) => B.name[s[0]] === "41ST AVE"), `${back.length} bike streets lose residents as local ones`);
+  // Dolores made through: 2 residents print as zero, so nothing changes, and 5 are "slightly fewer".
+  const dq = all.findIndex(([s, r]) => B.name[s[0]] === "DOLORES ST" && roleOf[s[0]] === "local" && r === "through" && s.length > 5), dol = (people) => W.change(...all[dq], { commutes: 0, people, only: true, moves: counts[dq][2] });
+  for (const p of [0, -2, 4]) {
+    assert.match(dol(p).lead, /^Compared with our network, biking /, `${p} residents leads with the street's rating`); assert.ok(dol(p).lines.some((x) => /^Our counts don't change: /.test(x)) && !/residents would/.test(JSON.stringify(dol(p))), JSON.stringify(dol(p)));
+    assert.equal(W.total(0, p, false), "Our counts don't show a change.");
+  }
+  assert.equal(dol(-5).lead, "Slightly fewer residents would be comfortable biking than with our network."); assert.match(W.total(0, -5, false), /^Slightly fewer residents/);
   // The card a reviewer read: Page's residents lead, and its commutes follow.
   const pq = all.findIndex(([s, r]) => B.name[s[0]] === "PAGE ST" && r === "through" && s.length > 5), pg = words(pq, true);
   assert.deepEqual([pg.lead, pg.lines.includes("About 20 fewer commutes have a low-stress bike route than with our network.")], ["About 340 fewer residents would be comfortable biking than with our network.", true], JSON.stringify(pg));

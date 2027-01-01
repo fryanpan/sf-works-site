@@ -9,11 +9,11 @@ as parked like the middle of its kind of street. Most of them do have a row, und
 made later than the table, 3155001 and 3155002 were 3155000.
 
 SPEED, first that applies
-  same block   every row under the block's old number, or its sister pieces' (the number without its last three digits), has one limit
+  same block   every row of the same street under the block's old number, or its sister pieces' (the number without its last three digits), has one limit
   osm          OpenStreetMap's maxspeed on the way of the same name along the block (one-lane-blocks.py nearest()), where SFMTA has no row at all
   0 is the 25 mph default and 99 a freeway, read as 45, as street-roles.py speed_limits() does. Only limits other than 25 are listed.
 PARKED, for a block with no census row, nor its other side
-  same block   the spaces under the block's old number, over the length of the pieces it became
+  same block   the spaces under the block's old number, where that row names the same street, over the length of the pieces it became
   freeway      SFMTA's speed table marks the block a freeway (99): no parking
   osm          OpenStreetMap says no parking on both sides
   as spaces for each 100 meters of street, both curbs, as lib/comfort.py walk_inputs() counts them. A block with none of these keeps the middle of its kind.
@@ -42,14 +42,20 @@ def limit(v):
     return 25 if v == 0 else 45 if v == 99 else v
 
 
-def rows_by(rows, field):
-    """{CNN: [values]} and {CNN without its last three digits: {CNN: [values]}}."""
-    one, family = collections.defaultdict(list), collections.defaultdict(dict)
+def rows_by(rows, field, street):
+    """{CNN: [values]} and {CNN without its last three digits: {CNN: [values]}}, and {CNN: the names its rows give the street}."""
+    one, family, names = collections.defaultdict(list), collections.defaultdict(dict), collections.defaultdict(set)
     for r in rows:
         one[cnn(r.get("cnn"))].append(float(r.get(field) or 0))
+        names[cnn(r.get("cnn"))].add(U.norm(r.get(street) or ""))
     for c, v in one.items():
         family[c[:-3]][c] = v
-    return one, family
+    return one, family, names
+
+
+def same_street(name, names):
+    """Whether SFMTA's rows, whose names leave off the type of street and sometimes more (CONCOURSE), are for the block's street (MUSIC CONCOURSE DR). Craig Ln took 22nd St's number."""
+    return bool(names) and all(n and " %s " % n in " %s " % name for n in names)
 
 
 def no_parking(tags):
@@ -83,8 +89,8 @@ def build(S, speeds, spaces, osm):
     B, walk = S["blocks"], S["roles"].index("walk")
     grid, runs = L.ways(osm)
     lines = U.lines(S)
-    sp, sp_family = rows_by(speeds, "speedlimit")
-    pk, pk_family = rows_by(spaces, "prkg_sply")
+    sp, sp_family, sp_names = rows_by(speeds, "speedlimit", "street")
+    pk, _pk_family, pk_names = rows_by(spaces, "prkg_sply", "st_name")
     feet = collections.Counter()
     for c, f in zip(B["cnn"], B["ft"]):
         feet[c[:-3]] += f
@@ -92,7 +98,8 @@ def build(S, speeds, spaces, osm):
     for i, c in enumerate(B["cnn"]):
         if B["role"][i] == walk:
             continue
-        name, family = U.norm(B["name"][i]), sp_family.get(c[:-3], {})
+        name = U.norm(B["name"][i])
+        family = {k: v for k, v in sp_family.get(c[:-3], {}).items() if same_street(name, sp_names[k])}
         if c not in sp:
             had = {limit(x) for v in family.values() for x in v}
             if len(had) == 1:
@@ -106,7 +113,7 @@ def build(S, speeds, spaces, osm):
                 mph[c] = list(got)
         if c not in pk and not any(o in pk for o in divided_streets.other_sides(c)):
             old = c[:-3] + "000"
-            if old in pk:
+            if old in pk and same_street(name, pk_names[old]):
                 parked[c] = [round(sum(pk[old]) * 100 / (feet[c[:-3]] * M_PER_FT), 1), "SFMTA, block %s" % old]
             elif 99 in {x for v in ([sp[c]] if c in sp else family.values()) for x in v}:
                 parked[c] = [0, "a freeway in SFMTA's speed limits"]

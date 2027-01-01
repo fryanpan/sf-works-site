@@ -134,6 +134,11 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
     const { MAX } = await import("../src/pages/transportation-muni-area-planner.mjs"), P = B.trips.w.plans.city, end = allocate(P, 1e12);
     for (const [l, x] of Object.entries(B.lines)) assert.equal(end.buses[l], Math.floor(2 * x.peak), `the ${l} ends short of three times its ${x.peak} buses`);
     assert.equal(MAX, Math.ceil(end.spent / B.step) * B.step); assert.ok(about.includes(`The money runs out at $${Math.round(end.spent / 1e6).toLocaleString("en-US")} million a year, when every line we priced is at three times today's buses. That's the slider's top.`)); }
+  { // the second set's counts are kept only where they've drifted, to keep the page light, and what's read back stays within 8 people
+    const { drift } = await import("../scripts/muni-budget-build.mjs"), P = Array.from({ length: 60 }, (_, n) => ["8", 1, 1, 0, 0, [[0, 0.1, 0, 5, 9, 5 + ((n * 7) % 11) - 4], [3, 4, 4 + ((n * 5) % 7) - 3]], []]), full = structuredClone(P), kept = drift(structuredClone(P));
+    const total = (Q, n, j) => Q.slice(0, n).flatMap((b) => b[5]).filter((r) => r[0] === j).reduce((a, r) => a + (r.length < 4 ? r[2] ?? r[1] : r[5] ?? r[3]), 0);
+    for (let n = 1; n <= 60; n++) for (const j of [0, 3]) assert.ok(Math.abs(total(full, n, j) - total(kept, n, j)) <= 8.5, `purchase ${n}: ${total(full, n, j)} and ${total(kept, n, j)}`);
+    assert.ok(JSON.stringify(kept).length < JSON.stringify(full).length); }
   { // the floor: no figure for an area under 300 commuters or 20 students, which falls between McLaren Park and Treasure Island
     const { FEW } = await import("../src/pages/transportation-muni-area-planner.mjs"), low = (t) => B.hoods.filter((h, i) => B.trips[t].today.hood[i][2] < FEW[t]).map((h) => h.slug).sort(), T = B.trips.w.today.hood;
     assert.deepEqual(FEW, { w: 300, h: 20 }); assert.deepEqual(low("w"), ["golden-gate-park", "lincoln-park", "mclaren-park"]); assert.deepEqual(low("h"), ["golden-gate-park", "lincoln-park"]);

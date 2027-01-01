@@ -53,6 +53,22 @@ const r2 = (x) => Math.round(x * 100) / 100;
 /** The areas as the plans are chosen: the area files with the choosing set's minutes in place of the counting set's. */
 export const choosing = (areas, C) => areas.map((A) => { const D = { ...A.D, levers: { ...A.D.levers, ...(C[A.slug] || {}) } }; return { ...A, D, M: leverMaps(D) }; });
 
+/** A plan with each row's second count, on the minutes that chose it, kept only where the two running totals have come apart by DRIFT people or more
+ * since the last one kept, so the page stays light and its range is within that of the full figures. Changes the plan in place. */
+const DRIFT = 8;
+export function drift(P) {
+  for (const k of [5, 6]) {
+    const off = new Map();   // area: how far its second running total is from what a reader of the kept rows adds up
+    for (const b of P) for (const r of b[k]) {
+      const light = r.length < 4, at = light ? 1 : 3, full = light ? 3 : 6, more = (off.get(r[0]) || 0) + (r.length === full ? r[full - 1] - r[at] : 0);
+      if (r.length === full) r.pop();
+      if (Math.abs(more) >= DRIFT) { r.push(Math.round(r[at] + more)); off.set(r[0], more - (r[full - 1] - r[at])); } else off.set(r[0], more);
+    }
+    for (const b of P) b[k] = b[k].filter((r) => r.slice(1).some(Boolean));
+  }
+  return P;
+}
+
 /** The area files, each line's price, and the areas as the plans are chosen. */
 export function inputs() {
   const index = read(path.join(DIR, "index.json"));
@@ -143,11 +159,12 @@ export function build(log = () => {}) {
     }
     log(`${trip}: ${city.length} citywide purchases`);
     const rr = (rows) => rows.map((r) => r.map(r2));
+    for (const P of [city, ...Object.values(hoodPlans), ...Object.values(districtPlans)]) drift(P);
     trips[trip] = { today: { hood: rr(hood), district: rr(district) }, plans: { city, hood: hoodPlans, district: districtPlans } };
   }
   const lines = [...used].sort();
   return {
-    about: "trips: w commutes, h high school trips. today: per neighborhood and district, [free to choose, of them with no car, people, of them with no car]. plans: city, and per neighborhood slug and district number for that area's own residents; each purchase [line, buses added, cost a year in dollars, people newly free to choose in the plan's area, of them in households with no car, [[neighborhood index, people, no car, the change in people with a faster Muni trip, by faster() in site/src/muni-area-model.mjs, the change in the minutes those save, and that change in people on the starting minutes the plan was chosen on, where it differs]], [[district index, the same]]] (an area's plan carries only its own kind's split, and for areas other than its own just [index, the change in people with a faster Muni trip, the same on the choosing minutes where it differs]), in the order money buys them (site/scripts/muni-budget-build.mjs).",
+    about: "trips: w commutes, h high school trips. today: per neighborhood and district, [free to choose, of them with no car, people, of them with no car]. plans: city, and per neighborhood slug and district number for that area's own residents; each purchase [line, buses added, cost a year in dollars, people newly free to choose in the plan's area, of them in households with no car, [[neighborhood index, people, no car, the change in people with a faster Muni trip, by faster() in site/src/muni-area-model.mjs, the change in the minutes those save, and that change in people on the starting minutes the plan was chosen on, kept where the two totals have drifted apart (drift())]], [[district index, the same]]] (an area's plan carries only its own kind's split, and for areas other than its own just [index, the change in people with a faster Muni trip, the same on the choosing minutes, kept likewise]), in the order money buys them (site/scripts/muni-budget-build.mjs).",
     step: STEP,
     run: index.run,   // the convenience map build the area files' minutes come from
     rule: index.rule,   // and its counting rule

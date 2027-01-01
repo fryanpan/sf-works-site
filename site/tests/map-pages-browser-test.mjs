@@ -291,7 +291,7 @@ async function comfortLayers(browser, prof) {
   let r = await at(15.6, -122.4215, 37.762);
   check(r.hin > 0, `${prof.label}: the HIN draws (${r.hin})`);
   check(r.inj > 0, `${prof.label}: injuries to people walking draw as an icon a person at street zoom (${r.inj})`);
-  check(r.corners > 0 && r.bike === 0 && !r.walkLine, `${prof.label}: walking draws the graded intersections alone (${r.corners} corners, ${r.bike} blocks)`);
+  check(r.corners > 0 && r.bike === 0 && r.walkLine, `${prof.label}: walking draws the graded intersections and blocks, and none of biking's (${r.corners} corners, ${r.bike} biking blocks)`);
   // the biking % key and its slider are gone on the walking map (Bryan's screenshot review, 2026-12-08)
   check(!r.pctKey, `${prof.label}: the walking map shows no biking % key or slider`);
   check(/Grade A \(calmest\) to F \(highest stress\)/.test(r.key) && !/%/.test(r.key), `${prof.label}: the walking key is grades A to F with no % (${r.key.replace(/\s+/g, " ").slice(0, 80)})`);

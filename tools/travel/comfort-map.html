@@ -1413,9 +1413,9 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function walkPanel(i, d, at) {
     var W = D.w, g = blockGrade(i), from = W.from[W.f[i]], job = from === "rebuilt" ? W.rebuilt.projects[W.rebuilt.blocks[i]] : null;
     var h = backBtn() + "<h3>" + esc(title(D.b.names[D.b.nm[i]]) || "Unnamed block") + "</h3><p class='meta'>" + fmt(d.i.ft) + " feet long</p>" +
-      '<div class="big"><div style="border-color:' + gradeColor(g) + '"><b class="wgrade">' + (g == null ? "No grade" : GRADES[g]) + "</b><span>Walking grade</span></div></div>" +
+      '<div class="big"><div style="border-color:' + gradeColor(g) + '"><b class="wgrade">' + (g == null ? "No grade" : GRADES[g]) + "</b><span>Walking grade</span></div></div>", rows =
       (W.f[i] < 0 ? "" : walkLines(blockHcm(i), W.w[i], wkLeast(i), W.d[i] ? W.sides[W.d[i] - 1] : "", from, job, W.v[i]).map(function (l) { return '<p class="wkl">' + l + "</p>"; }).join("")) + timeSection("b", i);
-    document.getElementById("panel").innerHTML = dv(h, mly(at, nearestSample(d.m, at).ims, "the spot tapped"), "");
+    document.getElementById("panel").innerHTML = dv(h, mly(at, nearestSample(d.m, at).ims, "the spot tapped"), rows);
     wireMly(); wireBack();
   }
   function trafficKey() {

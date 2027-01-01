@@ -67,6 +67,7 @@ for (const [w, h, o] of [[1366, 768, {}], [390, 844, { isMobile: true, hasTouch:
   check(await drawn("walk") === 0 && await drawn("walk-gap") === 0 && await drawn("bike") > 1000, `${w}: biking draws its own blocks`);
   got.length = 0;
   await open("mode=walk&story");
+  await page.evaluate(() => window.comfortMap.setViewState({ mode: "walk" }, { merge: true, animate: false })); await idle();   // as a story's step sets it
   check(!got.some((u) => /\/(sidewalks|block-grades)\.json/.test(u)), `${w}: a story doesn't load the blocks' files`);
   check(await drawn("walk") === 0, `${w}: and keeps the corners alone`);
   check(!errs.length, `${w}: no script errors ${errs.join("; ")}`);

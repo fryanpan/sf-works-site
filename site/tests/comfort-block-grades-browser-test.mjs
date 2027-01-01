@@ -69,7 +69,9 @@ for (const [w, h, o] of [[1366, 768, {}], [390, 844, { isMobile: true, hasTouch:
   await open("mode=walk&story");
   await page.evaluate(() => window.comfortMap.setViewState({ mode: "walk" }, { merge: true, animate: false })); await idle();   // as a story's step sets it
   check(!got.some((u) => /\/(sidewalks|block-grades)\.json/.test(u)), `${w}: a story doesn't load the blocks' files`);
-  check(await drawn("walk") === 0, `${w}: and keeps the corners alone`);
+  // a story fades a hidden layer to opacity 0 (sfShown) rather than setting its visibility
+  const shown = await page.evaluate(() => { const m = document.getElementById("map").sfGL; return ["walk", "walk-gap", "corners"].map((id) => m.sfShown(id)); });
+  check(String(shown) === "false,false,true", `${w}: and keeps the corners alone (${shown})`);
   check(!errs.length, `${w}: no script errors ${errs.join("; ")}`);
   await page.close();
 }

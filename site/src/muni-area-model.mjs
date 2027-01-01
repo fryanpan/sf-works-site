@@ -397,7 +397,7 @@ export function shareLabel(share, people) {
  * opening, {budget, cut, top}; rides: that line's weekday rides. "" where no line has over half of them. */
 export function topLine(M, rides) {
   const [line, people] = M.top[0], all = M.cut.find((c) => c[0] === 1)[1];
-  return people > all / 2 ? "Most get their best trip from the " + line + (people > rides ? ", and many don't ride it today" : "") + "." : "";
+  return people > all / 2 ? "Most gain from the " + line + (people > rides ? ", and many don't ride it today" : "") + "." : "";
 }
 /** The one line for a figure we're less sure of, or "". edited: lines changed by hand; tested: this budget's plan was checked, or falls between
  * two that were; kind: countKind()'s. */

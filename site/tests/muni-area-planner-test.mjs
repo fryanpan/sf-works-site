@@ -112,8 +112,8 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
     assert.ok(rough > 110, `${rough} plans no check covers`);
     // the opening budget's sentence comes from the data, and goes where no line has most of the people
     const O = B.opening, pgO = await import("../src/pages/transportation-muni-area-planner.mjs");
-    assert.ok(O.budget === pgO.OPEN * 1e6 && pgO.LED === "Most get their best trip from the 23, and many don't ride it today." && O.top[0][1] > O.cut[1][1] / 2, `${pgO.LED} ${JSON.stringify(O)}`);
-    assert.deepEqual([topLine({ cut: [[1, 100]], top: [["8", 50]] }, 9), topLine({ cut: [[1, 100]], top: [["8", 51]] }, 900)], ["", "Most get their best trip from the 8."]);
+    assert.ok(O.budget === pgO.OPEN * 1e6 && pgO.LED === "Most gain from the 23, and many don't ride it today." && O.top[0][1] > O.cut[1][1] / 2, `${pgO.LED} ${JSON.stringify(O)}`);
+    assert.deepEqual([topLine({ cut: [[1, 100]], top: [["8", 50]] }, 9), topLine({ cut: [[1, 100]], top: [["8", 51]] }, 900)], ["", "Most gain from the 8."]);
     assert.ok(near(O.cut[1][1], R.w[0].faster[0], 1) && O.cut.every((c, i) => !i || c[1] <= O.cut[i - 1][1]));
     for (const [c, want, words] of [[{ people: 640, lo: 600, hi: 700 }, "one", "About 640"], [{ people: 1100, lo: 1070, hi: 2650 }, "range", "1,100 to 2,700"], [{ people: 300, lo: 200, hi: 1001 }, "unknown", "We don't know"], [{ people: 300, lo: 200, hi: 1000 }, "range", "200 to 1,000"], [{ people: 4, lo: 0, hi: 9 }, "one", "Almost no change"], [{ people: 1000, lo: 1000, hi: 1250 }, "one", "About 1,000"], [{ people: 1000, lo: 1000, hi: 1251 }, "range", "1,000 to 1,300"], [{ people: 12, lo: 12, hi: 22 }, "one", "12"], [{ people: 2, lo: 2, hi: 13 }, "unknown", "We don't know"]]) { assert.equal(kind(c), want); assert.equal(countWords(c, want), words); }
     assert.deepEqual([areaShare({ people: 1100, lo: 700, hi: 2700 }, "range", 11183), areaShare({ people: 640, lo: 600, hi: 700 }, "one", 11183), areaShare({ people: 0, lo: 0, hi: 0 }, "one", 500)], ["low 6%", "6%", ""], "one figure on the map, the low end of a range and marked so");

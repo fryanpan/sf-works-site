@@ -280,7 +280,7 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
 .bp-rough { font-size: 0.85rem; line-height: 1.35; min-height: 1.35em; color: var(--muted); margin: 2px 0 0; }
 .bp-bad { font-size: 0.85rem; line-height: 1.35; margin: 4px 0 0; color: var(--ink); } .bp-bad[hidden] { display: none; }
 .bp-split { margin-top: 10px; } .bp-split[hidden], .bp-keys .sk-none[hidden] { display: none; } .bp-split summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; } .bp-adv summary, .bp-split summary { color: var(--ink); }
-.bp-low { order: 2; align-self: flex-end; font-size: 0.75rem; font-weight: 600; white-space: nowrap; color: var(--ink); } .bp-low[hidden] { display: none; }
+.bp-low { order: 2; align-self: flex-end; font-size: 0.75rem; line-height: 14px; font-weight: 600; white-space: nowrap; color: var(--ink); } .bp-low[hidden] { display: none; }
 #bp-key-unsure i { box-sizing: border-box; border: 1px solid #9aa5b1; }
 .bp-bar { margin: 8px 0 10px; }
 .bp-bar .t { display: flex; justify-content: space-between; font-size: 0.88rem; }
@@ -306,7 +306,7 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
   .bp-ctl, .bp-res { display: contents; }
   /* the trips and the slider straight under the map, then what they change */
   /* the three fills have a row of their own, over the scale */
-  .bp-keys { flex-wrap: wrap; gap: 4px 12px; margin-left: 0; } .bp-keys .sk-none { flex-direction: row; align-items: center; gap: 5px; font-size: 0.75rem; } .bp-keys .sk-none i { order: 0; width: 18px; } .bp-low { order: 0; align-self: center; } .bp-key { order: 1; } .bp-key { flex: 1 0 100%; } .bp-key .sk-l { letter-spacing: -0.04em; }
+  .bp-keys { flex-wrap: wrap; gap: 4px 12px; margin-left: 0; } .bp-keys .sk-none { flex-direction: row; align-items: center; gap: 5px; font-size: 0.75rem; } .bp-keys .sk-none i { order: 0; width: 18px; } .bp-low { order: 0; } .bp-key { order: 1; } .bp-key { flex: 1 0 100%; } .bp-key .sk-l { letter-spacing: -0.04em; }
   .bp-trip { order: 0; margin: 0; } .bp-trip .bp-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bp-slide { order: 1; } .bp-head { order: 2; } .bp-list { order: 3; } .bp-cost { order: 4; margin-top: 0; } .bp-adv { order: 5; } .bp-split { order: 6; }
   .bp-slide .bp-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

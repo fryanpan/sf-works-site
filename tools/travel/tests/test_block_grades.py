@@ -56,6 +56,46 @@ class TheScore(unittest.TestCase):
         self.assertAlmostEqual(G.block_score(lanes=1, sides=1, divided=True, cars_both=800, **{**args, "curb_ft": 20}), one)
 
 
+class TheCause(unittest.TestCase):
+    calm = dict(sidewalk_ft=12, curb_ft=60, lanes=2, sides=2, divided=False, parked=.5, bike_ft=0, cars_both=60, mph=18)
+
+    def test_names_the_one_input_that_is_bad(self):
+        for bad, cause in (({"cars_both": 2400}, "H"), ({"cars_both": 500}, "T"), ({"mph": 45}, "S"), ({"parked": 0}, "P"), ({"sidewalk_ft": 2}, "W"), ({"curb_ft": 34}, "L")):
+            self.assertEqual(G.main_cause(**{**self.calm, **bad}), cause, bad)
+
+    def test_a_calm_block_has_nothing_to_drop(self):
+        self.assertEqual({round(v, 9) for v in G.drops(**self.calm).values()}, {0})
+
+    def test_parked_cars_need_room(self):
+        alley = {**self.calm, "curb_ft": 14, "lanes": 1, "sides": 1, "parked": 0}
+        self.assertEqual(G.drops(**alley)["P"], 0)
+
+    def test_every_block_below_an_a_names_the_input_that_lowers_it_most(self):
+        """Each block's score worked out again with one input at a time put back to a calm street's: the cause is the one that helps most."""
+        seen, real = [], G.main_cause
+
+        def spy(**b):
+            seen.append((b, real(**b)))
+            return seen[-1][1]
+        with mock.patch.object(G, "main_cause", spy):
+            doc = json.loads(T.texts()[0]["block-grades.json"])
+        C = G.CALM
+        for b, cause in seen:
+            s = G.block_score(**b)
+            self.assertGreater(G.letter(s), 0)
+            fix = {"cars": {"cars_both": min(b["cars_both"], C["cars"] * (2 if b["divided"] or b["sides"] == 2 else 1))}, "mph": {"mph": min(b["mph"], C["mph"])},
+                   "sidewalk": {"sidewalk_ft": max(b["sidewalk_ft"], C["sidewalk"])}, "lane": {"least_lane": C["lane"]}}
+            drop = {k: s - G.block_score(**{**b, **v}) for k, v in fix.items()}
+            named = {"H": "cars", "T": "cars", "S": "mph", "W": "sidewalk", "L": "lane"}.get(cause)
+            if named:
+                self.assertAlmostEqual(drop[named], max(drop.values()), 9)
+                self.assertGreater(drop[named], 0)
+        for p, row in doc["hcm"].items():
+            self.assertEqual([c != "-" for c in doc["cause"][p]], [c in "BCDEF" for c in row])
+            self.assertLessEqual(set(doc["cause"][p]), set(doc["causes"]) | {"-"})
+        self.assertEqual(len(seen), sum(c in "BCDEF" for row in doc["hcm"].values() for c in row))
+
+
 class TheStep(unittest.TestCase):
     def test_passes_its_own_checks(self):
         self.assertEqual(BAD, [])

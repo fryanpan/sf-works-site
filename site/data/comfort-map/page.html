@@ -82,6 +82,9 @@ h2 { font-family: inherit; font-weight: 700; font-size: 12px; line-height: 1.2; 
 .panel .tchart svg { display: block; }
 .big { display: flex; gap: 14px; margin: 0 0 10px; }
 .panel .wkl { margin: 0 0 2px; font-size: 14px; line-height: 1.45; } .panel .wkl + h2 { margin-top: 12px; }
+.panel .wkc { margin: 0 0 10px; font-size: 15px; font-weight: 600; line-height: 1.35; }
+/* the link's tap area is 44px tall without moving the line */
+.panel .wkc a { display: inline-block; padding: 12px 8px; margin: -12px -8px; }
 .big div { border-top: 4px solid var(--rule); padding-top: 4px; }
 .big b { display: block; font: 700 26px/1.05 Archivo, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 .big span { font-size: 12px; color: var(--muted); }
@@ -370,7 +373,8 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   <h2 id="sidewalks">Walking Along a Block</h2>
   <p>Each block gets a walking grade from A to F for the time of day picked. It starts from the 2010 Highway Capacity Manual's score for walking along a block, which counts cars, their speed, parked cars and bike lanes beside the sidewalk, and the sidewalk's width up to 10 feet. The cutoffs are the same as for crossings.</p>
   <p>A block whose sidewalk is 3 feet or more under the City plan's minimum width can't get an A, so it gets a B. That rule is ours and not from a study. We added it because the manual barely counts width: it gives an A to __BG_BEFORE__ of SF's blocks in the weekday AM peak, including 7 foot sidewalks on Grant Avenue. With the rule it's __BG_AFTER__. The grade doesn't count how crowded a sidewalk is.</p>
-  <p>The 3-foot cutoff is our choice too. Our widths can be off by about 2 feet, so a block that's 1 or 2 feet under might really meet the minimum. It keeps its grade, and tapping it still shows how far under it is.</p>
+  <p>The 3-foot cutoff is our choice too. Our widths can be off by about 2 feet, so a block that's 1 or 2 feet under might really meet the minimum. It keeps its grade, and tapping it shows its width beside the minimum.</p>
+  <p>Tapping a block below an A names the main cause. We change one input at a time to what a calm street has, and name the one that helps the score most. Our calm street has 50 cars an hour each way at 20 mph, parked cars along 40% of the curb, an 11.5 foot outside lane and a 10 foot sidewalk. We call traffic heavy from 300 cars an hour in each lane, or 5 a minute.</p>
   <p>The minimum comes from the Better Streets Plan, adopted in 2010, which says sidewalks under it "should be considered deficient" (<a href="https://archives.sfplanning.org/BetterStreets/docs/Better-Streets-Plan_Final-Adopted-10-7-2010.pdf">Figure 4.3</a>). It's guidance and not a law. The minimum is 6 feet on an alley, 8 feet on an industrial street, 10 feet on a neighborhood residential street, and 12 feet on downtown residential, mixed-use, neighborhood commercial and throughway streets. For downtown commercial streets the plan points to another plan, so we use the 10 feet in the City's dataset (<a href="https://data.sfgov.org/d/4g86-grxu">DataSF 4g86-grxu</a>).</p>
   <p>A width runs from the property line to the curb, to the nearest foot. We measure the middle of each block, so corner bulb-outs don't show. It's the average of the block's two sides unless we name one side, so a block with one wide side and one narrow side can look fine. Trees, poles and tables take some of the width.</p>
   <p>Two City sources give the widths: a 2014 survey (the same dataset) and <a href="https://services.arcgis.com/Zs2aNLFN00jrS4gG/arcgis/rest/services/FinalCurbwithEVRules/FeatureServer/0">curb lines</a>, likely traced from 2017 and 2018 aerial photos. We read both on __SW_READ__. Where the two differ by more than 2 feet but both are under the minimum, we show the wider one. Where the survey gives one side that's under the minimum but the block's average meets it, we show that side. If the curb lines disagree about whether that side meets the minimum, we count the width as not known.</p>
@@ -393,7 +397,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   </ul>
   <p>District outlines are the city's current Supervisor Districts, drawn in the 2022 redistricting (<a href="https://data.sfgov.org/d/cqbw-m5m3" target="_blank" rel="noopener">DataSF cqbw-m5m3</a>).</p>
   <h2>Street imagery</h2>
-  <p>Mapillary photos that show the spot come first: at a corner, ones taken 15 to 100 ft away and aimed within 45° of it; on a block, ones taken on the block and pointing along it, within 30°. 360° photos always count. The others follow, one per sequence, else the nearest within 250 ft. On the map the blue dot and cone are where the photo was taken and which way it looks; the small dots are the alternates.</p>
+  <p>Mapillary photos that show the spot come first: at a corner, ones taken 15 to 100 feet away and aimed within 45° of it; on a block, ones taken on the block and pointing along it, within 30°. 360° photos always count. The others follow, one per sequence, else the nearest within 250 feet. On the map the blue dot and cone are where the photo was taken and which way it looks; the small dots are the alternates.</p>
   <p class="meta" id="about-commit"></p>
 </dialog>
 <script>
@@ -696,8 +700,8 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
         15.5, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 2.08]], 16.5, ["*", ["get", "o"], 3.38], 18, ["*", ["get", "o"], 5.2]] } });
     streetCasings();
     bikeNetworkLayer();
-    // white dashes over a block whose sidewalk width isn't known
-    map.addLayer({ id: "walk-gap", type: "line", source: "walk", layout: { visibility: "none" }, paint: { "line-color": "#ffffff", "line-width": 1, "line-dasharray": ["step", ["zoom"], ["literal", [3, 3]], 13, ["literal", [2, 2.2]], 14, ["literal", [0.9, 1.4]]] } }, CASE.bike);
+    // white dashes over a block whose sidewalk width isn't known. Below zoom 13 each starts with the block's color, or a short block would be all white
+    map.addLayer({ id: "walk-gap", type: "line", source: "walk", layout: { visibility: "none" }, paint: { "line-color": "#ffffff", "line-width": 1, "line-dasharray": ["step", ["zoom"], ["literal", [0, 2, 2, 1]], 13, ["literal", [2, 2.2]], 14, ["literal", [0.9, 1.4]]] } }, CASE.bike);
     map.addLayer({ id: "corners", type: "circle", source: "corners", paint: cornerPaint("w") });
     // The selected corner's ratings (drawMoves()): one bar across each street crossed, coloured by its share and
     // printing it; the one that sets the score is bold, the rest faded.
@@ -776,17 +780,17 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     var scored = [">=", ["get", p], 0], sig = ["==", ["get", "st"], 1], V = styleVals();
     // Bryan, 2026-12-03: on the walking map the crossings carry the story, so corners draw about 1.5 times larger than
     // biking's. The size at each zoom is the style's, times the Advanced size; see STYLES.
-    var size = CORNER_R.walk.map(function (zr) { return [zr[0], zr[1] * V.cs]; });
+    var size = (drawn() === "both" ? CORNER_R.both : CORNER_R.walk).map(function (zr) { return [zr[0], zr[1] * V.cs]; });
     // Corners with no score wait until the fade is under way, so the city view shows only the scored ones.
     var shown = ["any", scored, sig];
     var f0 = Math.min(V.f0, V.f1 - 0.25), f1 = Math.max(V.f1, f0 + 0.25);
     // A corner under the slider's minimum recedes: CUT_SIZE the size and CUT_FADE the opacity (cutCase()).
     var cm = "walk";
-    var fade = ["interpolate", ["linear"], ["zoom"], f0, ["case", shown, cutCase(p, cm, V.co * CUT_FADE, V.co), 0], f1, cutCase(p, cm, CUT_FADE, 1)];
+    var cf = drawn() === "both" ? WALK_CUT : CUT_FADE, fade = ["interpolate", ["linear"], ["zoom"], f0, ["case", shown, cutCase(p, cm, V.co * cf, V.co), 0], f1, cutCase(p, cm, cf, 1)];
     // Every corner that passes is one size at a given zoom, signal or not, scored or not (Bryan, 2026-12-06:
     // "Intersections should all have the same size markers"); colour tells them apart.
     var radius = ["interpolate", ["linear"], ["zoom"]].concat(size.reduce(function (e, zr) { return e.concat([zr[0], cutCase(p, cm, zr[1] * CUT_SIZE, zr[1])]); }, []));
-    var unscoredFill = "#b9bec5";
+    var unscoredFill = NO_GRADE;
     return {
       "circle-radius": radius,
       "circle-color": levelColor(p, "walk", ["case", scored, colorExpr(p, "walk"), unscoredFill]),
@@ -795,7 +799,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       // vanished, so those dots read a ring larger than the rest at the same radius.
       "circle-stroke-color": "#ffffff",
       // One outline width for every corner, so no kind of corner reads larger than another.
-      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, 0.35 * V.cw, 14, V.cw, 17, 1.4 * V.cw],
+      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, drawn() === "both" ? 0 : 0.35 * V.cw, 14, V.cw, 17, 1.4 * V.cw],
       "circle-opacity": fade,
       "circle-stroke-opacity": fade,
     };
@@ -1175,7 +1179,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     document.getElementById("key-corners").innerHTML =
       '<li id="leg-int"' + (d === "streets" ? " hidden" : "") + '><span class="dot" style="background:' + g + '"></span>Intersection</li>' +
       '<li id="leg-st"' + (d === "corners" ? " hidden" : "") + '><span class="ln" style="background:' + g + '"></span>Street</li>' +
-      (d === "both" ? '<li id="leg-uk"><span class="ln" style="background:repeating-linear-gradient(90deg,' + g + ' 0 5px,transparent 5px 9px)"></span>Sidewalk width not known</li>' : "");
+      (d === "both" ? '<li id="leg-uk"><span class="ln" style="background:repeating-linear-gradient(90deg,' + g + ' 0 5px,transparent 5px 9px)"></span>Sidewalk width not known</li><li id="leg-ng"><span class="ln" style="background:' + NO_GRADE + '"></span>No grade</li>' : "");
     document.getElementById("cleg").hidden = topLay !== "comfort";
   }
 
@@ -1221,6 +1225,8 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   // the comfortable streets are on this map any more"): half as wide or about two thirds the size, half the opacity,
   // and a street's casing hidden. cutCase(): a when the share (prop) is under mode m's minimum, else b.
   var CUT_W = 0.5, CUT_SIZE = 0.65, CUT_FADE = 0.5;
+  // walking draws every block and corner, so its cut ones fade further: B's tan sits close to the cut grey
+  var WALK_CUT = 0.25, NO_GRADE = "#b9bec5";   // NO_GRADE: a block closed to cars, or a corner with no score
   function cutCase(prop, m, a, b) { var t = cutTest(prop, m); return t == null ? b : ["case", t, a, b]; }
   function levelSort(prop, m) { var t = cutTest(prop, m); return t == null ? 0 : ["case", t, 0, 1]; }
   function setWlevel(g) { wlevel = Math.max(0, Math.min(GRADES.length - 1, g | 0)); applyLevel(); keys(); }
@@ -1230,7 +1236,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       var sf = streetFilter().blocks, has = [">", ["get", "s"], -2];   // -2: a stairway or path, with no sidewalks to grade
       map.setFilter(m, m === "walk" ? (sf ? ["all", has, sf] : has) : sf);
       if (m === "walk") map.setFilter("walk-gap", ["all", [">=", ["get", "s"], 0], ["==", ["get", "uk"], 1]].concat(sf ? [sf] : []));
-      map.setPaintProperty(m, "line-color", levelColor("s", m, m === "walk" ? ["case", ["<", ["get", "s"], 0], "#b9bec5", colorExpr("s", m)] : colorExpr("s", m)));
+      map.setPaintProperty(m, "line-color", levelColor("s", m, m === "walk" ? ["case", ["<", ["get", "s"], 0], NO_GRADE, colorExpr("s", m)] : colorExpr("s", m)));
       map.setLayoutProperty(m, "line-sort-key", levelSort("s", m));
     });
     map.setFilter("corners", streetFilter().corners);
@@ -1396,25 +1402,30 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function blockHcm(i) { var k = D.g ? GRADES.indexOf(D.g.hcm[tod || D.meta.period_default].charAt(i)) : -1; return k < 0 ? null : k; }   // null for no grade
   function blockGrade(i) { var h = blockHcm(i); return h == null ? null : wkGrade(h, D.w.w[i], wkLeast(i)); }
   var WK_WHY = { disagree: "City sources disagree", one_side: "Only # side surveyed", weak: "No trusted source", under: "Sources differ, wider shown" };
-  // the panel's lines for a block: its width beside the minimum, then what the width did to the grade
+  // why a block is below an A, beside its letter: our rule's narrow sidewalk, or the input that lowers the manual's score most
+  // (block-grades.json's cause, lib/block_grade.py main_cause()). null for an A.
+  function wkCause(i) {
+    var hcm = blockHcm(i), c = hcm ? D.g.cause[tod || D.meta.period_default].charAt(i) : "-";
+    if (hcm == null) return "Closed to cars, so no grade";
+    if (hcm === 0 && blockGrade(i) > 0) return 'Main cause: narrow sidewalk, by <a href="about/#sidewalks" target="_blank" rel="noopener">our rule</a>';
+    return c === "-" ? null : "Main cause: " + (c === "W" && D.w.w[i] == null ? "likely " : "") + D.g.causes[c];
+  }
+  // the panel's lines under it: the width beside the minimum, and what we know about the width
   function walkLines(hcm, w, least, side, from, job, varies) {
     var u = wkUnder(w, least), ft = function (n) { return n + (n === 1 ? " foot" : " feet"); }, cap = side ? side.charAt(0).toUpperCase() + side.slice(1) + " side sidewalk " : "Sidewalk ", L = [];
     L.push((w == null ? "Sidewalk width not known" : w < 1 ? "Little or no sidewalk" : cap + ft(w)) + (least ? ", City minimum " + ft(least) : ", no City minimum"));
-    if (hcm == null) L.push("Closed to cars, so no grade");
     if (job) L.push("Widened by " + job[1] + ', since measured. <a href="' + esc(job[2]) + '" target="_blank" rel="noopener">See the project</a>');
     else if (WK_WHY[from]) L.push(WK_WHY[from].replace("#", side));
-    if (w == null && least && hcm === 0) L.push("Would be B if " + ft(D.g.under_ft) + " too narrow");
-    if (u > 0) L.push(ft(u) + " under the City minimum");
-    if (hcm === 0 && u >= D.g.under_ft) L.push('Too narrow for an A, by <a href="about/#sidewalks" target="_blank" rel="noopener">our rule</a>');
-    if (hcm === 0 && u > 0 && u <= D.g.under_ft + 1) L.push("Close call: widths can be 2 feet off");   // 2 feet either way would change the letter
+    if (w == null && least && hcm === 0) L.push("Not checked against the minimum");
+    if (hcm === 0 && u >= D.g.under_ft) L.push("Width may be 2 feet off");
     if (varies && w != null) L.push("Width varies along block");
     return L;
   }
   function walkPanel(i, d, at) {
-    var W = D.w, g = blockGrade(i), from = W.from[W.f[i]], job = from === "rebuilt" ? W.rebuilt.projects[W.rebuilt.blocks[i]] : null;
+    var W = D.w, g = blockGrade(i), why = wkCause(i), from = W.from[W.f[i]], job = from === "rebuilt" ? W.rebuilt.projects[W.rebuilt.blocks[i]] : null;
     var h = backBtn() + "<h3>" + esc(title(D.b.names[D.b.nm[i]]) || "Unnamed block") + "</h3><p class='meta'>" + fmt(d.i.ft) + " feet long</p>" +
-      '<div class="big"><div style="border-color:' + gradeColor(g) + '"><b class="wgrade">' + (g == null ? "No grade" : GRADES[g]) + "</b><span>Walking grade</span></div></div>", rows =
-      (W.f[i] < 0 ? "" : walkLines(blockHcm(i), W.w[i], wkLeast(i), W.d[i] ? W.sides[W.d[i] - 1] : "", from, job, W.v[i]).map(function (l) { return '<p class="wkl">' + l + "</p>"; }).join("")) + timeSection("b", i);
+      '<div class="big"><div style="border-color:' + gradeColor(g) + '"><b class="wgrade">' + (g == null ? "No grade" : GRADES[g]) + "</b><span>Walking grade</span></div></div>" + (why ? '<p class="wkc">' + why + "</p>" : ""), rows =
+      (W.f[i] < 0 ? "" : walkLines(blockHcm(i), W.w[i], wkLeast(i), W.d[i] ? W.sides[W.d[i] - 1] : "", from, job, W.v[i]).map(function (l) { return '<p class="wkl">' + l + "</p>"; }).join("")) + (g == null ? "" : timeSection("b", i));   // no cars to chart on a block closed to them
     document.getElementById("panel").innerHTML = dv(h, mly(at, nearestSample(d.m, at).ims, "the spot tapped"), rows);
     wireMly(); wireBack();
   }
@@ -1515,7 +1526,8 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   // controls to tweak the visual layout").
   // cs: dot size (times CORNER_R); co: dot opacity zoomed out; f0, f1: the zooms the fade runs between; cw: outline
   // width; sw: street width (times STREET_W); so: street opacity (the style's own, no slider).
-  var CORNER_R = { walk: [[11, 1.6], [13, 2.8], [14, 4.5], [15, 7.5], [17, 10.5]], bike: [[11, 1.64], [13, 2.73], [14, 4.37], [15, 6.83], [17, 9.56]] };
+  var CORNER_R = { walk: [[11, 1.6], [13, 2.8], [14, 4.5], [15, 7.5], [17, 10.5]], bike: [[11, 1.64], [13, 2.73], [14, 4.37], [15, 6.83], [17, 9.56]],
+    both: [[11, 0.8], [12, 1.2], [13, 2.2], [14, 4.5], [15, 7.5], [17, 10.5]] };   // walking's corners beside its blocks
   // biking's corners, times the style's 1.3, draw 1.3 times the size they did (Bryan, 2026-12-06: "On bike map mode,
   // make the intersections more prominent slightly"), each with a white outline of at least 1 px from zoom 14
   // (cornerPaint), and biking's corners and streets 1.3 times again (Bryan, 2026-12-07: "Bike route lines are hard to
@@ -1543,11 +1555,11 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     var V = styleVals();
     // Walking's blocks: an A drawn thinner than the rest. B and worse carry a dark edge, so B's tan reads at the opening zoom. An A
     // with no known width is drawn a little wider than other A blocks below zoom 14, so its dashes show.
-    var k = V.sw / STYLES.corners.sw, wl = function (edge) { return ["interpolate", ["linear"], ["zoom"]].concat([[11, 0.7, 1.5, 1.6], [13, 1.4, 2.8, 2.4], [14, 2.2, 3.9, 2.6], [15, 3, 5, 3], [17, 5, 8, 5]].reduce(function (e, z) {
+    var below = ["all", [">=", ["get", "s"], 0], ["<", ["get", "s"], 5]], k = V.sw / STYLES.corners.sw, wl = function (edge) { return ["interpolate", ["linear"], ["zoom"]].concat([[11, 0.7, 1.5, 1.6], [13, 1.4, 2.8, 2.4], [14, 2.2, 3.9, 2.6], [15, 3, 5, 3], [17, 5, 8, 5]].reduce(function (e, z) {
       var a = z[1] * k, c = edge ? 1.5 : 0;
-      return e.concat([z[0], cutCase("s", "walk", a * CUT_W + c, ["case", ["!=", ["get", "s"], 5], z[2] * k + c, ["==", ["get", "uk"], 1], z[3] * k, a])]); }, [])); };
-    map.setPaintProperty("walk", "line-width", wl(0)); map.setPaintProperty("walk", "line-opacity", cutCase("s", "walk", CUT_FADE, 1));
-    map.setPaintProperty("walk-case", "line-width", wl(1)); map.setPaintProperty("walk-case", "line-color", "#6f6a60"); map.setPaintProperty("walk-case", "line-opacity", cutCase("s", "walk", 0, ["case", ["==", ["get", "s"], 5], 0, 0.9]));
+      return e.concat([z[0], cutCase("s", "walk", a * CUT_W + c, ["case", below, z[2] * k + c, ["==", ["get", "uk"], 1], z[3] * k, a])]); }, [])); };
+    map.setPaintProperty("walk", "line-width", wl(0)); map.setPaintProperty("walk", "line-opacity", cutCase("s", "walk", WALK_CUT, 1)); map.setPaintProperty("walk-gap", "line-opacity", cutCase("s", "walk", 0, 1));
+    map.setPaintProperty("walk-case", "line-width", wl(1)); map.setPaintProperty("walk-case", "line-color", "#6f6a60"); map.setPaintProperty("walk-case", "line-opacity", cutCase("s", "walk", 0, ["case", below, 0.9, 0]));
     map.setPaintProperty("walk-gap", "line-width", wl(0));
     ["bike"].forEach(function (m) {
       var w = ["interpolate", ["linear"], ["zoom"]].concat(STREET_W[m].reduce(function (e, zr) { return e.concat([zr[0], cutCase("s", m, zr[1] * V.sw * CUT_W, zr[1] * V.sw)]); }, []));
@@ -1598,12 +1610,31 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       var t = sfMap.near(map, pt, [topLay === "traffic" ? "vph" : "bci"]);
       return t.length ? { kind: "block", i: t[0].properties.i } : null;
     }
+    if (drawn() === "both") return nearer(pt);
     var c = drawn() === "streets" ? [] : sfMap.near(map, pt, ["corners"]);
     if (c.length) return { kind: "corner", k: c[0].properties.k };
     var f = drawn() === "corners" ? [] : sfMap.near(map, pt, [mode]);
     if (f.length) return { kind: "block", i: f[0].properties.i };
     return null;
   }
+  // Walking draws both, so a tap opens whichever mark is nearer the finger: the edge of a corner's dot or the edge of a block's
+  // line. On a dot the corner wins. A dot counts as at least 4 pixels and a line as 6 wide,
+  // so a city zoom's specks can still be tapped.
+  function nearer(pt) {
+    var z = map.getZoom(), best = null, R = CORNER_R.both, cs = styleVals().cs, k = 1;
+    while (k < R.length - 1 && z > R[k][0]) k++;
+    var f = Math.max(0, Math.min(1, (z - R[k - 1][0]) / (R[k][0] - R[k - 1][0]))), dot = Math.max(4, cs * (R[k - 1][1] + f * (R[k][1] - R[k - 1][1]))), xy = function (c) { return map.project(c); };
+    map.queryRenderedFeatures([[pt.x - 12, pt.y - 12], [pt.x + 12, pt.y + 12]], { layers: ["corners", "walk"] }).forEach(function (q) {
+      var c = q.layer.id === "corners", p = q.properties, d = c ? Math.max(0, ptSeg(pt, xy(D.cp[p.k]), xy(D.cp[p.k])) - dot) : Math.max(0, lineDist(pt, D.runs[p.i].map(xy)) - 3);
+      if (!best || d < best.d || d === best.d && c && best.h.kind === "block") best = { d: d, h: c ? { kind: "corner", k: p.k } : { kind: "block", i: p.i } };
+    });
+    return best && best.h;
+  }
+  function ptSeg(p, a, b) {
+    var x = b.x - a.x, y = b.y - a.y, n = x * x + y * y, t = n ? Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / n)) : 0;
+    return Math.hypot(p.x - a.x - t * x, p.y - a.y - t * y);
+  }
+  function lineDist(p, r) { return r.slice(1).reduce(function (d, b, k) { return Math.min(d, ptSeg(p, r[k], b)); }, r.length > 1 ? Infinity : ptSeg(p, r[0], r[0])); }
   function onClick(e) {
     var v = map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ["views-alt"] });
     if (v.length) return showView(v[0].properties.id);
@@ -1800,7 +1831,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     var b = D.b, name = title(b.names[b.nm[i]]), parts = b.bike[i], info = d.i;
     var bikeAvg = parts ? Math.round(parts.reduce(function (s, p) { return s + p[0] * p[2]; }, 0) / 100) : null;
     var ns = nearestSample(d.m, at);
-    var h = backBtn() + "<h3>" + esc(name || "Unnamed block") + "</h3><p class='meta'>" + esc(info.cls.charAt(0).toUpperCase() + info.cls.slice(1)) + " street, " + fmt(info.ft) + " ft" + (info.one_way ? ", one way" : "") + ", CNN " + esc(info.cnn) + "</p>";
+    var h = backBtn() + "<h3>" + esc(name || "Unnamed block") + "</h3><p class='meta'>" + esc(info.cls.charAt(0).toUpperCase() + info.cls.slice(1)) + " street, " + fmt(info.ft) + " feet" + (info.one_way ? ", one way" : "") + ", CNN " + esc(info.cnn) + "</p>";
     h += "<h2>% of People Comfortable</h2>" + bigs(bikeAvg, parts && parts.length > 1 ? "Biking, directions averaged" : "Biking");
     h += timeSection("b", i);
     var head = h, img = mly(at, ns.ims, "the spot tapped");
@@ -1839,7 +1870,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     L.push(["Lanes", r[2] + (r[2] == 1 ? " lane" : " lanes")]);
     L.push(["Speed", f.s85 != null ? "Faster drivers (85th percentile) at " + n(f.s85) + " mph" + (f.s85_src === "count" ? ", counted" : "") : r[4] + " mph limit"]);
     if (ctl === "signal" || f.model === "signal") {
-      if (f.width_ft != null) L.push(["Width", n(f.width_ft) + " ft crossed"]);
+      if (f.width_ft != null) L.push(["Width", n(f.width_ft) + " feet crossed"]);
       if (f.senior_cant != null && f.senior_cant > 0) L.push(["Walk time", "About " + Math.max(1, Math.round(f.senior_cant * 100)) + " in 100 residents 65+ can't finish in " + (f.walk_time_src === "timed" ? "the " + n(f.walk_time_s) + " s we timed" : "an assumed " + n(f.walk_time_s) + " s")]);
     } else {
       if (f.marked != null && !f.yield_mark) L.push(["Crosswalk", f.marked >= 0.99 ? "Marked" : f.marked > 0 ? "Marked on some of its legs" : "Not marked"]);
@@ -1874,7 +1905,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       // the 65+ share prints here, on the row whose points it sets (reasons() stops before its own lines when terms
       // exist); "Estimated" goes in titles only (Bryan, 2026-12-09), so the panel says "about". Where the walker
       // waits for a gap: the 65+ wait, the share nearby and the all-ages wait with its grade (olderWait())
-      else if (k === "older") { lab = "Older residents"; val = t.wait_all != null ? olderWait(t, v[3], v[4]) : allWay || v[2] == null ? "\u2013" : fmt(v[1]) + " ft" + (v[2] != null ? " in " + v[2] + " s" : "") + olderShare(v[0], v[3], v[4]); }
+      else if (k === "older") { lab = "Older residents"; val = t.wait_all != null ? olderWait(t, v[3], v[4]) : allWay || v[2] == null ? "\u2013" : fmt(v[1]) + " feet" + (v[2] != null ? " in " + v[2] + " s" : "") + olderShare(v[0], v[3], v[4]); }
       else { lab = k; val = ""; }
       R.push([lab, val, pt(q[1], k === "base")]);
     });
@@ -2002,11 +2033,11 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function mly(at, ims, where) {
     var link = '<p class="meta"><a href="' + viewer(at) + '" target="_blank" rel="noopener">Open Mapillary at this spot</a></p>';
     if (ims == null) return "<h2>Street imagery</h2>" + link;
-    if (!ims.length) return "<h2>Street imagery</h2><p class='meta'>No image within 250 ft.</p>" + link;
+    if (!ims.length) return "<h2>Street imagery</h2><p class='meta'>No image within 250 feet.</p>" + link;
     curIms = ims;
     var btns = ims.map(function (im, k) {
       var day = new Date(im[1] + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric" });
-      return '<button type="button" class="mly-b" data-id="' + esc(im[0]) + '" aria-pressed="' + (k === 0) + '">' + esc(day) + ", " + im[3] + " ft" + (im[2] ? ", 360°" : "") + (im[7] === 0 ? ", looks away" : "") + "</button>";
+      return '<button type="button" class="mly-b" data-id="' + esc(im[0]) + '" aria-pressed="' + (k === 0) + '">' + esc(day) + ", " + im[3] + " feet" + (im[2] ? ", 360°" : "") + (im[7] === 0 ? ", looks away" : "") + "</button>";
     }).join("");
     // The photo's capture date on the image itself (Bryan, 2026-12-06: "show the date on the imagery").
     return "<h2>Street imagery</h2><div class='mly-f'><iframe title='Mapillary street image' loading='lazy' allowfullscreen src='" + embed(ims[0][0]) + "'></iframe><span class='mly-d' id='mly-date'>" + esc(shotDate(ims[0])) + "</span></div>" +

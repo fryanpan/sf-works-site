@@ -2812,11 +2812,14 @@ def block_grades_checks(root):
         d, b, w = (read_json(r, rel + f) for f in ("block-grades.json", "blocks.json", "sidewalks.json"))
         if None in (d, b, w):
             return None
-        return [{"id": p, "row": row, "n": len(b["nm"]), "widths": len(w["f"]), "counts": d["counts"].get(p) or {}} for p, row in d["hcm"].items()]
+        return [{"id": p, "row": row, "n": len(b["nm"]), "widths": len(w["f"]), "cause": d["cause"].get(p) or "", "causes": d["causes"],
+                 "counts": d["counts"].get(p) or {}} for p, row in d["hcm"].items()]
 
     def ok(p):
         if len(p["row"]) != p["n"] or p["widths"] != p["n"] or set(p["row"]) - set("ABCDEF-"):
             return "%d letters and %d sidewalk rows for %d blocks" % (len(p["row"]), p["widths"], p["n"])
+        if len(p["cause"]) != p["n"] or any((c in p["causes"]) != (r in "BCDEF") for c, r in zip(p["cause"], p["row"])):
+            return "a block below an A with no cause, or a cause with nothing to explain"
         if not 300 <= p["counts"].get("lowered", 0) <= 1500:
             return "%s blocks lowered" % p["counts"].get("lowered")
         return None
@@ -2828,7 +2831,7 @@ def block_grades_checks(root):
     return [
         Table("block-grades/blocks", graded, floor=14000, max_drop=0.1),
         Table("block-grades/times-of-day", periods, floor=7),
-        Each("block-grades/letters", periods, ok, "a letter or a dash and a sidewalk row for every block, 300 to 1,500 lowered"),
+        Each("block-grades/letters", periods, ok, "a letter or a dash and a sidewalk row for every block, a cause for every one below an A, 300 to 1,500 lowered"),
     ]
 
 

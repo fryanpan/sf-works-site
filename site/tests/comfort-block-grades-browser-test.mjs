@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The walking map's blocks in a real browser, at 1366x768 and on a 390 px phone: every block draws with its grade beside the
 // corners, a tap gives the grade, the sidewalk's width and the City plan's minimum, a sidewalk 3 feet or more under loses its
-// A and one 2 feet under keeps it, and an unknown width says so. Biking and the stories draw as they did.
+// A and one 2 feet under keeps it, an unknown width says so, and a
+// block below an A names its main cause beside the letter. Biking and the stories draw as they did.
 //
 //   node tests/comfort-block-grades-browser-test.mjs            # needs Playwright's Chromium
 //   SHOTS=/some/folder node tests/comfort-block-grades-browser-test.mjs   # also writes screenshots
@@ -25,6 +26,7 @@ const both = (i) => W.from[W.f[i]] === "both";
 const short5 = one((w, i, h) => h === "A" && both(i) && w > 0 && least(i) - w === 5), short3 = one((w, i, h) => h === "A" && both(i) && w > 0 && least(i) - w === 3);
 const short2 = one((w, i, h) => h === "A" && both(i) && w > 0 && least(i) - w === 2), fine = one((w, i, h) => h === "A" && both(i) && least(i) && w > least(i)), dashed = one((w, i, h) => h === "A" && w == null && least(i) && W.from[W.f[i]] === "disagree");
 
+const busy = W.w.findIndex((w, i) => "CDEF".includes(G.hcm.am[i]) && G.cause.am[i] === "H" && w > 0 && least(i) > w), closed = W.f.findIndex((f, i) => f >= 0 && G.hcm.am[i] === "-");
 let failures = 0;
 const check = (ok, what) => { if (!ok) failures++; console.log((ok ? "  ok   " : "  FAIL ") + what); };
 const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
@@ -47,21 +49,46 @@ for (const [w, h, o] of [[1366, 768, {}], [390, 844, { isMobile: true, hasTouch:
   await shot("city");
   await open("mode=walk&z=15&lat=37.7955&lng=-122.4080"); await shot("hood");
 
-  const panel = async (i) => { await open(`mode=walk&block=${i}`); await page.waitForSelector("#panel .wkl", { timeout: 30000 }); return page.evaluate(() => ({ g: document.querySelector("#panel .wgrade").innerText, l: [...document.querySelectorAll("#panel .wkl")].map((e) => e.innerText), a: [...document.querySelectorAll("#panel .wkl a")].map((e) => e.getAttribute("href")), all: document.getElementById("panel").innerText })); };
+  const panel = async (i) => { await open(`mode=walk&block=${i}`); await page.waitForSelector("#panel .wkl", { timeout: 30000 }); return page.evaluate(() => ({ g: document.querySelector("#panel .wgrade").innerText, l: [...document.querySelectorAll("#panel .wkl")].map((e) => e.innerText), why: document.querySelector("#panel .wkc")?.innerText ?? null, link: Math.round(document.querySelector("#panel .wkc a")?.getBoundingClientRect().height ?? 0), chart: !!document.getElementById("tchart"), top: document.querySelector("#panel .wkc")?.getBoundingClientRect().top < document.querySelector("#panel .wkl").getBoundingClientRect().top, a: [...document.querySelectorAll("#panel .wkc a")].map((e) => e.getAttribute("href")), all: document.getElementById("panel").innerText })); };
   let p = await panel(short5);
-  check(p.g === "B" && p.l[0] === `Sidewalk ${W.w[short5]} feet, City minimum ${least(short5)} feet` && p.l[1] === "5 feet under the City minimum" && p.l[2] === "Too narrow for an A, by our rule" && p.a[0] === "about/#sidewalks", `${w}: 5 feet under loses its A and says why (${p.g} | ${p.l.join(" | ")})`);
+  check(p.g === "B" && p.l[0] === `Sidewalk ${W.w[short5]} feet, City minimum ${least(short5)} feet` && p.l[1] === "Width may be 2 feet off" && p.why === "Main cause: narrow sidewalk, by our rule" && p.a[0] === "about/#sidewalks", `${w}: 5 feet under loses its A and says why (${p.g} | ${p.why} | ${p.l.join(" | ")})`);
+  check(p.link >= (w < 700 ? 40 : 24), `${w}: the rule's link is easy to tap (${p.link} px tall)`);
   check(!/%/.test(p.l.join()), `${w}: no percent on a walking panel`);
   await shot("under-5");
   p = await panel(short3);
-  check(p.g === "B" && p.l.includes("Too narrow for an A, by our rule") && p.l.includes("Close call: widths can be 2 feet off"), `${w}: 3 feet under loses its A, as a close call (${p.g} | ${p.l.join(" | ")})`);
+  check(p.g === "B" && /by our rule$/.test(p.why) && p.l.includes("Width may be 2 feet off"), `${w}: 3 feet under loses its A, and says the width may be off (${p.g} | ${p.l.join(" | ")})`);
   p = await panel(short2);
-  check(p.g === "A" && p.l.includes("2 feet under the City minimum") && !/Too narrow for an A/.test(p.l.join()), `${w}: 2 feet under keeps its A and still shows the gap (${p.g} | ${p.l.join(" | ")})`);
+  check(p.g === "A" && p.why === null && p.l.join() === `Sidewalk ${W.w[short2]} feet, City minimum ${least(short2)} feet`, `${w}: 2 feet under keeps its A and still shows both widths (${p.g} | ${p.l.join(" | ")})`);
   await shot("under-2");
   p = await panel(fine);
-  check(p.g === "A" && !/under the City/.test(p.l.join()), `${w}: a wide enough sidewalk says nothing about a gap (${p.g} | ${p.l.join(" | ")})`);
+  check(p.g === "A" && p.why === null, `${w}: a wide enough sidewalk says nothing about a gap (${p.g} | ${p.l.join(" | ")})`);
   p = await panel(dashed);
   check(p.g === "A" && /^Sidewalk width not known/.test(p.l[0]) && p.l.includes("City sources disagree"), `${w}: an unknown width says so (${p.g} | ${p.l.join(" | ")})`);
   await shot("dashed");
+  p = await panel(busy);
+  check(/[C-F]/.test(p.g) && p.why === "Main cause: heavy traffic" && p.top, `${w}: a busy block under the minimum names traffic, above the sidewalk line (${p.g} | ${p.why} | ${p.l.join(" | ")})`);
+  await shot("busy");
+  p = await panel(closed);
+  check(p.g === "No grade" && p.why === "Closed to cars, so no grade" && !p.chart, `${w}: a block closed to cars says so first, with no cars chart (${p.g} | ${p.why} | ${p.l.join(" | ")})`);
+
+  // real taps on a short block between two corners: its middle opens the block, its end opens the corner
+  const sm = await page.evaluate(async () => {
+    const b = await (await fetch("blocks.json")).json(), c = await (await fetch("corners.json")).json(), runs = sfMap.decode(b.lines), key = (p) => p.map((v) => v.toFixed(5)).join(), dots = new Set(sfMap.points(c.pts).map(key));
+    const len = (p, q) => Math.hypot((p[0] - q[0]) * 288200, (p[1] - q[1]) * 364600);   // feet
+    const i = runs.findIndex((r) => r.length === 2 && len(r[0], r[1]) > 80 && len(r[0], r[1]) < 95 && r.every((p) => dots.has(key(p))));
+    return { i, r: runs[i], ft: i < 0 ? 0 : Math.round(len(runs[i][0], runs[i][1])) };
+  });
+  check(sm.i >= 0, `${w}: there is a short block to tap`);
+  const mid = sm.r[0].map((v, k) => (v + sm.r[1][k]) / 2), near = `mode=walk&z=16&lat=${mid[1]}&lng=${mid[0]}`;
+  await open(near);
+  const at = (c) => page.evaluate((c) => { const m = document.getElementById("map").sfGL, p = m.project(c), r = m.getCanvas().getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; }, c);
+  const tap = async (c) => { const [x, y] = await at(c); await (o.hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)); await page.waitForFunction(() => /[?&](block|corner)=/.test(location.search), null, { timeout: 20000 }).catch(() => {}); return page.evaluate(() => location.search); };
+  let to = await tap(mid);
+  check(to.includes(`block=${sm.i}`), `${w}: a tap on the middle of a ${sm.ft} foot block opens it (${to})`);
+  await open(near);
+  to = await tap(sm.r[0]);
+  check(/corner=/.test(to), `${w}: a tap on its corner opens the corner (${to})`);
+  await open("mode=walk&wmin=B"); await shot("filter-B");
 
   await open("mode=bike");
   check(await drawn("walk") === 0 && await drawn("walk-gap") === 0 && await drawn("bike") > 1000, `${w}: biking draws its own blocks`);

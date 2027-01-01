@@ -16,7 +16,8 @@ A block with no sidewalk width we trust takes the walking score's own (the 2014 
 A block closed to cars has no grade: the manual's score is for walking beside traffic.
 
 OUT, one character a block in the map's order: A to F, or - for no grade. hcm is the manual's letter BEFORE our rule; the page lowers it with
-under_ft. curbs_made: the day the curb to curb widths were measured, for the About page. counts: for each time of day, blocks by the manual's letter and how many our rule lowers.
+under_ft. cause: for each block the manual puts below an A, the input that lowers it most (lib/block_grade.py drops()), or - ; causes has the words.
+curbs_made: the day the curb to curb widths were measured, for the About page. counts: for each time of day, blocks by the manual's letter and how many our rule lowers.
 
 CHECKS, before either file is written (a failure exits 1 and keeps both old files): the map's blocks are in the order of the street data; at least
 14,000 blocks graded; no more than an eighth of them on a curb width we filled in; 80 to 99% an A by the manual in the weekday AM peak, 80 to
@@ -74,12 +75,13 @@ def parking(net):
 
 def build(net, walks, curbs, periods):
     """(the map's file, problems). walks: sidewalks.py's file for the map. periods: {id: the map's periods/<id>.json}."""
-    B, parked, filled, hcm = net.B, parking(net), 0, {p: [] for p in periods}
+    B, parked, filled, hcm, cause = net.B, parking(net), 0, {p: [] for p in periods}, {p: [] for p in periods}
     least = [walks["kinds"][k - 1][1] if k else 0 for k in walks["k"]]
     for i in range(net.n):
         if walks["f"][i] < 0 or net.car_free_path(i) or net.walk_role[i]:
             for p in periods:
                 hcm[p].append(None)
+                cause[p].append("-")
             continue
         divided = i in net.pairs
         sides, lanes, curb = 1 if divided or net.one_way(i) else 2, B["lanes"][i], curbs.get(B["cnn"][i])
@@ -87,13 +89,17 @@ def build(net, walks, curbs, periods):
         walk = walks["w"][i] if walks["w"][i] is not None else net.ped_inputs(i)["sidewalk_m"] / M_PER_FT
         bike = 5.0 * sum(share for share, kind in net.facilities(i) if kind)      # a 5 foot lane, by the share of directions that have one
         for p, d in periods.items():
-            hcm[p].append(G.letter(G.block_score(walk, curb[0] if curb else lanes * 11 + 16, lanes, sides, divided, parked[i], bike, d["vph"][i], d["mph"][i])))
+            block = dict(sidewalk_ft=walk, curb_ft=curb[0] if curb else lanes * 11 + 16, lanes=lanes, sides=sides, divided=divided, parked=parked[i],
+                         bike_ft=bike, cars_both=d["vph"][i], mph=d["mph"][i])
+            hcm[p].append(G.letter(G.block_score(**block)))
+            cause[p].append(G.main_cause(**block) if hcm[p][-1] else "-")
     counts = {}
     for p, row in hcm.items():
         n = collections.Counter(h for h in row if h is not None)
         counts[p] = {"hcm": [n[k] for k in range(6)], "lowered": sum(G.grade(h, w, m) != h for h, w, m in zip(row, walks["w"], least))}
     doc = {"about": "The Comfort Map's walking grade for each block, by tools/travel/block-grades.py", "under_ft": G.UNDER_FT, "curbs_made": load(CURBS)["made"],
-           "hcm": {p: "".join("-" if h is None else G.LETTERS[h] for h in row) for p, row in hcm.items()}, "counts": counts}
+           "hcm": {p: "".join("-" if h is None else G.LETTERS[h] for h in row) for p, row in hcm.items()}, "causes": G.CAUSES,
+           "cause": {p: "".join(row) for p, row in cause.items()}, "counts": counts}
     return doc, checks(doc, filled)
 
 

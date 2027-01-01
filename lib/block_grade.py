@@ -34,12 +34,41 @@ def score(sidewalk_ft, width_ft, cars_hour, lanes, mph, parked=0.0, bike_ft=0.0)
     return 6.0468 - 1.2276 * math.log(max(1.0, room)) + 0.0091 * cars_hour / (4 * lanes) + 4 * (mph / 100) ** 2
 
 
-def block_score(sidewalk_ft, curb_ft, lanes, sides, divided, parked, bike_ft, cars_both, mph):
+def block_score(sidewalk_ft, curb_ft, lanes, sides, divided, parked, bike_ft, cars_both, mph, least_lane=0.0):
     """score() from a block's own figures. lanes: every lane between these curbs. divided: the City maps the street as two roadways and this is one,
-    so cars_both, the whole street's traffic, covers the other roadway too, and cars park along one side of this one."""
+    so cars_both, the whole street's traffic, covers the other roadway too, and cars park along one side of this one. least_lane: the outside lane is at least this wide, for drops()."""
     cars = cars_both / 2 if divided or sides == 2 else cars_both
     rows = (1 if divided else 2) if parked >= 0.1 else 0
-    return score(sidewalk_ft, outside_width(curb_ft, lanes, rows, sides), cars, max(1, lanes / sides), mph, parked, bike_ft)
+    return score(sidewalk_ft, max(least_lane, outside_width(curb_ft, lanes, rows, sides)), cars, max(1, lanes / sides), mph, parked, bike_ft)
+
+
+# What a calm street has, for main_cause(). Ours: about the middle of the blocks the manual gives an A in the weekday AM peak (42 cars an hour a
+# direction, 19 mph, parked cars on 40% of the curb, an 11.4 foot outside lane), and the most sidewalk the score counts.
+CALM = {"cars": 50.0, "mph": 20.0, "parked": 0.4, "sidewalk": 10.0, "lane": 11.5}
+HEAVY = 300      # ours: cars an hour in each lane, 5 a minute, where traffic is called heavy
+CAUSES = {"H": "heavy traffic", "T": "car traffic", "S": "fast traffic", "P": "few parked cars as buffer", "L": "cars close to sidewalk", "W": "narrow sidewalk"}
+
+
+def drops(sidewalk_ft, curb_ft, lanes, sides, divided, parked, bike_ft, cars_both, mph):
+    """{cause: how much calmer the block would score with that one input as on a calm street}, by block_score(). An input already as calm drops
+    nothing. Parked cars count only where the curbs leave room for them beside a 9 foot lane. A missing bike lane isn't listed: it's worth a tenth of
+    what parked cars are, so it never matters most."""
+    b = dict(sidewalk_ft=sidewalk_ft, curb_ft=curb_ft, lanes=lanes, sides=sides, divided=divided, parked=parked, bike_ft=bike_ft, cars_both=cars_both, mph=mph)
+    now, ways, rows = block_score(**b), 2 if divided or sides == 2 else 1, 1 if divided else 2
+    fits = (curb_ft - 8.0 * rows) / sides - 11.0 * (max(1.0, lanes / sides) - 1) >= 9
+    new = {"T": {"cars_both": min(cars_both, CALM["cars"] * ways)}, "S": {"mph": min(mph, CALM["mph"])},
+           "P": {"parked": max(parked, CALM["parked"])} if fits else {}, "W": {"sidewalk_ft": max(sidewalk_ft, CALM["sidewalk"])}}
+    out = {k: now - block_score(**{**b, **v}) for k, v in new.items()}
+    out["L"] = now - block_score(**b, least_lane=CALM["lane"])
+    return out
+
+
+def main_cause(**b):
+    """The cause whose input lowers the block most: the largest of drops(), with traffic named heavy from HEAVY."""
+    d = drops(**b)
+    k = max(d, key=d.get)
+    lanes = max(1.0, b["lanes"] / b["sides"]) * (2 if b["divided"] or b["sides"] == 2 else 1)
+    return "H" if k == "T" and b["cars_both"] / lanes >= HEAVY else k
 
 
 def letter(s):

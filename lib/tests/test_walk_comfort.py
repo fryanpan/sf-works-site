@@ -459,6 +459,78 @@ class StopSigns(unittest.TestCase):
         self.assertEqual(net.gap_legs(2, (2, 3)), (3,))
 
 
+class NoCrosswalkAtAStopSign(unittest.TestCase):
+    """Bryan, on the walking grade at a stop sign with no marked crosswalk: "Lower one letter"."""
+
+    def net(self, vph=700.0, seen=((2, 0), (2, 1))):
+        n = WC.WalkCorners.attach(TC.toy(), markings=None)   # A St's two approaches (blocks 0 and 1) face stop signs
+        n.vol[0] = n.vol[1] = vph
+        n.no_crosswalk = frozenset(seen)
+        return n
+
+    def test_one_letter_lower_and_the_score_stays(self):
+        was, now = (self.net(seen=s).crossing(2, 2, (0, 1)) for s in ((), ((2, 0), (2, 1))))
+        self.assertEqual(was["corner_control"], "side_stop")
+        self.assertEqual(now["grade"], was["grade"] + 1)
+        self.assertEqual(now["terms"]["score"], was["terms"]["score"])
+        self.assertEqual((now["terms"]["score_grade"], now["terms"]["no_crosswalk"]), (was["grade"], True))
+        self.assertNotIn("no_crosswalk", was["terms"])
+
+    def test_an_all_way_stop_too_at_every_time_of_day(self):
+        was, now = self.net(seen=()), self.net()
+        was.stopped = now.stopped = {(k, 2) for k in range(4)}
+        a, b = (n.with_changes(factor=[.9] * len(n.B["cnn"]), tod=True).crossing(2, 2, (0, 1)) for n in (was, now))
+        self.assertEqual(b["corner_control"], "all_way")
+        self.assertEqual(b["grade"], a["grade"] + 1)
+
+    def test_never_worse_than_with_no_stop_sign(self):
+        for vph in (2.0, 50.0, 300.0, 700.0):
+            free = WC.WalkCorners.attach(TC.toy(), markings={"legs": [[0, 2, 0], [1, 2, 0]]})   # no stop sign, tagged unmarked
+            free.vol[0] = free.vol[1] = vph
+            free.stopped = set()
+            was, now = (self.net(vph=vph, seen=x).crossing(2, 2, (0, 1))["grade"] for x in ((), ((2, 0), (2, 1))))
+            self.assertLessEqual(now, max(was, free.crossing(2, 2, (0, 1))["grade"]), vph)
+        self.assertEqual(*(self.net(vph=2.0, seen=x).crossing(2, 2, (0, 1))["grade"] for x in ((), ((2, 0), (2, 1)))))
+
+    def test_only_where_every_arm_is_confirmed_and_only_at_a_stop(self):
+        self.assertEqual(self.net(seen=[(2, 0)]).crossing_today(2, 2, (0, 1))["grade"], self.net(seen=()).crossing_today(2, 2, (0, 1))["grade"])
+        both = self.net(seen=[(2, k) for k in range(4)])   # B St's cars don't stop: its marking already sets its wait
+        self.assertEqual(both.crossing(0, 2, (2, 3))["grade"], self.net(seen=()).crossing(0, 2, (2, 3))["grade"])
+
+    def test_the_checked_corners(self):
+        import comfort as C
+        import json
+        net = WC.WalkCorners.attach(C.load())
+        net.no_crosswalk = WC.load_no_crosswalk(net.B)
+        with open(WC.CROSSWALK_PHOTOS, encoding="utf-8") as f:
+            rows = json.load(f)["rows"]
+        for r in rows:
+            t = net.street_read(r["corner"], r["street"])
+            self.assertIn(t[2]["corner_control"], ("all_way", "side_stop"), r["at"])
+            self.assertEqual(bool(t[1].get("no_crosswalk")), r["answer"] == "not marked", r["at"])
+        g = {(r["at"], r["street"]): "ABCDEF"[net.street_grade(r["corner"], r["street"])] for r in rows}
+        self.assertEqual(g["BROADWAY & DIVISADERO ST", "DIVISADERO ST"], "C")    # no marked crosswalk: B before
+        self.assertEqual(g["09TH AVE & MORAGA ST", "09TH AVE"], "B")             # no marked crosswalk: A before
+        self.assertEqual(g["17TH ST & COLE ST", "17TH ST"], "B")                 # marked: no change
+        self.assertEqual(g["21ST AVE & PACHECO ST", "21ST AVE"], "A")            # road work in its photos: no change
+        self.assertEqual(g["21ST AVE & ORTEGA ST", "21ST AVE"], "A")             # painted after its photos: no change
+
+    def test_a_file_that_doesnt_fit_the_streets_fails(self):
+        import json
+        import tempfile
+        B = self.net().B
+        row = {"corner": 2, "at": "x", "street": B["name"][0], "blocks": [B["cnn"][0], B["cnn"][1]], "answer": "not marked"}
+        for change, ok in (({}, True), ({"blocks": [B["cnn"][0]]}, False), ({"answer": "unmarked"}, False)):
+            with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+                json.dump({"rows": [dict(row, **change)]}, f)
+                f.flush()
+                if ok:
+                    self.assertEqual(WC.load_no_crosswalk(B, f.name), {(2, 0), (2, 1)})
+                else:
+                    with self.assertRaises(ValueError):
+                        WC.load_no_crosswalk(B, f.name)
+
+
 class Beacons(unittest.TestCase):
     """Active flashing beacons (DataSF ybh5-27n2 BEACON - RRFB and the like) are their own control, "beacon". Bryan,
     2026-12-09, on yielding: a beacon stands at a marked crosswalk, so its legs with no marking record take a marked

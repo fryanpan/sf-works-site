@@ -2802,6 +2802,36 @@ def comfort_map_checks(root):
     ]
 
 
+def block_grades_checks(root):
+    """tools/travel/block-grades.py: each block's walking grade on the Comfort Map, which runs its own checks before it
+    writes. Here: a letter or a dash for every block the map draws at every time of day, at least 14,000 graded and not
+    down by over a tenth, 300 to 1,500 lowered for a narrow sidewalk, and a sidewalk row for every block."""
+    rel = "site/data/comfort-map/"
+
+    def periods(r):
+        d, b, w = (read_json(r, rel + f) for f in ("block-grades.json", "blocks.json", "sidewalks.json"))
+        if None in (d, b, w):
+            return None
+        return [{"id": p, "row": row, "n": len(b["nm"]), "widths": len(w["f"]), "counts": d["counts"].get(p) or {}} for p, row in d["hcm"].items()]
+
+    def ok(p):
+        if len(p["row"]) != p["n"] or p["widths"] != p["n"] or set(p["row"]) - set("ABCDEF-"):
+            return "%d letters and %d sidewalk rows for %d blocks" % (len(p["row"]), p["widths"], p["n"])
+        if not 300 <= p["counts"].get("lowered", 0) <= 1500:
+            return "%s blocks lowered" % p["counts"].get("lowered")
+        return None
+
+    def graded(r):
+        d = read_json(r, rel + "block-grades.json")
+        return None if d is None else [{"i": i} for i in range(sum(c != "-" for c in d["hcm"]["am"]))]
+
+    return [
+        Table("block-grades/blocks", graded, floor=14000, max_drop=0.1),
+        Table("block-grades/times-of-day", periods, floor=7),
+        Each("block-grades/letters", periods, ok, "a letter or a dash and a sidewalk row for every block, 300 to 1,500 lowered"),
+    ]
+
+
 def convenience_map_checks(root):
     """pipeline/site-refresh/convenience-monthly.py --collect: the Convenience Map's page data from the monthly rerun,
     which ran convenience-map.py --check before it was handed over. Here: at least 5,000 blocks, down by no more than
@@ -3021,6 +3051,9 @@ SPECS = {
     "comfort-map": Spec(["site/data/comfort-map/**"], comfort_map_checks,
                         "none: a build step, run when its inputs change", "nothing fetched",
                         "pipeline/venv-step.py tools/travel/comfort-map.py --site"),
+    "block-grades": Spec(["site/data/comfort-map/block-grades.json", "site/data/comfort-map/sidewalks.json"], block_grades_checks,
+                         "none: a build step, run when its inputs change", "nothing fetched",
+                         "tools/travel/block-grades.py"),
     "muni-crowded-commutes": Spec(["site/data/muni-crowded-commutes.json", "site/data/muni-rider-flows.json",
                                    "site/data/muni-school-flows.json"], muni_crowded_commutes_checks,
                                   "none: a build step, run when its inputs change", "nothing fetched",

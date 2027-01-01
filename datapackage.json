@@ -1307,6 +1307,63 @@
    "script": "tools/travel/walk-inputs.py"
   },
   {
+   "name": "data-sidewalks",
+   "title": "Sidewalk width on each block, and the City plan's minimum",
+   "kind": "data",
+   "path": [
+    "data/extract/sidewalks/blocks.json",
+    "data/extract/sidewalks/widened.json"
+   ],
+   "sources": [
+    {
+     "title": "Sidewalk widths",
+     "path": "https://data.sfgov.org/d/4g86-grxu"
+    },
+    {
+     "title": "Street and sidewalk shapes",
+     "path": "https://data.sfgov.org/d/h8n7-e4ns"
+    },
+    {
+     "title": "Curb lines, from SFMTA",
+     "path": "https://services.arcgis.com/Zs2aNLFN00jrS4gG/arcgis/rest/services/FinalCurbwithEVRules/FeatureServer/0"
+    },
+    {
+     "title": "Streets",
+     "path": "https://data.sfgov.org/d/3psu-pn9h"
+    }
+   ],
+   "terms": "The DataSF sets are public domain. No license found for the curb lines.",
+   "sections": [
+    "1.4"
+   ],
+   "script": "tools/travel/sidewalks.py"
+  },
+  {
+   "name": "data-curb-to-curb",
+   "title": "Width from curb to curb on each block, measured once on December 27, 2026",
+   "kind": "data",
+   "path": "data/extract/block-grades/curbs.json",
+   "sources": [
+    {
+     "title": "Curb lines, from SFMTA",
+     "path": "https://services.arcgis.com/Zs2aNLFN00jrS4gG/arcgis/rest/services/FinalCurbwithEVRules/FeatureServer/0"
+    },
+    {
+     "title": "Street and sidewalk shapes",
+     "path": "https://data.sfgov.org/d/h8n7-e4ns"
+    },
+    {
+     "title": "Sidewalk widths",
+     "path": "https://data.sfgov.org/d/4g86-grxu"
+    }
+   ],
+   "terms": "The DataSF sets are public domain. No license found for the curb lines.",
+   "sections": [
+    "1.4"
+   ],
+   "scriptNote": "Measured once. The file says where each width came from."
+  },
+  {
    "name": "corner-controls",
    "title": "Signals, stop signs, speeds and turns at each corner",
    "kind": "data",

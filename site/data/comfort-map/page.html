@@ -81,6 +81,7 @@ h2 { font-family: inherit; font-weight: 700; font-size: 12px; line-height: 1.2; 
 .panel .tchart .tcap { margin: 0 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .panel .tchart svg { display: block; }
 .big { display: flex; gap: 14px; margin: 0 0 10px; }
+.panel .wkl { margin: 0 0 2px; font-size: 14px; line-height: 1.45; } .panel .wkl + h2 { margin-top: 12px; }
 .big div { border-top: 4px solid var(--rule); padding-top: 4px; }
 .big b { display: block; font: 700 26px/1.05 Archivo, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 .big span { font-size: 12px; color: var(--muted); }
@@ -366,16 +367,28 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   <p>Opening a crossing in the panel shows where its grade comes from: each input's points, which add up to the crossing's score, and the grade's band. A lower score is calmer: A up to 2.00, B 2.00 to 2.75, C to 3.50, D to 4.25, E to 5.00, F above. Turning cars are estimated, since SF publishes no turn counts, and the wait for the walk signal assumes a 66 second cycle, the average of six SF signals we timed. The manual's score has no term for a marked crosswalk, so marking doesn't change a grade.</p>
   <p>The older walkers' points are an estimate. SF publishes no signal timings, so a crossing's walk time is the one we timed there if it's one of the six we timed, and otherwise the middle of those six, 32 seconds (longer on a street wide enough that SFMTA's minimum is longer). Walking speeds for people 65 and over come from a <a href="https://www.sciencedaily.com/releases/2012/06/120614082712.htm" target="_blank" rel="noopener">2012 study</a>. Those too slow to finish count as grading the crossing F, weighted by the share of people living within a quarter mile (a 5-minute walk) who are 65 or over, from the <a href="https://data.census.gov/table?id=DECENNIALDHC2020.P12&g=050XX00US06075" target="_blank" rel="noopener">2020 census</a> by block group. Where nobody lives that close, we use SF's 16%. That's a share of residents, since no count says how many people crossing are older. A signal crossing's Older residents row in the panel gives that share and how many in 100 of them can't finish there. Where there's no signal, older walkers need a longer gap in traffic, so we also figure the manual's wait at their average speeds from the same study (2.6 feet a second for women, 3.0 for men). The wait we grade is the average for everyone, with that same share of residents nearby waiting at the slower pace. The study timed a short walk from standing, so if anything this overstates their wait. The Older residents row gives their wait, the share and that average.</p>
   <p>At a corner on a street with no traffic count, a grade near a band's edge rests on an estimated traffic volume, so it can shift with the time of day picked.</p>
+  <h2 id="sidewalks">Walking Along a Block</h2>
+  <p>Each block gets a walking grade from A to F for the time of day picked. It starts from the 2010 Highway Capacity Manual's score for walking along a block, which counts cars, their speed, parked cars and bike lanes beside the sidewalk, and the sidewalk's width up to 10 feet. The cutoffs are the same as for crossings.</p>
+  <p>A block whose sidewalk is 3 feet or more under the City plan's minimum width can't get an A, so it gets a B. That rule is ours and not from a study. We added it because the manual barely counts width: it gives an A to __BG_BEFORE__ of SF's blocks in the weekday AM peak, including 7 foot sidewalks on Grant Avenue. With the rule it's __BG_AFTER__. The grade doesn't count how crowded a sidewalk is.</p>
+  <p>The 3-foot cutoff is our choice too. Our widths can be off by about 2 feet, so a block that's 1 or 2 feet under might really meet the minimum. It keeps its grade, and tapping it still shows how far under it is.</p>
+  <p>The minimum comes from the Better Streets Plan, adopted in 2010, which says sidewalks under it "should be considered deficient" (<a href="https://archives.sfplanning.org/BetterStreets/docs/Better-Streets-Plan_Final-Adopted-10-7-2010.pdf">Figure 4.3</a>). It's guidance and not a law. The minimum is 6 feet on an alley, 8 feet on an industrial street, 10 feet on a neighborhood residential street, and 12 feet on downtown residential, mixed-use, neighborhood commercial and throughway streets. For downtown commercial streets the plan points to another plan, so we use the 10 feet in the City's dataset (<a href="https://data.sfgov.org/d/4g86-grxu">DataSF 4g86-grxu</a>).</p>
+  <p>A width runs from the property line to the curb, to the nearest foot. We measure the middle of each block, so corner bulb-outs don't show. It's the average of the block's two sides unless we name one side, so a block with one wide side and one narrow side can look fine. Trees, poles and tables take some of the width.</p>
+  <p>Two City sources give the widths: a 2014 survey (the same dataset) and <a href="https://services.arcgis.com/Zs2aNLFN00jrS4gG/arcgis/rest/services/FinalCurbwithEVRules/FeatureServer/0">curb lines</a>, likely traced from 2017 and 2018 aerial photos. We read both on __SW_READ__. Where the two differ by more than 2 feet but both are under the minimum, we show the wider one. Where the survey gives one side that's under the minimum but the block's average meets it, we show that side. If the curb lines disagree about whether that side meets the minimum, we count the width as not known.</p>
+  <p>A dashed block has no width we trust, so its grade doesn't check the City's minimum: the two sources disagree about whether the block meets the minimum, the survey covers only one side, or there's just one source of a kind that's often wrong. That's __SW_UNKNOWN__ of the blocks here. Some of them do have narrow sidewalks.</p>
+  <p>We also dash __SW_BUILT__ blocks where the City has widened the sidewalks since they were measured: __SW_JOBS__. We put this list together from City project pages, and it may be incomplete, so a block widened by another project can still show its old width.</p>
+  <p>The plan gives no minimum for some streets, as on park roads and in the Presidio and Treasure Island, so the rule can't lower their grade. Blocks closed to cars have no grade, because the manual's score is for walking beside traffic.</p>
+  <p>Cars, speeds, lanes, bike lanes and parking are the same ones the rest of this map uses, refreshed each day. How wide the street is from curb to curb doesn't refresh. We measured it on __BG_CURBS__ from the same curb lines, from the City's 2014 surveys, and from widths SFMTA prints in its reports.</p>
+  <p>We don't show which sidewalks are crowded. Our estimate of how many people walk each block misses real counts by too much: at 8 in 10 of the 14 corners counted, the real number was 0.29 to 3.5 times ours.</p>
   <h2>Layers</h2>
   <p>The layers stack in the order listed, each drawn over the one before: the High Injury Network, then injuries to people using the mode picked, then the comfort scores.</p>
   <ul>
     <li>High Injury Network: SFMTA's 2024 network, a wide grey band under the streets, so the comfort colour runs inside it.</li>
     <li>Injuries: people walking (or biking, on the biking map) injured from 2021 to the newest police report, DataSF nwes-mmgh via the Street Safety map's reads. A heat map under the streets at city zoom; zoomed in, an icon for each person, its color the police severity, as on the Street Safety map.</li>
-    <li>Comfort scores: the biking blocks and walking intersections described above.</li>
+    <li>Comfort scores: the biking blocks, and the walking blocks and intersections, described above.</li>
     <li>Traffic and speed, in place of the comfort scores: the average hour's traffic for the time of day picked as a colour (darker is more cars) and its speed as the line's width. SFMTA Corridor Counts mean speed where counted, else estimated from the limit.</li>
     <li>All-ages bike network: Class I paths, Class IV separated lanes and Slow Streets, from the bikeway data the scores use, drawn as two dark navy lines either side of the street.</li>
     <li>Bike Comfort Index (the BCI map type, biking only): SFMTA and Toole Design's 2023 draft, 4 to 146, in the Street Safety map's five classes. Orange is 80 or under, darkest at the bottom; purple is over 80, darkest at the top; SFMTA's plan treats over 80 as comfortable for most riders.</li>
-    <li>Travel mode: biking draws streets, walking draws intersections.</li>
+    <li>Travel mode: biking draws streets, walking draws streets and intersections.</li>
     <li>Advanced sets the dot size, how faint the dots are zoomed out, the zooms the fade runs between, the outline and the street width, and can highlight a list of streets.</li>
   </ul>
   <p>District outlines are the city's current Supervisor Districts, drawn in the 2022 redistricting (<a href="https://data.sfgov.org/d/cqbw-m5m3" target="_blank" rel="noopener">DataSF cqbw-m5m3</a>).</p>
@@ -512,8 +525,9 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     map.on("movestart", function (e) { if (e.originalEvent) fitHeld = false; });
     map.on("resize", function () { if (fitHeld && !detailView) refit(0); });
     window.__ready = 1;
-    Promise.all([get("blocks.json"), get("corners.json"), get("strings.json"), get("meta.json")]).then(function (r) {
-      D.b = r[0]; D.c = r[1]; S = r[2]; D.meta = r[3];
+    Promise.all([get("blocks.json"), get("corners.json"), get("strings.json"), get("meta.json")].concat(STORY ? [] : [get("sidewalks.json"), get("block-grades.json")])).then(function (r) {
+      D.b = r[0]; D.c = r[1]; S = r[2]; D.meta = r[3]; D.w = r[4]; D.g = r[5];
+      if (!STORY && (D.w.f.length !== D.b.nm.length || D.g.hcm[D.meta.period_default].length !== D.b.nm.length)) throw new Error("the block grades are for another build of the map");
       if (map.sfLoaded) draw(); else map.once("load", draw);
     }).catch(function (e) { document.getElementById("mt-hint").textContent = "Couldn't load the map data: " + e.message; });
   }
@@ -540,7 +554,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     runs.forEach(function (run, i) {
       if (run.length < 2) return;
       var g = { type: "LineString", coordinates: run };
-      walkF.push({ type: "Feature", properties: { i: i, vph: b.vph[i] || 0, mph: b.mph[i] || 0, nm: b.nm[i] }, geometry: g });
+      walkF.push({ type: "Feature", properties: { i: i, vph: b.vph[i] || 0, mph: b.mph[i] || 0, nm: b.nm[i], s: D.w && D.w.f[i] < 0 ? -2 : wv(blockGrade(i)), uk: D.w && D.w.w[i] == null ? 1 : 0 }, geometry: g });
       var parts = b.bike[i];
       // A stairway or path nobody rides has no biking score and isn't drawn on the biking map (Bryan, 2026-12-06:
       // "No need to show stairways separately — not relevant for biking").
@@ -682,6 +696,8 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
         15.5, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 2.08]], 16.5, ["*", ["get", "o"], 3.38], 18, ["*", ["get", "o"], 5.2]] } });
     streetCasings();
     bikeNetworkLayer();
+    // white dashes over a block whose sidewalk width isn't known
+    map.addLayer({ id: "walk-gap", type: "line", source: "walk", layout: { visibility: "none" }, paint: { "line-color": "#ffffff", "line-width": 1, "line-dasharray": ["step", ["zoom"], ["literal", [3, 3]], 13, ["literal", [2, 2.2]], 14, ["literal", [0.9, 1.4]]] } }, CASE.bike);
     map.addLayer({ id: "corners", type: "circle", source: "corners", paint: cornerPaint("w") });
     // The selected corner's ratings (drawMoves()): one bar across each street crossed, coloured by its share and
     // printing it; the one that sets the score is bold, the rest faded.
@@ -785,10 +801,9 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     };
   }
 
-  // What the map draws for the mode: walking draws the corners alone (Bryan, 2026-12-06: "On walking mode, all the
-  // streets are basically fine, so they're useless information. Just show intersections and don't show streets"), and
-  // biking the streets alone: corners have no biking score (Bryan, 2026-12-08). An old link's lay= is ignored.
-  function drawn() { return mode === "walk" ? "corners" : "streets"; }
+  // What the map draws for the mode: walking the blocks and the corners, each with its grade, and biking the streets alone: corners
+  // have no biking score (Bryan, 2026-12-08). The stories' walking steps keep the corners alone. An old link's lay= is ignored.
+  function drawn() { return mode !== "walk" ? "streets" : STORY ? "corners" : "both"; }
   function setMode(m) {
     if (m === "walk" && topLay === "bci") topLay = "comfort";   // the BCI is for biking; walking falls back to comfort
     // the slider keeps its minimum when the new mode's scale has that edge, and shows all otherwise
@@ -801,7 +816,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     document.getElementById("m-bike").setAttribute("aria-pressed", m === "bike");
     if (!map || !map.getLayer("walk")) return;
     var streets = drawn() !== "corners" && topLay === "comfort";
-    map.setLayoutProperty("walk", "visibility", m === "walk" && streets ? "visible" : "none");
+    ["walk", "walk-gap"].forEach(function (id) { map.setLayoutProperty(id, "visibility", m === "walk" && streets ? "visible" : "none"); });
     map.setLayoutProperty("bike", "visibility", m === "bike" && streets ? "visible" : "none");
     map.setLayoutProperty("corners", "visibility", drawn() !== "streets" && topLay === "comfort" ? "visible" : "none");
     injuryMode();
@@ -969,7 +984,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function stateFromQuery(q) {
     var st = { mode: q.get("mode") === "walk" ? "walk" : "bike", ctx: [] };
     if (q.get("t")) st.t = q.get("t");
-    // an old link's lay= and ctx=only are ignored: walking draws intersections, biking streets (drawn())
+    // an old link's lay= and ctx=only are ignored: walking draws blocks and intersections, biking streets (drawn())
     if (q.get("bcimin")) st.bcimin = q.get("bcimin");
     // min=70: show only the classes from 70% up
     if (q.get("min") && isFinite(+q.get("min"))) st.min = +q.get("min");
@@ -1150,7 +1165,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     var noCorners = drawn() === "streets";
     ["cs", "co", "f0", "f1", "cw"].forEach(function (k) { var e = document.getElementById("adv-" + k); if (e && e.closest) e.closest("label").hidden = noCorners; });
     document.getElementById("key-title").textContent = mode === "walk" ? "Grade A (calmest) to F (highest stress)" : "% of People Comfortable";   // the page title names the mode
-    var hint = document.getElementById("mt-hint"); if (hint && !/^Couldn/.test(hint.textContent)) hint.textContent = mode === "walk" ? "Tap an intersection for its grade and why." : "Tap a block for its scores and why.";
+    var hint = document.getElementById("mt-hint"); if (hint && !/^Couldn/.test(hint.textContent)) hint.textContent = mode === "walk" ? "Tap a block or an intersection for its grade and why." : "Tap a block for its scores and why.";
     var mtm = document.getElementById("mt-mode"); if (mtm) mtm.textContent = mode === "walk" ? "Walking" : "Biking"; else document.querySelector("#maptitle h1").textContent = (mode === "walk" ? "Walking" : "Biking") + " Comfort Map";
     scaleLegend();
     // A Legend after Layers with one item per kind of mark drawn (Bryan, 2026-12-06: "Move this to a Legend item below
@@ -1159,7 +1174,8 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     var d = drawn(), g = "#444444";   // charcoal, apart from the grey of what the slider cuts (CUT_GREY)
     document.getElementById("key-corners").innerHTML =
       '<li id="leg-int"' + (d === "streets" ? " hidden" : "") + '><span class="dot" style="background:' + g + '"></span>Intersection</li>' +
-      '<li id="leg-st"' + (d === "corners" ? " hidden" : "") + '><span class="ln" style="background:' + g + '"></span>Street</li>';
+      '<li id="leg-st"' + (d === "corners" ? " hidden" : "") + '><span class="ln" style="background:' + g + '"></span>Street</li>' +
+      (d === "both" ? '<li id="leg-uk"><span class="ln" style="background:repeating-linear-gradient(90deg,' + g + ' 0 5px,transparent 5px 9px)"></span>Sidewalk width not known</li>' : "");
     document.getElementById("cleg").hidden = topLay !== "comfort";
   }
 
@@ -1211,8 +1227,10 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function applyLevel() {
     if (!map || !map.getLayer("walk")) return;
     ["walk", "bike"].forEach(function (m) {
-      map.setFilter(m, streetFilter().blocks);
-      map.setPaintProperty(m, "line-color", levelColor("s", m, colorExpr("s", m)));
+      var sf = streetFilter().blocks, has = [">", ["get", "s"], -2];   // -2: a stairway or path, with no sidewalks to grade
+      map.setFilter(m, m === "walk" ? (sf ? ["all", has, sf] : has) : sf);
+      if (m === "walk") map.setFilter("walk-gap", ["all", [">=", ["get", "s"], 0], ["==", ["get", "uk"], 1]].concat(sf ? [sf] : []));
+      map.setPaintProperty(m, "line-color", levelColor("s", m, m === "walk" ? ["case", ["<", ["get", "s"], 0], "#b9bec5", colorExpr("s", m)] : colorExpr("s", m)));
       map.setLayoutProperty(m, "line-sort-key", levelSort("s", m));
     });
     map.setFilter("corners", streetFilter().corners);
@@ -1369,6 +1387,37 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     map.setPaintProperty("bci", "line-opacity", pick(CUT_FADE, 1));
     map.setLayoutProperty("bci", "line-sort-key", pick(0, 1));
   }
+  // A block's walking grade for the time of day: the Highway Capacity Manual's letter (block-grades.json, tools/travel/block-grades.py),
+  // and no A where the sidewalk is under_ft or more under the City plan's minimum. That rule is ours, not from a study (lib/block_grade.py).
+  // sidewalks.json holds the widths (tools/travel/sidewalks.py). A width we don't have leaves the letter alone, and the block is drawn dashed.
+  function wkUnder(w, least) { return w == null || !least ? null : Math.max(0, least - w); }
+  function wkGrade(hcm, w, least) { return hcm === 0 && wkUnder(w, least) >= D.g.under_ft ? 1 : hcm; }
+  function wkLeast(i) { var k = D.w.k[i]; return k ? D.w.kinds[k - 1][1] : 0; }
+  function blockHcm(i) { var k = D.g ? GRADES.indexOf(D.g.hcm[tod].charAt(i)) : -1; return k < 0 ? null : k; }   // null for no grade
+  function blockGrade(i) { var h = blockHcm(i); return h == null ? null : wkGrade(h, D.w.w[i], wkLeast(i)); }
+  var WK_WHY = { disagree: "City sources disagree", one_side: "Only # side surveyed", weak: "No trusted source", under: "Sources differ, wider shown" };
+  // the panel's lines for a block: its width beside the minimum, then what the width did to the grade
+  function walkLines(hcm, w, least, side, from, job, varies) {
+    var u = wkUnder(w, least), ft = function (n) { return n + (n === 1 ? " foot" : " feet"); }, cap = side ? side.charAt(0).toUpperCase() + side.slice(1) + " side sidewalk " : "Sidewalk ", L = [];
+    L.push((w == null ? "Sidewalk width not known" : w < 1 ? "Little or no sidewalk" : cap + ft(w)) + (least ? ", City minimum " + ft(least) : ", no City minimum"));
+    if (hcm == null) L.push("Closed to cars, so no grade");
+    if (job) L.push("Widened by " + job[1] + ', since measured. <a href="' + esc(job[2]) + '" target="_blank" rel="noopener">See the project</a>');
+    else if (WK_WHY[from]) L.push(WK_WHY[from].replace("#", side));
+    if (w == null && least && hcm === 0) L.push("Would be B if " + ft(D.g.under_ft) + " too narrow");
+    if (u > 0) L.push(ft(u) + " under the City minimum");
+    if (hcm === 0 && u >= D.g.under_ft) L.push('Too narrow for an A, by <a href="about/#sidewalks" target="_blank" rel="noopener">our rule</a>');
+    if (hcm === 0 && u > 0 && u <= D.g.under_ft + 1) L.push("Close call: widths can be 2 feet off");   // 2 feet either way would change the letter
+    if (varies && w != null) L.push("Width varies along block");
+    return L;
+  }
+  function walkPanel(i, d, at) {
+    var W = D.w, g = blockGrade(i), from = W.from[W.f[i]], job = from === "rebuilt" ? W.rebuilt.projects[W.rebuilt.blocks[i]] : null;
+    var h = backBtn() + "<h3>" + esc(title(D.b.names[D.b.nm[i]]) || "Unnamed block") + "</h3><p class='meta'>" + fmt(d.i.ft) + " feet long</p>" +
+      '<div class="big"><div style="border-color:' + gradeColor(g) + '"><b class="wgrade">' + (g == null ? "No grade" : GRADES[g]) + "</b><span>Walking grade</span></div></div>" +
+      (W.f[i] < 0 ? "" : walkLines(blockHcm(i), W.w[i], wkLeast(i), W.d[i] ? W.sides[W.d[i] - 1] : "", from, job, W.v[i]).map(function (l) { return '<p class="wkl">' + l + "</p>"; }).join("")) + timeSection("b", i);
+    document.getElementById("panel").innerHTML = dv(h, mly(at, nearestSample(d.m, at).ims, "the spot tapped"), "");
+    wireMly(); wireBack();
+  }
   function trafficKey() {
     var el = document.getElementById("tscale"); if (!el) return;
     var f = function (v) { return perMin(v); }, labels = ["0"].concat(TRAFFIC_BREAKS.map(f)).concat([""]);
@@ -1492,7 +1541,15 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     Object.keys(cp).forEach(function (k) { map.setPaintProperty("corners", k, cp[k]); });
     map.setLayoutProperty("corners", "circle-sort-key", levelSort("w", "walk"));
     var V = styleVals();
-    ["walk", "bike"].forEach(function (m) {
+    // Walking's blocks: an A drawn thinner than the rest. B and worse carry a dark edge, so B's tan reads at the opening zoom. An A
+    // with no known width is drawn a little wider than other A blocks below zoom 14, so its dashes show.
+    var k = V.sw / STYLES.corners.sw, wl = function (edge) { return ["interpolate", ["linear"], ["zoom"]].concat([[11, 0.7, 1.5, 1.6], [13, 1.4, 2.8, 2.4], [14, 2.2, 3.9, 2.6], [15, 3, 5, 3], [17, 5, 8, 5]].reduce(function (e, z) {
+      var a = z[1] * k, c = edge ? 1.5 : 0;
+      return e.concat([z[0], cutCase("s", "walk", a * CUT_W + c, ["case", ["!=", ["get", "s"], 5], z[2] * k + c, ["==", ["get", "uk"], 1], z[3] * k, a])]); }, [])); };
+    map.setPaintProperty("walk", "line-width", wl(0)); map.setPaintProperty("walk", "line-opacity", cutCase("s", "walk", CUT_FADE, 1));
+    map.setPaintProperty("walk-case", "line-width", wl(1)); map.setPaintProperty("walk-case", "line-color", "#6f6a60"); map.setPaintProperty("walk-case", "line-opacity", cutCase("s", "walk", 0, ["case", ["==", ["get", "s"], 5], 0, 0.9]));
+    map.setPaintProperty("walk-gap", "line-width", wl(0));
+    ["bike"].forEach(function (m) {
       var w = ["interpolate", ["linear"], ["zoom"]].concat(STREET_W[m].reduce(function (e, zr) { return e.concat([zr[0], cutCase("s", m, zr[1] * V.sw * CUT_W, zr[1] * V.sw)]); }, []));
       map.setPaintProperty(m, "line-width", w);
       map.setPaintProperty(m, "line-opacity", cutCase("s", m, V.so * CUT_FADE, V.so));
@@ -1739,6 +1796,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   }
 
   function blockPanel(i, d, at) {
+    if (mode === "walk" && !STORY) return walkPanel(i, d, at);
     var b = D.b, name = title(b.names[b.nm[i]]), parts = b.bike[i], info = d.i;
     var bikeAvg = parts ? Math.round(parts.reduce(function (s, p) { return s + p[0] * p[2]; }, 0) / 100) : null;
     var ns = nearestSample(d.m, at);
@@ -2006,7 +2064,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function empty() {
     if (map && map.getSource("moves")) drawMoves(0, null);
     curIms = null; if (map) drawViews(null);
-    document.getElementById("panel").innerHTML = '<div class="empty"><h3>' + (mode === "walk" ? "Tap an intersection" : "Tap a block") + '</h3></div>';
+    document.getElementById("panel").innerHTML = '<div class="empty"><h3>' + (mode === "walk" && topLay === "comfort" ? "Tap a block or an intersection" : "Tap a block") + '</h3></div>';
   }
 
   document.getElementById("about-open").addEventListener("click", function (e) {

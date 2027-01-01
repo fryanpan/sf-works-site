@@ -1,5 +1,5 @@
 // Walking and Biking Comfort Map: every block coloured by the share of people comfortable riding it, every corner by
-// its walking grade, A (calmest) to F, with context layers and a panel of every input and its source. The walking grade
+// its walking grade, A (calmest) to F, and every block on the walking map by its own, with context layers and a panel of every input and its source. The walking grade
 // is a display layer only: the convenience map counts walking by time (Bryan, 2026-12-08).
 //
 // Bryan, 2026-12-03: "release ... both the comfort score map and also ... the safety and convenience map as drafts
@@ -36,9 +36,10 @@ export const dataUpdated = META.data_updated;
 // context layers and the districts its first step waits on too, all at once rather than one after another. get() takes
 // each from window.sfEarly once. Bryan, 2026-12-14, on the comfort story's map: "Loading time was really slow on the
 // map? It was blank for a while". tests/story-first-paint-test.mjs
-export const EARLY_DATA = ["blocks.json", "corners.json", "strings.json", "meta.json"], EARLY_STORY = ["context.json", "districts.json"];
+export const EARLY_DATA = ["blocks.json", "corners.json", "strings.json", "meta.json"], EARLY_STORY = ["context.json", "districts.json"],
+  EARLY_FULL = ["sidewalks.json", "block-grades.json"];   // the walking map's blocks, which a story doesn't draw
 const EARLY = `<script>window.sfEarly = {};
-${JSON.stringify(EARLY_DATA)}.concat(new URLSearchParams(location.search).has("story") ? ${JSON.stringify(EARLY_STORY)} : []).forEach(function (u) {
+${JSON.stringify(EARLY_DATA)}.concat(new URLSearchParams(location.search).has("story") ? ${JSON.stringify(EARLY_STORY)} : ${JSON.stringify(EARLY_FULL)}).forEach(function (u) {
   sfEarly[u] = fetch(u).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); });
   sfEarly[u].catch(function () {});
 });</script>

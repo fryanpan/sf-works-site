@@ -16,7 +16,7 @@ A block with no sidewalk width we trust takes the walking score's own (the 2014 
 A block closed to cars has no grade: the manual's score is for walking beside traffic.
 
 OUT, one character a block in the map's order: A to F, or - for no grade. hcm is the manual's letter BEFORE our rule; the page lowers it with
-under_ft. counts: for each time of day, blocks by the manual's letter and how many our rule lowers.
+under_ft. curbs_made: the day the curb to curb widths were measured, for the About page. counts: for each time of day, blocks by the manual's letter and how many our rule lowers.
 
 CHECKS, before either file is written (a failure exits 1 and keeps both old files): the map's blocks are in the order of the street data; at least
 14,000 blocks graded; no more than an eighth of them on a curb width we filled in; 80 to 99% an A by the manual in the weekday AM peak, 80 to
@@ -92,7 +92,7 @@ def build(net, walks, curbs, periods):
     for p, row in hcm.items():
         n = collections.Counter(h for h in row if h is not None)
         counts[p] = {"hcm": [n[k] for k in range(6)], "lowered": sum(G.grade(h, w, m) != h for h, w, m in zip(row, walks["w"], least))}
-    doc = {"about": "The Comfort Map's walking grade for each block, by tools/travel/block-grades.py", "under_ft": G.UNDER_FT,
+    doc = {"about": "The Comfort Map's walking grade for each block, by tools/travel/block-grades.py", "under_ft": G.UNDER_FT, "curbs_made": load(CURBS)["made"],
            "hcm": {p: "".join("-" if h is None else G.LETTERS[h] for h in row) for p, row in hcm.items()}, "counts": counts}
     return doc, checks(doc, filled)
 

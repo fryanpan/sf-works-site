@@ -8,7 +8,6 @@
 // which parts rest on research and SF data is the white paper's comfort score page, linked rather than repeated. A
 // draft like its map: "(Draft)" in its title.
 
-import { readFileSync } from "node:fs";
 import { page } from "../layout.mjs";
 import { draftTitle } from "../directory.mjs";
 import { readJSON, dialogText, asPageText } from "../travel-maps.mjs";
@@ -20,8 +19,6 @@ const META = readJSON("comfort-map", "meta.json");
 export const dataUpdated = META.data_updated;
 
 const SW = readJSON("comfort-map", "sidewalks.json"), BG = readJSON("comfort-map", "block-grades.json");
-// the day the curb to curb widths were measured, which the daily refresh doesn't change (tools/travel/block-grades.py)
-const CURBS_MADE = JSON.parse(readFileSync(new URL("../../../data/extract/block-grades/curbs.json", import.meta.url), "utf8")).made;
 const pct = (a, b) => Math.round((100 * a) / b) + "%";
 const day = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 /** The figures in the section on walking along a block, from the files the map draws. */
@@ -41,7 +38,7 @@ function method() {
     ['<span id="ab-shaped"></span>', cov.counted ? `${n(cov.counted_shaped)} of the ${n(cov.counted)} counted blocks found one.` : ""],
     ["__BG_BEFORE__", F.before],
     ["__BG_AFTER__", F.after],
-    ["__BG_CURBS__", day(CURBS_MADE)],
+    ["__BG_CURBS__", day(BG.curbs_made)],
     ["__SW_READ__", day(SW.read)],
     ["__SW_UNKNOWN__", F.unknown],
     ["__SW_BUILT__", String(SW.counts.rebuilt)],

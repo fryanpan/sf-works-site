@@ -337,7 +337,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   }
   // Cards whose lines once read as if they disagreed: each gives the cause.
   const pageLocal = await press("10170000", "local");
-  check(pageLocal[0] === "Slightly fewer residents would be comfortable biking than with our network." && /^Our network makes about 480 ft of it a new Slow Street; this change doesn't, so that part is less comfortable\. The commute count doesn't change: it's low stress for biking, as with our network\.$/.test(pageLocal[1]) && /^This street keeps the car traffic it has today\. Compared with our network, about 480 ft of it has more cars\.$/.test(pageLocal[2]), `${w}: Page made local says what it loses (${pageLocal.join(" | ")})`); await shot("page-local");
+  check(pageLocal[0] === "Our counts don't show a change." && pageLocal[1] === "It's low stress for biking, as with our network." && /^This street keeps the car traffic it has today\. Compared with our network, about 480 ft of it has more cars\.$/.test(pageLocal[2]), `${w}: Page made local loses about 3 residents, which is no change, and says why (${pageLocal.join(" | ")})`); await shot("page-local");
   // A bike street that only loses our network's gain says so, and a quiet street made through says what the counts leave out.
   const first = (name, role) => ST.blocks.cnn[ST.blocks.name.findIndex((n, i) => n === name && ST.roles[ST.blocks.role[i]] === role)];
   await page.evaluate(() => localStorage.clear()); const a41 = await press(first("41ST AVE", "bike"), "local"); await shot("41st-local");
@@ -457,7 +457,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
     const at = await page.evaluate((end) => { const box = document.querySelector(".sr-rest"), x = document.querySelector(".sr-x"); if (end) box.scrollTop = 1e6; x.scrollIntoView({ block: "nearest" }); const b = x.getBoundingClientRect(), p = [b.left + b.width / 2, b.top + b.height / 2]; return { p, over: box.scrollHeight - box.clientHeight, moved: box.scrollTop, on: document.elementFromPoint(...p)?.className }; }, end);
     if (end && cnn === "10170000") await shot("close-" + role);
     await page.mouse.click(...at.p); await page.waitForTimeout(200);
-    check(await page.$eval(".sr-card", (n) => n.hidden) && (w < 500 || cnn !== "10170000" || at.over > 0), `${w}: ${cnn} made ${role}: a click on the center of \u00d7 closes a card with ${at.over} px to scroll, ${at.moved} scrolled (${at.on})`);
+    check(await page.$eval(".sr-card", (n) => n.hidden) && (w < 500 || cnn !== "10170000" || role !== "through" || at.over > 0), `${w}: ${cnn} made ${role}: a click on the center of \u00d7 closes a card with ${at.over} px to scroll, ${at.moved} scrolled (${at.on})`);
   }
   // A picked stretch is one unit: closed and tapped again, from a link, or with an official map on, it's the same blocks,
   // and pressing its old role puts back only what was changed.

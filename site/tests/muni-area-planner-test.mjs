@@ -18,7 +18,7 @@ import { ROOT } from "../scripts/lib/repo.mjs";
 import { build, districtPlansOf } from "../scripts/muni-routed-plans.mjs";
 import {
   costRange, spedUp, fasterMakeup, countSeries, fasterCount, twoFigures, lineNote, leftOver, fleetNote, overBudget, buyLine, costLine, faster, aboutCount, checksOf, delta, scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, groups,
-  areaLabels, greedyPlan, planFor, replayer, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow, routedGap, ownCheck, checkRange, checkedAt, wholeParts, gainView, sliderStops, stopOf, purchases, studentsChecked, together,
+  areaLabels, shareLabel, roughLine, greedyPlan, planFor, replayer, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow, routedGap, ownCheck, checkRange, checkedAt, wholeParts, gainView, sliderStops, stopOf, purchases, studentsChecked, together,
 } from "../src/muni-area-model.mjs";
 
 const near = (x, y, tol) => Math.abs(x - y) <= tol;
@@ -55,7 +55,7 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
   const at = ["Citywide, our gains came out 1% lower to 2% higher than a fuller check for commuters, and 6% lower to 7% higher for students.", "The gain adds up many small shifts. At $22 million citywide, +319 comes from about 32,200 commuters whose trip gets faster at all, by about 1.4 minutes on average.", 'id="full-check"', 'id="own-check"', 'id="three-check"', "The full check.</strong>", "Near BART.</strong>", "Different starts.</strong>", "Several lines on one trip.</strong>"].map((s) => { assert.ok(about.includes(s), s); return about.indexOf(s); });
   assert.deepEqual(at, at.slice().sort((a, b) => a - b), "in that order");
   // what the check didn't cover, and the one neighborhood mostly counted on the starts that chose its lines
-  for (const s of ["Any line edit in Advanced: buses, trains or cable cars you add by hand.", "New routes, trains and cable cars.", "One neighborhood's plan under $5 million or over $22 million.", "The city's plan under $22 million or over $300 million.", "In Bayview Hunters Point only the 15, 19, 23 and 24 have a second set. Its other 10 lines were chosen and counted on the same four starts", "In 13 neighborhoods where trips lean on BART most", "In the other 28 we use Muni alone, and their commuter gains, added up, still came out within 4% of the full check.", "Trains and cable cars are routed only at two and three times.", "They were also routed without BART, so near BART they may count too many people.", "A district's plan at budgets that aren't in", "It leaves out other kinds of trips, which would add to the gain.", "Advanced edits any line, citywide or in the neighborhood or district you pick"]) assert.ok(about.includes(s), s);
+  for (const s of ["Any line edit in Advanced.", "New routes, trains and cable cars.", "One neighborhood's plan under $5 million or over $22 million.", "The city's plan under $22 million or over $300 million.", "In Bayview Hunters Point only the 15, 19, 23 and 24 have a second set. Its other 10 lines were chosen and counted on the same four starts", "In 13 neighborhoods where trips lean on BART most", "In the other 28 we use Muni alone, and their commuter gains, added up, still came out within 4% of the full check.", "Trains and cable cars are routed only at two and three times.", "They were also routed without BART, so near BART they may count too many people.", "A district's plan at budgets that aren't in", "It leaves out other kinds of trips, which would add to the gain.", "Advanced edits any bus line we have a price for, citywide or in the neighborhood or district you pick"]) assert.ok(about.includes(s), s);
   assert.ok(!/Changes to different lines add up|gain is a floor|for that neighborhood only|<th>Routed Whole|redoing|may also be too high/.test(about), "the lines it replaces are gone");
   // Bayview's lines on two sets of starts are the ones the page names
   const two = JSON.parse(fs.readFileSync(path.join(ROOT, "out/muni-area-scenarios/library/bayview-hunters-point.json"), "utf8")).lines;
@@ -136,8 +136,8 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
   assert.equal(look("excelsior", 10).big, "+8 to +38"); assert.equal(look("excelsior", 10).kind, "checked");
   assert.match(look("excelsior", 20).big, /^\+\d+ to \+\d+$/); assert.equal(look("excelsior", 20).kind, "between");
   assert.match(look("excelsior", 22).big, /^\+\d+ to \+\d+$/); assert.equal(look("excelsior", 22).kind, "checked");
-  assert.equal(look("excelsior", 30).big + look("excelsior", 30).small, "about +37, rough estimate");
-  assert.match(look("excelsior", 10, true).big + look("excelsior", 10, true).small, /^about \+\d+, rough estimate$/);
+  assert.equal(look("excelsior", 30).big, "about +37");
+  assert.match(look("excelsior", 10, true).big, /^about \+\d+$/);
   assert.equal(look(null, 22).big, "+290 to +340"); assert.equal(look(null, 22).range, "+285 to +339"); assert.equal(look(null, 50).kind, "checked"); assert.equal(look(null, 400).kind, "unchecked");
   assert.equal(look("excelsior", 0).big, "No change yet"); assert.equal(look("lincoln-park", 5).big, "No change yet");
   for (const slug of [null, ...slugs]) for (let m = 1; m <= (slug ? 24 : 320); m += slug ? 1 : 7) {
@@ -145,14 +145,14 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
     // a range needs a real check on both sides, or one of the very same buses; $0 is a true zero and not a check
     const same = at.some((x) => n(x) === v.n), both = at.some((x) => n(x) < v.n) && at.some((x) => n(x) > v.n);
     assert.equal(v.kind, same ? "checked" : both ? "between" : "unchecked", `${slug || "city"} at $${m}M, checked at ${at}`);
-    if (v.kind === "unchecked") { assert.match(v.big + v.small, Math.abs(Math.round(v.gain)) < 10 ? /^Almost no change$/ : /^about [+−]?[\d,]+, rough estimate$/); continue; }
+    if (v.kind === "unchecked") { assert.match(v.big, Math.abs(Math.round(v.gain)) < 10 ? /^Almost no change$/ : /^about [+−]?[\d,]+$/); continue; }
     assert.ok(v.r.lo <= Math.round(v.gain) && v.r.hi >= Math.round(v.gain), `${slug || "city"} at $${m}M: a range that holds its own gain`);
     // a range below zero is said in words, with its figures kept for the (i), and 0 to 0 is never a bare 0
     const tiny = Math.abs(v.r.lo) < 10 && Math.abs(v.r.hi) < 10; assert.equal(v.tiny, tiny); assert.equal(v.big === "Almost no change", tiny, `${slug} at $${m}M: under 10 people either way`);
     assert.equal(v.big === "Too uncertain to tell", v.r.lo < 0 && !tiny, `${slug} at $${m}M`); assert.equal(v.unsure, v.r.lo < 0 && !tiny); if (v.unsure) assert.ok(v.r.hi > 0, `${slug} at $${m}M: some checks show a gain and some a loss`); if (v.r.lo < 0) assert.match(v.range, /^−\d/);
     assert.notEqual(v.big, "0");
   }
-  assert.equal(look(null, 10).big + look(null, 10).small, "about +160, rough estimate"); assert.equal(look("excelsior", 2).kind, "unchecked"); assert.equal(look("excelsior", 7).kind, "between");
+  assert.equal(look(null, 10).big, "about +160"); assert.equal(look("excelsior", 2).kind, "unchecked"); assert.equal(look("excelsior", 7).kind, "between");
   assert.equal(look("lincoln-park", 22).big, "Almost no change"); assert.ok(look("lincoln-park", 22).tiny); assert.deepEqual(checkedAt(CHECKS.hood["lincoln-park"], B.trips.w.plans.hood["lincoln-park"]), [22]);
   assert.deepEqual(checkedAt(CHECKS.hood.excelsior, B.trips.w.plans.hood.excelsior), [5, 10, 22]); assert.deepEqual(checkedAt(CHECKS.city.w, B.trips.w.plans.city), [22, 50, 100, 300]);
   // a range stretched to take in our own estimate says what the checks ran to
@@ -352,7 +352,11 @@ for (const a of index.areas) {
   assert.deepEqual([0, 0.4, 7, 99, 104, 432, 999, 1049, 9182, 32250].map(aboutCount), ["Almost no change", "Almost no change", "Almost no change", "99", "About 100", "About 430", "About 1,000", "About 1,000", "About 9,200", "About 32,000"]);
   assert.deepEqual([-36.4, -4.4, 0, -0.2, 21665, 999999].map(twoFigures), [-36, -4, 0, 0, 22000, 1000000]);
   // what stands beside a line's added buses
-  assert.equal(lineNote({ weekday: 2700 }, 8), "8 now, 2,700 weekday rides"); assert.equal(lineNote({ weekday: null }, null), "");
+  assert.equal(lineNote({ weekday: 2700 }, 8), "8 now, 2,700 weekday rides"); assert.equal(lineNote({ weekday: null }, null), ""); assert.equal(lineNote({ weekday: 4300, rush: true }, 12), "rush hours, 12 now, 4,300 weekday rides");
+  // an area's label: nothing where nobody gains, "<1%" where a few do
+  assert.deepEqual([shareLabel(0, 0), shareLabel(0.0001, 0.4), shareLabel(0.0004, 3), shareLabel(0.0051, 40), shareLabel(0.171, 1900)], ["", "", "<1%", "1%", "17%"]);
+  // one line for anything no full check stands behind, whoever it's about
+  assert.deepEqual([roughLine(true, true, false), roughLine(false, false, true), roughLine(false, true, true), roughLine(false, true, false)], ["Rough: we haven't tested this mix.", "Rough: we haven't tested this budget.", "Rough: we tested this citywide only.", ""]);
 }
 
 const sum = (rows, k) => rows.reduce((s, r) => s + r[k], 0);
@@ -674,11 +678,13 @@ assert.equal(Object.keys(index.streets.levers).length, index.areas.length);
     assert.equal(g[0].yes + g[1].yes, Math.round(b[0])); assert.equal(g[0].gain + g[1].gain, Math.round(w[0] - b[0]) + 0, `${a || "city"} at $${m}M`);
   }
 }
-for (const name of [null, "Mission", "District 10", "Bayview Hunters Point"]) {
-  const L = areaLabels(name, false), where = name == null ? /citywide/i : new RegExp(name);
-  assert.equal(L.bars, "Safe alternative, by car at home"); for (const k of ["area", "buys"]) assert.match(L[k], where, `${k} label for ${name}: ${L[k]}`);
-  if (name != null) assert.doesNotMatch(L.buys, /citywide/i, `with ${name} picked, the money is spent there: ${L.buys}`);
-  assert.ok((name || "").split(/\s+/).length <= 5, "an area's name in five words or fewer");
+// the result's heading says whose plan it is: an area's own, or the city's for the same area
+assert.deepEqual([[null, false, false], [null, true, false], ["Excelsior", false, false], ["Excelsior", false, true], ["Excelsior", true, true], ["District 5", false, false]].map((x) => areaLabels(...x)),
+  ["Citywide", "Citywide, with your edits", "If Excelsior got it all", "Excelsior under the city plan", "Excelsior, with your edits", "If District 5 got it all"]);
+{ // the city plan's checks hold for each neighborhood: the page's own gain there is the one the check was set beside
+  const { CHECKS } = await import("../src/pages/transportation-muni-area-planner.mjs"), BB = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/muni-area-planner/budget.json"), "utf8"));
+  for (const t of ["w", "h"]) BB.hoods.forEach((h, i) => { const L = CHECKS.area[t][h.slug]; assert.deepEqual(L.map((c) => c.budget), CHECKS.city[t].map((c) => c.budget));
+    for (const c of L) { const P = BB.trips[t].plans.city, T0 = BB.trips[t].today, g = budgetRows(T0, P, allocate(P, c.budget).n).hood[i][0] - T0.hood[i][0]; assert.ok(Math.abs(g - c.v[0]) < 0.6, `${t} ${h.slug} at $${c.budget / 1e6}M: ${g} on the page, ${c.v[0]} checked`); } });
 }
 
 // ---- the page opens on the map with the slider and the neighborhood picker ---------------------------------------------------------------------
@@ -703,13 +709,18 @@ assert.deepEqual(trips.map((b) => b.textContent), ["Commute", "High school"]);
 assert.equal(trips[0].getAttribute("aria-pressed"), "true");
 const js = document.querySelector("script:not([src])") ? [...document.querySelectorAll("script")].map((x) => x.textContent).join("\n") : "";
 assert.match(js, /trip=/, "the trip is kept in the address");
-assert.match(js, /planFor\(B, st\.trip, st\.by, st\.area\)/, "the money follows the picked area's plan for the picked trip");
+assert.match(js, /planFor\(B, st\.trip, st\.by, city \? null : st\.area\)/, "the money follows the picked area's plan for the picked trip");
 
 // Standing room today, from the same data as the dashboard's "Who has crowded commutes" map, is on the about page: no budget
 // changes it. The planner's own words and the reasons behind them.
 {
   const main = document.getElementById("bp-fast");
-  assert.ok(adv.contains(document.getElementById("bp-bars")) && !adv.contains(main), "the count by car at home sits in Advanced, off the main figure");
+  assert.ok(document.getElementById("bp-split").hasAttribute("hidden") && document.getElementById("bp-split").contains(document.getElementById("bp-bars")) && /"bp-split"\)\.hidden = !st\.adv/.test(js), "the count by car at home shows with Advanced alone");
+  // no line without a price is offered: it would be a bus or a train that costs nothing
+  const offered = [...document.querySelectorAll("#ss-line-list .ss-opt")].map((x) => x.dataset.value), price = pg.linePrices();
+  assert.ok(offered.length > 40 && offered.every((x) => price[x].cost > 0) && !offered.some((x) => pg.BUDGET.unpriced.includes(x)), `Advanced offers ${offered.length} priced lines`);
+  // the pale fill is off the scale, with one entry of its own on the key
+  assert.ok(!pg.RAMP.includes(pg.PALE) && document.querySelectorAll(".sk-none").length === 1 && document.querySelector(".sk-none").textContent === "No gain");
   assert.ok(!document.getElementById("bp-crowd") && !/CROWD/.test(js), "no figure on the planner that no budget changes");
   const { crowdedCommutes, plannerCrowd } = await import("../src/muni-crowded-commutes.mjs"), { render: ab } = await import("../src/pages/transportation-muni-area-planner-about.mjs");
   const F = crowdedCommutes(), C = plannerCrowd(F), n = (x) => twoFigures(x).toLocaleString("en-US");
@@ -717,13 +728,13 @@ assert.match(js, /planFor\(B, st\.trip, st\.by, st\.area\)/, "the money follows 
   assert.ok(ab().includes(`About ${n(C.city[1])} of ${n(C.city[0])} San Francisco transit commuters ride one at standing room or fuller, ${C.hours}.`), "the about page has it");
   // the planner's own people reproduce: each neighborhood's commuters are the plan's
   F.hoods.forEach((h) => { const k = pg.BUDGET.hoods.findIndex((x) => x.name === h.name); assert.ok(Math.abs(pg.BUDGET.trips.w.today.hood[k][2] - h.commuters) <= 2, `${h.name}: ${h.commuters} commuters, the plan's ${pg.BUDGET.trips.w.today.hood[k][2]}`); });
-  assert.match(document.getElementById("bp-def").textContent, /^A safe alternative is .*\. A couple of minutes off a 40 minute trip is rarely enough for that\.$/, "a safe alternative is defined on the tool, with why so few gain one");
+  assert.match(document.getElementById("bp-def").textContent, /^: Muni, walking or comfortable biking, quick enough to compete with$/, "a safe alternative is defined right after the words");
   assert.ok(!/32,200|not checked|No budget checked|Car trips replaced|Best tested/.test(pg.render()), "one citywide example isn't shown for every view, and no unexplained words");
   // "Most commuters don't ride Muni today": transit's riders, Muni's among them, are under half of the commuters in every view
   const T0 = pg.BUDGET.trips.w.today; assert.ok(C.city[0] < 0.5 * T0.hood.reduce((a, r) => a + r[2], 0));
   T0.hood.forEach((r, k) => assert.ok(C.hood[pg.BUDGET.hoods[k].name][0] <= 0.5 * r[2], pg.BUDGET.hoods[k].name)); T0.district.forEach((r, k) => assert.ok(C.district[pg.BUDGET.districts[k].id][0] < 0.5 * r[2]));
   // the money's limits are on the page; the hour, the wait and why a busy line can get nothing are on the (i), off the main figure
-  assert.equal(document.querySelector(".bp-list .bp-only").textContent, "Buses only, up to triple today's service");
+  assert.equal(document.querySelector(".bp-list .bp-only").textContent, "Up to triple today's service");
   const tip = document.querySelector("wa-popover[for=bp-gain-i]").textContent;
   for (const x of ["Morning rush trips only." + (pg.BUDGET.wait === "show-up" ? " People who time a bus that comes every 15 to 20 minutes would save less." : " A shorter gap between buses counts too, at a value borrowed from European studies."), pg.BUSY]) { assert.ok(tip.includes(x), x); assert.ok(!document.querySelector(".bp-head").textContent.replace(tip, "").includes(x), `only on the (i): ${x}`); }
   assert.ok(/id="bp-avg"/.test(document.querySelector("wa-popover[for=bp-gain-i]").innerHTML) && !/minutes on average/.test(main.textContent));

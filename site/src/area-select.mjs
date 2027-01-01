@@ -44,6 +44,17 @@ export function areaControl({ draw = false, label = "Area" } = {}) {
       <p class="ss-none" hidden>No neighborhood or district matches.</p></wa-popover></div>`;
 }
 
+/** The same dropdown over any list: a field button (#ss-<key>-btn) whose popover filters as you type. groups: [{title, items:
+ * [{value, label}]}]. Wire it with areaPicker(onPick, key, only), after AREA_CSS and AREA_JS. */
+export function findPicker({ key, label, find, none, groups }) {
+  const o = (x) => `<div role="option" class="ss-opt" id="ss-${key}-o-${esc(x.value)}" data-value="${esc(x.value)}" data-label="${esc(x.label)}" aria-selected="false">${esc(x.label)}</div>`;
+  return `<div class="ss-area-field"><p class="ss-lab" id="ss-${key}-lab">${esc(label)}</p>
+    <div class="ss-area-row"><button type="button" class="ss-field-open" id="ss-${key}-btn" aria-describedby="ss-${key}-lab" aria-haspopup="listbox"><span data-${key}-label></span><wa-icon library="system" name="chevron-down" variant="solid"></wa-icon></button></div>
+    <wa-popover for="ss-${key}-btn" placement="bottom-start" without-arrow class="ss-pop ss-find-pop ss-${key}-pop">${findBox(`ss-${key}-find`, `ss-${key}-list`, find)}
+      <div role="listbox" id="ss-${key}-list" class="ss-list" aria-labelledby="ss-${key}-lab">${groups.map((g, i) => `<div role="group" class="ss-grp" aria-labelledby="ss-${key}-g${i}"><p class="ss-grp-h" id="ss-${key}-g${i}">${esc(g.title)}</p>${g.items.map(o).join("")}</div>`).join("")}</div>
+      <p class="ss-none" hidden>${esc(none)}</p></wa-popover></div>`;
+}
+
 export const AREA_CSS = `
 .ss-lab { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: #4b5563; }
 .ss-area-row { display: flex; align-items: center; gap: 4px; }
@@ -63,19 +74,21 @@ wa-popover.ss-pop::part(body) { width: min(320px, calc(100vw - 24px)); max-heigh
 `;
 
 export const AREA_JS = `
-function areaPicker(onPick) {
-  var pop = document.querySelector(".ss-area-pop"), input = document.getElementById("ss-area-find"), list = document.getElementById("ss-area-list");
+// key: which dropdown, "area" when left out; only: (value) => whether an option is offered now
+function areaPicker(onPick, key, only) {
+  key = key || "area";
+  var pop = document.querySelector(".ss-" + key + "-pop"), input = document.getElementById("ss-" + key + "-find"), list = document.getElementById("ss-" + key + "-list");
   var opts = function () { return [].slice.call(list.querySelectorAll(".ss-opt")); }, act = null;
   function pick(o) { pop.open = false; onPick(o.dataset.value, o.dataset.label); }
   function show(v) {
     var o = opts().filter(function (x) { return x.dataset.value === v; })[0] || opts()[0];
     opts().forEach(function (x) { x.setAttribute("aria-selected", x === o ? "true" : "false"); });
-    document.querySelector("[data-area-label]").textContent = o.dataset.label;
+    document.querySelector("[data-" + key + "-label]").textContent = o.dataset.label;
   }
   function run() {
     var q = input.value.trim().toLowerCase(), n = 0;
-    opts().forEach(function (o) { var hit = !q || o.dataset.label.toLowerCase().indexOf(q) >= 0; o.style.display = hit ? "" : "none"; if (hit) n++; });
-    list.querySelector(".ss-sep").style.display = q ? "none" : "";
+    opts().forEach(function (o) { var hit = (!only || only(o.dataset.value)) && (!q || o.dataset.label.toLowerCase().indexOf(q) >= 0); o.style.display = hit ? "" : "none"; if (hit) n++; });
+    var sep = list.querySelector(".ss-sep"); if (sep) sep.style.display = q ? "none" : "";
     [].forEach.call(list.querySelectorAll(".ss-grp"), function (g) { g.style.display = [].some.call(g.querySelectorAll(".ss-opt"), function (o) { return o.style.display !== "none"; }) ? "" : "none"; });
     pop.querySelector(".ss-none").hidden = n > 0;
     setAct(null);

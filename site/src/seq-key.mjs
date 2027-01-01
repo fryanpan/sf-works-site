@@ -81,7 +81,12 @@ export function seqKeyHtml(o) {
 /** The wrapper's attributes: the class and the step count the grid reads. */
 export const seqKeyAttrs = (n) => `class="seq-key" style="--n:${n}"`;
 
+/** One swatch beside the key for places off the scale, such as "No gain". */
+export const seqKeyNone = (color, label) => `<span class="sk-none"><i style="background:${color}"></i>${label}</span>`;
+
 export const SEQ_KEY_CSS = `<style>
+.sk-none { display: inline-flex; flex-direction: column; align-items: flex-start; flex: none; font-size: 11px; font-weight: 600; line-height: 1; gap: 2px; white-space: nowrap; }
+.sk-none i { order: 2; display: block; width: 100%; height: 14px; border-radius: 3px; }
 /* the sequential key (src/seq-key.mjs): boundary numbers, the colour bar, the slider; one grid column a step. It runs
    the full width of its column: the end numbers sit inside the bar's ends, the inner ones centred on their boundary. */
 .seq-key { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: center; font-size: 11px; font-variant-numeric: tabular-nums; }

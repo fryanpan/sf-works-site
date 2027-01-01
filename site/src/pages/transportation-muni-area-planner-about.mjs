@@ -178,17 +178,17 @@ ${countText()}
 <h2 id="routed-whole">How Close the Gains Are</h2>
 ${CHECKED ? `<p>Citywide, our gains came out ${say(routedGap(ROUTED, "w"))} than a fuller check for commuters${STUDENTS ? `, and ${say(routedGap(ROUTED, "h"))} for students` : ""}. ${GAIN_NOTE}${STUDENTS ? "" : " We haven't checked student figures."}</p>
 ${routedTable()}
-<div style="margin-top: 1rem">${fasterText()}${aboveText() ? `<p>${aboveText()}</p>` : ""}</div>` : `<p>We haven't run the fuller check on these plans yet, so the planner calls every gain "a rough estimate". ${GAIN_NOTE}</p>`}
+<div style="margin-top: 1rem">${fasterText()}${aboveText() ? `<p>${aboveText()}</p>` : ""}</div>` : `<p>We haven't run the fuller check on these plans yet, so the planner calls every gain rough. ${GAIN_NOTE}</p>`}
 
 <h3 id="not-checked">What We Didn't Check</h3>
 <ul>
-<li>Any line edit in Advanced: buses, trains or cable cars you add by hand.</li>
+<li>Any line edit in Advanced.</li>
 <li>New routes, trains and cable cars.</li>
 ${DIST.length ? `<li>A district's plan at budgets that aren't in <a href="#district">its table</a>, and plans for one neighborhood's students.</li>` : `<li>Plans for a district, and plans for one neighborhood's students.</li>`}
 ${CHECKED ? `<li>One neighborhood's plan under $${OWN[0].budget / 1e6} million or over $${OWN[OWN.length - 1].budget / 1e6} million.</li>
 <li>The city's plan under $${ROUTED.w[0].budget / 1e6} million or over $${ROUTED.w[ROUTED.w.length - 1].budget / 1e6} million.</li>` : ""}
 </ul>
-<p>The planner calls those gains "a rough estimate".</p>
+<p>The planner calls those figures rough. The city's plan was checked for everyone at once, so its count of faster trips in one area is rough too.</p>
 
 ${CHECKED ? `<h3>One Neighborhood's Plan</h3>
 <p>Pick one neighborhood and the planner makes a plan for it alone. We checked those for commuters. Added up, their gains came out within ${Math.max(...OWN_GAP)}% of the full check, but one neighborhood can be further off. So the planner shows a range, and says "Too uncertain to tell" where the range goes below zero.${ownFaster()}</p>
@@ -216,11 +216,11 @@ ${districtTable()}
 <p>A bus is one more in service at the line's busiest hour, running all day in the same proportion, so it multiplies the line's service by one over its peak buses. Its yearly cost is <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a>'s: the bus-hours it adds at SFMTA's own operating cost per vehicle revenue hour in the <a href="${BUDGET.rates.url}">National Transit Database for 2025</a>, $${BUDGET.rates.motor} for a motor bus and $${BUDGET.rates.trolley} for a trolley bus. One bus costs from $${(Math.min(...COSTS) / 1e6).toFixed(2)} million a year on a rush-hour express to $${(Math.max(...COSTS) / 1e6).toFixed(1)} million on a busy all-day line.</p>
 <p>The slider sets this running cost, and the planner shows it first. The most it could cost adds buying every bus, at about $${n(BUDGET.vehicle.yearly)} a year each: <a href="${BUDGET.vehicle.url}">SFMTA's 2024 order</a> of 94 hybrid buses, spread over their ${BUDGET.vehicle.years}-year life. A longer bus costs more. Muni may not have to buy the first ${BUDGET.vehicle.spare}. It ran ${BUDGET.vehicle.peak[2019]} at its busiest hour in 2019 and ${BUDGET.vehicle.peak[2025]} in 2025, <a href="${BUDGET.rates.url}">NTD's counts</a>, though we didn't check that all of them are still there.</p>
 <p>Sometimes a few buses together do more for the money than the first one does, so a purchase can be several buses on one line. When that would cost more than $4 million a year, we buy it in parts, so a small budget still buys the first ones. A line goes up to three times today's buses, the most we routed.</p>
-<p>The money runs out at $${TOP} million a year, when every line we priced is at three times today's buses. Trains and cable cars (${RAIL.join(", ")}) and a few other lines (${OTHER.join(", ")}) have no price per vehicle yet, so the money doesn't buy them; Advanced still edits them.</p>
+<p>The money runs out at $${TOP} million a year, when every line we priced is at three times today's buses. Trains and cable cars (${RAIL.join(", ")}) and a few other lines (${OTHER.join(", ")}) have no price per vehicle yet, so the money doesn't buy them and Advanced doesn't offer them.</p>
 <p>We count commutes leaving between 8 and 9 AM, while a bus on an all-day line costs a full day's hours. A bus on a rush-hour express like the 8AX or 8BX runs only at the peaks, so it costs a fraction as much for the same morning trips. That's why they come first: it reflects how we count, and a rush-hour-only bus on an all-day line, which the planner can't buy yet, might do as well.</p>
 
 <h2>Advanced</h2>
-<p>Advanced edits any line, citywide or in the neighborhood or district you pick, starting from the buses the budget buys. The gain it shows is for the area you're viewing. It also counts people with a safe alternative by whether they have a car at home, rounded to about two figures.</p>
+<p>Advanced edits any bus line we have a price for, citywide or in the neighborhood or district you pick, starting from the buses the budget buys. The gain it shows is for the area you're viewing. It also counts people with a safe alternative by whether they have a car at home, rounded to about two figures.</p>
 <p id="standing-room">Buses at standing room aren't on the planner, since a budget doesn't change today's count. About ${n(twoFigures(CROWD.city[1]))} of ${n(twoFigures(CROWD.city[0]))} San Francisco transit commuters ride one at standing room or fuller, ${CROWD.hours}. The <a href="/transportation/muni/performance#crowd-commutes">Muni performance page</a> has a map of where they live.</p>
 
 <h2>How a Change Is Routed</h2>

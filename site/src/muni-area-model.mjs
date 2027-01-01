@@ -194,7 +194,7 @@ export function ownCheck(R) {
       half: gaps.filter((g) => g >= 50).length, quarter: gaps.filter((g) => g <= 25).length };
   });
 }
-/** The full checks the page can use, {city: {w, h}, hood: {slug: ...}, district: {w: {district: ...}, h}}, each a list of {budget,
+/** The full checks the page can use, {city: {w, h}, area: {w: {slug: the city plan's, for that neighborhood}, h}, hood: {slug: ...}, district: {w: {district: ...}, h}}, each a list of {budget,
  * v: [the page's gain, the check's average, its lowest run, its highest]}, or null for none. One area's also has fast, the
  * people with a faster trip [on the page, in the check], and mins, the minutes they save between them. R: routed-plans.json; B: budget.json. A check counts only
  * where the plan still buys what the checked one did and the first wait counts the same way. */
@@ -204,7 +204,9 @@ export function checksOf(R, B) {
   const city = (t) => some((on ? R[t] : []).filter((r) => same(r.buses, B.trips[t].plans.city, r.budget)).map((r) => ({ budget: r.budget, v: [r.page, mean(r.routed), Math.min(...r.routed), Math.max(...r.routed)] })));
   const dist = (t) => Object.fromEntries(B.districts.map(({ id }) => [id, some((on && (t === "w" || studentsChecked(R)) && R.district ? R.district[t][id] || [] : []).filter((r) => same(r.buses, B.trips[t].plans.district[id], r.budget))
     .map((r) => ({ budget: r.budget, v: [r.page, mean(r.routed), Math.min(...r.routed), Math.max(...r.routed)], fast: r.faster, mins: r.minutes })))]));
-  return { city: { w: city("w"), h: studentsChecked(R) ? city("h") : null }, district: { w: dist("w"), h: dist("h") },
+  // what the city's checked plans do for each neighborhood's own people
+  const area = (t) => Object.fromEntries(B.hoods.map((h) => [h.slug, some((on && (t === "w" || studentsChecked(R)) ? R[t] : []).filter((r) => r.areas && same(r.buses, B.trips[t].plans.city, r.budget)).map((r) => ({ budget: r.budget, v: r.areas[h.slug] || [0, 0, 0, 0] })))]));
+  return { city: { w: city("w"), h: studentsChecked(R) ? city("h") : null }, area: { w: area("w"), h: area("h") }, district: { w: dist("w"), h: dist("h") },
     hood: Object.fromEntries(B.hoods.map((h) => [h.slug, some((on ? R.own : []).filter((r) => same(r.buses[h.slug], B.trips.w.plans.hood[h.slug], r.budget)).map((r) => ({ budget: r.budget, v: r.areas[h.slug] || [0, 0, 0, 0], fast: (r.fast || {})[h.slug], mins: (r.minutes || {})[h.slug] })))])) };
 }
 /** The checks that are of a plan that buys something, in millions a year: the budgets the slider marks for a view. A
@@ -294,9 +296,9 @@ export function checkRange(checks, plan, dollars, gain) {
 export function gainView(gain, r, bought, edited) {
   const f = (x) => (x > 0 ? "+" : x < 0 ? "\u2212" : "") + Math.abs(x).toLocaleString("en-US"), own = f(Math.round(gain)), few = (x) => Math.abs(Math.round(x)) < 10;
   const lo = r ? twoFigures(r.lo) : 0, hi = r ? twoFigures(r.hi) : 0;
-  const to = (x, y) => (x === y ? f(x) : f(x) + " to " + f(y)), G = { big: "No change yet", small: "", own, range: "", ran: "", unsure: false, tiny: false };
+  const to = (x, y) => (x === y ? f(x) : f(x) + " to " + f(y)), G = { big: "No change yet", own, range: "", ran: "", unsure: false, tiny: false };
   if (!bought) return { ...G, kind: "none" };
-  if (edited || !r) return few(gain) ? { ...G, kind: "unchecked", big: "Almost no change", tiny: true } : { ...G, kind: "unchecked", big: "about " + f(twoFigures(gain)), small: ", rough estimate" };
+  if (edited || !r) return few(gain) ? { ...G, kind: "unchecked", big: "Almost no change", tiny: true } : { ...G, kind: "unchecked", big: "about " + f(twoFigures(gain)) };
   const tiny = few(r.lo) && few(r.hi);
   return { ...G, kind: r.exact ? "checked" : "between", big: tiny ? "Almost no change" : r.lo < 0 ? "Too uncertain to tell" : lo === hi && r.lo !== r.hi ? "about " + f(lo) : to(lo, hi), range: to(r.lo, r.hi), ran: r.ran ? to(r.ran[0], r.ran[1]) : "", unsure: r.lo < 0 && !tiny, tiny };
 }
@@ -312,10 +314,21 @@ export function aboutCount(x) {
   const n = Math.round(x);
   return n < 10 ? "Almost no change" : (n >= 100 ? "About " : "") + twoFigures(n).toLocaleString("en-US");
 }
-/** What stands beside a line's added buses: the buses it runs at its busiest hour now, and its riders.
- * L: {weekday}; peak: today's buses, or null where we have none. */
+/** What stands under a line's name: whether it runs at rush hours alone, the buses it runs at its busiest hour now, and its
+ * riders. L: {weekday, rush}; peak: today's buses, or null where we have none. */
 export function lineNote(L, peak) {
-  return [peak ? peak + " now" : "", L && L.weekday ? L.weekday.toLocaleString("en-US") + " weekday rides" : ""].filter(Boolean).join(", ");
+  return [L && L.rush ? "rush hours" : "", peak ? peak + " now" : "", L && L.weekday ? L.weekday.toLocaleString("en-US") + " weekday rides" : ""].filter(Boolean).join(", ");
+}
+/** What an area's label on the map says: nothing where no one's trip gets faster, "<1%" where a few people's do. share: 0 to 1;
+ * people: how many. */
+export function shareLabel(share, people) {
+  return Math.round(people) < 1 ? "" : share < 0.005 ? "<1%" : Math.round(100 * share) + "%";
+}
+/** The one line for a count no full check stands behind, or "" where one does. edited: lines changed by hand; tested: this
+ * budget's plan was checked, or falls between two that were; part: an area's figure under the city's plan, whose count of
+ * faster trips was checked for the city alone. */
+export function roughLine(edited, tested, part) {
+  return edited ? "Rough: we haven't tested this mix." : !tested ? "Rough: we haven't tested this budget." : part ? "Rough: we tested this citywide only." : "";
 }
 /** The slider's stops, in millions a year, one a position: every half million to $10 million and every million to $50
  * million over half its length, then steps that widen to max, the plan's end. A budget up to $22 million takes two
@@ -480,11 +493,12 @@ export function groups(base, now) {
   return ["No car at home", "Has a car"].map((name, i) => ({ name, yes: yes[i], all: all[i], gain: gain[i], full: full[i] }));
 }
 
-/** Each figure's label, naming its area: name null is citywide. The money is spent on the area's own residents when
- * one is picked (Bryan, 2026-12-06: "If I'm focusing on a district or neighborhood, I want the most effective changes
- * focused on that neighborhood"). */
-export function areaLabels(name, edited) {
-  return { area: (name == null ? "Citywide" : name) + (edited ? ", with your line edits" : ""), bars: "Safe alternative, by car at home", buys: name == null ? "Buses, citywide" : `Buses for ${name}` };
+/** The result's heading: whose figures they are, and whose plan. name null is citywide. The money is spent on the area's own
+ * residents when one is picked (Bryan, 2026-12-06: "If I'm focusing on a district or neighborhood, I want the most effective
+ * changes focused on that neighborhood"), and the heading says so, since the same area reads lower under the city's plan
+ * (city: that plan is the one shown). */
+export function areaLabels(name, edited, city) {
+  return name == null ? "Citywide" + (edited ? ", with your edits" : "") : edited ? name + ", with your edits" : city ? name + " under the city plan" : `If ${name} got it all`;
 }
 
 /** The plan the money follows: the trip type's plan for the picked area (by "hood" or "district", id its slug or

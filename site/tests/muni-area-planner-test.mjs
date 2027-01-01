@@ -17,7 +17,7 @@ import { parseHTML } from "linkedom";
 import { ROOT } from "../scripts/lib/repo.mjs";
 import { build, districtPlansOf } from "../scripts/muni-routed-plans.mjs";
 import {
-  costRange, spedUp, fasterMakeup, countSeries, fasterCount, countKind, countWords, middleOf, areaShare, labelEms, labelSpot, STEADY, UNKNOWN, twoFigures, lineNote, leftOver, fleetNote, overBudget, buyLine, costLine, faster, aboutCount, checksOf, delta, scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, groups,
+  costRange, spedUp, fasterMakeup, countSeries, fasterCount, countKind, countWords, middleOf, areaShare, labelEms, labelSpot, badgeSpot, STEADY, UNKNOWN, twoFigures, lineNote, leftOver, fleetNote, overBudget, buyLine, costLine, faster, aboutCount, checksOf, delta, scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, groups,
   areaLabels, shareLabel, roughLine, greedyPlan, planFor, replayer, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow, routedGap, ownCheck, checkRange, checkedAt, wholeParts, gainView, sliderStops, stopOf, purchases, studentsChecked, together,
 } from "../src/muni-area-model.mjs";
 
@@ -104,6 +104,11 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
     assert.deepEqual([areaShare({ people: 1100, lo: 700, hi: 2700 }, "range", 11183), areaShare({ people: 640, lo: 600, hi: 700 }, "one", 11183), areaShare({ people: 0, lo: 0, hi: 0 }, "one", 500)], ["~15%", "6%", ""], "one middle figure on the map, marked where it's a range's");
     assert.equal(middleOf({ people: 1100, lo: 700, hi: 2700 }, "range"), 1700); assert.equal(middleOf({ people: 640, lo: 600, hi: 700 }, "one"), 640);
     // a label goes only where the whole of it is inside its area: the point given, else the nearest place with room, else nowhere
+    // a line's number goes on it, apart from its first and clear of what's there; with no clear spot, its first goes beside it
+    { const line = [[0, 0], [400, 0]], taken = [[100, 0, 30, 10]], a = badgeSpot([line], 20, 19, taken, [], 110), b = badgeSpot([line], 20, 19, taken, [a], 110), short = [[0, 0], [60, 0]], over = [[30, 0, 58, 4]];
+      assert.deepEqual([a, taken.length], [[300, 0], 3]); assert.ok(b[0] !== 100 && Math.abs(b[0] - 300) >= 110 && Math.abs(b[0] - 100) >= 25, `${b}`);
+      assert.deepEqual(badgeSpot([short], 20, 19, over.slice(), [], 110), [-10, 0]);
+      assert.equal(badgeSpot([short], 20, 19, over, [[500, 0]], 110), null); }
     { const box = [[0, 0], [40, 0], [40, 20], [0, 20], [0, 0]], ell = [[0, 0], [10, 0], [10, 60], [60, 60], [60, 90], [0, 90], [0, 0]];
       assert.deepEqual(labelSpot([box], [20, 10], 30, 12), [20, 10]); assert.equal(labelSpot([box], [20, 10], 41, 12), null); assert.equal(labelSpot([box], [20, 10], 30, 21), null);
       const s = labelSpot([ell], [5, 30], 30, 12); assert.ok(s && s[0] >= 15 && s[0] <= 45 && s[1] >= 66 && s[1] <= 84, `in the wide part of an L: ${s}`);
@@ -767,6 +772,7 @@ assert.match(js, /planFor\(B, st\.trip, st\.by, city \? null : st\.area\)/, "the
   T0.hood.forEach((r, k) => assert.ok(C.hood[pg.BUDGET.hoods[k].name][0] <= 0.5 * r[2], pg.BUDGET.hoods[k].name)); T0.district.forEach((r, k) => assert.ok(C.district[pg.BUDGET.districts[k].id][0] < 0.5 * r[2]));
   // the money's limits are on the page; the (i) has two short paragraphs, and the rest is on the about page
   assert.equal(document.querySelector(".bp-list .bp-only span").textContent, "Up to triple today's service");
+  assert.ok(pg.BORROWED === "The value of a shorter gap comes from European studies. " && js.includes(pg.BORROWED), "the page says where the value of a shorter gap comes from");
   const tip = document.querySelectorAll("wa-popover[for=bp-gain-i] li"), told = ab().replace(/<[^>]+>/g, ""); assert.equal(tip.length, 2);
   for (const x of ["It's the morning trip only.", "The value is borrowed from European studies", pg.BUSY, pg.SELDOM]) { assert.ok(told.includes(x), x); assert.ok(!document.querySelector(".bp").textContent.includes(x), `only on the about page: ${x}`); }
   // why the 38R gets nothing at a small budget, from the area files: it comes every few minutes, and one more bus saves a commuter seconds

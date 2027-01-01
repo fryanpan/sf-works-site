@@ -278,6 +278,20 @@ export function areaShare(c, kind, people) {
   const x = middleOf(c, kind), one = shareLabel(x / people, x);
   return kind === "range" && /^\d/.test(one) ? "~" + one : one;
 }
+/** Where a line's next number badge goes, clear of what's there already, or null. parts: the line's strokes, in pixels; w, h: the badge;
+ * taken: boxes [x, y, w, h] by their middles, which the new one joins; mine: the line's badges so far, each at least apart pixels away.
+ * It sits on the line, its longest stroke first. A line with no number yet and no clear spot gets one beside it, touching. */
+export function badgeSpot(parts, w, h, taken, mine, apart) {
+  const long = (L) => L.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - L[i][0], p[1] - L[i][1]), 0), at = (L, d) => {
+    for (let i = 1; i < L.length; i++) { const s = Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); if (d <= s && s > 0) return [0, 1].map((z) => L[i - 1][z] + d / s * (L[i][z] - L[i - 1][z])); d -= s; }
+    return L[L.length - 1];
+  };
+  const on = parts.slice().sort((a, b) => long(b) - long(a)).flatMap((L) => [0.25, 0.75, 0.5, 0.15, 0.85, 0.35, 0.65, 0.05, 0.95, 0.45, 0.55, 0.1, 0.9, 0.2, 0.8, 0.3, 0.7, 0.4, 0.6, 0, 1].map((f) => at(L, f * long(L))));
+  const beside = mine.length ? [] : on.flatMap(([x, y]) => [[x + w / 2, y], [x - w / 2, y], [x, y - h / 2], [x, y + h / 2]]);
+  const p = on.concat(beside).find((p) => mine.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) >= apart) && taken.every((b) => Math.abs(p[0] - b[0]) >= (w + b[2]) / 2 || Math.abs(p[1] - b[1]) >= (h + b[3]) / 2));
+  if (p) taken.push([p[0], p[1], w, h]);
+  return p || null;
+}
 /** How wide a label's longest line is on the map, in ems of Noto Sans Bold, its font there. */
 export function labelEms(text) {
   const w = { "%": 0.9, "'": 0.29, " ": 0.26, f: 0.39, t: 0.43, w: 0.87, D: 0.74 };

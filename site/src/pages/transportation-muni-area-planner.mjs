@@ -184,7 +184,7 @@ function routes() {
 }
 
 const MODEL_JS = `const STEADY = ${model.STEADY}, UNKNOWN = ${model.UNKNOWN};\n` + [model.leverMaps, model.delta, model.pCurve, model.freeShare, model.anchor, model.pairShare, model.lineParts,
-  model.together, model.checkedAt, model.checkRange, model.countSeries, model.fasterCount, model.countKind, model.countWords, model.middleOf, model.areaShare, model.labelEms, model.labelSpot, model.gainView, model.faster, model.twoFigures, model.aboutCount, model.lineNote, model.shareLabel, model.roughLine, model.wholeParts, model.stopOf, model.purchases, model.leftOver, model.fleetNote, model.overBudget, model.buyLine, model.costLine, model.pairMinutes, model.scenario, model.tallyFree, model.busK, model.allocate, model.groups, model.areaLabels,
+  model.together, model.checkedAt, model.checkRange, model.countSeries, model.fasterCount, model.countKind, model.countWords, model.middleOf, model.areaShare, model.labelEms, model.labelSpot, model.badgeSpot, model.gainView, model.faster, model.twoFigures, model.aboutCount, model.lineNote, model.shareLabel, model.roughLine, model.wholeParts, model.stopOf, model.purchases, model.leftOver, model.fleetNote, model.overBudget, model.buyLine, model.costLine, model.pairMinutes, model.scenario, model.tallyFree, model.busK, model.allocate, model.groups, model.areaLabels,
   model.planFor, model.editScenario, model.tallySplit, model.editDelta, model.editHoods, model.viewHoods, model.budgetRows,
   model.addEdits, model.viewRow]
   .map((f) => f.toString().replace(/^export /, "")).join("\n");
@@ -210,6 +210,8 @@ const DEFINE = ": Muni, walking or comfortable biking, quick enough to compete w
 export const PALE = "#d6dde4", STRIPE = ["#ffffff", "#9aa5b1"], UNSURE = "#ffffff";
 /** Why a faster trip often isn't a safe alternative, and why a line everyone knows can get nothing, on the about page: the 38R comes every 5 or 6
  * minutes, and one more bus on it saves a commuter's trip about 6 seconds (tests/muni-area-planner-test.mjs works both out from the area files). */
+/** Where the value of a shorter gap between buses comes from, which the page must say (index.json's wait rule). */
+export const BORROWED = /^gap /.test(BUDGET.wait) ? "The value of a shorter gap comes from European studies. " : "";
 export const SELDOM = "A couple of minutes off a 40 minute trip is rarely enough to compete with driving.";
 export const BUSY = "A small budget may skip busy lines like the 38R, because they already come every few minutes, so one more bus saves each trip only seconds.";
 
@@ -275,7 +277,7 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
 .bp-gain b { font-size: 1rem; } .bp-nw { white-space: nowrap; }
 .bp-rough { font-size: 0.85rem; line-height: 1.35; min-height: 1.35em; color: var(--muted); margin: 2px 0 0; }
 .bp-bad { font-size: 0.85rem; line-height: 1.35; margin: 4px 0 0; color: var(--ink); } .bp-bad[hidden] { display: none; }
-.bp-split { margin-top: 10px; } .bp-split[hidden], .bp-keys .sk-none[hidden] { display: none; } .bp-split summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; }
+.bp-split { margin-top: 10px; } .bp-split[hidden], .bp-keys .sk-none[hidden] { display: none; } .bp-split summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; } .bp-adv summary, .bp-split summary { color: var(--ink); }
 #bp-key-unsure i { box-sizing: border-box; border: 1px solid #9aa5b1; }
 .bp-bar { margin: 8px 0 10px; }
 .bp-bar .t { display: flex; justify-content: space-between; font-size: 0.88rem; }
@@ -300,8 +302,8 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
   .bp { grid-template-columns: 1fr; width: auto; margin: -24px 0 0; gap: 6px; }
   .bp-ctl, .bp-res { display: contents; }
   /* the trips and the slider straight under the map, then what they change */
-  .bp-keys { gap: 6px; margin-left: 0; } .bp-keys .sk-none { font-size: 0.66rem; } .bp-key .sk-l { letter-spacing: -0.04em; }
-  .bp-keys:has(#bp-key-unsure:not([hidden])) { gap: 4px; } .bp-keys:has(#bp-key-unsure:not([hidden])) .sk-none { font-size: 0.6rem; letter-spacing: -0.02em; } .bp-keys:has(#bp-key-unsure:not([hidden])) .sk-l { font-size: 0.56rem; letter-spacing: -0.06em; }
+  /* the three fills have a row of their own, over the scale */
+  .bp-keys { flex-wrap: wrap; gap: 4px 16px; margin-left: 0; } .bp-keys .sk-none { flex-direction: row; align-items: center; gap: 5px; font-size: 0.75rem; } .bp-keys .sk-none i { order: 0; width: 22px; } .bp-key { flex: 1 0 100%; } .bp-key .sk-l { letter-spacing: -0.04em; }
   .bp-trip { order: 0; margin: 0; } .bp-trip .bp-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bp-slide { order: 1; } .bp-head { order: 2; } .bp-list { order: 3; } .bp-cost { order: 4; margin-top: 0; } .bp-adv { order: 5; } .bp-split { order: 6; }
   .bp-slide .bp-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -523,7 +525,7 @@ ${MODEL_JS}
     // second, the gain in safe alternatives, defined where it's named; today's total is on the (i)
     chg.innerHTML = "<b>" + G.big.charAt(0).toUpperCase() + G.big.slice(1) + "</b>" + (G.unsure ? " whether more " + people + " would have a safe alternative" : G.big === "Almost no change" ? " in " + people + " with a safe alternative" : " " + people + " with a safe alternative");
     document.getElementById("bp-now").textContent = (C.kind === "unknown" && !thin ? "The count of faster trips ran from " + fmt(twoFigures(C.lo)) + " to " + fmt(twoFigures(C.hi)) + ", depending on when the new buses start. " : "") +
-      "Buses are picked to give more " + people + " a safe alternative, while the map shows faster trips. " + (base[0] >= 100 ? "About " : "") + fmt(twoFigures(base[0])) + " have one today.";
+      ${inlineJson(BORROWED)} + (base[0] >= 100 ? "About " : "") + fmt(twoFigures(base[0])) + " " + people + " have a safe alternative today.";
     if (bad.length) { var tb = document.createElement("button"); tb.type = "button"; tb.className = "bp-reset"; tb.textContent = "Try again"; tb.addEventListener("click", retry); fast.appendChild(tb); }
     chg.dataset.pending = wait.length ? "1" : "0"; chg.dataset.kind = G.kind; chg.dataset.own = String(Math.round(gain));
     fast.dataset.count = String(Math.round(C.people)); fast.dataset.kind = C.kind; fast.classList.toggle("range", !none && !thin && C.kind === "range");
@@ -575,7 +577,7 @@ ${MODEL_JS}
     var rows = cur[st.by], O = OUT[st.by];
     return sfMap.collection(rows.map(function (r, i) {
       var L = look(r, i);
-      return { type: "Feature", properties: { id: L.id, fill: L.fill, few: L.thin ? 1 : 0, sel: L.id === st.area ? 1 : 0 },
+      return { type: "Feature", properties: { id: L.id, fill: L.fill, few: L.thin ? 1 : 0, unsure: !L.thin && L.C.kind === "unknown" ? 1 : 0, sel: L.id === st.area ? 1 : 0 },
         geometry: { type: "MultiPolygon", coordinates: O[i].rings.map(function (r) { return [r]; }) } };
     }));
   }
@@ -606,7 +608,7 @@ ${MODEL_JS}
     document.getElementById("bp-key-unsure").hidden = !cur[st.by].some(function (r, i) { var L = look(r, i); return !L.thin && L.C.kind === "unknown"; });
     if (!map || !map.getSource("areas")) return;
     map.getSource("areas").setData(features());
-    map.getSource("labels").setData(labels());
+    var words = labels(); map.getSource("labels").setData(words); map.getSource("plan-badges").setData(badges(words));
     map.getSource("plan-lines").setData(lines());
   }
   // the lines the money and the edits add buses to, where they run: thinner where there are many, and with one picked in the list the rest faded
@@ -615,6 +617,21 @@ ${MODEL_JS}
     var f = muniRoutes.feats(on), many = Object.keys(on).length > 8;
     f.features.forEach(function (x) { var p = x.properties, me = p.r === hot; p.w = me ? 4 : many ? 1.5 : 2.5; p.o = hot && !me ? 0.2 : 1; });
     return f;
+  }
+  // each line's number, at most twice, clear of the map's words and of each other; closer in, they repeat along the line.
+  // the picked line goes first, then the shortest, which have the fewest spots; every line gets one before any gets its second
+  function badges(words) {
+    var px = function (p) { var q = map.project(p); return [q.x, q.y]; }, out = [];
+    var taken = words.features.filter(function (f) { return f.properties.label; }).map(function (f) { var p = f.properties, n = p.label.split("\\n").length; return px(f.geometry.coordinates).concat([p.size * labelEms(p.label) + 2, p.size * (0.8 + 1.2 * (n - 1)) + 2]); });
+    var L = buy.rows.filter(function (x) { return x.b && ROUTES[x.name]; }).map(function (x) {
+      var s = ROUTES[x.name].s.map(function (c) { return c.map(px); });
+      return { r: x.name, s: s, mine: [], long: s.reduce(function (a, c) { return a + c.slice(1).reduce(function (b, p, i) { return b + Math.hypot(p[0] - c[i][0], p[1] - c[i][1]); }, 0); }, 0) };
+    }).sort(function (a, b) { return (b.r === hot) - (a.r === hot) || a.long - b.long; });
+    [1, 2].forEach(function () { L.forEach(function (x) {
+      var R = ROUTES[x.r], s = badgeSpot(x.s, Math.max(17, 8 + 7 * x.r.length) + 1, 18, taken, x.mine, 110), ll = s && map.unproject(s);
+      if (s) { x.mine.push(s); out.push({ type: "Feature", properties: { r: x.r, c: R.c, t: R.t, y: R.y, o: hot && x.r !== hot ? 0.2 : 1 }, geometry: { type: "Point", coordinates: [ll.lng, ll.lat] } }); }
+    }); });
+    return sfMap.collection(out);
   }
   // the list fades at its foot while it has more rows
   var buys = document.getElementById("bp-buys");
@@ -786,14 +803,18 @@ ${MODEL_JS}
   if (map) map.on("load", function () {
     map.addSource("areas", { type: "geojson", data: features() });
     map.addSource("plan-lines", { type: "geojson", data: lines() });
-    map.addSource("labels", { type: "geojson", data: labels() });
+    var words = labels(); map.addSource("labels", { type: "geojson", data: words }); map.addSource("plan-badges", { type: "geojson", data: badges(words) });
     map.addLayer({ id: "areas", type: "fill", source: "areas", paint: { "fill-color": ["get", "fill"], "fill-opacity": 0.9 } });
     map.addImage("few", stripes(), { pixelRatio: 2 });
     map.addLayer({ id: "few", type: "fill", source: "areas", filter: ["==", ["get", "few"], 1], paint: { "fill-pattern": "few" } });
     map.addLayer({ id: "edges", type: "line", source: "areas", paint: { "line-color": "#ffffff", "line-width": 1 } });
+    // an area we don't know about has the gray edge its key entry has, so it isn't a hole in the map
+    map.addLayer({ id: "unsure", type: "line", source: "areas", filter: ["==", ["get", "unsure"], 1], paint: { "line-color": "#9aa5b1", "line-width": 1.5 } });
     map.addLayer({ id: "sel", type: "line", source: "areas", filter: ["==", ["get", "sel"], 1], paint: { "line-color": "#15181c", "line-width": 3 } });
     map.addLayer({ id: "plan-edge", type: "line", source: "plan-lines", layout: { "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": ["+", ["get", "w"], 2.5], "line-opacity": ["get", "o"] } });
     muniRoutes.add(map, "plan-lines", undefined, { width: ["get", "w"], opacity: ["get", "o"] }); muniRoutes.badges(map, "plan-lines", undefined, { spacing: 160, opacity: ["get", "o"] });
+    map.setLayerZoomRange("route-badges", 12, 24);
+    map.addLayer({ id: "city-badges", type: "symbol", source: "plan-badges", maxzoom: 12, layout: { "icon-image": ["concat", "mb|", ["get", "r"], "|", ["get", "c"], "|", ["get", "t"], "|", ["to-string", ["get", "y"]]], "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-padding": 0 }, paint: { "icon-opacity": ["get", "o"] } });
     var text = { "text-field": ["get", "label"], "text-size": ["get", "size"], "text-padding": 0, "text-font": ["Noto Sans Bold"] };
     map.addLayer({ id: "labels", type: "symbol", source: "labels", filter: ["!=", ["get", "sel"], 1], layout: Object.assign({ "text-allow-overlap": true }, text),
       paint: { "text-color": ["get", "ink"], "text-halo-color": ["get", "halo"], "text-halo-width": 1.5 } });

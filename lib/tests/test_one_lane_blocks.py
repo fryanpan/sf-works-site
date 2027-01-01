@@ -133,5 +133,15 @@ class LocalRoads(unittest.TestCase):
         self.assertEqual(count, {"12953000": {"daily": 29470}})
 
 
+class BlockGrades(unittest.TestCase):
+    # before, in the weekday PM peak: F on all but the Oak block (E) and the Fell one (D)
+    WORST = {"6310000": "C", "159000": "C", "7710206": "B", "7710207": "B", "15173000": "C", "9770000": "A", "5460000": "A"}
+
+    def test_the_named_blocks_grades_in_the_pm_peak(self):
+        grades = jload(ROOT / "site/data/comfort-map/block-grades.json")["hcm"]["pm"]
+        for cnn, worst in self.WORST.items():
+            self.assertLessEqual(grades[STREETS["blocks"]["cnn"].index(cnn)], worst, cnn)
+
+
 if __name__ == "__main__":
     unittest.main()

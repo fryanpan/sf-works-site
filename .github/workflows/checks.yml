@@ -80,7 +80,7 @@ jobs:
                    lib/tests/test_stop_match.py lib/tests/test_street_roles_calm.py lib/tests/test_street_roles_rulings.py lib/tests/test_street_roles_official.py lib/tests/test_volume_refit.py \
                    lib/tests/test_car_free_lanes.py lib/tests/test_uneven_lanes.py lib/tests/test_one_lane_blocks.py lib/tests/test_champ_speeds.py lib/tests/test_period_factors.py lib/tests/test_period_labels.py lib/tests/test_area_kpis.py lib/tests/test_r5_pairs.py analysis/crash-profiles/tests/test_signal_corners.py \
                    analysis/crash-profiles/tests/test_market_street_result.py analysis/crash-profiles/tests/test_grouped_headline.py analysis/crash-profiles/tests/test_bikeway_picture.py tools/travel/tests/test_convenience_map.py tools/travel/tests/test_r5_inputs.py tools/travel/tests/test_bike_route_most_comfortable.py tools/travel/tests/test_bike_route_counted.py tools/travel/tests/test_convenience_corpus.py tools/travel/tests/test_comfort_map_injuries.py tools/travel/tests/test_comfort_bike_cap.py tools/travel/tests/test_comfort_no_detour_cap.py \
-                   tools/travel/tests/test_muni_stay_on.py tools/travel/tests/test_long_routes_count.py tools/travel/tests/test_rail_gtfs.py tools/travel/tests/test_rail_waits.py tools/travel/tests/test_rail_feeds_flag.py tools/muni/tests/test_area_library.py tools/muni/tests/test_crowded_commutes.py tools/muni/tests/test_crowding_levels.py tools/muni/tests/test_ontime_month.py \
+                   tools/travel/tests/test_muni_stay_on.py tools/travel/tests/test_sidewalks.py tools/travel/tests/test_block_grades.py tools/travel/tests/test_long_routes_count.py tools/travel/tests/test_rail_gtfs.py tools/travel/tests/test_rail_waits.py tools/travel/tests/test_rail_feeds_flag.py tools/muni/tests/test_area_library.py tools/muni/tests/test_crowded_commutes.py tools/muni/tests/test_crowding_levels.py tools/muni/tests/test_ontime_month.py \
                    tools/street-safety/tests/test_conservative_scale.py tools/street-safety/tests/test_crash_card_fields.py tools/street-safety/tests/test_program_coverage.py tools/street-safety/tests/test_intro_trends.py tools/street-safety/tests/test_plan_places.py tools/travel/tests/test_city_survey_night.py tools/school-trips/tests/test_no_busy_crossing.py tools/travel/tests/test_convenience_no_walk_comfort.py tools/travel/tests/test_comfort_map_refresh.py tools/bike-network/tests/test_brp_outputs.py tools/bike-network/tests/test_progress_baseline.py; do
             echo "== $t"; python3 "$t"
           done
@@ -248,6 +248,10 @@ jobs:
       - name: The comfort map's walking panel shows the 65+ share, the all-way stop line and street suffixes, and keeps Detailed Reasons in view at 1366x768 and 390 wide
         if: matrix.group == 'map-panels'
         run: node tests/comfort-walk-panel-browser-test.mjs
+        working-directory: site
+      - name: The walking map draws every block with its grade, and a sidewalk 3 feet or more under the City plan's minimum loses its A while one 2 feet under keeps it, at 1366x768 and 390 wide
+        if: matrix.group == 'map-panels'
+        run: node tests/comfort-block-grades-browser-test.mjs
         working-directory: site
       - name: The comfort story's Stockton and Broadway step shows the corner's details panel at 1366x768 and on a phone, clear of the story's words
         if: matrix.group == 'map-panels'

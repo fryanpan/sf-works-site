@@ -2,7 +2,7 @@
 // The comfort map's walking corner panel in a real browser, from the screenshot check of 2026-12-09:
 //
 //   - A signal crossing's Older residents row gives the 65+ share of residents within a quarter mile and the share of
-//     them who can't finish ("70 ft in 32 s; 24 in 100 residents nearby are 65+, about 33 in 100 of them can't
+//     them who can't finish ("70 feet in 32 s; 24 in 100 residents nearby are 65+, about 33 in 100 of them can't
 //     finish"), and no panel line says "Estimated" (Bryan, 2026-12-09: "Estimated" in titles only).
 //   - An uncontrolled crossing shows the same HCM points table with a "Wait for a gap" row in place of the signal wait
 //     (Bryan, 2026-12-09: "We want values comparable across control types"), the wait's own grade on that row, and a
@@ -86,7 +86,7 @@ try {
   const older = await page.evaluate(() => [...document.querySelectorAll("#panel .pts > span")].map((s) => s.textContent));
   // the 65+ share of residents within a quarter mile, then how many of them can't finish (Bryan, 2026-12-09)
   check(typeof sig.share === "number", `signal corner ${sig.k}: the tiles carry its local 65+ share`);
-  const want = sig.ft + " ft in " + sig.s + " s; " + Math.round(sig.share * 100) + " in 100 residents nearby are 65+, about " + Math.max(1, Math.round(sig.cant * 100)) + " in 100 of them can't finish";
+  const want = sig.ft + " feet in " + sig.s + " s; " + Math.round(sig.share * 100) + " in 100 residents nearby are 65+, about " + Math.max(1, Math.round(sig.cant * 100)) + " in 100 of them can't finish";
   // each crossing's table has its own Older residents row: label, value, points
   check(older.some((t, j) => t === "Older residents" && older[j + 1] === want), `signal corner ${sig.k}: Older residents row reads "${want}"`);
   check(!/Estimated/.test(await page.locator("#panel .dv-rows").innerText()), "no panel line says Estimated");

@@ -50,6 +50,13 @@ whose cars don't stop (gap_legs()), so the stopped approach's traffic never sets
 the street (Bryan, 2026-12-09: "for crosswalks at stop signs and signals, of course there should be higher rates").
 Legs that only lead away from the corner face no sign: a street of BIG_LANES lanes and BIG_VPH an hour read on those
 alone, at a corner that isn't an all-way stop, isn't stopped, so its traffic still sets a wait (busy_outbound()).
+NO MARKED CROSSWALK AT A STOP SIGN. Bryan, on the walking grade there (docs/decisions/bike-network.md in sf-works):
+"Lower one letter". So crossing a street whose cars stop (corner_control "all_way" or "side_stop") grades one letter
+worse where street photos confirm it has no marked crosswalk (no_crosswalk, load_no_crosswalk()), and never worse than
+the same crossing would grade with no stop sign, its score and its wait for a gap at SIGNAL.YIELD_UNMARKED. One letter
+is our choice: we found no study that measures it at a stop sign, and Montgomery County, Maryland sets a similar drop
+by judgment. A crossing with no photo, or whose photos can't settle it, keeps its grade, since having no record of a crosswalk
+doesn't show there isn't one. "terms" then carries "no_crosswalk" and the letter before the drop, "score_grade".
 THE WAIT GRADE. Bryan, 2026-12-09 (docs/decisions/street-safety.md in sf-works, "Add HCM wait grade"): "Grade each
 uncontrolled crossing at the worse of its score and its grade on the HCM's wait scale, once the cutoffs are read from
 the HCM." So an uncontrolled or beacon crossing also takes the HCM's pedestrian grade at a two-way stop by average delay per
@@ -209,6 +216,29 @@ def load_lanes(B, path=LANES):
     return {(r[0], ix[r[1]]): r[2] for r in rows}
 
 
+
+CROSSWALK_PHOTOS = os.path.join(os.path.dirname(HERE), "data", "field-checks", "crosswalk-photos.json")
+
+
+def load_no_crosswalk(B, path=CROSSWALK_PHOTOS):
+    """{(corner, block)}: the legs of every crossing the photos show has no marked crosswalk, for a network's blocks B
+    (NO MARKED CROSSWALK AT A STOP SIGN). Fails loudly where a row doesn't name all of its street's blocks at its
+    corner, which means streets.json changed under the file."""
+    import json
+    with open(path, encoding="utf-8") as f:
+        rows = json.load(f)["rows"]
+    at = collections.defaultdict(set)
+    for i, name in enumerate(B["name"]):
+        for p in {B["a"][i], B["b"][i]}:
+            at[p, name].add(B["cnn"][i])
+    off = [(r["at"], r["street"]) for r in rows
+           if r["answer"] not in ("marked", "not marked", "can't tell") or not r["blocks"] or set(r["blocks"]) != at[r["corner"], r["street"]]]
+    if off or not rows:
+        raise ValueError("%d of %d rows in %s don't fit streets.json, such as %s" % (len(off), len(rows), path, off[:3]))
+    ix = {c: i for i, c in enumerate(B["cnn"])}
+    return {(r["corner"], ix[c]) for r in rows if r["answer"] == "not marked" for c in r["blocks"]}
+
+
 class WalkCorners(comfort.ComfortNetwork):
     """A ComfortNetwork that also scores walking crossings. Made from one with attach(); with_changes() keeps the
     class, so a time-of-day network scores its corners too.
@@ -296,6 +326,8 @@ class WalkCorners(comfort.ComfortNetwork):
         return all((k, p) in self.stopped or (k, p) in self.outbound for k in self.at[p] if not self.walk_role[k])
 
     lanes_at = None      # {(corner, block): lanes at the crosswalk, both halves of a divided street}: load_lanes(), set by comfort-map.py
+
+    no_crosswalk = frozenset()   # {(corner, block)} photos show unmarked: load_no_crosswalk(), set by comfort-map.py
 
     def lanes_crossed(self, p, legs):
         """The most lanes any arm of the street has at corner p: lanes_at where it has the arm, else the blocks' own."""
@@ -523,6 +555,12 @@ class WalkCorners(comfort.ComfortNetwork):
             terms.update(score_grade=grade, wait_grade=wg, wait65=shown_wait(sig["senior_wait_s"]),
                          wait_all=shown_wait(sig["wait_all_s"]))
             grade = max(grade, wg)
+        elif all((p, k) in self.no_crosswalk for k in g if not self.walk_role[k]):   # NO MARKED CROSSWALK AT A STOP SIGN
+            free = SIGNAL.score(self, j, p, g, gap=True, marked=[(1.0, SIGNAL.YIELD_UNMARKED)])
+            cap = max(hcm_grade(free["graded_score"]), gap_wait_grade(free["wait_all_s"]))
+            base.update(marked=0.0, marked_src="photos")
+            terms.update(score_grade=grade, no_crosswalk=True)
+            grade = max(grade, min(grade + 1, cap))
         return dict(base, signal=sig, model="signal", grade=grade, terms=terms)
 
     def crossing(self, j, p, g):

@@ -1465,6 +1465,24 @@
    "script": null
   },
   {
+   "name": "crosswalk-photo-checks",
+   "title": "Marked crosswalks at stop signs, read from street photos",
+   "kind": "data",
+   "path": "data/field-checks/crosswalk-photos.json",
+   "description": "42 crossings, read on January 1, 2027. Holds our answers and each photo's number and date, not the photos.",
+   "sources": [
+    {
+     "title": "Mapillary",
+     "path": "https://www.mapillary.com/"
+    }
+   ],
+   "terms": "The answers are ours. Mapillary's photos are CC BY-SA 4.0.",
+   "sections": [
+    "1.4"
+   ],
+   "script": null
+  },
+  {
    "name": "signal-timings",
    "title": "Crossing times we timed ourselves",
    "kind": "data",

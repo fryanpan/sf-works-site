@@ -37,6 +37,7 @@ const waitBand = (d) => { let g = 0; while (g < 5 && d > WAIT_CUTS[g]) g++; retu
 // ---- the data: every graded crossing carries terms that add up ----
 const blocks = read("blocks.json");
 let graded = 0, n = 0;
+const lowered = new Set();
 // the same HCM table everywhere: the signal's wait, or the wait for a gap where there's no signal or all-way stop
 const INPUTS = { wait: ["base", "lanes", "turns", "traffic", "wait", "older"], gap: ["base", "lanes", "turns", "traffic", "gap", "older"] };
 for (const t of blocks.tiles) {
@@ -81,6 +82,12 @@ for (const t of blocks.tiles) {
         assert.equal(x[2], dp, `corner ${node}: the cell's wait is the all-ages wait`);
         assert.ok(Math.abs(g - terms.score_grade) <= edge, `corner ${node}: score ${terms.score} sits in grade ${"ABCDEF"[terms.score_grade]}'s band`);
         assert.equal(x[1], Math.max(terms.score_grade, terms.wait_grade), `corner ${node}: the worse of the score's and the wait's grade`);
+      } else if (terms.no_crosswalk) {
+        // a stop sign with no marked crosswalk: the score's letter, or one worse (lib/walk_comfort.py)
+        assert.ok(["all_way", "side_stop"].includes(f.corner_control), `corner ${node}: only a stop sign's crossing takes the drop (${f.corner_control})`);
+        assert.ok(Math.abs(g - terms.score_grade) <= edge, `corner ${node}: score ${terms.score} sits in grade ${"ABCDEF"[terms.score_grade]}'s band`);
+        assert.ok(x[1] === terms.score_grade || x[1] === terms.score_grade + 1, `corner ${node}: one letter lower at most`);
+        if (x[1] > terms.score_grade) lowered.add(node);
       } else {
         assert.ok(Math.abs(g - x[1]) <= edge, `corner ${node}: score ${terms.score} sits in grade ${"ABCDEF"[x[1]]}'s band`);
       }
@@ -89,6 +96,11 @@ for (const t of blocks.tiles) {
   }
 }
 assert.ok(graded > 1000, `${graded} graded crossings in the tiles`);
+// stop signs with no marked crosswalk (Bryan: "Lower one letter"): the corners the photos confirmed, and no others
+const photos = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "field-checks", "crosswalk-photos.json"), "utf8")).rows;
+const bare = photos.filter((r) => r.answer === "not marked");
+assert.deepEqual([...lowered].map(Number).sort((a, b) => a - b), [...new Set(bare.map((r) => r.corner))].sort((a, b) => a - b),
+  "the published crossings graded one letter lower are the ones the photos show have no marked crosswalk");
 console.log(`ok   ${n} graded crossings carry terms that add to their score`);
 
 // ---- the panel: a row per input with its points, then the score and its band ----
@@ -227,6 +239,16 @@ assert.match(tpl, /These come from US studies, not SF counts/);
 assert.match(tpl, /They apply only where drivers face no signal or stop sign/);
 assert.ok(!/9 in 10 drivers|our estimates, not a measured SF rate/.test(tpl), "no 90/10 estimate left on the page");
 assert.ok(!/we don't grade that wait there/.test(tpl), "no About line saying beacons go ungraded");
+
+// a stop sign with no marked crosswalk: the score's own letter, then the letter it's lowered to and why
+const bareCell = ["stop", 1, null, { corner_control: "all_way", terms: { model: "signal", score: 1.65, score_grade: 0, no_crosswalk: true, pts: [["base", 1.65, null]] } }];
+const bareRows = ctx.gradeTerms(bareCell, []);
+assert.match(bareRows, /Grade A: up to/);
+assert.match(bareRows, /B, one letter lower: no marked crosswalk/);
+bareCell[1] = 0;   // a street so quiet the stop sign changes nothing: no drop, no row
+assert.doesNotMatch(ctx.gradeTerms(bareCell, []), /one letter lower/);
+assert.match(tpl, /f\.terms\.no_crosswalk\) L\.push\(\["Crosswalk", "Not marked"\]\)/, "the crossing's reasons say it isn't marked");
+assert.ok(tpl.includes(`checked ${photos.length} of these crossings`) && tpl.includes(`${bare.length} have no marked crosswalk`), "the method's counts are the file's");
 
 // another time of day: the points say which period they are for
 ctx.tod = "pm";

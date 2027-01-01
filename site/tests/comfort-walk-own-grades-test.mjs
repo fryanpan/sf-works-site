@@ -83,7 +83,10 @@ for (const t of read("blocks.json").tiles) {
       if (!near(terms.score, wg.models.signal.cuts)) {
         // a street's one grade is its worst read (walk_comfort.py ONE SCORE PER STREET), whose terms ride along
         // or, waiting for a gap, the worse of that band and the wait's own grade (Bryan, 2026-12-09, "Add HCM wait grade")
-        assert.equal(x[1], Math.max(hcm(terms.score), terms.wait_grade == null ? 0 : terms.wait_grade),
+        // or, at a stop sign with no marked crosswalk, up to one letter worse (lib/walk_comfort.py, NO MARKED CROSSWALK AT A STOP SIGN)
+        const drop = terms.no_crosswalk ? x[1] - terms.score_grade : 0;
+        assert.ok(drop === 0 || drop === 1, `corner ${node}: no marked crosswalk lowers the grade one letter at most`);
+        assert.equal(x[1] - drop, Math.max(hcm(terms.score), terms.wait_grade == null ? 0 : terms.wait_grade),
           `corner ${node}: a ${f.corner_control} crossing's grade is the HCM band of ${terms.score}${terms.wait_grade == null ? "" : " or its wait's grade"}`);
       }
       const keys = terms.pts.map((q) => q[0]);

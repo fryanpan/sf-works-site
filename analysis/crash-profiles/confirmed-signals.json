@@ -1,0 +1,92 @@
+{
+ "about": "Signals found so far that a city page says are on, and that DataSF ybh5-27n2 leaves out or still calls pending. Not a full audit. The city list was last updated 2024-05-28, and three of these rows were on before then. analysis/crash-profiles/calm-inputs.py counts each as a signal. One row per street corner, by its centerline node (cnn), so one signal over two corners has two rows. Remove a row once the city's list has it as a SIGNAL.",
+ "checked": "2026-12-31",
+ "known_missing": [
+  {"what": "Seven signals and six flashing beacons added in 2026, which SFMTA counts but doesn't name", "source": "https://www.sfmta.com/blog/2026-year-review-safer-streets-more-livable-san-francisco"},
+  {"what": "Folsom at Falmouth, Folsom at Rausch, and Folsom midblock between 4th and 5th: still PENDING SIGNAL in the city list. SFMTA counts one midblock and two alleyway crossings among Folsom's 15 signals, but doesn't say they're on", "source": "https://www.sfmta.com/projects/folsom-street-implementation"},
+  {"what": "Hattie and Market: flashing beacons on since 2024-05-14, still PENDING BEACON in the city list. This file holds only full signals", "source": "https://www.sfmta.com/projects/contract-65-new-traffic-signals"}
+ ],
+ "rows": [
+  {
+   "cnn": "33521000",
+   "streets": [
+    "GREAT HWY",
+    "SKYLINE BLVD"
+   ],
+   "on": "2025-01",
+   "source": "https://www.sfmta.com/blog/preparing-great-highway-changes-new-traffic-signals-and-safety-improvements-place",
+   "says": "Our state partners at Caltrans activated a new signal at Great Highway Extension and Skyline Boulevard in January."
+  },
+  {
+   "cnn": "27804000",
+   "streets": [
+    "41ST AVE",
+    "LINCOLN WAY"
+   ],
+   "on": "2025-02-19",
+   "source": "https://www.sfmta.com/blog/preparing-great-highway-changes-new-traffic-signals-and-safety-improvements-place",
+   "says": "On Feb. 19, our Signal Shop activated a new signal at 41st Avenue and Lincoln Way."
+  },
+  {
+   "cnn": "32890000",
+   "streets": [
+    "39TH AVE",
+    "SKYLINE BLVD",
+    "SLOAT BLVD"
+   ],
+   "on": "2025-02-28",
+   "source": "https://www.sfmta.com/projects/contract-65-new-traffic-signals",
+   "says": "New traffic signals at 39th Avenue, Skyline Boulevard, and Sloat Boulevard were activated on 2/28/2025"
+  },
+  {
+   "cnn": "21579000",
+   "streets": [
+    "ALEMANY BLVD",
+    "LAWRENCE AVE"
+   ],
+   "on": "2023-11-30",
+   "source": "https://www.sfmta.com/projects/contract-65-new-traffic-signals",
+   "says": "Alemany Boulevard and Lawrence Avenue, activated 11/30/2023"
+  },
+  {
+   "cnn": "33614000",
+   "streets": [
+    "09TH ST",
+    "DIVISION ST"
+   ],
+   "on": "2024-01-11",
+   "source": "https://www.sfmta.com/projects/contract-65-new-traffic-signals",
+   "says": "9th Street, Division Street, and San Bruno Avenue, activated 1/11/2024"
+  },
+  {
+   "cnn": "23880000",
+   "streets": [
+    "DIVISION ST",
+    "SAN BRUNO AVE"
+   ],
+   "on": "2024-01-11",
+   "source": "https://www.sfmta.com/projects/contract-65-new-traffic-signals",
+   "says": "9th Street, Division Street, and San Bruno Avenue, activated 1/11/2024"
+  },
+  {
+   "cnn": "20813000",
+   "streets": [
+    "LOOMIS ST",
+    "OAKDALE AVE"
+   ],
+   "on": "2024-12-05",
+   "source": "https://www.sfmta.com/projects/contract-65-new-traffic-signals",
+   "says": "Loomis Street and Oakdale Avenue, activated 12/5/2024"
+  },
+  {
+   "cnn": "21705000",
+   "streets": [
+    "ALEMANY BLVD",
+    "ROUSSEAU ST"
+   ],
+   "on": "2024-12-19",
+   "source": "https://www.sfmta.com/projects/contract-65-new-traffic-signals",
+   "says": "Alemany Boulevard and Rousseau Street were activated on 12/19/2024"
+  }
+ ]
+}

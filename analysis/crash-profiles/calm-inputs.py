@@ -18,7 +18,8 @@ TURNS  For every route, each corner it passes through gives (block in, corner, b
   on `block in` and leaves on `block out`. outcomes.py decides from these which street the route crosses.
 
 CONTROL  Each corner's signal (DataSF ybh5-27n2, the types SIGNAL_TYPES counts, plus the PENDING and FUTURE SIGNAL
-  rows osm-built-signals.json lists because OpenStreetMap shows them built) and, for
+  rows osm-built-signals.json lists because OpenStreetMap shows them built, plus the corners confirmed-signals.json
+  lists because a city page says their signal is on though the list leaves it out or calls it pending) and, for
   each block meeting it, whether traffic arriving on that block faces a stop sign (DataSF 4542-gpa3, one row per sign
   with the corner's CNN, its street and cross street, and the direction of traffic it faces; status L left out, as
   fix-reach.py does). A sign stops arms of one street only (match_stops()). The facing is only ever N, S, E or W, so
@@ -92,6 +93,7 @@ FACING_DEG = {"NB": 0, "NE": 45, "EB": 90, "SE": 135, "SB": 180, "SW": 225, "WB"
 SIGNAL_SNAP_FT = 100   # a signal's point to its corner: the nearest network corner this near (signal_corners())
 SIGNAL_KEEP_FT = 250   # its cnn's corner keeps the signal up to this far when it is on one of the row's streets
 OSM_BUILT = HERE / "osm-built-signals.json"
+CONFIRMED = HERE / "confirmed-signals.json"
 FACING_TOL = 50   # degrees between a sign's facing and an arm's direction of travel toward the corner
 OWN_TOL = 70      # the same, for an arm of the sign's own street bringing traffic in, before its cross street
 NAMED_TOL = 90    # the same, for an arm of the sign's own street, when nothing nearer matched
@@ -357,6 +359,28 @@ def signal_corners(rows, n_cnn, n_xy, built=(), n_names=None):
     return sorted(out), dict(sorted(tally.items()))
 
 
+def confirmed_corners(n_cnn, n_names):
+    """(sorted network corners confirmed-signals.json lists, the "sources" note). Stops when a row's node isn't a
+    network corner or one of its streets doesn't meet it, so a mistyped cnn can't put a signal at the wrong corner."""
+    rows = json.load(open(CONFIRMED, encoding="utf-8"))["rows"]
+    node_of = {v: k for k, v in n_cnn.items()}
+    for r in rows:
+        n = node_of.get(r["cnn"])
+        check(n is not None and set(r["streets"]) <= n_names[n],
+              "confirmed-signals.json: %s is not the corner of %s" % (r["cnn"], " and ".join(r["streets"])))
+    return sorted({node_of[r["cnn"]] for r in rows}), "%d corners with a signal a city page says is on " \
+        "(confirmed-signals.json)" % len(rows)
+
+
+def corner_streets(B):
+    """{network corner: the street names meeting it}."""
+    out = collections.defaultdict(set)
+    for i, nm in enumerate(B["name"]):
+        out[B["a"][i]].add(nm)
+        out[B["b"][i]].add(nm)
+    return out
+
+
 def on_street(names, corner_names):
     """True when one of a ybh5-27n2 row's street names (often without its suffix: "DOLORES") is a street at the
     corner ("DOLORES ST")."""
@@ -374,11 +398,10 @@ def street_key(s):
 def control(B, n_cnn, n_xy, toward, outbound):
     sig_src = sfdata.fetch("ybh5-27n2", select="cnn,type,street1,street2,shape", floor=1400)
     built = {r["cnn"] for r in json.load(open(OSM_BUILT, encoding="utf-8"))["rows"]}
-    n_names = collections.defaultdict(set)
-    for i, nm in enumerate(B["name"]):
-        n_names[B["a"][i]].add(nm)
-        n_names[B["b"][i]].add(nm)
+    n_names = corner_streets(B)
     signal, sig_tally = signal_corners(sig_src.rows, n_cnn, n_xy, built, n_names)
+    confirmed, confirmed_src = confirmed_corners(n_cnn, n_names)
+    signal = sorted(set(signal) | set(confirmed))
     stops = sfdata.fetch("4542-gpa3", select="cnn,street,x_street,st_facing,status", floor=10000)
     signs = collections.defaultdict(list)   # corner CNN -> [(facing bearing, street, cross street)], one per sign
     for r in stops.rows:
@@ -412,6 +435,7 @@ def control(B, n_cnn, n_xy, toward, outbound):
     check(n_unmatched <= 0.03 * n_signs, "%d of %d stop signs on network corners match no approach" % (n_unmatched, n_signs))
     return signal, stopped, {"signals": "DataSF ybh5-27n2, read %s; rows placed %s; PENDING or FUTURE SIGNAL rows OSM "
                                         "shows built: %d (osm-built-signals.json)" % (sig_src.fetched_on, sig_tally, len(built)),
+                             "signals_confirmed": confirmed_src,
                              "stops": "DataSF 4542-gpa3, read %s" % stops.fetched_on,
                              "stop_corners": len(signs), "stop_corners_on_network": on_net,
                              "stop_signs_on_network": n_signs, "stop_signs_unmatched": n_unmatched}
@@ -661,6 +685,17 @@ def turns_only():
     write_text(OUT, json.dumps(out, separators=(",", ":"), sort_keys=True) + "\n")
 
 
+def signals_only():
+    """confirmed-signals.json's corners alone, added to the held calm-inputs.json, with no fetch. It only adds: a row
+    taken out of the list goes at the next full run."""
+    B = json.load(open(STREETS, encoding="utf-8"))["blocks"]
+    out = json.load(open(OUT, encoding="utf-8"))
+    nodes, note = confirmed_corners(network(B)[0], corner_streets(B))
+    out["signal_nodes"] = sorted(set(out["signal_nodes"]) | set(nodes))
+    out["sources"]["signals_confirmed"] = note
+    write_text(OUT, json.dumps(out, separators=(",", ":"), sort_keys=True) + "\n")
+
+
 def main():
     S = json.load(open(STREETS, encoding="utf-8"))
     B = S["blocks"]
@@ -706,4 +741,4 @@ def main():
 
 
 if __name__ == "__main__":
-    turns_only() if "--turns" in sys.argv[1:] else main()
+    turns_only() if "--turns" in sys.argv[1:] else signals_only() if "--signals" in sys.argv[1:] else main()

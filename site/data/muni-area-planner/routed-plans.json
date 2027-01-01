@@ -755,6 +755,48 @@
     "visitacion-valley": [346, 209],
     "west-of-twin-peaks": [616, 168],
     "western-addition": [100, 93]
+   },
+   "minutes": {
+    "bayview-hunters-point": [3039, 2854],
+    "bernal-heights": [5967, 5258],
+    "castro-upper-market": [651, 521],
+    "chinatown": [154, 155],
+    "excelsior": [0, 1],
+    "financial-district-south-beach": [1194, 1192],
+    "glen-park": [730, 588],
+    "golden-gate-park": [8, 5],
+    "haight-ashbury": [581, 230],
+    "hayes-valley": [209, 222],
+    "inner-richmond": [83, 121],
+    "inner-sunset": [1468, 1386],
+    "japantown": [20, 9],
+    "lakeshore": [1508, 1647],
+    "lone-mountain-usf": [49, 36],
+    "marina": [204, 489],
+    "mclaren-park": [2, 1],
+    "mission": [530, 381],
+    "mission-bay": [801, 755],
+    "nob-hill": [206, 358],
+    "noe-valley": [404, 379],
+    "north-beach": [330, 336],
+    "oceanview-merced-ingleside": [124, 77],
+    "outer-mission": [10, 129],
+    "outer-richmond": [76, 243],
+    "pacific-heights": [1, 81],
+    "portola": [373, 271],
+    "potrero-hill": [1711, 1655],
+    "presidio": [244, 355],
+    "presidio-heights": [0, 27],
+    "russian-hill": [24, 168],
+    "seacliff": [0, 3],
+    "south-of-market": [679, 659],
+    "sunset-parkside": [4526, 4009],
+    "tenderloin": [313, 213],
+    "treasure-island": [1400, 1274],
+    "twin-peaks": [2971, 2301],
+    "visitacion-valley": [478, 264],
+    "west-of-twin-peaks": [812, 217],
+    "western-addition": [115, 111]
    }
   },
   {
@@ -999,6 +1041,48 @@
     "visitacion-valley": [680, 517],
     "west-of-twin-peaks": [2178, 1791],
     "western-addition": [324, 312]
+   },
+   "minutes": {
+    "bayview-hunters-point": [5963, 5598],
+    "bernal-heights": [8254, 7519],
+    "castro-upper-market": [1777, 1673],
+    "chinatown": [347, 327],
+    "excelsior": [51, 1768],
+    "financial-district-south-beach": [1900, 1935],
+    "glen-park": [2048, 1912],
+    "golden-gate-park": [26, 22],
+    "haight-ashbury": [1382, 612],
+    "hayes-valley": [560, 452],
+    "inner-richmond": [705, 626],
+    "inner-sunset": [2453, 2235],
+    "japantown": [173, 119],
+    "lakeshore": [3844, 4193],
+    "lone-mountain-usf": [267, 395],
+    "marina": [505, 978],
+    "mclaren-park": [46, 41],
+    "mission": [780, 798],
+    "mission-bay": [1383, 1101],
+    "nob-hill": [1578, 1623],
+    "noe-valley": [2585, 2597],
+    "north-beach": [703, 535],
+    "oceanview-merced-ingleside": [1174, 1664],
+    "outer-mission": [221, 262],
+    "outer-richmond": [554, 834],
+    "pacific-heights": [407, 418],
+    "portola": [564, 400],
+    "potrero-hill": [5150, 5048],
+    "presidio": [525, 654],
+    "presidio-heights": [0, 93],
+    "russian-hill": [324, 616],
+    "seacliff": [116, 120],
+    "south-of-market": [1862, 1811],
+    "sunset-parkside": [5213, 4923],
+    "tenderloin": [446, 392],
+    "treasure-island": [2634, 2760],
+    "twin-peaks": [5443, 5385],
+    "visitacion-valley": [884, 645],
+    "west-of-twin-peaks": [4446, 3894],
+    "western-addition": [393, 374]
    }
   },
   {
@@ -1275,6 +1359,49 @@
     "visitacion-valley": [2401, 2609],
     "west-of-twin-peaks": [3113, 3199],
     "western-addition": [1154, 1276]
+   },
+   "minutes": {
+    "bayview-hunters-point": [11679, 11772],
+    "bernal-heights": [11498, 10323],
+    "castro-upper-market": [3235, 3216],
+    "chinatown": [687, 675],
+    "excelsior": [912, 2326],
+    "financial-district-south-beach": [3327, 3057],
+    "glen-park": [2597, 2302],
+    "golden-gate-park": [44, 36],
+    "haight-ashbury": [3993, 2855],
+    "hayes-valley": [1621, 1608],
+    "inner-richmond": [2186, 2060],
+    "inner-sunset": [4120, 3774],
+    "japantown": [535, 542],
+    "lakeshore": [5678, 5403],
+    "lincoln-park": [1, 2],
+    "lone-mountain-usf": [2065, 2266],
+    "marina": [2160, 2700],
+    "mclaren-park": [334, 332],
+    "mission": [2513, 2540],
+    "mission-bay": [3225, 3108],
+    "nob-hill": [2307, 2232],
+    "noe-valley": [6141, 5514],
+    "north-beach": [2005, 1817],
+    "oceanview-merced-ingleside": [6545, 6011],
+    "outer-mission": [1168, 968],
+    "outer-richmond": [6099, 5896],
+    "pacific-heights": [2025, 1630],
+    "portola": [3653, 3508],
+    "potrero-hill": [7957, 8034],
+    "presidio": [998, 1245],
+    "presidio-heights": [844, 1008],
+    "russian-hill": [1154, 1417],
+    "seacliff": [267, 284],
+    "south-of-market": [2665, 2730],
+    "sunset-parkside": [13282, 12139],
+    "tenderloin": [776, 632],
+    "treasure-island": [3330, 3511],
+    "twin-peaks": [7009, 7388],
+    "visitacion-valley": [3692, 4327],
+    "west-of-twin-peaks": [10724, 11156],
+    "western-addition": [1650, 1715]
    }
   }
  ],
@@ -1295,6 +1422,7 @@
       152.1
      ],
      "faster": [12101, 12201],
+     "minutes": [21037, 21470],
      "buses": {
       "31": 12,
       "38R": 17,
@@ -1318,6 +1446,7 @@
       96.1
      ],
      "faster": [4103, 4807],
+     "minutes": [5656, 6856],
      "buses": {
       "1": 10,
       "43": 6,
@@ -1342,6 +1471,7 @@
       111.5
      ],
      "faster": [5242, 5024],
+     "minutes": [9582, 9165],
      "buses": {
       "1": 6,
       "2": 10,
@@ -1366,6 +1496,7 @@
       205.2
      ],
      "faster": [9051, 9061],
+     "minutes": [29813, 29988],
      "buses": {
       "7": 7,
       "18": 8,
@@ -1389,6 +1520,7 @@
       91.3
      ],
      "faster": [4889, 4148],
+     "minutes": [9686, 8345],
      "buses": {
       "6": 6,
       "7": 17,
@@ -1412,6 +1544,7 @@
       119
      ],
      "faster": [5710, 5500],
+     "minutes": [12699, 12235],
      "buses": {
       "12": 7,
       "15": 10,
@@ -1437,6 +1570,7 @@
       178.9
      ],
      "faster": [7881, 7820],
+     "minutes": [24022, 24056],
      "buses": {
       "23": 14,
       "36": 6,
@@ -1461,6 +1595,7 @@
       158.8
      ],
      "faster": [9035, 8294],
+     "minutes": [22879, 22219],
      "buses": {
       "24": 15,
       "33": 2,
@@ -1484,6 +1619,7 @@
       130.8
      ],
      "faster": [5782, 5691],
+     "minutes": [17461, 16569],
      "buses": {
       "23": 15,
       "27": 11,
@@ -1508,6 +1644,7 @@
       121.5
      ],
      "faster": [6040, 5881],
+     "minutes": [15121, 15651],
      "buses": {
       "15": 8,
       "55": 5,
@@ -1528,6 +1665,7 @@
       205.6
      ],
      "faster": [9507, 8949],
+     "minutes": [27599, 27335],
      "buses": {
       "15": 18,
       "19": 5,
@@ -1553,6 +1691,7 @@
       143.7
      ],
      "faster": [6793, 6928],
+     "minutes": [14010, 14533],
      "buses": {
       "8": 10,
       "29": 2,
@@ -1579,6 +1718,7 @@
       30.4
      ],
      "faster": [953, 890],
+     "minutes": [2983, 3112],
      "buses": {
       "18": 10,
       "29": 7,
@@ -1602,6 +1742,7 @@
       18.3
      ],
      "faster": [1001, 999],
+     "minutes": [2914, 2889],
      "buses": {
       "23": 16,
       "29": 4,
@@ -1626,6 +1767,7 @@
       23.6
      ],
      "faster": [1187, 1215],
+     "minutes": [2551, 2614],
      "buses": {
       "23": 1,
       "29": 19,

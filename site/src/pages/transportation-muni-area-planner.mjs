@@ -173,7 +173,7 @@ export const LINE_FACTS = FACTS.lines.map((l) => ({ ...l, gap: FACTS.gaps[l.name
 export const LINE_HOODS = Object.fromEntries(FACTS.lines.map((l) => [l.name, Object.keys(l.in).sort()]));
 
 const MODEL_JS = [model.leverMaps, model.delta, model.pCurve, model.freeShare, model.anchor, model.pairShare, model.lineParts,
-  model.together, model.checkedAt, model.checkRange, model.countNote, model.gainView, model.faster, model.twoFigures, model.aboutCount, model.lineNote, model.wholeParts, model.stopOf, model.purchases, model.leftOver, model.fleetNote, model.overBudget, model.buyLine, model.costLine, model.pairMinutes, model.scenario, model.tallyFree, model.busK, model.allocate, model.groups, model.areaLabels,
+  model.together, model.checkedAt, model.checkRange, model.fasterCount, model.gainView, model.faster, model.twoFigures, model.aboutCount, model.lineNote, model.wholeParts, model.stopOf, model.purchases, model.leftOver, model.fleetNote, model.overBudget, model.buyLine, model.costLine, model.pairMinutes, model.scenario, model.tallyFree, model.busK, model.allocate, model.groups, model.areaLabels,
   model.planFor, model.editScenario, model.tallySplit, model.editDelta, model.editHoods, model.viewHoods, model.budgetRows,
   model.addEdits, model.viewRow]
   .map((f) => f.toString().replace(/^export /, "")).join("\n");
@@ -251,7 +251,6 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
 .bp-gain { font-size: 0.9rem; line-height: 1.45; min-height: 4.75em; font-variant-numeric: tabular-nums; margin-top: 6px; }
 .bp-gain.off { visibility: hidden; }
 .bp-gain b { font-size: 1rem; } .bp-nw { white-space: nowrap; }
-.bp-gain small.why { display: block; color: var(--muted); font-size: 0.85rem; }
 .bp-def, .bp-bad { font-size: 0.85rem; line-height: 1.35; color: var(--muted); margin: 4px 0 0; }
 .bp-bad { color: var(--ink); } .bp-bad[hidden] { display: none; }
 .bp-bar { margin: 8px 0 10px; }
@@ -364,7 +363,7 @@ export function render() {
       <p class="bp-bad" id="bp-bad" role="status" hidden></p>
       <div class="bp-fast" id="bp-fast"></div>
       <div class="bp-what" id="bp-what"></div>
-      <div class="bp-gain" id="bp-gain"><span id="bp-chg"></span> <span class="bp-nw">today${infoButton("bp-gain-i", "these figures")}</span><span id="bp-why"></span>${infoPopover("bp-gain-i", ['<span id="bp-gain-own"></span>' + ` <a href="${path}/about/#routed-whole">How we test plans</a>`, '<span id="bp-avg"></span>' + COUNTS, BUSY])}</div>
+      <div class="bp-gain" id="bp-gain"><span id="bp-chg"></span> <span class="bp-nw">today${infoButton("bp-gain-i", "these figures")}</span>${infoPopover("bp-gain-i", ['<span id="bp-gain-own"></span>' + ` <a href="${path}/about/#routed-whole">How we test plans</a>`, '<span id="bp-avg"></span>' + COUNTS, BUSY])}</div>
       <p class="bp-def" id="bp-def">${DEFINE}</p>
     </div>
   </div>
@@ -464,28 +463,30 @@ ${MODEL_JS}
     var span = checkRange(CK, plan(), budget, gain), G = gainView(gain, span, F.alloc.n > 0 || hasEdits(), hasEdits());
     var wait = waiting(), bad = wait.filter(function (h) { return failed[h]; });
     var chg = document.getElementById("bp-chg"), fast = document.getElementById("bp-fast"), what = document.getElementById("bp-what"), who = TRIPS[st.trip].who;
-    // the headline: everyone whose Muni trip would be a minute or more faster, out of everyone, each counted once
-    var none = !!wait.length || G.kind === "none", quicker = aboutCount(now[4]), noted = none || hasEdits() ? "" : countNote(CK, plan(), budget);
+    // the headline: everyone whose Muni trip would be a minute or more faster, out of everyone, each counted once. Where the full
+    // check counted otherwise, the check's count is the headline, the average and the picked area's percent on the map
+    var C = fasterCount(CK, plan(), budget, now[4], now[5], hasEdits()), ours = now[4];
+    now[4] = Math.min(C.people, base[2]); now[5] = C.minutes;
+    var none = !!wait.length || G.kind === "none", quicker = aboutCount(now[4]), noted = none || C.how !== "rough" ? "" : " This count is rough.";
     if (bad.length) fast.textContent = "Couldn't load the trips for " + bad.length + " neighborhood" + (bad.length > 1 ? "s" : "") + ". ";
     else if (wait.length) fast.textContent = "Counting your line edits…";
     else fast.textContent = none ? "No change yet" : quicker;
     what.textContent = none ? "" : (now[4] < 9.5 ? "Fewer than 10 of " : "of ") + (base[2] >= 100 ? "about " : "") + fmt(twoFigures(base[2])) + " " + who + " would have a Muni trip at least a minute faster if they took it" + "." +
-      (!Math.round(now[4]) ? "" : st.trip === "w" ? " Most commuters don't ride Muni today." : " This counts students who could ride, not only riders.") + (noted || now[4] < 10 * gain && gain >= 1 ? noted || " Many " + (Math.round(now[4]) ? "more " : "") + "would save less." : "");   // the full check's count takes the place of that line where it differs, so the figures under it stay put; a gain of many small shifts, with few whole minutes in it
+      (!Math.round(now[4]) ? "" : st.trip === "w" ? " Most commuters don't ride Muni today." : " This counts students who could ride, not only riders.") + (noted || now[4] < 10 * gain && gain >= 1 ? noted || " Many " + (Math.round(now[4]) ? "more " : "") + "would save less." : "");   // calling the count rough takes the place of that line, so the figures under it stay put; a gain of many small shifts, with few whole minutes in it
     document.getElementById("bp-avg").textContent = !none && now[4] >= 9.5 ? "The faster trips save " + (now[5] / now[4]).toFixed(1) + " minutes on average. " : "";
     what.classList.toggle("h", st.trip === "h");
     // second, the gain in safe alternatives, with today's total beside it: a total with the gain added would be one exact number again
     chg.innerHTML = "<b>" + G.big + "</b>" + (G.unsure ? " whether more would have a safe alternative" : G.big === "Almost no change" ? " in who has a safe alternative" : " with a safe alternative") + G.small + ", on top of " + (base[0] >= 100 ? "about " : "") + fmt(twoFigures(base[0]));
-    // R5 keeps every other line's times, so a faster line can miss a transfer: a real timetable would be redrawn
-    var quick = hasEdits() && Object.keys(st.edits).some(function (x) { return st.edits[x].p > 0; });
-    document.getElementById("bp-why").innerHTML = quick && Math.round(gain) < 0 && !wait.length ? "<small class='why'>Other lines keep today's times here, so some transfers get worse.</small>" : "";
     if (bad.length) { var tb = document.createElement("button"); tb.type = "button"; tb.className = "bp-reset"; tb.textContent = "Try again"; tb.addEventListener("click", retry); fast.appendChild(tb); }
     chg.dataset.pending = wait.length ? "1" : "0"; chg.dataset.kind = G.kind; chg.dataset.own = String(Math.round(gain));
     fast.dataset.count = String(Math.round(now[4])); fast.dataset.minutes = now[4] ? (now[5] / now[4]).toFixed(1) : "0";
     document.getElementById("bp-gain").classList.toggle("off", none);
     // how far to trust it, in every view: what the range is, or what wasn't checked
-    document.getElementById("bp-gain-own").textContent = G.kind === "unchecked" ? "We added up what each line does on its own. We haven't tested " + (hasEdits() ? "line edits" : !CK ? (own ? "a neighborhood's student plan" : "this district's student plan") : "this budget") + " with every bus running at once." :
+    document.getElementById("bp-gain-own").textContent = (G.kind === "unchecked" ? "We added up what each line does on its own. We haven't tested " + (hasEdits() ? "line edits" : !CK ? (own ? "a neighborhood's student plan" : "this district's student plan") : "this budget") + " with every bus running at once." :
       (G.kind === "checked" ? "We tested this plan 8 times with every bus running at once, starting at different minutes." : "We tested a smaller and a larger budget with every bus running at once, and this one falls between.") +
-      (G.unsure ? " The results ran from " + G.range + ", so we can't tell." : G.tiny ? (G.range.includes(" to ") ? " The results ran from " + G.range + "." : " Every result came out at about " + G.range + ".") : " The range is the lowest and highest result" + (G.ran ? ", stretched to take in our own estimate." : "."));
+      (G.unsure ? " The results ran from " + G.range + ", so we can't tell." : G.tiny ? (G.range.includes(" to ") ? " The results ran from " + G.range + "." : " Every result came out at about " + G.range + ".") : " The range is the lowest and highest result" + (G.ran ? ", stretched to take in our own estimate." : ".")) +
+      (none || C.how !== "checked" && C.how !== "between" ? "" : " The count of faster trips " + (C.how === "checked" ? "is from that test" : "is set by those tests") + " too. Adding up each line gave " + (ours < 9.5 ? "fewer than 10" : ours < 100 ? Math.round(ours) : "about " + fmt(twoFigures(ours))) + ".")) +
+      (noted && C.near && Math.round(C.near.people) >= 100 ? " At $" + C.near.budget / 1e6 + " million that test found about " + fmt(twoFigures(C.near.people)) + " faster trips." : "");
     document.getElementById("bp-bars-l").textContent = LB.bars;
     document.getElementById("bp-buys-l").textContent = LB.buys;
     // today's count in each group, and what the plan adds to it, unless the tests can't tell a gain from a loss
@@ -505,7 +506,7 @@ ${MODEL_JS}
     var buy = purchases(F.alloc, hasEdits() ? st.edits : {}, PRICE), n = buy.buses, first = plan()[0];
     var bus = function (k, name) { var L = lineOf(name); return k + (L && L.kind === "metro" ? " train" + (k > 1 ? "s" : "") : " bus" + (k > 1 ? "es" : "")); };
     var li = buy.rows.map(function (x, k) {
-      var also = [x.k > 1 ? x.k + "× service" : "", x.p > 0 ? x.p + "% faster" : "", x.stops ? "fewer stops" : ""].filter(Boolean).join(", ");
+      var also = [x.k > 1 ? x.k + "× service" : "", x.stops ? "fewer stops" : ""].filter(Boolean).join(", ");
       return "<li" + (k > 5 ? " hidden" : "") + ">" + (x.b ? "+" + bus(x.b, x.name) + " on the " + x.name + (lineOf(x.name) && lineOf(x.name).rush ? ", rush hours only" : "") + (also ? ", " + also : "") : x.name + ": " + also) + "<small>" + lineNote(lineOf(x.name), (PRICE[x.name] || {}).peak) + "</small></li>";
     });
     document.getElementById("bp-buys").innerHTML = li.length ? li.join("") : '<li class="more">' + (hasEdits() ? "No buses added" : first ? "Nothing yet. The first purchase is " + bus(first[1], first[0]) + " on the " + first[0] + ", " + costLine(first[2], first[1], B.vehicle.yearly) + "." : "No bus we can price helps here.") + "</li>";
@@ -620,33 +621,25 @@ ${MODEL_JS}
         '<input type="range" id="bp-b" min="0" max="' + Math.floor(2 * P.peak) + '" step="1" value="' + (s.b || 0) + '">'
       : '<div class="bp-row"><label for="bp-k">Service</label><span class="bp-val">' + (s.k === 1 ? "Today" : s.k + "×") + "</span></div>" +
         '<input type="range" id="bp-k" min="1" max="3" step="0.25" value="' + s.k + '">';
-    // faster riding or fewer stops set within one neighborhood stays there: its levers were routed for that stretch
-    var local = s.in && (s.scope !== "line" && s.p > 0 || s.stops) && !(here && s.in === st.area);
+    // fewer stops set within one neighborhood stays there: the change was routed for that stretch
+    var local = s.in && s.stops && !(here && s.in === st.area);
     var edited = Object.keys(st.edits).length;
     box.innerHTML = '<p class="bp-note">' + (here ? "Lines serving " + where : where === "Citywide" ? "Every line, citywide" : "Lines serving " + where) + "</p>" + picker + freq +
-      '<div class="bp-row"><label for="bp-p">Faster riding</label><span class="bp-val">' + s.p + "%</span></div>" +
-      '<input type="range" id="bp-p" min="0" max="30" step="5" value="' + s.p + '">' +
-      (here ? '<details class="bp-more"><summary>More changes</summary>' +
-        '<div class="bp-chips" role="group" aria-label="Where faster"><button type="button" class="bp-chip" data-scope="area" aria-pressed="' + (s.scope !== "line") + '">In neighborhood</button><button type="button" class="bp-chip" data-scope="line" aria-pressed="' + (s.scope === "line") + '">Whole line</button></div>' +
-        (stopsHere(name) ? '<div class="bp-row"><label for="bp-st">Fewer stops here</label><input type="checkbox" id="bp-st"' + (s.stops ? " checked" : "") + "></div>" : "") +
-        "</details>" : "") +
-      (local ? '<p class="bp-note">Faster riding or fewer stops set in ' + areaName("hood", s.in) + " count for its residents only.</p>" : "") +
+      (here && stopsHere(name) ? '<details class="bp-more"><summary>More changes</summary><div class="bp-row"><label for="bp-st">Fewer stops here</label><input type="checkbox" id="bp-st"' + (s.stops ? " checked" : "") + "></div></details>" : "") +
+      (local ? '<p class="bp-note">Fewer stops set in ' + areaName("hood", s.in) + " counts for its residents only.</p>" : "") +
       (edited ? '<button class="bp-reset" type="button" id="bp-reseed">Back to the budget (' + edited + " line" + (edited > 1 ? "s" : "") + " edited)</button>" : "");
     function set(patch) {
       var e = Object.assign({}, s, patch);
-      if (!here && "p" in patch) e.scope = "line";           // outside a neighborhood, faster means the whole line
-      if (here && (e.scope !== "line" && e.p > 0 || e.stops)) e.in = st.area;
-      if (!(e.scope !== "line" && e.p > 0 || e.stops)) delete e.in;
+      if (here && e.stops) e.in = st.area;
+      if (!e.stops) delete e.in;
       var b0 = budgetBuses()[name] || 0;
-      if ((e.b || 0) === b0 && !(e.k > 1) && !(e.p > 0) && !e.stops) delete st.edits[name]; else st.edits[name] = e;
+      if ((e.b || 0) === b0 && !(e.k > 1) && !e.stops) delete st.edits[name]; else st.edits[name] = e;
       update();
     }
     box.querySelectorAll("[data-line]").forEach(function (b) { b.addEventListener("click", function () { st.line = b.dataset.line; drawAdv(); saveUrl(); }); });
     var sel = document.getElementById("bp-line"); if (sel) sel.addEventListener("change", function () { st.line = sel.value; drawAdv(); saveUrl(); });
     var bb = document.getElementById("bp-b"); if (bb) bb.addEventListener("input", function (e) { set({ b: +e.target.value }); });
     var bk = document.getElementById("bp-k"); if (bk) bk.addEventListener("input", function (e) { set({ k: +e.target.value }); });
-    document.getElementById("bp-p").addEventListener("input", function (e) { set({ p: +e.target.value }); });
-    box.querySelectorAll("[data-scope]").forEach(function (b) { b.addEventListener("click", function () { set({ scope: b.dataset.scope }); }); });
     var stp = document.getElementById("bp-st"); if (stp) stp.addEventListener("change", function (e) { set({ stops: e.target.checked }); });
     var rs = document.getElementById("bp-reseed"); if (rs) rs.addEventListener("click", function () { st.edits = {}; update(); });
   }
@@ -685,10 +678,12 @@ ${MODEL_JS}
     if (q.get("e")) q.get("e").split(",").forEach(function (x) {
       var p = x.split("."); if (p.length < 6) return;
       var name = decodeURIComponent(p[0]); if (!LH[name]) return;
-      var e = { b: +p[1] || 0, k: +p[2] || 1, p: +p[3] || 0, scope: p[4] === "l" ? "line" : "area", stops: p[5] === "1" };
+      var e = { b: +p[1] || 0, k: +p[2] || 1, p: 0, scope: p[4] === "l" ? "line" : "area", stops: p[5] === "1" };
+      // an older link may carry a faster ride, which the page no longer offers: the rest of the edit stands, and one with nothing else is dropped
+      if (+p[3] > 0 && !e.b && !(e.k > 1) && !e.stops) return;
       // an older link's neighborhood-only change carries no neighborhood: it's the one picked
       var inn = p[6] || (st.by === "hood" && st.area) || null;
-      if (inn && (e.scope !== "line" && e.p > 0 || e.stops)) e.in = inn;
+      if (inn && e.stops) e.in = inn;
       st.edits[name] = e;
     });
   })();

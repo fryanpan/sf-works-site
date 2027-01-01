@@ -196,28 +196,44 @@ export function ownCheck(R) {
 }
 /** The full checks the page can use, {city: {w, h}, hood: {slug: ...}, district: {w: {district: ...}, h}}, each a list of {budget,
  * v: [the page's gain, the check's average, its lowest run, its highest]}, or null for none. One area's also has fast, the
- * people with a faster trip [on the page, in the check]. R: routed-plans.json; B: budget.json. A check counts only
+ * people with a faster trip [on the page, in the check], and mins, the minutes they save between them. R: routed-plans.json; B: budget.json. A check counts only
  * where the plan still buys what the checked one did and the first wait counts the same way. */
 export function checksOf(R, B) {
   const same = (x, plan, d) => JSON.stringify(Object.entries(x || {}).sort()) === JSON.stringify(Object.entries(allocate(plan || [], d).buses).sort());
   const on = R.wait === B.wait && R.run === B.run, some = (L) => (L.length ? L : null);
   const city = (t) => some((on ? R[t] : []).filter((r) => same(r.buses, B.trips[t].plans.city, r.budget)).map((r) => ({ budget: r.budget, v: [r.page, mean(r.routed), Math.min(...r.routed), Math.max(...r.routed)] })));
   const dist = (t) => Object.fromEntries(B.districts.map(({ id }) => [id, some((on && (t === "w" || studentsChecked(R)) && R.district ? R.district[t][id] || [] : []).filter((r) => same(r.buses, B.trips[t].plans.district[id], r.budget))
-    .map((r) => ({ budget: r.budget, v: [r.page, mean(r.routed), Math.min(...r.routed), Math.max(...r.routed)], fast: r.faster })))]));
+    .map((r) => ({ budget: r.budget, v: [r.page, mean(r.routed), Math.min(...r.routed), Math.max(...r.routed)], fast: r.faster, mins: r.minutes })))]));
   return { city: { w: city("w"), h: studentsChecked(R) ? city("h") : null }, district: { w: dist("w"), h: dist("h") },
-    hood: Object.fromEntries(B.hoods.map((h) => [h.slug, some((on ? R.own : []).filter((r) => same(r.buses[h.slug], B.trips.w.plans.hood[h.slug], r.budget)).map((r) => ({ budget: r.budget, v: r.areas[h.slug] || [0, 0, 0, 0], fast: (r.fast || {})[h.slug] })))])) };
+    hood: Object.fromEntries(B.hoods.map((h) => [h.slug, some((on ? R.own : []).filter((r) => same(r.buses[h.slug], B.trips.w.plans.hood[h.slug], r.budget)).map((r) => ({ budget: r.budget, v: r.areas[h.slug] || [0, 0, 0, 0], fast: (r.fast || {})[h.slug], mins: (r.minutes || {})[h.slug] })))])) };
 }
 /** The checks that are of a plan that buys something, in millions a year: the budgets the slider marks for a view. A
  * neighborhood whose plan buys nothing at $5 million has no check there. checks: as checkRange()'s. */
 export function checkedAt(checks, plan) {
   return (checks || []).filter((c) => allocate(plan, c.budget).n > 0).map((c) => c.budget / 1e6);
 }
-/** What to say beside the count of faster trips where the full check of this very plan counted over a tenth more or fewer, or "",
- * as it is where both count under 100.
- * checks, plan: as checkRange()'s. */
-export function countNote(checks, plan, dollars) {
-  const n = allocate(plan, dollars).n, c = (checks || []).find((x) => x.fast && n > 0 && allocate(plan, x.budget).n === n);
-  return c && Math.max(...c.fast) >= 100 && Math.abs(c.fast[1] - c.fast[0]) > 0.1 * c.fast[0] ? " A fuller check says " + twoFigures(c.fast[1]).toLocaleString("en-US") + "." : "";
+/** The count of faster trips to show: {people, minutes, how}. Adding up each line's own change can put a trip on the wrong side of
+ * the one minute line, so where a full check of a view's plan counted over a tenth more or fewer, and either count is 100 or more,
+ * the check's own count is the one shown ("checked"). At other budgets in such a view our count moves by what the checks around it
+ * were off: in proportion to the money spent between two of them ("between"), by the same share below the smallest, and by the same
+ * number of people above the largest. Those last two, and any line edit, are called rough ("rough", with near, the closest check's
+ * {budget, people} where its budget is within twice or half this one), so the count never jumps as the budget moves. Elsewhere, and
+ * where our count is under 100, it's our count ("").
+ * checks, plan: as checkRange()'s; people, minutes: our count and the minutes they save between them. */
+export function fasterCount(checks, plan, dollars, people, minutes, edited) {
+  const own = { people, minutes, how: "" }, a = allocate(plan, dollars), two = (f) => ["fast", "mins"].map(f);
+  const off = (c) => Math.max(...c.fast) >= 100 && Math.abs(c.fast[1] - c.fast[0]) > 0.1 * c.fast[0];
+  const L = (checks || []).filter((c) => c.fast && allocate(plan, c.budget).n > 0).map((c) => ({ ...allocate(plan, c.budget), budget: c.budget, fast: c.fast, mins: c.mins, by: off(c) ? two((k) => c[k][1] - c[k][0]) : [0, 0] }));
+  if (!a.n || !L.some(off)) return own;
+  const at = L.find((c) => c.n === a.n), hi = L.findIndex((c) => c.n > a.n), last = L[L.length - 1];
+  const t = hi > 0 ? (a.spent - L[hi - 1].spent) / (L[hi].spent - L[hi - 1].spent) : 0;
+  const by = at ? at.by : hi > 0 ? two((_, i) => L[hi - 1].by[i] + t * (L[hi].by[i] - L[hi - 1].by[i])) : hi === 0 ? two((k, i) => [people, minutes][i] * (L[0][k][0] ? L[0].by[i] / L[0][k][0] : 0)) : last.by;
+  const out = { people: Math.max(0, people + by[0]), minutes: Math.max(0, minutes + by[1]) };
+  if (!edited && at) return off(at) ? { people: at.fast[1], minutes: at.mins[1], how: "checked" } : own;
+  if (!edited && hi > 0) return { ...out, how: "between" };
+  if (people < 100) return own;
+  const near = L.reduce((x, c) => (Math.abs(c.spent - a.spent) < Math.abs(x.spent - a.spent) ? c : x));
+  return { ...out, how: "rough", near: Math.max(near.budget / dollars, dollars / near.budget) <= 2 ? { budget: near.budget, people: near.fast[1] } : null };
 }
 /** The lowest and highest a gain could be by the full checks: {lo, hi, exact, ran}, in people, or null where no check
  * says. checks: one view's checked budgets, smallest first, each {budget, v: [the page's gain, the full check's average,

@@ -55,7 +55,7 @@ export function felt(d, first, often, cost) {
   return d < 0 && k > 1 ? d - (2 * cost - 1) * Math.min(first[1] * (1 - 1 / k), -d) : d;
 }
 
-/** One neighborhood's plans on the page and routed: rows {area, name, buses, page, runs, fast: [page, routed]}, and for a plan
+/** One neighborhood's plans on the page and routed: rows {area, name, buses, page, runs, fast: [page, routed], mins: the minutes those save, [page, routed]}, and for a plan
  * made for one district ("w50d10") only that district's homes, whose district is dist. */
 export function score(slug, D, R, K, B, G = null) {
   const M = leverMaps(D), at = {}, now = scenario(D, M, { lines: {} }), out = [];
@@ -68,7 +68,7 @@ export function score(slug, D, R, K, B, G = null) {
     const buses = allocate(own ? B.trips.w.plans.hood[slug] : dist ? P.district[dist] : P.city, +name.replace(/d\d+$/, "").replace(/\D/g, "") * 1e6).buses;
     const L = {};
     for (const l of D.lines) if (buses[l.name]) L[l.id] = { k: busK(buses[l.name], B.lines[l.name].peak), p: 0 };
-    const then = scenario(D, M, { lines: L }), runs = r.plan.map(() => 0), fast = [0, 0];
+    const then = scenario(D, M, { lines: L }), runs = r.plan.map(() => 0), fast = [0, 0], mins = [0, 0];
     let page = 0;
     D.pairs.forEach((p, k) => {
       if (p[0] !== t || !(p[2] > 0) || (dist && D.odist[p[6]] !== dist)) return;
@@ -76,10 +76,10 @@ export function score(slug, D, R, K, B, G = null) {
       const raw = r.plan.map((m, s) => (m[i] ?? 90) - (r.today[s][i] ?? 90)), avg = mean(raw), more = felt(avg, G && G[k], R.plans[name], cost) - avg, ds = raw.map((d) => d + more);   // R5 gives whole minutes, so the gap's part goes by the average saving
       page += gain(then[k] - now[k]);
       ds.forEach((d, s) => { runs[s] += gain(d); });
-      if (faster(now[k] - then[k])) fast[0] += p[1];
-      if (faster(-mean(ds))) fast[1] += p[1];
+      if (faster(now[k] - then[k])) { fast[0] += p[1]; mins[0] += p[1] * (now[k] - then[k]); }
+      if (faster(-mean(ds))) { fast[1] += p[1]; mins[1] -= p[1] * mean(ds); }
     });
-    out.push({ area: slug, name, ...(dist && { dist }), buses, page, runs, fast });
+    out.push({ area: slug, name, ...(dist && { dist }), buses, page, runs, fast, mins });
   }
   return out;
 }
@@ -95,7 +95,7 @@ export function build(rows, stamp, index, B) {
       faster: [0, 1].map((i) => Math.round(add(R.map((r) => r.fast[i])))),
       buses: t === "own" ? Object.fromEntries(R.map((r) => [r.area, r.buses])) : allocate(B.trips[t].plans.city, m * 1e6).buses,
       areas: Object.fromEntries(R.map((r) => [r.area, [r.page, mean(r.runs), Math.min(...r.runs), Math.max(...r.runs)].map(r2)])),
-      ...(t === "own" && { fast: Object.fromEntries(R.map((r) => [r.area, r.fast.map(Math.round)])) }) });
+      ...(t === "own" && { fast: Object.fromEntries(R.map((r) => [r.area, r.fast.map(Math.round)])), minutes: Object.fromEntries(R.map((r) => [r.area, r.mins.map(Math.round)])) }) });
   }
   return out;
 }
@@ -107,7 +107,7 @@ export function buildDistricts(rows) {
   for (const name of [...new Set(rows.filter((r) => r.dist).map((r) => r.name))].sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)))) {
     const R = rows.filter((r) => r.name === name);
     (out[name[0]][R[0].dist] ||= []).push({ budget: parseInt(name.slice(1)) * 1e6, page: r1(add(R.map((r) => r.page))), routed: R[0].runs.map((_, s) => r1(add(R.map((r) => r.runs[s])))),
-      faster: [0, 1].map((i) => Math.round(add(R.map((r) => r.fast[i])))), buses: R[0].buses });
+      faster: [0, 1].map((i) => Math.round(add(R.map((r) => r.fast[i])))), minutes: [0, 1].map((i) => Math.round(add(R.map((r) => r.mins[i])))), buses: R[0].buses });
   }
   return out;
 }

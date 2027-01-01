@@ -21,7 +21,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { ROOT } from "../scripts/lib/repo.mjs";
-import { leverMaps, allocate, planFor, budgetRows, editDelta, editHoods, addEdits, viewRow, purchases, aboutCount, twoFigures, lineNote, groups, leftOver, costLine, buyLine, fleetNote, overBudget } from "../src/muni-area-model.mjs";
+import { leverMaps, allocate, planFor, fasterCount, checksOf, budgetRows, editDelta, editHoods, addEdits, viewRow, purchases, aboutCount, twoFigures, lineNote, groups, leftOver, costLine, buyLine, fleetNote, overBudget } from "../src/muni-area-model.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
 const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
@@ -53,6 +53,8 @@ function expected(edits, by, id, dollars = 0, trip = "w") {
   const [now, plain] = [addEdits(F, deltas, HOODS, DISTS), budgetRows(T0, P, a.n)].map((x) => viewRow(x, by, i));
   return [Math.round(now[0] - base[0]), Math.round(plain[0] - base[0]), now];
 }
+// the count of faster trips a view shows: the full check's where it was over a tenth off
+const CHK = checksOf(JSON.parse(fs.readFileSync(path.join(dir, "routed-plans.json"), "utf8")), B), shown = (r, by, id, dollars, trip, edited) => fasterCount(id == null ? null : by === "district" ? CHK.district[trip][id] : trip === "w" ? CHK.hood[id] : null, planFor(B, trip, by, id), dollars, r[4], r[5], edited);
 const peak8 = PRICE["8"].peak, twice8 = { 8: { b: peak8, k: 1, p: 0, scope: "area", stops: false } }, E8 = `e=8.${peak8}.1.0.a.0`;
 
 const browser = await chromium.launch();
@@ -61,7 +63,7 @@ const ok = (c, msg) => { if (c) console.log(`ok: ${where}, ${msg}`); else { fail
 // the headline once every trip file it waits for has loaded
 async function headline(page) {
   await page.waitForFunction(() => { const c = document.getElementById("bp-chg"); return c && c.dataset.pending === "0" && c.dataset.own != null; }, null, { timeout: 60000 }).catch(() => {});
-  return page.evaluate(() => ({ n: +document.getElementById("bp-chg").dataset.own, fast: document.getElementById("bp-fast").textContent, count: +document.getElementById("bp-fast").dataset.count, what: document.getElementById("bp-what").textContent, own: document.getElementById("bp-gain-own").textContent, buys: document.getElementById("bp-buys").textContent, spent: document.getElementById("bp-spent").textContent, avg: document.getElementById("bp-avg").textContent, area: document.getElementById("bp-area").textContent, line: document.getElementById("bp-chg").textContent + " today" + document.getElementById("bp-why").textContent, q: location.search }))
+  return page.evaluate(() => ({ n: +document.getElementById("bp-chg").dataset.own, fast: document.getElementById("bp-fast").textContent, count: +document.getElementById("bp-fast").dataset.count, what: document.getElementById("bp-what").textContent, own: document.getElementById("bp-gain-own").textContent, buys: document.getElementById("bp-buys").textContent, spent: document.getElementById("bp-spent").textContent, avg: document.getElementById("bp-avg").textContent, area: document.getElementById("bp-area").textContent, line: document.getElementById("bp-chg").textContent + " today", q: location.search }))
     .then((h) => ({ ...h, chg: h.line.replace(/ (?:with|whether more would have|in who has) a safe alternative(, rough estimate)?, on top of (?:about )?[\d,]+ today.*$/, "$1") }));   // the gain, and the line it opens
 }
 try {
@@ -75,9 +77,9 @@ try {
   // the headline: people whose Muni trip would be a minute or more faster, out of everyone, with what they save, and the gain in
   // safe alternatives under it, smaller (Bryan, 2026-12-06: "should show people with more convenient trip out of total people")
   for (const [q, by, id, m, t] of [["?m=22", "hood", null, 22, "w"], ["?m=50&by=district&area=10", "district", "10", 50, "w"], ["?m=50&trip=h", "hood", null, 50, "h"], ["?m=10&area=excelsior", "hood", "excelsior", 10, "w"]]) {
-    await page.goto(url(q)); const h = await headline(page), [r2, , r] = expected({}, by, id, m * 1e6, t);
+    await page.goto(url(q)); const h = await headline(page), [r2, , r0] = expected({}, by, id, m * 1e6, t), c = shown(r0, by, id, m * 1e6, t), r = Object.assign([...r0], { 4: c.people, 5: c.minutes });
     const size = await page.evaluate(() => ["bp-fast", "bp-chg"].map((x) => parseFloat(getComputedStyle(document.getElementById(x)).fontSize)));
-    ok(h.fast === aboutCount(r[4]) && h.count === Math.round(r[4]) && h.avg === `The faster trips save ${(r[5] / r[4]).toFixed(1)} minutes on average. ` && h.what === `of about ${twoFigures(r[2]).toLocaleString("en-US")} ${t === "w" ? "commuters" : "high school students"} would have a Muni trip at least a minute faster if they took it.${t === "w" ? " Most commuters don't ride Muni today." : " This counts students who could ride, not only riders."}${id === "excelsior" ? " A fuller check says 1,500." : r[4] < 10 * r2 ? " Many more would save less." : ""}` && size[0] > 1.5 * size[1], `${q}: "${h.fast} ${h.what}", then "${h.chg}"`);
+    ok(h.fast === aboutCount(r[4]) && h.count === Math.round(r[4]) && h.avg === `The faster trips save ${(r[5] / r[4]).toFixed(1)} minutes on average. ` && h.what === `of about ${twoFigures(r[2]).toLocaleString("en-US")} ${t === "w" ? "commuters" : "high school students"} would have a Muni trip at least a minute faster if they took it.${t === "w" ? " Most commuters don't ride Muni today." : " This counts students who could ride, not only riders."}${r[4] < 10 * r2 ? " Many more would save less." : ""}` && size[0] > 1.5 * size[1], `${q}: "${h.fast} ${h.what}", then "${h.chg}"`);
   }
   // few or none a whole minute faster beside a gain: many trips save less, and the page says so
   for (const [q, id, m, by] of [["?m=5&by=district&area=2", "2", 5, "district"], ["?m=5&by=district&area=1", "1", 5, "district"]]) {
@@ -122,14 +124,16 @@ try {
     ["?m=10&area=portola", /^\+1 to \+18$/, checked], ["?m=10&area=oceanview-merced-ingleside", /^Too uncertain to tell$/, checked], ["?m=4&area=oceanview-merced-ingleside", /^Too uncertain to tell$/, checked], ["?m=8&area=oceanview-merced-ingleside", /^Too uncertain to tell$/, between],
     ["?m=22&trip=h&area=bernal-heights", /^Almost no change$/, only("a neighborhood's student plan")], ["?m=22&by=district&area=9", about1, only("this budget")],
     ["?m=22&by=district&area=10", /^\+88 to \+140$/, checked], ["?m=50&by=district&area=10", /^\+180 to \+210$/, checked], ["?m=30&by=district&area=10", range, between], ["?m=50&trip=h&by=district&area=10", /^\+17 to \+23$/, checked], ["?m=50&trip=h&by=district&area=1", about1, only("this district's student plan")],
-    ["?m=10&area=excelsior&adv=1&e=8.6.1.20.a.0.excelsior", about1, only("line edits")]]) {
+    ["?m=10&area=excelsior&adv=1&e=8.6.1.0.a.0.excelsior", about1, only("line edits")]]) {
     await page.goto(url(q)); const h = await headline(page);
     ok(want.test(h.chg) && trust.test(h.own) && await page.locator("#bp-gain-i").isVisible(), `${q || "as it opens"} reads "${h.line}", "${h.own}"`);
   }
-  // where the full check of a district's plan counted over a tenth more or fewer faster trips, the page says so in plain sight
-  for (const [q, note] of [["?m=50&by=district&area=2", " A fuller check says 4,800."], ["?m=50&by=district&area=5", " A fuller check says 4,100."], ["?m=22&area=excelsior", " A fuller check says 1,900."], ["?m=50&by=district&area=10", ""], ["?m=49&by=district&area=2", null], ["?m=50", ""]]) {
-    await page.goto(url(q)); const h = await headline(page), says = (/ A fuller check.*$/.exec(h.what) || [""])[0], same = note === null && allocate(planFor(B, "w", "district", "2"), 49e6).n === allocate(planFor(B, "w", "district", "2"), 50e6).n;
-    ok(says === (note ?? (same ? " A fuller check says 4,800." : "")) && (!says || await page.locator("#bp-what").isVisible()), `${q}: "${h.what}"`);
+  // where the full check of an area's plan counted over a tenth more or fewer faster trips, the count shown is the check's, and at
+  // a budget or edit it can't speak for the page calls its own count rough, in plain sight
+  for (const [q, want, rough, test] of [["?m=50&by=district&area=2", "4,800", false, "is from that test too"], ["?m=50&by=district&area=5", "4,100", false, "is from that test too"], ["?m=22&area=excelsior", "1,900", false, "is from that test too"], ["?m=16&area=excelsior", null, false, "is set by those tests too"], ["?m=50&by=district&area=10", null, false, ""], ["?m=50", null, false, ""],
+    ["?m=30&by=district&area=2", null, true, "At $50 million that test found about 4,800 faster trips."], ["?m=20&by=district&area=2", null, true, ""], ["?m=30&area=excelsior", null, true, "At $22 million that test found about 1,900 faster trips."], ["?m=22&area=excelsior&adv=1&e=8.6.1.0.a.0.excelsior", null, true, "At $22 million that test found about 1,900 faster trips."]]) {
+    await page.goto(url(q)); const h = await headline(page);
+    ok(/ This count is rough\.$/.test(h.what) === rough && (!want || h.fast.includes(want)) && (test ? h.own.includes(test) : !/faster trips/.test(h.own)) && await page.locator("#bp-what").isVisible(), `${q}: "${h.fast} ${h.what}", "${h.own}"`);
   }
   for (const q of ["?m=0", "?area=bernal-heights"]) { await page.goto(url(q)); const h = await headline(page); ok(h.fast === "No change yet" && h.what === "" && !await page.locator("#bp-gain").isVisible() && /^Nothing yet\. The first purchase is \d+ bus(es)? on the \w+, \$[\d.]+M a year to run, up to \$[\d.]+M with buying (it|them)\.$/.test(h.buys), `${q} is $0: "${h.fast}", "${h.buys}"`); }
   // the total is today's, so it can't put the gain outside its range
@@ -388,10 +392,9 @@ try {
     ok(pad.every((x) => x >= 10), `${width}px: the open Advanced box has room inside its border (${pad})`); }
   await page.setViewportSize({ width: 1366, height: 768 });
 
-  // a faster line that comes out behind says why, and one that comes out ahead doesn't
-  await page.goto(url("?area=bayview-hunters-point&adv=1&e=9R.0.1.30.a.0.bayview-hunters-point"));
-  const slow = await headline(page);
-  ok(/^−/.test(slow.chg.replace("about ", "")) === /Other lines keep today's times/.test(slow.line), `a 9R 30% faster in Bayview, any loss explained ("${slow.chg}")`);
+  // no control for faster riding, whose counts came out far above a full routing, and an older link that set one opens without it
+  const noSpeed = []; for (const q of ["?m=22&adv=1", "?m=22&adv=1&e=14R.0.1.10.a.0"]) { await page.goto(url(q)); noSpeed.push((await headline(page)).fast); await page.waitForSelector("#bp-line", { timeout: 30000 }); }
+  ok(noSpeed[0] === noSpeed[1] && !/faster riding|% faster/i.test(await page.textContent("#bp-adv")) && !await page.locator("#bp-p").count(), `an old link to a faster 14R opens on the budget alone ("${noSpeed[1]}")`);
 
   // one edit set across views: District 10 to the Neighborhood switch keeps the 8 doubled, now citywide
   await page.goto(url(`?by=district&area=10&adv=1&${E8}`));

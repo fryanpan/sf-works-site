@@ -42,14 +42,17 @@ def districts(streets):
 
 def parallel(streets, idx, dist):
     """Indexes of the through-role blocks of the parallel through streets the map names for the blocks in idx
-    (streets.json parallel.demoted: street -> [feet, parallel street]), in the same districts: where the through
-    drivers a local-access street turns away go."""
+    (streets.json parallel.demoted: street -> [feet, parallel street], or a ruling's beside where rulings.json made the
+    block local), in the same districts: where the through drivers a local-access street turns away go."""
     B = streets["blocks"]
     through = streets["roles"].index("through")
+    beside = {i: r["beside"] for r in streets.get("rulings", ()) if r["role"] == "local" for i in r["blocks"]}
     want = set()
     for i in idx:
         p = streets["parallel"]["demoted"].get(B["name"][i])
-        if p:
+        if i in beside:
+            want.add((beside[i], dist[i]))
+        elif p:
             want.add((p[1], dist[i]))
     return [j for j in range(len(B["cnn"])) if B["role"][j] == through and (B["name"][j], dist[j]) in want]
 

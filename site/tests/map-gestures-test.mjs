@@ -57,9 +57,9 @@ for (const [o, want, why] of cases) assert.equal(o.cooperativeGestures, want, wh
 const TOOL = /<\/head>\s*<body[^>]*\sdata-map-tool[\s=>]/;
 const mod = (m) => import(pathToFileURL(path.join(SITE, "src/pages", m + ".mjs")).href);
 const fullScreen = ["transportation-street-safety", "transportation-comfort-map", "transportation-convenience-map",
-  "transportation-side-street-traffic"];
+  "transportation-side-street-traffic", "transportation-street-roles"];
 for (const t of fullScreen) assert.match(await (await mod(t)).render(), TOOL, `${t}: the map fills the viewport, so the wheel zooms it`);
-const scrolling = ["transportation-street-roles", "transportation-muni-lines", "transportation-muni-area-planner",
+const scrolling = ["transportation-muni-lines", "transportation-muni-area-planner",
   "transportation-muni-optimizer", "transportation-projects", "embed-street-safety", "transportation-community-plans",
   "daily-trips", "neighborhood-travel"];
 for (const a of scrolling) {

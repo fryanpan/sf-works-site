@@ -1,0 +1,23 @@
+{
+ "about": "Stretches of street whose role is set by hand, because the rules in tools/street-roles/street-roles.py give the wrong answer there. One row a stretch: the street, the two cross streets it runs between (all three spelled as the centerlines spell them), its role, the parallel street that takes a local stretch's through traffic (beside), the date it was decided, and the reason, which the map's card prints. street-roles.py apply_rulings() applies the rows after its other rules, so a row changes the blocks it names and no others. A row with basis \"our choice\" wasn't decided with the others: we added it to fill a gap they left. After an edit: street-roles.py rulings, then the stages README.md lists.",
+ "rulings": [
+  {"id": "south-van-ness", "street": "SOUTH VAN NESS AVE", "from": "CESAR CHAVEZ ST", "to": "MARKET ST", "role": "through", "date": "2026-12-28",
+   "reason": "We picked this street for through traffic instead of Mission Street, a block away, to keep cars off the street the 14, 14R and 49 buses use."},
+  {"id": "mission", "street": "MISSION ST", "from": "CESAR CHAVEZ ST", "to": "SOUTH VAN NESS AVE", "role": "local", "beside": "SOUTH VAN NESS AVE", "date": "2026-12-28",
+   "reason": "The 14, 14R and 49 buses run here, so South Van Ness Avenue, a block away, carries the through traffic. Diverters, the barriers that make cars turn off here, have to let buses pass."},
+  {"id": "dolores", "street": "DOLORES ST", "from": "SAN JOSE AVE", "to": "MARKET ST", "role": "local", "beside": "GUERRERO ST", "date": "2026-12-28",
+   "reason": "Guerrero Street and San Jose Avenue carry through traffic a block away, so this street serves local trips and stays calmer beside Dolores Park."},
+  {"id": "oak", "street": "OAK ST", "from": "STANYAN ST", "to": "FRANKLIN ST", "role": "through", "date": "2026-12-28",
+   "reason": "Eastbound drivers don't have enough other through streets nearby. Fell Street, a block away, mostly runs west."},
+  {"id": "oak-gap", "street": "OAK ST", "from": "FRANKLIN ST", "to": "VAN NESS AVE", "role": "through", "date": "2026-12-28", "basis": "our choice",
+   "reason": "Our choice: it joins Oak Street's through stretch to Van Ness Avenue."},
+  {"id": "golden-gate", "street": "GOLDEN GATE AVE", "from": "DIVISADERO ST", "to": "MARKET ST", "role": "through", "date": "2026-12-28",
+   "reason": "Eastbound drivers don't have enough other through streets nearby. Turk Street, a block away, mostly runs west."},
+  {"id": "ninth", "street": "09TH ST", "from": "HARRISON ST", "to": "MARKET ST", "role": "through", "date": "2026-12-28",
+   "reason": "We picked this street to carry through traffic toward Market Street instead of 7th Street, two blocks away."},
+  {"id": "ninth-gap", "street": "09TH ST", "from": "MCLEA CT", "to": "HARRISON ST", "role": "through", "date": "2026-12-28", "basis": "our choice",
+   "reason": "Our choice: it joins the through blocks on either side."},
+  {"id": "seventh", "street": "07TH ST", "from": "HARRISON ST", "to": "MARKET ST", "role": "local", "beside": "09TH ST", "date": "2026-12-28",
+   "reason": "9th Street, two blocks away, carries the through traffic toward Market Street. The protected bike lane stays, and diverters, the barriers that make cars turn off here, have to let the 19 and 27 buses pass."}
+ ]
+}

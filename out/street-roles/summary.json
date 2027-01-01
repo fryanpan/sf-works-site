@@ -1,63 +1,192 @@
 {
  "about": "Street Roles Map default figures, by tools/street-roles/street-roles.py route.",
  "data_read": "2026-11-27",
- "commuters_in_window": 225424,
+ "commuters_in_window": 224797,
  "bike_max_mi": 6.8,
  "walk_max_mi": 1.53,
- "connected_today": 36830,
- "connected_network": 123807,
- "share_today": 0.1634,
- "share_network": 0.5492,
+ "connected_today": 56079,
+ "connected_network": 162335,
+ "share_today": 0.2495,
+ "share_network": 0.7221,
+ "connected_all_local": 183806,
+ "range": {
+  "today": [
+   40718,
+   68327
+  ],
+  "network": [
+   143715,
+   169933
+  ]
+ },
+ "no_route": 736,
+ "left_out": {
+  "under_half_mile": 16904,
+  "over_the_window": 9959,
+  "inside_one_block_group": 6202,
+  "unplaced": 71
+ },
+ "stressful_crossings": 107,
+ "market_grade": null,
+ "market_if": {
+  "2": {
+   "today": 92128,
+   "network": 178766
+  },
+  "3": {
+   "today": 56079,
+   "network": 162335
+  }
+ },
+ "every_block": {
+  "window": 225389,
+  "today": 54718,
+  "network": 161136
+ },
  "sf_to_sf_jobs": 257933,
  "miles_by_role": {
-  "through": 243.2,
-  "local": 706.7,
-  "bike": 175.0,
+  "through": 175.8,
+  "local": 686.2,
+  "bike": 164.1,
   "walk": 7.2
  },
  "miles_by_rule": {
-  "art": 86.3,
-  "art-brp": 33.9,
-  "art-sep": 64.9,
-  "brp": 139.1,
-  "carfree": 4.0,
-  "col": 90.6,
-  "loc": 673.4,
-  "par": 31.4,
-  "tunnel": 1.4,
+  "art": 49.7,
+  "art-brp": 27.9,
+  "art-sep": 42.3,
+  "brp": 134.2,
+  "carfree": 2.0,
+  "col": 77.1,
+  "loc": 658.3,
+  "par": 23.3,
+  "par-set": 0.3,
+  "set-dolores": 2.1,
+  "set-golden-gate": 1.6,
+  "set-mission": 1.7,
+  "set-ninth": 0.5,
+  "set-ninth-gap": 0.1,
+  "set-oak": 1.8,
+  "set-oak-gap": 0.1,
+  "set-seventh": 0.5,
+  "set-south-van-ness": 1.9,
+  "tunnel": 0.8,
   "walk": 7.2
  },
  "miles_by_stress": {
   "today": {
-   "1": 675.0,
-   "2": 81.1,
-   "3": 115.4,
-   "4": 253.5
+   "1": 653.2,
+   "2": 80.0,
+   "3": 108.9,
+   "4": 184.0
   },
   "network": {
-   "1": 878.3,
-   "2": 22.9,
-   "3": 56.8,
-   "4": 166.9
+   "1": 838.4,
+   "2": 21.5,
+   "3": 46.6,
+   "4": 119.6
   }
  },
  "trip_low_share": {
   "bike": {
-   "today": 0.3961,
-   "network": 0.6053,
-   "network_without_filters": 0.5208,
-   "commuters": 225424
+   "today": 0.3702,
+   "network": 0.5856,
+   "network_without_filters": 0.4972,
+   "commuters": 224061
   },
   "walk": {
-   "today": 0.556,
-   "network": 0.5566,
-   "network_without_filters": 0.556,
-   "commuters": 60982
+   "today": 0.5229,
+   "network": 0.5234,
+   "network_without_filters": 0.5229,
+   "commuters": 63077
   }
  },
- "through_streets": 180,
- "local_far_from_through": 0.1359,
- "local_far_arterials_only": 0.4741,
+ "through_streets": 182,
+ "local_far_from_through": 0.136,
+ "local_far_arterials_only": 0.4681,
+ "rulings": [
+  {
+   "id": "south-van-ness",
+   "street": "SOUTH VAN NESS AVE",
+   "from": "CESAR CHAVEZ ST",
+   "to": "MARKET ST",
+   "role": "through",
+   "miles": 1.89
+  },
+  {
+   "id": "mission",
+   "street": "MISSION ST",
+   "from": "CESAR CHAVEZ ST",
+   "to": "SOUTH VAN NESS AVE",
+   "role": "local",
+   "miles": 1.74
+  },
+  {
+   "id": "dolores",
+   "street": "DOLORES ST",
+   "from": "SAN JOSE AVE",
+   "to": "MARKET ST",
+   "role": "local",
+   "miles": 2.05
+  },
+  {
+   "id": "oak",
+   "street": "OAK ST",
+   "from": "STANYAN ST",
+   "to": "FRANKLIN ST",
+   "role": "through",
+   "miles": 1.82
+  },
+  {
+   "id": "oak-gap",
+   "street": "OAK ST",
+   "from": "FRANKLIN ST",
+   "to": "VAN NESS AVE",
+   "role": "through",
+   "miles": 0.09
+  },
+  {
+   "id": "golden-gate",
+   "street": "GOLDEN GATE AVE",
+   "from": "DIVISADERO ST",
+   "to": "MARKET ST",
+   "role": "through",
+   "miles": 1.56
+  },
+  {
+   "id": "ninth",
+   "street": "09TH ST",
+   "from": "HARRISON ST",
+   "to": "MARKET ST",
+   "role": "through",
+   "miles": 0.48
+  },
+  {
+   "id": "ninth-gap",
+   "street": "09TH ST",
+   "from": "MCLEA CT",
+   "to": "HARRISON ST",
+   "role": "through",
+   "miles": 0.08
+  },
+  {
+   "id": "seventh",
+   "street": "07TH ST",
+   "from": "HARRISON ST",
+   "to": "MARKET ST",
+   "role": "local",
+   "miles": 0.48
+  }
+ ],
+ "through_miles": {
+  "separated": 43.7,
+  "major": 53.9,
+  "collector": 78.1,
+  "residential": 0.2
+ },
+ "set_by_hand_miles": {
+  "through": 5.92,
+  "local": 4.28
+ },
  "walk_blocks": 170,
  "blocks": 15165,
  "unrated_blocks": 469

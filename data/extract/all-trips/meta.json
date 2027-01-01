@@ -11,7 +11,7 @@
   "final_tours.csv": "adfe3cc191f70d682825879ad8e8f27705dd02ccf0e83bbe141d4742464d9297",
   "final_trips.csv": "5f44940b339b871cca18d8731fd9b333d82c45e8fbeb193c6ebe8235f49f75ed",
   "land_use_maz.csv": "55726a1a897256bfb63f2a375ad48066032173e24d3c4b1ae06e7a59128f5ef5",
-  "streets.json": "d594f4bd06f855af1cd108ce2cf18d8e1433eaeddd1d381f8d16298aad2a2f43"
+  "streets.json network": "8493835de548db1c21a3aa253957beabf366b6395bea952b49ddbabb0681bddf"
  },
  "kept_trips": 2499561,
  "model_trip_rows": 2450886,

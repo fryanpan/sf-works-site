@@ -69,15 +69,17 @@ jobs:
         run: |
           python3 pipeline/check-google-results-test.py
           python3 pipeline/check-google-results.py
+      - name: The Street Roles map's official maps line up with its blocks
+        run: python3 tools/street-roles/official-sources.py check
       - name: Python tests (lib/tests, the crash tables' matching, the crash fix map's and the convenience map's)
         run: |
           set -e
           python3 -m pip install --quiet --break-system-packages duckdb numpy scipy  # test_crowding_levels.py runs crowding_levels.py on DuckDB; convenience-map.py runs on scipy
           for t in analysis/economic-costs/tests/test_economic_costs.py lib/tests/test_comfort.py lib/tests/test_captured_row_miles.py pipeline/crash-augment/tests/test_crash_augment.py pipeline/crash-augment/street/tests/test_crash_street.py pipeline/crash-augment/vehicles/tests/vehicle-fields-test.py \
                    lib/tests/test_walk_sides.py tools/travel/tests/test_crossing_lanes.py lib/tests/test_corner_waits.py lib/tests/test_comfort_convenience_waits.py lib/tests/test_all_ages.py lib/tests/test_fix_scope.py lib/tests/test_fix_slugs.py lib/tests/test_hin_areas.py lib/tests/test_signal_comfort.py lib/tests/test_walk_comfort.py \
-                   lib/tests/test_stop_match.py lib/tests/test_street_roles_calm.py lib/tests/test_volume_refit.py \
+                   lib/tests/test_stop_match.py lib/tests/test_street_roles_calm.py lib/tests/test_street_roles_rulings.py lib/tests/test_street_roles_official.py lib/tests/test_volume_refit.py \
                    lib/tests/test_car_free_lanes.py lib/tests/test_uneven_lanes.py lib/tests/test_champ_speeds.py lib/tests/test_period_factors.py lib/tests/test_period_labels.py lib/tests/test_area_kpis.py lib/tests/test_r5_pairs.py analysis/crash-profiles/tests/test_signal_corners.py \
-                   analysis/crash-profiles/tests/test_market_street_result.py analysis/crash-profiles/tests/test_grouped_headline.py tools/travel/tests/test_convenience_map.py tools/travel/tests/test_r5_inputs.py tools/travel/tests/test_bike_route_most_comfortable.py tools/travel/tests/test_bike_route_counted.py tools/travel/tests/test_convenience_corpus.py tools/travel/tests/test_comfort_map_injuries.py tools/travel/tests/test_comfort_bike_cap.py tools/travel/tests/test_comfort_no_detour_cap.py \
+                   analysis/crash-profiles/tests/test_market_street_result.py analysis/crash-profiles/tests/test_grouped_headline.py analysis/crash-profiles/tests/test_bikeway_picture.py tools/travel/tests/test_convenience_map.py tools/travel/tests/test_r5_inputs.py tools/travel/tests/test_bike_route_most_comfortable.py tools/travel/tests/test_bike_route_counted.py tools/travel/tests/test_convenience_corpus.py tools/travel/tests/test_comfort_map_injuries.py tools/travel/tests/test_comfort_bike_cap.py tools/travel/tests/test_comfort_no_detour_cap.py \
                    tools/travel/tests/test_muni_stay_on.py tools/travel/tests/test_long_routes_count.py tools/travel/tests/test_rail_gtfs.py tools/travel/tests/test_rail_waits.py tools/travel/tests/test_rail_feeds_flag.py tools/muni/tests/test_area_library.py tools/muni/tests/test_crowded_commutes.py tools/muni/tests/test_crowding_levels.py tools/muni/tests/test_ontime_month.py \
                    tools/street-safety/tests/test_conservative_scale.py tools/street-safety/tests/test_crash_card_fields.py tools/street-safety/tests/test_program_coverage.py tools/street-safety/tests/test_intro_trends.py tools/street-safety/tests/test_plan_places.py tools/travel/tests/test_city_survey_night.py tools/school-trips/tests/test_no_busy_crossing.py tools/travel/tests/test_convenience_no_walk_comfort.py tools/travel/tests/test_comfort_map_refresh.py tools/bike-network/tests/test_brp_outputs.py tools/bike-network/tests/test_progress_baseline.py; do
             echo "== $t"; python3 "$t"
@@ -262,6 +264,18 @@ jobs:
       - name: The comfort map's photo dots leave with their corner
         if: matrix.group == 'map-panels'
         run: node tests/comfort-photo-dots-browser-test.mjs
+        working-directory: site
+      - name: The Street Roles map shows each official map alone, compares it with ours only when asked, and moves nothing beside the map, 1366 and 390 wide
+        if: matrix.group == 'map-panels'
+        run: node tests/street-roles-official-browser-test.mjs
+        working-directory: site
+      - name: Every sentence a Street Roles card can show matches its numbers, for every street and every role
+        if: matrix.group == 'map-panels'
+        run: node tests/street-roles-card-test.mjs
+        working-directory: site
+      - name: The Street Roles map names every through street over its line at six zooms, and draws all round a scrolled card, 1366 and 390 wide
+        if: matrix.group == 'map-panels'
+        run: node tests/street-roles-picked-browser-test.mjs
         working-directory: site
       - name: Injury layers switch from heat to a person icon zoomed in, 1366 and 390 wide
         if: matrix.group == 'stories-2'

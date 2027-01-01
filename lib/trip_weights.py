@@ -64,6 +64,17 @@ def _sha(p):
     return hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
 
 
+def network_sha(path=STREETS):
+    """A hash of the part of streets.json the all-trip pairs and weights read: the corners, each block's ends, feet and
+    line, and which blocks are stairways or paths. A street moving between through, local and bike leaves it alone, so
+    it doesn't ask for a rebuild that would give the same file."""
+    with open(path, encoding="utf-8") as f:
+        S = json.load(f)
+    B, walk = S["blocks"], S["roles"].index("walk")
+    part = [S["nodes"], B["cnn"], B["a"], B["b"], B["ft"], [int(r == walk) for r in B["role"]], S["lines"]]
+    return hashlib.sha256(json.dumps(part, separators=(",", ":"), sort_keys=True).encode()).hexdigest()
+
+
 def graph(S, mode):
     """(csr graph on corners, {(a, b): block}) with each edge the shortest block between its corners (lowest index on
     a tie)."""
@@ -161,7 +172,7 @@ def build(update=False):
     from scipy.sparse import csr_matrix
     from lib.stable import write_json
 
-    hashes = {"pairs.csv.gz": _sha(PAIRS), "streets.json": _sha(STREETS)}
+    hashes = {"pairs.csv.gz": _sha(PAIRS), "streets.json network": network_sha()}
     if update and USE.exists() and load().get("inputs") == hashes:
         print("trip_weights: inputs unchanged; nothing to do", file=sys.stderr)
         return

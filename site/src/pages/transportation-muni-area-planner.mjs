@@ -183,40 +183,34 @@ function routes() {
   return Object.fromEntries(SOLD.filter((l) => L[l.name]).map(({ name }) => [name, { s: L[name].shape.map((c) => c.map((p) => p.map((x) => +x.toFixed(4)))), c: L[name].color, t: L[name].text, y: +L[name].type }]));
 }
 
-const MODEL_JS = [model.leverMaps, model.delta, model.pCurve, model.freeShare, model.anchor, model.pairShare, model.lineParts,
-  model.together, model.checkedAt, model.checkRange, model.countSeries, model.fasterCount, model.countKind, model.countWords, model.areaShare, model.gainView, model.faster, model.twoFigures, model.aboutCount, model.lineNote, model.shareLabel, model.roughLine, model.wholeParts, model.stopOf, model.purchases, model.leftOver, model.fleetNote, model.overBudget, model.buyLine, model.costLine, model.pairMinutes, model.scenario, model.tallyFree, model.busK, model.allocate, model.groups, model.areaLabels,
+const MODEL_JS = `const STEADY = ${model.STEADY}, UNKNOWN = ${model.UNKNOWN};\n` + [model.leverMaps, model.delta, model.pCurve, model.freeShare, model.anchor, model.pairShare, model.lineParts,
+  model.together, model.checkedAt, model.checkRange, model.countSeries, model.fasterCount, model.countKind, model.countWords, model.middleOf, model.areaShare, model.labelEms, model.labelSpot, model.gainView, model.faster, model.twoFigures, model.aboutCount, model.lineNote, model.shareLabel, model.roughLine, model.wholeParts, model.stopOf, model.purchases, model.leftOver, model.fleetNote, model.overBudget, model.buyLine, model.costLine, model.pairMinutes, model.scenario, model.tallyFree, model.busK, model.allocate, model.groups, model.areaLabels,
   model.planFor, model.editScenario, model.tallySplit, model.editDelta, model.editHoods, model.viewHoods, model.budgetRows,
   model.addEdits, model.viewRow]
   .map((f) => f.toString().replace(/^export /, "")).join("\n");
 
 /** What a gain is, first in the about page: many small shifts, from the citywide plan routed whole. */
 export const ROUTED = JSON.parse(fs.readFileSync(nodePath.join(DIR, "routed-plans.json"), "utf8")), SPED = BUDGET.sped;
-export const GAIN_NOTE = `The gain adds up many small shifts. At $${SPED.budget / 1e6} million citywide, +${SPED.v[2]} comes from about ${(Math.round(SPED.v[0] / 100) * 100).toLocaleString("en-US")} commuters whose trip gets faster at all, by about ${SPED.v[1].toFixed(1)} minutes on average. Fewer of them save about a minute or more, which is what the planner's first figure counts.`;
+export const GAIN_NOTE = `The gain adds up many small shifts. At $${SPED.budget / 1e6} million citywide, +${SPED.v[2]} comes from about ${(Math.round(SPED.v[0] / 100) * 100).toLocaleString("en-US")} commuters whose trip gets faster at all, by about ${SPED.v[1].toFixed(1)} minutes on average. Fewer of them save at least a minute, which is what the planner's first figure counts.`;
 
 /** The budgets checked in full, for each view that has them: the city's plans for both trips, each neighborhood's own
  * plan for commutes, and each district's. Every one is {budget, v: [the page's gain, the check's average, its lowest run, its highest]}. A check
  * counts only for a plan that buys what the checked one did, with the first wait counted the same way. */
 export const CHECKS = model.checksOf(ROUTED, BUDGET);
-/** How far a count of faster trips may swing and still show as one number: as far as Excelsior's does under the city's plan at $22 million,
- * from one four starts to another, where its count matches the answer over all 64 starts we ran (routed-plans.json's many). */
-export const STEADY = Math.ceil(100 * model.swingOf(ROUTED.many.excelsior.w22.slice(2))) / 100;
 /** The budget the page opens on, and the slider's stops with the checked budgets marked, all in millions a year. */
 export const OPEN = SPED.budget / 1e6;
 export const MARKS = [...new Set([CHECKS.city.w, CHECKS.city.h, ...Object.values(CHECKS.hood), ...Object.values(CHECKS.district.w), ...Object.values(CHECKS.district.h)].flatMap((L) => (L || []).map((r) => r.budget / 1e6)))].sort((a, b) => a - b);
 export const STOPS = model.sliderStops(MAX / 1e6, MARKS);
 /** The largest budget any full check covers, in millions a year, 0 for none. */
 export const TESTED = Math.max(0, ...MARKS);
-/** What the counts leave out, on the (i): the hour, and today's wait on a line that seldom comes. */
-const COUNTS = `Morning rush trips only.${BUDGET.wait === "show-up" ? " People who time a bus that comes every 15 to 20 minutes would save less." : /^gap /.test(BUDGET.wait) ? " A shorter gap between buses counts too, at a value borrowed from European studies." : ""}`;
 /** What a safe alternative is, right after the words: Bryan's term (2026-12-06, "people with a safe alternative by Muni, biking, or
- * walking"). And why a faster trip often isn't one, on the (i). */
-const DEFINE = ": Muni, walking or comfortable biking, quick enough to compete with driving.", SELDOM = "A couple of minutes off a 40 minute trip is rarely enough to compete with driving.";
-/** The pale fill of an area where nobody's trip gets faster, and the stripes of one with too few people to say. */
-export const PALE = "#d6dde4", STRIPE = ["#ffffff", "#9aa5b1"];
-/** What counts as faster, on the (i) (src/muni-area-model.mjs faster()). */
-export const COUNTED = "A trip a minute faster counts as half a person, 1.5 minutes or more as a whole one, and half a minute or less as none. Where to draw that line is our choice.";
-/** Why a line everyone knows can get nothing, on the (i): the 38R comes every 5 or 6 minutes, and one more bus on it saves a
- * commuter's trip about 6 seconds (tests/muni-area-planner-test.mjs works both out from the area files). */
+ * walking"). */
+const DEFINE = ": Muni, walking or comfortable biking, quick enough to compete with driving.";
+/** The pale fill of an area where nobody's trip gets faster, and the stripes of one with too few people to say, and the white of one we don't know about. */
+export const PALE = "#d6dde4", STRIPE = ["#ffffff", "#9aa5b1"], UNSURE = "#ffffff";
+/** Why a faster trip often isn't a safe alternative, and why a line everyone knows can get nothing, on the about page: the 38R comes every 5 or 6
+ * minutes, and one more bus on it saves a commuter's trip about 6 seconds (tests/muni-area-planner-test.mjs works both out from the area files). */
+export const SELDOM = "A couple of minutes off a 40 minute trip is rarely enough to compete with driving.";
 export const BUSY = "A small budget may skip busy lines like the 38R, because they already come every few minutes, so one more bus saves each trip only seconds.";
 
 // ---- page --------------------------------------------------------------------------------------------------------
@@ -248,7 +242,8 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
 .bp-buys button > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bp-buys .more { display: block; color: var(--muted); }
 .bp-buys small { grid-column: 1 / -1; font-size: 0.78rem; line-height: 1.25; color: var(--muted); }
-.bp-only { font-size: 0.8rem; line-height: 1.3; color: var(--muted); margin: 0; }
+.bp-only { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.8rem; line-height: 1.3; color: var(--muted); margin: 0; white-space: nowrap; }
+.bp-only button { font: inherit; color: var(--ink); background: none; border: 0; padding: 0 6px; margin: -14px 0; text-decoration: underline; cursor: pointer; } .bp-only button[hidden] { display: none; }
 .bp-cost { border-top: 1px solid var(--rule); margin-top: 10px; padding-top: 8px; color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
 .bp-cost p { margin: 0 0 4px; } .bp-cost p:empty { display: none; }
 .bp-mapwrap { position: relative; }
@@ -280,7 +275,8 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
 .bp-gain b { font-size: 1rem; } .bp-nw { white-space: nowrap; }
 .bp-rough { font-size: 0.85rem; line-height: 1.35; min-height: 1.35em; color: var(--muted); margin: 2px 0 0; }
 .bp-bad { font-size: 0.85rem; line-height: 1.35; margin: 4px 0 0; color: var(--ink); } .bp-bad[hidden] { display: none; }
-.bp-split { margin-top: 10px; } .bp-split[hidden] { display: none; }
+.bp-split { margin-top: 10px; } .bp-split[hidden], .bp-keys .sk-none[hidden] { display: none; } .bp-split summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; }
+#bp-key-unsure i { box-sizing: border-box; border: 1px solid #9aa5b1; }
 .bp-bar { margin: 8px 0 10px; }
 .bp-bar .t { display: flex; justify-content: space-between; font-size: 0.88rem; }
 .bp-bar .t b { font-variant-numeric: tabular-nums; }
@@ -305,6 +301,7 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
   .bp-ctl, .bp-res { display: contents; }
   /* the trips and the slider straight under the map, then what they change */
   .bp-keys { gap: 6px; margin-left: 0; } .bp-keys .sk-none { font-size: 0.66rem; } .bp-key .sk-l { letter-spacing: -0.04em; }
+  .bp-keys:has(#bp-key-unsure:not([hidden])) { gap: 4px; } .bp-keys:has(#bp-key-unsure:not([hidden])) .sk-none { font-size: 0.6rem; letter-spacing: -0.02em; } .bp-keys:has(#bp-key-unsure:not([hidden])) .sk-l { font-size: 0.56rem; letter-spacing: -0.06em; }
   .bp-trip { order: 0; margin: 0; } .bp-trip .bp-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bp-slide { order: 1; } .bp-head { order: 2; } .bp-list { order: 3; } .bp-cost { order: 4; margin-top: 0; } .bp-adv { order: 5; } .bp-split { order: 6; }
   .bp-slide .bp-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -325,8 +322,8 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
   /* the map's buttons go to its bottom right, clear of the title */
   .bp-mapwrap .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }
   /* everything tapped is at least 44 px each way; the (i) keeps its small circle inside a larger button */
-  .bp-chip, .bp-reset, .bp-clear, .bp-adv summary { min-height: 44px; } .bp-ticks button { min-width: 36px; height: 44px; } .bp-chip { min-width: 44px; border-radius: 22px; padding: 3px 14px; } .bp-clear { border-radius: 22px; }
-  .bp-adv summary { line-height: 44px; } .bp-other { min-height: 44px; }
+  .bp-chip, .bp-reset, .bp-clear, .bp-adv summary, .bp-split summary, .bp-only button { min-height: 44px; } .bp-ticks button { min-width: 36px; height: 44px; } .bp-chip { min-width: 44px; border-radius: 22px; padding: 3px 14px; } .bp-clear { border-radius: 22px; }
+  .bp-adv summary, .bp-split summary { line-height: 44px; } .bp-other { min-height: 44px; }
   .bp input[type=range] { height: 44px; margin: -10px 0 -18px; } .bp input#bp-m { display: block; margin-bottom: -14px; }   /* the marks start right under the track */
   .bp-buys button { min-height: 44px; align-content: center; }
   .about-link a, .site-license a:not(.gh-link) { display: inline-block; padding: 14px 0; margin: -14px 0; } .site-license { line-height: 2.4; } .site-license .gh-link { min-height: 44px; box-sizing: border-box; }
@@ -357,7 +354,7 @@ export function render() {
     </div>
     <div class="bp-list">
       <span class="bp-l" id="bp-buys-l">Buses added</span>
-      <p class="bp-only">Up to triple today's service</p>
+      <p class="bp-only"><span>Up to triple today's service</span><button type="button" id="bp-all" hidden>Show all lines</button></p>
       <ul class="bp-buys" id="bp-buys" tabindex="0" aria-labelledby="bp-buys-l"></ul>
     </div>
     <link rel="ap-data" href="${path}/">
@@ -379,7 +376,7 @@ export function render() {
     </div>
     <div class="glmap bp-map" id="bp-map" role="img" aria-label="Map of San Francisco's areas, shaded by the share of commuters with a faster Muni trip"></div>
     <p class="bp-key-t" id="bp-key-t"></p>
-    <div class="bp-keys" aria-hidden="true">${seqKeyNone(`repeating-linear-gradient(45deg, ${STRIPE[0]} 0 3px, ${STRIPE[1]} 3px 5px)`, "Too few")}${seqKeyNone(PALE, "No gain")}<div class="bp-key"><div ${seqKeyAttrs(RAMP.length)}>${seqKeyHtml({ colors: RAMP, labels: ["0%", ...STEPS.map((x) => String(Math.round(100 * x))), "100"], slider: false })}</div></div></div>
+    <div class="bp-keys" aria-hidden="true">${seqKeyNone(`repeating-linear-gradient(45deg, ${STRIPE[0]} 0 3px, ${STRIPE[1]} 3px 5px)`, "Too few")}${seqKeyNone(PALE, "No gain")}${seqKeyNone(UNSURE, "Don't know").replace("<span ", '<span id="bp-key-unsure" hidden ')}<div class="bp-key"><div ${seqKeyAttrs(RAMP.length)}>${seqKeyHtml({ colors: RAMP, labels: ["0%", ...STEPS.map((x) => String(Math.round(100 * x))), "100"], slider: false })}</div></div></div>
   </div>
   <div class="bp-res" aria-live="polite">
     <div class="bp-head">
@@ -388,14 +385,11 @@ export function render() {
       <p class="bp-bad" id="bp-bad" role="status" hidden></p>
       <div class="bp-fast" id="bp-fast"></div>
       <div class="bp-what" id="bp-what"></div>
-      <div class="bp-gain" id="bp-gain"><span id="bp-chg"></span><span id="bp-def">${DEFINE.replace(/ \S+$/, "")}</span> <span class="bp-nw">driving.${infoButton("bp-gain-i", "these figures")}</span>${infoPopover("bp-gain-i", ['<span id="bp-gain-own"></span>' + ` <a href="${path}/about/#routed-whole">How we test plans</a>`, '<span id="bp-now"></span> ' + SELDOM, COUNTED + ' <span id="bp-avg"></span>' + COUNTS, BUSY])}</div>
+      <div class="bp-gain" id="bp-gain"><span id="bp-chg"></span><span id="bp-def">${DEFINE.replace(/ \S+$/, "")}</span> <span class="bp-nw">driving.${infoButton("bp-gain-i", "these figures")}</span>${infoPopover("bp-gain-i", ['<span id="bp-gain-own"></span>' + ` <a href="${path}/about/#routed-whole">How we test plans</a>`, '<span id="bp-now"></span>'])}</div>
       <p class="bp-rough" id="bp-rough"></p>
     </div>
     <div class="bp-cost"><p id="bp-spent"></p><p id="bp-cap"></p><p id="bp-pick"></p></div>
-    <div class="bp-split" id="bp-split" hidden>
-      <span class="bp-l" id="bp-bars-l">Safe alternative, by car at home</span>
-      <div id="bp-bars"></div>
-    </div>
+    <details class="bp-split" id="bp-split"><summary>Safe alternative, by car at home</summary><div id="bp-bars"></div></details>
   </div>
 </div>
 ${ROUTE_JS}
@@ -409,7 +403,7 @@ ${MODEL_JS}
   var BASE = document.querySelector("link[rel=ap-data]").getAttribute("href").replace(/\\/$/, "");
   var B = ${inlineJson(BUDGET)}, OUT = ${inlineJson(O)}, PRICE = ${inlineJson(PRICED)};
   var LINES = ${inlineJson(SOLD)}, ROUTES = ${inlineJson(routes())}, LH = ${inlineJson(LINE_HOODS)}, HD = ${inlineJson(HOOD_DISTS)};
-  var RAMP = ${inlineJson(RAMP)}, TRIPS = ${inlineJson(TRIPS)}, FEW = ${inlineJson(FEW)}, STEADY = ${STEADY}, CHECKS = ${inlineJson(CHECKS)}, STOPS = ${inlineJson(STOPS)}, MARKS = ${inlineJson(MARKS)}, TESTED = ${TESTED}, PEAK = ${BUDGET.vehicle.peak[2025]};
+  var RAMP = ${inlineJson(RAMP)}, TRIPS = ${inlineJson(TRIPS)}, FEW = ${inlineJson(FEW)}, CHECKS = ${inlineJson(CHECKS)}, STOPS = ${inlineJson(STOPS)}, MARKS = ${inlineJson(MARKS)}, TESTED = ${TESTED}, PEAK = ${BUDGET.vehicle.peak[2025]};
   var HOOD_SLUGS = B.hoods.map(function (h) { return h.slug; }), DIST_IDS = B.districts.map(function (d) { return d.id; });
   window.AP_DATA = window.AP_DATA || {};
   // edits: the reader's line edits, one set by line name that carries across views (each line's whole setting; a line
@@ -417,10 +411,10 @@ ${MODEL_JS}
   function fresh() { return { m: ${OPEN}, trip: "w", by: "hood", area: null, city: false, adv: false, edits: {}, line: null }; }
   var st = fresh(), badArea = null, marks = [];
   var Ms = {}, loading = {}, failed = {}, dcache = {}, map = null, cur = null, buy = null, series = {}, shares = {}, hot = null;   // hot: the line picked in the list, drawn over the rest
-  var slider = document.getElementById("bp-m");
+  var slider = document.getElementById("bp-m"), allLines = document.getElementById("bp-all");
   var fmt = function (x) { return Math.round(x).toLocaleString("en-US"); };
   var pct = function (a, b) { return b ? Math.round(100 * a / b) + "%" : "0%"; };
-  function money(m) { return m >= 1000 ? "$" + (m / 1000).toFixed(m % 1000 ? 2 : 0).replace(/0$/, "") + " billion" : "$" + m + " million"; }
+  function money(m) { return !m ? "$0" : m >= 1000 ? "$" + (m / 1000).toFixed(m % 1000 ? 2 : 0).replace(/0$/, "") + " billion" : "$" + m + " million"; }
   function areaName(by, id) {
     if (id == null) return "Citywide";
     if (by === "district") return "District " + id;
@@ -445,7 +439,7 @@ ${MODEL_JS}
   // one area's count at the budget, with how sure it is; row: its figures with the line edits in, or null for the plan alone
   function countOf(city, id, row) {
     var c = fasterCount(counts(city, id), allocate(planOf(city), st.m * 1e6).n, row ? [row[4], row[5]] : null);
-    c.kind = countKind(c, STEADY); return c;
+    c.kind = countKind(c); return c;
   }
   function idOf(by, i) { return by === "district" ? B.districts[i].id : B.hoods[i].slug; }
   function indexOf(by, id) { var L = list(by); for (var i = 0; i < L.length; i++) if (idOf(by, i) === id) return i; return -1; }
@@ -524,21 +518,21 @@ ${MODEL_JS}
     else fast.textContent = none ? "No change yet" : thin ? "Too few to say" : said;
     var few = sure && C.people < 9.5, of = (base[2] >= 100 ? "about " : "") + fmt(twoFigures(base[2]));
     what.textContent = none ? "" : thin ? (base[2] >= 100 ? "About " : "Only ") + fmt(twoFigures(base[2])) + " " + people + " live here, so we can't say how many would get a faster trip." :
-      (few ? "Fewer than 10 of " : C.kind === "unknown" ? "how many of " : "of ") + of + (few || C.kind === "unknown" ? " " + people : "") + " could get a Muni trip about a minute faster or more. " +
+      (few ? "Fewer than 10 of " : C.kind === "unknown" ? "how many of " : "of ") + of + (few || C.kind === "unknown" ? " " + people : "") + " could get a Muni trip at least a minute faster. " +
       (C.people < 10 * gain && gain >= 1 ? "Many would save less." : st.trip === "w" ? "Most don't ride Muni today." : "Not all ride Muni today.");   // a gain of many small shifts, with few near a minute
-    document.getElementById("bp-avg").textContent = !none && !thin && C.people >= 9.5 ? (sure ? "" : "The count depends on the minute the new buses start at: our tests ran from " + fmt(twoFigures(C.lo)) + " to " + fmt(twoFigures(C.hi)) + ". ") + "The faster trips save " + (C.minutes / C.people).toFixed(1) + " minutes on average. " : "";
     // second, the gain in safe alternatives, defined where it's named; today's total is on the (i)
     chg.innerHTML = "<b>" + G.big.charAt(0).toUpperCase() + G.big.slice(1) + "</b>" + (G.unsure ? " whether more " + people + " would have a safe alternative" : G.big === "Almost no change" ? " in " + people + " with a safe alternative" : " " + people + " with a safe alternative");
-    document.getElementById("bp-now").textContent = (base[0] >= 100 ? "About " : "") + fmt(twoFigures(base[0])) + " " + people + " have a safe alternative today.";
+    document.getElementById("bp-now").textContent = (C.kind === "unknown" && !thin ? "The count of faster trips ran from " + fmt(twoFigures(C.lo)) + " to " + fmt(twoFigures(C.hi)) + ", depending on when the new buses start. " : "") +
+      "Buses are picked to give more " + people + " a safe alternative, while the map shows faster trips. " + (base[0] >= 100 ? "About " : "") + fmt(twoFigures(base[0])) + " have one today.";
     if (bad.length) { var tb = document.createElement("button"); tb.type = "button"; tb.className = "bp-reset"; tb.textContent = "Try again"; tb.addEventListener("click", retry); fast.appendChild(tb); }
     chg.dataset.pending = wait.length ? "1" : "0"; chg.dataset.kind = G.kind; chg.dataset.own = String(Math.round(gain));
     fast.dataset.count = String(Math.round(C.people)); fast.dataset.kind = C.kind; fast.classList.toggle("range", !none && !thin && C.kind === "range");
     document.getElementById("bp-gain").classList.toggle("off", none || thin);
     // how far to trust it, in every view: what the range is, or what wasn't checked
     document.getElementById("bp-gain-own").textContent = (G.kind === "unchecked" ? "We added up what each line does on its own. We haven't tested " + (hasEdits() ? "line edits" : !CK ? (own ? "a neighborhood's student plan" : "this district's student plan") : "this budget") + " with every bus running at once." :
-      (G.kind === "checked" ? "We tested this plan 8 times with every bus running at once, starting at different minutes." : "We tested a smaller and a larger budget with every bus running at once, and this one falls between.") +
+      (G.kind === "checked" ? "We tested this plan 8 times with every bus running at once." : "We tested a smaller and a larger budget with every bus running at once, and this one falls between.") +
       (G.unsure ? " The results ran from " + G.range + ", so we can't tell." : G.tiny ? (G.range.includes(" to ") ? " The results ran from " + G.range + "." : " Every result came out at about " + G.range + ".") : " The range is the lowest and highest result" + (G.ran ? ", stretched to take in our own estimate." : ".")));
-    document.getElementById("bp-split").hidden = !st.adv || thin;
+    document.getElementById("bp-split").hidden = thin;
     // today's count in each group, and what the plan adds to it, unless the tests can't tell a gain from a loss
     var told = !wait.length && G.kind !== "none" && !G.unsure;
     document.getElementById("bp-bars").innerHTML = groups(base, told ? now : base).map(function (g) {
@@ -555,7 +549,7 @@ ${MODEL_JS}
     // the budget's buses and the reader's edits together, and the one place either's buses and cost are shown
     buy = purchases(F.alloc, hasEdits() ? st.edits : {}, PRICE); var n = buy.buses, first = plan()[0];
     var bus = function (k) { return k + " bus" + (k > 1 ? "es" : ""); }, full = function (name) { var L = lineOf(name); return (name + " " + (L ? L.long : "")).trim(); };
-    var rows = buy.rows.filter(function (x) { return x.b; }); if (!rows.some(function (x) { return x.name === hot; })) hot = null;
+    var rows = buy.rows.filter(function (x) { return x.b; }); if (!rows.some(function (x) { return x.name === hot; })) hot = null; allLines.hidden = !hot;
     var li = rows.map(function (x) { return '<li><button type="button" data-line="' + x.name + '" aria-pressed="' + (x.name === hot) + '"><span>' + full(x.name) + "</span><span>+" + x.b + "</span><small>" + lineNote(lineOf(x.name), (PRICE[x.name] || {}).peak) + "</small></button></li>"; });
     document.getElementById("bp-buys-l").textContent = "Buses added" + (li.length ? " on " + li.length + " line" + (li.length > 1 ? "s" : "") : "");
     document.getElementById("bp-buys").innerHTML = li.length ? li.join("") : '<li class="more">' + (hasEdits() ? "No buses added" : first ? "Nothing yet. The first purchase is " + bus(first[1]) + " on the " + full(first[0]) + ", " + costLine(first[2], first[1], B.vehicle.yearly) + "." : "No bus we can price helps here.") + "</li>";
@@ -563,7 +557,7 @@ ${MODEL_JS}
     var fleet = fleetNote(plan(), st.m, buy.cost, TESTED, PEAK);
     document.getElementById("bp-spent").innerHTML = (n ? "+" + fmt(n) + " bus" + (n > 1 ? "es" : "") + (cap ? ". " + buyLine(n, B.vehicle.yearly) : ": " + costLine(buy.cost, n, B.vehicle.yearly)) + "." : "") + (hasEdits() && overBudget(buy.cost, st.m) ? " <b>" + overBudget(buy.cost, st.m) + ".</b>" : "") + (fleet ? '<span id="bp-fleet"> ' + fleet + "</span>" : "");
     // the headline counts faster trips, and the plan picks for people newly free to choose; lines changed by hand were picked by nobody
-    document.getElementById("bp-pick").textContent = !first || hasEdits() ? "" : i < 0 || st.city ? "Buses are picked to give the most " + who + " a safe alternative for the money." : "Every bus is picked for " + who + " here. Each area's plan spends the whole budget, so areas don't add up to the city.";
+    document.getElementById("bp-pick").textContent = !first || hasEdits() ? "" : i < 0 || st.city ? "Buses are picked to give the most " + who + " a safe alternative for the money." : "Buses are picked for " + who + " here. These lines serve neighbors too.";
     slider.value = stopOf(STOPS, st.m); slider.setAttribute("aria-valuetext", money(st.m) + " a year");
     paint();
     if (st.adv) drawAdv();
@@ -574,8 +568,8 @@ ${MODEL_JS}
   function colour(s) { var BR = TRIPS[st.trip].breaks, k = 0; while (k < BR.length && s >= BR[k] - 1e-9) k++; return RAMP[k]; }
   // an area's look on the map: too few people to say, or its count's share of them
   function look(r, i) {
-    var id = idOf(st.by, i), C = shares[id], thin = r[2] < FEW[st.trip], no = thin || Math.round(C.people) < 1;
-    return { id: id, C: C, thin: thin, fill: !thin && C.kind === "unknown" ? "#ffffff" : no ? "${PALE}" : colour(C.people / r[2]) };
+    var id = idOf(st.by, i), C = shares[id], thin = r[2] < FEW[st.trip], x = middleOf(C, C.kind), no = thin || Math.round(x) < 1;
+    return { id: id, C: C, thin: thin, fill: !thin && C.kind === "unknown" ? "${UNSURE}" : no ? "${PALE}" : colour(x / r[2]) };
   }
   function features() {
     var rows = cur[st.by], O = OUT[st.by];
@@ -585,17 +579,31 @@ ${MODEL_JS}
         geometry: { type: "MultiPolygon", coordinates: O[i].rings.map(function (r) { return [r]; }) } };
     }));
   }
+  // each label's words, and a place inside its own area where they fit at this zoom; where they fit nowhere the area has no label, and a tap gives
+  // its figure. An area's own plan labels that area alone
+  var spots = {};
+  function place(i, text, size) {
+    var z = map.getZoom(), w = size * labelEms(text) + 2, h = size * (0.8 + 1.2 * (text.split("\\n").length - 1)) + 2, k = [st.by, i, z.toFixed(2), Math.round(w), Math.round(h)].join();
+    if (k in spots) return spots[k];
+    var o = OUT[st.by][i], px = function (p) { var q = map.project(p); return [q.x, q.y]; }, s = labelSpot(o.rings.map(function (r) { return r.map(px); }), px(o.at), w, h);
+    if (s) { var ll = map.unproject(s); s = [ll.lng, ll.lat]; }
+    return (spots[k] = s);
+  }
   function labels() {
-    var rows = cur[st.by], O = OUT[st.by];
+    var rows = cur[st.by], own = st.area != null && !st.city, sizes = innerWidth <= 900 ? [10, 9] : [12, 11, 10, 9];
     return sfMap.collection(rows.map(function (r, i) {
-      var L = look(r, i), on = L.id === st.area;
-      return { type: "Feature", properties: { id: L.id, sel: on ? 1 : 0, label: L.thin ? "Too few" : L.C.kind === "unknown" ? "Don't know" : areaShare(L.C, L.C.kind, r[2]) || (on ? "0%" : ""), ink: RAMP.indexOf(L.fill) >= 2 ? "#fff" : "#15181c", halo: L.thin ? "#fff" : L.fill }, geometry: { type: "Point", coordinates: O[i].at } };
+      var L = look(r, i), on = L.id === st.area, text = own && !on ? "" : L.thin ? "Too few" : L.C.kind === "unknown" ? "Don't know" : areaShare(L.C, L.C.kind, r[2]) || (on ? "0%" : "");
+      var at = on || !text ? OUT[st.by][i].at : null, size = 14;
+      // smaller, or words on two lines, before no label at all
+      if (!at) sizes.some(function (s) { return [text, text.replace(" ", "\\n")].some(function (x) { at = place(i, x, s); if (at) { size = s; text = x; } return at; }); });
+      return { type: "Feature", properties: { id: L.id, sel: on ? 1 : 0, label: at ? text : "", size: size, ink: RAMP.indexOf(L.fill) >= 2 ? "#fff" : "#15181c", halo: L.thin ? "#fff" : L.fill }, geometry: { type: "Point", coordinates: at || OUT[st.by][i].at } };
     }));
   }
   function paint() {
     var who = TRIPS[st.trip].who;
     document.getElementById("bp-key-t").textContent = "Percent of " + who + " with a faster Muni trip";
     document.getElementById("bp-map").setAttribute("aria-label", "Map of San Francisco's areas, shaded by the share of " + who + " with a faster Muni trip");
+    document.getElementById("bp-key-unsure").hidden = !cur[st.by].some(function (r, i) { var L = look(r, i); return !L.thin && L.C.kind === "unknown"; });
     if (!map || !map.getSource("areas")) return;
     map.getSource("areas").setData(features());
     map.getSource("labels").setData(labels());
@@ -614,10 +622,22 @@ ${MODEL_JS}
   buys.addEventListener("scroll", edge);
   buys.addEventListener("click", function (e) {
     var b = e.target.closest("[data-line]"); if (!b) return;
-    hot = hot === b.dataset.line ? null : b.dataset.line;
+    light(hot === b.dataset.line ? null : b.dataset.line);
+    // on a phone the map is off the screen by the time the list is on it
+    if (hot && innerWidth <= 900) document.querySelector(".bp-mapwrap").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+  // one line lit, or none: back to all of them by its row again, the button over the list, Escape, a tap on the map off any area, or Reset
+  function light(name) {
+    hot = name; allLines.hidden = !hot;
     buys.querySelectorAll("[data-line]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.line === hot)); });
     paint();
-  });
+  }
+  allLines.addEventListener("click", function () { light(null); buys.focus({ preventScroll: true }); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && hot && !document.querySelector("wa-popover[open]")) light(null); });
+  // on a phone the (i)'s words open under it: where there's no room, the page moves up first, so they never cover the count
+  document.getElementById("bp-gain-i").addEventListener("click", function () {
+    var short = 230 - (innerHeight - this.getBoundingClientRect().bottom); if (innerWidth <= 900 && short > 0) scrollBy({ top: short, behavior: "instant" });
+  }, true);
   // the stripes of an area with too few people, 16 px a side, so they meet at the tile's edges
   function stripes() {
     var n = 16, cv = document.createElement("canvas"); cv.width = cv.height = n; var g = cv.getContext("2d");
@@ -750,7 +770,7 @@ ${MODEL_JS}
   var adv = document.getElementById("bp-adv"); adv.open = st.adv;
   // Reset: the page as it opens, the budget, trips, area and line edits too
   function reset() {
-    st = fresh(); badArea = null; adv.open = false;
+    st = fresh(); badArea = null; hot = null; adv.open = false;
     document.querySelectorAll("[data-by]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.by === st.by)); });
     document.querySelectorAll("[data-trip]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.trip === st.trip)); });
     update();
@@ -774,13 +794,15 @@ ${MODEL_JS}
     map.addLayer({ id: "sel", type: "line", source: "areas", filter: ["==", ["get", "sel"], 1], paint: { "line-color": "#15181c", "line-width": 3 } });
     map.addLayer({ id: "plan-edge", type: "line", source: "plan-lines", layout: { "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": ["+", ["get", "w"], 2.5], "line-opacity": ["get", "o"] } });
     muniRoutes.add(map, "plan-lines", undefined, { width: ["get", "w"], opacity: ["get", "o"] }); muniRoutes.badges(map, "plan-lines", undefined, { spacing: 160, opacity: ["get", "o"] });
-    var text = { "text-field": ["get", "label"], "text-size": innerWidth <= 900 ? 10 : 12, "text-padding": 0, "text-variable-anchor": ["center", "bottom", "top"], "text-radial-offset": 0, "text-font": ["Noto Sans Bold"] };
-    map.addLayer({ id: "labels", type: "symbol", source: "labels", filter: ["!=", ["get", "sel"], 1], layout: Object.assign({ "text-allow-overlap": false }, text),
+    var text = { "text-field": ["get", "label"], "text-size": ["get", "size"], "text-padding": 0, "text-font": ["Noto Sans Bold"] };
+    map.addLayer({ id: "labels", type: "symbol", source: "labels", filter: ["!=", ["get", "sel"], 1], layout: Object.assign({ "text-allow-overlap": true }, text),
       paint: { "text-color": ["get", "ink"], "text-halo-color": ["get", "halo"], "text-halo-width": 1.5 } });
     // the picked area's percent is placed before the others, never dropped for one, and has a halo
-    map.addLayer({ id: "label-sel", type: "symbol", source: "labels", filter: ["==", ["get", "sel"], 1], layout: Object.assign({}, text, { "text-size": 14, "text-allow-overlap": true }),
+    map.addLayer({ id: "label-sel", type: "symbol", source: "labels", filter: ["==", ["get", "sel"], 1], layout: Object.assign({}, text, { "text-allow-overlap": true }),
       paint: { "text-color": "#15181c", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
     map.on("click", "areas", function (e) { var f = e.features && e.features[0]; if (f) pick(f.properties.id === st.area ? null : f.properties.id); });
+    map.on("click", function (e) { if (hot && !map.queryRenderedFeatures(e.point, { layers: ["areas"] }).length) light(null); });
+    map.on("zoomend", paint); map.on("resize", function () { spots = {}; paint(); });
     map.on("mouseenter", "areas", function () { map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", "areas", function () { map.getCanvas().style.cursor = ""; });
   });

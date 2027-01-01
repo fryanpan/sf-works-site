@@ -102,10 +102,9 @@ export function pairMinutes(D, M, groups, k) {
   return Math.max(0, anchor(D, p) + Math.max(together(Object.values(by)), ride - p[8]));
 }
 
-/** How much of a person a trip that saves this many minutes counts as, among the people with a faster Muni trip: none up to half a minute, half a
- * person at one minute, a whole one from a minute and a half. A hard line at one minute let a few seconds' luck in when buses start move a thousand
- * people in one neighborhood. The half and the one and a half are our choice. */
-export function faster(saved) { return Math.max(0, Math.min(1, saved - 0.5)); }
+/** Whether a trip that saves this many minutes, averaged over when people set out, counts its people among those with a faster Muni trip: 1 from one
+ * minute up, else 0. Where a few seconds' luck in when buses start moves many people over that line, countKind() says so. */
+export function faster(saved) { return saved >= 1 - 1e-6 ? 1 : 0; }
 
 /** The share of pair p's people free to choose at m Muni minutes. The map counts no Muni trip over 60 minutes, so
  * today such a trip has its walks and rides alone; a change adds what it's worth over the trip's real time today. */
@@ -260,21 +259,54 @@ export function fasterCount(series, n, edited) {
   const by = edited[0] - s.own, f = (x) => Math.max(0, x + by);
   return { people: f(s.people), minutes: edited[0] > 0 ? f(s.people) * edited[1] / edited[0] : 0, lo: f(s.lo), hi: f(s.hi) };
 }
-/** How sure a count of faster trips is: "one", a single figure, where every count of the plan agrees as well as they do in a view we know to be
- * steady (steady: R.steady's widest over its narrowest), or within 10 people; else "range", or "unknown" where the highest is over five times the
- * lowest, which is our choice. c: fasterCount()'s. */
-export function countKind(c, steady) {
-  return c.hi - c.lo < 10 || c.hi <= steady * c.lo ? "one" : c.hi > 5 * c.lo ? "unknown" : "range";
+/** How sure a count of faster trips is: "one", a single figure, where the highest count we have of the plan is no more than STEADY times the lowest or
+ * they're within 10 people of each other; "unknown" where it's over UNKNOWN times; else "range". Both limits are our choice, set before we saw what
+ * they gave. c: fasterCount()'s. */
+export const STEADY = 1.25, UNKNOWN = 5;
+export function countKind(c) {
+  return c.hi - c.lo <= 10 || c.hi <= STEADY * c.lo ? "one" : c.hi > UNKNOWN * c.lo ? "unknown" : "range";
 }
 /** A count's words by its kind: "About 640", "1,100 to 2,700" or "We don't know". */
 export function countWords(c, kind) {
   const f = (x) => twoFigures(x).toLocaleString("en-US");
   return kind === "unknown" ? "We don't know" : kind === "range" && f(c.lo) !== f(c.hi) ? f(c.lo) + " to " + f(c.hi) : aboutCount(c.people);
 }
-/** What an area's label on the map says: one percent, or the lowest and highest where its count isn't steady, "6–24%". people: everyone there. */
+/** The one figure the map shades and labels an area by: its count, or the middle of its range where the count isn't steady. */
+export function middleOf(c, kind) { return kind === "range" ? (c.lo + c.hi) / 2 : c.people; }
+/** What an area's label on the map says: one percent, with "~" before it where it's the middle of a range. people: everyone there. */
 export function areaShare(c, kind, people) {
-  const one = shareLabel(c.people / people, c.people), f = (x) => Math.round(100 * x / people);
-  return kind === "one" || f(c.lo) === f(c.hi) ? one : f(c.lo) + "\u2013" + f(c.hi) + "%";
+  const x = middleOf(c, kind), one = shareLabel(x / people, x);
+  return kind === "range" && /^\d/.test(one) ? "~" + one : one;
+}
+/** How wide a label's longest line is on the map, in ems of Noto Sans Bold, its font there. */
+export function labelEms(text) {
+  const w = { "%": 0.9, "'": 0.29, " ": 0.26, f: 0.39, t: 0.43, w: 0.87, D: 0.74 };
+  return Math.max(...text.split("\n").map((t) => [...t].reduce((a, c) => a + (w[c] || (/\d|~|</.test(c) ? 0.57 : 0.64)), 0)));
+}
+/** Where in an area a label w by h pixels fits without crossing its edge, as near as can be to the point farthest inside, or null where it fits nowhere.
+ * rings: the area's, in pixels; at: that point. */
+export function labelSpot(rings, at, w, h) {
+  const clear = (x, y) => {
+    let inside = false;
+    const l = x - w / 2, r = x + w / 2, t = y - h / 2, b = y + h / 2;
+    for (const R of rings) for (let i = 0, j = R.length - 1; i < R.length; j = i++) {
+      const [ax, ay] = R[j], [bx, by] = R[i];
+      if (ay > y !== by > y && x < ax + (y - ay) / (by - ay) * (bx - ax)) inside = !inside;
+      let u = 0, v = 1;   // the part of this edge within the box, if any
+      for (const [p, q] of [[ax - bx, ax - l], [bx - ax, r - ax], [ay - by, ay - t], [by - ay, b - ay]]) {
+        if (p === 0) { if (q < 0) { u = 2; break; } } else if (p < 0) u = Math.max(u, q / p); else v = Math.min(v, q / p);
+      }
+      if (u <= v) return false;
+    }
+    return inside;
+  };
+  if (clear(at[0], at[1])) return at;
+  const all = rings.flat(), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), N = 32;
+  if (x1 - x0 < w || y1 - y0 < h) return null;
+  const spots = [];
+  for (let i = 1; i < N; i++) for (let j = 1; j < N; j++) { const x = x0 + (x1 - x0) * i / N, y = y0 + (y1 - y0) * j / N; spots.push([x, y, (x - at[0]) ** 2 + (y - at[1]) ** 2]); }
+  const s = spots.sort((a, b) => a[2] - b[2]).find((p) => clear(p[0], p[1]));
+  return s ? [s[0], s[1]] : null;
 }
 /** How far a count swings with the starting minutes in a view routed at many starts: the widest over the narrowest of its blocks of four. */
 export const swingOf = (fours) => Math.max(...fours) / Math.min(...fours);
@@ -345,7 +377,7 @@ export function shareLabel(share, people) {
 /** The one line for a figure we're less sure of, or "". edited: lines changed by hand; tested: this budget's plan was checked, or falls between
  * two that were; kind: countKind()'s. */
 export function roughLine(edited, tested, kind) {
-  return edited ? "Rough: we haven't tested this mix." : !tested ? "Rough: we haven't tested this budget." : kind !== "one" ? "Rough: our tests of this plan disagree." : "";
+  return edited ? "Rough: we haven't tested this mix." : !tested ? "Rough: we haven't tested this budget." : kind !== "one" ? "Rough: depends on bus timing." : "";
 }
 /** The slider's stops, in millions a year, one a position: every half million to $10 million and every million to $50
  * million over half its length, then steps that widen to max, the plan's end. A budget up to $22 million takes two

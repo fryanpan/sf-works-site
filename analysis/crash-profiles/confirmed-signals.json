@@ -1,6 +1,11 @@
 {
- "about": "Signals a city page says are switched on that DataSF ybh5-27n2 leaves out or still types PENDING SIGNAL. The list was last updated 2024-05-28, checked 2026-12-31. analysis/crash-profiles/calm-inputs.py counts each as a signal. One row per street corner, by its centerline node (cnn), so one signal over two corners has two rows. Remove a row once the city's list has it as a SIGNAL.",
+ "about": "Signals found so far that a city page says are on, and that DataSF ybh5-27n2 leaves out or still calls pending. Not a full audit. The city list was last updated 2024-05-28, and three of these rows were on before then. analysis/crash-profiles/calm-inputs.py counts each as a signal. One row per street corner, by its centerline node (cnn), so one signal over two corners has two rows. Remove a row once the city's list has it as a SIGNAL.",
  "checked": "2026-12-31",
+ "known_missing": [
+  {"what": "Seven signals and six flashing beacons added in 2026, which SFMTA counts but doesn't name", "source": "https://www.sfmta.com/blog/2026-year-review-safer-streets-more-livable-san-francisco"},
+  {"what": "Folsom at Falmouth, Folsom at Rausch, and Folsom midblock between 4th and 5th: still PENDING SIGNAL in the city list. SFMTA counts one midblock and two alleyway crossings among Folsom's 15 signals, but doesn't say they're on", "source": "https://www.sfmta.com/projects/folsom-street-implementation"},
+  {"what": "Hattie and Market: flashing beacons on since 2024-05-14, still PENDING BEACON in the city list. This file holds only full signals", "source": "https://www.sfmta.com/projects/contract-65-new-traffic-signals"}
+ ],
  "rows": [
   {
    "cnn": "33521000",

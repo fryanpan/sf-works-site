@@ -19,7 +19,7 @@ TURNS  For every route, each corner it passes through gives (block in, corner, b
 
 CONTROL  Each corner's signal (DataSF ybh5-27n2, the types SIGNAL_TYPES counts, plus the PENDING and FUTURE SIGNAL
   rows osm-built-signals.json lists because OpenStreetMap shows them built, plus the corners confirmed-signals.json
-  lists because a city page says their signal is on, each with its link: the list stops at May 2024) and, for
+  lists because a city page says their signal is on though the list leaves it out or calls it pending) and, for
   each block meeting it, whether traffic arriving on that block faces a stop sign (DataSF 4542-gpa3, one row per sign
   with the corner's CNN, its street and cross street, and the direction of traffic it faces; status L left out, as
   fix-reach.py does). A sign stops arms of one street only (match_stops()). The facing is only ever N, S, E or W, so

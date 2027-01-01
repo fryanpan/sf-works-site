@@ -1368,10 +1368,10 @@
   },
   {
    "name": "signals-confirmed",
-   "title": "Signals the city says it has switched on since its list",
+   "title": "Signals the city says are on that its list leaves out or still calls pending",
    "kind": "data",
    "path": "analysis/crash-profiles/confirmed-signals.json",
-   "description": "Checked by hand, each with the page that says so.",
+   "description": "The ones found so far, checked by hand, each with the page that says so. The file names what's known to be missing.",
    "sources": [
     {
      "title": "SFMTA: Contract 65 New Traffic Signals",

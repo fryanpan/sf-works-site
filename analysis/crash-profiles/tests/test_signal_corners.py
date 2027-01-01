@@ -6,6 +6,7 @@ a split intersection whose row names one of its two corners.
 
     python3 analysis/crash-profiles/tests/test_signal_corners.py
 Standard library only."""
+import datetime
 import importlib.util
 import json
 import os
@@ -80,6 +81,48 @@ class ConfirmedCorners(unittest.TestCase):
             CI.confirmed_corners({i: c for i, c in n_cnn.items() if i}, names)
 
 
+def confirmed_already_live(listed, confirmed, S):
+    """The streets of each confirmed-signals.json row whose corner the city list's own live rows already make a signal.
+    Rows are placed by point, as calm-inputs.py places them, since the list can carry another cnn for the same corner.
+    Corner positions come from streets.json (S), so nothing is fetched."""
+    B, names, xy, k, x, y = S["blocks"], CI.corner_streets(S["blocks"]), {}, 0, 0, 0
+    for i, n in enumerate(S["lines"]["n"]):   # each block's line runs from corner a to corner b, as steps of 1e-5 degrees
+        for p in range(n):
+            x, y, k = x + S["lines"]["d"][k], y + S["lines"]["d"][k + 1], k + 2
+            if p in (0, n - 1):
+                xy.setdefault(B["a" if p == 0 else "b"][i], (x / 1e5, y / 1e5))
+    at = {}
+    for r in confirmed:
+        n, = [n for n, s in names.items() if set(r["streets"]) <= s]
+        at[n] = r
+    live = CI.signal_corners(listed, {n: r["cnn"] for n, r in at.items()}, xy, n_names=names)[0]
+    return [at[n]["streets"] for n in live if n in at]
+
+
+class ConfirmedStillNeeded(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(CI.CONFIRMED, encoding="utf-8") as f:
+            cls.doc = json.load(f)
+        with open(os.path.join(ROOT, "data", "muni-ewt", "lever", "signals.json"), encoding="utf-8") as f:
+            cls.listed = json.load(f)
+        with open(os.path.join(ROOT, "site", "data", "street-roles", "streets.json"), encoding="utf-8") as f:
+            cls.S = json.load(f)
+
+    def test_not_live_in_the_city_list(self):
+        self.assertEqual(confirmed_already_live(self.listed, self.doc["rows"], self.S), [],
+                         "the city list now has these as signals: take them out of confirmed-signals.json")
+
+    def test_a_row_gone_live_is_caught(self):   # 41st and Lincoln's pending row carries another cnn, 27804001
+        listed = [dict(r, type="SIGNAL") if r.get("cnn") == "27804001" else r for r in self.listed]
+        self.assertEqual(confirmed_already_live(listed, self.doc["rows"], self.S), [["41ST AVE", "LINCOLN WAY"]])
+
+    def test_checked_in_the_last_90_days(self):
+        age = (datetime.date.today() - datetime.date.fromisoformat(self.doc["checked"])).days
+        self.assertLessEqual(age, 90, "confirmed-signals.json was checked %d days ago: open each row's page again, look "
+                             "for new signals, and update checked" % age)
+
+
 class HeldInputs(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -107,8 +150,8 @@ class HeldInputs(unittest.TestCase):
         for n in c:
             self.assertTrue(n in self.signal, n)
 
-    def test_signals_switched_on_since_the_city_list(self):
-        """The city's list stops at May 2024, so Skyline and Great Highway graded as an all-way stop two years after
+    def test_signals_the_city_list_leaves_out_or_calls_pending(self):
+        """The city's list leaves out Skyline and Great Highway, so it graded as an all-way stop two years after
         Caltrans turned its signal on. Every corner confirmed-signals.json lists is a signal, at the corner it names,
         and says when and on whose word."""
         with open(CI.CONFIRMED, encoding="utf-8") as f:

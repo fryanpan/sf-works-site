@@ -21,7 +21,9 @@ curbs_made: the day the curb to curb widths were measured, for the About page. c
 
 CHECKS, before either file is written (a failure exits 1 and keeps both old files): the map's blocks are in the order of the street data; at least
 14,000 blocks graded; no more than an eighth of them on a curb width we filled in; 80 to 99% an A by the manual in the weekday AM peak, 80 to
-99.9% at other times (a night has few cars), and every letter in use somewhere; and our rule lowers 300 to 1,500 blocks at each.
+99.9% at other times (a night has few cars); our rule lowers 300 to 1,500 blocks at each; no block carries more than
+900 cars an hour in each lane, about what a city street with signals can, unless tools/travel/busy-blocks.json names it with the reason; and the same for an
+E (5 blocks at most) or an F (none). A block that fails one of those two has the wrong lanes or the wrong traffic more often than not.
 """
 import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
@@ -40,6 +42,7 @@ ROOT = pathlib.Path(paths.ROOT)
 MAP, CURBS = ROOT / "site/data/comfort-map", ROOT / "data/extract/block-grades/curbs.json"
 S = paths.load("sidewalks.py")
 MIN_BLOCKS, MAX_FILLED, A_SHARE, LOWERED = 14000, 1 / 8, (0.80, 0.99, 0.999), (300, 1500)
+MAX_IN_LANE, MOST_E, BUSY = 900, 5, ROOT / "tools/travel/busy-blocks.json"
 M_PER_FT, SPACE_FT = 0.3048, 17      # SFMTA's census counts a space for every 17 feet of unmarked curb
 
 
@@ -52,8 +55,7 @@ def network():
     """lib/comfort.py's network from the files in the repo, without traffic counts: the map's period files carry the traffic."""
     streets, lay = load(C.STREETS), load(C.TRAFFIC)
     B = streets["blocks"]
-    C.load_one_way_lanes(B)
-    layer = C.load_uneven_lanes(B)
+    layer = C.load_lanes(B)
     bikeways = {str(c).split(".")[0]: v for c, v in load(C.BIKEWAYS)["blocks"].items()}
     counted = {r["cnn"]: int(r.get("year") or 0) for r in lay["blocks"] if r.get("kind") == "measured"}
     return C.ComfortNetwork(B, load(C.INPUTS), {i: 0.0 for i in range(len(B["cnn"]))}, bikeways, C.divided_pairs(B, lay["blocks"]),
@@ -73,9 +75,16 @@ def parking(net):
     return [min(1.0, own.get(i, middle.get(net.B["cls"][i], every))) for i in range(net.n)]
 
 
+def lane_cars(b):
+    """Cars an hour in each lane of one direction, from block_score()'s inputs."""
+    cars = b["cars_both"] / 2 if b["divided"] or b["sides"] == 2 else b["cars_both"]
+    return cars / max(1, b["lanes"] / b["sides"])
+
+
 def build(net, walks, curbs, periods):
     """(the map's file, problems). walks: sidewalks.py's file for the map. periods: {id: the map's periods/<id>.json}."""
     B, parked, filled, hcm, cause = net.B, parking(net), 0, {p: [] for p in periods}, {p: [] for p in periods}
+    full, worst = {}, {}      # {cnn: the most cars in a lane at any time of day}, {cnn: the worst letter}
     least = [walks["kinds"][k - 1][1] if k else 0 for k in walks["k"]]
     for i in range(net.n):
         if walks["f"][i] < 0 or net.car_free_path(i) or net.walk_role[i]:
@@ -93,6 +102,8 @@ def build(net, walks, curbs, periods):
                          bike_ft=bike, cars_both=d["vph"][i], mph=d["mph"][i])
             hcm[p].append(G.letter(G.block_score(**block)))
             cause[p].append(G.main_cause(**block) if hcm[p][-1] else "-")
+            full[B["cnn"][i]] = max(full.get(B["cnn"][i], 0), lane_cars(block))
+            worst[B["cnn"][i]] = max(worst.get(B["cnn"][i], 0), hcm[p][-1])
     counts = {}
     for p, row in hcm.items():
         n = collections.Counter(h for h in row if h is not None)
@@ -100,14 +111,13 @@ def build(net, walks, curbs, periods):
     doc = {"about": "The Comfort Map's walking grade for each block, by tools/travel/block-grades.py", "under_ft": G.UNDER_FT, "curbs_made": load(CURBS)["made"],
            "hcm": {p: "".join("-" if h is None else G.LETTERS[h] for h in row) for p, row in hcm.items()}, "causes": G.CAUSES,
            "cause": {p: "".join(row) for p, row in cause.items()}, "counts": counts}
-    return doc, checks(doc, filled)
+    return doc, checks(doc, filled) + hard_checks(full, worst, load(BUSY))
 
 
 def checks(doc, filled):
-    bad, seen = [], set()
+    bad = []
     for p, c in doc["counts"].items():
         n = sum(c["hcm"])
-        seen |= {k for k, v in enumerate(c["hcm"]) if v}
         if n < MIN_BLOCKS:
             bad.append("%s: only %d blocks graded" % (p, n))
         elif not A_SHARE[0] <= c["hcm"][0] / n <= A_SHARE[1 if p == "am" else 2]:
@@ -116,8 +126,17 @@ def checks(doc, filled):
             bad.append("%d blocks have no curb width" % filled)
         if not LOWERED[0] <= c["lowered"] <= LOWERED[1]:
             bad.append("%s: our rule lowers %d blocks" % (p, c["lowered"]))
-    if len(seen) < 6:
-        bad.append("only %d letters in use" % len(seen))
+    return bad
+
+
+def hard_checks(full, worst, named):
+    """Problems with the blocks that carry the most and grade the worst. named: busy-blocks.json."""
+    bad = ["%s carries %d cars an hour in a lane, and busy-blocks.json doesn't say why" % (c, v) for c, v in full.items()
+           if v > MAX_IN_LANE and c not in named["cars"]]
+    low = {c: k for c, k in worst.items() if k >= 4}
+    bad += ["%s gets an %s, and busy-blocks.json doesn't say why" % (c, G.LETTERS[k]) for c, k in low.items() if c not in named["grades"]]
+    if len(low) > MOST_E or 5 in low.values():
+        bad.append("%d blocks get an E and %d an F, and the most we expect is %d and 0" % (sum(k == 4 for k in low.values()), sum(k == 5 for k in low.values()), MOST_E))
     return bad
 
 

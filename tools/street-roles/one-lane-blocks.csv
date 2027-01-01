@@ -1,0 +1,1354 @@
+cnn,street,feet_long,curb_to_curb_ft,sfmta_lanes,osm_through_lanes,osm_turn_lanes,osm_transit_lanes,inrix_lanes,verdict,lanes,basis,osm_way,reason
+159000,03RD AVE,71,25.8,1,,,,,wrong,2,OpenStreetMap,8917120,"71 feet between Lincoln Way's two roadways, which carry Lincoln's turn onto Kezar Drive: OpenStreetMap maps them as Kezar Drive, one way with two left-turn lanes"
+184202,03RD ST,302,86.8,,2,0,0,2.199,wrong,2,OpenStreetMap and INRIX,396952209,"SFMTA's layer has no count, and OpenStreetMap has 2"
+184203,03RD ST,298,53.5,,2,1,0,2.199,wrong,2,OpenStreetMap and INRIX,396952204,"SFMTA's layer has no count, and OpenStreetMap has 2"
+185207,03RD ST,349,30.9,,2,0,0,2.198,wrong,2,OpenStreetMap and INRIX,620728084,"SFMTA's layer has no count, and OpenStreetMap has 2"
+185208,03RD ST,349,22.1,,2,0,0,2.206,wrong,2,OpenStreetMap and INRIX,283530637,"SFMTA's layer has no count, and OpenStreetMap has 2"
+197201,03RD ST,1053,26.4,1,2,0,0,2,can't tell,1,SFMTA,283523324,"SFMTA has a transit lane here, and OpenStreetMap's 2 lanes don't say whether they include it"
+231101,03RD ST,303,35.4,1,2,0,0,2.49,can't tell,1,SFMTA,107801950,"SFMTA has a transit lane here, and OpenStreetMap's 2 lanes don't say whether they include it"
+231201,03RD ST,302,36.5,1,,,,2.49,can't tell,1,SFMTA,,"SFMTA has 1, INRIX averages 2.49, and OpenStreetMap has no one count along the block"
+232101,03RD ST,299,32.3,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,107801951,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+232201,03RD ST,285,39.7,1,,,,2,can't tell,1,SFMTA,,"SFMTA has 1, INRIX averages 2, and OpenStreetMap has no one count along the block"
+233203,03RD ST,382,13.0,,,,,2,can't tell,1,default,,"INRIX averages 2, and OpenStreetMap has no one count along the block"
+403000,08TH AVE,627,25.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+418000,08TH ST,166,66.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+444101,09TH AVE,137,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+444102,09TH AVE,274,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+444201,09TH AVE,213,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+444202,09TH AVE,186,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+563101,14TH AVE,561,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+563102,14TH AVE,214,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+563201,14TH AVE,548,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+563202,14TH AVE,212,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+568101,14TH AVE,111,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+568102,14TH AVE,566,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+568201,14TH AVE,657,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+569101,14TH AVE,768,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+569201,14TH AVE,76,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+569202,14TH AVE,354,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+569203,14TH AVE,353,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+593000,14TH ST,339,43.7,1,2,0,0,1,can't tell,1,SFMTA,255351738,"SFMTA has 1, OpenStreetMap 2 and INRIX 1"
+594000,14TH ST,229,42.2,1,2,0,0,1,can't tell,1,SFMTA,255351738,"SFMTA has 1, OpenStreetMap 2 and INRIX 1"
+618101,15TH AVE,259,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+618102,15TH AVE,553,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+618103,NORIEGA ST,283,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+618201,15TH AVE,481,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+618202,15TH AVE,176,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+626000,15TH AVE,691,26.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+667000,15TH ST,458,19.9,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+668000,15TH ST,291,25.8,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+690000,16TH AVE,689,25.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+691000,16TH AVE,455,26.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+811000,17TH ST,383,23.9,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+991000,19TH ST,68,24.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+992000,19TH ST,330,23.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+1028000,20TH ST,281,45.8,1,1,0,0,1,right,1,OpenStreetMap,1020203844,OpenStreetMap has one through lane
+1029000,20TH ST,279,23.8,1,1,0,0,1,right,1,OpenStreetMap,683966521,OpenStreetMap has one through lane
+1201000,22ND ST,322,41.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+1202000,22ND ST,322,34.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+1569101,27TH ST,494,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+1569201,27TH ST,492,20.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+1760000,34TH AVE,500,29.4,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+1761000,34TH AVE,730,29.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+1797000,36TH AVE,183,87.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+1798000,JOHN F KENNEDY DR,316,110.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+1799000,36TH AVE,201,79.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+1800000,JOHN F KENNEDY DR,365,93.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+1802000,36TH AVE,231,40.0,1,2,0,0,1,can't tell,1,SFMTA,8922619,"SFMTA has 1, OpenStreetMap 2 and INRIX 1"
+1826000,37TH AVE,464,40.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+2062000,48TH AVE,345,40.0,1,2,0,0,1,can't tell,1,SFMTA,278694977,"SFMTA has 1, OpenStreetMap 2 and INRIX 1"
+2077000,48TH AVE,694,40.0,1,2,0,0,,can't tell,1,SFMTA,48435312,"SFMTA has 1, OpenStreetMap 2 and INRIX no count"
+2078000,48TH AVE,698,14.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2090000,ADAIR ST,316,20.7,1,1,0,0,,right,1,OpenStreetMap,8922157,OpenStreetMap has one through lane
+2144000,ALBION ST,594,26.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2180202,ALEMANY BLVD,325,40.0,,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+2180203,ALEMANY BLVD,363,38.2,,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+2185101,ALEMANY BLVD,415,38.0,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,26971605,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+2185201,ALEMANY BLVD,1234,31.6,,1,0,0,,right,1,OpenStreetMap,26971622,OpenStreetMap has one through lane
+2187000,ALEMANY BLVD OFF RAMP,461,115.2,,,,,,can't tell,1,default,,no source has one count for the block
+2219000,ALPINE TER,433,27.3,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+2258000,AMES ST,584,12.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2267000,ANDERSON ST,220,25.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2268000,ANDERSON ST,440,25.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2269000,ANDERSON ST,541,25.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2270000,ANDERSON ST,188,24.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2271000,ANDERSON ST,454,25.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2272000,ANDERSON ST,430,25.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2273000,ANDERSON ST,430,25.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2291000,ANKENY ST,267,25.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2298000,ANNIE ST,186,20.8,1,1,0,0,,right,1,OpenStreetMap,47172305,OpenStreetMap has one through lane
+2299000,ANNIE ST,99,19.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2300000,ANNIE ST,126,18.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2380000,ARAGO ST,570,23.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2381101,ARBALLO DR,301,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2396000,ARCH ST,675,29.9,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+2479101,CESAR CHAVEZ ST,823,28.9,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,30758073,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+2479202,CESAR CHAVEZ ST,564,28.6,1,1,0,0,2,right,1,OpenStreetMap,476750150,OpenStreetMap has one through lane
+2500000,CESAR CHAVEZ ON RAMP,1158,24.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2501000,CESAR CHAVEZ ON RAMP,117,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2566000,AVERY ST,235,20.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2576000,BACHE ST,355,25.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2699000,BALMY ST,586,13.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2702101,BALTIMORE WAY,493,,,,,,,can't tell,1,default,,no source has one count for the block
+2702201,BALTIMORE WAY,243,,,,,,,can't tell,1,default,,no source has one count for the block
+2702202,BALTIMORE WAY,247,,,,,,,can't tell,1,default,,no source has one count for the block
+2705000,BANBURY DR,208,25.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2706000,BANBURY DR,140,26.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2717000,BANKS ST,377,25.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2724000,BANNOCK ST,411,23.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2742000,BARTLETT ST,586,35.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2743000,BARTLETT ST,584,29.8,1,1,0,0,,right,1,OpenStreetMap,8919626,OpenStreetMap has one through lane
+2744000,BARTLETT ST,585,29.9,1,1,0,0,,right,1,OpenStreetMap,8919626,OpenStreetMap has one through lane
+2745000,BARTLETT ST,585,30.3,1,1,0,0,,right,1,OpenStreetMap,8919626,OpenStreetMap has one through lane
+2751000,BATTERY ST,192,32.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2798000,BAY SHORE BLVD,787,20.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2799101,BAY SHORE BLVD,277,27.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2799102,BAY SHORE BLVD,457,20.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2799201,BAY SHORE BLVD,498,23.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2822104,BAY SHORE BLVD,125,36.5,,,,,,can't tell,1,default,,no source has one count for the block
+2827101,BAY SHORE BLVD,191,32.4,,,,,,can't tell,1,default,,no source has one count for the block
+2827201,BAY SHORE BLVD,216,34.5,,,,,,can't tell,1,default,,no source has one count for the block
+2828000,BAY SHORE BLVD ON RAMP,697,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2864001,BEALE ST,410,45.2,,2,0,1,3.352,wrong,2,OpenStreetMap,256400244,"SFMTA's layer has no count, and OpenStreetMap has 2"
+2864002,BEALE ST,220,62.3,,3,0,0,3.352,wrong,2,OpenStreetMap,417099315,"SFMTA's layer has no count. OpenStreetMap has 3, less SFMTA's transit lane"
+2865001,BEALE ST,228,,,2,0,0,2.241,can't tell,1,default,225432457,"SFMTA has a transit lane here, and OpenStreetMap's 2 lanes don't say whether they include it"
+2865002,BEALE ST,193,,,2,1,0,2.241,can't tell,1,default,630121525,"SFMTA has a transit lane here, and OpenStreetMap's 2 lanes don't say whether they include it"
+2865003,BEALE ST,216,55.1,,2,0,0,2.241,can't tell,1,default,397108531,"SFMTA has a transit lane here, and OpenStreetMap's 2 lanes don't say whether they include it"
+2878000,BECKETT ST,326,12.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2884000,BELDEN ST,344,16.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2935000,BERKELEY WAY,722,25.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2936000,BERKELEY WAY,472,25.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2937000,BERKELEY WAY,579,25.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+2962000,BERWICK PL,223,12.1,1,1,0,0,,right,1,OpenStreetMap,47172165,OpenStreetMap has one through lane
+2971000,BIRCH ST,480,20.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3001000,BOARDMAN PL,231,21.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3002000,BOARDMAN PL,401,19.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3025101,BOSWORTH ST,759,,,,,,,can't tell,1,default,,no source has one count for the block
+3031101,BOSWORTH ST,754,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+3031201,BOSWORTH ST,754,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+3046000,BOWDOIN ST,461,40.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3047000,BOWDOIN ST,462,39.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3048000,BOWDOIN ST,497,39.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3068000,BRADY ST,186,23.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3157000,BROADWAY,516,29.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+3158000,BROADWAY,536,19.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3165000,BROADWAY,404,52.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+3166000,BROADWAY,394,30.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+3168000,BROADWAY,559,,1,1,0,0,1,right,1,OpenStreetMap,87376666,OpenStreetMap has one through lane
+3226000,BROMPTON AVE,209,23.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3227000,BROMPTON AVE,129,23.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+3228000,BROMPTON AVE,500,24.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+3238000,BROSNAN ST,626,16.9,1,1,0,0,,right,1,OpenStreetMap,8916975,OpenStreetMap has one through lane
+3241202,BROTHERHOOD WAY,588,32.5,,2,0,0,2,wrong,2,OpenStreetMap and INRIX,397130508,"SFMTA's layer has no count, and OpenStreetMap has 2"
+3241203,BROTHERHOOD WAY,332,39.6,,2,0,0,2.43,wrong,2,OpenStreetMap and INRIX,415461577,"SFMTA's layer has no count, and OpenStreetMap has 2"
+3276099,DELANCEY ST,431,29.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+3321000,BUCHANAN ST,436,38.4,1,1,1,0,1,right,1,OpenStreetMap,921288438,OpenStreetMap has one through lane
+3422001,BUSH ST,365,39.0,,,,,3,can't tell,1,default,,"INRIX averages 3, and OpenStreetMap has no one count along the block"
+3518099,CAINE AVE,699,27.3,,,,,,can't tell,1,default,,no source has one count for the block
+3520000,CALEDONIA ST,300,9.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3521000,CALEDONIA ST,294,8.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3649000,CAMPTON PL,454,20.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3652101,CANYON DR,792,24.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3652201,CANYON DR,855,29.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3683000,CAPP ST,541,18.0,1,1,0,0,,right,1,OpenStreetMap,26378102,OpenStreetMap has one through lane
+3714101,CAROLINA ST,944,23.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3714201,CAROLINA ST,945,24.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3715101,CAROLINA ST,115,68.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3715201,CAROLINA ST,116,68.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3722000,CARRIE ST,195,14.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3761101,CASHMERE ST,416,64.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3761102,CASHMERE ST,356,27.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3761201,CASHMERE ST,749,29.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3762101,CASHMERE ST,653,24.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3762201,CASHMERE ST,280,28.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3762202,CASHMERE ST,447,28.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3779000,CASTLE ST,345,12.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3781101,CASTRO ST,296,30.3,1,,,,2,can't tell,1,SFMTA,,"SFMTA has 1, INRIX averages 2, and OpenStreetMap has no one count along the block"
+3782101,CASTRO ST,286,30.9,1,,,,2,can't tell,1,SFMTA,,"SFMTA has 1, INRIX averages 2, and OpenStreetMap has no one count along the block"
+3854000,CECILIA AVE,467,25.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3855000,CEDAR ST,483,20.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3856000,CEDAR ST,450,22.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3898000,CHARLES ST,237,17.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+3996000,CHRISTMAS TREE POINT RD,1071,41.6,,1,0,0,1,right,1,OpenStreetMap,60430757,OpenStreetMap has one through lane
+4040000,CIELITO DR,526,26.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4057000,CLARA ST,781,21.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4058000,CLARA ST,127,21.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4059000,CLARA ST,908,22.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4079000,CLAUDE LN,344,10.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4080000,CLAY ST,351,31.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+4087000,CLAY ST,253,29.3,1,1,1,1,2.377,right,1,OpenStreetMap,513676821,OpenStreetMap has one through lane
+4088000,CLAY ST,187,29.0,1,1,0,1,2.377,right,1,OpenStreetMap,1041363479,OpenStreetMap has one through lane
+4089000,CLAY ST,151,28.5,1,1,0,1,2,right,1,OpenStreetMap,461084154,OpenStreetMap has one through lane
+4090000,CLAY ST,138,28.9,1,1,0,1,2,right,1,OpenStreetMap,461084154,OpenStreetMap has one through lane
+4091001,CLAY ST,70,29.5,1,1,0,1,2,right,1,OpenStreetMap,461084154,OpenStreetMap has one through lane
+4091002,CLAY ST,108,29.6,1,1,0,1,2,right,1,OpenStreetMap,461084154,OpenStreetMap has one through lane
+4092000,CLAY ST,239,29.4,1,1,0,1,1,right,1,OpenStreetMap,1466871688,OpenStreetMap has one through lane
+4093000,CLAY ST,138,28.4,1,1,0,1,1,right,1,OpenStreetMap,1466871688,OpenStreetMap has one through lane
+4094000,CLAY ST,102,27.8,1,1,0,0,1,right,1,OpenStreetMap,91182069,OpenStreetMap has one through lane
+4095000,CLAY ST,105,29.4,1,1,1,0,1,right,1,OpenStreetMap,1578908003,OpenStreetMap has one through lane
+4096000,CLAY ST,125,29.3,1,1,0,1,1,right,1,OpenStreetMap,1578908005,OpenStreetMap has one through lane
+4098000,CLAY ST,240,29.3,1,1,0,0,1,right,1,OpenStreetMap,461084153,OpenStreetMap has one through lane
+4099000,CLAY ST,269,28.9,1,1,0,0,1,right,1,OpenStreetMap,461084153,OpenStreetMap has one through lane
+4100000,CLAY ST,210,28.8,1,1,0,0,1,right,1,OpenStreetMap,461084153,OpenStreetMap has one through lane
+4101000,CLAY ST,479,29.4,1,1,0,1,1,right,1,OpenStreetMap,1578908000,OpenStreetMap has one through lane
+4102000,CLAY ST,480,28.1,1,1,0,1,1,right,1,OpenStreetMap,1459358937,OpenStreetMap has one through lane
+4103000,CLAY ST,481,28.4,1,1,0,1,1,right,1,OpenStreetMap,1459358937,OpenStreetMap has one through lane
+4104001,CLAY ST,239,28.6,1,1,0,1,1,right,1,OpenStreetMap,1459358936,OpenStreetMap has one through lane
+4104002,CLAY ST,241,29.1,1,1,0,1,1,right,1,OpenStreetMap,1459358936,OpenStreetMap has one through lane
+4109000,CLAY ST,480,38.2,1,2,0,0,,can't tell,1,SFMTA,8919178,"SFMTA has 1, OpenStreetMap 2 and INRIX no count"
+4194000,CLEMENTINA ST,319,25.3,1,1,0,0,,right,1,OpenStreetMap,736592136,OpenStreetMap has one through lane
+4195000,CLEMENTINA ST,265,26.2,1,1,0,0,,right,1,OpenStreetMap,736592136,OpenStreetMap has one through lane
+4196000,CLEMENTINA ST,322,26.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4198000,CLEMENTINA ST,469,21.6,1,1,0,0,,right,1,OpenStreetMap,627719876,OpenStreetMap has one through lane
+4199000,CLEMENTINA ST,437,21.4,1,1,0,0,,right,1,OpenStreetMap,1032790760,OpenStreetMap has one through lane
+4200000,CLEMENTINA ST,910,19.4,1,1,0,0,,right,1,OpenStreetMap,8920722,OpenStreetMap has one through lane
+4203000,CLEMENTINA ST,635,20.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4208000,CLINTON PARK,243,18.2,1,1,0,0,,right,1,OpenStreetMap,8916232,OpenStreetMap has one through lane
+4209000,CLINTON PARK,627,17.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4210000,CLINTON PARK,621,20.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4252000,COLERIDGE ST,143,32.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4253000,COLERIDGE ST,240,29.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4254000,COLERIDGE ST,447,30.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4255000,COLERIDGE ST,566,30.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4264101,COLLEGE AVE,414,12.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4264201,COLLEGE AVE,391,11.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4265101,COLLEGE AVE,369,13.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4265201,COLLEGE AVE,369,10.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4266101,COLLEGE AVE,266,12.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4266201,COLLEGE AVE,263,11.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4267101,COLLEGE AVE,240,12.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4267201,COLLEGE AVE,239,11.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4270000,COLLINGWOOD ST,586,29.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4312000,COMMERCIAL ST,251,17.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4313000,COMMERCIAL ST,228,16.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4314000,COMMERCIAL ST,485,19.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4315000,COMMERCIAL ST,441,20.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4324001,MUSIC CONCOURSE DR,185,34.0,,,,,,can't tell,1,default,,no source has one count for the block
+4324002,MUSIC CONCOURSE DR,1009,31.4,,,,,,can't tell,1,default,,no source has one count for the block
+4324004,MUSIC CONCOURSE DR,383,74.9,,,,,,can't tell,1,default,,no source has one count for the block
+4350000,CONNECTICUT ST,1040,34.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4364000,COOK ST,503,29.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4407000,CORNWALL ST,308,49.4,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+4408000,CORNWALL ST,309,49.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+4409000,CORNWALL ST,331,103.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4445000,COSMO PL,190,11.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4446000,COSMO PL,114,11.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4447000,COSMO PL,180,11.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4448000,COSO AVE,300,15.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4450000,COSO AVE,240,15.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4463000,COTTER ST,290,29.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4464000,COTTER ST,766,29.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4479000,CRANE ST,663,29.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4481000,CRAUT ST,281,23.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4482000,CRAUT ST,270,23.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4483000,CRAUT ST,270,23.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4504101,CRESPI DR,230,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+4504201,CRESPI DR,230,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+4505101,CRESPI DR,117,,,,,,,can't tell,1,default,,no source has one count for the block
+4505201,CRESPI DR,118,,,,,,,can't tell,1,default,,no source has one count for the block
+4506101,CRESPI DR,171,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4506201,CRESPI DR,172,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4507101,CRESPI DR,522,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4507201,CRESPI DR,521,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4554002,CURTIS ST,232,87.4,,,,,,can't tell,1,default,,no source has one count for the block
+4555001,CURTIS ST,291,25.7,,,,,,can't tell,1,default,,no source has one count for the block
+4556000,CUSHMAN ST,342,17.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4584000,DARIEN WAY,257,38.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4585000,DARIEN WAY,255,22.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4640201,DE HARO ST,375,,,,,,,can't tell,1,default,,no source has one count for the block
+4641000,DE HARO ST,129,28.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4642001,DE HARO ST,241,28.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4642002,DE HARO ST,117,28.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4663000,DEARBORN ST,363,24.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4664000,DEARBORN ST,231,17.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4695000,DELMAR ST,686,23.5,1,1,0,0,,right,1,OpenStreetMap,8918840,OpenStreetMap has one through lane
+4714000,DENSLOWE DR,428,25.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4715000,DENSLOWE DR,378,26.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4716000,DENSLOWE DR,679,25.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4717000,DENSLOWE DR,518,26.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4736000,DIAMOND ST,168,34.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+4774201,DIAMOND HEIGHTS BLVD,217,28.7,1,,,,1.638,can't tell,1,SFMTA,,"SFMTA has 1, INRIX averages 1.638, and OpenStreetMap has no one count along the block"
+4775201,DIAMOND HEIGHTS BLVD,372,28.7,1,,,,1.638,can't tell,1,SFMTA,,"SFMTA has 1, INRIX averages 1.638, and OpenStreetMap has no one count along the block"
+4776101,DIAMOND HEIGHTS BLVD,874,23.3,1,,,,1.111,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+4776102,DIAMOND HEIGHTS BLVD,386,21.4,1,,,,1.111,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+4776201,DIAMOND HEIGHTS BLVD,1209,21.9,1,1,0,0,1,right,1,OpenStreetMap,286508638,OpenStreetMap has one through lane
+4782101,DIAMOND HEIGHTS BLVD,644,41.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+4782201,DIAMOND HEIGHTS BLVD,640,41.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+4783101,DIAMOND HEIGHTS BLVD,422,28.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+4784101,DIAMOND HEIGHTS BLVD,238,30.4,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+4784201,DIAMOND HEIGHTS BLVD,230,43.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+4794000,DIGBY ST,837,28.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4818201,DIVISADERO ST,331,31.3,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+4839000,DIVISION ST,175,74.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+4840000,DIVISION ST,110,81.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+4929000,DORE ST,632,26.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4931000,DORE ST,633,19.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4932000,DORE ST,634,23.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4935000,DORLAND ST,643,23.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4964000,DOWNEY ST,686,23.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+4965000,DOWNEY ST,1257,28.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5053000,ECKER ST,94,,1,1,0,0,,right,1,OpenStreetMap,666800413,OpenStreetMap has one through lane
+5054000,ECKER ST,146,15.0,1,1,0,0,,right,1,OpenStreetMap,666800413,OpenStreetMap has one through lane
+5082000,EDGEHILL WAY,1200,14.5,,,,,,can't tell,1,default,,no source has one count for the block
+5096000,EDNA ST,279,24.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5097000,EDNA ST,296,24.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5098000,EDNA ST,295,24.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5099000,EDNA ST,295,24.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5100000,EDNA ST,294,25.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5101000,EDNA ST,310,32.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5125101,EL CAMINO DEL MAR,482,32.2,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,26965920,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+5125201,EL CAMINO DEL MAR,542,31.1,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,399575097,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+5142000,ELIZABETH ST,167,19.9,1,1,0,0,,right,1,OpenStreetMap,8917323,OpenStreetMap has one through lane
+5143000,ELIZABETH ST,154,19.2,1,1,0,0,,right,1,OpenStreetMap,8917323,OpenStreetMap has one through lane
+5144000,ELIZABETH ST,157,18.9,1,1,0,0,,right,1,OpenStreetMap,8917323,OpenStreetMap has one through lane
+5145000,ELIZABETH ST,169,19.0,1,1,0,0,,right,1,OpenStreetMap,8917323,OpenStreetMap has one through lane
+5194000,ELLSWORTH ST,331,25.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5195000,ELLSWORTH ST,441,25.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5196000,ELLSWORTH ST,550,25.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5201000,ELLSWORTH ST,1879,33.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5202000,ELM ST,453,21.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5218000,ELSIE ST,840,18.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5236000,ENTRADA CT,462,24.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5237000,ENTRADA CT,104,24.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5245000,ESCOLTA WAY,257,23.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5246000,ESCOLTA WAY,488,23.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5259000,ESQUINA DR,527,25.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5300000,EUGENIA AVE,358,19.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5348000,EVERGLADE DR,294,33.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5349000,EVERGLADE DR,440,34.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5354000,EVERSON ST,994,26.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5357000,EWING TER,385,33.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5358000,EWING TER,678,33.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5373101,EXECUTIVE PARK BLVD,517,,1,1,0,0,,right,1,OpenStreetMap,255178072,OpenStreetMap has one through lane
+5373201,EXECUTIVE PARK BLVD,519,,1,1,0,0,,right,1,OpenStreetMap,124660207,OpenStreetMap has one through lane
+5460000,FELL ST,488,38.8,1,1,0,0,1.32,right,1,OpenStreetMap,87565875,OpenStreetMap has one through lane
+5482000,FERN ST,482,20.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5483000,FERN ST,450,20.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5484000,FERN ST,451,21.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5485000,FERN ST,480,21.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5511000,FILBERT ST,480,39.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5568101,FILLMORE ST,690,28.4,1,1,0,0,1.147,right,1,OpenStreetMap,23880801,OpenStreetMap has one through lane
+5568201,FILLMORE ST,691,45.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5569101,FILLMORE ST,374,29.8,1,1,0,0,1,right,1,OpenStreetMap,23880801,OpenStreetMap has one through lane
+5569201,FILLMORE ST,378,44.9,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5570101,FILLMORE ST,297,28.4,1,1,0,0,1,right,1,OpenStreetMap,23880801,OpenStreetMap has one through lane
+5570201,FILLMORE ST,297,45.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5571101,FILLMORE ST,428,28.3,1,1,0,0,1,right,1,OpenStreetMap,23880801,OpenStreetMap has one through lane
+5571201,FILLMORE ST,427,45.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5572101,FILLMORE ST,308,28.1,1,1,0,0,1,right,1,OpenStreetMap,23880801,OpenStreetMap has one through lane
+5572201,FILLMORE ST,310,45.5,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5615000,FLORENTINE AVE,561,23.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5616000,FLORENTINE AVE,453,23.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5715000,FOLSOM ST,532,27.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5716101,FONT BLVD,469,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5716201,FONT BLVD,469,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5717101,FONT BLVD,537,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5717201,FONT BLVD,537,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5718101,FONT BLVD,543,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5718201,FONT BLVD,543,,1,1,0,0,1,right,1,OpenStreetMap,28694405,OpenStreetMap has one through lane
+5719101,FONT BLVD,539,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5719201,FONT BLVD,540,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5720101,FONT BLVD,544,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5720201,FONT BLVD,544,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5721101,FONT BLVD,566,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5721201,FONT BLVD,566,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+5722101,FONT BLVD,544,,1,1,0,0,1,right,1,OpenStreetMap,28694486,OpenStreetMap has one through lane
+5722201,FONT BLVD,542,86.0,1,1,0,0,1,right,1,OpenStreetMap,530061623,OpenStreetMap has one through lane
+5723101,FONT BLVD,1162,,1,1,0,0,1,right,1,OpenStreetMap,241045161,OpenStreetMap has one through lane
+5723201,FONT BLVD,1200,,1,1,0,0,1,right,1,OpenStreetMap,28694503,OpenStreetMap has one through lane
+5790000,FRANK NORRIS ST,482,21.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5791000,AUSTIN ST,449,21.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5792000,AUSTIN ST,451,20.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5793000,AUSTIN ST,480,20.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5794000,AUSTIN ST,477,20.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+5857000,FREELON ST,500,20.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6000101,GARCIA AVE,154,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6000102,GARCIA AVE,142,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6000103,GARCIA AVE,339,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6000201,GARCIA AVE,146,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6000202,GARCIA AVE,464,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6041102,GEARY BLVD,558,27.9,1,1,0,1,1,right,1,OpenStreetMap,254466693,OpenStreetMap has one through lane
+6041103,GEARY BLVD,543,27.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+6041202,GEARY BLVD,562,28.5,1,1,0,1,1,right,1,OpenStreetMap,84733312,OpenStreetMap has one through lane
+6041203,GEARY BLVD,278,28.0,1,1,0,1,1,right,1,OpenStreetMap,254466692,OpenStreetMap has one through lane
+6041204,GEARY BLVD,274,27.7,1,1,0,1,1,right,1,OpenStreetMap,254466692,OpenStreetMap has one through lane
+6045101,GEARY BLVD,492,45.9,1,2,1,0,2.137,can't tell,1,SFMTA,254453306,OpenStreetMap's 2 lanes are new since the earlier read
+6045102,GEARY BLVD,416,51.3,1,1,0,0,1,right,1,OpenStreetMap,133856231,OpenStreetMap has one through lane
+6045201,GEARY BLVD,489,44.0,1,2,1,0,2.131,wrong,2,OpenStreetMap and INRIX,23848469,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+6045202,GEARY BLVD,428,51.7,1,1,0,0,1,right,1,OpenStreetMap,23848418,OpenStreetMap has one through lane
+6047101,GEARY BLVD,522,21.3,1,1,0,0,1,right,1,OpenStreetMap,23848406,OpenStreetMap has one through lane
+6047102,GEARY BLVD,312,44.7,1,,,,3,can't tell,1,SFMTA,,"SFMTA has 1, INRIX averages 3, and OpenStreetMap has no one count along the block"
+6047201,GEARY BLVD,265,27.7,1,1,0,0,1,right,1,OpenStreetMap,923712624,OpenStreetMap has one through lane
+6047202,GEARY BLVD,301,21.7,1,1,0,0,1,right,1,OpenStreetMap,923712624,OpenStreetMap has one through lane
+6047203,GEARY BLVD,313,43.4,1,2,0,0,2.131,wrong,2,OpenStreetMap and INRIX,99687090,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+6097101,GEARY BLVD,327,36.5,1,1,0,0,1,right,1,OpenStreetMap,256931744,OpenStreetMap has one through lane
+6098201,GEARY BLVD,324,30.6,1,1,0,0,1,right,1,OpenStreetMap,318094349,OpenStreetMap has one through lane
+6099201,GEARY BLVD,324,,1,1,0,0,1,right,1,OpenStreetMap,318094349,OpenStreetMap has one through lane
+6100201,GEARY BLVD,324,18.5,1,1,0,0,1,right,1,OpenStreetMap,318094349,OpenStreetMap has one through lane
+6107000,GEARY ST,453,37.5,1,1,0,1,1,right,1,OpenStreetMap,144489134,OpenStreetMap has one through lane
+6108000,GEARY ST,452,37.3,1,1,0,1,1,right,1,OpenStreetMap,144489134,OpenStreetMap has one through lane
+6109000,GEARY ST,478,53.9,1,1,1,1,2.887,right,1,OpenStreetMap,513701212,OpenStreetMap has one through lane
+6110000,GEARY ST,481,38.5,1,1,0,1,4,right,1,OpenStreetMap,968937446,OpenStreetMap has one through lane
+6111000,GEARY ST,479,44.6,1,1,0,1,4,right,1,OpenStreetMap,84734271,OpenStreetMap has one through lane
+6112000,GEARY ST,241,44.3,1,3,0,1,4,can't tell,1,SFMTA,1112271469,"SFMTA has 1, OpenStreetMap 3 and INRIX 4"
+6113000,GEARY ST,240,44.1,1,1,1,1,4,right,1,OpenStreetMap,1062095136,OpenStreetMap has one through lane
+6114000,GEARY ST,480,44.6,1,2,0,1,4,can't tell,1,SFMTA,461017935,"SFMTA has 1, OpenStreetMap 2 and INRIX 4"
+6115000,GEARY ST,480,44.5,1,2,0,1,4,can't tell,1,SFMTA,406581246,OpenStreetMap's 2 lanes are new since the earlier read
+6116000,GEARY ST,479,44.2,1,1,0,1,4,right,1,OpenStreetMap,989334075,OpenStreetMap has one through lane
+6117000,GEARY ST,482,44.5,1,1,0,1,2.56,right,1,OpenStreetMap,91181767,OpenStreetMap has one through lane
+6158000,GENNESSEE ST,284,24.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6173000,JEFF ADACHI WAY,632,23.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6216000,GLADYS ST,696,28.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6248000,GOLD ST,162,10.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6249000,GOLD ST,317,10.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6269001,GOLDEN GATE AVE,481,48.7,,3,0,0,2,wrong,2,OpenStreetMap and INRIX,769126612,"SFMTA's layer has no count. OpenStreetMap has 3 and INRIX 2, so the lower"
+6269002,GOLDEN GATE AVE,458,48.7,,3,0,0,2,wrong,2,OpenStreetMap and INRIX,769127105,"SFMTA's layer has no count. OpenStreetMap has 3 and INRIX 2, so the lower"
+6293000,GONZALEZ DR,107,,,,,,,can't tell,1,default,,no source has one count for the block
+6310000,GOUGH ST,89,47.7,,2,0,0,2,wrong,2,OpenStreetMap and INRIX,546029201,"SFMTA's layer has no count, and OpenStreetMap has 2"
+6354000,GRACE ST,631,20.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6369000,GRANADA AVE,406,25.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6389000,GRANT AVE,344,22.6,1,1,0,0,1,right,1,OpenStreetMap,1041351160,OpenStreetMap has one through lane
+6390000,GRANT AVE,104,24.3,1,1,0,0,1,right,1,OpenStreetMap,29023741,OpenStreetMap has one through lane
+6391000,GRANT AVE,249,24.3,1,1,0,0,1,right,1,OpenStreetMap,29023741,OpenStreetMap has one through lane
+6392000,GRANT AVE,343,23.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+6393000,GRANT AVE,167,24.4,1,1,0,0,1,right,1,OpenStreetMap,425516616,OpenStreetMap has one through lane
+6394000,GRANT AVE,159,24.5,1,1,1,0,1,right,1,OpenStreetMap,1041363480,OpenStreetMap has one through lane
+6395000,GRANT AVE,325,24.2,1,1,0,0,1,right,1,OpenStreetMap,1041363478,OpenStreetMap has one through lane
+6396000,GRANT AVE,325,23.9,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+6397000,GRANT AVE,324,23.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+6398000,GRANT AVE,210,22.8,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+6399000,GRANT AVE,131,19.4,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+6400000,GRANT AVE,122,25.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6401000,GRANT AVE,125,15.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6402000,GRANT AVE,106,29.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6403000,GRANT AVE,343,29.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6404000,GRANT AVE,345,29.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6405000,GRANT AVE,113,29.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6406000,GRANT AVE,232,29.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6407000,GRANT AVE,234,23.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6409000,GRANT AVE,106,23.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6410000,GRANT AVE,132,22.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6411000,GRANT AVE,82,22.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6412000,GRANT AVE,129,23.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6413000,GRANT AVE,182,24.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6414000,GRANT AVE,163,23.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6415000,GRANT AVE,173,23.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6416000,GRANT AVE,172,24.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6418000,GRANT AVE,349,25.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6426000,GRAYSTONE TER,507,19.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6427000,GRAYSTONE TER,473,21.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6485000,GREENWICH ST,344,38.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6498000,GREENWICH ST,90,117.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6573000,VIA BUFANO,344,12.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6593000,GUTTENBERG ST,471,30.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6594000,GUTTENBERG ST,246,30.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6595000,GUTTENBERG ST,244,29.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6597000,GUY PL,536,20.7,1,1,0,0,,right,1,OpenStreetMap,8919338,OpenStreetMap has one through lane
+6602000,HAIGHT ST,103,64.4,,,,,,can't tell,1,default,,no source has one count for the block
+6631000,HALLECK ST,344,11.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6633000,HALLECK ST,245,20.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6700000,HARRIET ST,667,28.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6701000,HARRIET ST,270,21.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6702000,HARRIET ST,363,33.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6809000,HAWTHORNE ST,636,31.8,1,2,0,0,2.23,wrong,2,OpenStreetMap and INRIX,8919328,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+6875000,HEMLOCK ST,483,20.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6876000,HEMLOCK ST,450,21.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6898000,HICKORY ST,456,21.5,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+6899000,HICKORY ST,479,21.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+6900001,HICKORY ST,408,20.8,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+6903000,HICKORY ST,482,20.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6904000,HICKORY ST,479,21.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6914000,HIGUERA AVE,430,,1,1,0,0,,right,1,OpenStreetMap,8916241,OpenStreetMap has one through lane
+6915000,HIGUERA AVE,42,,1,1,0,0,,right,1,OpenStreetMap,8916241,OpenStreetMap has one through lane
+6916000,HIGUERA AVE,86,,1,2,0,0,,can't tell,1,SFMTA,1036837779,"SFMTA has 1, OpenStreetMap 2 and INRIX no count"
+6917000,HIGUERA AVE,85,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6918000,HIGUERA AVE,468,135.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6943101,HOLLADAY AVE,232,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6943102,HOLLADAY AVE,418,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6943201,HOLLADAY AVE,317,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6943202,HOLLADAY AVE,330,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+6993101,HOLLOWAY AVE,315,28.1,1,,,,1.923,can't tell,1,SFMTA,,"SFMTA has 1, INRIX averages 1.923, and OpenStreetMap has no one count along the block"
+6993201,HOLLOWAY AVE,315,27.7,1,2,0,0,1.931,can't tell,1,SFMTA,147494654,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+6994101,HOLLOWAY AVE,269,27.8,1,2,0,0,1.923,can't tell,1,SFMTA,89814883,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+6994201,HOLLOWAY AVE,272,27.4,1,2,0,0,1.931,can't tell,1,SFMTA,286289824,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+6995101,HOLLOWAY AVE,209,28.1,1,2,0,0,1.923,can't tell,1,SFMTA,158635466,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+6995201,HOLLOWAY AVE,212,34.3,1,1,1,0,1.931,right,1,OpenStreetMap,89814890,OpenStreetMap has one through lane
+6996101,HOLLOWAY AVE,286,21.4,1,1,0,0,1,right,1,OpenStreetMap,48207755,OpenStreetMap has one through lane
+6996201,HOLLOWAY AVE,269,22.5,1,1,0,0,1,right,1,OpenStreetMap,254968948,OpenStreetMap has one through lane
+6997101,HOLLOWAY AVE,278,21.2,1,1,0,0,1,right,1,OpenStreetMap,514840540,OpenStreetMap has one through lane
+6997102,HOLLOWAY AVE,572,21.4,1,1,0,0,1,right,1,OpenStreetMap,468556880,OpenStreetMap has one through lane
+6997201,HOLLOWAY AVE,439,22.7,1,1,0,0,1,right,1,OpenStreetMap,514840539,OpenStreetMap has one through lane
+6997202,HOLLOWAY AVE,409,22.8,1,1,0,0,1,right,1,OpenStreetMap,8919790,OpenStreetMap has one through lane
+6998101,HOLLOWAY AVE,625,22.0,1,1,0,0,1,right,1,OpenStreetMap,468556880,OpenStreetMap has one through lane
+6998201,HOLLOWAY AVE,489,22.1,1,1,0,0,1,right,1,OpenStreetMap,8919790,OpenStreetMap has one through lane
+6998202,HOLLOWAY AVE,184,19.3,1,1,0,0,1,right,1,OpenStreetMap,28694481,OpenStreetMap has one through lane
+7025000,HOTALING PL,330,20.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7061000,HOWTH ST,519,29.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7062000,HOWTH ST,461,30.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7111000,HURON AVE,451,29.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7158101,IDORA AVE,662,15.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7158102,IDORA AVE,135,15.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7158201,IDORA AVE,786,14.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7214000,INDUSTRIAL ST ON RAMP,149,46.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7259101,INNES AVE,565,22.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7259201,INNES AVE,578,25.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7349000,IVY ST,481,20.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7350000,IVY ST,480,20.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7351000,IVY ST,479,19.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7352000,IVY ST,482,20.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7353000,IVY ST,473,20.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7361000,JACKSON ST,343,30.8,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,850158701,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+7362000,JACKSON ST,179,32.2,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,425516653,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+7363000,JACKSON ST,163,32.4,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,425516653,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+7364000,JACKSON ST,160,28.9,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,425516651,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+7365000,JACKSON ST,150,28.5,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,425516651,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+7366000,JACKSON ST,169,28.7,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,425516651,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+7367000,JACKSON ST,267,28.7,1,1,0,0,2,right,1,OpenStreetMap,417101709,OpenStreetMap has one through lane
+7369000,JACKSON ST,210,28.1,1,1,0,0,2,right,1,OpenStreetMap,425516635,OpenStreetMap has one through lane
+7370000,JACKSON ST,106,28.8,1,1,0,0,2,right,1,OpenStreetMap,425516635,OpenStreetMap has one through lane
+7371000,JACKSON ST,37,,1,1,0,0,2,right,1,OpenStreetMap,425516635,OpenStreetMap has one through lane
+7372000,JACKSON ST,88,29.5,1,1,0,0,2,right,1,OpenStreetMap,425516635,OpenStreetMap has one through lane
+7373000,JACKSON ST,126,29.8,1,1,0,0,2,right,1,OpenStreetMap,425516630,OpenStreetMap has one through lane
+7374000,JACKSON ST,69,29.9,1,1,0,0,2,right,1,OpenStreetMap,425516630,OpenStreetMap has one through lane
+7375000,JACKSON ST,33,29.8,1,1,0,0,2,right,1,OpenStreetMap,425516630,OpenStreetMap has one through lane
+7376000,JACKSON ST,38,29.9,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,706527718,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+7377000,JACKSON ST,68,29.8,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,706527718,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+7378000,JACKSON ST,133,29.6,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,706527718,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+7379000,JACKSON ST,132,29.1,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,706527718,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+7381000,JACKSON ST,97,29.5,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,706527718,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+7382000,JACKSON ST,78,29.7,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,706527718,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+7383000,JACKSON ST,59,28.3,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,706527718,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+7384000,JACKSON ST,103,28.5,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,8919205,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+7385000,JACKSON ST,345,28.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7386000,JACKSON ST,134,28.5,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7387000,JACKSON ST,103,28.4,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7388000,JACKSON ST,129,28.9,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7389000,JACKSON ST,249,29.4,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7390000,JACKSON ST,478,29.9,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7391000,JACKSON ST,481,29.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7392000,JACKSON ST,306,28.9,1,1,0,0,1,right,1,OpenStreetMap,254758123,OpenStreetMap has one through lane
+7393000,JACKSON ST,173,28.3,1,1,0,0,1,right,1,OpenStreetMap,254758123,OpenStreetMap has one through lane
+7394000,JACKSON ST,479,29.0,1,2,0,0,1,can't tell,1,SFMTA,30035682,"SFMTA has 1, OpenStreetMap 2 and INRIX 1"
+7436000,JANSEN ST,345,22.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7451000,JASPER PL,349,11.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7505000,JERROLD AVE,241,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7515001,JESSIE ST,138,15.7,,,,,,can't tell,1,default,,no source has one count for the block
+7516000,JESSIE ST,421,23.8,1,1,0,0,,right,1,OpenStreetMap,8916933,OpenStreetMap has one through lane
+7517000,JESSIE ST,285,26.2,1,1,0,0,,right,1,OpenStreetMap,8916935,OpenStreetMap has one through lane
+7520002,JESSIE ST,186,20.1,1,2,0,0,,can't tell,1,SFMTA,32954103,OpenStreetMap's 2 lanes are new since the earlier read
+7520003,JESSIE ST,246,19.7,,,,,,can't tell,1,default,,no source has one count for the block
+7522000,JESSIE ST,629,19.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7525000,JESSIE ST,492,25.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7529000,JOHN ST,479,18.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7543000,JOHN F KENNEDY DR,786,134.6,1,1,0,0,1,right,1,OpenStreetMap,133856248,OpenStreetMap has one through lane
+7561000,JOICE ST,326,13.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7599000,JONES ST,120,12.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7613000,JOOST AVE,659,24.9,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7622000,JUAN BAUTISTA CIR,146,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7623000,JUAN BAUTISTA CIR,111,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7624000,JUAN BAUTISTA CIR,158,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7625000,JUAN BAUTISTA CIR,110,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7626000,JUAN BAUTISTA CIR,148,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7627000,JUAN BAUTISTA CIR,146,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7628000,JUAN BAUTISTA CIR,116,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7629000,JUAN BAUTISTA CIR,223,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7630000,JUAN BAUTISTA CIR,256,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7644101,JUDAH ST,319,12.8,1,1,0,0,1,right,1,OpenStreetMap,286330681,OpenStreetMap has one through lane
+7644201,JUDAH ST,316,21.4,1,1,0,0,1,right,1,OpenStreetMap,160287542,OpenStreetMap has one through lane
+7645101,JUDAH ST,320,18.2,1,1,0,0,1,right,1,OpenStreetMap,505810755,OpenStreetMap has one through lane
+7645201,JUDAH ST,315,21.4,1,1,0,0,1,right,1,OpenStreetMap,505810746,OpenStreetMap has one through lane
+7646101,JUDAH ST,318,18.1,1,1,0,0,1,right,1,OpenStreetMap,437751153,OpenStreetMap has one through lane
+7646201,JUDAH ST,315,21.6,1,1,0,0,1,right,1,OpenStreetMap,505810747,OpenStreetMap has one through lane
+7647101,JUDAH ST,319,18.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7647201,JUDAH ST,316,21.7,1,1,0,0,1,right,1,OpenStreetMap,286330680,OpenStreetMap has one through lane
+7648101,JUDAH ST,320,18.4,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7648201,JUDAH ST,320,18.4,1,1,0,0,1,right,1,OpenStreetMap,505806737,OpenStreetMap has one through lane
+7649101,JUDAH ST,333,18.2,1,1,0,0,1,right,1,OpenStreetMap,286304617,OpenStreetMap has one through lane
+7649201,JUDAH ST,334,18.3,1,1,0,0,1,right,1,OpenStreetMap,283532250,OpenStreetMap has one through lane
+7650101,JUDAH ST,332,17.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7650201,JUDAH ST,332,18.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7651101,JUDAH ST,319,18.0,1,1,0,0,1,right,1,OpenStreetMap,286299594,OpenStreetMap has one through lane
+7651201,JUDAH ST,319,18.4,1,1,0,0,1,right,1,OpenStreetMap,286303010,OpenStreetMap has one through lane
+7652101,JUDAH ST,317,18.1,1,1,0,0,1,right,1,OpenStreetMap,437433227,OpenStreetMap has one through lane
+7652201,JUDAH ST,317,18.5,1,1,0,0,1,right,1,OpenStreetMap,514422496,OpenStreetMap has one through lane
+7653101,JUDAH ST,322,18.5,1,1,0,0,1,right,1,OpenStreetMap,43942476,OpenStreetMap has one through lane
+7653201,JUDAH ST,321,18.4,1,1,0,0,1,right,1,OpenStreetMap,283532603,OpenStreetMap has one through lane
+7696000,JULIA ST,221,11.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7703000,JUNIPERO SERRA BLVD,527,30.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7704000,JUNIPERO SERRA BLVD,474,34.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7705000,JUNIPERO SERRA BLVD,404,43.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7710206,JUNIPERO SERRA BLVD,52,54.8,,3,0,0,,wrong,3,OpenStreetMap,28950513,"SFMTA's layer has no count, and OpenStreetMap has 3"
+7710207,JUNIPERO SERRA BLVD,1185,46.0,,3,0,0,,wrong,3,OpenStreetMap,23773149,"SFMTA's layer has no count, and OpenStreetMap has 3"
+7711000,JUNIPERO SERRA BLVD OFF RAMP,446,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7712000,JUNIPERO SERRA BLVD OFF RAMP,398,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7713000,JUNIPERO SERRA BLVD ON RAMP,582,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7714000,JUNIPERO SERRA BLVD ON RAMP,794,115.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7715000,JUNIPERO SERRA BLVD OFF RAMP,468,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7716000,JUNIPERO SERRA BLVD ON RAMP,394,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7765000,KEARNY ST,128,25.5,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7766000,KEARNY ST,120,25.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7768000,KEARNY ST,344,26.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7769000,KEARNY ST,345,25.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7770000,KEARNY ST,360,25.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+7797001,KEITH ST,169,18.7,,,,,,can't tell,1,default,,no source has one count for the block
+7797003,KEITH ST,371,22.4,,,,,,can't tell,1,default,,no source has one count for the block
+7807201,KENSINGTON WAY,251,18.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7826201,KEZAR DR,1078,41.8,1,,,,1.962,can't tell,1,SFMTA,,"SFMTA has 1, INRIX averages 1.962, and OpenStreetMap has no one count along the block"
+7835001,KING ST,1345,20.7,,,,,,can't tell,1,default,,no source has one count for the block
+7839000,KINGSTON ST,357,20.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7931102,LA SALLE AVE,405,21.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7931103,LA SALLE AVE,759,24.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7931201,LA SALLE AVE,753,21.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7931202,LA SALLE AVE,422,17.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7932101,LA SALLE AVE,533,24.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7932201,LA SALLE AVE,528,23.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7936000,LAFAYETTE ST,208,18.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7937000,LAFAYETTE ST,194,19.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7938000,LAFAYETTE ST,219,19.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7988101,LAGUNA HONDA BLVD,1447,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7988201,LAGUNA HONDA BLVD,1472,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+7992201,LAGUNA HONDA BLVD,44,89.7,1,2,0,0,1,can't tell,1,SFMTA,969696050,"SFMTA has 1, OpenStreetMap 2 and INRIX 1"
+7992202,LAGUNA HONDA BLVD,192,11.4,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8002101,LAIDLEY ST,638,20.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8002201,LAIDLEY ST,664,17.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8005101,LAIDLEY ST,381,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8005201,LAIDLEY ST,355,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8040101,LAKE ST,812,28.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8040201,LAKE ST,759,30.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8081000,LANDERS ST,586,30.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8082000,LANDERS ST,202,23.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8083000,LANDERS ST,394,24.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8099000,LANGTON ST,137,21.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8100000,LANGTON ST,495,21.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8110000,LANSING ST,378,20.2,1,1,0,0,,right,1,OpenStreetMap,8915752,OpenStreetMap has one through lane
+8115000,LAPIDGE ST,585,19.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8118000,LARCH ST,455,21.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8178000,LAUSSAT ST,480,20.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8196101,LAWTON ST,265,24.8,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8196201,LAWTON ST,265,25.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8197101,LAWTON ST,320,25.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8197201,LAWTON ST,320,25.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8277000,DR TOM WADDELL PL,459,24.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8283000,LEESE ST,288,25.4,1,1,0,0,,right,1,OpenStreetMap,8920529,OpenStreetMap has one through lane
+8284000,LEESE ST,312,27.9,1,1,0,0,,right,1,OpenStreetMap,8920529,OpenStreetMap has one through lane
+8287000,LEIDESDORFF ST,352,11.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8288000,LEIDESDORFF ST,179,15.2,1,1,0,0,,right,1,OpenStreetMap,136409577,OpenStreetMap has one through lane
+8289000,LEIDESDORFF ST,164,16.0,1,1,0,0,,right,1,OpenStreetMap,136409576,OpenStreetMap has one through lane
+8290000,LEIDESDORFF ST,162,18.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8291000,LEIDESDORFF ST,169,18.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8317000,LEXINGTON ST,321,19.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8318000,LEXINGTON ST,585,20.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8319000,LEXINGTON ST,586,19.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8320000,LEXINGTON ST,584,22.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8324101,LIBERTY ST,668,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8324201,LIBERTY ST,626,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8331000,LILAC ST,585,12.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8332000,LILAC ST,585,14.9,1,1,0,0,,right,1,OpenStreetMap,26378103,OpenStreetMap has one through lane
+8334000,LILY ST,480,21.0,1,1,0,0,,right,1,OpenStreetMap,8916826,OpenStreetMap has one through lane
+8335001,LILY ST,404,21.9,1,1,0,0,,right,1,OpenStreetMap,8916826,OpenStreetMap has one through lane
+8336000,LILY ST,466,20.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8337000,LILY ST,484,21.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8388000,LINDA ST,591,20.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8392000,LINDEN ST,481,22.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8393001,LINDEN ST,406,20.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8394000,LINDEN ST,468,20.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8396001,LINDEN ST,479,21.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8401000,LIPPARD AVE,346,23.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8402000,LIPPARD AVE,559,23.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8416000,LOBOS ST,1044,28.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8431000,LOMBARD ST,401,48.7,1,2,0,0,1.35,can't tell,1,SFMTA,793183572,"SFMTA has 1, OpenStreetMap 2 and INRIX 1.35"
+8432000,LOMBARD ST,477,40.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8433000,LOMBARD ST,216,19.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8448000,LOMBARD ST,427,15.8,1,1,0,0,1,right,1,OpenStreetMap,402111597,OpenStreetMap has one through lane
+8449000,LOMBARD ST,244,16.7,1,1,0,0,1,right,1,OpenStreetMap,402111597,OpenStreetMap has one through lane
+8477000,LONDON ST,492,30.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8500000,LOUISBURG ST,519,30.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8501000,LOUISBURG ST,460,30.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8529000,LUCKY ST,586,14.6,1,1,0,0,,right,1,OpenStreetMap,8918156,OpenStreetMap has one through lane
+8549000,LYELL ST,249,23.4,1,1,0,0,1.395,right,1,OpenStreetMap,8919771,OpenStreetMap has one through lane
+8616101,MAGELLAN AVE,219,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8616102,MAGELLAN AVE,358,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8616201,MAGELLAN AVE,599,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8617000,MAGELLAN AVE,365,25.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8618000,MAGELLAN AVE,717,25.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8619101,MAGELLAN AVE,260,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8619201,MAGELLAN AVE,140,14.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8619202,MAGELLAN AVE,117,14.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8625000,MAIDEN LN,453,17.7,1,1,0,0,,right,1,OpenStreetMap,8919887,OpenStreetMap has one through lane
+8626000,MAIDEN LN,453,18.8,1,1,0,0,,right,1,OpenStreetMap,746808396,OpenStreetMap has one through lane
+8629001,MAIN ST,228,,,2,0,0,2.624,wrong,2,OpenStreetMap and INRIX,417099343,"SFMTA's layer has no count, and OpenStreetMap has 2"
+8629002,MAIN ST,193,,,3,0,0,2.624,wrong,2,OpenStreetMap and INRIX,468205098,"SFMTA's layer has no count. OpenStreetMap has 3 and INRIX 2, so the lower"
+8629003,MAIN ST,216,112.2,,3,0,0,2.624,wrong,2,OpenStreetMap and INRIX,468205098,"SFMTA's layer has no count. OpenStreetMap has 3 and INRIX 2, so the lower"
+8640101,MALTA DR,730,27.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8640201,MALTA DR,677,18.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8665101,MANSELL ST,352,32.3,1,2,0,0,2,can't tell,1,SFMTA,469105569,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8665201,MANSELL ST,351,31.7,1,2,0,0,2,can't tell,1,SFMTA,8916671,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8666101,MANSELL ST,356,32.0,1,2,0,0,2,can't tell,1,SFMTA,469105569,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8666201,MANSELL ST,356,31.8,1,2,0,0,2,can't tell,1,SFMTA,8916671,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8667101,MANSELL ST,360,31.8,1,2,0,0,2,can't tell,1,SFMTA,469105569,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8667201,MANSELL ST,361,31.7,1,2,0,0,2,can't tell,1,SFMTA,8916671,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8668101,MANSELL ST,362,31.8,1,2,0,0,2,can't tell,1,SFMTA,469105569,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8668201,MANSELL ST,364,31.4,1,2,0,0,2,can't tell,1,SFMTA,8916671,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8669101,MANSELL ST,343,31.8,1,2,0,0,2,can't tell,1,SFMTA,469105569,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8669102,MANSELL ST,323,32.1,1,2,0,0,2,can't tell,1,SFMTA,469105569,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8669201,MANSELL ST,662,31.6,1,2,0,0,2,can't tell,1,SFMTA,8916671,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8670101,MANSELL ST,353,32.2,1,2,0,0,2,can't tell,1,SFMTA,1208152331,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8670201,MANSELL ST,353,31.8,1,2,0,0,2,can't tell,1,SFMTA,1208152332,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8671101,MANSELL ST,328,32.3,1,2,0,0,2,can't tell,1,SFMTA,1208152331,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8671201,MANSELL ST,330,31.3,1,2,0,0,2,can't tell,1,SFMTA,1208152332,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8671202,MANSELL ST,298,31.9,1,2,0,0,2,can't tell,1,SFMTA,1208152332,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8671203,MANSELL ST,300,31.7,1,2,0,0,2,can't tell,1,SFMTA,1208152332,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8673101,MANSELL ST,1328,33.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8673201,MANSELL ST,1293,29.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8674101,MANSELL ST,1256,32.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8674201,MANSELL ST,1282,31.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8675101,MANSELL ST,748,34.3,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8675201,MANSELL ST,720,34.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8690101,MARIETTA DR,580,15.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8690201,MARIETTA DR,584,14.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8691101,MARIETTA DR,310,26.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8691201,MARIETTA DR,310,14.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8692101,MARIETTA DR,750,15.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8692201,MARIETTA DR,756,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8693101,MARIETTA DR,2092,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8693201,MARIETTA DR,1029,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8693202,MARIETTA DR,1095,17.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8754101,MARKET ST,494,38.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8754102,MARKET ST,232,45.4,1,1,1,0,1,right,1,OpenStreetMap,224373752,OpenStreetMap has one through lane
+8755101,MARKET ST,416,17.4,1,1,0,0,1,right,1,OpenStreetMap,228228520,OpenStreetMap has one through lane
+8755201,MARKET ST,416,54.4,1,2,0,0,1,can't tell,1,SFMTA,619979121,"SFMTA has a transit lane here, and OpenStreetMap's 2 lanes don't say whether they include it"
+8776206,MARKET ST,178,11.8,1,2,0,0,2,can't tell,1,SFMTA,694605192,OpenStreetMap's 2 lanes don't fit in 11.8 feet
+8793000,MARY ST,224,12.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8794000,MARY ST,191,12.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8795000,MARY ST,218,15.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8816000,MASON ST,154,38.8,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8817000,MASON ST,172,38.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+8942000,MEDA AVE,548,23.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8984000,MERCHANT ST,341,20.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8986000,MERCHANT ST,483,17.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+8987000,MERCURY ST,538,25.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9020000,MIDWAY ST,343,27.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9036101,MINERVA ST,750,18.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9036201,MINERVA ST,746,18.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9038000,MINNA ST,401,21.0,1,1,0,0,,right,1,OpenStreetMap,47172460,OpenStreetMap has one through lane
+9039000,MINNA ST,504,20.3,1,1,0,0,,right,1,OpenStreetMap,47172460,OpenStreetMap has one through lane
+9040000,MINNA ST,293,20.1,1,1,0,0,,right,1,OpenStreetMap,633791725,OpenStreetMap has one through lane
+9041000,MINNA ST,614,20.2,1,1,0,0,1,right,1,OpenStreetMap,8917501,OpenStreetMap has one through lane
+9042000,MINNA ST,904,25.3,1,2,0,0,1,can't tell,1,SFMTA,8917499,"SFMTA has 1, OpenStreetMap 2 and INRIX 1"
+9043000,MINNA ST,318,19.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9044000,MINNA ST,591,19.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9045000,MINNA ST,455,20.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9046000,MINNA ST,453,20.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9047000,MINNA ST,600,20.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9048000,MINNA ST,305,25.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9049000,MINNA ST,634,20.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9050000,MINNA ST,488,18.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9051000,MINNA ST,378,20.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9052000,MINNA ST,585,20.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9074101,MIRAMAR AVE,282,18.5,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9074201,MIRAMAR AVE,283,17.3,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9075101,MIRAMAR AVE,247,18.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9075201,MIRAMAR AVE,247,18.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9076101,MIRAMAR AVE,685,18.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9076201,MIRAMAR AVE,685,17.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9077101,MIRAMAR AVE,685,17.8,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9077201,MIRAMAR AVE,685,17.8,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9078101,MIRAMAR AVE,246,18.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9078201,MIRAMAR AVE,246,18.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9079101,MIRAMAR AVE,258,17.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9079201,MIRAMAR AVE,258,17.8,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9081000,MIRANDO WAY,253,24.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9152101,MISSION ST,54,147.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9219000,MISTRAL ST,316,23.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9248000,DASHIELL HAMMETT ST,344,20.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9262000,MONTCALM ST,377,20.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9284101,MONTEREY BLVD,234,34.9,1,2,0,0,1.216,can't tell,1,SFMTA,397128111,"SFMTA has 1, OpenStreetMap 2 and INRIX 1.216"
+9284104,MONTEREY BLVD,410,27.1,1,1,0,0,1.216,right,1,OpenStreetMap,469405322,OpenStreetMap has one through lane
+9284201,MONTEREY BLVD,360,27.2,1,1,0,0,1.098,right,1,OpenStreetMap,23873638,OpenStreetMap has one through lane
+9284202,MONTEREY BLVD,584,26.3,1,1,0,0,1.098,right,1,OpenStreetMap,23873638,OpenStreetMap has one through lane
+9285101,MONTEREY BLVD,400,25.7,1,1,0,0,1,right,1,OpenStreetMap,469405322,OpenStreetMap has one through lane
+9285201,MONTEREY BLVD,376,27.2,1,1,0,0,1,right,1,OpenStreetMap,23873638,OpenStreetMap has one through lane
+9286101,MONTEREY BLVD,873,26.6,1,1,0,0,1,right,1,OpenStreetMap,469405322,OpenStreetMap has one through lane
+9286102,MONTEREY BLVD,218,26.9,1,1,0,0,1,right,1,OpenStreetMap,469405322,OpenStreetMap has one through lane
+9286201,MONTEREY BLVD,1077,25.5,1,1,0,0,1,right,1,OpenStreetMap,23873638,OpenStreetMap has one through lane
+9287101,MONTEREY BLVD,129,40.8,1,1,0,0,1,right,1,OpenStreetMap,469405322,OpenStreetMap has one through lane
+9287201,MONTEREY BLVD,134,39.8,1,1,0,0,1,right,1,OpenStreetMap,23873638,OpenStreetMap has one through lane
+9288101,MONTEREY BLVD,481,25.7,1,1,0,0,1,right,1,OpenStreetMap,469405322,OpenStreetMap has one through lane
+9288201,MONTEREY BLVD,116,24.4,1,1,0,0,1,right,1,OpenStreetMap,23873638,OpenStreetMap has one through lane
+9288202,MONTEREY BLVD,373,24.2,1,1,0,0,1,right,1,OpenStreetMap,1068398850,OpenStreetMap has one through lane
+9289101,MONTEREY BLVD,401,18.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9289201,MONTEREY BLVD,393,11.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9290101,MONTEREY BLVD,256,12.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9290201,MONTEREY BLVD,256,12.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9291101,MONTEREY BLVD,248,12.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9291201,MONTEREY BLVD,248,12.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9292101,MONTEREY BLVD,266,12.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9292201,MONTEREY BLVD,266,11.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9293101,MONTEREY BLVD,261,12.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9293201,MONTEREY BLVD,262,12.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9294101,MONTEREY BLVD,267,12.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9294201,MONTEREY BLVD,264,12.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9295000,MONTEZUMA ST,759,23.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9315101,MONTGOMERY ST,131,,,,,,,can't tell,1,default,,no source has one count for the block
+9315102,MONTGOMERY ST,54,48.1,,1,0,0,,right,1,OpenStreetMap,28808542,OpenStreetMap has one through lane
+9315201,MONTGOMERY ST,176,,,1,0,0,,right,1,OpenStreetMap,28808539,OpenStreetMap has one through lane
+9317101,MONTGOMERY ST,159,,,1,0,0,,right,1,OpenStreetMap,28808542,OpenStreetMap has one through lane
+9317201,MONTGOMERY ST,169,,,1,0,0,,right,1,OpenStreetMap,28808539,OpenStreetMap has one through lane
+9318101,MONTGOMERY ST,347,,,1,0,0,,right,1,OpenStreetMap,28808542,OpenStreetMap has one through lane
+9318201,MONTGOMERY ST,353,,,1,0,0,,right,1,OpenStreetMap,28808539,OpenStreetMap has one through lane
+9320000,MONTGOMERY ST,344,36.9,1,2,0,0,,can't tell,1,SFMTA,398293220,"SFMTA has 1, OpenStreetMap 2 and INRIX no count"
+9342101,MORAGA ST,236,24.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9342201,MORAGA ST,235,24.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9387000,MORSE ST,207,29.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9388000,MORSE ST,160,21.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9389000,MORSE ST,153,20.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9390000,MORSE ST,147,19.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9391000,MORSE ST,170,18.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9392000,MORSE ST,129,19.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9393000,MORSE ST,191,18.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9394000,MORSE ST,39,19.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9395000,MORSE ST,238,18.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9396000,MORSE ST,643,31.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9397001,MORSE ST,419,29.9,,,,,,can't tell,1,default,,no source has one count for the block
+9397002,MORSE ST,268,101.1,,,,,,can't tell,1,default,,no source has one count for the block
+9406000,MOSS ST,633,19.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9413000,MOULTRIE ST,439,25.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9414000,MOULTRIE ST,514,25.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9471000,MYRTLE ST,480,20.8,1,1,0,0,,right,1,OpenStreetMap,297445458,OpenStreetMap has one through lane
+9472000,ALICE B TOKLAS PL,461,20.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9481000,NAHUA AVE,235,26.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9482000,NAHUA AVE,394,18.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9483000,SAN JOSE AVE,233,20.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9484000,SAN JOSE AVE,252,20.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9497101,NAPLES ST,290,,,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9497201,NAPLES ST,311,,,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9502002,NAPLES ST,214,78.4,,,,,,can't tell,1,default,,no source has one count for the block
+9505000,NATICK ST,322,17.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9506000,NATOMA ST,360,10.6,1,1,0,0,,right,1,OpenStreetMap,47172462,OpenStreetMap has one through lane
+9507000,NATOMA ST,906,19.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9508000,NATOMA ST,292,21.2,1,1,0,0,,right,1,OpenStreetMap,8917804,OpenStreetMap has one through lane
+9510000,NATOMA ST,319,21.1,1,1,0,0,,right,1,OpenStreetMap,8917801,OpenStreetMap has one through lane
+9511000,NATOMA ST,589,20.4,1,1,0,0,,right,1,OpenStreetMap,8917801,OpenStreetMap has one through lane
+9512000,NATOMA ST,452,21.3,1,1,0,0,,right,1,OpenStreetMap,8917801,OpenStreetMap has one through lane
+9513000,NATOMA ST,457,21.0,1,1,0,0,,right,1,OpenStreetMap,8917801,OpenStreetMap has one through lane
+9514000,NATOMA ST,905,20.3,1,1,0,0,,right,1,OpenStreetMap,8917801,OpenStreetMap has one through lane
+9515000,NATOMA ST,634,20.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9516000,NATOMA ST,487,20.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9517000,NATOMA ST,350,21.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9548101,NEWCOMB AVE,207,23.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9548201,NEWCOMB AVE,207,26.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9549101,NEWCOMB AVE,354,24.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9549202,NEWCOMB AVE,145,21.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9549203,NEWCOMB AVE,169,21.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9569000,NEWHALL ST,290,33.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9591000,NIAGARA AVE,716,29.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9640000,NOE ST,516,17.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9642000,NORFOLK ST,632,17.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9647101,NORIEGA ST,385,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9647102,NORIEGA ST,682,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9647201,NORIEGA ST,400,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9647202,NORIEGA ST,325,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9647203,NORIEGA ST,316,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9648203,NORIEGA ST,458,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9650101,NORIEGA ST,318,24.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9650201,NORIEGA ST,318,24.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9726000,OFARRELL ST,480,38.1,1,1,0,1,2,right,1,OpenStreetMap,1459358673,OpenStreetMap has one through lane
+9727000,OFARRELL ST,240,38.7,1,1,0,1,2,right,1,OpenStreetMap,254758131,OpenStreetMap has one through lane
+9728000,OFARRELL ST,240,38.5,1,1,0,1,2,right,1,OpenStreetMap,254758131,OpenStreetMap has one through lane
+9729000,OFARRELL ST,481,38.6,1,1,0,1,2,right,1,OpenStreetMap,1578819026,OpenStreetMap has one through lane
+9730000,OFARRELL ST,118,39.5,1,1,0,1,2,right,1,OpenStreetMap,980893267,OpenStreetMap has one through lane
+9731000,OFARRELL ST,191,39.1,1,1,0,1,2,right,1,OpenStreetMap,980893267,OpenStreetMap has one through lane
+9732000,OFARRELL ST,171,38.7,1,1,0,1,2,right,1,OpenStreetMap,980893267,OpenStreetMap has one through lane
+9748101,OSHAUGHNESSY BLVD,2507,,1,,,,1.036,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9748201,OSHAUGHNESSY BLVD,2473,,1,,,,1.036,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9749101,OSHAUGHNESSY BLVD,825,,1,,,,1.036,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9749201,OSHAUGHNESSY BLVD,890,,1,,,,1.036,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9750000,OAK ST,456,53.9,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9770000,OAK ST,487,98.2,1,1,0,0,1,right,1,OpenStreetMap,8917135,OpenStreetMap has one through lane
+9803000,OAKWOOD ST,585,23.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9807101,OCEAN AVE,273,,1,,,,2,can't tell,1,SFMTA,,"SFMTA has 1, INRIX averages 2, and OpenStreetMap has no one count along the block"
+9807201,OCEAN AVE,269,,1,,,,2,can't tell,1,SFMTA,,"SFMTA has 1, INRIX averages 2, and OpenStreetMap has no one count along the block"
+9808101,OCEAN AVE,137,35.4,1,,,,2,can't tell,1,SFMTA,,"SFMTA has 1, INRIX averages 2, and OpenStreetMap has no one count along the block"
+9809101,OCEAN AVE,308,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9809201,OCEAN AVE,308,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9810101,OCEAN AVE,353,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9810201,OCEAN AVE,354,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9811101,OCEAN AVE,442,,1,,,,1.153,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9811201,OCEAN AVE,442,,1,,,,1.153,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9812101,OCEAN AVE,213,,1,,,,1.153,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9812201,OCEAN AVE,212,,1,,,,1.153,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9874001,OCTAVIA ST,97,,1,1,0,0,1,right,1,OpenStreetMap,801323334,OpenStreetMap has one through lane
+9875101,OCTAVIA ST,370,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9875201,OCTAVIA ST,299,,1,1,0,0,1,right,1,OpenStreetMap,87554948,OpenStreetMap has one through lane
+9876101,OCTAVIA ST,195,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9876201,OCTAVIA ST,195,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9877101,OCTAVIA ST,195,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9877201,OCTAVIA ST,194,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9878101,OCTAVIA ST,195,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9878201,OCTAVIA ST,195,,1,1,0,0,1,right,1,OpenStreetMap,133781767,OpenStreetMap has one through lane
+9879101,OCTAVIA ST,196,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+9879201,OCTAVIA ST,196,,1,1,0,0,1,right,1,OpenStreetMap,133781767,OpenStreetMap has one through lane
+9880101,OCTAVIA ST,195,,1,1,0,0,1,right,1,OpenStreetMap,87554936,OpenStreetMap has one through lane
+9880201,OCTAVIA ST,195,,1,1,0,0,1,right,1,OpenStreetMap,1075628522,OpenStreetMap has one through lane
+9881101,OCTAVIA ST,194,,1,1,0,0,1,right,1,OpenStreetMap,87554936,OpenStreetMap has one through lane
+9881201,OCTAVIA ST,194,,1,1,0,0,1,right,1,OpenStreetMap,1075628522,OpenStreetMap has one through lane
+9882101,OCTAVIA ST,197,20.8,1,1,0,0,1,right,1,OpenStreetMap,979877850,OpenStreetMap has one through lane
+9882201,OCTAVIA ST,197,20.9,1,1,0,0,1,right,1,OpenStreetMap,215515750,OpenStreetMap has one through lane
+9883101,OCTAVIA ST,198,21.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9883201,OCTAVIA ST,198,17.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9918000,OLIVE ST,481,21.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9919000,OLIVE ST,456,20.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9920000,OLIVE ST,460,21.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9943000,OMAR WAY,250,25.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+9944000,OMAR WAY,247,25.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10000101,ORTEGA ST,851,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10000102,ORTEGA ST,538,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10000201,ORTEGA ST,308,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10000202,ORTEGA ST,787,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10000203,ORTEGA ST,292,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10039000,OSAGE ALY,585,11.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10040000,OSAGE ALY,585,12.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10080101,PACHECO ST,584,24.8,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10080102,PACHECO ST,188,21.8,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10080201,PACHECO ST,651,23.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10080202,PACHECO ST,138,22.3,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10118000,PACIFIC AVE,344,32.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10165000,PACIFIC AVE,480,27.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10166000,PACIFIC AVE,484,23.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10167000,PACIFIC AVE,482,14.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10196000,PALMETTO AVE,331,30.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10256000,PARIS ST,662,29.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10296000,PARQUE DR,209,26.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10297000,PARQUE DR,199,25.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10298000,PARQUE DR,633,26.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10320000,PEARL ST,259,23.9,1,1,0,0,,right,1,OpenStreetMap,8916246,OpenStreetMap has one through lane
+10321000,PEARL ST,322,24.0,1,1,0,0,,right,1,OpenStreetMap,8916246,OpenStreetMap has one through lane
+10339101,PERALTA AVE,324,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10339201,PERALTA AVE,332,17.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10340101,PERALTA AVE,313,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10340102,PERALTA AVE,119,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10340201,PERALTA AVE,87,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10340202,PERALTA AVE,332,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10394000,PHELPS ST,200,11.4,1,1,0,0,,right,1,OpenStreetMap,23959863,OpenStreetMap has one through lane
+10421000,PIERCE ST,342,38.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10504000,PIXLEY ST,479,20.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10505000,PIXLEY ST,481,20.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10509000,PLEASANT ST,480,20.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10590000,POND ST,593,18.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10592000,POPE ST,285,29.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10593000,POPE ST,292,29.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10594000,POPE ST,496,29.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10595000,POPE ST,450,29.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10596000,POPE ST,485,31.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10603000,POPLAR ST,585,14.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10627000,POST ST,452,37.5,1,3,0,0,1,can't tell,1,SFMTA,111586257,"SFMTA has a transit lane here, and OpenStreetMap's 3 lanes don't say whether they include it"
+10628000,POST ST,476,52.5,1,2,1,1,2.476,wrong,2,OpenStreetMap and INRIX,417101713,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+10629000,POST ST,483,41.3,1,1,0,1,1,right,1,OpenStreetMap,968937449,OpenStreetMap has one through lane
+10630000,POST ST,480,39.2,1,2,0,1,1,can't tell,1,SFMTA,440486297,"SFMTA has 1, OpenStreetMap 2 and INRIX 1"
+10696000,POWELL ST,219,52.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10697000,POWELL ST,124,112.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10707000,POWERS AVE,358,19.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10726000,PRADO ST,201,29.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10736000,PRAGUE ST,502,35.4,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10737000,PRAGUE ST,256,35.4,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10738000,PRAGUE ST,322,26.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10739000,PRAGUE ST,236,54.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10741001,PRECITA AVE,685,29.8,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10741002,PRECITA AVE,384,29.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10742000,PRECITA AVE,370,30.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10743000,PRECITA AVE,632,28.3,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10744000,PRECITA AVE,258,28.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10745000,PRECITA AVE,281,38.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10746000,PRECITA AVE,285,28.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10747000,PRECITA AVE,271,28.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10748000,PRECITA AVE,287,28.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10749000,PRECITA AVE,388,59.3,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10756000,PRENTISS ST,536,25.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10757000,PRENTISS ST,455,25.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10758000,PRENTISS ST,431,25.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10759000,PRENTISS ST,421,25.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10792000,PROSPER ST,593,17.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10816101,QUESADA AVE,752,22.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10816201,QUESADA AVE,751,20.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10826000,QUINCY ST,353,13.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10898000,RAMONA AVE,586,23.8,1,1,0,0,,right,1,OpenStreetMap,8919891,OpenStreetMap has one through lane
+10924000,RANDOLPH ST,943,23.8,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+10936000,RAUSCH ST,632,28.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+10955000,REDWOOD ST,452,20.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11005000,RHODE ISLAND ST,507,39.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+11033000,RINGOLD ST,631,20.3,1,1,0,0,,right,1,OpenStreetMap,8921556,OpenStreetMap has one through lane
+11039000,RITCH ST,632,28.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11040000,RITCH ST,635,20.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11116000,ROLPH ST,393,25.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11117000,ROLPH ST,154,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11118000,ROLPH ST,237,25.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11119000,ROLPH ST,304,25.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11120000,ROLPH ST,458,26.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11146101,ROOSEVELT WAY,325,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+11146201,ROOSEVELT WAY,305,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+11147101,ROOSEVELT WAY,389,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+11147201,ROOSEVELT WAY,388,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+11148101,ROOSEVELT WAY,296,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+11148201,ROOSEVELT WAY,304,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+11151000,ROSE ST,357,20.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11152001,ROSE ST,405,21.5,1,1,0,0,,right,1,OpenStreetMap,38095719,OpenStreetMap has one through lane
+11153000,ROSE ST,466,20.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11165000,ROSS ALY,326,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11171000,ROSSMOOR DR,432,25.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11172000,ROTTECK ST,179,23.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11176000,ROUSSEAU ST,251,23.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11202000,RUTH ST,361,20.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11220000,SACRAMENTO ST,353,32.5,1,1,0,1,1,right,1,OpenStreetMap,224199018,OpenStreetMap has one through lane
+11221000,SACRAMENTO ST,343,32.0,1,1,0,1,1,right,1,OpenStreetMap,224199018,OpenStreetMap has one through lane
+11222000,SACRAMENTO ST,344,32.9,1,1,0,1,1,right,1,OpenStreetMap,224199018,OpenStreetMap has one through lane
+11228000,SACRAMENTO ST,442,29.5,1,1,0,1,2,right,1,OpenStreetMap,425516646,OpenStreetMap has one through lane
+11229000,SACRAMENTO ST,150,29.3,1,1,0,1,2,right,1,OpenStreetMap,425516615,OpenStreetMap has one through lane
+11230000,SACRAMENTO ST,188,29.0,1,1,0,1,2,right,1,OpenStreetMap,1483073238,OpenStreetMap has one through lane
+11231000,SACRAMENTO ST,25,,1,1,0,1,2,right,1,OpenStreetMap,1483073238,OpenStreetMap has one through lane
+11232000,SACRAMENTO ST,103,29.3,1,1,0,1,2,right,1,OpenStreetMap,1483073238,OpenStreetMap has one through lane
+11233000,SACRAMENTO ST,239,29.4,1,1,0,1,2,right,1,OpenStreetMap,734004334,OpenStreetMap has one through lane
+11234000,SACRAMENTO ST,136,29.2,1,1,0,1,2,right,1,OpenStreetMap,734004334,OpenStreetMap has one through lane
+11235000,SACRAMENTO ST,103,28.9,1,1,0,1,2,right,1,OpenStreetMap,734004334,OpenStreetMap has one through lane
+11236000,SACRAMENTO ST,480,28.4,1,1,0,1,2,right,1,OpenStreetMap,425516617,OpenStreetMap has one through lane
+11237000,SACRAMENTO ST,261,28.5,1,1,0,1,2,right,1,OpenStreetMap,425516617,OpenStreetMap has one through lane
+11239000,SACRAMENTO ST,210,29.1,1,1,0,1,2,right,1,OpenStreetMap,425516617,OpenStreetMap has one through lane
+11240000,SACRAMENTO ST,480,28.7,1,1,0,1,2,right,1,OpenStreetMap,425516617,OpenStreetMap has one through lane
+11241001,SACRAMENTO ST,167,29.1,1,1,0,1,2,right,1,OpenStreetMap,425516617,OpenStreetMap has one through lane
+11241002,SACRAMENTO ST,73,29.3,1,1,0,1,2,right,1,OpenStreetMap,425516617,OpenStreetMap has one through lane
+11242000,SACRAMENTO ST,120,29.4,1,1,0,1,2,right,1,OpenStreetMap,425516617,OpenStreetMap has one through lane
+11243000,SACRAMENTO ST,120,28.8,1,1,0,1,2,right,1,OpenStreetMap,425516617,OpenStreetMap has one through lane
+11244000,SACRAMENTO ST,104,29.5,1,1,0,1,2,right,1,OpenStreetMap,425516617,OpenStreetMap has one through lane
+11245000,SACRAMENTO ST,377,28.9,1,1,0,1,2,right,1,OpenStreetMap,425516617,OpenStreetMap has one through lane
+11246000,SACRAMENTO ST,479,28.5,1,1,0,1,2,right,1,OpenStreetMap,425516617,OpenStreetMap has one through lane
+11294101,SAINT FRANCIS BLVD,313,33.9,1,,,,1.317,can't tell,1,SFMTA,,"SFMTA has 1, INRIX averages 1.317, and OpenStreetMap has no one count along the block"
+11294201,SAINT FRANCIS BLVD,122,19.7,1,1,0,0,1,right,1,OpenStreetMap,8917093,OpenStreetMap has one through lane
+11294202,SAINT FRANCIS BLVD,190,40.6,1,1,0,0,1,right,1,OpenStreetMap,1227531956,OpenStreetMap has one through lane
+11303000,SAINT GEORGE ALY,344,12.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11316000,SALINAS AVE,173,18.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11317000,SALINAS AVE,70,23.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11318000,SALINAS AVE,286,17.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11399000,SAN BRUNO AV OFF RAMP,348,32.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11403000,SAN CARLOS ST,321,19.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11404000,SAN CARLOS ST,585,20.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11405000,SAN CARLOS ST,586,21.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11406000,SAN CARLOS ST,584,22.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11415000,SAN FERNANDO WAY,600,25.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+11439105,SAN JOSE AVE,1665,44.5,1,1,0,0,1,right,1,OpenStreetMap,309010762,OpenStreetMap has one through lane
+11439106,SAN JOSE AVE,284,26.6,1,1,0,0,1,right,1,OpenStreetMap,52304972,OpenStreetMap has one through lane
+11439203,SAN JOSE AVE,2098,36.0,1,1,0,0,1,right,1,OpenStreetMap,52305631,OpenStreetMap has one through lane
+11440101,SAN JOSE AVE,295,33.1,1,1,0,0,1,right,1,OpenStreetMap,52304972,OpenStreetMap has one through lane
+11440201,SAN JOSE AVE,291,30.1,1,1,0,0,1,right,1,OpenStreetMap,309010752,OpenStreetMap has one through lane
+11441101,SAN JOSE AVE,318,35.7,1,,,,1.791,can't tell,1,SFMTA,,"SFMTA has 1, INRIX averages 1.791, and OpenStreetMap has no one count along the block"
+11476000,SAN JUAN AVE,577,28.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11521101,SANCHEZ ST,281,24.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11680000,SCOTLAND ST,344,12.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11763000,SEQUOIA WAY,472,25.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11764000,SEQUOIA WAY,472,31.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11766000,SERRANO DR,112,,,1,0,0,,right,1,OpenStreetMap,28694363,OpenStreetMap has one through lane
+11767000,SERRANO DR,272,33.9,1,1,0,0,,right,1,OpenStreetMap,28694363,OpenStreetMap has one through lane
+11791101,SHAKESPEARE ST,786,23.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11793000,SHANNON ST,348,15.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11802000,SHERIDAN ST,491,20.8,1,1,0,0,,right,1,OpenStreetMap,8921776,OpenStreetMap has one through lane
+11803000,SHERMAN ST,223,22.2,1,1,0,0,,right,1,OpenStreetMap,8919872,OpenStreetMap has one through lane
+11804000,SHERMAN ST,410,22.2,1,1,0,0,,right,1,OpenStreetMap,8919872,OpenStreetMap has one through lane
+11826000,SHIPLEY ST,908,21.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11827000,SHIPLEY ST,425,22.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11828000,SHIPLEY ST,483,22.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+11959101,SLOAT BLVD,320,54.5,1,3,0,0,,can't tell,1,SFMTA,619535747,"SFMTA has 1, OpenStreetMap 3 and INRIX no count"
+11959102,SLOAT BLVD,266,43.9,1,3,0,0,,can't tell,1,SFMTA,619535747,"SFMTA has 1, OpenStreetMap 3 and INRIX no count"
+11959103,SLOAT BLVD,300,42.2,1,3,0,0,,can't tell,1,SFMTA,27586223,"SFMTA has 1, OpenStreetMap 3 and INRIX no count"
+11959104,SLOAT BLVD,259,43.6,1,3,0,0,,can't tell,1,SFMTA,31089969,"SFMTA has 1, OpenStreetMap 3 and INRIX no count"
+11959105,SLOAT BLVD,401,47.3,1,2,0,0,2.56,wrong,2,OpenStreetMap and INRIX,430738146,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+11959201,SLOAT BLVD,274,44.0,1,2,0,0,,can't tell,1,SFMTA,417095367,OpenStreetMap's 2 lanes are new since the earlier read
+11959202,SLOAT BLVD,314,43.7,1,2,0,0,,can't tell,1,SFMTA,417095367,OpenStreetMap's 2 lanes are new since the earlier read
+11959203,SLOAT BLVD,306,44.1,1,2,0,0,,can't tell,1,SFMTA,700902004,"SFMTA has 1, OpenStreetMap 2 and INRIX no count"
+11959204,SLOAT BLVD,658,54.6,1,1,1,0,,right,1,OpenStreetMap,417095362,OpenStreetMap has one through lane
+11976000,SONOMA ST,345,11.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12000000,SOUTH HILL BLVD,263,68.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+12009101,SOUTH PARK,312,32.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12009102,SOUTH PARK,312,31.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12009201,SOUTH PARK,313,30.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12009202,SOUTH PARK,312,30.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12012000,HAGIWARA TEA GARDEN DR,809,31.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12013000,HAGIWARA TEA GARDEN DR,184,19.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12014000,HAGIWARA TEA GARDEN DR,194,22.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12050000,SPOFFORD ST,325,9.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12052000,SPRING ST,343,15.3,1,1,0,0,,right,1,OpenStreetMap,8916223,OpenStreetMap has one through lane
+12056000,SPROULE LN,325,20.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12068000,STANFORD ST,636,20.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12105000,STAPLES AVE,659,25.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12164000,STEVENSON ST,310,23.5,1,1,0,0,,right,1,OpenStreetMap,8917453,OpenStreetMap has one through lane
+12165000,STEVENSON ST,596,21.7,1,1,0,0,,right,1,OpenStreetMap,8917453,OpenStreetMap has one through lane
+12167000,STEVENSON ST,304,25.8,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+12170000,STEVENSON ST,908,20.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12171000,STEVENSON ST,908,21.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12176000,STEVENSON ST,271,19.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12179000,STEVENSON ST,420,21.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12180000,STILL ST,257,33.9,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,8919770,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+12181000,STILL ST,162,33.8,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,8919770,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+12182000,STILL ST,91,19.6,1,1,0,0,1,right,1,OpenStreetMap,52308357,OpenStreetMap has one through lane
+12198000,STOCKTON ST,180,36.5,1,1,0,1,2.502,right,1,OpenStreetMap,397146713,OpenStreetMap has one through lane
+12199000,STOCKTON ST,165,44.1,1,1,0,1,2.502,right,1,OpenStreetMap,29023785,OpenStreetMap has one through lane
+12231000,STONECREST DR,249,25.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12239000,STOW LAKE DR,2729,27.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12240000,STOW LAKE DR,2852,25.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12241000,STRATFORD DR,571,25.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12242000,STRATFORD DR,608,25.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12243000,STRATFORD DR,506,25.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12244000,STRATFORD DR,513,25.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12245000,STRATFORD DR,89,22.1,1,1,0,0,,right,1,OpenStreetMap,147494655,OpenStreetMap has one through lane
+12274000,SUNSET BLVD,502,,1,,,,1.108,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+12289101,SUNSET BLVD,596,30.8,1,3,0,0,3,wrong,3,OpenStreetMap and INRIX,619535743,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 3"
+12289102,SUNSET BLVD,699,30.2,1,3,0,0,3,wrong,3,OpenStreetMap and INRIX,162802658,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 3"
+12289103,SUNSET BLVD,268,29.6,1,3,0,0,3,wrong,3,OpenStreetMap and INRIX,286179044,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 3"
+12289104,SUNSET BLVD,178,29.7,1,3,0,0,3,wrong,3,OpenStreetMap and INRIX,286179044,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 3"
+12289201,SUNSET BLVD,595,31.3,1,3,0,0,3,wrong,3,OpenStreetMap and INRIX,344209391,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 3"
+12289202,SUNSET BLVD,693,30.3,1,3,0,0,3,wrong,3,OpenStreetMap and INRIX,1382960877,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 3"
+12289203,SUNSET BLVD,275,30.4,1,3,0,0,3,wrong,3,OpenStreetMap and INRIX,133748416,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 3"
+12289204,SUNSET BLVD,177,30.6,1,3,0,0,3,wrong,3,OpenStreetMap and INRIX,133748416,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 3"
+12291000,SUNSET BLVD OFF RAMP,401,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12292000,SUNSET BLVD OFF RAMP,669,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12293000,SUNSET BLVD ON RAMP,401,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12294000,SUNSET BLVD ON RAMP,664,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12315000,SUTTER ST,117,40.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12316000,SUTTER ST,477,39.7,1,2,0,1,1,can't tell,1,SFMTA,680243311,"SFMTA has 1, OpenStreetMap 2 and INRIX 1"
+12317000,SUTTER ST,100,37.7,1,1,0,1,1,right,1,OpenStreetMap,133733593,OpenStreetMap has one through lane
+12318001,SUTTER ST,98,37.9,1,1,0,1,1,right,1,OpenStreetMap,133733593,OpenStreetMap has one through lane
+12318002,SUTTER ST,284,37.6,1,1,0,1,1,right,1,OpenStreetMap,133733593,OpenStreetMap has one through lane
+12319000,SUTTER ST,107,38.1,1,2,0,1,1,can't tell,1,SFMTA,254297764,"SFMTA has 1, OpenStreetMap 2 and INRIX 1"
+12320000,SUTTER ST,348,38.2,1,2,0,1,1,can't tell,1,SFMTA,254297764,"SFMTA has 1, OpenStreetMap 2 and INRIX 1"
+12359000,SYCAMORE ST,223,20.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12360000,SYCAMORE ST,198,20.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12361000,SYCAMORE ST,220,21.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12375000,TAPIA DR,827,42.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12467000,TEDDY AVE,756,28.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12468000,TEDDY AVE,642,27.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12471000,TEHAMA ST,774,20.7,1,1,0,0,,right,1,OpenStreetMap,8919606,OpenStreetMap has one through lane
+12472000,TEHAMA ST,132,20.0,1,1,0,0,,right,1,OpenStreetMap,8919606,OpenStreetMap has one through lane
+12475000,TEHAMA ST,439,20.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12476000,TEHAMA ST,908,25.9,1,1,0,0,,right,1,OpenStreetMap,47172627,OpenStreetMap has one through lane
+12477000,TEHAMA ST,635,21.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12532006,TERRY A FRANCOIS BLVD,142,82.8,,,,,,can't tell,1,default,,no source has one count for the block
+12566000,THERESA ST,570,31.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12579101,THOMAS MELLON DR,246,,,,,,,can't tell,1,default,,no source has one count for the block
+12579201,THOMAS MELLON DR,244,,,,,,,can't tell,1,default,,no source has one count for the block
+12582101,THOMAS MELLON DR,351,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12582201,THOMAS MELLON DR,349,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12584000,THOR AVE,573,19.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12610000,TIFFANY AVE,72,45.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12667000,TOWNSEND ST,188,53.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12682000,TREAT AVE,610,36.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12683000,TREAT AVE,621,35.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12694000,TRENTON ST,324,11.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12695000,TRINITY ST,344,10.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12727001,TURK ST,481,38.7,,2,0,0,2,wrong,2,OpenStreetMap and INRIX,398681182,"SFMTA's layer has no count, and OpenStreetMap has 2"
+12727002,TURK ST,459,38.0,,2,0,0,2,wrong,2,OpenStreetMap and INRIX,398681182,"SFMTA's layer has no count, and OpenStreetMap has 2"
+12754000,TURK MURPHY LN,351,,,,,,,can't tell,1,default,,no source has one count for the block
+12770000,TWIN PEAKS BLVD,768,28.5,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+12771000,TWIN PEAKS BLVD,705,28.4,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+12778000,ULLOA ST,553,25.8,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+12903000,PORTOLA DR,132,35.5,1,,,,3,can't tell,1,SFMTA,,"SFMTA has 1, INRIX averages 3, and OpenStreetMap has no one count along the block"
+12954000,JUNIPERO SERRA BLVD,958,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12955000,JUNIPERO SERRA BLVD,54,32.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12969000,JUNIPERO SERRA BLVD,322,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12970000,JUNIPERO SERRA BLVD,466,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12971000,JUNIPERO SERRA BLVD,298,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12972000,JUNIPERO SERRA BLVD,1119,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12973000,JUNIPERO SERRA BLVD,761,,1,3,0,0,,can't tell,1,SFMTA,8920664,"SFMTA has 1, OpenStreetMap 3 and INRIX no count"
+12979000,I-280 N OFF RAMP,3021,30.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12983000,JOHN F KENNEDY DR,132,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+12986000,FELL ACCESS RD,251,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12987000,OAK ACCESS RD,257,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+12989000,SUNSET BLVD,279,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13002000,BAY SHORE BLVD,229,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13005000,VIDAL DR,466,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13018002,UPPER TER,486,20.3,,,,,,can't tell,1,default,,no source has one count for the block
+13052201,VALENCIA ST,337,21.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13089001,VALLEJO ST,144,39.9,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13089002,VALLEJO ST,85,40.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13090000,VALLEJO ST,117,38.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13091000,VALLEJO ST,110,38.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13178000,VARENNES ST,345,11.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13179000,VARENNES ST,346,11.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13186101,VASQUEZ AVE,552,,,,,,,can't tell,1,default,,no source has one count for the block
+13186201,VASQUEZ AVE,392,,,,,,,can't tell,1,default,,no source has one count for the block
+13203000,VENUS ST,625,26.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13216002,VERMONT ST,476,23.5,,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13219000,VERMONT ST,488,45.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13220000,VERMONT ST,469,45.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13291101,VIDAL DR,935,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13291102,VIDAL DR,470,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13291201,VIDAL DR,1466,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13292101,VIDAL DR,101,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13292201,VIDAL DR,101,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13293101,VIDAL DR,384,140.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13293201,VIDAL DR,383,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13294101,VIDAL DR,430,81.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13294201,VIDAL DR,442,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13307000,VILLA TER,682,14.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13387000,WALTER U LUM PL,325,24.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13402000,WASHBURN ST,631,19.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13404000,WASHINGTON ST,349,30.2,1,1,0,0,2,right,1,OpenStreetMap,27146036,OpenStreetMap has one through lane
+13412000,WASHINGTON ST,58,28.8,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13413000,WASHINGTON ST,126,29.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13414000,WASHINGTON ST,153,28.9,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13415000,WASHINGTON ST,78,28.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13416000,WASHINGTON ST,64,28.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13417000,WASHINGTON ST,173,29.5,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13418000,WASHINGTON ST,239,30.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13419000,WASHINGTON ST,77,31.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13420000,WASHINGTON ST,163,31.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13421000,WASHINGTON ST,103,31.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13422000,WASHINGTON ST,136,31.5,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13423000,WASHINGTON ST,241,32.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13424000,WASHINGTON ST,481,30.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13425000,WASHINGTON ST,478,31.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13426000,WASHINGTON ST,167,29.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13427000,WASHINGTON ST,133,29.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13428000,WASHINGTON ST,181,28.9,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13429000,WASHINGTON ST,480,29.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13430000,WASHINGTON ST,480,28.7,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13461000,WATTSON PL,98,17.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13464000,WAVERLY PL,326,21.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13465000,WAVERLY PL,325,19.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13484000,WAWONA ST,858,24.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13500000,WAWONA ST,309,50.8,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13570000,WELSH ST,500,20.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13573000,WENTWORTH PL,325,10.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13580101,WEST PORTAL AVE,750,21.3,1,1,0,0,1,right,1,OpenStreetMap,158624831,OpenStreetMap has one through lane
+13580201,WEST PORTAL AVE,753,39.0,1,,,,1.248,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+13594000,WHEAT ST,310,30.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13624000,WIESE ST,594,11.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13662000,WILLOW ST,483,21.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13663000,WILLOW ST,455,21.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13664000,WILLOW ST,462,21.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13666000,EARL GAGE JR ST,476,20.7,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13668000,WILMOT ST,480,11.3,1,1,0,0,,right,1,OpenStreetMap,8919414,OpenStreetMap has one through lane
+13669000,WILMOT ST,481,11.6,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13675101,WINDING WAY,1136,43.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13675201,WINDING WAY,963,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13677000,WINFIELD ST,853,17.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13691000,WINTHROP ST,348,17.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13707000,WOODACRE DR,897,26.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13718000,WOODWARD ST,619,23.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13795000,ZOE ST,218,21.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13796000,ZOO RD,1143,60.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13797000,ZOO RD,717,60.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+13798000,CORONA ST,307,,,,,,,can't tell,1,default,,no source has one count for the block
+14209000,TREASURE ISLAND RD,623,,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+14221000,WHITING WAY,209,,,,,,,can't tell,1,default,,no source has one count for the block
+14223000,GARDEN WAY,597,,,,,,,can't tell,1,default,,no source has one count for the block
+14232000,FOREST RD,1736,131.2,1,1,0,0,,right,1,OpenStreetMap,8916443,OpenStreetMap has one through lane
+15019101,MISSION BAY BLVD SOUTH,484,22.5,,1,0,0,1.28,right,1,OpenStreetMap,530592671,OpenStreetMap has one through lane
+15019201,MISSION BAY BLVD NORTH,484,22.3,,1,0,0,1.3,right,1,OpenStreetMap,620728080,OpenStreetMap has one through lane
+15020101,MISSION BAY BLVD SOUTH,480,22.6,,,,,1.4,can't tell,1,default,,"INRIX averages 1.4, and OpenStreetMap has no one count along the block"
+15020201,MISSION BAY BLVD NORTH,480,22.5,,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+15021101,MISSION BAY BLVD SOUTH,408,22.5,,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+15021201,MISSION BAY BLVD NORTH,408,22.4,,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+15022101,MISSION BAY BLVD SOUTH,472,23.2,,,,,,can't tell,1,default,,no source has one count for the block
+15022201,MISSION BAY BLVD NORTH,467,22.7,,,,,,can't tell,1,default,,no source has one count for the block
+15023102,MISSION BAY DR,676,102.3,,2,0,0,2,wrong,2,OpenStreetMap and INRIX,82487115,"SFMTA's layer has no count, and OpenStreetMap has 2"
+15023103,MISSION BAY DR,166,70.0,,2,0,0,2,wrong,2,OpenStreetMap and INRIX,397250673,"SFMTA's layer has no count, and OpenStreetMap has 2"
+15023203,MISSION BAY DR,697,100.2,,2,0,0,2,wrong,2,OpenStreetMap and INRIX,36331085,"SFMTA's layer has no count, and OpenStreetMap has 2"
+15023204,MISSION BAY DR,173,70.4,,3,0,0,3,wrong,3,OpenStreetMap and INRIX,215528940,"SFMTA's layer has no count, and OpenStreetMap has 3"
+15029000,CORINNE WOODS WAY,263,22.7,,1,0,0,,right,1,OpenStreetMap,48569994,OpenStreetMap has one through lane
+15030000,CORINNE WOODS WAY,263,22.8,,2,0,0,,wrong,2,OpenStreetMap,187871688,"SFMTA's layer has no count, and OpenStreetMap has 2"
+15070000,KEYES AVE,249,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+15071000,PENA ST,193,139.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+15075000,MCRAE ST,724,14.5,,,,,,can't tell,1,default,,no source has one count for the block
+15096000,FORT MASON 17,217,111.9,,,,,,can't tell,1,default,,no source has one count for the block
+15097000,FORT MASON 18,488,116.2,,,,,,can't tell,1,default,,no source has one count for the block
+15161101,INNES CT,240,111.9,,,,,,can't tell,1,default,,no source has one count for the block
+15161102,INNES CT,259,110.9,,,,,,can't tell,1,default,,no source has one count for the block
+15161201,INNES CT,239,111.9,,,,,,can't tell,1,default,,no source has one count for the block
+15161202,INNES CT,259,110.9,,,,,,can't tell,1,default,,no source has one count for the block
+15167000,JESSIE EAST ST,219,27.5,,,,,,can't tell,1,default,,no source has one count for the block
+15168000,JESSIE WEST ST,219,26.8,,,,,,can't tell,1,default,,no source has one count for the block
+15173000,RICHARDSON AVE,310,157.3,,3,0,0,,wrong,3,OpenStreetMap,397028728,"SFMTA's layer has no count, and OpenStreetMap has 3"
+15175000,GORGAS AVE,124,79.0,,1,1,0,1.08,right,1,OpenStreetMap,398470319,OpenStreetMap has one through lane
+15183000,GARDENER RD,607,30.0,,,,,,can't tell,1,default,,no source has one count for the block
+15185101,GIRARD RD,362,57.8,,1,1,0,1.581,right,1,OpenStreetMap,135116225,OpenStreetMap has one through lane
+15185201,GIRARD RD,355,57.3,,1,0,0,1,right,1,OpenStreetMap,349736600,OpenStreetMap has one through lane
+15188000,MISSION BAY CIR,68,34.8,,,,,,can't tell,1,default,,no source has one count for the block
+15189000,MISSION BAY CIR,75,30.3,,,,,,can't tell,1,default,,no source has one count for the block
+15190000,MISSION BAY CIR,73,66.7,,,,,,can't tell,1,default,,no source has one count for the block
+15191000,MISSION BAY CIR,69,33.8,,,,,,can't tell,1,default,,no source has one count for the block
+15192000,MISSION BAY CIR,88,30.0,,,,,,can't tell,1,default,,no source has one count for the block
+15193000,MISSION BAY CIR,92,64.9,,,,,,can't tell,1,default,,no source has one count for the block
+15205101,EGBERT AVE,200,27.1,,,,,,can't tell,1,default,,no source has one count for the block
+15205201,EGBERT AVE,200,26.9,,,,,,can't tell,1,default,,no source has one count for the block
+15215101,MARINA BLVD,998,66.3,,,,,2,can't tell,1,default,,"INRIX averages 2, and OpenStreetMap has no one count along the block"
+15215201,MARINA BLVD,997,66.4,,,,,2,can't tell,1,default,,"INRIX averages 2, and OpenStreetMap has no one count along the block"
+15216101,MARINA BLVD,380,65.7,,,,,,can't tell,1,default,,no source has one count for the block
+15216201,MARINA BLVD,383,65.6,,,,,,can't tell,1,default,,no source has one count for the block
+15244000,WHIPPLE ST,81,,,,,,,can't tell,1,default,,no source has one count for the block
+15287000,DR MAYA ANGELOU LN,292,,,1,0,0,,right,1,OpenStreetMap,1199315920,OpenStreetMap has one through lane
+19039000,BELLES ST,496,33.3,,,,,,can't tell,1,default,,no source has one count for the block
+19040000,BELLES ST,163,94.5,,2,0,0,,wrong,2,OpenStreetMap,8918927,"SFMTA's layer has no count, and OpenStreetMap has 2"
+19054000,BROWN ST,144,80.2,,2,0,0,,wrong,2,OpenStreetMap,287721642,"SFMTA's layer has no count, and OpenStreetMap has 2"
+19055000,BROWN ST,307,26.2,,2,0,0,,wrong,2,OpenStreetMap,287721642,"SFMTA's layer has no count, and OpenStreetMap has 2"
+19062000,CANBY ST,139,23.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19063000,CLARKE ST,892,14.9,,,,,,can't tell,1,default,,no source has one count for the block
+19073000,CRISSY FIELD AVE,886,21.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19105000,FORT MASON 10,757,116.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19106000,SHAFTER CT,669,118.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19107000,FORT MASON 12,258,97.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19108000,FORT MASON 13,162,17.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19109000,FORT MASON 15,287,129.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19110000,FORT MASON 16,177,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19112000,FORT MASON 9,282,91.2,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19150000,GREENOUGH AVE,146,23.5,,,,,,can't tell,1,default,,no source has one count for the block
+19151000,GREENOUGH AVE,322,54.0,,,,,,can't tell,1,default,,no source has one count for the block
+19173000,HITCHCOCK ST,1865,18.6,,,,,,can't tell,1,default,,no source has one count for the block
+19175000,HOFFMAN ST,1088,21.8,,,,,,can't tell,1,default,,no source has one count for the block
+19408101,GENERAL KENNEDY AVE,578,15.5,,,,,,can't tell,1,default,,no source has one count for the block
+19408201,GENERAL KENNEDY AVE,619,18.4,,,,,,can't tell,1,default,,no source has one count for the block
+19411000,KEYES AVE,467,24.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19412000,KINZEY ST,341,23.6,,,,,,can't tell,1,default,,no source has one count for the block
+19431000,LIGGETT AVE,139,20.1,,,,,,can't tell,1,default,,no source has one count for the block
+19432000,LIGGETT AVE,573,19.8,,,,,,can't tell,1,default,,no source has one count for the block
+19459000,LINCOLN BLVD,406,19.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19460000,LINCOLN BLVD,435,46.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19461000,LINCOLN BLVD,85,23.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19462000,LINCOLN BLVD,235,22.6,1,1,0,0,,right,1,OpenStreetMap,30831571,OpenStreetMap has one through lane
+19464000,LINCOLN BLVD,425,24.3,,,,,,can't tell,1,default,,no source has one count for the block
+19550000,MESA ST,478,35.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19582000,OREILLY AVE,600,18.8,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19603000,KEYES AVE,624,25.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19640001,PORTOLA ST,336,29.7,,,,,,can't tell,1,default,,no source has one count for the block
+19640002,PORTOLA ST,516,28.8,,,,,,can't tell,1,default,,no source has one count for the block
+19640003,PORTOLA ST,271,25.0,,,,,,can't tell,1,default,,no source has one count for the block
+19659000,RALSTON AVE,801,31.1,,2,0,0,,wrong,2,OpenStreetMap,608185020,"SFMTA's layer has no count, and OpenStreetMap has 2"
+19660000,RALSTON AVE,532,35.6,,2,0,0,,wrong,2,OpenStreetMap,608185013,"SFMTA's layer has no count, and OpenStreetMap has 2"
+19665001,RILEY AVE,328,21.7,,,,,,can't tell,1,default,,no source has one count for the block
+19665002,RILEY AVE,118,,,,,,,can't tell,1,default,,no source has one count for the block
+19670000,RODRIGUEZ ST,1058,20.3,,,,,,can't tell,1,default,,no source has one count for the block
+19695000,SIBERT LOOP,916,24.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19696000,SIBLEY RD,573,17.8,,,,,,can't tell,1,default,,no source has one count for the block
+19697000,SIBLEY RD,735,19.2,,,,,,can't tell,1,default,,no source has one count for the block
+19727000,STONE ST,304,116.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19736000,SUMNER AVE,1587,20.9,,,,,,can't tell,1,default,,no source has one count for the block
+19738000,TAYLOR RD,902,84.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19745000,TORNEY AVE,179,18.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19746000,TORNEY AVE,365,21.3,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19754000,FISHER LOOP,88,20.2,,1,0,0,,right,1,OpenStreetMap,338329726,OpenStreetMap has one through lane
+19755000,FISHER LOOP,209,20.1,,1,0,0,,right,1,OpenStreetMap,338329749,OpenStreetMap has one through lane
+19781000,LUNDEEN ST,430,52.4,,,,,,can't tell,1,default,,no source has one count for the block
+19782000,LUNDEEN ST,409,55.7,,,,,,can't tell,1,default,,no source has one count for the block
+19783000,CROOK ST,183,,,,,,,can't tell,1,default,,no source has one count for the block
+19783001,CROOK ST,325,18.9,,,,,,can't tell,1,default,,no source has one count for the block
+19783002,CROOK ST,155,,,,,,,can't tell,1,default,,no source has one count for the block
+19784001,UNNAMED 064,326,19.8,,,,,,can't tell,1,default,,no source has one count for the block
+19784002,UNNAMED 064,155,,,,,,,can't tell,1,default,,no source has one count for the block
+19788000,FISHER LOOP,236,19.8,,1,0,0,,right,1,OpenStreetMap,8922871,OpenStreetMap has one through lane
+19855000,UNNAMED 142,271,19.6,,,,,,can't tell,1,default,,no source has one count for the block
+19856000,UNNAMED 142,143,20.4,,,,,,can't tell,1,default,,no source has one count for the block
+19860000,UNNAMED 146,144,18.4,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
+19868001,APPLETON ST,372,17.2,,,,,,can't tell,1,default,,no source has one count for the block
+19868002,APPLETON ST,642,16.2,,,,,,can't tell,1,default,,no source has one count for the block
+19869000,ROD RD,468,33.9,,,,,,can't tell,1,default,,no source has one count for the block
+19902000,WASHINGTON BLVD,747,31.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
+19927000,WRIGHT LOOP,1323,15.9,,,,,,can't tell,1,default,,no source has one count for the block
+19934000,LOIS LN,672,20.8,,,,,,can't tell,1,default,,no source has one count for the block
+19999101,OWENS ST,991,60.1,,2,1,0,2.394,wrong,2,OpenStreetMap and INRIX,617704675,"SFMTA's layer has no count, and OpenStreetMap has 2"
+19999201,OWENS ST,959,60.1,,2,0,0,2.097,can't tell,1,default,681874000,OpenStreetMap's 2 lanes are new since the earlier read

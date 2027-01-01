@@ -95,7 +95,9 @@ residential road with sidewalks", a 2.2 m bicycle track, a 1.5 m bicycle lane) o
          centerlines, one way with LANES_OP lanes in OpenStreetMap) has LANES_OP lanes, not twice it
          (load_one_way_lanes()). A two-way block with more lanes one way than the other
          has the road's own count, not twice the busier direction (tools/street-roles/uneven-lanes.json,
-         load_uneven_lanes()). The bike score drops it when riding in traffic (bike_segment_utility()).
+         load_uneven_lanes()), and a one-way or divided block SFMTA's layer has no count for, or counts as one lane
+         where newer sources count more, has theirs (tools/street-roles/one-lane-blocks.json,
+         load_one_lane_blocks()). The bike score drops it when riding in traffic (bike_segment_utility()).
   facility  the extended bikeway data (site/data/bike-history/components.json), by direction of travel: Class I
          path and Class IV separated lane (flex posts or harder, Bryan's ruling of 2026-11-29) read as Jensen's
          "bicycle path / track" (PATH); Class II painted lane as his urban bicycle lane (ULAN); Class III or nothing
@@ -175,6 +177,7 @@ BIKEWAYS = os.path.join(ROOT, "site", "data", "bike-history", "components.json")
 WALK_INPUTS = os.path.join(ROOT, "data", "extract", "walk-inputs", "blocks.json")
 CAR_FREE = os.path.join(ROOT, "tools", "street-roles", "car-free.json")
 ONE_WAY_LANES = os.path.join(ROOT, "tools", "street-roles", "one-way-lanes.json")
+ONE_LANE_BLOCKS = os.path.join(ROOT, "tools", "street-roles", "one-lane-blocks.json")
 UNEVEN_LANES = os.path.join(ROOT, "tools", "street-roles", "uneven-lanes.json")
 # Per-block traffic and speed factors for a time of day (lib/traffic_periods.py), written by tools/travel/comfort-map.py
 # for the period its map shows by default, so a trip tool can score on the same network: load(period=...).
@@ -531,7 +534,7 @@ class ComfortNetwork:
         self.vol = dict(open_vol)
         self.vol.update({i: float(v) for i, (v, _src) in self.car_free.items()})
         self.bikeways = bikeways
-        self.layer_lanes = dict(layer_lanes or {})   # load_uneven_lanes(): traffic_lanes() alone reads it
+        self.layer_lanes = dict(layer_lanes or {})   # load_lanes(): traffic_lanes() alone reads it
         self.pairs = pairs or {}
         self.walk_role = walk_role or [False] * self.n
         self.walk_data = walk_data
@@ -661,7 +664,7 @@ class ComfortNetwork:
 
     def traffic_lanes(self, i):
         """road_lanes() as SFMTA's lane layer counts them, for estimating traffic where a block has no figure: the
-        per-lane medians are taken over that layer's counts, so correcting a block's lanes (load_uneven_lanes()) moves
+        per-lane medians are taken over that layer's counts, so correcting a block's lanes (load_lanes()) moves
         neither its estimated traffic nor any other block's."""
         if self.car_free_path(i):
             return 0
@@ -974,6 +977,37 @@ def load_uneven_lanes(B, path=UNEVEN_LANES):
     return was
 
 
+@functools.lru_cache(maxsize=None)
+def one_lane_blocks(path=ONE_LANE_BLOCKS):
+    """{cnn: row} of one-lane-blocks.json's blocks, the ones with more than the one lane streets.json gives them."""
+    with open(path, encoding="utf-8") as fh:
+        return {r["cnn"]: r for r in json.load(fh)["blocks"]}
+
+
+def load_one_lane_blocks(B, path=ONE_LANE_BLOCKS):
+    """Set the lanes of the one-way and divided blocks one-lane-blocks.json lists. streets.json has one lane on each, most
+    of them because SFMTA's layer has no count. Returns {block index: the lanes streets.json had}."""
+    ix = {c: i for i, c in enumerate(B["cnn"])}
+    was = {}
+    for r in one_lane_blocks(path).values():
+        i = ix.get(r["cnn"])
+        if i is None:
+            raise ValueError("one-lane-blocks.json names a CNN streets.json doesn't hold: %s" % r["cnn"])
+        if B["dir"][i] != 1 or B["lanes"][i] != 1:
+            raise ValueError("one-lane-blocks.json: %s no longer has one lane in streets.json (rerun "
+                             "tools/street-roles/one-lane-blocks.py)" % r["cnn"])
+        was[i] = 1
+        B["lanes"][i] = B["dir"][i] = r["lanes"]
+    return was
+
+
+def load_lanes(B):
+    """Every correction to streets.json's lanes, in the one place the walking grades, the bike score and the block panel
+    get them. Returns {block index: the lanes streets.json had}, for traffic_lanes()."""
+    load_one_way_lanes(B)
+    return {**load_uneven_lanes(B), **load_one_lane_blocks(B)}
+
+
 def period_factors_path(period):
     """tools/travel/comfort-map.py's factors file for a period: PERIOD_FACTORS for the default, else beside it."""
     import traffic_periods
@@ -1037,8 +1071,7 @@ def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUP
         elif r.get("daily"):
             layer[r["cnn"]] = r["daily"] * k
     B = streets["blocks"]
-    load_one_way_lanes(B)
-    layer_lanes = load_uneven_lanes(B)
+    layer_lanes = load_lanes(B)
     vol = CALM.crossing_volumes(B, CP.traffic_tests(), layer)
     ix = {c: i for i, c in enumerate(B["cnn"])}
     res_peak = {ix[r["cnn"]]: float(r["res_peak"]) for r in lay["blocks"]

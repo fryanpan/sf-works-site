@@ -204,15 +204,17 @@ export function ownCheck(R) {
 export function checksOf(R, B) {
   const same = (x, plan, d) => JSON.stringify(Object.entries(x || {}).sort()) === JSON.stringify(Object.entries(allocate(plan || [], d).buses).sort());
   const on = R.wait === B.wait && R.run === B.run, some = (L) => (L.length ? L : null), good = (t) => on && (t === "w" || studentsChecked(R));
-  // many: the count over many starts, where this very plan was routed at them
-  const many = (x, name) => (x && x[name] ? { many: x[name][1] } : {}), W = R.manyWhole || { city: {}, district: {} }, mil = (r) => r.budget / 1e6;
+  // many: the count over many starts, where this very plan was routed at them. lean: for the city's plan, the whole city's count over many starts per
+  // person we count on ours, for an area with too few people for a ratio of its own
+  const many = (x, name) => (x && x[name] ? { many: x[name][1] } : {}), W = R.manyWhole || { city: {}, district: {} }, mil = (r) => r.budget / 1e6,
+    lean = (x, name) => (x && x[name] ? { ...many(x, name), lean: W.city[name][1] / W.city[name][0] } : {});
   const whole = (r, x) => ({ budget: r.budget, v: [r.page, mean(r.routed), Math.min(...r.routed), Math.max(...r.routed)], fast: r.faster, sets: r.sets, ...x });
   const part = (r, y, x = [0, 0, 0, 0], v = [0, 0, 0, 0]) => ({ budget: r.budget, v, fast: x.slice(0, 2), sets: x.slice(2), ...y });
-  const city = (t) => some((good(t) ? R[t] : []).filter((r) => same(r.buses, B.trips[t].plans.city, r.budget)).map((r) => whole(r, many(W.city, t + mil(r)))));
+  const city = (t) => some((good(t) ? R[t] : []).filter((r) => same(r.buses, B.trips[t].plans.city, r.budget)).map((r) => whole(r, lean(W.city, t + mil(r)))));
   const dist = (t) => Object.fromEntries(B.districts.map(({ id }) => [id, some((good(t) && R.district ? R.district[t][id] || [] : []).filter((r) => same(r.buses, B.trips[t].plans.district[id], r.budget)).map((r) => whole(r)))]));
   // what the city's checked plans do for each area's own people
   const area = (t) => Object.fromEntries([["hood", B.hoods.map((h) => h.slug)], ["district", B.districts.map((d) => d.id)]].map(([by, ids]) => [by, Object.fromEntries(ids.map((id) => [id,
-    some((good(t) ? R[t] : []).filter((r) => r.parts && same(r.buses, B.trips[t].plans.city, r.budget)).map((r) => part(r, many(by === "hood" ? (R.many || {})[id] : W.district[id], t + mil(r)), r.parts[by][id], (by === "hood" ? r.areas : r.districts)[id])))]))]));
+    some((good(t) ? R[t] : []).filter((r) => r.parts && same(r.buses, B.trips[t].plans.city, r.budget)).map((r) => part(r, lean(by === "hood" ? (R.many || {})[id] : W.district[id], t + mil(r)), r.parts[by][id], (by === "hood" ? r.areas : r.districts)[id])))]))]));
   return { city: { w: city("w"), h: city("h") }, area: { w: area("w"), h: area("h") }, district: { w: dist("w"), h: dist("h") },
     hood: Object.fromEntries(B.hoods.map((h) => [h.slug, some((on ? R.own : []).filter((r) => same(r.buses[h.slug], B.trips.w.plans.hood[h.slug], r.budget)).map((r) => part(r, many((R.many || {})[h.slug], "own" + mil(r)), r.parts.hood[h.slug], r.areas[h.slug])))])) };
 }
@@ -228,8 +230,9 @@ export function checkedAt(checks, plan) {
  * below the smallest it shrinks with it, and above the largest it holds. One more bus can't slow anyone down, so where a start time's luck would
  * take a figure down, it holds level.
  * Counts from few starts lean high, so where a check has one over many starts (many), that's the figure for its very plan, alone,
- * and the city's total is scaled to them at every other budget.
+ * and under the city's plan the city's count and each area's are scaled to them at every other budget.
  * today: B.trips[t].today; by, i: the view ("hood", -1 for the city); checks, plan: as checkRange()'s, each check with fast and sets. */
+export const SMALL = 10;   // the page prints a smaller count as "Almost no change"
 export function countSeries(today, plan, by, i, checks) {
   const own = [[0, 0, 0]], spent = [0], people = i < 0 ? today.hood.reduce((a, r) => a + r[2], 0) : today[by][i][2];
   for (const b of plan) {
@@ -254,14 +257,18 @@ export function countSeries(today, plan, by, i, checks) {
   });
   for (let n = at.length - 2; n >= 0; n--) at[n].lo = Math.min(at[n].lo, at[n + 1].lo);   // the lowest can't be over what more money is sure of
   const far = (checks || []).filter((c) => c.many != null).map((c) => ({ c, n: allocate(plan, c.budget).n })).filter((x) => x.n > 0);
-  // the city's total is scaled at every budget by how far the counts over many starts sit from ours, on a straight line by the money spent between
-  // two that have one, and by the nearest one's below the first and above the last. Our estimate, and never for one area
-  if (i < 0 && far.length) {
-    const R = far.map(({ c, n }) => ({ n, r: c.many / at[n].people }));
+  // under the city's plan a count is scaled at every budget to the counts over many starts. Between two that have one it goes from the first to the
+  // second as our own count does, so it holds still while no new bus reaches the area. Below the first and above the last it keeps that one's ratio, or
+  // the city's where we count under SMALL people. From the first up it's one figure: the spread between a few starts is what the many settle. Our estimate
+  if (far.length && far.every((x) => x.c.lean)) {
+    const R = far.map(({ c, n }) => ({ n, p: at[n].people, q: c.many, r: at[n].people >= SMALL ? c.many / at[n].people : c.lean }));
     at.forEach((x, n) => {
-      const k = R.findIndex((y) => y.n >= n), b = R[k] || R[R.length - 1], a = k > 0 ? R[k - 1] : b, r = a.n === b.n ? b.r : a.r + (b.r - a.r) * (spent[n] - spent[a.n]) / (spent[b.n] - spent[a.n]);
-      for (const z of ["people", "minutes", "lo", "hi"]) x[z] *= r;
-      x.ratio = r; x.scaled = true;
+      const k = R.findIndex((y) => y.n >= n), b = R[k] || R[R.length - 1], a = k > 0 ? R[k - 1] : null, p = x.people;
+      const q = a ? (b.p > a.p ? a.q + (b.q - a.q) * (p - a.p) / (b.p - a.p) : a.q) : p * b.r;
+      x.ratio = p > 0 ? q / p : b.r; x.scaled = true;
+      for (const z of ["minutes", "lo", "hi"]) x[z] *= x.ratio;
+      x.people = q;
+      if (n >= R[0].n) x.lo = x.hi = q;
     });
   }
   for (const { c, n } of far) { const x = at[n]; at[n] = { ratio: x.ratio, people: c.many, minutes: x.people > 0 ? c.many * x.minutes / x.people : 0, lo: c.many, hi: c.many, own: x.own, many: true }; }

@@ -108,7 +108,7 @@ try {
   for (const slug of ["outer-richmond", "sunset-parkside", "noe-valley"]) { await page.goto(url(`?m=100&area=${slug}`)); const own = await headline(page); await page.locator("#bp-swap").click(); const city = await headline(page); ok(own.rough === BUDGET_ROUGH && city.swap === "See own plan" && city.rough !== BUDGET_ROUGH, `${slug} at $100M: "${own.fast}", "${own.rough}", then "${city.swap}"`); }
   // the map gives the low end of a range and says so, on the label and in the key, at both widths
   const tops = {};
-  for (const width of [1366, 390]) for (const [q, want] of [["?m=97", true], ["?m=100", false], ["?m=22", false], ["?m=22&area=excelsior", false], ["?m=5&area=mission", true]]) { await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url(q)); await headline(page); await mapReady(page);
+  for (const width of [1366, 390]) for (const [q, want] of [["?m=16", true], ["?m=97", false], ["?m=100", false], ["?m=22", false], ["?m=22&area=excelsior", false], ["?m=5&area=mission", true]]) { await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url(q)); await headline(page); await mapReady(page);
     const L = (await mapNow(page)).L.map((x) => x.label).filter((x) => /%\*$/.test(x)), key = await page.evaluate(() => { const e = document.getElementById("bp-key-low"), r = e.getBoundingClientRect(), o = [...document.querySelectorAll(".bp-keys .sk-none:not([hidden]), .bp-key")].map((x) => x.getBoundingClientRect()); return [r.width > 0, e.textContent, r.right <= innerWidth && e.scrollWidth <= e.clientWidth + 1, o.every((b) => b.right + 10 <= r.left || b.left >= r.right + 10 || b.bottom <= r.top || b.top >= r.bottom)]; });
     const top = q.includes("area") ? tops[width] : await page.evaluate(() => (innerWidth > 900 ? ["bp-gain", "bp-spent"] : ["bp-gain"]).map((x) => Math.round(document.getElementById(x).getBoundingClientRect().top + scrollY))); tops[width] ||= top;   // neither the key's words nor the opening sentence moves what's below; on a phone the list of lines sits between the two
     ok(String(top) === String(tops[width]) && key[0] === want && (L.length > 0) === want && (!want || key[1] === "* lowest test" && key[2] && key[3]) && !(await mapNow(page)).L.some((x) => /~/.test(x.label)), `${width}px, ${q}: ${L.length} labels like "${(L[0] || "").replace("\n", " ")}", key ${key}, the panel at ${top}`); }
@@ -297,7 +297,7 @@ try {
     ok(String(done) === "button,Escape,water,Reset", `${width}px: a picked line lets go by ${done.join("; ")}`);
   }
   // no label on the map leaves its area or touches another, at either width, as MapLibre itself places them
-  for (const width of [1366, 390]) for (const q of ["?m=97", "?m=100", "?m=100&trip=h", "?m=100&by=district", "?m=300"]) {
+  for (const width of [1366, 390]) for (const q of ["?m=16", "?m=97", "?m=100", "?m=100&trip=h", "?m=100&by=district", "?m=300"]) {
     await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url(q)); await headline(page); await mapReady(page); await page.waitForTimeout(800);
     const got = await page.evaluate(async () => {
       const m = window.BP_MAP, s = m.getSource("labels"), d = s.getData ? await s.getData() : s._data.geojson || s._data, bad = new Set(); let n = 0, pts = 0;
@@ -315,7 +315,7 @@ try {
     ok(got.n >= 8 && !got.bad.length, `${width}px, ${q}: ${got.n} labels, each inside its own area${got.bad.length ? `; not: ${got.bad.join("; ")}` : ""} (no room in ${got.none.length}: ${got.none.join(", ")})`);
   }
   // the key has an entry for areas we don't know about while one is on the map, and its numbers still don't touch
-  for (const width of [1366, 390]) for (const [q, has] of [["?m=97", true], ["?m=100", false], ["?m=22", false]]) { await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url(q)); await headline(page); await mapReady(page);
+  for (const width of [1366, 390]) for (const [q, has] of [["?m=50&trip=h", true], ["?m=97", false], ["?m=100", false], ["?m=22", false]]) { await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url(q)); await headline(page); await mapReady(page);
     const k = await page.evaluate(() => { const L = [...document.querySelectorAll(".bp-key .sk-l")].map((e) => e.getBoundingClientRect()), S = [...document.querySelectorAll(".bp-keys .sk-none")].filter((e) => e.offsetWidth), wide = innerWidth > 400, scale = document.querySelector(".bp-key").getBoundingClientRect(), g = S.map((e) => e.getBoundingClientRect()).concat(wide ? scale : []); return [S.map((e) => e.textContent).join(), Math.min(...L.slice(1).map((x, i) => x.left - L[i].right)), Math.min(...g.slice(1).map((x, i) => x.left - g[i].right)), g.at(-1).right <= innerWidth, Math.max(...S.map((e) => e.scrollWidth - e.clientWidth)), Math.min(...S.map((e) => parseFloat(getComputedStyle(e).fontSize))), wide || g.every((x) => x.top === g[0].top && x.bottom <= scale.top)]; });
     ok(k[0] === "Too few,No gain" + (has ? ",Don't know" : "") && k[1] >= 3 && k[2] >= 10 && k[3] && k[5] >= 11 && k[6] && k[4] <= 0, `${width}px, ${q}: the key reads ${k}`); }
   // at city zoom a line's number shows once or twice, on its own line, clear of the map's words and the other numbers; closer in it repeats

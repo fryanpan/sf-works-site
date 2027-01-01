@@ -179,6 +179,7 @@ export function build(log = () => {}) {
     // at one budget, the commuters newly free to choose on a trip still over an hour, of all of them (the about page's example)
     sped: { budget: ABOUT, v: spedUp(areas, allocate(trips.w.plans.city, ABOUT).buses, price) },   // commuters a citywide budget speeds up at all, their average minutes, and the gain
     made: { budget: MADE, ...fasterMakeup(areas, allocate(trips.w.plans.city, MADE).buses, price) },   // who the count of faster trips is made of (fasterMakeup())
+    opening: { budget: ABOUT, ...fasterMakeup(areas, allocate(trips.w.plans.city, ABOUT).buses, price, [0.9, 1, 1.05, 1.1]) },   // the same at the budget the page opens on, close to a minute
     overHour: { budget: ABOUT, people: overHourGain(areas, allocate(trips.w.plans.city, ABOUT).buses, price).map(r2) },
     trips,
   };

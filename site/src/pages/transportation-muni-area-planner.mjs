@@ -184,7 +184,7 @@ function routes() {
 }
 
 const MODEL_JS = `const STEADY = ${model.STEADY}, UNKNOWN = ${model.UNKNOWN};\n` + [model.leverMaps, model.delta, model.pCurve, model.freeShare, model.anchor, model.pairShare, model.lineParts,
-  model.together, model.checkedAt, model.checkRange, model.countSeries, model.fasterCount, model.countKind, model.countWords, model.middleOf, model.areaShare, model.labelEms, model.labelSpot, model.badgeSpot, model.gainView, model.faster, model.twoFigures, model.aboutCount, model.lineNote, model.shareLabel, model.roughLine, model.wholeParts, model.stopOf, model.purchases, model.leftOver, model.fleetNote, model.overBudget, model.buyLine, model.costLine, model.pairMinutes, model.scenario, model.tallyFree, model.busK, model.allocate, model.groups, model.areaLabels,
+  model.together, model.checkedAt, model.checkRange, model.countSeries, model.fasterCount, model.countKind, model.countWords, model.lowOf, model.areaShare, model.labelEms, model.labelSpot, model.badgeSpot, model.gainView, model.faster, model.twoFigures, model.aboutCount, model.lineNote, model.shareLabel, model.roughLine, model.wholeParts, model.stopOf, model.purchases, model.leftOver, model.fleetNote, model.overBudget, model.buyLine, model.costLine, model.pairMinutes, model.scenario, model.tallyFree, model.busK, model.allocate, model.groups, model.areaLabels,
   model.planFor, model.editScenario, model.tallySplit, model.editDelta, model.editHoods, model.viewHoods, model.budgetRows,
   model.addEdits, model.viewRow]
   .map((f) => f.toString().replace(/^export /, "")).join("\n");
@@ -203,6 +203,8 @@ export const MARKS = [...new Set([CHECKS.city.w, CHECKS.city.h, ...Object.values
 export const STOPS = model.sliderStops(MAX / 1e6, MARKS);
 /** The largest budget any full check covers, in millions a year, 0 for none. */
 export const TESTED = Math.max(0, ...MARKS);
+/** At the budget the page opens on, the line most of the headline's people get their best trip from, in one sentence, or "". */
+export const LED = model.topLine(BUDGET.opening, (LINE_FACTS.find((l) => l.name === BUDGET.opening.top[0][0]) || {}).weekday || 0);
 /** What a safe alternative is, right after the words: Bryan's term (2026-12-06, "people with a safe alternative by Muni, biking, or
  * walking"). */
 const DEFINE = ": Muni, walking or comfortable biking, quick enough to compete with driving.";
@@ -278,6 +280,7 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
 .bp-rough { font-size: 0.85rem; line-height: 1.35; min-height: 1.35em; color: var(--muted); margin: 2px 0 0; }
 .bp-bad { font-size: 0.85rem; line-height: 1.35; margin: 4px 0 0; color: var(--ink); } .bp-bad[hidden] { display: none; }
 .bp-split { margin-top: 10px; } .bp-split[hidden], .bp-keys .sk-none[hidden] { display: none; } .bp-split summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; } .bp-adv summary, .bp-split summary { color: var(--ink); }
+.bp-low { order: 2; align-self: flex-end; font-size: 0.75rem; font-weight: 600; white-space: nowrap; color: var(--ink); } .bp-low[hidden] { display: none; }
 #bp-key-unsure i { box-sizing: border-box; border: 1px solid #9aa5b1; }
 .bp-bar { margin: 8px 0 10px; }
 .bp-bar .t { display: flex; justify-content: space-between; font-size: 0.88rem; }
@@ -303,7 +306,7 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
   .bp-ctl, .bp-res { display: contents; }
   /* the trips and the slider straight under the map, then what they change */
   /* the three fills have a row of their own, over the scale */
-  .bp-keys { flex-wrap: wrap; gap: 4px 16px; margin-left: 0; } .bp-keys .sk-none { flex-direction: row; align-items: center; gap: 5px; font-size: 0.75rem; } .bp-keys .sk-none i { order: 0; width: 22px; } .bp-key { flex: 1 0 100%; } .bp-key .sk-l { letter-spacing: -0.04em; }
+  .bp-keys { flex-wrap: wrap; gap: 4px 12px; margin-left: 0; } .bp-keys .sk-none { flex-direction: row; align-items: center; gap: 5px; font-size: 0.75rem; } .bp-keys .sk-none i { order: 0; width: 18px; } .bp-low { order: 0; align-self: center; } .bp-key { order: 1; } .bp-key { flex: 1 0 100%; } .bp-key .sk-l { letter-spacing: -0.04em; }
   .bp-trip { order: 0; margin: 0; } .bp-trip .bp-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bp-slide { order: 1; } .bp-head { order: 2; } .bp-list { order: 3; } .bp-cost { order: 4; margin-top: 0; } .bp-adv { order: 5; } .bp-split { order: 6; }
   .bp-slide .bp-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -378,7 +381,7 @@ export function render() {
     </div>
     <div class="glmap bp-map" id="bp-map" role="img" aria-label="Map of San Francisco's areas, shaded by the share of commuters with a faster Muni trip"></div>
     <p class="bp-key-t" id="bp-key-t"></p>
-    <div class="bp-keys" aria-hidden="true">${seqKeyNone(`repeating-linear-gradient(45deg, ${STRIPE[0]} 0 3px, ${STRIPE[1]} 3px 5px)`, "Too few")}${seqKeyNone(PALE, "No gain")}${seqKeyNone(UNSURE, "Don't know").replace("<span ", '<span id="bp-key-unsure" hidden ')}<div class="bp-key"><div ${seqKeyAttrs(RAMP.length)}>${seqKeyHtml({ colors: RAMP, labels: ["0%", ...STEPS.map((x) => String(Math.round(100 * x))), "100"], slider: false })}</div></div></div>
+    <div class="bp-keys" aria-hidden="true">${seqKeyNone(`repeating-linear-gradient(45deg, ${STRIPE[0]} 0 3px, ${STRIPE[1]} 3px 5px)`, "Too few")}${seqKeyNone(PALE, "No gain")}${seqKeyNone(UNSURE, "Don't know").replace("<span ", '<span id="bp-key-unsure" hidden ')}<span class="bp-low" id="bp-key-low" hidden>low: lowest test</span><div class="bp-key"><div ${seqKeyAttrs(RAMP.length)}>${seqKeyHtml({ colors: RAMP, labels: ["0%", ...STEPS.map((x) => String(Math.round(100 * x))), "100"], slider: false })}</div></div></div>
   </div>
   <div class="bp-res" aria-live="polite">
     <div class="bp-head">
@@ -406,6 +409,7 @@ ${MODEL_JS}
   var B = ${inlineJson(BUDGET)}, OUT = ${inlineJson(O)}, PRICE = ${inlineJson(PRICED)};
   var LINES = ${inlineJson(SOLD)}, ROUTES = ${inlineJson(routes())}, LH = ${inlineJson(LINE_HOODS)}, HD = ${inlineJson(HOOD_DISTS)};
   var RAMP = ${inlineJson(RAMP)}, TRIPS = ${inlineJson(TRIPS)}, FEW = ${inlineJson(FEW)}, CHECKS = ${inlineJson(CHECKS)}, STOPS = ${inlineJson(STOPS)}, MARKS = ${inlineJson(MARKS)}, TESTED = ${TESTED}, PEAK = ${BUDGET.vehicle.peak[2025]};
+  var LED = ${inlineJson(LED)};   // at the opening budget, the line most of these people gain from
   var HOOD_SLUGS = B.hoods.map(function (h) { return h.slug; }), DIST_IDS = B.districts.map(function (d) { return d.id; });
   window.AP_DATA = window.AP_DATA || {};
   // edits: the reader's line edits, one set by line name that carries across views (each line's whole setting; a line
@@ -511,7 +515,7 @@ ${MODEL_JS}
     var rough = none || thin ? "" : roughLine(hasEdits(), !!checkRange(CITY, plan(), budget, 0), C.kind);
     document.getElementById("bp-rough").textContent = rough;
     // the same area under the other plan, on the button that switches to it
-    var swap = document.getElementById("bp-swap"), other = i < 0 || thin ? null : countOf(!st.city, st.area, null);
+    var swap = document.getElementById("bp-swap"), other = i < 0 || thin || !checkRange(checks(!st.city, st.area), planOf(!st.city), budget, 0) ? null : countOf(!st.city, st.area, null);   // no number for a plan we haven't tested
     swap.hidden = i < 0 || hasEdits();
     swap.textContent = (st.city ? "See own plan" : "See city plan") + (!other || other.kind === "unknown" ? "" : ": " + (other.kind === "range" ? countWords(other, "range").replace(" to ", "\u2013") : Math.round(other.people) < 1 ? "no one" : other.people < 9.5 ? "under 10" : fmt(twoFigures(other.people))));
     swap.setAttribute("aria-label", i < 0 ? "" : st.city ? "Plan for " + areaName(st.by, st.area) + " only" : "Show " + areaName(st.by, st.area) + " under the city plan");
@@ -521,10 +525,10 @@ ${MODEL_JS}
     var few = sure && C.people < 9.5, of = (base[2] >= 100 ? "about " : "") + fmt(twoFigures(base[2]));
     what.textContent = none ? "" : thin ? (base[2] >= 100 ? "About " : "Only ") + fmt(twoFigures(base[2])) + " " + people + " live here, so we can't say how many would get a faster trip." :
       (few ? "Fewer than 10 of " : C.kind === "unknown" ? "how many of " : "of ") + of + (few || C.kind === "unknown" ? " " + people : "") + " could get a Muni trip at least a minute faster. " +
-      (C.people < 10 * gain && gain >= 1 ? "Many would save less." : st.trip === "w" ? "Most don't ride Muni today." : "Not all ride Muni today.");   // a gain of many small shifts, with few near a minute
+      (C.people < 10 * gain && gain >= 1 ? "Many would save less." : i < 0 && st.trip === "w" && st.m === ${OPEN} && !hasEdits() && LED ? LED : st.trip === "w" ? "Most don't ride Muni today." : "Not all ride Muni today.");   // a gain of many small shifts, with few near a minute
     // second, the gain in safe alternatives, defined where it's named; today's total is on the (i)
     chg.innerHTML = "<b>" + G.big.charAt(0).toUpperCase() + G.big.slice(1) + "</b>" + (G.unsure ? " whether more " + people + " would have a safe alternative" : G.big === "Almost no change" ? " in " + people + " with a safe alternative" : " " + people + " with a safe alternative");
-    document.getElementById("bp-now").textContent = (C.kind === "unknown" && !thin ? "The count of faster trips ran from " + fmt(twoFigures(C.lo)) + " to " + fmt(twoFigures(C.hi)) + ", depending on when the new buses start. " : "") +
+    document.getElementById("bp-now").textContent = (C.kind === "unknown" && !thin ? "The count of faster trips ran from " + fmt(twoFigures(C.lo)) + " to " + fmt(twoFigures(C.hi)) + ", depending on when the new buses start. " : C.many && !thin && !none ? "Faster trips are an average over 64 start times. " : "") +
       ${inlineJson(BORROWED)} + (base[0] >= 100 ? "About " : "") + fmt(twoFigures(base[0])) + " " + people + " have a safe alternative today.";
     if (bad.length) { var tb = document.createElement("button"); tb.type = "button"; tb.className = "bp-reset"; tb.textContent = "Try again"; tb.addEventListener("click", retry); fast.appendChild(tb); }
     chg.dataset.pending = wait.length ? "1" : "0"; chg.dataset.kind = G.kind; chg.dataset.own = String(Math.round(gain));
@@ -570,7 +574,7 @@ ${MODEL_JS}
   function colour(s) { var BR = TRIPS[st.trip].breaks, k = 0; while (k < BR.length && s >= BR[k] - 1e-9) k++; return RAMP[k]; }
   // an area's look on the map: too few people to say, or its count's share of them
   function look(r, i) {
-    var id = idOf(st.by, i), C = shares[id], thin = r[2] < FEW[st.trip], x = middleOf(C, C.kind), no = thin || Math.round(x) < 1;
+    var id = idOf(st.by, i), C = shares[id], thin = r[2] < FEW[st.trip], x = lowOf(C, C.kind), no = thin || Math.round(x) < 1;
     return { id: id, C: C, thin: thin, fill: !thin && C.kind === "unknown" ? "${UNSURE}" : no ? "${PALE}" : colour(x / r[2]) };
   }
   function features() {
@@ -606,6 +610,7 @@ ${MODEL_JS}
     document.getElementById("bp-key-t").textContent = "Percent of " + who + " with a faster Muni trip";
     document.getElementById("bp-map").setAttribute("aria-label", "Map of San Francisco's areas, shaded by the share of " + who + " with a faster Muni trip");
     document.getElementById("bp-key-unsure").hidden = !cur[st.by].some(function (r, i) { var L = look(r, i); return !L.thin && L.C.kind === "unknown"; });
+    document.getElementById("bp-key-low").hidden = !cur[st.by].some(function (r, i) { var L = look(r, i); return !L.thin && L.C.kind === "range"; });
     if (!map || !map.getSource("areas")) return;
     map.getSource("areas").setData(features());
     var words = labels(); map.getSource("labels").setData(words); map.getSource("plan-badges").setData(badges(words));

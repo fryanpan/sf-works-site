@@ -159,8 +159,8 @@ export function spedUp(areas, buses, price) {
 /** What the count of faster trips is made of under a budget's buses, commuters only: how many save at least half a minute,
  * one and two, and how much of the count gets its biggest saving from each line, most first: {cut: [[minutes,
  * people], ...], top: [[line, people], ...]}. */
-export function fasterMakeup(areas, buses, price) {
-  const cut = [[0.5, 0], [1, 0], [2, 0]], top = {};
+export function fasterMakeup(areas, buses, price, cuts = [0.5, 1, 2]) {
+  const cut = cuts.map((m) => [m, 0]), top = {};
   for (const { D, M } of areas) {
     const name = Object.fromEntries(D.lines.map((l) => [l.id, l.name])), S = editScenario(D, null, buses, price, "");
     const now = scenario(D, M, { lines: {} }), then = scenario(D, M, S);
@@ -199,20 +199,22 @@ export function ownCheck(R) {
 /** The full checks the page can use, {city: {w, h}, area: {w: {hood: {slug: the city plan's, for that neighborhood}, district: {...}}, h}, hood: {slug:
  * its own plan's}, district: {w: {district: its own plan's}, h}}, each a list of {budget, v: [the page's gain, the check's average, its lowest run, its
  * highest], fast: people with a faster trip [on the page, in the check over all its starts], sets: [the check's on its first four starts, its last
- * four]}, or null for none. R: routed-plans.json; B: budget.json. A check counts only where the plan still buys what the checked one did and the
+ * four], many: the count over many more starts, where that plan has one}, or null for none. R: routed-plans.json; B: budget.json. A check counts only where the plan still buys what the checked one did and the
  * first wait counts the same way. */
 export function checksOf(R, B) {
   const same = (x, plan, d) => JSON.stringify(Object.entries(x || {}).sort()) === JSON.stringify(Object.entries(allocate(plan || [], d).buses).sort());
   const on = R.wait === B.wait && R.run === B.run, some = (L) => (L.length ? L : null), good = (t) => on && (t === "w" || studentsChecked(R));
-  const whole = (r) => ({ budget: r.budget, v: [r.page, mean(r.routed), Math.min(...r.routed), Math.max(...r.routed)], fast: r.faster, sets: r.sets });
-  const part = (r, x = [0, 0, 0, 0], v = [0, 0, 0, 0]) => ({ budget: r.budget, v, fast: x.slice(0, 2), sets: x.slice(2) });
-  const city = (t) => some((good(t) ? R[t] : []).filter((r) => same(r.buses, B.trips[t].plans.city, r.budget)).map(whole));
-  const dist = (t) => Object.fromEntries(B.districts.map(({ id }) => [id, some((good(t) && R.district ? R.district[t][id] || [] : []).filter((r) => same(r.buses, B.trips[t].plans.district[id], r.budget)).map(whole))]));
+  // many: the count over many starts, where this very plan was routed at them
+  const many = (x, name) => (x && x[name] ? { many: x[name][1] } : {}), W = R.manyWhole || { city: {}, district: {} }, mil = (r) => r.budget / 1e6;
+  const whole = (r, x) => ({ budget: r.budget, v: [r.page, mean(r.routed), Math.min(...r.routed), Math.max(...r.routed)], fast: r.faster, sets: r.sets, ...x });
+  const part = (r, y, x = [0, 0, 0, 0], v = [0, 0, 0, 0]) => ({ budget: r.budget, v, fast: x.slice(0, 2), sets: x.slice(2), ...y });
+  const city = (t) => some((good(t) ? R[t] : []).filter((r) => same(r.buses, B.trips[t].plans.city, r.budget)).map((r) => whole(r, many(W.city, t + mil(r)))));
+  const dist = (t) => Object.fromEntries(B.districts.map(({ id }) => [id, some((good(t) && R.district ? R.district[t][id] || [] : []).filter((r) => same(r.buses, B.trips[t].plans.district[id], r.budget)).map((r) => whole(r)))]));
   // what the city's checked plans do for each area's own people
   const area = (t) => Object.fromEntries([["hood", B.hoods.map((h) => h.slug)], ["district", B.districts.map((d) => d.id)]].map(([by, ids]) => [by, Object.fromEntries(ids.map((id) => [id,
-    some((good(t) ? R[t] : []).filter((r) => r.parts && same(r.buses, B.trips[t].plans.city, r.budget)).map((r) => part(r, r.parts[by][id], (by === "hood" ? r.areas : r.districts)[id])))]))]));
+    some((good(t) ? R[t] : []).filter((r) => r.parts && same(r.buses, B.trips[t].plans.city, r.budget)).map((r) => part(r, many(by === "hood" ? (R.many || {})[id] : W.district[id], t + mil(r)), r.parts[by][id], (by === "hood" ? r.areas : r.districts)[id])))]))]));
   return { city: { w: city("w"), h: city("h") }, area: { w: area("w"), h: area("h") }, district: { w: dist("w"), h: dist("h") },
-    hood: Object.fromEntries(B.hoods.map((h) => [h.slug, some((on ? R.own : []).filter((r) => same(r.buses[h.slug], B.trips.w.plans.hood[h.slug], r.budget)).map((r) => part(r, r.parts.hood[h.slug], r.areas[h.slug])))])) };
+    hood: Object.fromEntries(B.hoods.map((h) => [h.slug, some((on ? R.own : []).filter((r) => same(r.buses[h.slug], B.trips.w.plans.hood[h.slug], r.budget)).map((r) => part(r, many((R.many || {})[h.slug], "own" + mil(r)), r.parts.hood[h.slug], r.areas[h.slug])))])) };
 }
 /** The checks that are of a plan that buys something, in millions a year: the budgets the slider marks for a view. A
  * neighborhood whose plan buys nothing at $5 million has no check there. checks: as checkRange()'s. */
@@ -225,6 +227,7 @@ export function checkedAt(checks, plan) {
  * four starts, its last four and all eight. Between two checked budgets a check's distance from our count moves in proportion to the money spent,
  * below the smallest it shrinks with it, and above the largest it holds. One more bus can't slow anyone down, so where a start time's luck would
  * take a figure down, it holds level.
+ * Counts from few starts lean high, so where a check has one over many starts (many), that's the figure for its very plan, alone.
  * today: B.trips[t].today; by, i: the view ("hood", -1 for the city); checks, plan: as checkRange()'s, each check with fast and sets. */
 export function countSeries(today, plan, by, i, checks) {
   const own = [[0, 0, 0]], spent = [0], people = i < 0 ? today.hood.reduce((a, r) => a + r[2], 0) : today[by][i][2];
@@ -249,13 +252,14 @@ export function countSeries(today, plan, by, i, checks) {
     at.push({ people: held[0], minutes: p > 0 ? held[0] * m / p : 0, lo: Math.min(held[0], held[1]), hi: Math.max(held[0], held[2]), own: p });
   });
   for (let n = at.length - 2; n >= 0; n--) at[n].lo = Math.min(at[n].lo, at[n + 1].lo);   // the lowest can't be over what more money is sure of
+  for (const c of checks || []) if (c.many != null) { const n = allocate(plan, c.budget).n, x = at[n]; if (n) at[n] = { people: c.many, minutes: x.people > 0 ? c.many * x.minutes / x.people : 0, lo: c.many, hi: c.many, own: x.own, many: true }; }
   return { at };
 }
 /** The count of faster trips to show at one budget: {people, minutes, lo, hi}. series: the view's countSeries(); n: the plan's purchases so far;
  * edited: [our count, its minutes] with the reader's line edits, or null; an edit moves the lowest and highest by as much as it moves our count. */
 export function fasterCount(series, n, edited) {
   const s = series.at[n];
-  if (!edited) return { people: s.people, minutes: s.minutes, lo: s.lo, hi: s.hi };
+  if (!edited) return { people: s.people, minutes: s.minutes, lo: s.lo, hi: s.hi, ...(s.many && { many: true }) };
   const by = edited[0] - s.own, f = (x) => Math.max(0, x + by);
   return { people: f(s.people), minutes: edited[0] > 0 ? f(s.people) * edited[1] / edited[0] : 0, lo: f(s.lo), hi: f(s.hi) };
 }
@@ -271,12 +275,13 @@ export function countWords(c, kind) {
   const f = (x) => twoFigures(x).toLocaleString("en-US");
   return kind === "unknown" ? "We don't know" : kind === "range" && f(c.lo) !== f(c.hi) ? f(c.lo) + " to " + f(c.hi) : aboutCount(c.people);
 }
-/** The one figure the map shades and labels an area by: its count, or the middle of its range where the count isn't steady. */
-export function middleOf(c, kind) { return kind === "range" ? (c.lo + c.hi) / 2 : c.people; }
-/** What an area's label on the map says: one percent, with "~" before it where it's the middle of a range. people: everyone there. */
+/** The one figure the map shades and labels an area by: its count, or the low end of its range where the count isn't steady, since counts from few
+ * starts lean high. */
+export function lowOf(c, kind) { return kind === "range" ? c.lo : c.people; }
+/** What an area's label on the map says: one percent, with "low" before it where it's the low end of a range. people: everyone there. */
 export function areaShare(c, kind, people) {
-  const x = middleOf(c, kind), one = shareLabel(x / people, x);
-  return kind === "range" && /^\d/.test(one) ? "~" + one : one;
+  const x = lowOf(c, kind), one = shareLabel(x / people, x);
+  return kind === "range" && one ? "low " + one : one;
 }
 /** Where a line's next number badge goes, clear of what's there already, or null. parts: the line's strokes, in pixels; w, h: the badge;
  * taken: boxes [x, y, w, h] by their middles, which the new one joins; mine: the line's badges so far, each at least apart pixels away.
@@ -387,6 +392,12 @@ export function lineNote(L, peak) {
  * people: how many. */
 export function shareLabel(share, people) {
   return Math.round(people) < 1 ? "" : share < 0.005 ? "<1%" : Math.round(100 * share) + "%";
+}
+/** Whose line it is, at one budget: most of these people's biggest saving comes from one line, and it has more of them than riders. M: budget.json's
+ * opening, {budget, cut, top}; rides: that line's weekday rides. "" where no line has over half of them. */
+export function topLine(M, rides) {
+  const [line, people] = M.top[0], all = M.cut.find((c) => c[0] === 1)[1];
+  return people > all / 2 ? "Most get their best trip from the " + line + (people > rides ? ", and many don't ride it today" : "") + "." : "";
 }
 /** The one line for a figure we're less sure of, or "". edited: lines changed by hand; tested: this budget's plan was checked, or falls between
  * two that were; kind: countKind()'s. */

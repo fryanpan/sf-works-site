@@ -21,7 +21,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { ROOT } from "../scripts/lib/repo.mjs";
-import { shareLabel, leverMaps, allocate, planFor, countSeries, fasterCount, countKind, countWords, middleOf, areaShare, checksOf, budgetRows, editDelta, editHoods, addEdits, viewRow, purchases, aboutCount, twoFigures, lineNote, groups, leftOver, costLine, buyLine, fleetNote, overBudget } from "../src/muni-area-model.mjs";
+import { shareLabel, leverMaps, allocate, planFor, countSeries, fasterCount, countKind, countWords, lowOf, areaShare, checkRange, checksOf, budgetRows, editDelta, editHoods, addEdits, viewRow, purchases, aboutCount, twoFigures, lineNote, groups, leftOver, costLine, buyLine, fleetNote, overBudget } from "../src/muni-area-model.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
 const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
@@ -59,11 +59,11 @@ function shown(by, id, dollars, trip = "w", plan = "own", who = id, edited = nul
   const city = plan === "city" || id == null, P = planFor(B, trip, by, city ? null : id), i = who == null ? -1 : (by === "district" ? DISTS : HOODS).indexOf(who);
   const ck = city ? (who == null ? CHK.city[trip] : CHK.area[trip][by][who]) : who !== id ? null : by === "district" ? CHK.district[trip][id] : trip === "w" ? CHK.hood[id] : null;
   const c = fasterCount(countSeries(B.trips[trip].today, P, who == null ? "hood" : by, i, ck), allocate(P, dollars).n, edited && [edited[4], edited[5]]), of = i < 0 ? B.trips[trip].today.hood.reduce((a, r) => a + r[2], 0) : B.trips[trip].today[by][i][2];
-  return { ...c, kind: countKind(c), of, thin: who != null && of < pg.FEW[trip] };
+  return { ...c, kind: countKind(c), tested: !!checkRange(ck, P, dollars, 0), of, thin: who != null && of < pg.FEW[trip] };
 }
 const numbers = (x) => twoFigures(x).toLocaleString("en-US");
 /** The button's words for the other plan's count, and the map's for an area's. */
-const onButton = (c) => (c.thin || c.kind === "unknown" ? "" : ": " + (c.kind === "range" ? countWords(c, "range").replace(" to ", "–") : Math.round(c.people) < 1 ? "no one" : c.people < 9.5 ? "under 10" : numbers(c.people)));
+const onButton = (c) => (c.thin || !c.tested || c.kind === "unknown" ? "" : ": " + (c.kind === "range" ? countWords(c, "range").replace(" to ", "–") : Math.round(c.people) < 1 ? "no one" : c.people < 9.5 ? "under 10" : numbers(c.people)));
 const onMap = (c, picked, own) => own && !picked ? "" : (c.thin ? "Too few" : c.kind === "unknown" ? "Don't know" : areaShare(c, c.kind, c.of) || (picked ? "0%" : ""));
 const mapNow = (page) => page.evaluate(async () => { const g = async (s) => { const x = window.BP_MAP.getSource(s), d = x.getData ? await x.getData() : x._data.geojson || x._data; return d.features.map((f) => f.properties); }; return { L: await g("labels"), A: await g("areas"), R: await g("plan-lines"), key: document.getElementById("bp-key-t").textContent, aria: document.getElementById("bp-map").getAttribute("aria-label") }; });
 const mapReady = (page) => page.waitForFunction(() => window.BP_MAP && window.BP_MAP.getSource("labels") && window.BP_MAP.loaded(), null, { timeout: 30000 }).catch(() => {});
@@ -86,10 +86,10 @@ try {
   // the headline: people with a faster Muni trip, out of everyone, with what they save, and the gain in safe alternatives under it, smaller
   // (Bryan, 2026-12-06: "should show people with more convenient trip out of total people"); a count the tests don't agree on is a range or words
   const kinds = new Set();
-  for (const [q, by, id, m, t] of [["?m=22", "hood", null, 22, "w"], ["?m=50&by=district&area=10", "district", "10", 50, "w"], ["?m=50&trip=h", "hood", null, 50, "h"], ["?m=10&area=excelsior", "hood", "excelsior", 10, "w"], ["?m=22&area=excelsior", "hood", "excelsior", 22, "w"], ["?m=22&area=portola", "hood", "portola", 22, "w"]]) {
+  for (const [q, by, id, m, t] of [["?m=22", "hood", null, 22, "w"], ["?m=50&by=district&area=10", "district", "10", 50, "w"], ["?m=50&trip=h", "hood", null, 50, "h"], ["?m=50", "hood", null, 50, "w"], ["?m=5&area=excelsior", "hood", "excelsior", 5, "w"], ["?m=22&area=marina", "hood", "marina", 22, "w"], ["?m=10&area=excelsior", "hood", "excelsior", 10, "w"], ["?m=22&area=excelsior", "hood", "excelsior", 22, "w"], ["?m=22&area=portola", "hood", "portola", 22, "w"]]) {
     await page.goto(url(q)); const h = await headline(page), [gain] = expected({}, by, id, m * 1e6, t), c = shown(by, id, m * 1e6, t); kinds.add(c.kind);
     const size = await page.evaluate(() => ["bp-fast", "bp-chg"].map((x) => parseFloat(getComputedStyle(document.getElementById(x)).fontSize))), fits = await page.evaluate(() => { const e = document.getElementById("bp-fast"); return e.scrollWidth <= e.clientWidth; });
-    ok(h.fast === countWords(c, c.kind) + (c.kind === "unknown" ? "" : ` ${people(t)}`) && h.count === Math.round(c.people) && /The count of faster trips ran from/.test(h.now) === (c.kind === "unknown") && (c.kind !== "unknown" || h.now.startsWith(`The count of faster trips ran from ${numbers(c.lo)} to ${numbers(c.hi)}, depending on when the new buses start. `)) && h.what === `${c.kind === "unknown" ? "how many " : ""}of about ${numbers(c.of)}${c.kind === "unknown" ? ` ${people(t)}` : ""} could get a Muni trip at least a minute faster. ${c.people < 10 * gain ? "Many would save less." : t === "w" ? "Most don't ride Muni today." : "Not all ride Muni today."}` && (h.rough === "Rough: depends on bus timing.") === (c.kind !== "one") && size[0] > (c.kind === "range" ? 1.35 : 1.5) * size[1] && fits, `${q}: "${h.fast} ${h.what}", then "${h.chg}", "${h.rough}", "${h.now}"`);
+    ok(h.fast === countWords(c, c.kind) + (c.kind === "unknown" ? "" : ` ${people(t)}`) && h.count === Math.round(c.people) && /The count of faster trips ran from/.test(h.now) === (c.kind === "unknown") && /^Faster trips are an average over 64 start times\. /.test(h.now) === !!c.many && (c.kind !== "unknown" || h.now.startsWith(`The count of faster trips ran from ${numbers(c.lo)} to ${numbers(c.hi)}, depending on when the new buses start. `)) && h.what === `${c.kind === "unknown" ? "how many " : ""}of about ${numbers(c.of)}${c.kind === "unknown" ? ` ${people(t)}` : ""} could get a Muni trip at least a minute faster. ${c.people < 10 * gain ? "Many would save less." : q === "?m=22" ? pg.LED : t === "w" ? "Most don't ride Muni today." : "Not all ride Muni today."}` && (h.rough === "Rough: depends on bus timing.") === (c.kind !== "one") && size[0] > (c.kind === "range" ? 1.35 : 1.5) * size[1] && fits, `${q}: "${h.fast} ${h.what}", then "${h.chg}", "${h.rough}", "${h.now}"`);
   }
   await page.goto(url("?m=300")); await headline(page); ok(await page.evaluate(() => { const e = document.getElementById("bp-fast"); e.className = "bp-fast range"; e.textContent = "14,000 to 18,000 commuters"; return e.scrollWidth <= e.clientWidth; }), "the widest range fits");
   ok(kinds.has("one") && kinds.has("range"), `the cases have both a single figure and a range (${[...kinds]})`);
@@ -104,6 +104,13 @@ try {
     }
     ok([(await headline(page)).fast, (await headline(page)).swap].join(" / ") === seen[0].split(" / ").slice(0, 2).join(" / "), `${q}: there and back reads the same`);
   }
+  // a budget nobody tested is called rough, however firm its number looks, and the button for it gives no number
+  for (const slug of ["outer-richmond", "sunset-parkside", "noe-valley"]) { await page.goto(url(`?m=100&area=${slug}`)); const own = await headline(page); await page.locator("#bp-swap").click(); const city = await headline(page); ok(own.rough === BUDGET_ROUGH && city.swap === "See own plan" && city.rough !== BUDGET_ROUGH, `${slug} at $100M: "${own.fast}", "${own.rough}", then "${city.swap}"`); }
+  // the map gives the low end of a range and says so, on the label and in the key, at both widths
+  for (const width of [1366, 390]) for (const [q, want] of [["?m=100", true], ["?m=22", false]]) { await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url(q)); await headline(page); await mapReady(page);
+    const L = (await mapNow(page)).L.map((x) => x.label).filter((x) => /^low/.test(x)), key = await page.evaluate(() => { const e = document.getElementById("bp-key-low"), r = e.getBoundingClientRect(), o = [...document.querySelectorAll(".bp-keys .sk-none:not([hidden]), .bp-key")].map((x) => x.getBoundingClientRect()); return [r.width > 0, e.textContent, r.right <= innerWidth && e.scrollWidth <= e.clientWidth + 1, o.every((b) => b.right + 10 <= r.left || b.left >= r.right + 10 || b.bottom <= r.top || b.top >= r.bottom)]; });
+    ok(key[0] === want && (L.length > 0) === want && (!want || key[1] === "low: lowest test" && key[2] && key[3]) && !(await mapNow(page)).L.some((x) => /~/.test(x.label)), `${width}px, ${q}: ${L.length} labels like "${(L[0] || "").replace("\n", " ")}", key ${key}`); }
+  await page.setViewportSize({ width: 1366, height: 768 });
   // an area with too few people gets no figure on any screen
   for (const [slug, q] of [["golden-gate-park", "?m=22"], ["mclaren-park", "?m=22"], ["lincoln-park", "?m=100"]]) for (const plan of ["", "&plan=city"]) {
     await page.goto(url(`${q}&area=${slug}${plan}`)); const h = await headline(page); await mapReady(page); const M = await mapNow(page);
@@ -256,7 +263,7 @@ try {
   for (const [q, by, id, m, t] of [["?m=22", "hood", null, 22, "w"], ["?m=300", "hood", null, 300, "w"], ["?m=100", "hood", null, 100, "w"], ["?m=50&by=district&area=10", "district", "10", 50, "w"], ["?m=50&area=mission", "hood", "mission", 50, "w"], ["?m=50&trip=h", "hood", null, 50, "h"], ["?m=0", "hood", null, 0, "w"]]) {
     await page.goto(url(q)); await headline(page); await mapReady(page);
     const got = await mapNow(page), ids = by === "district" ? DISTS : HOODS, all = ids.map((x) => shown(by, id, m * 1e6, t, "own", x)), fits = (x, k) => x.replace("\n", " ") === want[k] || x === "" && ids[k] !== id, who = t === "h" ? "high school students" : "commuters";
-    const want = all.map((c, k) => onMap(c, ids[k] === id, id != null)), fill = all.map((c) => { const x = middleOf(c, c.kind); return !c.thin && c.kind === "unknown" ? pg.UNSURE : c.thin || Math.round(x) < 1 ? pg.PALE : pg.RAMP[pg.BREAKS.filter((b) => x / c.of >= b - 1e-9).length]; });
+    const want = all.map((c, k) => onMap(c, ids[k] === id, id != null)), fill = all.map((c) => { const x = lowOf(c, c.kind); return !c.thin && c.kind === "unknown" ? pg.UNSURE : c.thin || Math.round(x) < 1 ? pg.PALE : pg.RAMP[pg.BREAKS.filter((b) => x / c.of >= b - 1e-9).length]; });
     ok(got.L.every((x, k) => fits(x.label, k)) && got.L.filter((x) => x.label).length >= (id == null && m ? 0.6 * want.filter(Boolean).length : 1) && (await page.locator("#bp-key-unsure").isVisible()) === all.some((c) => !c.thin && c.kind === "unknown") && String(got.A.map((x) => x.fill)) === String(fill) && String(got.A.map((x) => x.few)) === String(all.map((c) => +c.thin)) && got.key === `Percent of ${who} with a faster Muni trip` && got.aria.includes(who) && (m === 0) === want.every((x) => x === "" || x === "Too few"), `${q}: the map reads ${want.slice(0, 12).join(" ")} ..., under "${got.key}"`);
     if (q === "?m=22") { const striped = await page.evaluate(() => [window.BP_MAP.hasImage("few"), new Set(window.BP_MAP.queryRenderedFeatures({ layers: ["few"] }).map((f) => f.properties.id)).size]), key = await page.evaluate(() => [...document.querySelectorAll(".bp-keys .sk-none")].map((x) => x.textContent)); ok(striped[0] && striped[1] === 3 && String(key) === "Too few,No gain,Don't know", `three areas are striped, with a key entry of their own (${striped}, ${key})`); }
   }

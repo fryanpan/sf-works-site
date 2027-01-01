@@ -97,7 +97,7 @@
    "street": "BROTHERHOOD WAY",
    "lanes": 2,
    "osm_way": 415461577,
-   "basis": "OpenStreetMap",
+   "basis": "OpenStreetMap and INRIX",
    "why": "SFMTA's layer has no count, and OpenStreetMap has 2"
   },
   {
@@ -161,38 +161,6 @@
    "street": "HAWTHORNE ST",
    "lanes": 2,
    "osm_way": 8919328,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "6993201",
-   "street": "HOLLOWAY AVE",
-   "lanes": 2,
-   "osm_way": 147494654,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "6994101",
-   "street": "HOLLOWAY AVE",
-   "lanes": 2,
-   "osm_way": 89814883,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "6994201",
-   "street": "HOLLOWAY AVE",
-   "lanes": 2,
-   "osm_way": 286289824,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "6995101",
-   "street": "HOLLOWAY AVE",
-   "lanes": 2,
-   "osm_way": 158635466,
    "basis": "OpenStreetMap and INRIX",
    "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
   },
@@ -329,158 +297,38 @@
    "street": "MAIN ST",
    "lanes": 2,
    "osm_way": 417099343,
-   "basis": "OpenStreetMap",
+   "basis": "OpenStreetMap and INRIX",
    "why": "SFMTA's layer has no count, and OpenStreetMap has 2"
   },
   {
    "cnn": "8629002",
    "street": "MAIN ST",
-   "lanes": 3,
+   "lanes": 2,
    "osm_way": 468205098,
-   "basis": "OpenStreetMap",
-   "why": "SFMTA's layer has no count, and OpenStreetMap has 3"
+   "basis": "OpenStreetMap and INRIX",
+   "why": "SFMTA's layer has no count. OpenStreetMap has 3 and INRIX 2, so the lower"
   },
   {
    "cnn": "8629003",
    "street": "MAIN ST",
-   "lanes": 3,
+   "lanes": 2,
    "osm_way": 468205098,
-   "basis": "OpenStreetMap",
-   "why": "SFMTA's layer has no count, and OpenStreetMap has 3"
+   "basis": "OpenStreetMap and INRIX",
+   "why": "SFMTA's layer has no count. OpenStreetMap has 3 and INRIX 2, so the lower"
   },
   {
-   "cnn": "8665101",
-   "street": "MANSELL ST",
+   "cnn": "10628000",
+   "street": "POST ST",
    "lanes": 2,
-   "osm_way": 469105569,
+   "osm_way": 417101713,
    "basis": "OpenStreetMap and INRIX",
    "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
   },
   {
-   "cnn": "8665201",
-   "street": "MANSELL ST",
+   "cnn": "11959105",
+   "street": "SLOAT BLVD",
    "lanes": 2,
-   "osm_way": 8916671,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "8666101",
-   "street": "MANSELL ST",
-   "lanes": 2,
-   "osm_way": 469105569,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "8666201",
-   "street": "MANSELL ST",
-   "lanes": 2,
-   "osm_way": 8916671,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "8667101",
-   "street": "MANSELL ST",
-   "lanes": 2,
-   "osm_way": 469105569,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "8667201",
-   "street": "MANSELL ST",
-   "lanes": 2,
-   "osm_way": 8916671,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "8668101",
-   "street": "MANSELL ST",
-   "lanes": 2,
-   "osm_way": 469105569,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "8668201",
-   "street": "MANSELL ST",
-   "lanes": 2,
-   "osm_way": 8916671,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "8669101",
-   "street": "MANSELL ST",
-   "lanes": 2,
-   "osm_way": 469105569,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "8669102",
-   "street": "MANSELL ST",
-   "lanes": 2,
-   "osm_way": 469105569,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "8669201",
-   "street": "MANSELL ST",
-   "lanes": 2,
-   "osm_way": 8916671,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "8670101",
-   "street": "MANSELL ST",
-   "lanes": 2,
-   "osm_way": 1208152331,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "8670201",
-   "street": "MANSELL ST",
-   "lanes": 2,
-   "osm_way": 1208152332,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "8671101",
-   "street": "MANSELL ST",
-   "lanes": 2,
-   "osm_way": 1208152331,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "8671201",
-   "street": "MANSELL ST",
-   "lanes": 2,
-   "osm_way": 1208152332,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "8671202",
-   "street": "MANSELL ST",
-   "lanes": 2,
-   "osm_way": 1208152332,
-   "basis": "OpenStreetMap and INRIX",
-   "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-  },
-  {
-   "cnn": "8671203",
-   "street": "MANSELL ST",
-   "lanes": 2,
-   "osm_way": 1208152332,
+   "osm_way": 430738146,
    "basis": "OpenStreetMap and INRIX",
    "why": "SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
   },
@@ -673,7 +521,7 @@
    "street": "OWENS ST",
    "lanes": 2,
    "osm_way": 617704675,
-   "basis": "OpenStreetMap",
+   "basis": "OpenStreetMap and INRIX",
    "why": "SFMTA's layer has no count, and OpenStreetMap has 2"
   }
  ],

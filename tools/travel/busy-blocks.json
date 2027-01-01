@@ -1,0 +1,42 @@
+{
+ "about": "The blocks tools/travel/block-grades.py lets carry more than 900 cars an hour in a lane (cars), or get an E (grades), by CNN, each with why. Blocks at 850 or more are listed, so a small change in traffic doesn't stop a refresh. A new one has to be looked at: wrong lanes or traffic is the usual cause.",
+ "cars": {
+  "159000": "3rd Ave: Two turn lanes carrying Lincoln's turn onto Kezar Drive",
+  "924201": "19th Ave: Likely too high: the figure covers both directions, and this is one direction's lanes with no other half on the map",
+  "2152000": "Alemany Blvd: The sum of two of the traffic model's links on two lanes. Not checked further",
+  "2181202": "Alemany Blvd: The sum of two of the traffic model's links on two lanes. Not checked further",
+  "2865003": "Beale St: The number of lanes isn't settled (tools/street-roles/one-lane-blocks.csv), so the cars in each may be too many",
+  "3422001": "Bush St: The number of lanes isn't settled (tools/street-roles/one-lane-blocks.csv), so the cars in each may be too many",
+  "4776101": "Diamond Heights Blvd: One lane by OpenStreetMap or INRIX as well as SFMTA, with the traffic model's cars",
+  "5810000": "Franklin St: The traffic model's cars on three lanes, as SFMTA counted nearby",
+  "5811000": "Franklin St: The traffic model's cars on three lanes, as SFMTA counted nearby",
+  "5814000": "Franklin St: The traffic model's cars on three lanes, as SFMTA counted beside it",
+  "5815000": "Franklin St: The traffic model's cars on three lanes, as SFMTA counted beside it",
+  "5817000": "Franklin St: SFMTA's count on three lanes",
+  "6045101": "Geary Blvd: Likely too high: the figure includes the cars in the underpass beside it (Masonic's has no centerline of its own)",
+  "6047102": "Geary Blvd: Likely too high: the figure includes the cars in the underpass beside it (Masonic's has no centerline of its own)",
+  "6108000": "Geary St: One lane by OpenStreetMap or INRIX as well as SFMTA, with the traffic model's cars",
+  "6109000": "Geary St: One lane by OpenStreetMap or INRIX as well as SFMTA, with the traffic model's cars",
+  "6110000": "Geary St: One lane by OpenStreetMap or INRIX as well as SFMTA, with the traffic model's cars",
+  "6115000": "Geary St: The number of lanes isn't settled (tools/street-roles/one-lane-blocks.csv), so the cars in each may be too many",
+  "6117000": "Geary St: One lane by OpenStreetMap or INRIX as well as SFMTA, with the traffic model's cars",
+  "6692000": "Harney Way: The model's two-way traffic on a two-lane road",
+  "7710202": "Junipero Serra Blvd: SFMTA's count, halved, on three lanes",
+  "7710203": "Junipero Serra Blvd: SFMTA's count, halved, on three lanes",
+  "7826201": "Kezar Dr: The number of lanes isn't settled (tools/street-roles/one-lane-blocks.csv), so the cars in each may be too many",
+  "9808101": "Ocean Ave: The number of lanes isn't settled (tools/street-roles/one-lane-blocks.csv), so the cars in each may be too many",
+  "9817101": "Ocean Ave: The traffic model's cars on two lanes",
+  "11176000": "Rousseau St: One lane by SFMTA alone, with traffic carried from a count along the street",
+  "11439106": "San Jose Ave: One lane by OpenStreetMap or INRIX as well as SFMTA, with the traffic model's cars",
+  "11925000": "Silver Ave: The model's two-way traffic on a two-lane road",
+  "11944102": "Skyline Blvd: The model's two-way traffic on a two-lane road",
+  "11944201": "Skyline Blvd: Likely too high: the figure covers both directions, and this is one direction's lanes with no other half on the map",
+  "12198000": "Stockton St: One lane by OpenStreetMap or INRIX as well as SFMTA, with the traffic model's cars",
+  "12199000": "Stockton St: One lane by OpenStreetMap or INRIX as well as SFMTA, with the traffic model's cars",
+  "15173000": "Richardson Ave: Likely too high: the figure covers both directions, and this is one direction's lanes with no other half on the map"
+ },
+ "grades": {
+  "924201": "19th Ave: Likely too high: the figure covers both directions, and this is one direction's lanes with no other half on the map",
+  "11944201": "Skyline Blvd: Likely too high: the figure covers both directions, and this is one direction's lanes with no other half on the map. Just under an E today"
+ }
+}

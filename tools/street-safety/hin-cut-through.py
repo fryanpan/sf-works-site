@@ -1351,6 +1351,18 @@ def tract_vehicles():
 # SF-CHAMP has Fell's local road as 26437_26445 and the roadway as 26437_32859, and no link for Oak's. SFMTA's 2015 count of
 # 29,470 a day on Oak is the roadway's: SF-CHAMP has 31,725 there, and one local lane can't carry it.
 LOCAL_ROADS = {"5460000": ("12890000", "26437_26445"), "9770000": ("12953000", None)}
+# Geary's surface roads over its two underpasses. The centerlines map the Fillmore one's roadway (6041101 and 6041201) apart
+# from the one-lane roads above it, and SF-CHAMP has a link for each: 26587_26594 is the underpass, and the rest the surface.
+# Masonic's underpass (SF-CHAMP's 26811_26867 and 26867_26908) has no centerline, so its cars are on no block's figure.
+# {block: (its links, one a direction or one with both, and the other half of its road)}
+UNDERPASS_ROADS = {
+    "6041101": (("26587_26594",), "6041201"), "6041201": (("26587_26594",), "6041101"),
+    "6041102": (("26587_26590",), "6041202"), "6041202": (("26587_26590",), "6041102"),
+    "6041103": (("26594_26590", "26590_26596"), "6041203"), "6041203": (("26594_26590", "26590_26596"), "6041103"),
+    "6041204": (("26594_26590", "26596_26594"), "6041103"),
+    "6045102": (("26834_32825", "26829_26834"), "6045202"), "6045202": (("26834_32825", "26829_26834"), "6045102"),
+    "6047101": (("26905_26836", "26900_26907"), "6047202"), "6047202": (("26905_26836", "26900_26907"), "6047101"),
+    "6047201": (("26905_26836", "26836_26900"), "6047101")}
 
 
 def split_local_roads(mod_main, meas_main, items):
@@ -1366,6 +1378,14 @@ def split_local_roads(mod_main, meas_main, items):
         if c in meas_main:
             meas_main.setdefault(main, meas_main[c])
             del meas_main[c]
+
+
+def split_underpasses(mod_main, dual, items):
+    """Give each of UNDERPASS_ROADS its own links, and the other half of its own road."""
+    links = {it["a_b"]: it for _run, it in items}
+    for c, (own, other) in UNDERPASS_ROADS.items():
+        mod_main[c] = {"daily": sum(links[x]["daily"] for x in own), "a_b": "+".join(own), "ft": links[own[0]]["ft"], "links": len(own)}
+        dual[c] = other
 
 
 def frontage(blocks, vph):
@@ -1461,6 +1481,7 @@ def main():
     dual = {}
     for c in sorted(mates, key=int):
         dual[c] = min(mates[c], key=lambda o: (min(seg_dist(mains[c]["mid"], p, q) for p, q in zip(mains[o]["P"], mains[o]["P"][1:])), int(o)))
+    split_underpasses(mod_main, dual, champ_links())
     by_name = collections.defaultdict(list)
     for c, b in mains.items():
         if b["oneway"] in ("F", "T"):

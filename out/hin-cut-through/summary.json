@@ -82,9 +82,9 @@
    "daily_from": 0,
    "daily_to": 901,
    "estimated": {
-    "blocks": 733,
-    "blocks_after_residents": 844,
-    "miles": 57.2,
+    "blocks": 738,
+    "blocks_after_residents": 849,
+    "miles": 57.6,
     "people": 10
    },
    "label": "under 1.5 a minute",
@@ -146,9 +146,9 @@
    "daily_from": 1802,
    "daily_to": 3604,
    "estimated": {
-    "blocks": 610,
-    "blocks_after_residents": 563,
-    "miles": 45.4,
+    "blocks": 605,
+    "blocks_after_residents": 558,
+    "miles": 45.1,
     "people": 8
    },
    "label": "3 to 6 a minute",
@@ -463,10 +463,10 @@
  "estimated_range": {
   "high": {
    "0": 205,
-   "1": 371,
-   "2": 905,
-   "3": 901,
-   "4": 121,
+   "1": 373,
+   "2": 908,
+   "3": 897,
+   "4": 120,
    "5": 9
   },
   "low": {
@@ -722,8 +722,8 @@
      "people": 3
     },
     "modelled": {
-     "blocks": 77,
-     "miles": 4.0,
+     "blocks": 79,
+     "miles": 4.1,
      "people": 1
     }
    },
@@ -736,8 +736,8 @@
      "people": 2
     },
     "modelled": {
-     "blocks": 249,
-     "miles": 14.6,
+     "blocks": 252,
+     "miles": 14.7,
      "people": 10
     }
    },
@@ -750,8 +750,8 @@
      "people": 6
     },
     "modelled": {
-     "blocks": 529,
-     "miles": 29.4,
+     "blocks": 534,
+     "miles": 29.6,
      "people": 43
     }
    },
@@ -778,8 +778,8 @@
      "people": 32
     },
     "modelled": {
-     "blocks": 1291,
-     "miles": 67.9,
+     "blocks": 1281,
+     "miles": 67.5,
      "people": 318
     }
    },
@@ -883,15 +883,15 @@
   "Arlington Mateo-Richland"
  ],
  "sources": {
-  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-11-10]",
+  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-12-30]",
   "champ": "https://api.sfcta.org/api/hwynet_weekday",
   "counts": "SFMTA Corridor Counts CSV, https://www.sfmta.com/media/40635",
   "housing": "data/extract/census-blocks/2020.json",
   "people": {
-   "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-11-19]",
-   "fatality_log": "[DataSF dau3-4s8f \u2014 queried 2026-11-19]",
-   "parties": "[DataSF 8gtc-pjc6 \u2014 queried 2026-11-19]",
-   "victims": "[DataSF nwes-mmgh \u2014 queried 2026-11-19]"
+   "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-11-24]",
+   "fatality_log": "[DataSF dau3-4s8f \u2014 queried 2026-11-22]",
+   "parties": "[DataSF 8gtc-pjc6 \u2014 queried 2026-11-22]",
+   "victims": "[DataSF nwes-mmgh \u2014 queried 2026-11-22]"
   },
   "slow_streets": "data/slow-streets/evaluations.csv",
   "vehicles": "https://api.censusreporter.org/1.0/data/show/acs2024_5yr?table_ids=B25044&geo_ids=140|05000US06075"

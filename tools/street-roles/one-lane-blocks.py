@@ -14,13 +14,14 @@ WHICH BLOCKS: every block drawn one way, one-way streets and the halves of divid
 THROUGH LANES, as SFMTA's layer counts them: an OpenStreetMap way's lanes, less its turn-only and transit lanes. Where
 every lane turns, they all count. At 6 of 10 points along the block the nearest way of the same name within 50 ft has to be one-way with that count, in
 both reads. INRIX's count (sf_xd_2101, 2021) is an average
-along a longer segment, so it has to be within 0.25 of a whole number.
+along a longer segment: within 0.25 of a whole number it's that number, and otherwise it's rounded down.
 
 VERDICTS
   wrong       no count in the layer, and OpenStreetMap has 2 or more (INRIX's count where that's lower, and 2 or more); or the layer has 1, and OpenStreetMap and INRIX have the same larger count.
   right       OpenStreetMap has 1, or doesn't count it and INRIX has 1.
   can't tell  anything else: one source against another, SFMTA's count with nothing beside it, no source at all, or a transit lane OpenStreetMap
               doesn't split out. These keep one lane. basis: "SFMTA" where that's SFMTA's own count, "default" where nobody has counted it.
+HELD streets stay "can't tell" whatever the other sources have, until someone looks at them.
 A curb-to-curb width under MIN_FT a lane turns a "wrong" into "can't tell". PIECES are short pieces matched by hand, each with its source.
 
 one-lane-blocks.json: blocks, the wrong ones with their lanes and source (lib/comfort.py load_one_lane_blocks()); default, the ones still at one lane
@@ -33,10 +34,12 @@ from lib import paths  # noqa: E402
 U = paths.load("uneven-lanes.py")
 OUT, CSV = (ROOT / "tools" / "street-roles" / ("one-lane-blocks" + x) for x in (".json", ".csv"))
 MIN_FT, SPOTS, NEED = 9, tuple(k / 20 for k in range(1, 20, 2)), 6
-FLOOR, CEILING = 20, 200      # blocks corrected; 2027-01-01 found 84
+FLOOR, CEILING = 20, 200      # blocks corrected; 2027-01-01 found 65
 # {cnn: (lanes, OpenStreetMap way, why)}
 PIECES = {"159000": (2, 8917120, "71 feet between Lincoln Way's two roadways, which carry Lincoln's turn onto Kezar Drive: OpenStreetMap maps them as "
                                  "Kezar Drive, one way with two left-turn lanes")}
+# SFMTA counts one lane each way, OpenStreetMap and INRIX two, and two lanes barely fit beside the bike lane and parked cars
+HELD = {"MANSELL ST", "HOLLOWAY AVE"}
 COLUMNS = ["cnn", "street", "feet_long", "curb_to_curb_ft", "sfmta_lanes", "osm_through_lanes", "osm_turn_lanes", "osm_transit_lanes", "inrix_lanes",
            "verdict", "lanes", "basis", "osm_way", "reason"]
 
@@ -111,10 +114,15 @@ def whole(v):
     return round(v) if v is not None and abs(v - round(v)) <= U.XD_TOL else None
 
 
+def least(v):
+    """INRIX's average as a count of lanes: the whole number it's close to, or else rounded down."""
+    return None if v is None else whole(v) or math.floor(v)
+
+
 def judge(sfmta, osm, older, inrix, transit, curb):
     """(verdict, lanes, basis, reason). sfmta: the layer's count, 0 for none. osm: (through, turn-only, transit) or None; older: the earlier read's
     through count. transit: SFMTA has a transit lane here. curb: feet, or None."""
-    n, xd = (osm[0] if osm else None), whole(inrix)
+    n, xd = (osm[0] if osm else None), least(inrix)
     ours = "SFMTA" if sfmta else "default"
 
     def cant(why):
@@ -139,7 +147,7 @@ def judge(sfmta, osm, older, inrix, transit, curb):
         return cant("SFMTA has 1, OpenStreetMap %d and INRIX %s" % (n, "no count" if inrix is None else "%g" % inrix))
     if n == 1:
         return "right", 1, "OpenStreetMap", "OpenStreetMap has one through lane"
-    if xd == 1:
+    if whole(inrix) == 1:     # an average between 1 and 2 doesn't show one lane
         return "right", 1, "INRIX", "INRIX has one lane, and OpenStreetMap has no one-way count"
     if sfmta:
         return cant("SFMTA has 1, and nothing else has one count for the block" if inrix is None else "SFMTA has 1, INRIX averages %g, and OpenStreetMap has no one count along the block" % inrix)
@@ -165,6 +173,8 @@ def build(S, osm, older, xd, transit, layer, curbs):
         bus = sum(1 for s in SPOTS if U.around(lanes, *U.along(run, s), ft=40)) >= NEED
         curb, t, way = (curbs.get(cnn) or [None])[0], o[0] if o else None, o[1] if o else None
         v = judge(layer.get(cnn, 0), t, was and was[0][0], x, bus, curb)
+        if B["name"][i] in HELD and v[0] == "wrong":
+            v = "can't tell", 1, "SFMTA", "SFMTA has 1. OpenStreetMap and INRIX have %d, which barely fit beside the bike lane and parked cars, and nobody has looked" % v[1]
         if cnn in PIECES:
             n, way, why = PIECES[cnn]
             v = "wrong", n, "OpenStreetMap", why

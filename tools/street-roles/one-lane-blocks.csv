@@ -140,7 +140,7 @@ cnn,street,feet_long,curb_to_curb_ft,sfmta_lanes,osm_through_lanes,osm_turn_lane
 3228000,BROMPTON AVE,500,24.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
 3238000,BROSNAN ST,626,16.9,1,1,0,0,,right,1,OpenStreetMap,8916975,OpenStreetMap has one through lane
 3241202,BROTHERHOOD WAY,588,32.5,,2,0,0,2,wrong,2,OpenStreetMap and INRIX,397130508,"SFMTA's layer has no count, and OpenStreetMap has 2"
-3241203,BROTHERHOOD WAY,332,39.6,,2,0,0,2.43,wrong,2,OpenStreetMap,415461577,"SFMTA's layer has no count, and OpenStreetMap has 2"
+3241203,BROTHERHOOD WAY,332,39.6,,2,0,0,2.43,wrong,2,OpenStreetMap and INRIX,415461577,"SFMTA's layer has no count, and OpenStreetMap has 2"
 3276099,DELANCEY ST,431,29.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
 3321000,BUCHANAN ST,436,38.4,1,1,1,0,1,right,1,OpenStreetMap,921288438,OpenStreetMap has one through lane
 3422001,BUSH ST,365,39.0,,,,,3,can't tell,1,default,,"INRIX averages 3, and OpenStreetMap has no one count along the block"
@@ -468,10 +468,10 @@ cnn,street,feet_long,curb_to_curb_ft,sfmta_lanes,osm_through_lanes,osm_turn_lane
 6943201,HOLLADAY AVE,317,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
 6943202,HOLLADAY AVE,330,,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
 6993101,HOLLOWAY AVE,315,28.1,1,,,,1.923,can't tell,1,SFMTA,,"SFMTA has 1, INRIX averages 1.923, and OpenStreetMap has no one count along the block"
-6993201,HOLLOWAY AVE,315,27.7,1,2,0,0,1.931,wrong,2,OpenStreetMap and INRIX,147494654,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-6994101,HOLLOWAY AVE,269,27.8,1,2,0,0,1.923,wrong,2,OpenStreetMap and INRIX,89814883,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-6994201,HOLLOWAY AVE,272,27.4,1,2,0,0,1.931,wrong,2,OpenStreetMap and INRIX,286289824,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-6995101,HOLLOWAY AVE,209,28.1,1,2,0,0,1.923,wrong,2,OpenStreetMap and INRIX,158635466,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+6993201,HOLLOWAY AVE,315,27.7,1,2,0,0,1.931,can't tell,1,SFMTA,147494654,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+6994101,HOLLOWAY AVE,269,27.8,1,2,0,0,1.923,can't tell,1,SFMTA,89814883,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+6994201,HOLLOWAY AVE,272,27.4,1,2,0,0,1.931,can't tell,1,SFMTA,286289824,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+6995101,HOLLOWAY AVE,209,28.1,1,2,0,0,1.923,can't tell,1,SFMTA,158635466,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
 6995201,HOLLOWAY AVE,212,34.3,1,1,1,0,1.931,right,1,OpenStreetMap,89814890,OpenStreetMap has one through lane
 6996101,HOLLOWAY AVE,286,21.4,1,1,0,0,1,right,1,OpenStreetMap,48207755,OpenStreetMap has one through lane
 6996201,HOLLOWAY AVE,269,22.5,1,1,0,0,1,right,1,OpenStreetMap,254968948,OpenStreetMap has one through lane
@@ -676,28 +676,28 @@ cnn,street,feet_long,curb_to_curb_ft,sfmta_lanes,osm_through_lanes,osm_turn_lane
 8619202,MAGELLAN AVE,117,14.1,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
 8625000,MAIDEN LN,453,17.7,1,1,0,0,,right,1,OpenStreetMap,8919887,OpenStreetMap has one through lane
 8626000,MAIDEN LN,453,18.8,1,1,0,0,,right,1,OpenStreetMap,746808396,OpenStreetMap has one through lane
-8629001,MAIN ST,228,,,2,0,0,2.624,wrong,2,OpenStreetMap,417099343,"SFMTA's layer has no count, and OpenStreetMap has 2"
-8629002,MAIN ST,193,,,3,0,0,2.624,wrong,3,OpenStreetMap,468205098,"SFMTA's layer has no count, and OpenStreetMap has 3"
-8629003,MAIN ST,216,112.2,,3,0,0,2.624,wrong,3,OpenStreetMap,468205098,"SFMTA's layer has no count, and OpenStreetMap has 3"
+8629001,MAIN ST,228,,,2,0,0,2.624,wrong,2,OpenStreetMap and INRIX,417099343,"SFMTA's layer has no count, and OpenStreetMap has 2"
+8629002,MAIN ST,193,,,3,0,0,2.624,wrong,2,OpenStreetMap and INRIX,468205098,"SFMTA's layer has no count. OpenStreetMap has 3 and INRIX 2, so the lower"
+8629003,MAIN ST,216,112.2,,3,0,0,2.624,wrong,2,OpenStreetMap and INRIX,468205098,"SFMTA's layer has no count. OpenStreetMap has 3 and INRIX 2, so the lower"
 8640101,MALTA DR,730,27.9,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
 8640201,MALTA DR,677,18.5,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
-8665101,MANSELL ST,352,32.3,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,469105569,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-8665201,MANSELL ST,351,31.7,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,8916671,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-8666101,MANSELL ST,356,32.0,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,469105569,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-8666201,MANSELL ST,356,31.8,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,8916671,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-8667101,MANSELL ST,360,31.8,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,469105569,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-8667201,MANSELL ST,361,31.7,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,8916671,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-8668101,MANSELL ST,362,31.8,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,469105569,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-8668201,MANSELL ST,364,31.4,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,8916671,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-8669101,MANSELL ST,343,31.8,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,469105569,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-8669102,MANSELL ST,323,32.1,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,469105569,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-8669201,MANSELL ST,662,31.6,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,8916671,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-8670101,MANSELL ST,353,32.2,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,1208152331,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-8670201,MANSELL ST,353,31.8,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,1208152332,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-8671101,MANSELL ST,328,32.3,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,1208152331,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-8671201,MANSELL ST,330,31.3,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,1208152332,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-8671202,MANSELL ST,298,31.9,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,1208152332,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
-8671203,MANSELL ST,300,31.7,1,2,0,0,2,wrong,2,OpenStreetMap and INRIX,1208152332,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
+8665101,MANSELL ST,352,32.3,1,2,0,0,2,can't tell,1,SFMTA,469105569,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8665201,MANSELL ST,351,31.7,1,2,0,0,2,can't tell,1,SFMTA,8916671,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8666101,MANSELL ST,356,32.0,1,2,0,0,2,can't tell,1,SFMTA,469105569,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8666201,MANSELL ST,356,31.8,1,2,0,0,2,can't tell,1,SFMTA,8916671,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8667101,MANSELL ST,360,31.8,1,2,0,0,2,can't tell,1,SFMTA,469105569,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8667201,MANSELL ST,361,31.7,1,2,0,0,2,can't tell,1,SFMTA,8916671,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8668101,MANSELL ST,362,31.8,1,2,0,0,2,can't tell,1,SFMTA,469105569,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8668201,MANSELL ST,364,31.4,1,2,0,0,2,can't tell,1,SFMTA,8916671,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8669101,MANSELL ST,343,31.8,1,2,0,0,2,can't tell,1,SFMTA,469105569,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8669102,MANSELL ST,323,32.1,1,2,0,0,2,can't tell,1,SFMTA,469105569,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8669201,MANSELL ST,662,31.6,1,2,0,0,2,can't tell,1,SFMTA,8916671,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8670101,MANSELL ST,353,32.2,1,2,0,0,2,can't tell,1,SFMTA,1208152331,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8670201,MANSELL ST,353,31.8,1,2,0,0,2,can't tell,1,SFMTA,1208152332,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8671101,MANSELL ST,328,32.3,1,2,0,0,2,can't tell,1,SFMTA,1208152331,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8671201,MANSELL ST,330,31.3,1,2,0,0,2,can't tell,1,SFMTA,1208152332,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8671202,MANSELL ST,298,31.9,1,2,0,0,2,can't tell,1,SFMTA,1208152332,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
+8671203,MANSELL ST,300,31.7,1,2,0,0,2,can't tell,1,SFMTA,1208152332,"SFMTA has 1. OpenStreetMap and INRIX have 2, which barely fit beside the bike lane and parked cars, and nobody has looked"
 8673101,MANSELL ST,1328,33.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
 8673201,MANSELL ST,1293,29.0,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
 8674101,MANSELL ST,1256,32.6,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
@@ -942,7 +942,7 @@ cnn,street,feet_long,curb_to_curb_ft,sfmta_lanes,osm_through_lanes,osm_turn_lane
 10596000,POPE ST,485,31.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
 10603000,POPLAR ST,585,14.0,1,,,,,can't tell,1,SFMTA,,"SFMTA has 1, and nothing else has one count for the block"
 10627000,POST ST,452,37.5,1,3,0,0,1,can't tell,1,SFMTA,111586257,"SFMTA has a transit lane here, and OpenStreetMap's 3 lanes don't say whether they include it"
-10628000,POST ST,476,52.5,1,2,1,1,2.476,can't tell,1,SFMTA,417101713,"SFMTA has 1, OpenStreetMap 2 and INRIX 2.476"
+10628000,POST ST,476,52.5,1,2,1,1,2.476,wrong,2,OpenStreetMap and INRIX,417101713,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
 10629000,POST ST,483,41.3,1,1,0,1,1,right,1,OpenStreetMap,968937449,OpenStreetMap has one through lane
 10630000,POST ST,480,39.2,1,2,0,1,1,can't tell,1,SFMTA,440486297,"SFMTA has 1, OpenStreetMap 2 and INRIX 1"
 10696000,POWELL ST,219,52.2,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
@@ -1058,7 +1058,7 @@ cnn,street,feet_long,curb_to_curb_ft,sfmta_lanes,osm_through_lanes,osm_turn_lane
 11959102,SLOAT BLVD,266,43.9,1,3,0,0,,can't tell,1,SFMTA,619535747,"SFMTA has 1, OpenStreetMap 3 and INRIX no count"
 11959103,SLOAT BLVD,300,42.2,1,3,0,0,,can't tell,1,SFMTA,27586223,"SFMTA has 1, OpenStreetMap 3 and INRIX no count"
 11959104,SLOAT BLVD,259,43.6,1,3,0,0,,can't tell,1,SFMTA,31089969,"SFMTA has 1, OpenStreetMap 3 and INRIX no count"
-11959105,SLOAT BLVD,401,47.3,1,2,0,0,2.56,can't tell,1,SFMTA,430738146,"SFMTA has 1, OpenStreetMap 2 and INRIX 2.56"
+11959105,SLOAT BLVD,401,47.3,1,2,0,0,2.56,wrong,2,OpenStreetMap and INRIX,430738146,"SFMTA's layer has 1, and OpenStreetMap and INRIX both have 2"
 11959201,SLOAT BLVD,274,44.0,1,2,0,0,,can't tell,1,SFMTA,417095367,OpenStreetMap's 2 lanes are new since the earlier read
 11959202,SLOAT BLVD,314,43.7,1,2,0,0,,can't tell,1,SFMTA,417095367,OpenStreetMap's 2 lanes are new since the earlier read
 11959203,SLOAT BLVD,306,44.1,1,2,0,0,,can't tell,1,SFMTA,700902004,"SFMTA has 1, OpenStreetMap 2 and INRIX no count"
@@ -1350,5 +1350,5 @@ cnn,street,feet_long,curb_to_curb_ft,sfmta_lanes,osm_through_lanes,osm_turn_lane
 19902000,WASHINGTON BLVD,747,31.1,1,,,,1,right,1,INRIX,,"INRIX has one lane, and OpenStreetMap has no one-way count"
 19927000,WRIGHT LOOP,1323,15.9,,,,,,can't tell,1,default,,no source has one count for the block
 19934000,LOIS LN,672,20.8,,,,,,can't tell,1,default,,no source has one count for the block
-19999101,OWENS ST,991,60.1,,2,1,0,2.394,wrong,2,OpenStreetMap,617704675,"SFMTA's layer has no count, and OpenStreetMap has 2"
+19999101,OWENS ST,991,60.1,,2,1,0,2.394,wrong,2,OpenStreetMap and INRIX,617704675,"SFMTA's layer has no count, and OpenStreetMap has 2"
 19999201,OWENS ST,959,60.1,,2,0,0,2.097,can't tell,1,default,681874000,OpenStreetMap's 2 lanes are new since the earlier read

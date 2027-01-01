@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One-way and divided blocks with more than the one lane streets.json gives them score on the lanes they have (lib/comfort.py
-load_one_lane_blocks(), tools/street-roles/one-lane-blocks.json), and Fell's and Oak's local roads beside the Panhandle
-don't carry the main roadway's traffic.
+load_one_lane_blocks(), tools/street-roles/one-lane-blocks.json), and the local roads beside the Panhandle and over Geary's
+underpasses don't carry the main roadway's traffic.
 
     python3 lib/tests/test_one_lane_blocks.py
 
@@ -29,8 +29,9 @@ def jload(path):
 
 STREETS, INPUTS, TRAFFIC = jload(C.STREETS), jload(C.INPUTS), jload(C.TRAFFIC)
 # lanes counted in OpenStreetMap, and by INRIX where it has the block
-NAMED = {"6310000": 2, "159000": 2, "15173000": 3, "7710206": 3, "7710207": 3, "12727001": 2, "12289101": 3, "8665101": 2}
-RIGHT = {"5460000": "Fell, Shrader to Stanyan", "9770000": "Oak, Shrader to Stanyan", "4776101": "Diamond Heights"}
+NAMED = {"6310000": 2, "159000": 2, "15173000": 3, "7710206": 3, "7710207": 3, "12727001": 2, "12289101": 3, "8629002": 2}
+RIGHT = {"5460000": "Fell, Shrader to Stanyan", "9770000": "Oak, Shrader to Stanyan", "4776101": "Diamond Heights",
+         "8665101": "Mansell, held until someone looks", "6994101": "Holloway, held until someone looks"}
 
 
 def network(fixed=True):
@@ -93,7 +94,10 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(self.say(0, two), ("wrong", 2))                    # nobody at SFMTA counted it
         self.assertEqual(self.say(1, two, inrix=2.1), ("wrong", 2))         # two newer sources against one
         self.assertEqual(self.say(1, two), ("can't tell", 1))               # one against one
-        self.assertEqual(self.say(1, two, inrix=2.5), ("can't tell", 1))    # an average that isn't a count
+        self.assertEqual(self.say(1, two, inrix=2.5), ("wrong", 2))         # an average rounds down
+        self.assertEqual(self.say(1, two, inrix=1.6), ("can't tell", 1))
+        self.assertEqual(self.say(0, (3, 0, 0), inrix=2.624), ("wrong", 2))
+        self.assertEqual(self.say(0, None, inrix=1.5), ("can't tell", 1))   # which doesn't show one lane
         self.assertEqual(self.say(0, None, inrix=2), ("can't tell", 1))
         self.assertEqual(self.say(0, (3, 0, 0), inrix=2), ("wrong", 2))     # the lower where they differ
         self.assertEqual(self.say(0, two, inrix=1), ("can't tell", 1))
@@ -109,6 +113,11 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(OL.through({"oneway": "yes", "lanes": "2", "turn:lanes": "left|left"}), (2, 0, 0))   # they all turn
         self.assertIsNone(OL.through({"lanes": "2"}))
 
+    def test_held_streets_keep_sfmtas_count(self):
+        held = [r for r in csv.DictReader(OL.CSV.read_text().splitlines()) if r["street"] in OL.HELD]
+        self.assertGreaterEqual(len(held), 21)
+        self.assertEqual({r["lanes"] for r in held}, {"1"})
+
     def test_the_files_hold_together(self):
         d, rows = jload(OL.OUT), list(csv.reader(OL.CSV.read_text().splitlines()))[1:]
         self.assertEqual(OL.checks(d, rows, STREETS), [])
@@ -123,6 +132,21 @@ class LocalRoads(unittest.TestCase):
             self.assertLess(peak.get(local, 0), 600, local)     # 1,797 on Fell and 1,824 on Oak before
             self.assertGreater(peak[main], 1200, main)
 
+    def test_geary_over_its_underpasses_carries_its_own_cars(self):
+        rows = {r["cnn"]: r for r in TRAFFIC["blocks"]}
+        for c, (own, other) in HC.UNDERPASS_ROADS.items():
+            self.assertEqual(rows[c]["divided_with"], other)
+            if c in ("6041101", "6041201"):
+                self.assertGreater(rows[c]["peak"], 2000, c)     # the underpass's own roadway
+            else:
+                self.assertLess(rows[c]["peak"], 800, c)         # 2,112 to 2,465 before
+
+    def test_each_level_gets_its_own_links(self):
+        ids = {x for own, _o in HC.UNDERPASS_ROADS.values() for x in own}
+        mod, dual = {"6041102": {"daily": 43911}}, {"6041102": "6041201"}
+        HC.split_underpasses(mod, dual, [([], {"a_b": x, "daily": 1000, "ft": 4}) for x in ids])
+        self.assertEqual((mod["6041102"]["daily"], mod["6041103"]["daily"], dual["6041102"]), (1000, 2000, "6041202"))
+
     def test_the_split(self):
         items = [([], {"a_b": a, "daily": v, "ft": 7}) for a, v in (("26437_26445", 7189), ("26437_32859", 21335), ("32860_26436", 31725))]
         both = {"daily": 28524, "a_b": "26437_26445+26437_32859", "ft": 7, "links": 2}
@@ -135,7 +159,8 @@ class LocalRoads(unittest.TestCase):
 
 class BlockGrades(unittest.TestCase):
     # before, in the weekday PM peak: F on all but the Oak block (E) and the Fell one (D)
-    WORST = {"6310000": "C", "159000": "C", "7710206": "B", "7710207": "B", "15173000": "C", "9770000": "A", "5460000": "A"}
+    # Junipero Serra and Richardson take their speed and parked cars from defaults, so the test holds them to "not F" alone
+    WORST = {"6310000": "C", "159000": "C", "7710206": "E", "7710207": "E", "15173000": "E", "9770000": "A", "5460000": "A"}
 
     def test_the_named_blocks_grades_in_the_pm_peak(self):
         grades = jload(ROOT / "site/data/comfort-map/block-grades.json")["hcm"]["pm"]

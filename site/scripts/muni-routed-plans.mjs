@@ -15,7 +15,7 @@
 // at $50 million, each routed in every neighborhood with homes in the district (--district-plans PLANS.json). Without it the file
 // keeps the district checks it has, as long as they're of plans the page still buys.
 //
-// MANY (one folder, or several with commas, the last with the city's $22 million plan in every neighborhood) holds the same files routed at many more starts than eight, which show how far a count of faster trips
+// MANY (one folder, or several with commas, each later one with a citywide plan in every neighborhood) holds the same files routed at many more starts than eight, which show how far a count of faster trips
 // swings with them. Without it the file keeps what it has.
 import fs from "node:fs";
 import path from "node:path";
@@ -25,7 +25,7 @@ import { ROOT } from "./lib/repo.mjs";
 
 const HERE = path.join(path.dirname(fileURLToPath(import.meta.url)), "../data/muni-area-planner");
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
-const CITY = [22, 50, 100, 300], OWN = [5, 10, 22], MANY_CITY = "w22";   // MANY_CITY: the city's plan routed at many starts in every neighborhood
+const CITY = [22, 50, 100, 300], OWN = [5, 10, 22];
 // the district plans checked: every district's commuter plan at $50 million, District 10's at $22 million too, and three districts' student plans
 const DISTRICT = { w: (d) => (d === "10" ? [22, 50] : [50]), h: (d) => (["4", "10", "11"].includes(d) ? [50] : []) };
 const ABOUT = "People newly free to choose under the plans: the page's figure, from each line's change on its own put together by together() in site/src/muni-area-model.mjs, and the same plan routed whole in R5. routed: 8 runs. In each, every line with more buses runs its own timetable more often and starts at its own random minute, with BART and Caltrain running. faster: people with a faster Muni trip by faster() in site/src/muni-area-model.mjs, on the page and in the full check, a trip's saving there being its average over the 8 runs; sets: the check's again on its first four runs alone and its last four. areas and districts: by home neighborhood and district, [the page's gain, the average run's, its lowest run, its highest]; parts, by home neighborhood and by home district, [faster on the page, in the check, sets' two]. many: plans routed at more starts, [faster on the page, in the check over all of them, over each four in turn]; manyWhole: the city's plan at many starts in every neighborhood, for the city and by home district. w and h are the citywide plans; own is the commuter plan made for each neighborhood alone, its own residents, added up over them all. district is the plans made for one supervisor district, its own residents, by trip type, district and budget. buses: what the checked plan buys; the page uses a check only for a plan that buys the same. wait: how the first wait counted. students: today's school trips in the check, and how many of them match the map's minutes within a minute; under 95% the page doesn't use h. rail: the neighborhoods whose line runs had BART and Caltrain.";
@@ -145,15 +145,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         const same = (x) => JSON.stringify(Object.entries(x || {}).filter(([l]) => here.has(l)).sort());
         R.runs = Object.fromEntries(Object.entries(R.runs).filter(([name]) => want[name]));   // other mixes may be in the file too
         for (const name of Object.keys(R.runs)) if (same(R.plans[name]) !== same(want[name])) throw new Error(`${slug} ${name}: not the page's plan, route it again`);
-        if (want[MANY_CITY] && MANY_CITY in R.plans) seen.push(dir);
+        for (const name of Object.keys(R.plans)) if (want[name]) seen.push(dir + name);
         const got = score(slug, D, R, read(path.join(b, f)), B, gaps[slug]);
         doc.many[slug] = { ...doc.many[slug], ...Object.fromEntries(got.map((r) => [r.name, r.fast.map(Math.round)])) };
-        city.push(...got.filter((r) => r.name === MANY_CITY).map((r) => ({ dir, ...r })));
+        city.push(...got.filter((r) => /^w\d/.test(r.name)).map((r) => ({ dir, ...r })));
       }
       // the city's plan over every neighborhood, for the city and each district: [faster on the page, over all the starts]
-      const last = e.split(",").at(-1), all = city.filter((r) => r.dir === last);
-      if (seen.filter((x) => x === last).length === files().length) doc.manyWhole = { starts: 4 * (all[0].fast.length - 2), city: { [MANY_CITY]: all[0].fast.map((_, i) => Math.round(all.reduce((a, r) => a + r.fast[i], 0))) },
-        district: Object.fromEntries(B.districts.map(({ id }) => [id, { [MANY_CITY]: [0, 1].map((i) => Math.round(all.reduce((a, r) => a + (r.split[id] ? r.split[id].fast[i] : 0), 0))) }])) };
+      for (const name of CITY.map((m) => "w" + m)) for (const dir of e.split(",")) {
+        const all = city.filter((r) => r.dir === dir && r.name === name);
+        if (seen.filter((x) => x === dir + name).length !== files().length) continue;
+        const W = doc.manyWhole ||= { starts: 4 * (all[0].fast.length - 2), city: {}, district: Object.fromEntries(B.districts.map(({ id }) => [id, {}])) };
+        W.city[name] = all[0].fast.map((_, i) => Math.round(all.reduce((a, r) => a + r.fast[i], 0)));
+        for (const { id } of B.districts) W.district[id][name] = [0, 1].map((i) => Math.round(all.reduce((a, r) => a + (r.split[id] ? r.split[id].fast[i] : 0), 0)));
+      }
     } else if (was.many && was.run === doc.run && was.wait === doc.wait) { doc.many = was.many; if (was.manyWhole) doc.manyWhole = was.manyWhole; }
     fs.writeFileSync(OUT, JSON.stringify(doc, null, 1).replace(/\[\s+(-?[\d.]+(?:,\s+-?[\d.]+)+)\s+\]/g, (_, x) => `[${x.replace(/\s+/g, " ")}]`) + "\n");
   }

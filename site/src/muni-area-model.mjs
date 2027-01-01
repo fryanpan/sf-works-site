@@ -227,7 +227,8 @@ export function checkedAt(checks, plan) {
  * four starts, its last four and all eight. Between two checked budgets a check's distance from our count moves in proportion to the money spent,
  * below the smallest it shrinks with it, and above the largest it holds. One more bus can't slow anyone down, so where a start time's luck would
  * take a figure down, it holds level.
- * Counts from few starts lean high, so where a check has one over many starts (many), that's the figure for its very plan, alone.
+ * Counts from few starts lean high, so where a check has one over many starts (many), that's the figure for its very plan, alone,
+ * and the city's total is scaled to them at every other budget.
  * today: B.trips[t].today; by, i: the view ("hood", -1 for the city); checks, plan: as checkRange()'s, each check with fast and sets. */
 export function countSeries(today, plan, by, i, checks) {
   const own = [[0, 0, 0]], spent = [0], people = i < 0 ? today.hood.reduce((a, r) => a + r[2], 0) : today[by][i][2];
@@ -252,15 +253,26 @@ export function countSeries(today, plan, by, i, checks) {
     at.push({ people: held[0], minutes: p > 0 ? held[0] * m / p : 0, lo: Math.min(held[0], held[1]), hi: Math.max(held[0], held[2]), own: p });
   });
   for (let n = at.length - 2; n >= 0; n--) at[n].lo = Math.min(at[n].lo, at[n + 1].lo);   // the lowest can't be over what more money is sure of
-  for (const c of checks || []) if (c.many != null) { const n = allocate(plan, c.budget).n, x = at[n]; if (n) at[n] = { people: c.many, minutes: x.people > 0 ? c.many * x.minutes / x.people : 0, lo: c.many, hi: c.many, own: x.own, many: true }; }
+  const far = (checks || []).filter((c) => c.many != null).map((c) => ({ c, n: allocate(plan, c.budget).n })).filter((x) => x.n > 0);
+  // the city's total is scaled at every budget by how far the counts over many starts sit from ours, on a straight line by the money spent between
+  // two that have one, and by the nearest one's below the first and above the last. Our estimate, and never for one area
+  if (i < 0 && far.length) {
+    const R = far.map(({ c, n }) => ({ n, r: c.many / at[n].people }));
+    at.forEach((x, n) => {
+      const k = R.findIndex((y) => y.n >= n), b = R[k] || R[R.length - 1], a = k > 0 ? R[k - 1] : b, r = a.n === b.n ? b.r : a.r + (b.r - a.r) * (spent[n] - spent[a.n]) / (spent[b.n] - spent[a.n]);
+      for (const z of ["people", "minutes", "lo", "hi"]) x[z] *= r;
+      x.ratio = r; x.scaled = true;
+    });
+  }
+  for (const { c, n } of far) { const x = at[n]; at[n] = { ratio: x.ratio, people: c.many, minutes: x.people > 0 ? c.many * x.minutes / x.people : 0, lo: c.many, hi: c.many, own: x.own, many: true }; }
   return { at };
 }
 /** The count of faster trips to show at one budget: {people, minutes, lo, hi}. series: the view's countSeries(); n: the plan's purchases so far;
  * edited: [our count, its minutes] with the reader's line edits, or null; an edit moves the lowest and highest by as much as it moves our count. */
 export function fasterCount(series, n, edited) {
   const s = series.at[n];
-  if (!edited) return { people: s.people, minutes: s.minutes, lo: s.lo, hi: s.hi, ...(s.many && { many: true }) };
-  const by = edited[0] - s.own, f = (x) => Math.max(0, x + by);
+  if (!edited) return { people: s.people, minutes: s.minutes, lo: s.lo, hi: s.hi, ...(s.many && { many: true }), ...(s.scaled && { scaled: true }) };
+  const by = (edited[0] - s.own) * (s.ratio || 1), f = (x) => Math.max(0, x + by);
   return { people: f(s.people), minutes: edited[0] > 0 ? f(s.people) * edited[1] / edited[0] : 0, lo: f(s.lo), hi: f(s.hi) };
 }
 /** How sure a count of faster trips is: "one", a single figure, where the highest count we have of the plan is no more than STEADY times the lowest or

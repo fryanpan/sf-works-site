@@ -208,20 +208,27 @@ export function checksOf(R, B) {
   // person we count on ours, for an area with too few people for a ratio of its own
   const many = (x, name) => (x && x[name] ? { many: x[name][1] } : {}), W = R.manyWhole || { city: {}, district: {} }, mil = (r) => r.budget / 1e6,
     lean = (x, name) => (x && x[name] ? { ...many(x, name), lean: W.city[name][1] / W.city[name][0] } : {});
-  const whole = (r, x) => ({ budget: r.budget, v: [r.page, mean(r.routed), Math.min(...r.routed), Math.max(...r.routed)], fast: r.faster, sets: r.sets, ...x });
-  const part = (r, y, x = [0, 0, 0, 0], v = [0, 0, 0, 0]) => ({ budget: r.budget, v, fast: x.slice(0, 2), sets: x.slice(2), ...y });
+  const whole = (r, x) => ({ budget: r.budget, ...(r.more && { more: true }), v: [r.page, mean(r.routed), Math.min(...r.routed), Math.max(...r.routed)], fast: r.faster, sets: r.sets, ...x });
+  const part = (r, y, x = [0, 0, 0, 0], v = [0, 0, 0, 0]) => ({ budget: r.budget, ...(r.more && { more: true }), v, fast: x.slice(0, 2), sets: x.slice(2), ...y });
   const city = (t) => some((good(t) ? R[t] : []).filter((r) => same(r.buses, B.trips[t].plans.city, r.budget)).map((r) => whole(r, lean(W.city, t + mil(r)))));
   const dist = (t) => Object.fromEntries(B.districts.map(({ id }) => [id, some((good(t) && R.district ? R.district[t][id] || [] : []).filter((r) => same(r.buses, B.trips[t].plans.district[id], r.budget)).map((r) => whole(r)))]));
   // what the city's checked plans do for each area's own people
   const area = (t) => Object.fromEntries([["hood", B.hoods.map((h) => h.slug)], ["district", B.districts.map((d) => d.id)]].map(([by, ids]) => [by, Object.fromEntries(ids.map((id) => [id,
-    some((good(t) ? R[t] : []).filter((r) => r.parts && same(r.buses, B.trips[t].plans.city, r.budget)).map((r) => part(r, lean(by === "hood" ? (R.many || {})[id] : W.district[id], t + mil(r)), r.parts[by][id], (by === "hood" ? r.areas : r.districts)[id])))]))]));
+    some((good(t) ? R[t] : []).filter((r) => r.parts && same(r.buses, B.trips[t].plans.city, r.budget)).map((r) => part(r, lean(by === "hood" ? (W.city[t + mil(r)] && { [t + mil(r)]: [0, 0], ...(R.many || {})[id] }) : W.district[id], t + mil(r)), r.parts[by][id], (by === "hood" ? r.areas : r.districts)[id])))]))]));
   return { city: { w: city("w"), h: city("h") }, area: { w: area("w"), h: area("h") }, district: { w: dist("w"), h: dist("h") },
-    hood: Object.fromEntries(B.hoods.map((h) => [h.slug, some((on ? R.own : []).filter((r) => same(r.buses[h.slug], B.trips.w.plans.hood[h.slug], r.budget)).map((r) => part(r, many((R.many || {})[h.slug], "own" + mil(r)), r.parts.hood[h.slug], r.areas[h.slug])))])) };
+    hood: Object.fromEntries(B.hoods.map((h) => [h.slug, some((on ? [...R.own, ...(R.ownMore || [])] : []).filter((r) => same(r.buses[h.slug], B.trips.w.plans.hood[h.slug], r.budget)).map((r) => part(r, many((R.many || {})[h.slug], "own" + mil(r)), r.parts.hood[h.slug], r.areas[h.slug])))])) };
 }
 /** The checks that are of a plan that buys something, in millions a year: the budgets the slider marks for a view. A
  * neighborhood whose plan buys nothing at $5 million has no check there. checks: as checkRange()'s. */
 export function checkedAt(checks, plan) {
   return (checks || []).filter((c) => allocate(plan, c.budget).n > 0).map((c) => c.budget / 1e6);
+}
+/** The marks under the slider for those budgets: [[millions, whether its number shows]]. One of the budgets we added later (more) gets its number where
+ * that has room beside the others, a tenth of the track away, and otherwise a tick alone. The slider still settles on it. */
+export function markRow(checks, plan, stops) {
+  const at = (m) => stopOf(stops, m) / (stops.length - 1), late = new Set((checks || []).filter((c) => c.more).map((c) => c.budget / 1e6)), all = checkedAt(checks, plan), on = all.filter((m) => !late.has(m));
+  for (const m of all) if (late.has(m) && on.every((x) => Math.abs(at(x) - at(m)) >= 0.105)) on.push(m);
+  return all.map((m) => [m, on.includes(m)]);
 }
 /** The counts of faster trips to show for a view, one for each purchase of its plan: {at: [{people, minutes, lo, hi, own}]}. people is our count,
  * on the starting minutes that didn't choose the plan, the one figure shown on every screen. lo and hi are the lowest and highest of every count we
@@ -257,28 +264,30 @@ export function countSeries(today, plan, by, i, checks) {
   });
   for (let n = at.length - 2; n >= 0; n--) at[n].lo = Math.min(at[n].lo, at[n + 1].lo);   // the lowest can't be over what more money is sure of
   const far = (checks || []).filter((c) => c.many != null).map((c) => ({ c, n: allocate(plan, c.budget).n })).filter((x) => x.n > 0);
-  // under the city's plan a count is scaled at every budget to the counts over many starts. Between two that have one it goes from the first to the
-  // second as our own count does, so it holds still while no new bus reaches the area. Below the first and above the last it keeps that one's ratio, or
-  // the city's where we count under SMALL people. From the first up it's one figure: the spread between a few starts is what the many settle. Our estimate
-  if (far.length && far.every((x) => x.c.lean)) {
-    const R = far.map(({ c, n }) => ({ n, p: at[n].people, q: c.many, r: at[n].people >= SMALL ? c.many / at[n].people : c.lean }));
-    at.forEach((x, n) => {
-      const k = R.findIndex((y) => y.n >= n), b = R[k] || R[R.length - 1], a = k > 0 ? R[k - 1] : null, p = x.people;
-      const q = a ? (b.p > a.p ? a.q + (b.q - a.q) * (p - a.p) / (b.p - a.p) : a.q) : p * b.r;
-      x.ratio = p > 0 ? q / p : b.r; x.scaled = true;
-      for (const z of ["minutes", "lo", "hi"]) x[z] *= x.ratio;
-      x.people = q;
-      if (n >= R[0].n) x.lo = x.hi = q;
-    });
-  }
-  for (const { c, n } of far) { const x = at[n]; at[n] = { ratio: x.ratio, people: c.many, minutes: x.people > 0 ? c.many * x.minutes / x.people : 0, lo: c.many, hi: c.many, own: x.own, many: true }; }
+  // Under the city's plan a count is scaled to the counts over many starts: between two budgets that have one it goes from the first to the second as
+  // our own count does, so it holds still while no new bus reaches the area. Below the first and above the last it keeps that one's ratio, or the
+  // city's where we count under SMALL people. The city's is one number. With a tested budget left out, an area's can miss it by three times, so between
+  // two its range runs from the one count to the other, and past the last it's one number, called rough. An area's own plan has the same range between
+  // two and isn't scaled outside them, and past the last its low end is that one's count, since no run shows a higher one
+  const R = far.map(({ c, n }) => ({ n, p: at[n].people, q: c.many, own: c.lean == null, r: c.lean == null ? 1 : at[n].people >= SMALL ? c.many / at[n].people : c.lean }));
+  if (R.length) at.forEach((x, n) => {
+    const k = R.findIndex((y) => y.n >= n), b = k < 0 ? null : R[k], a = k < 0 ? R[R.length - 1] : k ? R[k - 1] : null, p = x.people;
+    const q = !a || !b ? p * (a || b).r : b.p > a.p ? a.q + (b.q - a.q) * (p - a.p) / (b.p - a.p) : a.q;
+    x.ratio = p > 0 ? q / p : (b || a).r; x.people = q;
+    for (const z of ["minutes", "lo", "hi"]) x[z] *= x.ratio;
+    if (i >= 0 && a && b) { x.lo = Math.min(a.q, b.q); x.hi = Math.max(a.q, b.q); x.between = true; }
+    else if (a && a.own) { x.lo = Math.min(q, a.q); x.past = true; }
+    else if (a) x.lo = x.hi = q;
+    if (a && b || far[0].c.lean != null) x.scaled = true;
+  });
+  for (const { c, n } of far) at[n] = { ratio: at[n].ratio, people: c.many, minutes: c.many * (own[n][0] > 0 ? own[n][1] / own[n][0] : 0), lo: c.many, hi: c.many, own: at[n].own, many: true };
   return { at };
 }
 /** The count of faster trips to show at one budget: {people, minutes, lo, hi}. series: the view's countSeries(); n: the plan's purchases so far;
  * edited: [our count, its minutes] with the reader's line edits, or null; an edit moves the lowest and highest by as much as it moves our count. */
 export function fasterCount(series, n, edited) {
   const s = series.at[n];
-  if (!edited) return { people: s.people, minutes: s.minutes, lo: s.lo, hi: s.hi, ...(s.many && { many: true }), ...(s.scaled && { scaled: true }) };
+  if (!edited) return { people: s.people, minutes: s.minutes, lo: s.lo, hi: s.hi, ...(s.many && { many: true }), ...(s.scaled && { scaled: true }), ...(s.between && { between: true }), ...(s.past && { past: true }) };
   const by = (edited[0] - s.own) * (s.ratio || 1), f = (x) => Math.max(0, x + by);
   return { people: f(s.people), minutes: edited[0] > 0 ? f(s.people) * edited[1] / edited[0] : 0, lo: f(s.lo), hi: f(s.hi) };
 }
@@ -418,18 +427,19 @@ export function topLine(M, rides) {
   const [line, people] = M.top[0], all = M.cut.find((c) => c[0] === 1)[1];
   return people > all / 2 ? "Most gain from the " + line + (people > rides ? ", and many don't ride it today" : "") + "." : "";
 }
-/** The one line for a figure we're less sure of, or "". edited: lines changed by hand; tested: this budget's plan was checked, or falls between
- * two that were; kind: countKind()'s. */
-export function roughLine(edited, tested, kind) {
-  return edited ? "Rough: we haven't tested this mix." : !tested ? "Rough: we haven't tested this budget." : kind !== "one" ? "Rough: depends on bus timing." : "";
+/** The one line for a figure we're less sure of, or "". edited: lines changed by hand; tested: this very plan was checked; kind: countKind()'s;
+ * few: it was checked at eight start times and not at many, as an area's own plans and students' are. */
+export function roughLine(edited, tested, kind, few) {
+  return edited ? "Rough: we haven't tested this mix." : !tested ? "Rough: we haven't tested this budget." : few ? "Rough: tested at 8 start times, not 64." : kind !== "one" ? "Rough: depends on bus timing." : "";
 }
 /** The slider's stops, in millions a year, one a position: every half million to $10 million and every million to $50
  * million over half its length, then steps that widen to max, the plan's end. A budget up to $22 million takes two
- * positions and a checked one seven, so a drag settles on a checked budget and the marks under the slider have room. */
-export function sliderStops(max, checked) {
-  const held = (m) => Array(checked.includes(m) ? 7 : m <= 22 ? 2 : 1).fill(m), low = [];
+ * positions and a checked one seven, so a drag settles on a checked budget and the marks under the slider have room. One checked later (late) takes
+ * three, so the marks that were there stay apart. */
+export function sliderStops(max, checked, late = []) {
+  const wide = (m) => (late.includes(m) ? 3 : checked.includes(m) ? 7 : m <= 22 ? 2 : 1), held = (m) => Array(wide(m)).fill(m), low = [];
   for (let m = 0; m <= 50; m += m < 10 ? 0.5 : 1) low.push(...held(m));
-  const n = low.length - 6 * checked.filter((m) => m > 50).length, high = new Set(checked.filter((m) => m > 50));
+  const more = [...checked, ...late].filter((m) => m > 50), n = low.length - more.reduce((a, m) => a + wide(m) - 1, 0), high = new Set(more);
   for (let i = 1; i <= n; i++) high.add(Math.round(50 * Math.pow(max / 50, Math.pow(i / n, 1.25))));
   high.delete(50);
   return low.concat(...[...high].sort((a, b) => a - b).map(held));

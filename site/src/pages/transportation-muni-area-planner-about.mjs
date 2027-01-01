@@ -6,7 +6,7 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { DATA } from "../travel-maps.mjs";
-import { allocate, budgetRows, busK, viewRow, carTrips, mean, ownCheck, routedGap, SMALL, STEADY, studentsChecked, twoFigures, UNKNOWN } from "../muni-area-model.mjs";
+import { allocate, budgetRows, busK, viewRow, carTrips, mean, ownCheck, routedGap, STEADY, studentsChecked, twoFigures, UNKNOWN } from "../muni-area-model.mjs";
 import { plannerCrowd } from "../muni-crowded-commutes.mjs";
 import { BUSY, CHECKS, FEW, GAIN_NOTE, LINE_FACTS, SELDOM } from "./transportation-muni-area-planner.mjs";
 
@@ -71,15 +71,27 @@ function ownTable() {
 }
 
 /** How far the count of faster trips swings with the minute the new buses start at, and when the planner shows a range for it. */
+/** The areas under the city's plan whose count over 64 starts is lower, as shown, at a tested budget than at the one before. */
+export const FALLS = [...BUDGET.hoods.map((h, i) => [h.name, ROUTED.many[h.slug] || {}, BUDGET.trips.w.today.hood[i][2] >= FEW.w]), ...BUDGET.districts.map((d) => ["District " + d.id, ROUTED.manyWhole.district[d.id], true])].flatMap(([name, M, shown]) => {
+  const L = ROUTED.w.map((r) => [r.budget / 1e6, (M["w" + r.budget / 1e6] || [0, 0])[1]]);
+  return L.slice(1).flatMap(([b, now], k) => { const [a, was] = L[k]; return shown && was >= 10 && twoFigures(now) < twoFigures(was) ? [{ name, a, was, b, now }] : []; });
+});
+/** What the rule said for the city at budgets we ran only after setting it, and how far off it was. */
+export const SAID = { 30: 14135, 75: 32733, 200: 73230 };
+const MISSES = (() => {
+  const L = Object.entries(SAID).filter(([m]) => ROUTED.manyWhole.city["w" + m]).map(([m, x]) => [m, x / ROUTED.manyWhole.city["w" + m][1] - 1]);
+  return L.length ? ` To test it, we set the rule first and then ran ${L.length > 1 ? `${L.length} more budgets` : "one more budget"}. The city's count came out within ${Math.ceil(100 * Math.max(...L.map((x) => Math.abs(x[1]))))}% of what the rule said.` : "";
+})();
 function sureText() {
-  const W = ROUTED.manyWhole, VV = ROUTED.many["visitacion-valley"];
+  const W = ROUTED.manyWhole;
   const X = ROUTED.many.excelsior, R = (v) => `${n(Math.min(...v.slice(2)))} to ${n(Math.max(...v.slice(2)))}`, m = BUDGET.sped.budget / 1e6;
   return `<h3 id="sure">How Sure the Count Is</h3>
 <p>Nobody knows which minute a new timetable would start on, and for some plans the count depends on it. We ran Excelsior at 64 different starts. Its own plan at $${m} million a year gives ${n(X.own22[1])} people a faster trip over all 64, but four starts at a time gave ${R(X.own22)}. Under the city's plan it's ${n(X.w22[1])} over all 64, and ${R(X.w22)} four at a time.</p>
 <p><strong>Counts from a few starting minutes lean high.</strong> More people save just under a minute than just over, so luck adds more people than it takes away. ${W ? `The city's plan at $${m} million counts ${n(Math.max(...ROUTED.w[0].sets))} people on one set of four starts, ${n(ROUTED.w[0].faster[1])} over eight and ${n(W.city.w22[1])} over ${W.starts}. So we ran the city's plan at ${W.starts} starts for ${ROUTED.w.length} budgets, and the planner uses those counts there, for the city and for each area under the city's plan. Excelsior's own plan uses its ${W.starts}-start counts too, at $10 million and $${m} million. Every other count for an area's own plan, and every count of students, comes from a few starts, so it's likely a little high, and in some neighborhoods a lot.</p>
 <div style="overflow-x: auto"><table class="tbl fit" id="many-check"><thead><tr><th>Million a Year</th><th>Our Four Starts</th><th>${W.starts} Starts</th></tr></thead><tbody>${ROUTED.w.map((r) => `<tr><td>$${r.budget / 1e6}</td><td>${n(W.city[`w${r.budget / 1e6}`][0])}</td><td>${n(W.city[`w${r.budget / 1e6}`][1])}</td></tr>`).join("")}</tbody></table></div>
-<p style="margin-top: 1rem"><strong>Budgets in between are scaled.</strong> Under the city's plan at any other budget, the commuter count moves from one tested budget's ${W.starts}-start count to the next in step with our own four-start count. Under $${ROUTED.w[0].budget / 1e6} million and over $${ROUTED.w.at(-1).budget / 1e6} million it keeps the nearest tested budget's ratio between the two. Each neighborhood and district is scaled the same way by its own counts, or by the city's ratio where we count under ${SMALL} people. The scaling is our estimate.</p>
-<p id="area-falls"><strong>One area's figure falls as the budget rises.</strong> Visitacion Valley goes from ${n(VV.w50[1])} at $50 million to ${n(VV.w100[1])} at $100 million. The plan takes no buses away there. Some of its trips save about a minute, and the luck of the start times puts them just over a minute at one budget and just under at the other.` : ""}</p>
+<p style="margin-top: 1rem"><strong>Budgets in between are scaled.</strong> Under the city's plan at any other budget, the commuter count moves from one tested budget's ${W.starts}-start count to the next in step with our own four-start count. Under $${ROUTED.w[0].budget / 1e6} million and over $${ROUTED.w.at(-1).budget / 1e6} million it keeps the nearest tested budget's ratio between the two. The scaling is our estimate.${MISSES}</p>
+<p><strong>An area's count can't be scaled that closely</strong>, so between two tested budgets it shows the range from one count to the other. Over $${ROUTED.w.at(-1).budget / 1e6} million it keeps the ratio at the largest budget we tested, and we call it rough. Excelsior's own plan shows ranges the same way. Other areas' own plans and students' counts are tested at 8 start times, not ${W.starts}, and aren't scaled. The planner says so beside them.</p>
+<p id="area-falls">${FALLS.length ? `<strong>${FALLS.length > 1 ? "Some areas' figures fall" : "One area's figure falls"} as the budget rises.</strong> ${FALLS.map((f) => `${f.name} goes from ${n(f.was)} at $${f.a} million to ${n(f.now)} at $${f.b} million.`).join(" ")} The plan only adds buses. Some trips save about a minute, and the luck of the start times puts them just over a minute at one budget and just under at the other.` : ""}` : ""}</p>
 <p>Everywhere else, we compare every count we have of a plan: two of our own, each from four starts, and three from the full check where we ran one. The planner shows one number, our own count, where the highest is no more than ${STEADY} times the lowest, or they're within 10 people. It says "We don't know" when the highest is over ${UNKNOWN} times the lowest, and shows the lowest to the highest in between. Both limits are our choice. On the map, * marks the low end of a range. Where we haven't tested a budget, all the counts can come from the same four starts, so they can agree without showing the figure is right. The planner calls those rough.</p>`;
 }
 
@@ -195,7 +207,7 @@ ${sureText()}` : `<p>We haven't run the fuller check on these plans yet, so the 
 <li>Any line edit in Advanced.</li>
 <li>New routes, trains and cable cars.</li>
 ${DIST.length ? `<li>A district's plan at budgets that aren't in <a href="#district">its table</a>, and plans for one neighborhood's students.</li>` : `<li>Plans for a district, and plans for one neighborhood's students.</li>`}
-${CHECKED ? `<li>One neighborhood's plan under $${OWN[0].budget / 1e6} million or over $${OWN[OWN.length - 1].budget / 1e6} million.</li>
+${CHECKED ? `<li>One neighborhood's plan under $${OWN[0].budget / 1e6} million or over $${OWN[OWN.length - 1].budget / 1e6} million${ROUTED.ownMore ? ", except Excelsior's" : ""}.</li>
 <li>The city's plan under $${ROUTED.w[0].budget / 1e6} million or over $${ROUTED.w[ROUTED.w.length - 1].budget / 1e6} million.</li>` : ""}
 </ul>
 <p>The planner calls those figures rough.</p>

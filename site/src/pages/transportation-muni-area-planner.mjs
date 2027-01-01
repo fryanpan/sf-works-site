@@ -184,7 +184,7 @@ function routes() {
 }
 
 const MODEL_JS = `const STEADY = ${model.STEADY}, UNKNOWN = ${model.UNKNOWN}, SMALL = ${model.SMALL};\n` + [model.leverMaps, model.delta, model.pCurve, model.freeShare, model.anchor, model.pairShare, model.lineParts,
-  model.together, model.checkedAt, model.checkRange, model.countSeries, model.fasterCount, model.countKind, model.countWords, model.lowOf, model.areaShare, model.labelEms, model.labelSpot, model.badgeSpot, model.gainView, model.faster, model.twoFigures, model.aboutCount, model.lineNote, model.shareLabel, model.roughLine, model.wholeParts, model.stopOf, model.purchases, model.leftOver, model.fleetNote, model.overBudget, model.buyLine, model.costLine, model.pairMinutes, model.scenario, model.tallyFree, model.busK, model.allocate, model.groups, model.areaLabels,
+  model.together, model.checkedAt, model.markRow, model.checkRange, model.countSeries, model.fasterCount, model.countKind, model.countWords, model.lowOf, model.areaShare, model.labelEms, model.labelSpot, model.badgeSpot, model.gainView, model.faster, model.twoFigures, model.aboutCount, model.lineNote, model.shareLabel, model.roughLine, model.wholeParts, model.stopOf, model.purchases, model.leftOver, model.fleetNote, model.overBudget, model.buyLine, model.costLine, model.pairMinutes, model.scenario, model.tallyFree, model.busK, model.allocate, model.groups, model.areaLabels,
   model.planFor, model.editScenario, model.tallySplit, model.editDelta, model.editHoods, model.viewHoods, model.budgetRows,
   model.addEdits, model.viewRow]
   .map((f) => f.toString().replace(/^export /, "")).join("\n");
@@ -200,7 +200,8 @@ export const CHECKS = model.checksOf(ROUTED, BUDGET);
 /** The budget the page opens on, and the slider's stops with the checked budgets marked, all in millions a year. */
 export const OPEN = SPED.budget / 1e6;
 export const MARKS = [...new Set([CHECKS.city.w, CHECKS.city.h, ...Object.values(CHECKS.hood), ...Object.values(CHECKS.district.w), ...Object.values(CHECKS.district.h)].flatMap((L) => (L || []).map((r) => r.budget / 1e6)))].sort((a, b) => a - b);
-export const STOPS = model.sliderStops(MAX / 1e6, MARKS);
+const LATE = (CHECKS.city.w || []).filter((c) => c.more).map((c) => c.budget / 1e6);   // budgets added after the slider was laid out
+export const STOPS = model.sliderStops(MAX / 1e6, MARKS.filter((m) => !LATE.includes(m)), LATE);
 /** The largest budget any full check covers, in millions a year, 0 for none. */
 export const TESTED = Math.max(0, ...MARKS);
 /** At the budget the page opens on, the line most of the headline's people get their best trip from, in one sentence, or "". */
@@ -233,7 +234,7 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
 .bp-ticks button { position: absolute; z-index: 1; transform: translateX(-50%); min-width: 26px; height: 26px; margin: 0; padding: 5px 0 0; border: 0; background: none; font: inherit; line-height: 1; color: inherit; display: flex; justify-content: center; align-items: flex-start; cursor: pointer; }
 .bp-ticks button:hover, .bp-ticks button[aria-pressed="true"] { color: var(--ink); font-weight: 700; } .bp-ticks button:hover { text-decoration: underline; }
 .bp-ticks button:focus-visible { outline: 2px solid #4269d0; }
-.bp-ticks button::before { content: ""; position: absolute; left: 50%; top: 0; height: 4px; border-left: 1px solid #8a929c; }
+.bp-ticks button::before, .bp-ticks i { content: ""; position: absolute; left: 50%; top: 0; height: 4px; border-left: 1px solid #8a929c; }
 .bp-ticks-l { font-size: 0.72rem; color: var(--muted); margin: 0 0 0 2px; line-height: 1.2; min-height: 1.2em; }
 .bp-slide.bare .bp-ticks, .bp-slide.bare .bp-ticks-l { visibility: hidden; }   /* their room is kept, so nothing moves */
 /* the lines scroll inside their own room, so nothing under them moves; an open Advanced takes some of it */
@@ -512,7 +513,7 @@ ${MODEL_JS}
     shares = {}; list(st.by).forEach(function (x, j) { var id = idOf(st.by, j); shares[id] = countOf(st.city, id, hasEdits() ? F[st.by][j] : null); });
     var none = !!wait.length || G.kind === "none", people = st.trip === "h" ? "students" : "commuters", said = countWords(C, C.kind) + (C.kind === "unknown" || C.people < 9.5 && sure ? "" : " " + people);
     // the one line for a figure we're less sure of, whichever it is
-    var rough = none || thin ? "" : roughLine(hasEdits(), !!checkRange(CITY, plan(), budget, 0), C.kind);
+    var rough = none || thin ? "" : roughLine(hasEdits(), (checkRange(CITY, plan(), budget, 0) || {}).exact, C.kind, !C.many && (i >= 0 && !st.city || st.trip === "h"));
     document.getElementById("bp-rough").textContent = rough;
     // the same area under the other plan, on the button that switches to it
     var swap = document.getElementById("bp-swap"), other = i < 0 || thin || !checkRange(checks(!st.city, st.area), planOf(!st.city), budget, 0) ? null : countOf(!st.city, st.area, null);   // no number for a plan we haven't tested
@@ -528,7 +529,7 @@ ${MODEL_JS}
       (C.people < 10 * gain && gain >= 1 ? "Many would save less." : i < 0 && st.trip === "w" && st.m === ${OPEN} && !hasEdits() && LED ? LED : st.trip === "w" ? "Most don't ride Muni today." : "Not all ride Muni today.");   // a gain of many small shifts, with few near a minute
     // second, the gain in safe alternatives, defined where it's named; today's total is on the (i)
     chg.innerHTML = "<b>" + G.big.charAt(0).toUpperCase() + G.big.slice(1) + "</b>" + (G.unsure ? " whether more " + people + " would have a safe alternative" : G.big === "Almost no change" ? " in " + people + " with a safe alternative" : " " + people + " with a safe alternative");
-    document.getElementById("bp-now").textContent = (C.kind === "unknown" && !thin ? "The count of faster trips ran from " + fmt(twoFigures(C.lo)) + " to " + fmt(twoFigures(C.hi)) + ", depending on when the new buses start. " : C.many && !thin && !none ? "Faster trips are an average over 64 start times. " : C.scaled && !none ? "Faster trips are scaled from tests at 64 start times. " : "") +
+    document.getElementById("bp-now").textContent = (C.between && !sure && !thin ? "Our tests at the budgets on either side counted " + fmt(twoFigures(C.lo)) + " and " + fmt(twoFigures(C.hi)) + ". " : C.past && !sure && !thin ? "The low end is our count at the largest budget we tested. " : C.kind === "unknown" && !thin ? "The count of faster trips ran from " + fmt(twoFigures(C.lo)) + " to " + fmt(twoFigures(C.hi)) + ", depending on when the new buses start. " : C.many && !thin && !none ? "Faster trips are an average over 64 start times. " : C.scaled && !none ? "Faster trips are scaled from tests at 64 start times. " : "") +
       ${inlineJson(BORROWED)} + (base[0] >= 100 ? "About " : "") + fmt(twoFigures(base[0])) + " " + people + " have a safe alternative today.";
     if (bad.length) { var tb = document.createElement("button"); tb.type = "button"; tb.className = "bp-reset"; tb.textContent = "Try again"; tb.addEventListener("click", retry); fast.appendChild(tb); }
     chg.dataset.pending = wait.length ? "1" : "0"; chg.dataset.kind = G.kind; chg.dataset.own = String(Math.round(gain));
@@ -547,7 +548,7 @@ ${MODEL_JS}
         (told ? "about " + (g.gain > 0 ? "+" : g.gain < 0 ? "\u2212" : "") + fmt(twoFigures(Math.abs(g.gain))) : "") + "</b></div></div>";
     }).join("");
     // the slider's marks: the budgets this view's plan was checked at
-    document.getElementById("bp-ticks").innerHTML = marks.map(function (m) { return '<button type="button" data-m="' + m + '" aria-label="$' + m + ' million a year" aria-pressed="' + (m === st.m) + '" style="left:' + (100 * stopOf(STOPS, m) / (STOPS.length - 1)).toFixed(1) + '%">$' + m + "</button>"; }).join("");
+    document.getElementById("bp-ticks").innerHTML = (marks.length ? markRow(CITY, plan(), STOPS) : []).map(function (x) { var m = x[0]; if (!x[1]) return '<i style="left:' + (100 * stopOf(STOPS, m) / (STOPS.length - 1)).toFixed(1) + '%"></i>'; return '<button type="button" data-m="' + m + '" aria-label="$' + m + ' million a year" aria-pressed="' + (m === st.m) + '" style="left:' + (100 * stopOf(STOPS, m) / (STOPS.length - 1)).toFixed(1) + '%">$' + m + "</button>"; }).join("");
     document.querySelector(".bp-slide").classList.toggle("bare", !marks.length);   // by view, never by budget
     document.getElementById("bp-ticks-l").textContent = marks.length ? "Budgets we tested, in millions" : "";
     // the money and what it buys

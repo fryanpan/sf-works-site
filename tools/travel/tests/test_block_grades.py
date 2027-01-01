@@ -126,12 +126,37 @@ class TheStep(unittest.TestCase):
         named = T.load(T.BUSY)
         self.assertEqual(T.hard_checks({"1": 900}, {"1": 3}, named), [])
         self.assertEqual(len(T.hard_checks({"1": 901}, {"1": 3}, named)), 1)
-        self.assertEqual(T.hard_checks({"1": 901}, {"1": 3}, {"cars": {"1": "why"}, "grades": {}}), [])
+        self.assertEqual(T.hard_checks({"1": 901}, {"1": 3}, {"cars": {"1": [950, "why"]}, "grades": {}, "narrow": {}}), [])
+        self.assertEqual(len(T.hard_checks({"1": 951}, {"1": 3}, {"cars": {"1": [950, "why"]}, "grades": {}, "narrow": {}})), 1)
+
+    def test_each_named_block_has_a_cap_near_its_figure(self):
+        full = {}
+        with mock.patch.object(T, "hard_checks", lambda f, w, n, t: full.update(f) or []):
+            T.texts()
+        for c, (most, why) in T.load(T.BUSY)["cars"].items():
+            self.assertTrue(full[c] <= most <= 1.25 * full[c] and why, (c, full[c], most))
+
+    def test_lanes_that_dont_fit_between_the_curbs_need_a_reason(self):
+        none = {"cars": {}, "grades": {}, "narrow": {}}
+        self.assertEqual(len(T.hard_checks({}, {}, none, {"1": 8.9})), 1)
+        self.assertEqual(T.hard_checks({}, {}, {**none, "narrow": {"1": [8.9, "why"]}}, {"1": 8.9}), [])
+        self.assertEqual(len(T.hard_checks({}, {}, {**none, "narrow": {"1": [8.9, "why"]}}, {"1": 7.6})), 1)     # a lane added to a named block
+
+    def test_a_lane_too_many_is_caught(self):
+        curbs, net = T.load(T.CURBS)["blocks"], T.network()
+        i = net.ix["5817000"]      # Franklin, Myrtle to Geary: three lanes between curbs 50 feet apart, so six take 54
+        net.B["lanes"][i] += 3
+        bad = T.build(net, json.loads(OUT["sidewalks.json"]), curbs, self.periods())[1]
+        self.assertEqual([b.split()[0] for b in bad if "feet for each lane" in b], ["5817000"])
+        j = net.ix["5174000"]      # Ellis is named already, at six lanes, and a seventh is caught too
+        net.B["lanes"][j] += 1
+        bad = T.build(net, json.loads(OUT["sidewalks.json"]), curbs, self.periods())[1]
+        self.assertEqual([b.split()[0] for b in bad if "feet for each lane" in b], ["5817000", "5174000"])
 
     def test_an_e_needs_a_reason_and_an_f_never_passes(self):
-        named = {"cars": {}, "grades": {str(k): "why" for k in range(9)}}
+        named = {"cars": {}, "grades": {str(k): "why" for k in range(9)}, "narrow": {}}
         self.assertEqual(T.hard_checks({}, {"1": 4}, named), [])
-        self.assertEqual(len(T.hard_checks({}, {"1": 4}, {"cars": {}, "grades": {}})), 1)
+        self.assertEqual(len(T.hard_checks({}, {"1": 4}, {"cars": {}, "grades": {}, "narrow": {}})), 1)
         self.assertEqual(len(T.hard_checks({}, {str(k): 4 for k in range(6)}, named)), 1)
         self.assertEqual(len(T.hard_checks({}, {"1": 5}, named)), 1)
 

@@ -661,6 +661,69 @@ def write_csv(path, rows):
     stable.write_text(path, fh.getvalue())
 
 
+def read_listed(path):
+    """The list as last written, one dict per project, or [] on a first run."""
+    if not os.path.exists(path):
+        return []
+    with open(path, newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+# 20,744 vertices on 2027-01-01.
+NS_VERTEX_FLOOR = 15000
+# The share of btxj-k9uh rows that carry a line: 63% to 64% on five reads from 2026-11-10 to 2027-01-01.
+GEOMETRY_SHARE_FLOOR = 0.5
+# How many unfinished network projects may leave between two lists before it reads as a fault. The city does withdraw
+# and re-scope a few: across every saved list from September 2026 to the year end, at most 5 left the city's list
+# before their end date in one step, and at most 2 stayed listed but moved off the network.
+MAX_GONE_EARLY = 10
+MAX_UNMATCHED = 2
+
+
+def network_match_problems(project_rows, ns_vertices, rows, listed, today):
+    """Why the match to the North Star network can't be trusted, or [] when it can.
+
+    The city takes a project off `btxj-k9uh` once its end date passes, so the number matched falls by itself: 38
+    projects ended on 2026-12-31, and the ones matched by geometry went from 26 to 7 overnight. So this doesn't count
+    matches. It looks for projects the last list had on the network, whose end date hasn't passed, that are no longer
+    on it. Each is printed by name, and more than the city's ordinary few is a fault.
+    """
+    problems = []
+    if ns_vertices < NS_VERTEX_FLOOR:
+        problems.append("the North Star network has only %d vertices; expected about 20,700. out/north-star/ is "
+                        "missing or cut short." % ns_vertices)
+    with_line = sum(1 for r in project_rows if _vertices(r.get("co_ordinatelinestring")))
+    if with_line < GEOMETRY_SHARE_FLOOR * len(project_rows):
+        problems.append("only %d of %d btxj-k9uh rows carry co_ordinatelinestring; expected about 63%%."
+                        % (with_line, len(project_rows)))
+
+    now = {r["id"]: r for r in rows}
+    ended, gone, unmatched = 0, [], []
+    for r in listed:
+        if not r["On the 2025 North Star network"].startswith("YES"):
+            continue
+        new = now.get(r["DotMaps id"])
+        if new and new["segments_north_star"]:
+            continue
+        end = parse_date(r["End"])
+        if new is None and end and end <= today:
+            ended += 1
+        else:
+            (gone if new is None else unmatched).append(
+                "%s %s (ends %s)" % (r["DotMaps id"], r["Project"], r["End"] or "no date"))
+    if listed:
+        print(f"  on the network last time: {ended} since ended, {len(gone)} left btxj-k9uh before their end date, "
+              f"{len(unmatched)} still listed but no longer matched", file=sys.stderr)
+    for names, limit, what in ((gone, MAX_GONE_EARLY, "left btxj-k9uh before their end date"),
+                               (unmatched, MAX_UNMATCHED, "are still listed but no longer matched to it")):
+        for name in names:
+            print(f"    {name}", file=sys.stderr)
+        if len(names) > limit:
+            problems.append("%d projects on the North Star network %s, more than the %d the city's own changes explain: "
+                            "%s" % (len(names), what, limit, "; ".join(names)))
+    return problems
+
+
 def write_html(path, rows, stats, today, vintage):
     upcoming = [r for r in rows if r["in_notice_window"]]
     flagged = [r for r in rows if r["ask_about"]]
@@ -1025,16 +1088,11 @@ def main():
     )
     by_geometry = [r for r in rows if r["north_star_match"] == "geometry"]
     print(f"  matched by geometry rather than centerline: {len(by_geometry)}", file=sys.stderr)
-    # Every failure mode in this system has returned success with the data
-    # missing, so the geometry path asserts a floor like every fetch does. It
-    # found 27 on 2026-09-06 and the distances are not marginal — 24 of them sit
-    # at exactly 0 m — so a run that finds almost none has lost the North Star
-    # artifact or the project geometry, and would quietly under-report the
-    # ask-about list by a sixth rather than fail.
-    if len(by_geometry) < 15:
-        sys.exit("FAIL: only %d projects matched the North Star network by geometry; "
-                 "expected about 27. Either out/north-star/ is stale or btxj-k9uh "
-                 "stopped publishing co_ordinatelinestring." % len(by_geometry))
+    # Every failure mode in this system has returned success with the data missing, so the network match is checked.
+    problems = network_match_problems(data["projects"], ns_vertices, rows,
+                                      read_listed(os.path.join(args.out, "street-work.csv")), today)
+    if problems:
+        sys.exit("FAIL: " + "\n".join(problems))
 
     # How much of the project side the priority layer actually covers. This is
     # the number that decides whether a blank priority column can be read as

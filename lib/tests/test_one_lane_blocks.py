@@ -139,7 +139,7 @@ class LocalRoads(unittest.TestCase):
             if c in ("6041101", "6041201"):
                 self.assertGreater(rows[c]["peak"], 2000, c)     # the underpass's own roadway
             else:
-                self.assertLess(rows[c]["peak"], 800, c)         # 2,112 to 2,465 before
+                self.assertLess(rows[c]["peak"], 900 if c in ("6045101", "6045201") else 800, c)      # 2,112 to 2,465 before, the underpass's cars with its own; Baker to Lyon has 855
 
     def test_each_level_gets_its_own_links(self):
         ids = {x for own, _o in HC.UNDERPASS_ROADS.values() for x in own}
@@ -159,8 +159,7 @@ class LocalRoads(unittest.TestCase):
 
 class BlockGrades(unittest.TestCase):
     # before, in the weekday PM peak: F on all but the Oak block (E) and the Fell one (D)
-    # Junipero Serra and Richardson take their speed and parked cars from defaults, so the test holds them to "not F" alone
-    WORST = {"6310000": "C", "159000": "C", "7710206": "E", "7710207": "E", "15173000": "E", "9770000": "A", "5460000": "A"}
+    WORST = {"6310000": "C", "159000": "C", "7710206": "D", "7710207": "D", "15173000": "D", "924201": "D", "11944201": "D", "6045101": "C", "6047102": "C", "9770000": "A", "5460000": "A"}
 
     def test_the_named_blocks_grades_in_the_pm_peak(self):
         grades = jload(ROOT / "site/data/comfort-map/block-grades.json")["hcm"]["pm"]

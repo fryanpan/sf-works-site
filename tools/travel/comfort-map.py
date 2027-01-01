@@ -556,6 +556,7 @@ def build(use_mapillary=True, factors_only=False):
     net_raw.rrfb = SIGSETS.comfort_rrfb(net_raw.B, net_raw.node_pts, beacon_nodes, sig_rows)
     cnet0 = WC.WalkCorners.attach(net_raw)
     cnet0.lanes_at = WC.load_lanes(cnet0.B)   # the lanes at each crosswalk; walking grades only
+    cnet0.no_crosswalk = WC.load_no_crosswalk(cnet0.B)   # stop signs with no marked crosswalk, read from photos
     if cnet0.B["cnn"] != B["cnn"]:
         sys.exit("lib/comfort.py's blocks differ from streets.json")
     runs = decode_lines(S["lines"])
@@ -838,7 +839,7 @@ def graded_volume(c):
 # The code the scores come from: commit() names the newest commit that changed one of these.
 SCORE_CODE = ("lib/comfort.py", "lib/calm.py", "lib/walk_comfort.py", "lib/signal_comfort.py", "lib/corner_waits.py",
               "tools/travel/residents-travel.py", "tools/street-roles/uneven-lanes.json", "tools/street-roles/one-lane-blocks.json",
-              "data/extract/crossing-lanes/crossing-lanes.json")
+              "data/extract/crossing-lanes/crossing-lanes.json", "data/field-checks/crosswalk-photos.json")
 
 
 def data_updated(meta, tel_end, light):
@@ -970,7 +971,8 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, tod=None):
         kind = comfort.road_kind(B, i)
         shared.append(["Average speed", "%.1f mph" % spd, "modelled",
                        "No count here: the %s limit, %d mph, x %.2f, the median measured-to-posted ratio on counted %s blocks"
-                       % ("Slow Street" if sl else "posted", lim, cnet.speed_ratio[kind], "residential" if kind == "res" else "main-street")])
+                       % ("Slow Street" if sl else "posted", lim, cnet.speed_ratio[kind], "residential" if kind == "res" else "main-street")
+                       + ("" if sl or cnn not in comfort.speed_gaps() else ". The limit is from %s" % comfort.speed_gaps()[cnn][1])])
     if tod is not None:
         shared.append(["Time of day", "%.2f x the peak hour%s; %s" % (tod[1], "" if abs(tod[2] - 1) < 0.005 else
                        ", speed x %.2f" % tod[2], tod[3]), "modelled", tod[4]])

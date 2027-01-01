@@ -162,12 +162,15 @@ export function cardWords(S, C, M) {
   // Small counts are round ones, since the model isn't good to the person. A gain in residents under 100 gets no number
   // at all: calming a busy street puts its cars nowhere, so a gain that small could be a loss.
   function about(x, least) { var a = Math.abs(x); return (a < least ? "Slightly " : "About " + (a < 100 ? Math.round(a / 10) * 10 : sig2(a)) + " ") + (x > 0 ? "more " : "fewer "); }
+  // A change in residents the card would print as zero, to the nearest 10, is no change.
+  function residents(p) { return Math.abs(p) < 5 ? 0 : Math.round(p); }
   // What both counts are set against. The residents' line says it, or the commutes' where residents don't move.
   function against(only) { return only ? " than with our network." : " than without this change."; }
   function commutes(c, end) { return !c ? "The commute count doesn't change." : about(c, 10) + "commutes have a low-stress bike route" + end; }
   function people(p, end) { return !p ? "" : about(p, p > 0 ? 100 : 10) + "residents would be comfortable biking" + end; }
   // Both effects, the larger first.
   function effects(c, p, only) {
+    p = residents(p);
     if (!c && !p) return ["Our counts don't show a change."];
     var end = against(only), both = [commutes(c, p ? "." : end), people(p, end)];
     return (Math.abs(p) > Math.abs(c) ? both.reverse() : both).filter(Boolean);
@@ -191,7 +194,7 @@ export function cardWords(S, C, M) {
     return !!moves && sel.some(function (j) { return shift(role, j) > 0; }) && sel.every(function (j) { var m = moves[B.cnn[j]]; return m && m[1] === m[0]; });
   }
   function change(sel, role, res) {
-    var r = rides(sel, role), c = res.commutes, p = res.people, led = Math.abs(p) > Math.abs(c), lines = [];
+    var r = rides(sel, role), c = res.commutes, p = residents(res.people), led = Math.abs(p) > Math.abs(c), lines = [];
     // With neither count moved, what a change does to the street's own rating is the news, so it leads.
     var rated = ride(r), own = !c && !p && !!rated, lost = barriers(sel, role, c, p, res.moves), because = p && !(lost && p < 0) ? why(sel, role, p, res.moves) : "", than = against(res.only), was = def(sel[0]);
     // a through street given another role has one reason, right under the result: for the count that leads, where it has one
@@ -210,7 +213,7 @@ export function cardWords(S, C, M) {
   }
   // All the reader's changes together, for the panel.
   function total(c, p, several) { var e = effects(c, p, true); if (several) e[0] = "Together, " + e[0].charAt(0).toLowerCase() + e[0].slice(1); return e.join(" "); }
-  return { len1: len1, isSlow: isSlow, part: part, cap: cap, sig2: sig2, dist: dist, carsOn: carsOn, rides: rides, noBike: noBike, plans: plans, bikeway: bikeway, rating: rating, change: change, total: total };
+  return { len1: len1, isSlow: isSlow, part: part, cap: cap, sig2: sig2, dist: dist, carsOn: carsOn, rides: rides, noBike: noBike, plans: plans, bikeway: bikeway, rating: rating, change: change, total: total, residents: residents };
 }
 
 export const CARD_SRC = cardWords.toString();

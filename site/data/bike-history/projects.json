@@ -67,7 +67,7 @@
    "page": "https://www.sfmta.com/node/28582"
   }
  ],
- "generated": "2026-12-24",
+ "generated": "2026-12-30",
  "years": [
   2015,
   2016,
@@ -93,8 +93,8 @@
   "libraries": 12
  },
  "gained": {
-  "miles": 98.9,
-  "segments": 731
+  "miles": 99.6,
+  "segments": 735
  },
  "attributed": {
   "miles": 65.0,
@@ -102,11 +102,11 @@
   "projects": 66
  },
  "unattributed": {
-  "miles": 33.9,
-  "segments": 253,
+  "miles": 34.6,
+  "segments": 257,
   "no_project_on_block": {
-   "miles": 28.0,
-   "segments": 203
+   "miles": 28.8,
+   "segments": 207
   },
   "more_than_one_project_on_block": {
    "miles": 5.8,
@@ -4313,6 +4313,13 @@
    "lat": 37.79669
   },
   {
+   "name": "Avenue Of The Palms",
+   "year": 2026,
+   "miles": 0.51,
+   "lon": -122.37337,
+   "lat": 37.81965
+  },
+  {
    "name": "Arguello Boulevard",
    "year": 2016,
    "miles": 0.51,
@@ -4330,7 +4337,7 @@
  "sources": {
   "project_geometry": {
    "name": "SFMTA project layer, live from its ArcGIS service, matched to blocks by tools/projects/project-blocks.py",
-   "generated": "2026-12-24",
+   "generated": "2026-12-25",
    "tolerances_m": {
     "point": 25.0,
     "line": 15.0,
@@ -4340,8 +4347,8 @@
   "network": {
    "name": "SFMTA bikeway layer (ArcGIS Bicycle/bicycle, layer 0)",
    "url": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0",
-   "queried": "2026-12-02",
-   "geometry_queried": "2026-12-02"
+   "queried": "2026-12-30",
+   "geometry_queried": "2026-12-30"
   },
   "reach": {
    "schools": {
@@ -4352,7 +4359,7 @@
    "libraries": {
     "source": "DataSF City Facilities, department Public Library, minus Library Support Services",
     "dataset": "https://data.sf.gov/d/nc68-ngbr",
-    "queried": "2026-09-22"
+    "queried": "2026-12-30"
    },
    "blocks": {
     "source": "DataSF Census 2020: Blocks for San Francisco, pop20 and interior point",

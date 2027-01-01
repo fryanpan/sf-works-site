@@ -1,15 +1,15 @@
 // Checks the Street Roles Map's browser model (site/src/street-roles.mjs, model()) against the Python build
 // (tools/street-roles/street-roles.py route): on the default roles, both must count the same commuters connected
-// today and with the network, and rate every block's stress with the network the same; and the page's comfort recount
-// (model().comfortable) must give the build's figure with the default roles and match
-// tools/street-roles/street-roles.py comfort's fixed-route estimate on two other role maps, every street local and
-// every street through. It also prints how far that estimate sits from the build's rerouted figure. Exits 1 on any
-// difference.
+// today and with the network, and rate every block's stress with the network the same. The page's count of residents
+// comfortable biking (site/src/street-roles-residents.mjs) must give the build's figure today, with the default roles
+// and on two other role maps, every street local and every street through. A reader's Slow Streets made through streets
+// must connect the same commutes too (slow-index.json). Exits 1 on any difference.
 //
 //     node tools/street-roles/parity.mjs
 import fs from "node:fs";
 import path from "node:path";
-import { model, SUMMARY, STREETS_FILE, COMMUTES_FILE, COMFORT_FILE } from "../../site/src/street-roles.mjs";
+import { model, SUMMARY, STREETS_FILE, COMMUTES_FILE, COMFORT_FILE, SLOW_FILE } from "../../site/src/street-roles.mjs";
+import { residentCounter } from "../../site/src/street-roles-residents.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const S = JSON.parse(fs.readFileSync(path.join(ROOT, STREETS_FILE), "utf8"));
@@ -39,27 +39,26 @@ for (const k of ["bike", "walk"]) for (const w of ["today", "network"]) {
   if (Math.abs(shares[k][w] - want) > 0.0001) fails.push(`${k} trips on low-stress streets ${w}: browser ${shares[k][w].toFixed(4)}, build ${want}`);
 }
 const miles = {};
-for (let i = 0; i < B.cnn.length; i++) { const s = net(i); if (s !== null) miles[s] = (miles[s] || 0) + B.ft[i] / 5280; }
+for (let i = 0; i < B.cnn.length; i++) { const s = net(i); if (s !== null) miles[s] = (miles[s] || 0) + B.ft[i] / (S.half[i] === "1" ? 2 : 1) / 5280; }
 for (const [k, v] of Object.entries(SUMMARY.miles_by_stress.network)) {
   if (Math.abs((miles[k] || 0) - v) > 0.1) fails.push(`stress ${k} with the network: browser ${(miles[k] || 0).toFixed(1)} mi, build ${v}`);
 }
-const t3 = Date.now();
-const maps = {
-  network: (i) => roles[B.role[i]],
-  all_local: (i) => (roles[B.role[i]] === "walk" ? "walk" : "local"),
-  all_through: (i) => (roles[B.role[i]] === "walk" ? "walk" : "through"),
-};
-const gaps = [];
-for (const [k, roleOf] of Object.entries(maps)) for (const m of ["bike", "walk"]) {
-  const got = M.comfortable(S, Q, m, roleOf), F = Q.figures[m];
-  if (k === "network") {
-    if (got !== F.network) fails.push(`${m} comfortable with the default roles: browser ${got}, build ${F.network}`);
-    continue;
-  }
-  const c = Q.checks[m][k], want = F.network + c.estimate;
-  if (!(Math.abs(got - want) <= 0.15)) fails.push(`${m} comfortable, ${k}: browser ${got.toFixed(1)}, build's estimate ${want.toFixed(1)}`);
-  gaps.push(`${m} ${k}: estimate ${Math.round(c.estimate)}, rerouted ${Math.round(c.rerouted)}`);
+// A reader's change of a Slow Street to a through street: rated by the index, as the build's slow stage counts it.
+const X = JSON.parse(fs.readFileSync(path.join(ROOT, SLOW_FILE), "utf8"));
+for (const [k, want] of Object.entries(X.connected)) {
+  const edits = Object.fromEntries(B.cnn.map((c, i) => [c, i]).filter(([c, i]) => X.ratings[c] && (k === "every Slow Street" || B.name[i] === k)).map(([c]) => [c, "through"]));
+  const got = M.connected(S, C, (i) => M.edited(S, X.ratings, edits, i))[0];
+  if (got !== want) fails.push(`connected with ${k} made through: browser ${got}, build ${want}`);
 }
+const R = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/street-roles/residents.json"), "utf8"));
+const count = residentCounter(B, S.nodes, R), F = Q.figures.bike, L = R.level;
+const t3 = Date.now();
+for (const [k, got, want, by] of [
+  ["today", count((i) => L.today[i], true), F.today, 0.51],
+  ["with the default roles", count((i) => L.network[i]), F.network, 0.51],
+  ["with every street local", count((i) => L.local[i]), R.figures.network + Q.checks.bike.all_local.rerouted, 0.06],
+  ["with every street through", count((i) => L.through[i]), R.figures.network + Q.checks.bike.all_through.rerouted, 0.06],
+]) if (!(Math.abs(got - want) <= by)) fails.push(`comfortable biking ${k}: browser ${got}, build ${want}`);
 const t4 = Date.now();
 if (fails.length) { console.error("street-roles parity failed:\n  " + fails.join("\n  ")); process.exit(1); }
-console.log(`street-roles parity: today ${c0}, with the network ${c1} of ${tot0}, as the build counts. Browser time ${t1 - t0} ms and ${t2 - t1} ms; comfort recount matches on 3 role maps (${Math.round((t4 - t3) / 6)} ms each). Change from the default roles, fixed routes against rerouted: ${gaps.join("; ")}.`);
+console.log(`street-roles parity: today ${c0}, with the network ${c1} of ${tot0}, as the build counts. Browser time ${t1 - t0} ms and ${t2 - t1} ms; Slow Streets made through match on ${Object.keys(X.connected).length} commute counts; residents comfortable biking match on 4 role maps (${Math.round((t4 - t3) / 4)} ms each).`);

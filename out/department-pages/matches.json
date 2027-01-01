@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-26",
+ "generated": "2026-12-30",
  "method": "url, contract number, contract series with a shared street, name, the streets a title names, an acronym, or a contract number shared with another feed job; high and medium are linked. pageKind project is the job's own page, contract the department's page for its contract (a bid page), program a programme page listing it; only project and contract count as the job's page, and a job with neither may carry its closest official source",
  "published": {
   "Public Works": {
@@ -198,7 +198,7 @@
     "estStart": "Summer 2026",
     "estEnd": "Summer 2027",
     "blocks": 179,
-    "matchedBy": "PeopleSoft id 10043403, 100% of the job's blocks"
+    "matchedBy": "PeopleSoft id 10043403, 96% of the job's blocks"
    },
    "closest": {
     "url": "https://sfpublicworks.org/street-resurfacing",
@@ -6171,24 +6171,6 @@
     "department": "SFPUC",
     "why": "SFPUC's page on the water main replacement it does each year; it names no contract, and SFPUC publishes no page for this one"
    }
-  },
-  {
-   "id": "dotmaps:9116",
-   "name": "WD-2920: 8-inch Ductile Iron Water Main Replacement on Moraga, Noriega, and Ortega Streets from 11th to 7th Ave. and Various Side Streets",
-   "department": "SFPUC",
-   "contracts": [
-    "WD-2920"
-   ],
-   "series": [],
-   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4569",
-   "title": "WD-2920 Water Main and Sewer Replacement on Moraga, Noriega, and Ortega Streets from 8th to 11th Ave. and Various Side Streets",
-   "pageDepartment": "SFPUC",
-   "pageStatus": "Bid posted",
-   "method": "contract",
-   "confidence": "high",
-   "detail": "the page is contract WD-2920's bid",
-   "ownDepartment": true,
-   "pageKind": "contract"
   },
   {
    "id": "dotmaps:9117",

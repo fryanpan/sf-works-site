@@ -3,7 +3,7 @@
   "fatalTable": {
    "2014": 31,
    "2015": 31,
-   "2016": 29,
+   "2016": 32,
    "2017": 20,
    "2018": 23,
    "2019": 29,
@@ -464,13 +464,13 @@
   }
  },
  "source": {
-  "centerlinesFetched": "2026-12-28",
-  "fatalFetched": "2026-12-16",
+  "centerlinesFetched": "2026-12-30",
+  "fatalFetched": "2026-12-30",
   "hinFetched": "2026-09-30",
   "hospitalRead": "2026-10-21",
-  "partiesFetched": "2026-12-16",
+  "partiesFetched": "2026-12-30",
   "victims": 81465,
-  "victimsFetched": "2026-12-16",
+  "victimsFetched": "2026-12-30",
   "vzRead": "2026-10-21"
  },
  "suvCoded": {

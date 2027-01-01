@@ -834,12 +834,13 @@ def main():
     # layer, so a snapshot row on such a block is measured at the live
     # layer's mean row length for the block. Summing the live rows' own
     # geometry gives 472.6 miles against the plan's 472 (printed p. 20).
-    live_row_mi = {}
-    for r in live_recs:
-        p = r["_pts"]
-        if p and r.get("FACILITY_T"):
-            k = str(int(float(r["CNN"]))) if r.get("CNN") else path_key(p)
-            live_row_mi.setdefault(k, []).append(r["_mi"] if r["_mi"] is not None else line_miles([xy(*q) for q in p]))
+    # A row SFMTA added after the last capture is left out: it was in none of
+    # them, so a new bikeway can't change a closed year.
+    live_row_mi = bikeway_departed.captured_row_miles(
+        [(str(int(float(r["CNN"]))) if r.get("CNN") else path_key(r["_pts"]), r.get("CREATED_DATE"),
+          r["_mi"] if r["_mi"] is not None else line_miles([xy(*q) for q in r["_pts"]]))
+         for r in live_recs if r["_pts"] and r.get("FACILITY_T")],
+        max(dt.datetime.strptime(stamp[:8], "%Y%m%d").date() for stamp, _ in SNAPSHOT_CAPTURES))
     live_mean_row_mi = {k: sum(v) / len(v) for k, v in live_row_mi.items()}
 
     # A row SFMTA deleted from the live layer keeps its last line and row length, so the closed years it was in keep

@@ -1367,6 +1367,28 @@
    "script": null
   },
   {
+   "name": "signals-confirmed",
+   "title": "Signals the city says are on that its list leaves out or still calls pending",
+   "kind": "data",
+   "path": "analysis/crash-profiles/confirmed-signals.json",
+   "description": "The ones found so far, checked by hand, each with the page that says so. The file names what's known to be missing.",
+   "sources": [
+    {
+     "title": "SFMTA: Contract 65 New Traffic Signals",
+     "path": "https://www.sfmta.com/projects/contract-65-new-traffic-signals"
+    },
+    {
+     "title": "SFMTA: Preparing for Great Highway Changes",
+     "path": "https://www.sfmta.com/blog/preparing-great-highway-changes-new-traffic-signals-and-safety-improvements-place"
+    }
+   ],
+   "terms": "Facts from city web pages.",
+   "sections": [
+    "1.4"
+   ],
+   "script": null
+  },
+  {
    "name": "signal-list",
    "title": "The city's signals, as of May 2024",
    "kind": "data",
@@ -1445,7 +1467,8 @@
    "kind": "data",
    "path": [
     "site/data/street-roles/streets.json",
-    "site/data/street-roles/calm.json"
+    "site/data/street-roles/calm.json",
+    "site/data/street-roles/slow-index.json"
    ],
    "sources": [
     {

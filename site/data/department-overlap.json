@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-26",
+ "generated": "2026-12-30",
  "horizon": "2028-12-31",
  "adopted": "2025-03-04",
  "unit": "miles per direction of travel, the plan's unit",
@@ -8,25 +8,25 @@
   "feed": {
    "dataset": "btxj-k9uh",
    "url": "https://data.sf.gov/d/btxj-k9uh",
-   "queried": "2026-12-26",
-   "rows": 7611,
-   "jobs": 384
+   "queried": "2026-12-30",
+   "rows": 7646,
+   "jobs": 383
   },
   "sfmtaLayer": {
    "name": "SFMTA project layer, live from its ArcGIS service",
    "url": "https://www.sfmta.com/projects",
-   "generated": "2026-12-26"
+   "generated": "2026-12-30"
   },
   "plan": "[Biking and Rolling Plan, March 2025, Appendix L and North Star map \u2014 read 2026-09-29]",
-  "layer": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-02]",
+  "layer": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-30]",
   "pci": {
    "id": "78va-8dhi",
-   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-27]",
-   "queried": "2026-12-27",
-   "rows": 307731,
-   "blocks": 18423,
-   "repaveEvents": 24924,
-   "repavedBlocks": 16267,
+   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-30]",
+   "queried": "2026-12-30",
+   "rows": 307748,
+   "blocks": 18425,
+   "repaveEvents": 24938,
+   "repavedBlocks": 16269,
    "lightEvents": 3743,
    "undatedTreatments": 70,
    "widenedEventsAdded": 1172,
@@ -55,7 +55,7 @@
    "hasTreatmentTypeColumn": false
   }
  },
- "remainingMiles": 286.5,
+ "remainingMiles": 286.1,
  "summary": {
   "others": {
    "miles": 57.1,
@@ -67,8 +67,8 @@
    },
    "byWhen": {
     "in construction": 14.7,
-    "date passed, in design": 12.2,
-    "2026": 1.1,
+    "date passed, in design": 13.3,
+    "2026": 0.0,
     "2027": 9.6,
     "2028": 19.5
    },
@@ -96,16 +96,16 @@
    "projects": 29
   },
   "spot": {
-   "miles": 6.5,
-   "blocks": 35,
+   "miles": 7.0,
+   "blocks": 39,
    "byFlag": {
-    "upgrade": 2.9,
-    "other": 1.7,
-    "new": 1.9
+    "upgrade": 3.0,
+    "new": 2.2,
+    "other": 1.9
    },
    "byWhen": {
-    "in construction": 1.4,
-    "date passed, in design": 2.7,
+    "in construction": 3.5,
+    "date passed, in design": 1.2,
     "2026": 0.0,
     "2027": 2.4,
     "2028": 0.0
@@ -132,8 +132,8 @@
    },
    "streetscape and safety": {
     "in construction": 0.5,
-    "date passed, in design": 2.6,
-    "2026": 1.1,
+    "date passed, in design": 3.7,
+    "2026": 0.0,
     "2027": 1.2,
     "2028": 1.5
    },
@@ -150,10 +150,10 @@
   {
    "stage": "repaved",
    "from": "2025-04-01",
-   "to": "2026-12-24",
-   "could": 11.1,
+   "to": "2026-12-29",
+   "could": 11.3,
    "got": 0.9,
-   "blocks": 102,
+   "blocks": 103,
    "gotStreets": [
     "Folsom St",
     "Winston Dr"
@@ -167,14 +167,14 @@
     "in construction",
     "date passed, in design"
    ],
-   "could": 24.9,
-   "got": 7.7,
+   "could": 25.8,
+   "got": 7.5,
    "blocks": 187,
    "byScope": 0.0,
-   "bySfmta": 7.7,
+   "bySfmta": 7.5,
    "byCategory": {
-    "none": 8.39,
-    "met": 8.64,
+    "none": 9.45,
+    "met": 8.46,
     "short": 9.31,
     "already": 8.86
    },
@@ -2408,6 +2408,110 @@
      ]
     },
     {
+     "cnn": "13332000",
+     "cat": "none",
+     "street": "VISITACION AVE",
+     "wants": "Separated",
+     "has": "",
+     "job": "Visitacion Avenue Streetscape Project",
+     "slug": "6986f5",
+     "start": "2026-12-28",
+     "line": [
+      [
+       -122.41529,
+       37.7135
+      ],
+      [
+       -122.41562,
+       37.71359
+      ],
+      [
+       -122.41581,
+       37.71369
+      ],
+      [
+       -122.41595,
+       37.71382
+      ],
+      [
+       -122.4161,
+       37.71401
+      ],
+      [
+       -122.41619,
+       37.71427
+      ],
+      [
+       -122.41621,
+       37.71453
+      ],
+      [
+       -122.41615,
+       37.7148
+      ],
+      [
+       -122.41606,
+       37.71501
+      ],
+      [
+       -122.41587,
+       37.71528
+      ],
+      [
+       -122.41566,
+       37.71549
+      ],
+      [
+       -122.41543,
+       37.71567
+      ],
+      [
+       -122.41493,
+       37.71591
+      ],
+      [
+       -122.41422,
+       37.71621
+      ],
+      [
+       -122.41256,
+       37.7167
+      ],
+      [
+       -122.41227,
+       37.7168
+      ],
+      [
+       -122.41199,
+       37.71697
+      ],
+      [
+       -122.41177,
+       37.71718
+      ],
+      [
+       -122.41158,
+       37.71746
+      ],
+      [
+       -122.41147,
+       37.71771
+      ],
+      [
+       -122.41145,
+       37.71804
+      ],
+      [
+       -122.41149,
+       37.71828
+      ],
+      [
+       -122.41167,
+       37.71875
+      ]
+     ]
+    },
+    {
      "cnn": "13657000",
      "cat": "none",
      "street": "WILLIAMS AVE",
@@ -4048,26 +4152,6 @@
       [
        -122.39993,
        37.71621
-      ]
-     ]
-    },
-    {
-     "cnn": "6276000",
-     "cat": "met",
-     "street": "GOLDEN GATE AVE",
-     "wants": "Shared",
-     "has": "",
-     "job": "Various Locations Pavement Renovation No 78",
-     "slug": "309ca9",
-     "start": "2026-03-30",
-     "line": [
-      [
-       -122.43855,
-       37.77872
-      ],
-      [
-       -122.44021,
-       37.77851
       ]
      ]
     },
@@ -6360,14 +6444,14 @@
     "2027",
     "2028"
    ],
-   "could": 29.7,
+   "could": 28.6,
    "got": 3.3,
-   "blocks": 243,
+   "blocks": 242,
    "byScope": 0.1,
    "bySfmta": 3.2,
    "byCategory": {
     "already": 14.65,
-    "none": 14.48,
+    "none": 13.43,
     "short": 14.18,
     "met": 3.49
    },
@@ -9397,110 +9481,6 @@
       [
        -122.49472,
        37.73847
-      ]
-     ]
-    },
-    {
-     "cnn": "13332000",
-     "cat": "none",
-     "street": "VISITACION AVE",
-     "wants": "Separated",
-     "has": "",
-     "job": "Visitacion Avenue Streetscape Project",
-     "slug": "6986f5",
-     "start": "2026-12-28",
-     "line": [
-      [
-       -122.41529,
-       37.7135
-      ],
-      [
-       -122.41562,
-       37.71359
-      ],
-      [
-       -122.41581,
-       37.71369
-      ],
-      [
-       -122.41595,
-       37.71382
-      ],
-      [
-       -122.4161,
-       37.71401
-      ],
-      [
-       -122.41619,
-       37.71427
-      ],
-      [
-       -122.41621,
-       37.71453
-      ],
-      [
-       -122.41615,
-       37.7148
-      ],
-      [
-       -122.41606,
-       37.71501
-      ],
-      [
-       -122.41587,
-       37.71528
-      ],
-      [
-       -122.41566,
-       37.71549
-      ],
-      [
-       -122.41543,
-       37.71567
-      ],
-      [
-       -122.41493,
-       37.71591
-      ],
-      [
-       -122.41422,
-       37.71621
-      ],
-      [
-       -122.41256,
-       37.7167
-      ],
-      [
-       -122.41227,
-       37.7168
-      ],
-      [
-       -122.41199,
-       37.71697
-      ],
-      [
-       -122.41177,
-       37.71718
-      ],
-      [
-       -122.41158,
-       37.71746
-      ],
-      [
-       -122.41147,
-       37.71771
-      ],
-      [
-       -122.41145,
-       37.71804
-      ],
-      [
-       -122.41149,
-       37.71828
-      ],
-      [
-       -122.41167,
-       37.71875
       ]
      ]
     },
@@ -13116,7 +13096,7 @@
      "has": "painted lane",
      "job": "Various Locations Sewer Replacement No 26",
      "slug": "3c5f9e",
-     "start": "2027-08-31",
+     "start": "2027-10-29",
      "line": [
       [
        -122.46808,
@@ -15627,6 +15607,16 @@
     "short": 0.26
    }
   },
+  "6986f5": {
+   "cnns": [
+    "13332000"
+   ],
+   "overlapMiles": 1.06,
+   "plannedMiles": 0.0,
+   "byCategory": {
+    "none": 1.06
+   }
+  },
   "3eb676": {
    "cnns": [
     "7039001",
@@ -15731,16 +15721,6 @@
     "none": 0.19,
     "already": 0.38,
     "short": 0.09
-   }
-  },
-  "6986f5": {
-   "cnns": [
-    "13332000"
-   ],
-   "overlapMiles": 1.06,
-   "plannedMiles": 0.0,
-   "byCategory": {
-    "none": 1.06
    }
   },
   "76f286": {
@@ -16177,16 +16157,6 @@
     "none": 0.11
    }
   },
-  "3c5f9e": {
-   "cnns": [
-    "6983000"
-   ],
-   "overlapMiles": 0.06,
-   "plannedMiles": 0.0,
-   "byCategory": {
-    "short": 0.06
-   }
-  },
   "9dbafb": {
    "cnns": [
     "10133000",
@@ -16205,6 +16175,16 @@
    "byCategory": {
     "short": 0.68,
     "none": 0.36
+   }
+  },
+  "3c5f9e": {
+   "cnns": [
+    "6983000"
+   ],
+   "overlapMiles": 0.06,
+   "plannedMiles": 0.0,
+   "byCategory": {
+    "short": 0.06
    }
   },
   "0740ae": {
@@ -17284,7 +17264,7 @@
    "when": "no date",
    "bikeScope": false,
    "start": null,
-   "miles": 9.57,
+   "miles": 9.21,
    "slug": "66a62b"
   },
   {
@@ -17488,6 +17468,16 @@
    "slug": "d7e33a"
   },
   {
+   "name": "PW As Needed Spot Sewer Replacement No 48",
+   "department": "Public Works",
+   "kind": "spot repairs",
+   "when": "in construction",
+   "bikeScope": null,
+   "start": "2026-09-01",
+   "miles": 2.12,
+   "slug": "116857"
+  },
+  {
    "name": "Contract 66 New Traffic Signals",
    "department": "SFMTA",
    "kind": "SFMTA bike and safety",
@@ -17576,16 +17566,6 @@
    "start": "2024-09-25",
    "miles": 1.6,
    "slug": "7310c9"
-  },
-  {
-   "name": "PW As Needed Spot Sewer Replacement No 48",
-   "department": "Public Works",
-   "kind": "spot repairs",
-   "when": "date passed, in design",
-   "bikeScope": null,
-   "start": "2026-03-02",
-   "miles": 1.59,
-   "slug": "116857"
   },
   {
    "name": "Jefferson Street Quick-Build Project",
@@ -17771,7 +17751,7 @@
    "name": "Visitacion Avenue Streetscape Project",
    "department": "Public Works",
    "kind": "streetscape and safety",
-   "when": "2026",
+   "when": "date passed, in design",
    "bikeScope": null,
    "start": "2026-12-28",
    "miles": 1.06,
@@ -19173,7 +19153,7 @@
    "kind": "sewer, water and power",
    "when": "2027",
    "bikeScope": null,
-   "start": "2027-08-31",
+   "start": "2027-10-29",
    "miles": 0.03,
    "slug": "3c5f9e"
   }

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-26",
+ "generated": "2026-12-30",
  "since": "2010-01-01",
  "windows": {
   "engineering order": "since 2010-01-01",
@@ -24,27 +24,11 @@
   "probable": "a contract award on the project's streets for its kind of work, in its dates"
  },
  "counts": {
-  "records": 643,
-  "unmatched": 125,
-  "jobsWithRecord": 79
+  "records": 642,
+  "unmatched": 127,
+  "jobsWithRecord": 78
  },
  "byDotmapsId": {
-  "9116": [
-   {
-    "date": "2026-04-28",
-    "kind": "sfpuc",
-    "item": "7c",
-    "title": "Award Contract No. WD-2920, Water Main and Sewer Replacement on Moraga, Noriega, and Ortega Streets from 8th to 11th Avenue and Various Side Streets, to the responsible bidder that submitted the lowes",
-    "url": "https://www.sfpuc.gov/sites/default/files/about-us/commission/4.28.2026_M.pdf",
-    "decision": "approve the Consent Calendar",
-    "grade": "exact",
-    "matchedOn": [
-     "WD-2920: 8-inch Ductile Iron Water Main Replacement on Moraga, Noriega, and Ortega Streets from 11th to 7th Ave. and Various Side Streets",
-     "named as \u201cwd2920\u201d"
-    ],
-    "means": "the SFPUC Commission acted on this project by name"
-   }
-  ],
   "11711": [
    {
     "date": "2025-09-23",
@@ -666,22 +650,6 @@
     "means": "the Public Works Commission acted on this project by name"
    }
   ],
-  "69940": [
-   {
-    "date": "2026-04-28",
-    "kind": "sfpuc",
-    "item": "7a",
-    "title": "Award Contract No. WW-784 to J. Flores Construction Company, Inc to replace sections of existing sewer pipe throughout the City and County of San Francisco",
-    "url": "https://www.sfpuc.gov/sites/default/files/about-us/commission/4.28.2026_M.pdf",
-    "decision": "approve the Consent Calendar",
-    "grade": "exact",
-    "matchedOn": [
-     "PW As Needed Spot Sewer Replacement No 48",
-     "named as \u201cww784\u201d"
-    ],
-    "means": "the SFPUC Commission acted on this project by name"
-   }
-  ],
   "8113": [
    {
     "date": "2025-09-25",
@@ -1043,6 +1011,22 @@
     "matchedOn": [
      "PW As Needed Main Sewer Replacement No 10",
      "named as \u201cas needed main sewer replacement no 10\u201d"
+    ],
+    "means": "the SFPUC Commission acted on this project by name"
+   }
+  ],
+  "69940": [
+   {
+    "date": "2026-04-28",
+    "kind": "sfpuc",
+    "item": "7a",
+    "title": "Award Contract No. WW-784 to J. Flores Construction Company, Inc to replace sections of existing sewer pipe throughout the City and County of San Francisco",
+    "url": "https://www.sfpuc.gov/sites/default/files/about-us/commission/4.28.2026_M.pdf",
+    "decision": "approve the Consent Calendar",
+    "grade": "exact",
+    "matchedOn": [
+     "PW As Needed Spot Sewer Replacement No 48",
+     "named as \u201cww784\u201d"
     ],
     "means": "the SFPUC Commission acted on this project by name"
    }

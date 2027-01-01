@@ -671,43 +671,43 @@
    "all": {
     "by_basis": {
      "current_state_only": {
-      "rows": 66620,
-      "share": 0.9942,
-      "with_value": 66620
+      "rows": 66858,
+      "share": 0.9939,
+      "with_value": 66858
      },
      "unknown": {
-      "rows": 386,
-      "share": 0.0058,
+      "rows": 413,
+      "share": 0.0061,
       "with_value": 0
      }
     },
-    "non_null": 0.9942,
+    "non_null": 0.9939,
     "values": {
-     "": 386,
-     "heavy": 3861,
-     "light": 11335,
-     "medium": 51424
+     "": 413,
+     "heavy": 3870,
+     "light": 11383,
+     "medium": 51605
     }
    },
    "ksi": {
     "by_basis": {
      "current_state_only": {
-      "rows": 5327,
-      "share": 0.9922,
-      "with_value": 5327
+      "rows": 5346,
+      "share": 0.9917,
+      "with_value": 5346
      },
      "unknown": {
-      "rows": 42,
-      "share": 0.0078,
+      "rows": 45,
+      "share": 0.0083,
       "with_value": 0
      }
     },
-    "non_null": 0.9922,
+    "non_null": 0.9917,
     "values": {
-     "": 42,
-     "heavy": 289,
-     "light": 877,
-     "medium": 4161
+     "": 45,
+     "heavy": 291,
+     "light": 879,
+     "medium": 4176
     }
    }
   },
@@ -715,80 +715,80 @@
    "all": {
     "by_basis": {
      "current_state_only": {
-      "rows": 48394,
-      "share": 0.7222,
-      "with_value": 48394
+      "rows": 48567,
+      "share": 0.722,
+      "with_value": 48567
      },
      "not_applicable": {
-      "rows": 18496,
-      "share": 0.276,
+      "rows": 18571,
+      "share": 0.2761,
       "with_value": 0
      },
      "unknown": {
-      "rows": 116,
-      "share": 0.0017,
+      "rows": 133,
+      "share": 0.002,
       "with_value": 0
      }
     },
-    "non_null": 0.9976,
+    "non_null": 0.9973,
     "values": {
-     "": 18612,
+     "": 18704,
      "arterial_only": 127,
-     "arterial_x_arterial": 4072,
-     "arterial_x_collector": 4407,
+     "arterial_x_arterial": 4081,
+     "arterial_x_collector": 4432,
      "arterial_x_other": 104,
-     "arterial_x_residential": 8474,
+     "arterial_x_residential": 8494,
      "collector_only": 27,
-     "collector_x_collector": 5663,
+     "collector_x_collector": 5686,
      "collector_x_other": 62,
-     "collector_x_residential": 11809,
+     "collector_x_residential": 11851,
      "freeway_only": 5,
      "freeway_x_freeway": 4,
      "freeway_x_ramp": 8,
      "major_only": 4,
-     "major_x_arterial": 567,
-     "major_x_collector": 913,
-     "major_x_major": 567,
+     "major_x_arterial": 572,
+     "major_x_collector": 914,
+     "major_x_major": 568,
      "major_x_other": 1,
-     "major_x_residential": 1665,
+     "major_x_residential": 1671,
      "other_only": 18,
      "other_x_other": 36,
      "ramp_only": 5,
      "ramp_x_ramp": 5,
      "residential_only": 87,
-     "residential_x_other": 108,
-     "residential_x_residential": 9656
+     "residential_x_other": 109,
+     "residential_x_residential": 9696
     }
    },
    "ksi": {
     "by_basis": {
      "current_state_only": {
-      "rows": 3513,
-      "share": 0.6543,
-      "with_value": 3513
+      "rows": 3526,
+      "share": 0.6541,
+      "with_value": 3526
      },
      "not_applicable": {
-      "rows": 1845,
-      "share": 0.3436,
+      "rows": 1852,
+      "share": 0.3435,
       "with_value": 0
      },
      "unknown": {
-      "rows": 11,
-      "share": 0.002,
+      "rows": 13,
+      "share": 0.0024,
       "with_value": 0
      }
     },
-    "non_null": 0.9969,
+    "non_null": 0.9963,
     "values": {
-     "": 1856,
+     "": 1865,
      "arterial_only": 5,
      "arterial_x_arterial": 319,
-     "arterial_x_collector": 314,
+     "arterial_x_collector": 316,
      "arterial_x_other": 8,
-     "arterial_x_residential": 634,
-     "collector_x_collector": 429,
+     "arterial_x_residential": 635,
+     "collector_x_collector": 434,
      "collector_x_other": 7,
-     "collector_x_residential": 843,
+     "collector_x_residential": 846,
      "freeway_only": 1,
      "major_x_arterial": 44,
      "major_x_collector": 54,
@@ -799,7 +799,7 @@
      "ramp_x_ramp": 1,
      "residential_only": 10,
      "residential_x_other": 5,
-     "residential_x_residential": 666
+     "residential_x_residential": 668
     }
    }
   },
@@ -807,29 +807,234 @@
    "all": {
     "by_basis": {
      "definition_acs2022": {
-      "rows": 66669,
-      "share": 0.995,
-      "with_value": 66669
+      "rows": 66910,
+      "share": 0.9946,
+      "with_value": 66910
      },
      "unknown": {
-      "rows": 337,
-      "share": 0.005,
+      "rows": 361,
+      "share": 0.0054,
       "with_value": 0
      }
     },
-    "non_null": 0.995,
+    "non_null": 0.9946,
     "values": {
-     "": 337,
-     "false": 45768,
-     "true": 20901
+     "": 361,
+     "false": 45930,
+     "true": 20980
     }
    },
    "ksi": {
     "by_basis": {
      "definition_acs2022": {
-      "rows": 5341,
-      "share": 0.9948,
-      "with_value": 5341
+      "rows": 5360,
+      "share": 0.9942,
+      "with_value": 5360
+     },
+     "unknown": {
+      "rows": 31,
+      "share": 0.0058,
+      "with_value": 0
+     }
+    },
+    "non_null": 0.9942,
+    "values": {
+     "": 31,
+     "false": 3688,
+     "true": 1672
+    }
+   }
+  },
+  "lanes": {
+   "all": {
+    "by_basis": {
+     "current_state_only": {
+      "rows": 66822,
+      "share": 0.9933,
+      "with_value": 66822
+     },
+     "unknown": {
+      "rows": 449,
+      "share": 0.0067,
+      "with_value": 0
+     }
+    },
+    "non_null": 0.9933,
+    "values": {
+     "": 449,
+     "0": 177,
+     "1": 24548,
+     "2": 23794,
+     "3": 13769,
+     "4": 3828,
+     "5": 706
+    }
+   },
+   "ksi": {
+    "by_basis": {
+     "current_state_only": {
+      "rows": 5342,
+      "share": 0.9909,
+      "with_value": 5342
+     },
+     "unknown": {
+      "rows": 49,
+      "share": 0.0091,
+      "with_value": 0
+     }
+    },
+    "non_null": 0.9909,
+    "values": {
+     "": 49,
+     "0": 12,
+     "1": 1947,
+     "2": 1964,
+     "3": 1082,
+     "4": 283,
+     "5": 54
+    }
+   }
+  },
+  "painted_safety_zone": {
+   "all": {
+    "by_basis": {
+     "dated": {
+      "rows": 67147,
+      "share": 0.9982,
+      "with_value": 67147
+     },
+     "unknown": {
+      "rows": 124,
+      "share": 0.0018,
+      "with_value": 0
+     }
+    },
+    "non_null": 0.9982,
+    "values": {
+     "": 124,
+     "false": 64385,
+     "true": 2762
+    }
+   },
+   "ksi": {
+    "by_basis": {
+     "dated": {
+      "rows": 5379,
+      "share": 0.9978,
+      "with_value": 5379
+     },
+     "unknown": {
+      "rows": 12,
+      "share": 0.0022,
+      "with_value": 0
+     }
+    },
+    "non_null": 0.9978,
+    "values": {
+     "": 12,
+     "false": 5124,
+     "true": 255
+    }
+   }
+  },
+  "posted_speed_limit_mph": {
+   "all": {
+    "by_basis": {
+     "current_state_only": {
+      "rows": 52931,
+      "share": 0.7868,
+      "with_value": 52931
+     },
+     "dated": {
+      "rows": 13140,
+      "share": 0.1953,
+      "with_value": 13140
+     },
+     "unknown": {
+      "rows": 1200,
+      "share": 0.0178,
+      "with_value": 0
+     }
+    },
+    "non_null": 0.9822,
+    "values": {
+     "": 1200,
+     "15": 1,
+     "20": 3203,
+     "25": 54524,
+     "30": 5220,
+     "35": 2181,
+     "40": 454,
+     "45": 488
+    }
+   },
+   "ksi": {
+    "by_basis": {
+     "current_state_only": {
+      "rows": 4177,
+      "share": 0.7748,
+      "with_value": 4177
+     },
+     "dated": {
+      "rows": 1092,
+      "share": 0.2026,
+      "with_value": 1092
+     },
+     "unknown": {
+      "rows": 122,
+      "share": 0.0226,
+      "with_value": 0
+     }
+    },
+    "non_null": 0.9774,
+    "values": {
+     "": 122,
+     "20": 315,
+     "25": 4237,
+     "30": 465,
+     "35": 167,
+     "40": 39,
+     "45": 46
+    }
+   }
+  },
+  "signal_present": {
+   "all": {
+    "by_basis": {
+     "current_state_only": {
+      "rows": 570,
+      "share": 0.0085,
+      "with_value": 570
+     },
+     "dated": {
+      "rows": 66402,
+      "share": 0.9871,
+      "with_value": 66402
+     },
+     "unknown": {
+      "rows": 299,
+      "share": 0.0044,
+      "with_value": 0
+     }
+    },
+    "non_null": 0.9956,
+    "values": {
+     "": 299,
+     "false": 35259,
+     "true": 31713
+    }
+   },
+   "ksi": {
+    "by_basis": {
+     "current_state_only": {
+      "rows": 38,
+      "share": 0.007,
+      "with_value": 38
+     },
+     "dated": {
+      "rows": 5325,
+      "share": 0.9878,
+      "with_value": 5325
      },
      "unknown": {
       "rows": 28,
@@ -840,213 +1045,8 @@
     "non_null": 0.9948,
     "values": {
      "": 28,
-     "false": 3677,
-     "true": 1664
-    }
-   }
-  },
-  "lanes": {
-   "all": {
-    "by_basis": {
-     "current_state_only": {
-      "rows": 66583,
-      "share": 0.9937,
-      "with_value": 66583
-     },
-     "unknown": {
-      "rows": 423,
-      "share": 0.0063,
-      "with_value": 0
-     }
-    },
-    "non_null": 0.9937,
-    "values": {
-     "": 423,
-     "0": 176,
-     "1": 24455,
-     "2": 23714,
-     "3": 13718,
-     "4": 3816,
-     "5": 704
-    }
-   },
-   "ksi": {
-    "by_basis": {
-     "current_state_only": {
-      "rows": 5323,
-      "share": 0.9914,
-      "with_value": 5323
-     },
-     "unknown": {
-      "rows": 46,
-      "share": 0.0086,
-      "with_value": 0
-     }
-    },
-    "non_null": 0.9914,
-    "values": {
-     "": 46,
-     "0": 12,
-     "1": 1943,
-     "2": 1954,
-     "3": 1079,
-     "4": 281,
-     "5": 54
-    }
-   }
-  },
-  "painted_safety_zone": {
-   "all": {
-    "by_basis": {
-     "dated": {
-      "rows": 66899,
-      "share": 0.9984,
-      "with_value": 66899
-     },
-     "unknown": {
-      "rows": 107,
-      "share": 0.0016,
-      "with_value": 0
-     }
-    },
-    "non_null": 0.9984,
-    "values": {
-     "": 107,
-     "false": 64166,
-     "true": 2733
-    }
-   },
-   "ksi": {
-    "by_basis": {
-     "dated": {
-      "rows": 5359,
-      "share": 0.9981,
-      "with_value": 5359
-     },
-     "unknown": {
-      "rows": 10,
-      "share": 0.0019,
-      "with_value": 0
-     }
-    },
-    "non_null": 0.9981,
-    "values": {
-     "": 10,
-     "false": 5107,
-     "true": 252
-    }
-   }
-  },
-  "posted_speed_limit_mph": {
-   "all": {
-    "by_basis": {
-     "current_state_only": {
-      "rows": 52747,
-      "share": 0.7872,
-      "with_value": 52747
-     },
-     "dated": {
-      "rows": 13086,
-      "share": 0.1953,
-      "with_value": 13086
-     },
-     "unknown": {
-      "rows": 1173,
-      "share": 0.0175,
-      "with_value": 0
-     }
-    },
-    "non_null": 0.9825,
-    "values": {
-     "": 1173,
-     "15": 1,
-     "20": 3148,
-     "25": 54376,
-     "30": 5201,
-     "35": 2170,
-     "40": 453,
-     "45": 484
-    }
-   },
-   "ksi": {
-    "by_basis": {
-     "current_state_only": {
-      "rows": 4165,
-      "share": 0.7757,
-      "with_value": 4165
-     },
-     "dated": {
-      "rows": 1085,
-      "share": 0.2021,
-      "with_value": 1085
-     },
-     "unknown": {
-      "rows": 119,
-      "share": 0.0222,
-      "with_value": 0
-     }
-    },
-    "non_null": 0.9778,
-    "values": {
-     "": 119,
-     "20": 308,
-     "25": 4228,
-     "30": 463,
-     "35": 166,
-     "40": 39,
-     "45": 46
-    }
-   }
-  },
-  "signal_present": {
-   "all": {
-    "by_basis": {
-     "current_state_only": {
-      "rows": 566,
-      "share": 0.0084,
-      "with_value": 566
-     },
-     "dated": {
-      "rows": 66165,
-      "share": 0.9874,
-      "with_value": 66165
-     },
-     "unknown": {
-      "rows": 275,
-      "share": 0.0041,
-      "with_value": 0
-     }
-    },
-    "non_null": 0.9959,
-    "values": {
-     "": 275,
-     "false": 35137,
-     "true": 31594
-    }
-   },
-   "ksi": {
-    "by_basis": {
-     "current_state_only": {
-      "rows": 38,
-      "share": 0.0071,
-      "with_value": 38
-     },
-     "dated": {
-      "rows": 5306,
-      "share": 0.9883,
-      "with_value": 5306
-     },
-     "unknown": {
-      "rows": 25,
-      "share": 0.0047,
-      "with_value": 0
-     }
-    },
-    "non_null": 0.9953,
-    "values": {
-     "": 25,
-     "false": 3026,
-     "true": 2318
+     "false": 3033,
+     "true": 2330
     }
    }
   },
@@ -1054,40 +1054,40 @@
    "all": {
     "by_basis": {
      "dated": {
-      "rows": 66858,
-      "share": 0.9978,
-      "with_value": 66858
-     },
-     "unknown": {
-      "rows": 148,
-      "share": 0.0022,
-      "with_value": 0
-     }
-    },
-    "non_null": 0.9978,
-    "values": {
-     "": 148,
-     "false": 66776,
-     "true": 82
-    }
-   },
-   "ksi": {
-    "by_basis": {
-     "dated": {
-      "rows": 5355,
+      "rows": 67099,
       "share": 0.9974,
-      "with_value": 5355
+      "with_value": 67099
      },
      "unknown": {
-      "rows": 14,
+      "rows": 172,
       "share": 0.0026,
       "with_value": 0
      }
     },
     "non_null": 0.9974,
     "values": {
-     "": 14,
-     "false": 5347,
+     "": 172,
+     "false": 67012,
+     "true": 87
+    }
+   },
+   "ksi": {
+    "by_basis": {
+     "dated": {
+      "rows": 5374,
+      "share": 0.9968,
+      "with_value": 5374
+     },
+     "unknown": {
+      "rows": 17,
+      "share": 0.0032,
+      "with_value": 0
+     }
+    },
+    "non_null": 0.9968,
+    "values": {
+     "": 17,
+     "false": 5366,
      "true": 8
     }
    }
@@ -1096,41 +1096,41 @@
    "all": {
     "by_basis": {
      "dated": {
-      "rows": 66863,
-      "share": 0.9979,
-      "with_value": 66863
+      "rows": 67104,
+      "share": 0.9975,
+      "with_value": 67104
      },
      "unknown": {
-      "rows": 143,
-      "share": 0.0021,
+      "rows": 167,
+      "share": 0.0025,
       "with_value": 0
      }
     },
-    "non_null": 0.9979,
+    "non_null": 0.9975,
     "values": {
-     "": 143,
-     "false": 66604,
-     "true": 259
+     "": 167,
+     "false": 66830,
+     "true": 274
     }
    },
    "ksi": {
     "by_basis": {
      "dated": {
-      "rows": 5356,
-      "share": 0.9976,
-      "with_value": 5356
+      "rows": 5375,
+      "share": 0.997,
+      "with_value": 5375
      },
      "unknown": {
-      "rows": 13,
-      "share": 0.0024,
+      "rows": 16,
+      "share": 0.003,
       "with_value": 0
      }
     },
-    "non_null": 0.9976,
+    "non_null": 0.997,
     "values": {
-     "": 13,
-     "false": 5325,
-     "true": 31
+     "": 16,
+     "false": 5342,
+     "true": 33
     }
    }
   },
@@ -1138,51 +1138,51 @@
    "all": {
     "by_basis": {
      "current_state_only": {
-      "rows": 66677,
-      "share": 0.9951,
-      "with_value": 66677
+      "rows": 66918,
+      "share": 0.9948,
+      "with_value": 66918
      },
      "unknown": {
-      "rows": 329,
-      "share": 0.0049,
+      "rows": 353,
+      "share": 0.0052,
       "with_value": 0
      }
     },
-    "non_null": 0.9951,
+    "non_null": 0.9948,
     "values": {
-     "": 329,
-     "arterial": 18344,
-     "collector": 22184,
-     "freeway": 53,
-     "major": 3870,
+     "": 353,
+     "arterial": 18404,
+     "collector": 22258,
+     "freeway": 54,
+     "major": 3884,
      "other": 113,
      "ramp": 52,
-     "residential": 22061
+     "residential": 22153
     }
    },
    "ksi": {
     "by_basis": {
      "current_state_only": {
-      "rows": 5335,
-      "share": 0.9937,
-      "with_value": 5335
+      "rows": 5354,
+      "share": 0.9931,
+      "with_value": 5354
      },
      "unknown": {
-      "rows": 34,
-      "share": 0.0063,
+      "rows": 37,
+      "share": 0.0069,
       "with_value": 0
      }
     },
-    "non_null": 0.9937,
+    "non_null": 0.9931,
     "values": {
-     "": 34,
-     "arterial": 1534,
-     "collector": 1736,
+     "": 37,
+     "arterial": 1538,
+     "collector": 1745,
      "freeway": 6,
      "major": 310,
      "other": 19,
      "ramp": 5,
-     "residential": 1725
+     "residential": 1731
     }
    }
   },
@@ -1190,47 +1190,47 @@
    "all": {
     "by_basis": {
      "dated": {
-      "rows": 66152,
-      "share": 0.9873,
-      "with_value": 66152
+      "rows": 66388,
+      "share": 0.9869,
+      "with_value": 66388
      },
      "unknown": {
-      "rows": 854,
-      "share": 0.0127,
+      "rows": 883,
+      "share": 0.0131,
       "with_value": 0
      }
     },
-    "non_null": 0.9873,
+    "non_null": 0.9869,
     "values": {
-     "": 854,
-     "false": 65153,
-     "true": 999
+     "": 883,
+     "false": 65373,
+     "true": 1015
     }
    },
    "ksi": {
     "by_basis": {
      "dated": {
-      "rows": 5287,
-      "share": 0.9847,
-      "with_value": 5287
+      "rows": 5306,
+      "share": 0.9842,
+      "with_value": 5306
      },
      "unknown": {
-      "rows": 82,
-      "share": 0.0153,
+      "rows": 85,
+      "share": 0.0158,
       "with_value": 0
      }
     },
-    "non_null": 0.9847,
+    "non_null": 0.9842,
     "values": {
-     "": 82,
-     "false": 5199,
+     "": 85,
+     "false": 5218,
      "true": 88
     }
    }
   }
  },
- "ksi_rows": 5369,
- "rows": 67006,
+ "ksi_rows": 5391,
+ "rows": 67271,
  "sources": {
   "bci": {
    "id": "https://services6.arcgis.com/bom7L4u7y1k0qkF1/arcgis/rest/services/Bike_Comfort_Index_Score/FeatureServer/4",
@@ -1244,8 +1244,8 @@
   },
   "crashes": {
    "id": "ubvf-ztfx",
-   "read_on": "2026-12-11",
-   "rows": 67006
+   "read_on": "2026-12-30",
+   "rows": 67271
   },
   "epc": {
    "id": "https://services3.arcgis.com/i2dkYWmb4wHvYPda/arcgis/rest/services/draft_equity_priority_communities_pba2050plus_acs2022a/FeatureServer/0",
@@ -1279,7 +1279,7 @@
   },
   "streets": {
    "id": "3psu-pn9h",
-   "read_on": "2026-12-28",
+   "read_on": "2026-12-30",
    "rows": 17176
   },
   "traffic_calming": {
@@ -1289,9 +1289,9 @@
   }
  },
  "street_block_join": {
-  "node_all": 622,
-  "node_primary_rd": 36331,
-  "none": 148,
-  "segment": 29905
+  "node_all": 623,
+  "node_primary_rd": 36463,
+  "none": 172,
+  "segment": 30013
  }
 }

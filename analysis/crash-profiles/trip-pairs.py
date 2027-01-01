@@ -55,7 +55,7 @@ Needs numpy, pandas and scipy (the VM's ActivitySim venv has them).
 """
 import pathlib, sys  # noqa: E401
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
-from lib import paths  # noqa: E402
+from lib import paths, trip_weights  # noqa: E402
 import argparse
 import gzip
 import hashlib
@@ -111,7 +111,8 @@ def inputs(run):
     files = {"final_trips.csv": run / "final_trips.csv", "final_tours.csv": run / "final_tours.csv",
              "final_persons.csv": run / "final_persons.csv", "final_households.csv": run / "final_households.csv",
              "land_use_maz.csv": MAZ, "streets.json": STREETS}
-    return files, {k: sha(v) for k, v in files.items()}
+    hashes = {k: sha(v) for k, v in files.items() if k != "streets.json"}
+    return files, dict(hashes, **{"streets.json network": trip_weights.network_sha()})
 
 
 def node_xy(S):
@@ -428,12 +429,12 @@ def check_outputs(with_use=True):
     check(purposes == trips, "purposes don't sum to trips", errs)
     check(meta["kept_trips"] + sum(meta["dropped_trips"].values()) == meta["model_trips"],
           "kept plus dropped differ from the model's total", errs)
-    check(meta["inputs"]["streets.json"] == sha(STREETS), "streets.json changed since the pairs were built: rerun "
+    check(meta["inputs"].get("streets.json network") == trip_weights.network_sha(), "streets.json's network changed since the pairs were built: rerun "
           "analysis/crash-profiles/trip-pairs-vm.sh", errs)
     use = OUT_DIR / "use.json"
     if with_use and use.exists():
         u = json.load(open(use))
-        check(u["inputs"] == {"pairs.csv.gz": sha(PAIRS), "streets.json": sha(STREETS)},
+        check(u["inputs"] == {"pairs.csv.gz": sha(PAIRS), "streets.json network": trip_weights.network_sha()},
               "use.json was built from other pairs or streets: rerun trip-pairs-vm.sh weights", errs)
         for m in ("walk", "bike"):
             check(len(u["use"][m]) == len(json.load(open(STREETS))["blocks"]["cnn"]), "use.json %s length" % m, errs)

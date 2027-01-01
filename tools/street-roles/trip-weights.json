@@ -1,0 +1,175 @@
+{
+ "about": "How much each kind of daily place counts in the residents figures: its share of the trips SF residents make to these six kinds. trips is 100 trips by purpose at the destination. parts splits a purpose over kinds of place, as shares of that purpose, each measured (source) or our choice (choice). kinds says which parts make up each of the six kinds, with weight, the share the build reads. street-roles.py trip_weights() works the weights out from the rest and stops if they differ.",
+ "trips": {
+  "source": "bats",
+  "percent": {
+   "shop": 7.1,
+   "errand": 4.0,
+   "meal": 6.2,
+   "social or recreational": 10.5,
+   "school": 1.9
+  }
+ },
+ "parts": {
+  "groceries": {
+   "purpose": "shop",
+   "share": 0.3433,
+   "measured": "Groceries were bought on 13.8% of days and any goods on 40.2%",
+   "source": "groceries"
+  },
+  "shops": {
+   "purpose": "shop",
+   "share": 0.2189,
+   "choice": "The rest of shopping, split evenly between shops, hardware stores and pharmacies"
+  },
+  "hardware": {
+   "purpose": "shop",
+   "share": 0.2189,
+   "choice": "As shops"
+  },
+  "pharmacy": {
+   "purpose": "shop",
+   "share": 0.2189,
+   "choice": "As shops"
+  },
+  "library": {
+   "purpose": "errand",
+   "share": 0.0843,
+   "measured": "San Francisco Public Library counted 4,315,363 visits in the year to June 2025, 11,823 a day, against 140,331 errand trips a day by SF residents (4.0% of 3,508,274)",
+   "source": "sfpl",
+   "choice": "Every visit counts as one trip by an SF resident, on a weekday or a weekend"
+  },
+  "restaurants, pizza and coffee": {
+   "purpose": "meal",
+   "share": 1.0,
+   "measured": "Every meal trip",
+   "source": "bats"
+  },
+  "park": {
+   "purpose": "social or recreational",
+   "share": 0.3412,
+   "measured": "Exercise, such as a walk, a run or the dog, is 4.89 of 14.33 social and recreational trips",
+   "source": "nhts",
+   "choice": "Exercise trips stand in for park visits, since neither trip survey counts them on their own. Each names parks beside other outings, such as movies and museums"
+  },
+  "elementary": {
+   "purpose": "school",
+   "share": 0.338,
+   "measured": "School trips by children 5 to 10",
+   "source": "nhts"
+  },
+  "high": {
+   "purpose": "school",
+   "share": 0.22,
+   "measured": "School trips by children 14 to 17",
+   "source": "nhts"
+  }
+ },
+ "kinds": {
+  "grocery": {
+   "parts": [
+    "groceries"
+   ],
+   "weight": 0.2018
+  },
+  "library": {
+   "parts": [
+    "library"
+   ],
+   "weight": 0.0279
+  },
+  "park": {
+   "parts": [
+    "park"
+   ],
+   "weight": 0.2966
+  },
+  "commercial": {
+   "parts": [
+    "shops",
+    "hardware",
+    "pharmacy"
+   ],
+   "weight": 0.386
+  },
+  "elementary": {
+   "parts": [
+    "elementary"
+   ],
+   "weight": 0.0531
+  },
+  "high": {
+   "parts": [
+    "high"
+   ],
+   "weight": 0.0346
+  }
+ },
+ "shops": {
+  "choice": "What counts as a trip to a commercial district. No survey says, so this is our choice. A and C show how much it matters",
+  "used": "B",
+  "A": [
+   "shops"
+  ],
+  "B": [
+   "shops",
+   "hardware",
+   "pharmacy"
+  ],
+  "C": [
+   "shops",
+   "hardware",
+   "pharmacy",
+   "restaurants, pizza and coffee"
+  ]
+ },
+ "vary": {
+  "about": "How far each choice could be off, as shares of its purpose. street-roles.py recount tries every combination, with A, B and C above, for the range on the About page",
+  "library": [
+   0.0421,
+   0.1264
+  ],
+  "park": [
+   0.17,
+   0.69
+  ],
+  "groceries": [
+   0.25,
+   0.45
+  ],
+  "why": {
+   "library": "Half to one and a half times the library's count, since visits include people from outside SF and weekends",
+   "park": "Half of exercise trips, to exercise and every visit to a park, movie, bar or museum together (9.87 of 14.33)",
+   "groceries": "About a quarter to nearly half of shopping, around the 34% measured"
+  }
+ },
+ "left_out": "Middle school, work, clinics, laundromats, post offices, stations, and visits to friends, which the residents figures don't cover",
+ "sources": {
+  "bats": {
+   "what": "MTC, 2023 Bay Area Travel Study final report, Table 32, trips by destination purpose for San Francisco County residents. 114,163 trips reported, 3,508,274 weighted, on a Tuesday, Wednesday or Thursday in 2023. MTC calls the results preliminary, and legs aren't joined into trips",
+   "url": "https://mtc.ca.gov/sites/default/files/documents/2026-02/BATS2023ConsultantFinalReport.pdf",
+   "read": "2026-12-25"
+  },
+  "codes": {
+   "what": "MTC's list of what each purpose holds: shop is groceries, pharmacy and big items, and errand is post office, medical, haircut and gas",
+   "url": "https://github.com/BayAreaMetro/travel-diary-survey-tools/blob/main/src/data_canon/codebook/trips.py",
+   "read": "2026-12-25"
+  },
+  "nhts": {
+   "what": "2017 National Household Travel Survey, San Francisco and Oakland metro residents who live at 10,000 or more people a square mile: 7,111 trips by 1,597 people. School ages are from the whole metro's 381 school trips",
+   "url": "https://nhts.ornl.gov/",
+   "read": "2026-12-25"
+  },
+  "groceries": {
+   "what": "13.8% of Americans shopped for groceries on an average day in 2014 to 2017 (USDA), against 40.2% who bought any goods in 2017 (BLS). Both are from the American Time Use Survey",
+   "url": "https://www.ers.usda.gov/media/8917/eib-213.pdf",
+   "url2": "https://www.bls.gov/news.release/archives/atus_06282018.htm",
+   "read": "2026-12-25"
+  },
+  "sfpl": {
+   "what": "San Francisco Public Library, system-wide statistics for fiscal year 2024-25 (July 2024 to June 2025): 4,315,363 library visits, at the Main Library, the branches and mobile outreach",
+   "url": "https://sfpl.org/sites/default/files/2025-11/SFPL%20Statistics_System-wide_FY2025.pdf",
+   "read": "2026-12-29"
+  }
+ }
+}

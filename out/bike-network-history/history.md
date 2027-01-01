@@ -1,6 +1,6 @@
 # The bike network by year, 2015–2026
 
-Miles of bikeway, the miles that meet the Biking and Rolling Plan's all-ages test, and how many residents, K-12 schools (public and private) and library branches sit within a 0.25-mile walk of an all-ages segment. Generated 2026-12-25 by `tools/bike-network/bike-network-history.py`.
+Miles of bikeway, the miles that meet the Biking and Rolling Plan's all-ages test, and how many residents, K-12 schools (public and private) and library branches sit within a 0.25-mile walk of an all-ages segment. Generated 2026-12-30 by `tools/bike-network/bike-network-history.py`.
 
 Every figure uses the [plan](https://www.sfmta.com/media/41810/download)'s definitions. **Miles are counted per direction row**, as SFMTA's bikeway layer holds them and as the plan's 472 miles (printed p. 20) are counted; a two-way street with a lane each way counts twice. **All-ages** is the plan's high-quality test (printed p. 24; [Appendix G](https://www.sfmta.com/media/41946/download)): Class I, Class IV and Slow Streets; Class II with Bike Comfort Index above 80; Class III with traffic calming and BCI above 80. The calming condition is in no published dataset and is not applied, so Class III rows are admitted on BCI alone; the third column is their size.
 
@@ -17,7 +17,7 @@ Every figure uses the [plan](https://www.sfmta.com/media/41810/download)'s defin
 | 2023 | 463.3 | 216.0 | 13.1 | 80% (665,360 of 836,321) | 144 of 209 (69%) | 20 of 27 (74%) | archived snapshots |
 | 2024 | 472.2 | 226.1 | 13.5 | 81% (668,701 of 830,235) | 151 of 218 (69%) | 21 of 27 (78%) | archived snapshots |
 | 2025 | 471.8 | 228.3 | 14.0 | 80% (667,942 of 830,235) | 152 of 221 (69%) | 20 of 27 (74%) | archived snapshots |
-| 2026 | 473.4 | 232.3 | 14.2 | 80% (665,722 of 830,235) | 153 of 221 (69%) | 20 of 27 (74%) | current |
+| 2026 | 475.4 | 233.0 | 14.2 | 80% (665,722 of 830,235) | 153 of 221 (69%) | 20 of 27 (74%) | current |
 
 Denominators: residents are every census block in San Francisco County; schools are K-12 schools, public ones of the counted types and private ones from DataSF, open on 09-01 of the year; libraries are SFPL branches plus the Main Library open that year.
 
@@ -46,8 +46,8 @@ The plan prints (p. 20, [primary — read 2026-09-22]) a network that "has grown
 
 | Figure | Plan | This table | Note |
 | --- | ---: | ---: | --- |
-| Network miles | 472 | 473.4 (2026); 472.2 (2024) | live rows' geometry summed; the layer's own LENGTH column sums to 474.2 and LENGTH_FT to 470.9 |
-| Protected (Class IV) miles | 41 | 50.5 (2024); 57.0 (2026) | SFMTA's blog gave 50 separated miles on 2026-05-28; counted once per block, 35.2 miles in 2024; 41.1 row miles in 2021; 3.0 miles carry no install year; 8.2 live miles are contraflow |
+| Network miles | 472 | 475.4 (2026); 472.2 (2024) | live rows' geometry summed; the layer's own LENGTH column sums to 476.2 and LENGTH_FT to 472.9 |
+| Protected (Class IV) miles | 41 | 50.5 (2024); 57.8 (2026) | SFMTA's blog gave 50 separated miles on 2026-05-28; counted once per block, 35.2 miles in 2024; 41.1 row miles in 2021; 3.0 miles carry no install year; 8.6 live miles are contraflow |
 | Slow Street miles | 32 | 31.4 (2024) | the dataset's implemented segments sum to 15.7 centreline miles by their own geometry, counted in both directions as the plan does |
 | Car-free miles | 7 | — | the bikeway layer has no car-free class; JFK Promenade and the Great Highway are Class I rows |
 | Residents within a quarter mile, 2024 | 80% | 81% | the gap is taken up below |
@@ -73,7 +73,7 @@ For a reader who wants the network counted once per block rather than per direct
 | 2023 | 242.6 | 114.3 | 5,476 | 2,930 |
 | 2024 | 245.2 | 117.9 | 5,526 | 2,946 |
 | 2025 | 244.4 | 119.2 | 5,518 | 2,937 |
-| 2026 | 244.5 | 120.9 | 5,557 | 2,948 |
+| 2026 | 245.3 | 121.5 | 5,589 | 2,958 |
 
 ## What each year rests on
 
@@ -90,7 +90,7 @@ For a reader who wants the network counted once per block rather than per direct
 | 2023 | bracketed by captures 2022-12-09 and 2024-03-31; changes inside the gap dated by UPDATE_YR where present | ACS 2019–2023 block-group totals, spread over 2020 blocks by their 2020 census shares |
 | 2024 | bracketed by captures 2024-03-31 and 2025-12-08; changes inside the gap dated by UPDATE_YR where present | ACS 2020–2024 block-group totals, spread over 2020 blocks by their 2020 census shares |
 | 2025 | bracketed by captures 2025-12-08 and 2026-02-15; changes inside the gap dated by UPDATE_YR where present | ACS 2020–2024 block-group totals, spread over 2020 blocks by their 2020 census shares; the 2020–2024 ACS is the latest released, so 2025 is held at it |
-| 2026 | live layer as of 2026-12-23 (year to date) | ACS 2020–2024 block-group totals, spread over 2020 blocks by their 2020 census shares; the 2020–2024 ACS is the latest released, so 2026 is held at it |
+| 2026 | live layer as of 2026-12-30 (year to date) | ACS 2020–2024 block-group totals, spread over 2020 blocks by their 2020 census shares; the 2020–2024 ACS is the latest released, so 2026 is held at it |
 
 Per-year notes on the network reconstruction (counts of blocks):
 
@@ -122,9 +122,9 @@ Per-year notes on the network reconstruction (counts of blocks):
 | 2023 | 192.6 | 44.5 | 13.1 | 25.4 | 27.6 | 9.0 | 14.4 | 158.4 | 0.0 |
 | 2024 | 203.0 | 44.6 | 13.5 | 25.4 | 27.8 | 8.8 | 14.4 | 168.1 | 0.0 |
 | 2025 | 205.4 | 44.5 | 14.0 | 25.4 | 27.8 | 8.5 | 14.4 | 169.8 | 0.0 |
-| 2026 | 209.4 | 42.8 | 14.2 | 25.4 | 28.0 | 8.5 | 14.4 | 175.2 | 0.0 |
+| 2026 | 210.1 | 42.8 | 14.2 | 25.4 | 28.0 | 8.5 | 14.4 | 176.0 | 0.0 |
 
-The layer carries 87 off-street paths with no street segment number (CNN): the Presidio's trails on federal land (NOTES says PRESIDIO), and paths elsewhere, named (Kirkham Path, SFSU Path, Vicente Path, Cesar Chavez St, San Jose Ave, McCoppin Stub Path) or unnamed. Both are in every figure above (INCLUDE_PRESIDIO is on); the Presidio column (every row whose NOTES says PRESIDIO, paths and signed routes alike) lets the all-ages figure be read without federal land. In 2026 the Presidio's bikeways are 50.8 of 473.4 network miles.
+The layer carries 87 off-street paths with no street segment number (CNN): the Presidio's trails on federal land (NOTES says PRESIDIO), and paths elsewhere, named (Kirkham Path, SFSU Path, Vicente Path, Cesar Chavez St, San Jose Ave, McCoppin Stub Path) or unnamed. Both are in every figure above (INCLUDE_PRESIDIO is on); the Presidio column (every row whose NOTES says PRESIDIO, paths and signed routes alike) lets the all-ages figure be read without federal land. In 2026 the Presidio's bikeways are 50.8 of 475.4 network miles.
 
 In 2026, 2.9 network miles lie on blocks the city's centerline has retired with no active block along the same line: Chain of Lakes Dr, Hunters Point Ex, Jamestown Ave, Terry Francois St, Twin Peaks Blvd. They keep SFMTA's line and lose the retired CNN, so no plan block can be marked built by them, and they are counted in every figure above but not in the paths column.
 
@@ -148,7 +148,7 @@ The step from 2023 to 2024, 216.0 to 226.1 all-ages miles, is -0.2 miles of Slow
 
 ## Where sources disagree
 
-- The plan prints [472 miles](https://www.sfmta.com/media/41810/download) (p. 20, read 2026-09-22); SFMTA published [470 miles, 50 of them separated](https://www.sfmta.com/blog/safety-upgrades-make-difference-bike-ridership-rise) on 2026-05-28. Summing every live row's geometry gives 473.4 miles over 5,557 rows; the layer's `LENGTH` column sums to 474.2 and its `LENGTH_FT` column to 470.9, so the layer disagrees with itself by three miles. Counted once per block the network is 244.5 centreline miles over 2,948 blocks. **The table uses row miles from the geometry**, the plan's unit, and prints centreline miles beside them. [SFMTA ArcGIS — queried 2026-12-23]
+- The plan prints [472 miles](https://www.sfmta.com/media/41810/download) (p. 20, read 2026-09-22); SFMTA published [470 miles, 50 of them separated](https://www.sfmta.com/blog/safety-upgrades-make-difference-bike-ridership-rise) on 2026-05-28. Summing every live row's geometry gives 475.4 miles over 5,589 rows; the layer's `LENGTH` column sums to 476.2 and its `LENGTH_FT` column to 472.9, so the layer disagrees with itself by three miles. Counted once per block the network is 245.3 centreline miles over 2,958 blocks. **The table uses row miles from the geometry**, the plan's unit, and prints centreline miles beside them. [SFMTA ArcGIS — queried 2026-12-30]
 - DataSF's [Schools](https://data.sf.gov/d/7e7j-59qk) lists 125 active public schools; the CDE archive gives 221 open on 2026-09-01 of the counted types. The table uses the CDE archive, because it carries closure dates; DataSF's count includes preschools, adult schools and other types the table leaves out. [DataSF 7e7j-59qk — queried 2026-11-05]
 
 ## Where the data no longer supports the analysis
@@ -164,20 +164,20 @@ The step from 2023 to 2024, 216.0 to 226.1 all-ages miles, is -0.2 miles of Slow
 
 ## Sources
 
-- Network: [SFMTA bikeway layer](https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0), attributes queried 2026-12-23, geometry queried 2026-12-02. Archived copies of [DataSF ygmz-vaxd](https://data.sf.gov/d/ygmz-vaxd) from the Internet Archive:
+- Network: [SFMTA bikeway layer](https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0), attributes queried 2026-12-30, geometry queried 2026-12-30. Archived copies of [DataSF ygmz-vaxd](https://data.sf.gov/d/ygmz-vaxd) from the Internet Archive:
   - [2021-03-25](https://web.archive.org/web/20210325171932id_/https://data.sfgov.org/api/views/ygmz-vaxd/rows.csv?accessType=DOWNLOAD): 2870 blocks, 5,358 rows, 457.0 row miles (239.3 centreline)
   - [2022-12-09](https://web.archive.org/web/20221209021723id_/https://data.sfgov.org/api/views/ygmz-vaxd/rows.csv?accessType=DOWNLOAD): 2920 blocks, 5,454 rows, 463.8 row miles (242.7 centreline)
   - [2024-03-31](https://web.archive.org/web/20240331194201id_/https://data.sfgov.org/api/views/ygmz-vaxd/rows.csv?accessType=DOWNLOAD): 2944 blocks, 5,517 rows, 471.2 row miles (245.0 centreline), release loaded 03/23/2024 10:05:16 AM
   - [2025-12-08](https://web.archive.org/web/20251208144027id_/https://data.sfgov.org/api/views/ygmz-vaxd/rows.csv?accessType=DOWNLOAD): 2937 blocks, 5,511 rows, 471.1 row miles (244.4 centreline), release loaded 06/17/2025 01:45:07 PM
   - [2026-02-15](https://web.archive.org/web/20260215091752id_/https://data.sfgov.org/api/views/ygmz-vaxd/rows.csv?accessType=DOWNLOAD): 2937 blocks, 5,518 rows, 471.8 row miles (244.4 centreline), release loaded 02/14/2026 10:25:54 AM
   - [2026-04-05](https://web.archive.org/web/20260405114850id_/https://data.sfgov.org/api/views/ygmz-vaxd/rows.csv?accessType=DOWNLOAD): 2944 blocks, 5,526 rows, 472.1 row miles (244.7 centreline), release loaded 04/04/2026 10:30:27 AM
-  - [2026-12-23](https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0): 2948 blocks, 5,557 rows, 473.4 row miles (244.5 centreline) (live layer)
+  - [2026-12-30](https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0): 2958 blocks, 5,589 rows, 475.4 row miles (245.3 centreline) (live layer)
 - Slow Streets: [DataSF hkz3-itiu](https://data.sf.gov/d/hkz3-itiu), queried 2026-09-28; 218 implemented segments, 7 of them undated and counted from 2022.
 - Population: 2010 blocks from [TIGERweb](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_Census2010/MapServer/18/query) (7,386 blocks, 805,235 people), queried 2026-09-22; 2020 blocks from [DataSF p2fw-hsrv](https://data.sf.gov/d/p2fw-hsrv) (5,986 blocks, 873,965 people), queried 2026-09-22; ACS 5-year block-group totals 2015–2024 from [data.census.gov](https://data.census.gov/table/ACSDT5Y2024.B01003?g=050XX00US06075$1500000), queried 2026-09-22 (county totals: 2015: 840,763, 2016: 850,282, 2017: 864,263, 2018: 870,044, 2019: 874,961, 2020: 874,784, 2021: 865,933, 2022: 851,036, 2023: 836,321, 2024: 830,235).
 - Schools: [CDE Public Schools and Districts file](https://web.archive.org/web/20251005140551id_/https://www.cde.ca.gov/SchoolDirectory/report?rid=dl1&tp=xlsx&ict=Y), 2025-10-05 capture from the Internet Archive (the [live download](https://www.cde.ca.gov/ds/si/ds/pubschls.asp) answers with a firewall challenge page), read 2026-09-22; 266 San Francisco rows. Counted types: Alternative Schools of Choice, Continuation High Schools, County Community, Elemen Schools In 1 School Dist. (Public), Elementary Schools (Public), High Schools (Public), Intermediate/Middle Schools (Public), Junior High Schools (Public), Juvenile Court Schools, K-12 Schools (Public), Opportunity Schools, Special Education Schools (Public). Left out by type: Adult Education Centers (7), No Data (10), Other County Or District Programs (3), Preschool (12), ROC/ROP (1), Youth Authority Facilities (1). 102 rows of a counted type lack a coordinate or an open date; 1 of those were open in the window and are left out: Gateway to College.
-- Libraries: [DataSF nc68-ngbr City Facilities](https://data.sf.gov/d/nc68-ngbr), queried 2026-09-22; 28 branches including the Main Library. Not counted: SFPL Book Stop kiosks (Treasure Island, Dogpatch, Sunnydale) and the Mission temporary site. Closures: Mission Branch Library closed from 2020, not yet reopened ([SFPL](https://sfpl.org/releases/2022/06/13/san-francisco-public-library-opens-new-temporary-library-site-mission-saturday)).
-- Bike Comfort Index: [2023 Draft Bike Comfort Index, Toole Design / SFMTA](https://services6.arcgis.com/bom7L4u7y1k0qkF1/arcgis/rest/services/Bike_Comfort_Index_Score/FeatureServer/4), 15280 segments, queried 2026-10-04; field `bci`, threshold 80. One 2023 snapshot, labelled draft; held fixed for every year. The combined `bci` is the lower of the two directional scores (`bci_ft`, `bci_tf`) on 13,192 of 15,280 segments, so it is the stricter reading; 194 live Class II/III rows (16.1 miles) would change verdict under one directional score in its place. 31 bikeway blocks with Class II/III rows carry no score (50 rows, 2.7 miles) and are counted as not qualifying.
-- Direction rows: 300 live blocks (26.4 row miles) are held as one row marked two-way (DIRECT=2W): CLASS I 7, CLASS II 119, CLASS III 122, CLASS IV 52. Row counting gives each one length where a street with a lane each way gets two; it is kept because it reproduces the plan's 472.
+- Libraries: [DataSF nc68-ngbr City Facilities](https://data.sf.gov/d/nc68-ngbr), queried 2026-12-30; 28 branches including the Main Library. Not counted: SFPL Book Stop kiosks (Treasure Island, Dogpatch, Sunnydale) and the Mission temporary site. Closures: Mission Branch Library closed from 2020, not yet reopened ([SFPL](https://sfpl.org/releases/2022/06/13/san-francisco-public-library-opens-new-temporary-library-site-mission-saturday)).
+- Bike Comfort Index: [2023 Draft Bike Comfort Index, Toole Design / SFMTA](https://services6.arcgis.com/bom7L4u7y1k0qkF1/arcgis/rest/services/Bike_Comfort_Index_Score/FeatureServer/4), 15280 segments, queried 2026-10-04; field `bci`, threshold 80. One 2023 snapshot, labelled draft; held fixed for every year. The combined `bci` is the lower of the two directional scores (`bci_ft`, `bci_tf`) on 13,192 of 15,280 segments, so it is the stricter reading; 194 live Class II/III rows (16.1 miles) would change verdict under one directional score in its place. 38 bikeway blocks with Class II/III rows carry no score (63 rows, 3.8 miles) and are counted as not qualifying.
+- Direction rows: 302 live blocks (26.7 row miles) are held as one row marked two-way (DIRECT=2W): CLASS I 7, CLASS II 121, CLASS III 122, CLASS IV 52. Row counting gives each one length where a street with a lane each way gets two; it is kept because it reproduces the plan's 472.
 
 ## Method
 

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-27",
+ "generated": "2026-12-30",
  "mileBasis": "per direction of travel",
  "years": [
   2015,
@@ -90,8 +90,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 458854,
-     "resident_share": 0.5458,
+     "residents_within_reach": 459117,
+     "resident_share": 0.5461,
      "schools_within_reach": 65,
      "school_share": 0.3299,
      "libraries_within_reach": 10,
@@ -182,8 +182,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 486689,
-     "resident_share": 0.5724,
+     "residents_within_reach": 486885,
+     "resident_share": 0.5726,
      "schools_within_reach": 72,
      "school_share": 0.3655,
      "libraries_within_reach": 10,
@@ -274,8 +274,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 516643,
-     "resident_share": 0.5978,
+     "residents_within_reach": 516876,
+     "resident_share": 0.5981,
      "schools_within_reach": 81,
      "school_share": 0.405,
      "libraries_within_reach": 10,
@@ -366,8 +366,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 538496,
-     "resident_share": 0.6189,
+     "residents_within_reach": 538729,
+     "resident_share": 0.6192,
      "schools_within_reach": 84,
      "school_share": 0.4138,
      "libraries_within_reach": 11,
@@ -458,8 +458,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 566679,
-     "resident_share": 0.6477,
+     "residents_within_reach": 566917,
+     "resident_share": 0.6479,
      "schools_within_reach": 87,
      "school_share": 0.4203,
      "libraries_within_reach": 12,
@@ -550,8 +550,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 651211,
-     "resident_share": 0.7451,
+     "residents_within_reach": 651397,
+     "resident_share": 0.7453,
      "schools_within_reach": 121,
      "school_share": 0.5874,
      "libraries_within_reach": 19,
@@ -579,10 +579,10 @@
      "resident_share": 0.6529
     },
     "1000ft": {
-     "residents_within_reach": 610309,
+     "residents_within_reach": 610495,
      "schools_within_reach": 110,
      "libraries_within_reach": 17,
-     "resident_share": 0.6983
+     "resident_share": 0.6985
     }
    },
    "network_basis": "existence from INSTALL_YR in the 2021-03-25 capture; class from that capture, moved back where UPDATE_YR says the change came later; blocks removed before 2021-03-25 are invisible",
@@ -667,8 +667,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 656909,
-     "resident_share": 0.7586,
+     "residents_within_reach": 657086,
+     "resident_share": 0.7588,
      "schools_within_reach": 125,
      "school_share": 0.601,
      "libraries_within_reach": 20,
@@ -696,10 +696,10 @@
      "resident_share": 0.6641
     },
     "1000ft": {
-     "residents_within_reach": 612928,
+     "residents_within_reach": 613104,
      "schools_within_reach": 114,
      "libraries_within_reach": 18,
-     "resident_share": 0.7078
+     "resident_share": 0.708
     }
    },
    "network_basis": "bracketed by captures 2021-03-25 and 2022-12-09; changes inside the gap dated by UPDATE_YR where present",
@@ -786,8 +786,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 607071,
-     "resident_share": 0.7133,
+     "residents_within_reach": 607212,
+     "resident_share": 0.7135,
      "schools_within_reach": 118,
      "school_share": 0.5646,
      "libraries_within_reach": 19,
@@ -879,8 +879,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 615237,
-     "resident_share": 0.7356,
+     "residents_within_reach": 615360,
+     "resident_share": 0.7358,
      "schools_within_reach": 122,
      "school_share": 0.5837,
      "libraries_within_reach": 19,
@@ -972,8 +972,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 618602,
-     "resident_share": 0.7451,
+     "residents_within_reach": 618742,
+     "resident_share": 0.7453,
      "schools_within_reach": 130,
      "school_share": 0.5963,
      "libraries_within_reach": 20,
@@ -1066,8 +1066,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 618048,
-     "resident_share": 0.7444,
+     "residents_within_reach": 618188,
+     "resident_share": 0.7446,
      "schools_within_reach": 131,
      "school_share": 0.5928,
      "libraries_within_reach": 19,
@@ -1086,12 +1086,12 @@
   },
   {
    "year": 2026,
-   "network_miles": 473.4,
-   "all_ages_miles": 232.3,
-   "network_centerline_miles": 244.5,
-   "all_ages_centerline_miles": 120.9,
-   "all_ages_strict_miles": 175.2,
-   "all_ages_bikeway_miles": 209.4,
+   "network_miles": 475.4,
+   "all_ages_miles": 233.0,
+   "network_centerline_miles": 245.3,
+   "all_ages_centerline_miles": 121.5,
+   "all_ages_strict_miles": 176.0,
+   "all_ages_bikeway_miles": 210.1,
    "slow_street_miles_on_bikeway_blocks": 8.5,
    "slow_street_miles_not_in_bikeway_layer": 14.4,
    "pandemic_slow_street_miles": 0.0,
@@ -1101,23 +1101,23 @@
    "all_ages_by_bci_class_ii_miles": 42.8,
    "all_ages_by_bci_class_iii_miles": 14.2,
    "class_iii_calm_street_no_calming_miles": 37.7,
-   "class_iv_miles": 57.0,
+   "class_iv_miles": 57.8,
    "class_i_miles": 86.9,
-   "class_iv_centerline_miles": 38.3,
+   "class_iv_centerline_miles": 38.9,
    "class_iv_miles_with_no_install_year": 3.2,
    "slow_street_centerline_miles": 15.7,
-   "blocks_all_ages": 1236,
-   "rows": 5557,
+   "blocks_all_ages": 1240,
+   "rows": 5589,
    "miles_class_unknown": 0,
    "miles_class_unknown_all_ages_later": 0,
-   "class_iv_miles_with_install_before_2014": 42.1,
+   "class_iv_miles_with_install_before_2014": 42.2,
    "presidio_network_miles": 50.8,
    "presidio_all_ages_miles": 25.4,
    "other_no_cnn_path_network_miles": 28.5,
    "other_no_cnn_path_all_ages_miles": 28.0,
    "retired_block_network_miles": 2.9,
    "retired_block_all_ages_miles": 1.5,
-   "blocks": 2948,
+   "blocks": 2958,
    "residents_within_reach": 665722,
    "residents_total": 830235,
    "resident_share": 0.8018,
@@ -1158,8 +1158,8 @@
     },
     "1000ft": {
      "metres": 304.8,
-     "residents_within_reach": 616024,
-     "resident_share": 0.742,
+     "residents_within_reach": 616164,
+     "resident_share": 0.7422,
      "schools_within_reach": 132,
      "school_share": 0.5973,
      "libraries_within_reach": 19,
@@ -1168,7 +1168,7 @@
    },
    "dropped_slow_street_blocks_in_reach": 0,
    "reach_without_dropped_slow_streets": null,
-   "network_basis": "live layer as of 2026-12-23 (year to date)",
+   "network_basis": "live layer as of 2026-12-30 (year to date)",
    "tier": "current",
    "network_notes": {
     "undated install, assumed present": 556
@@ -1180,8 +1180,8 @@
   "network": {
    "name": "SFMTA bikeway layer (ArcGIS Bicycle/bicycle, layer 0)",
    "url": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0",
-   "queried": "2026-12-23",
-   "geometry_queried": "2026-12-02"
+   "queried": "2026-12-30",
+   "geometry_queried": "2026-12-30"
   },
   "snapshots": [
    {
@@ -1263,18 +1263,18 @@
     "row_miles_LENGTH_column": null
    },
    {
-    "captured": "2026-12-23",
+    "captured": "2026-12-30",
     "kind": "live",
     "url": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0",
     "data_loaded_at": null,
-    "fetched": "2026-12-23",
-    "blocks": 2948,
-    "rows": 5557,
-    "row_miles": 473.4,
-    "centerline_miles": 244.5,
+    "fetched": "2026-12-30",
+    "blocks": 2958,
+    "rows": 5589,
+    "row_miles": 475.4,
+    "centerline_miles": 245.3,
     "blocks_filled_through_gap": 0,
-    "row_miles_LENGTH_column": 474.2,
-    "row_miles_LENGTH_FT_column": 470.9
+    "row_miles_LENGTH_column": 476.2,
+    "row_miles_LENGTH_FT_column": 472.9
    }
   ],
   "bci": {
@@ -1284,8 +1284,8 @@
    "segments": 15280,
    "field": "bci",
    "threshold": 80,
-   "bikeway_blocks_with_a_score": 2807,
-   "bikeway_blocks_with_cnn": 2852,
+   "bikeway_blocks_with_a_score": 2808,
+   "bikeway_blocks_with_cnn": 2862,
    "combined_is_directional_minimum_segments": 13192,
    "directional_sensitivity": {
     "class_ii_iii_rows_that_flip": 194,
@@ -1293,9 +1293,9 @@
     "note": "live Class II/III rows whose verdict changes under bci_ft or bci_tf in place of the combined bci"
    },
    "unscored": {
-    "bikeway_blocks_with_class_ii_iii_rows": 31,
-    "rows": 50,
-    "miles": 2.7,
+    "bikeway_blocks_with_class_ii_iii_rows": 38,
+    "rows": 63,
+    "miles": 3.8,
     "note": "Class II/III rows on bikeway blocks with no BCI score; counted as not qualifying"
    },
    "note": "one 2023 snapshot, labelled draft; held fixed for every year"
@@ -1315,7 +1315,7 @@
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "queried": "2026-12-27"
+    "queried": "2026-12-30"
    }
   },
   "slow_streets": {
@@ -1420,7 +1420,7 @@
   "libraries": {
    "source": "DataSF City Facilities, department Public Library, minus Library Support Services",
    "dataset": "https://data.sf.gov/d/nc68-ngbr",
-   "queried": "2026-09-22",
+   "queried": "2026-12-30",
    "branches_including_main": 28,
    "closures": {
     "Mission Branch Library": {
@@ -1632,17 +1632,17 @@
   "plan_source": "Biking and Rolling Plan, printed p. 24, and Appendix G, Toole Design connectivity memo, 2024-02-13 [primary — read 2026-09-22]",
   "network_miles": {
    "ours_2024": 472.2,
-   "ours_latest": 473.4,
+   "ours_latest": 475.4,
    "plan_p20": 472
   },
   "protected_miles": {
    "ours_2024_class_iv": 50.5,
-   "ours_latest_class_iv": 57.0,
+   "ours_latest_class_iv": 57.8,
    "plan_p20": 41,
    "ours_2024_class_iv_centerline": 35.2,
    "ours_2024_class_iv_with_no_install_year": 3.0,
    "ours_2021_class_iv": 41.1,
-   "live_class_iv_contraflow_miles": 8.2,
+   "live_class_iv_contraflow_miles": 8.6,
    "note": "Counted once per block the 2024 figure falls below 41, so the unit does not explain the gap. Class IV row miles reached 41.0 at the end of 2021, the plan's figure exactly, and 42.1 in 2022, so a row sum taken from the layer as it stood in 2021 or 2022 gives the plan's number. The most consistent reading is that the plan's 41 was counted before its 2024 connectivity memo and not updated; SFMTA's May 2026 blog figure of 50 separated miles matches the layer's row sum for 2024. [inference — mine]"
   },
   "slow_street_miles": {
@@ -1679,35 +1679,35 @@
     "read": "2026-09-22"
    },
    "layer_row_sum_LENGTH": {
-    "miles": 474.2,
-    "class_iv_miles": 57.8,
-    "class_iv_contraflow_miles": 8.2,
-    "queried": "2026-12-23"
+    "miles": 476.2,
+    "class_iv_miles": 58.6,
+    "class_iv_contraflow_miles": 8.6,
+    "queried": "2026-12-30"
    },
    "single_row_two_way_blocks": {
-    "blocks": 300,
-    "row_miles": 26.4,
+    "blocks": 302,
+    "row_miles": 26.7,
     "by_class": {
      "CLASS IV": 52,
-     "CLASS II": 119,
+     "CLASS II": 121,
      "CLASS III": 122,
      "CLASS I": 7
     },
     "note": "live blocks held as one row marked DIRECT=2W; counted once, as the plan's row sum counts them"
    },
    "layer_row_sum_LENGTH_FT": {
-    "miles": 470.9,
-    "queried": "2026-12-23"
+    "miles": 472.9,
+    "queried": "2026-12-30"
    },
    "layer_row_geometry": {
-    "miles": 473.4,
-    "rows": 5557,
-    "queried": "2026-12-23"
+    "miles": 475.4,
+    "rows": 5589,
+    "queried": "2026-12-30"
    },
    "layer_centerline": {
-    "miles_from_geometry": 244.5,
-    "blocks": 2948,
-    "queried": "2026-12-23"
+    "miles_from_geometry": 245.3,
+    "blocks": 2958,
+    "queried": "2026-12-30"
    },
    "used": "row miles: every direction row's length from its geometry, summed, which is how the plan's 472 is counted. The layer holds one row per direction of travel on most blocks, so a two-way street with a lane each way counts twice."
   },
@@ -1766,7 +1766,7 @@
   "rows": [
    {
     "year": 2026,
-    "all_ages_miles": 233.0,
+    "all_ages_miles": 233.8,
     "added_miles": 0.8,
     "residents_total": 830235,
     "schools_total": 221,
@@ -1801,8 +1801,8 @@
      },
      "1000ft": {
       "metres": 304.8,
-      "residents_within_reach": 616024,
-      "resident_share": 0.742,
+      "residents_within_reach": 616164,
+      "resident_share": 0.7422,
       "schools_within_reach": 132,
       "school_share": 0.5973,
       "libraries_within_reach": 19,
@@ -1826,7 +1826,7 @@
    },
    {
     "year": 2027,
-    "all_ages_miles": 234.5,
+    "all_ages_miles": 235.3,
     "added_miles": 1.5,
     "residents_total": 830235,
     "schools_total": 221,
@@ -1861,8 +1861,8 @@
      },
      "1000ft": {
       "metres": 304.8,
-      "residents_within_reach": 616024,
-      "resident_share": 0.742,
+      "residents_within_reach": 616164,
+      "resident_share": 0.7422,
       "schools_within_reach": 132,
       "school_share": 0.5973,
       "libraries_within_reach": 19,
@@ -1892,7 +1892,7 @@
    },
    {
     "year": 2028,
-    "all_ages_miles": 236.0,
+    "all_ages_miles": 236.8,
     "added_miles": 1.4,
     "residents_total": 830235,
     "schools_total": 221,
@@ -1927,8 +1927,8 @@
      },
      "1000ft": {
       "metres": 304.8,
-      "residents_within_reach": 616024,
-      "resident_share": 0.742,
+      "residents_within_reach": 616164,
+      "resident_share": 0.7422,
       "schools_within_reach": 132,
       "school_share": 0.5973,
       "libraries_within_reach": 19,
@@ -1952,7 +1952,7 @@
    },
    {
     "year": 2029,
-    "all_ages_miles": 237.0,
+    "all_ages_miles": 237.8,
     "added_miles": 1.0,
     "residents_total": 830235,
     "schools_total": 221,
@@ -1987,8 +1987,8 @@
      },
      "1000ft": {
       "metres": 304.8,
-      "residents_within_reach": 616024,
-      "resident_share": 0.742,
+      "residents_within_reach": 616164,
+      "resident_share": 0.7422,
       "schools_within_reach": 132,
       "school_share": 0.5973,
       "libraries_within_reach": 19,

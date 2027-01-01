@@ -287,7 +287,7 @@ for (const [what, re] of [
   ["weekdays only", /on Tuesdays, Wednesdays and Thursdays, so it leaves out weekend trips to parks and shops\./],
   ["the library's own count", /San Francisco Public Library's own count ?, 4,315,363 visits in the year to June 2025\./],
   ["what's our choice", /Two splits are our choice\. Trips for exercise stand in for park visits, because the travel surveys count parks together with outings such as movies and museums\. .* any shopping trip except groceries, so hardware stores and pharmacies count\./],
-  ["the two choices that matter most", /Two of these move one street's result the most: what counts as a commercial district, and how many trips go to libraries\. .* lowers the count by about 340\. .* left out it's about 390, and .* added it's about 290\. With library trips at half to one and a half times the library's count, it's about 310 to 360\./],
+  ["the two choices that matter most", /Two of these move one street's result the most: what counts as a commercial district, and how many trips go to libraries\. .* lowers the count by about 340\. .* left out it's about 400, and .* added it's about 290\. With library trips at half to one and a half times the library's count, it's about 320 to 360\./],
   ["every choice together", /With all our choices varied together, parks and groceries too, Page Street's figure runs from about 250 to 460, today's count from 380,000 to 390,000, and the count with our network from 400,000 to 410,000\./],
   ["no walking figure", /We don't give a walking figure\./],
   ["set against our network", /compares the result with our network, not with today\./],

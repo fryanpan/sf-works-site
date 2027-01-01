@@ -135,6 +135,9 @@ OUTPUTS
                                                  from_count (the counted block carried from, blocks and feet away, its
                                                  direction, the cars taken off, and that count's own record) or
                                                  main_share (the parallel main block, feet away, its own record).
+                                                 divided_with: the other half of a divided main street; both rows have
+                                                 the two halves' cars. both_ways: 1 on any other block that is one side
+                                                 of a divided street and whose figure still counts both directions.
   out/hin-cut-through/summary.json               class counts, miles and people by kind, coverage, K, checks.
 
 Checks (stop on failure): >= 8,000 count rows, no count-day summing more than one opposing pair of directions, >= 9,000 residential blocks, >= 1,000 residential count-days with peak
@@ -163,6 +166,7 @@ sys.path.insert(0, str(HERE))
 import sfdata  # noqa: E402
 from lib.fetch import read as read_url  # noqa: E402 - a named User-Agent; censusreporter refuses Python's default
 from lib import street_safety_reads  # noqa: E402
+from lib import divided_streets  # noqa: E402
 from lib.stable import write_text  # noqa: E402
 from lib import volume_refit  # noqa: E402
 
@@ -175,6 +179,7 @@ COUNTS_URL = "https://www.sfmta.com/media/40635"   # SFMTA's corridor counts CSV
 RUNS = SCR / "runs/hin-cut-through"
 POINTS = SCR / "runs/hin-injuries/points.geojson"
 STREETS = ROOT / "site/data/street-roles/streets.json"       # from tools/street-roles/street-roles.py; lanes a direction only
+ONE_WAY_LANES = ROOT / "tools/street-roles/one-way-lanes.json"   # two-way in the centerlines, one way in OpenStreetMap
 SLOW = ROOT / "data/slow-streets/evaluations.csv"
 HU = ROOT / "data/extract/census-blocks/2020.json"
 OUTLINES = ROOT / "data/extract/census-blocks/outlines-2020.json"
@@ -1211,7 +1216,8 @@ def champ_links():
             P = [xy(*p) for p in ln]
             if len(P) >= 2:
                 items.append((P, {"a_b": r["a_b"], "street": base(r["streetname"]), "ft": r["ft"],
-                                  "daily": V.get((a, b), 0) + V.get((b, a), 0), "brg": bearing(P), "P": P}))
+                                  "daily": V.get((a, b), 0) + V.get((b, a), 0), "out": V.get((a, b), 0), "back": V.get((b, a), 0),
+                                  "brg": bearing(P), "P": P}))
     return items
 
 
@@ -1353,16 +1359,80 @@ def tract_vehicles():
 LOCAL_ROADS = {"5460000": ("12890000", "26437_26445"), "9770000": ("12953000", None)}
 # Geary's surface roads over its two underpasses. The centerlines map the Fillmore one's roadway (6041101 and 6041201) apart
 # from the one-lane roads above it, and SF-CHAMP has a link for each: 26587_26594 is the underpass, and the rest the surface.
-# Masonic's underpass (SF-CHAMP's 26811_26867 and 26867_26908) has no centerline, so its cars are on no block's figure.
+# Masonic's underpass (SF-CHAMP's 26811_26867 and 26867_26908, 32,715 a day) has no centerline, so its cars are on no block's figure.
 # {block: (its links, one a direction or one with both, and the other half of its road)}
 UNDERPASS_ROADS = {
     "6041101": (("26587_26594",), "6041201"), "6041201": (("26587_26594",), "6041101"),
     "6041102": (("26587_26590",), "6041202"), "6041202": (("26587_26590",), "6041102"),
     "6041103": (("26594_26590", "26590_26596"), "6041203"), "6041203": (("26594_26590", "26590_26596"), "6041103"),
     "6041204": (("26594_26590", "26596_26594"), "6041103"),
+    "6045101": (("26835_26811", "26811_26808"), "6045201"), "6045201": (("26835_26811", "26811_26808"), "6045101"),
+    "6046101": (("26836_26834", "26834_26836"), "6046201"), "6046201": (("26836_26834", "26834_26836"), "6046101"),
+    "6047102": (("26908_26905", "26907_26908"), "6047203"), "6047203": (("26908_26905", "26907_26908"), "6047102"),
     "6045102": (("26834_32825", "26829_26834"), "6045202"), "6045202": (("26834_32825", "26829_26834"), "6045102"),
     "6047101": (("26905_26836", "26900_26907"), "6047202"), "6047202": (("26905_26836", "26900_26907"), "6047101"),
     "6047201": (("26905_26836", "26836_26900"), "6047101")}
+
+
+# Roadways that carry one direction where the centerlines don't say so. OpenStreetMap maps each as one way with the other
+# direction's roadway beside it: Richardson Ave, Francisco to Gorgas, whose other side the centerlines don't draw; Alemany
+# Blvd at 101, whose two sides they give the same direction; and Bosworth St at Lyell, which they give both.
+ONE_DIRECTION = {"15173000", "2152000", "2156000", "3025202"}
+BOTH_WAYS = 0.2     # ours: the least share of a figure's cars going the other way for it to count both directions
+
+
+def two_directions(links):
+    """Whether SF-CHAMP links carry traffic both ways along the street, each with its two directions' cars ("out" along its
+    line, "back" against it). One with a few buses against the flow doesn't."""
+    heading = lambda P: math.degrees(math.atan2(P[-1][1] - P[0][1], P[-1][0] - P[0][0]))  # noqa: E731
+    ways, first = [0, 0], heading(links[0]["P"])
+    for it in links:
+        turned = math.cos(math.radians(heading(it["P"]) - first)) < 0
+        ways[turned] += it["out"]
+        ways[not turned] += it["back"]
+    return min(ways) >= BOTH_WAYS * sum(ways) > 0
+
+
+def counts_both(m):
+    """Whether a count covers both directions: it has both, or one was doubled."""
+    if m.get("slow"):
+        return True
+    return ("both" in m["dirs"] and "one side" not in m.get("flags", ())) or any(OPP.get(d) in m["dirs"] for d in m["dirs"]) \
+        or "doubled" in m["note"] or "other direction" in m["note"]
+
+
+def divided_halves(blocks):
+    """CNNs that are one side of a divided street: streets.json's half blocks that run one way (by the centerlines, or
+    one-way-lanes.json where those have them two-way) and whose other side is there by number or runs the opposite way
+    within NEAR_FT, plus ONE_DIRECTION. A short turn lane beside a whole two-way road doesn't make the road a half."""
+    S = json.load(open(STREETS, encoding="utf-8"))
+    one_way = {b["cnn"] for b in json.load(open(ONE_WAY_LANES, encoding="utf-8"))["blocks"]}
+    by = collections.defaultdict(list)
+    for c, b in blocks.items():
+        if b["oneway"] in ("F", "T"):
+            by[b["street"]].append(c)
+    near = lambda c, o: min(seg_dist(blocks[c]["mid"], p, q) for p, q in zip(blocks[o]["P"], blocks[o]["P"][1:])) < divided_streets.NEAR_FT  # noqa: E731
+    out = set(ONE_DIRECTION)
+    for c, h in zip(S["blocks"]["cnn"], S["half"]):
+        b = blocks.get(c)
+        if h == "1" and b and (b["oneway"] in ("F", "T") or c in one_way):
+            if any(o in blocks for o in divided_streets.other_sides(c)) \
+                    or any(o != c and opposed(blocks[o], b) and near(c, o) for o in by[b["street"]]):
+                out.add(c)
+    return out
+
+
+def mark_one_side(rows, halves, links, counts):
+    """Set both_ways on each row whose block is one side of a divided street (halves), has no divided_with, and whose figure
+    still counts both directions, so a reader who wants the cars beside one sidewalk halves it. An estimated figure is
+    two-way: its share was fitted on two-way counts. links: {a_b: champ_links() item}. counts: {cnn: measured() figure}."""
+    for r in rows:
+        if r["cnn"] not in halves or "divided_with" in r or "frontage_of" in r or r.get("daily") is None:
+            continue
+        kind, src = r["kind"], r["source"]
+        if kind == "estimated" or (kind == "modelled" and two_directions([links[x] for x in src["link"].split("+")])) \
+                or (kind == "measured" and counts_both(counts[r["cnn"]])) or (kind == "carried" and counts_both(counts[src["cnn"]])):
+            r["both_ways"] = 1
 
 
 def split_local_roads(mod_main, meas_main, items):
@@ -1818,6 +1888,9 @@ def main():
         row.update(caveats(mmeas.get(cnn), "main", disagree_main.get(cnn)))
         row.update(aside_fields(cnn))
         mrows_all.append(row)
+    mark_one_side(rows + mrows_all, divided_halves(blocks), {it["a_b"]: it for _run, it in champ_links()}, {**meas, **mmeas})
+    one_side = collections.Counter(r["kind"] for r in rows + mrows_all if r.get("both_ways"))
+    check(100 <= sum(one_side.values()) <= 500, "blocks on one side of a divided street with both directions' cars 100 to 500 (%s)" % dict(one_side))
     # Few Telraam counters on a main street have an SFMTA count on their block to check them against (the summary's
     # main_vs_sfmta_same_block lists them, and the tel_main card caveat names them). A counter's figure against the
     # scaled model on the next blocks of the same street is the other check, kept in the summary, and every
@@ -1956,7 +2029,7 @@ def main():
         "main_streets": {
             "blocks": len(mrows_all), "miles": round(sum(r["ft"] * road_w(r["cnn"]) for r in mrows_all) / 5280, 1),
             "miles_note": "road miles: a divided road's two centerlines count once",
-            "divided_blocks": len(dual), "divided_blocks_by_cross_street_name": dual_by_name, "k_by_classcode": kminfo,
+            "divided_blocks": len(dual), "one_side_with_both_directions": sum(one_side.values()), "divided_blocks_by_cross_street_name": dual_by_name, "k_by_classcode": kminfo,
             "coverage": {k: {"blocks": sum(1 for r in mrows_all if r["kind"] == k),
                              "miles": round(sum(r["ft"] * road_w(r["cnn"]) for r in mrows_all if r["kind"] == k) / 5280, 1)}
                          for k in ("measured", "modelled", "none")},

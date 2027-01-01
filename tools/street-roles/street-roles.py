@@ -203,6 +203,7 @@ MUNI = os.path.join(ROOT, "data", "muni-streets", "blocks.json")
 OUTLINES = os.path.join(ROOT, "data", "extract", "census-blocks", "outlines-2020.json")
 BLOCKS = os.path.join(ROOT, "data", "extract", "census-blocks", "2020.json")
 CAR_FREE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "car-free.json")
+STREET_GAPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "street-gaps.json")
 ONE_WAY_LANES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "one-way-lanes.json")
 RULINGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rulings.json")
 CALM_FILE = os.path.join(SITE_DATA, "calm.json")
@@ -881,6 +882,7 @@ def prepare(args):
     muni = set(json.load(open(MUNI, encoding="utf-8"))["blocks"])
     cf_rows = json.load(open(CAR_FREE, encoding="utf-8"))["blocks"]
     car_free = {b["cnn"] for b in cf_rows if not b.get("keep_role")}
+    gaps = json.load(open(STREET_GAPS, encoding="utf-8"))["mph"]
     one_way_lanes = {b["cnn"] for b in json.load(open(ONE_WAY_LANES, encoding="utf-8"))["blocks"]}
 
     blocks = []
@@ -925,7 +927,7 @@ def prepare(args):
             why = "tunnel"
         two_way = (r.get("oneway") or "B") == "B"
         per = lane.get(cnn) or 1
-        mph = speed.get(cnn, 25)
+        mph = speed.get(cnn) or gaps.get(cnn, [25])[0]      # street-gaps.json: blocks with no row in the speed limits
         # one-way-lanes.json: two-way in the centerlines, one way with LANES_OP lanes in OpenStreetMap, so not doubled
         total_lanes = per * 2 if two_way and cnn not in one_way_lanes else per
         rated = cnn in lts

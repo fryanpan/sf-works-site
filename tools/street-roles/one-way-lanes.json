@@ -1,8 +1,30 @@
 {
- "about": "Blocks DataSF 3psu-pn9h marks two-way where OpenStreetMap maps the street as one way (oneway=yes on the single way matched to the block, by name, within 25 m) with exactly SFMTA's LANES_OP lanes. Here LANES_OP is the whole road's lanes, so tools/street-roles/street-roles.py does not double it and lib/comfort.py scores the block on LANES_OP lanes. Only blocks where the two sources agree on the count are listed; the other disagreements are not resolved here.",
+ "about": "Blocks DataSF 3psu-pn9h marks two-way where OpenStreetMap maps the street as one way (oneway=yes on the single way matched to the block, by name, within 25 m) with exactly SFMTA's LANES_OP lanes. Here LANES_OP is the whole road's lanes, so tools/street-roles/street-roles.py does not double it and lib/comfort.py scores the block on LANES_OP lanes. Only blocks where the two sources agree on the count are listed, and six more marked half: one side of a divided street by the City's own block numbers and by OpenStreetMap, read 2026-12-22. Twice LANES_OP can't be right there. The two sources differ by one lane, and SFMTA's count is used. The other disagreements are not resolved here.",
  "read": "2026-12-04",
  "source": "OpenStreetMap ways via Overpass (https://www.openstreetmap.org/way/<osm_way>), read 2026-12-04; SFMTA MTA.CTA_trafficlanes LANES_OP",
  "blocks": [
+  {
+   "cnn": "2157201",
+   "street": "ALEMANY BLVD",
+   "from": "HWY 101 S OFF RAMP",
+   "to": "FOLSOM ST",
+   "lanes_op": 3,
+   "osm_way": 225854639,
+   "osm_lanes": 2,
+   "osm_oneway": "yes",
+   "half": 1
+  },
+  {
+   "cnn": "2157202",
+   "street": "ALEMANY BLVD",
+   "from": "FOLSOM ST",
+   "to": "I-280 S OFF RAMP",
+   "lanes_op": 3,
+   "osm_way": 225854639,
+   "osm_lanes": 2,
+   "osm_oneway": "yes",
+   "half": 1
+  },
   {
    "cnn": "2157203",
    "street": "ALEMANY BLVD",
@@ -13,6 +35,17 @@
    "osm_lanes": 3,
    "osm_oneway": "yes",
    "osm_edited": "2026-08-25"
+  },
+  {
+   "cnn": "2157204",
+   "street": "ALEMANY BLVD",
+   "from": "ALEMANY BLVD",
+   "to": "CONGDON ST",
+   "lanes_op": 3,
+   "osm_way": 48582892,
+   "osm_lanes": 2,
+   "osm_oneway": "yes",
+   "half": 1
   },
   {
    "cnn": "2637000",
@@ -147,6 +180,17 @@
    "osm_edited": "2025-01-02"
   },
   {
+   "cnn": "9817201",
+   "street": "OCEAN AVE",
+   "from": "GENEVA AVE",
+   "to": "GENEVA AVE",
+   "lanes_op": 2,
+   "osm_way": 133748397,
+   "osm_lanes": 3,
+   "osm_oneway": "yes",
+   "half": 1
+  },
+  {
    "cnn": "11138000",
    "street": "ROMOLO PL",
    "from": "FRESNO ST",
@@ -180,6 +224,17 @@
    "osm_edited": "2025-06-26"
   },
   {
+   "cnn": "11468201",
+   "street": "SAN JOSE AVE",
+   "from": "PLYMOUTH AVE",
+   "to": "ALEMANY BLVD",
+   "lanes_op": 3,
+   "osm_way": 254757815,
+   "osm_lanes": 2,
+   "osm_oneway": "yes",
+   "half": 1
+  },
+  {
    "cnn": "11474000",
    "street": "SAN JOSE AV OFF RAMP",
    "from": "SAN JOSE AVE",
@@ -200,6 +255,17 @@
    "osm_lanes": 2,
    "osm_oneway": "yes",
    "osm_edited": "2026-02-12"
+  },
+  {
+   "cnn": "11950204",
+   "street": "SLOAT BLVD",
+   "from": "AVON WAY",
+   "to": "19TH AVE",
+   "lanes_op": 2,
+   "osm_way": 397147548,
+   "osm_lanes": 3,
+   "osm_oneway": "yes",
+   "half": 1
   },
   {
    "cnn": "12192000",

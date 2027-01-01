@@ -278,10 +278,10 @@ export function countWords(c, kind) {
 /** The one figure the map shades and labels an area by: its count, or the low end of its range where the count isn't steady, since counts from few
  * starts lean high. */
 export function lowOf(c, kind) { return kind === "range" ? c.lo : c.people; }
-/** What an area's label on the map says: one percent, with "low" before it where it's the low end of a range. people: everyone there. */
+/** What an area's label on the map says: one percent, with "*" after it where it's the low end of a range. people: everyone there. */
 export function areaShare(c, kind, people) {
   const x = lowOf(c, kind), one = shareLabel(x / people, x);
-  return kind === "range" && one ? "low " + one : one;
+  return kind === "range" && one ? one + "*" : one;
 }
 /** Where a line's next number badge goes, clear of what's there already, or null. parts: the line's strokes, in pixels; w, h: the badge;
  * taken: boxes [x, y, w, h] by their middles, which the new one joins; mine: the line's badges so far, each at least apart pixels away.
@@ -300,7 +300,7 @@ export function badgeSpot(parts, w, h, taken, mine, apart) {
 /** How wide a label's longest line is on the map, in ems of Noto Sans Bold, its font there. */
 export function labelEms(text) {
   const w = { "%": 0.9, "'": 0.29, " ": 0.26, f: 0.39, t: 0.43, w: 0.87, D: 0.74 };
-  return Math.max(...text.split("\n").map((t) => [...t].reduce((a, c) => a + (w[c] || (/\d|~|</.test(c) ? 0.57 : 0.64)), 0)));
+  return Math.max(...text.split("\n").map((t) => [...t].reduce((a, c) => a + (w[c] || (/\d|\*|</.test(c) ? 0.57 : 0.64)), 0)));
 }
 /** Where in an area a label w by h pixels fits without crossing its edge, as near as can be to the point farthest inside, or null where it fits nowhere.
  * rings: the area's, in pixels; at: that point. */

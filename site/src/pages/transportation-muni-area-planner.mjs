@@ -311,7 +311,7 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
   .bp-slide { order: 1; } .bp-head { order: 2; } .bp-list { order: 3; } .bp-cost { order: 4; margin-top: 0; } .bp-adv { order: 5; } .bp-split { order: 6; }
   .bp-slide .bp-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bp-buys, .bp-ctl:has(.bp-adv[open]) .bp-buys { height: auto; max-height: 222px; }
-  .bp-what, .bp-gain { font-size: 0.85rem; min-height: 2.9em; } .bp-gain { min-height: 4.35em; }
+  .bp-what, .bp-gain { font-size: 0.85rem; min-height: 4.35em; }   /* three lines: the opening budget's sentence takes them */
   /* room for the city at the map's full width, under the title and the area's switch */
   .bp-map { height: clamp(400px, 53vh, 460px); } .bp-title .map-title-row + p { margin-top: -20px; }
   .bp-title h1.title { position: relative; font-size: 17px; letter-spacing: -0.02em; white-space: nowrap; } .bp-title h1 .early-preview { position: absolute; top: calc(100% + 3px); right: 0; }
@@ -381,7 +381,7 @@ export function render() {
     </div>
     <div class="glmap bp-map" id="bp-map" role="img" aria-label="Map of San Francisco's areas, shaded by the share of commuters with a faster Muni trip"></div>
     <p class="bp-key-t" id="bp-key-t"></p>
-    <div class="bp-keys" aria-hidden="true">${seqKeyNone(`repeating-linear-gradient(45deg, ${STRIPE[0]} 0 3px, ${STRIPE[1]} 3px 5px)`, "Too few")}${seqKeyNone(PALE, "No gain")}${seqKeyNone(UNSURE, "Don't know").replace("<span ", '<span id="bp-key-unsure" hidden ')}<span class="bp-low" id="bp-key-low" hidden>low: lowest test</span><div class="bp-key"><div ${seqKeyAttrs(RAMP.length)}>${seqKeyHtml({ colors: RAMP, labels: ["0%", ...STEPS.map((x) => String(Math.round(100 * x))), "100"], slider: false })}</div></div></div>
+    <div class="bp-keys" aria-hidden="true">${seqKeyNone(`repeating-linear-gradient(45deg, ${STRIPE[0]} 0 3px, ${STRIPE[1]} 3px 5px)`, "Too few")}${seqKeyNone(PALE, "No gain")}${seqKeyNone(UNSURE, "Don't know").replace("<span ", '<span id="bp-key-unsure" hidden ')}<span class="bp-low" id="bp-key-low" hidden>* lowest test</span><div class="bp-key"><div ${seqKeyAttrs(RAMP.length)}>${seqKeyHtml({ colors: RAMP, labels: ["0%", ...STEPS.map((x) => String(Math.round(100 * x))), "100"], slider: false })}</div></div></div>
   </div>
   <div class="bp-res" aria-live="polite">
     <div class="bp-head">

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Projects that reach their end date may leave the street work list; one that hasn't ended may not drop off the
-North Star network (tools/projects/street-work-list.py, network_match_problems).
+"""Projects that reach their end date may leave the street work list, and the city may withdraw a few early. More than
+a few unfinished ones dropping off the North Star network stops the run (tools/projects/street-work-list.py,
+network_match_problems).
 
 Runs the whole script on made-up rows shaped like the year-end read: 26 projects matched by geometry, 19 of them
 ending 2026-12-31, and the city's list without those 19 on 2027-01-01.
@@ -33,7 +34,7 @@ def project(i, end, cnn="[]", line=LINE):
 
 ENDING = [project(i, "2026-12-31") for i in range(19)]
 STAYING = [project(i, "2028-09-30") for i in range(19, 26)]
-CENTERLINE = [project(i, "2028-09-30", cnn="1000") for i in range(26, 30)]
+CENTERLINE = [project(i, "2028-09-30", cnn="1000") for i in range(26, 46)]
 
 
 def run(out, projects, today, vertices=20744):
@@ -61,29 +62,36 @@ def run(out, projects, today, vertices=20744):
 
 
 def after_december(projects, **kw):
+    """The list written on 2026-12-30, then the run on 2027-01-01 over `projects`. A stopped run must leave the list."""
     with tempfile.TemporaryDirectory() as out:
         first = run(out, ENDING + STAYING + CENTERLINE, dt.date(2026, 12, 30))
-        assert len(first) == 30, first
-        return run(out, projects, NEW_YEAR, **kw)
+        assert len(first) == 46, first
+        before = open(os.path.join(out, "street-work.csv")).read()
+        got = run(out, projects, NEW_YEAR, **kw)
+        assert isinstance(got, dict) or open(os.path.join(out, "street-work.csv")).read() == before
+        return got
 
 
 # The year end: 19 ended and left, 7 by geometry remain. Nothing was lost, so the list is written.
 got = after_december(STAYING + CENTERLINE)
 assert isinstance(got, dict), got
-assert sorted(got.values()) == ["centerline"] * 4 + ["geometry"] * 7, got
+assert sorted(got.values()) == ["centerline"] * 20 + ["geometry"] * 7, got
 
 # The city fills in a centerline id: matched the other way, not lost.
 got = after_december([project(19, "2028-09-30", cnn="1000")] + STAYING[1:] + CENTERLINE)
 assert isinstance(got, dict) and got["19"] == "centerline", got
 
-# A project with years to run leaves the city's list, by either kind of match.
-for short, name in ((STAYING[1:] + CENTERLINE, "Project 19"), (STAYING + CENTERLINE[1:], "Project 26")):
-    got = after_december(short)
-    assert isinstance(got, str) and name in got and "gone from btxj-k9uh" in got, got
+# The city withdraws one project early, as it did on 2026-12-10, or re-scopes one off the network: not a fault.
+assert isinstance(after_december(STAYING + CENTERLINE[1:]), dict)
+assert isinstance(after_december([project(19, "2028-09-30", line=FAR)] + STAYING[1:] + CENTERLINE), dict)
 
-# A project is still listed but its line no longer reaches the network.
-got = after_december([project(19, "2028-09-30", line=FAR)] + STAYING[1:] + CENTERLINE)
-assert isinstance(got, str) and "Project 19" in got and "no longer matches" in got, got
+# A partial read: 11 projects with years to run are missing.
+got = after_december(STAYING + CENTERLINE[11:])
+assert isinstance(got, str) and got.startswith("FAIL: 11 projects") and "Project 26" in got, got
+
+# The geometry match breaks for the 7 that need it, while most of the city's rows still carry a line.
+got = after_december([dict(r, co_ordinatelinestring=None) for r in STAYING] + CENTERLINE)
+assert isinstance(got, str) and got.startswith("FAIL: 7 projects") and "no longer matched" in got, got
 
 # The city stops publishing lines, or the network file is cut short, on a first run with no list to compare.
 with tempfile.TemporaryDirectory() as out:
@@ -93,4 +101,4 @@ with tempfile.TemporaryDirectory() as out:
     got = run(out, STAYING + CENTERLINE, NEW_YEAR, vertices=0)
     assert isinstance(got, str) and "vertices" in got, got
 
-print("ok: ended projects leave the list, and one that hasn't ended can't drop off the network")
+print("ok: ended projects leave the list, and a block of unfinished ones can't drop off the network unnoticed")

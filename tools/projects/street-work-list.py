@@ -673,6 +673,11 @@ def read_listed(path):
 NS_VERTEX_FLOOR = 15000
 # The share of btxj-k9uh rows that carry a line: 63% to 64% on five reads from 2026-11-10 to 2027-01-01.
 GEOMETRY_SHARE_FLOOR = 0.5
+# How many unfinished network projects may leave between two lists before it reads as a fault. The city does withdraw
+# and re-scope a few: across every saved list from September 2026 to the year end, at most 5 left the city's list
+# before their end date in one step, and at most 2 stayed listed but moved off the network.
+MAX_GONE_EARLY = 10
+MAX_UNMATCHED = 2
 
 
 def network_match_problems(project_rows, ns_vertices, rows, listed, today):
@@ -680,8 +685,8 @@ def network_match_problems(project_rows, ns_vertices, rows, listed, today):
 
     The city takes a project off `btxj-k9uh` once its end date passes, so the number matched falls by itself: 38
     projects ended on 2026-12-31, and the ones matched by geometry went from 26 to 7 overnight. So this doesn't count
-    matches. It asks that every project the last list had on the network, and whose end date hasn't passed, is still
-    on it. On five reads from 2026-11-10 to 2027-01-01 none was ever lost.
+    matches. It looks for projects the last list had on the network, whose end date hasn't passed, that are no longer
+    on it. Each is printed by name, and more than the city's ordinary few is a fault.
     """
     problems = []
     if ns_vertices < NS_VERTEX_FLOOR:
@@ -693,7 +698,7 @@ def network_match_problems(project_rows, ns_vertices, rows, listed, today):
                         % (with_line, len(project_rows)))
 
     now = {r["id"]: r for r in rows}
-    ended, lost = 0, []
+    ended, gone, unmatched = 0, [], []
     for r in listed:
         if not r["On the 2025 North Star network"].startswith("YES"):
             continue
@@ -701,18 +706,21 @@ def network_match_problems(project_rows, ns_vertices, rows, listed, today):
         if new and new["segments_north_star"]:
             continue
         end = parse_date(r["End"])
-        # Gone on or after its own end date is the city's normal removal. Still listed but unmatched never is.
         if new is None and end and end <= today:
             ended += 1
         else:
-            lost.append("%s %s (ends %s, %s)" % (r["DotMaps id"], r["Project"], r["End"] or "no date",
-                                                 "no longer matches" if new else "gone from btxj-k9uh"))
+            (gone if new is None else unmatched).append(
+                "%s %s (ends %s)" % (r["DotMaps id"], r["Project"], r["End"] or "no date"))
     if listed:
-        print(f"  on the network last time and since ended: {ended}; lost before their end date: {len(lost)}",
-              file=sys.stderr)
-    if lost:
-        problems.append("%d project(s) that were on the North Star network and haven't ended are no longer matched to "
-                        "it: %s" % (len(lost), "; ".join(lost)))
+        print(f"  on the network last time: {ended} since ended, {len(gone)} left btxj-k9uh before their end date, "
+              f"{len(unmatched)} still listed but no longer matched", file=sys.stderr)
+    for names, limit, what in ((gone, MAX_GONE_EARLY, "left btxj-k9uh before their end date"),
+                               (unmatched, MAX_UNMATCHED, "are still listed but no longer matched to it")):
+        for name in names:
+            print(f"    {name}", file=sys.stderr)
+        if len(names) > limit:
+            problems.append("%d projects on the North Star network %s, more than the %d the city's own changes explain: "
+                            "%s" % (len(names), what, limit, "; ".join(names)))
     return problems
 
 

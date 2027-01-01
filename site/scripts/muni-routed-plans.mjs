@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { leverMaps, busK, allocate, scenario, pairShare, faster, mean } from "../src/muni-area-model.mjs";
+import { ROOT } from "./lib/repo.mjs";
 
 const HERE = path.join(path.dirname(fileURLToPath(import.meta.url)), "../data/muni-area-planner");
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
@@ -120,7 +121,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   else {
     if (!c) throw new Error("usage: node site/scripts/muni-routed-plans.mjs RUNS KEYS STAMP.json, or --plans PLANS.json");
     const index = read(path.join(HERE, "index.json"));
-    const gaps = /^gap /.test(index.wait) ? read(path.join(HERE, "../../../out/muni-area-scenarios/first-gaps.json")) : {};
+    const gaps = /^gap /.test(index.wait) ? read(path.join(ROOT, "out/muni-area-scenarios/first-gaps.json")) : {};
     const scored = (dir, plans) => files().flatMap(({ slug, D }) => {
       const R = read(path.join(dir, `${slug}.json`)), here = new Set(D.lines.map((l) => l.name));
       const same = (x) => JSON.stringify(Object.entries(x || {}).filter(([l]) => here.has(l)).sort());

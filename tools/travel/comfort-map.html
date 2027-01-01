@@ -371,7 +371,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   <p>The older walkers' points are an estimate. SF publishes no signal timings, so a crossing's walk time is the one we timed there if it's one of the six we timed, and otherwise the middle of those six, 32 seconds (longer on a street wide enough that SFMTA's minimum is longer). Walking speeds for people 65 and over come from a <a href="https://www.sciencedaily.com/releases/2012/06/120614082712.htm" target="_blank" rel="noopener">2012 study</a>. Those too slow to finish count as grading the crossing F, weighted by the share of people living within a quarter mile (a 5-minute walk) who are 65 or over, from the <a href="https://data.census.gov/table?id=DECENNIALDHC2020.P12&g=050XX00US06075" target="_blank" rel="noopener">2020 census</a> by block group. Where nobody lives that close, we use SF's 16%. That's a share of residents, since no count says how many people crossing are older. A signal crossing's Older residents row in the panel gives that share and how many in 100 of them can't finish there. Where there's no signal, older walkers need a longer gap in traffic, so we also figure the manual's wait at their average speeds from the same study (2.6 feet a second for women, 3.0 for men). The wait we grade is the average for everyone, with that same share of residents nearby waiting at the slower pace. The study timed a short walk from standing, so if anything this overstates their wait. The Older residents row gives their wait, the share and that average.</p>
   <p>At a corner on a street with no traffic count, a grade near a band's edge rests on an estimated traffic volume, so it can shift with the time of day picked.</p>
   <h2 id="sidewalks">Walking Along a Block</h2>
-  <p>Each block gets a walking grade from A to F for the time of day picked. It starts from the 2010 Highway Capacity Manual's score for walking along a block, which counts cars, their speed, parked cars and bike lanes beside the sidewalk, and the sidewalk's width up to 10 feet. The cutoffs are the same as for crossings.</p>
+  <p>Each block gets a walking grade from A to F for the time of day picked. See them on <a href="/transportation/comfort-map/?mode=walk">the walking map</a>. It starts from the 2010 Highway Capacity Manual's score for walking along a block, which counts cars, their speed, parked cars and bike lanes beside the sidewalk, and the sidewalk's width up to 10 feet. The cutoffs are the same as for crossings.</p>
   <p>A block whose sidewalk is 3 feet or more under the City plan's minimum width can't get an A, so it gets a B. That rule is ours and not from a study. We added it because the manual barely counts width: it gives an A to __BG_BEFORE__ of SF's blocks in the weekday AM peak, including 7 foot sidewalks on Grant Avenue. With the rule it's __BG_AFTER__. The grade doesn't count how crowded a sidewalk is.</p>
   <p>The 3-foot cutoff is our choice too. Our widths can be off by about 2 feet, so a block that's 1 or 2 feet under might really meet the minimum. It keeps its grade, and tapping it shows its width beside the minimum.</p>
   <p>Tapping a block below an A names the main cause. We change one input at a time to what a calm street has, and name the one that helps the score most. Our calm street has 50 cars an hour each way at 20 mph, parked cars along 40% of the curb, an 11.5 foot outside lane and a 10 foot sidewalk. We call traffic heavy from 300 cars an hour in each lane, or 5 a minute.</p>
@@ -664,7 +664,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       if (!el || id !== timeReq) return;
       var lo = Math.min.apply(null, set.map(function (p) { return p.hours[0]; })), hi = Math.max.apply(null, set.map(function (p) { return p.hours[1]; }));
       var top = Math.max(1, Math.max.apply(null, rows.map(function (r) { return r[1] || 0; })));
-      var W = 300, H = 92, L = 34, R = 6, T = 8, B = 18, sx = function (h) { return L + (h - lo) / (hi - lo) * (W - L - R); }, sy = function (v) { return T + (1 - v / top) * (H - T - B); };
+      var W = 300, H = 98, L = 34, R = 6, T = 14, B = 18, sx = function (h) { return L + (h - lo) / (hi - lo) * (W - L - R); }, sy = function (v) { return T + (1 - v / top) * (H - T - B); };
       var g = "";
       rows.forEach(function (r) {
         var p = r[0], v = r[1] || 0, on = p.id === tod, x0 = sx(p.hours[0]), x1 = sx(p.hours[1]);
@@ -780,16 +780,18 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     var scored = [">=", ["get", p], 0], sig = ["==", ["get", "st"], 1], V = styleVals();
     // Bryan, 2026-12-03: on the walking map the crossings carry the story, so corners draw about 1.5 times larger than
     // biking's. The size at each zoom is the style's, times the Advanced size; see STYLES.
-    var size = (drawn() === "both" ? CORNER_R.both : CORNER_R.walk).map(function (zr) { return [zr[0], zr[1] * V.cs]; });
+    // Beside the blocks, the A and B corners shrink at city zooms so the blocks show, and the C to F ones don't.
+    var beside = drawn() === "both", hard = ["all", scored, ["<=", ["get", p], wv(2)]];
+    var size = (beside ? CORNER_R.both : CORNER_R.walk).map(function (zr) { return [zr[0], zr[1] * V.cs, cornerR(CORNER_R.walk, zr[0]) * V.cs]; });
     // Corners with no score wait until the fade is under way, so the city view shows only the scored ones.
     var shown = ["any", scored, sig];
     var f0 = Math.min(V.f0, V.f1 - 0.25), f1 = Math.max(V.f1, f0 + 0.25);
     // A corner under the slider's minimum recedes: CUT_SIZE the size and CUT_FADE the opacity (cutCase()).
     var cm = "walk";
     var cf = drawn() === "both" ? WALK_CUT : CUT_FADE, fade = ["interpolate", ["linear"], ["zoom"], f0, ["case", shown, cutCase(p, cm, V.co * cf, V.co), 0], f1, cutCase(p, cm, cf, 1)];
-    // Every corner that passes is one size at a given zoom, signal or not, scored or not (Bryan, 2026-12-06:
+    // Otherwise every corner that passes is one size at a given zoom, signal or not, scored or not (Bryan, 2026-12-06:
     // "Intersections should all have the same size markers"); colour tells them apart.
-    var radius = ["interpolate", ["linear"], ["zoom"]].concat(size.reduce(function (e, zr) { return e.concat([zr[0], cutCase(p, cm, zr[1] * CUT_SIZE, zr[1])]); }, []));
+    var radius = ["interpolate", ["linear"], ["zoom"]].concat(size.reduce(function (e, zr) { var at = function (k) { return beside && zr[1] !== zr[2] ? ["case", hard, zr[2] * k, zr[1] * k] : zr[1] * k; }; return e.concat([zr[0], cutCase(p, cm, at(CUT_SIZE), at(1))]); }, []));
     var unscoredFill = NO_GRADE;
     return {
       "circle-radius": radius,
@@ -799,7 +801,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       // vanished, so those dots read a ring larger than the rest at the same radius.
       "circle-stroke-color": "#ffffff",
       // One outline width for every corner, so no kind of corner reads larger than another.
-      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, drawn() === "both" ? 0 : 0.35 * V.cw, 14, V.cw, 17, 1.4 * V.cw],
+      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, beside ? ["case", hard, 0.35 * V.cw, 0] : 0.35 * V.cw, 14, V.cw, 17, 1.4 * V.cw],
       "circle-opacity": fade,
       "circle-stroke-opacity": fade,
     };
@@ -1407,13 +1409,13 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function wkCause(i) {
     var hcm = blockHcm(i), c = hcm ? D.g.cause[tod || D.meta.period_default].charAt(i) : "-";
     if (hcm == null) return "Closed to cars, so no grade";
-    if (hcm === 0 && blockGrade(i) > 0) return 'Main cause: narrow sidewalk, by <a href="about/#sidewalks" target="_blank" rel="noopener">our rule</a>';
+    if (hcm === 0 && blockGrade(i) > 0) return 'Narrow sidewalk, by <a href="about/#sidewalks" target="_blank" rel="noopener">our rule</a>';
     return c === "-" ? null : "Main cause: " + (c === "W" && D.w.w[i] == null ? "likely " : "") + D.g.causes[c];
   }
   // the panel's lines under it: the width beside the minimum, and what we know about the width
   function walkLines(hcm, w, least, side, from, job, varies) {
     var u = wkUnder(w, least), ft = function (n) { return n + (n === 1 ? " foot" : " feet"); }, cap = side ? side.charAt(0).toUpperCase() + side.slice(1) + " side sidewalk " : "Sidewalk ", L = [];
-    L.push((w == null ? "Sidewalk width not known" : w < 1 ? "Little or no sidewalk" : cap + ft(w)) + (least ? ", City minimum " + ft(least) : ", no City minimum"));
+    L.push((w == null ? "Sidewalk width not known" : w < 1 ? "Little or no sidewalk" : cap + ft(w)) + (least ? ", minimum " + (w >= 1 ? least : ft(least)) : ", no City minimum"));
     if (job) L.push("Widened by " + job[1] + ', since measured. <a href="' + esc(job[2]) + '" target="_blank" rel="noopener">See the project</a>');
     else if (WK_WHY[from]) L.push(WK_WHY[from].replace("#", side));
     if (w == null && least && hcm === 0) L.push("Not checked against the minimum");
@@ -1527,7 +1529,13 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   // cs: dot size (times CORNER_R); co: dot opacity zoomed out; f0, f1: the zooms the fade runs between; cw: outline
   // width; sw: street width (times STREET_W); so: street opacity (the style's own, no slider).
   var CORNER_R = { walk: [[11, 1.6], [13, 2.8], [14, 4.5], [15, 7.5], [17, 10.5]], bike: [[11, 1.64], [13, 2.73], [14, 4.37], [15, 6.83], [17, 9.56]],
-    both: [[11, 0.8], [12, 1.2], [13, 2.2], [14, 4.5], [15, 7.5], [17, 10.5]] };   // walking's corners beside its blocks
+    both: [[11, 0.8], [12, 1.2], [13, 2.2], [14, 4.5], [15, 7.5], [17, 10.5]] };   // walking's A, B and ungraded corners beside its blocks; C to F keep walk's size
+  // the size at zoom z of a list of [zoom, size]
+  function cornerR(R, z) {
+    var k = 1; while (k < R.length - 1 && z > R[k][0]) k++;
+    return R[k - 1][1] + Math.max(0, Math.min(1, (z - R[k - 1][0]) / (R[k][0] - R[k - 1][0]))) * (R[k][1] - R[k - 1][1]);
+  }
+  function hardCorner(w) { return w >= 0 && w <= wv(2); }   // C to F (wv())
   // biking's corners, times the style's 1.3, draw 1.3 times the size they did (Bryan, 2026-12-06: "On bike map mode,
   // make the intersections more prominent slightly"), each with a white outline of at least 1 px from zoom 14
   // (cornerPaint), and biking's corners and streets 1.3 times again (Bryan, 2026-12-07: "Bike route lines are hard to
@@ -1619,13 +1627,12 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   }
   // Walking draws both, so a tap opens whichever mark is nearer the finger: the edge of a corner's dot or the edge of a block's
   // line. On a dot the corner wins. A dot counts as at least 4 pixels and a line as 6 wide,
-  // so a city zoom's specks can still be tapped.
+  // so a city zoom's specks can still be tapped. Below zoom 13 an A or B corner's dot is barely drawn, so a block under the finger wins.
   function nearer(pt) {
-    var z = map.getZoom(), best = null, R = CORNER_R.both, cs = styleVals().cs, k = 1;
-    while (k < R.length - 1 && z > R[k][0]) k++;
-    var f = Math.max(0, Math.min(1, (z - R[k - 1][0]) / (R[k][0] - R[k - 1][0]))), dot = Math.max(4, cs * (R[k - 1][1] + f * (R[k][1] - R[k - 1][1]))), xy = function (c) { return map.project(c); };
+    var z = map.getZoom(), best = null, cs = styleVals().cs, xy = function (c) { return map.project(c); };
     map.queryRenderedFeatures([[pt.x - 12, pt.y - 12], [pt.x + 12, pt.y + 12]], { layers: ["corners", "walk"] }).forEach(function (q) {
-      var c = q.layer.id === "corners", p = q.properties, d = c ? Math.max(0, ptSeg(pt, xy(D.cp[p.k]), xy(D.cp[p.k])) - dot) : Math.max(0, lineDist(pt, D.runs[p.i].map(xy)) - 3);
+      var c = q.layer.id === "corners", p = q.properties, hard = c && hardCorner(p.w), speck = c && !hard && z < 13;
+      var d = c ? Math.max(speck ? 0.1 : 0, ptSeg(pt, xy(D.cp[p.k]), xy(D.cp[p.k])) - Math.max(4, cs * cornerR(hard ? CORNER_R.walk : CORNER_R.both, z))) : Math.max(0, lineDist(pt, D.runs[p.i].map(xy)) - 3);
       if (!best || d < best.d || d === best.d && c && best.h.kind === "block") best = { d: d, h: c ? { kind: "corner", k: p.k } : { kind: "block", i: p.i } };
     });
     return best && best.h;
@@ -2037,7 +2044,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     curIms = ims;
     var btns = ims.map(function (im, k) {
       var day = new Date(im[1] + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric" });
-      return '<button type="button" class="mly-b" data-id="' + esc(im[0]) + '" aria-pressed="' + (k === 0) + '">' + esc(day) + ", " + im[3] + " feet" + (im[2] ? ", 360°" : "") + (im[7] === 0 ? ", looks away" : "") + "</button>";
+      return '<button type="button" class="mly-b" data-id="' + esc(im[0]) + '" aria-pressed="' + (k === 0) + '">' + esc(day) + ", " + im[3] + (im[3] === 1 ? " foot" : " feet") + " away" + (im[2] ? ", 360°" : "") + (im[7] === 0 ? ", looks away" : "") + "</button>";
     }).join("");
     // The photo's capture date on the image itself (Bryan, 2026-12-06: "show the date on the imagery").
     return "<h2>Street imagery</h2><div class='mly-f'><iframe title='Mapillary street image' loading='lazy' allowfullscreen src='" + embed(ims[0][0]) + "'></iframe><span class='mly-d' id='mly-date'>" + esc(shotDate(ims[0])) + "</span></div>" +

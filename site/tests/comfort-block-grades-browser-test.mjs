@@ -51,14 +51,14 @@ for (const [w, h, o] of [[1366, 768, {}], [390, 844, { isMobile: true, hasTouch:
 
   const panel = async (i) => { await open(`mode=walk&block=${i}`); await page.waitForSelector("#panel .wkl", { timeout: 30000 }); return page.evaluate(() => ({ g: document.querySelector("#panel .wgrade").innerText, l: [...document.querySelectorAll("#panel .wkl")].map((e) => e.innerText), why: document.querySelector("#panel .wkc")?.innerText ?? null, link: Math.round(document.querySelector("#panel .wkc a")?.getBoundingClientRect().height ?? 0), chart: !!document.getElementById("tchart"), top: document.querySelector("#panel .wkc")?.getBoundingClientRect().top < document.querySelector("#panel .wkl").getBoundingClientRect().top, a: [...document.querySelectorAll("#panel .wkc a")].map((e) => e.getAttribute("href")), all: document.getElementById("panel").innerText })); };
   let p = await panel(short5);
-  check(p.g === "B" && p.l[0] === `Sidewalk ${W.w[short5]} feet, City minimum ${least(short5)} feet` && p.l[1] === "Width may be 2 feet off" && p.why === "Main cause: narrow sidewalk, by our rule" && p.a[0] === "about/#sidewalks", `${w}: 5 feet under loses its A and says why (${p.g} | ${p.why} | ${p.l.join(" | ")})`);
+  check(p.g === "B" && p.l[0] === `Sidewalk ${W.w[short5]} feet, minimum ${least(short5)}` && p.l[1] === "Width may be 2 feet off" && p.why === "Narrow sidewalk, by our rule" && p.a[0] === "about/#sidewalks", `${w}: 5 feet under loses its A and says why (${p.g} | ${p.why} | ${p.l.join(" | ")})`);
   check(p.link >= (w < 700 ? 40 : 24), `${w}: the rule's link is easy to tap (${p.link} px tall)`);
   check(!/%/.test(p.l.join()), `${w}: no percent on a walking panel`);
   await shot("under-5");
   p = await panel(short3);
   check(p.g === "B" && /by our rule$/.test(p.why) && p.l.includes("Width may be 2 feet off"), `${w}: 3 feet under loses its A, and says the width may be off (${p.g} | ${p.l.join(" | ")})`);
   p = await panel(short2);
-  check(p.g === "A" && p.why === null && p.l.join() === `Sidewalk ${W.w[short2]} feet, City minimum ${least(short2)} feet`, `${w}: 2 feet under keeps its A and still shows both widths (${p.g} | ${p.l.join(" | ")})`);
+  check(p.g === "A" && p.why === null && p.l.join() === `Sidewalk ${W.w[short2]} feet, minimum ${least(short2)}`, `${w}: 2 feet under keeps its A and still shows both widths (${p.g} | ${p.l.join(" | ")})`);
   await shot("under-2");
   p = await panel(fine);
   check(p.g === "A" && p.why === null, `${w}: a wide enough sidewalk says nothing about a gap (${p.g} | ${p.l.join(" | ")})`);
@@ -88,6 +88,19 @@ for (const [w, h, o] of [[1366, 768, {}], [390, 844, { isMobile: true, hasTouch:
   await open(near);
   to = await tap(sm.r[0]);
   check(/corner=/.test(to), `${w}: a tap on its corner opens the corner (${to})`);
+  // at a city zoom, taps on the middle of blocks between two A or B corners open the blocks
+  const far = await page.evaluate(async () => {
+    const b = await (await fetch("blocks.json")).json(), c = await (await fetch("corners.json")).json(), s = await (await fetch("sidewalks.json")).json(), runs = sfMap.decode(b.lines), key = (p) => p.map((v) => v.toFixed(5)).join(), calm = new Set(sfMap.points(c.pts).filter((p, k) => c.walk[k] === 0 || c.walk[k] === 1).map(key));
+    const len = (p, q) => Math.hypot((p[0] - q[0]) * 288200, (p[1] - q[1]) * 364600);
+    return runs.map((r, i) => ({ i, r })).filter(({ r, i }) => s.f[i] >= 0 && r.length === 2 && len(r[0], r[1]) > 550 && r.every((p) => calm.has(key(p)))).filter((x, n) => n % 60 === 0).slice(0, 6);
+  });
+  let opened = 0;
+  for (const { i, r } of far) { const m = r[0].map((v, k) => (v + r[1][k]) / 2); await open(`mode=walk&z=12&lat=${m[1]}&lng=${m[0]}`); opened += (await tap(m)).includes(`block=${i}`); }
+  check(far.length === 6 && opened >= 5, `${w}: at zoom 12, ${opened} of ${far.length} taps on the middle of a block open it`);
+  await open("mode=walk&z=12&lat=37.776&lng=-122.44"); await shot("z12");
+  // About's walking section links back to the walking view
+  await open("mode=walk");
+  check(await page.evaluate(() => new URLSearchParams(location.search).get("mode")) === "walk" && await drawn("walk") > 1000, `${w}: ?mode=walk opens the walking view`);
   await open("mode=walk&wmin=B"); await shot("filter-B");
 
   await open("mode=bike");

@@ -24,7 +24,7 @@ const NAMES = ["wkUnder", "wkGrade", "wkLeast", "blockHcm", "blockGrade", "wkCau
 const page = new Function("D", "GRADES", "esc", `var tod = "am"; ${tpl.match(/ {2}var WK_WHY = .*/)[0]}\n${NAMES.map(fn).join("\n")}\nreturn { ${NAMES.join(", ")}, at: function (t) { tod = t; } };`)({ w: W, g: G, meta: J("meta.json") }, LET, String);
 const from = (i) => W.from[W.f[i]];
 const lines = (i) => page.walkLines(page.blockHcm(i), W.w[i], page.wkLeast(i), W.d[i] ? W.sides[W.d[i] - 1] : "", from(i), from(i) === "rebuilt" ? W.rebuilt.projects[W.rebuilt.blocks[i]] : null, W.v[i]);
-const RULE = /^Main cause: narrow sidewalk, by <a href="about\/#sidewalks"/, OFF = "Width may be 2 feet off";
+const RULE = /^Narrow sidewalk, by <a href="about\/#sidewalks"/, OFF = "Width may be 2 feet off";
 
 // the first draw runs before a time of day is picked, and takes the map's default
 page.at(null);
@@ -65,10 +65,10 @@ assert.ok(causes.has("H") && causes.has("W") && causes.has("S"), `causes in use:
 
 // the panel's words
 page.at("am");
-assert.deepEqual(page.walkLines(0, 7, 12, "", "both", null, 0).map((x) => x.replace(/<[^>]+>/g, "")), ["Sidewalk 7 feet, City minimum 12 feet", OFF]);
-assert.deepEqual(page.walkLines(0, 10, 12, "", "both", null, 0), ["Sidewalk 10 feet, City minimum 12 feet"]);
-assert.deepEqual(page.walkLines(0, 11, 12, "north", "side", null, 0), ["North side sidewalk 11 feet, City minimum 12 feet"]);
-assert.deepEqual(page.walkLines(2, 7, 12, "", "both", null, 0), ["Sidewalk 7 feet, City minimum 12 feet"]);
+assert.deepEqual(page.walkLines(0, 7, 12, "", "both", null, 0).map((x) => x.replace(/<[^>]+>/g, "")), ["Sidewalk 7 feet, minimum 12", OFF]);
+assert.deepEqual(page.walkLines(0, 10, 12, "", "both", null, 0), ["Sidewalk 10 feet, minimum 12"]);
+assert.deepEqual(page.walkLines(0, 11, 12, "north", "side", null, 0), ["North side sidewalk 11 feet, minimum 12"]);
+assert.deepEqual(page.walkLines(2, 7, 12, "", "both", null, 0), ["Sidewalk 7 feet, minimum 12"]);
 assert.ok(page.walkLines(0, null, 12, "", "disagree", null, 0).includes("Not checked against the minimum"));
 assert.ok(!/%/.test(fn("walkLines") + fn("walkPanel")), "walking never shows a percent");
 
@@ -78,17 +78,38 @@ assert.ok(B.nm.some((n, i) => n === grant && W.w[i] === 7 && page.blockHcm(i) ==
 
 // a tap: two corners 30 pixels apart with a block between them, dots of 11 pixels at zoom 16
 {
-  const src = ["nearer", "ptSeg", "lineDist"].map(fn).join("\n"), R = tpl.match(/ {2}var CORNER_R = \{[\s\S]*?\};/)[0];
-  const feats = [["corners", { k: 0 }], ["corners", { k: 1 }], ["walk", { i: 0 }]].map(([id, properties]) => ({ layer: { id }, properties }));
+  const src = ["nearer", "ptSeg", "lineDist", "cornerR", "hardCorner", "wv"].map(fn).join("\n"), R = tpl.match(/ {2}var CORNER_R = \{[\s\S]*?\};/)[0];
+  const feats = [["corners", { k: 0, w: 5 }], ["corners", { k: 1, w: 2 }], ["walk", { i: 0 }]].map(([id, properties]) => ({ layer: { id }, properties }));
   const tap = (zoom, list = feats) => { const f = new Function("map", "D", "styleVals", `${R}\n${src}\nreturn nearer;`)({ getZoom: () => zoom, project: (c) => ({ x: c[0], y: c[1] }), queryRenderedFeatures: () => list }, { cp: [[0, 0], [30, 0]], runs: [[[0, 0], [30, 0]]] }, () => ({ cs: 1.3 })); return (x, y) => { const h = f({ x, y }); return h && h.kind + (h.k ?? h.i); }; };
   assert.equal(tap(16)(15, 0), "block0", "the middle of a short block opens the block");
   assert.equal(tap(16)(14, 5), "block0", "and so does a tap just beside it");
   assert.equal(tap(16)(2, 2), "corner0", "a tap on a dot opens the corner, though the line runs under it");
   assert.equal(tap(16)(29, -3), "corner1");
   assert.equal(tap(16)(-13, 0), "corner0", "past the end of the block, the dot is nearer");
-  assert.equal(tap(11)(3, 0), "corner0", "a city zoom's speck still takes a tap within 4 pixels");
+  // below zoom 13 an A or B corner's dot is barely drawn, so a block under the finger wins; a D's dot is drawn, and keeps its tap
+  for (const z of [11, 12, 12.9]) { assert.equal(tap(z)(1, 0), "block0", "zoom " + z); assert.equal(tap(z)(29, 0), "corner1", "zoom " + z); }
+  assert.equal(tap(13)(1, 0), "corner0");
+  assert.equal(tap(11)(-5, 0), "corner0", "off the end of the block, a speck still takes a tap within 4 pixels");
   assert.equal(tap(11)(15, 0), "block0");
   assert.equal(tap(16, [])(15, 0), null);
+}
+
+// the dots: at city zooms beside the blocks, A, B and ungraded corners shrink, and C to F keep the size they had
+{
+  const R = tpl.match(/ {2}var CORNER_R = \{[\s\S]*?\};/)[0], vals = { cs: 1.3, f0: 11, f1: 13, co: 1, cw: 1 };
+  const paint = (kind) => new Function("drawn", "styleVals", "cutCase", "levelColor", "colorExpr", `var NO_GRADE = "#b9bec5", CUT_SIZE = 0.65, CUT_FADE = 0.5, WALK_CUT = 0.25;\n${R}\n${["cornerPaint", "cornerR", "wv"].map(fn).join("\n")}\nreturn cornerPaint("w");`)(() => kind, () => vals, (p, m, a, b) => b, (p, m, b) => b, () => "#000");
+  const val = (e, w) => Array.isArray(e) ? (e[0] === "case" ? (w >= 0 && w <= 3 ? e[2] : e[3]) : e) : e;
+  const at = (kind, w) => Object.fromEntries(paint(kind)["circle-radius"].slice(3).reduce((o, v, i, a) => (i % 2 ? o : [...o, [v, val(a[i + 1], w)]]), []));
+  const old = at("corners", 0);
+  for (const w of [3, 2, 1, 0]) for (const z of [11, 13, 14, 15, 17]) assert.ok(Math.abs(at("both", w)[z] - old[z]) < 1e-9, `${LET[5 - w]} at zoom ${z} keeps its size`);
+  for (const w of [5, 4, -1]) { assert.ok(at("both", w)[11] <= old[11] / 2 + 1e-9 && at("both", w)[13] < old[13]); assert.ok(Math.abs(at("both", w)[14] - old[14]) < 1e-9); }
+}
+
+// the panel's chart and photos
+{
+  const src = fn("fillTime"), T = +src.match(/ T = (\d+),/)[1];
+  assert.ok(T - 2 >= 10, "the tallest bar's number, 10 pixels high, has room above the bar");
+  assert.match(tpl, /im\[3\] === 1 \? " foot" : " feet"\) \+ " away"/, "a photo is 1 foot away, not 1 feet");
 }
 
 // the legend and the drawing
@@ -102,11 +123,12 @@ const edge = tpl.match(/"walk-case", "line-color", "(#\w{6})"/)[1];
 assert.ok((lum("#f4f4f4") + 0.05) / (lum(edge) + 0.05) >= 3, "the edge round B and worse stands out at least 3 to 1 on the land");
 
 // the About page
-const about = await import("../src/pages/transportation-comfort-map-about.mjs"), text = (await about.render()).replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+const about = await import("../src/pages/transportation-comfort-map-about.mjs"), html = await about.render(), text = html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
 assert.ok(!/__[A-Z_]+__/.test(text), "every figure is filled in");
 assert.match(text, /A block whose sidewalk is 3 feet or more under the City plan's minimum width can't get an A, so it gets a B\. That rule is ours and not from a study\./);
 assert.match(text, /The 3-foot cutoff is our choice too\. Our widths can be off by about 2 feet/);
 assert.ok(!/\d ft\b/.test(text), "About says feet, never ft");
+assert.match(html.slice(html.indexOf('id="sidewalks"')), /^[^]{0,400}href="[^"]*\/transportation\/comfort-map\/\?mode=walk"/, "the walking section links to the walking map");
 assert.match(text, /Tapping a block below an A names the main cause\./);
 assert.match(text, /We measured it on December 27, 2026/, "the curb to curb widths carry their date");
 const am = G.counts.am, all = am.hcm.reduce((a, v) => a + v, 0), pct = (v) => Math.round((100 * v) / all) + "%";

@@ -218,6 +218,50 @@ class Rulings(unittest.TestCase):
                 SR.CALM_FILE = old
 
 
+class ParkRoads(unittest.TestCase):
+    """A road inside a park or the Presidio's grounds never makes the city street beside it local (park_roads())."""
+    def thin(self, layers):
+        """SMALL ST's role beside BIG DR, 500 feet north and two lanes wider, with BIG DR's six blocks in these layers."""
+        cols = {k: [] for k in ("cnn", "name", "cls", "role", "why", "lanes", "a", "b", "ft")}
+        runs, n = [], 6
+        fx, fy = 364000 * 0.7905, 364000   # feet a degree at 37.76
+        at = lambda row, k: (-122.44 + 400 * k / fx, 37.76 + 500 * row / fy)  # noqa: E731
+        node = lambda row, k: row * (n + 1) + k  # noqa: E731
+        rows = [(r, k, r, k + 1, name, 4, lanes, "through") for r, name, lanes in ((0, "SMALL ST", 2), (1, "BIG DR", 4)) for k in range(n)]
+        rows += [(0, k, 1, k, "CROSS %d ST" % k, 5, 2, "local") for k in range(n + 1)]
+        for i, (r0, k0, r1, k1, name, cls, lanes, role) in enumerate(rows):
+            for key, v in (("cnn", str(i)), ("name", name), ("cls", cls), ("role", SR.ROLES.index(role)), ("why", "col" if cls == 4 else "loc"),
+                           ("lanes", lanes), ("a", node(r0, k0)), ("b", node(r1, k1)), ("ft", 400 if r0 == r1 else 500)):
+                cols[key].append(v)
+            runs.append([at(r0, k0), at(r1, k1)])
+        SR.thin_parallel(cols, runs, set(), SR.park_roads(cols, ["STREETS"] * n + layers + ["STREETS"] * (n + 1)))
+        return {SR.ROLES[cols["role"][i]] for i in range(n)}
+
+    def test_a_city_street_makes_its_smaller_neighbor_local(self):
+        self.assertEqual(self.thin(["STREETS"] * 6), {"local"})
+
+    def test_a_road_inside_a_park_does_not(self):
+        self.assertEqual(self.thin(["PARKS"] * 6), {"through"})
+        self.assertEqual(self.thin(["PARKS_NPS_PRESIDIO"] * 6), {"through"})
+
+    def test_a_city_street_along_a_park_for_a_block_still_does(self):
+        """Fell and Oak are City streets, though the centerlines put two blocks of each in the park at the Panhandle's end."""
+        self.assertEqual(self.thin(["PARKS"] + ["STREETS"] * 5), {"local"})
+
+    def test_the_eight_blocks_beside_park_roads_carry_through_traffic(self):
+        """Fulton beside Park Presidio Bypass Drive, 14th to 20th Avenue; Frederick beside Kezar Drive, Willard Street to
+        Lincoln Way; Moraga Avenue beside Presidio Boulevard, Funston Avenue to Mesa Street."""
+        for name, cnns in (("FULTON ST", ["5921000", "5922000", "5923000", "5924000", "5925000", "5926000"]),
+                           ("FREDERICK ST", ["5855000"]), ("MORAGA AVE", ["19563000"])):
+            for c in cnns:
+                i = AT[c]
+                self.assertEqual((B["name"][i], ROLE[i], B["why"][i]), (name, "through", "col"), c)
+        self.assertEqual({r for i, r in enumerate(ROLE) if B["name"][i] == "FULTON ST" and B["cls"][i] == 4}, {"through"})
+        # Frederick's other block is beside Parnassus, a City street; Kezar's and the access roads' bigger streets are too.
+        for c in ("5854000", "12986000", "12987000"):
+            self.assertEqual((ROLE[AT[c]], B["why"][AT[c]]), ("local", "par"), c)
+
+
 class TripEnds(unittest.TestCase):
     """Commutes start and end on a Census block, through any corner around it (trip_ends())."""
     C = json.load(open(SR.COMMUTES, encoding="utf-8"))

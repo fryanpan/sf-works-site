@@ -5192,9 +5192,6 @@
      "answer": "c11",
      "confidence": 0.85,
      "first": "2026-01-01",
-     "flags": [
-      "SFMTA lists the project as Completed, but this date is still to come"
-     ],
      "inCards": false,
      "iso": "2026-12-31",
      "label": "timeline stage: Full Project Construction (Completed)",
@@ -8400,9 +8397,6 @@
      "answer": "c7",
      "confidence": 0.75,
      "first": "2026-01-01",
-     "flags": [
-      "this consultation date is after the day the page was read"
-     ],
      "inCards": false,
      "iso": "2026-12-31",
      "label": "timeline stage: Design & Outreach (Pending)",
@@ -20564,7 +20558,7 @@
   },
   "confirmed": 4,
   "costUsd": 8.152756,
-  "flagged": 112,
+  "flagged": 110,
   "inputTokens": 1315339,
   "noDatesOnPage": 19,
   "notAsked": 0,

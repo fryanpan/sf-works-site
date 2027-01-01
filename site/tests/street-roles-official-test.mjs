@@ -4,7 +4,8 @@
 // The miles below are from a separate comparison of the five sources with the roles the rules alone give, before any
 // stretch was set by hand (streets.json rulings' `was`), so this checked the page's sums against figures it didn't make. They were
 // summed again, up to 1.0 mile lower, when lib/divided_streets.py began to catch both sides of Alemany, 13th St and
-// O'Shaughnessy. Caltrans' miles also count the eight South Van Ness blocks its US 101 line runs on.
+// O'Shaughnessy, and moved by the lengths of the eight blocks beside park roads (0.36 mile on Fulton, 0.21 on Frederick and
+// Moraga) when those became through streets. Caltrans' miles also count the eight South Van Ness blocks its US 101 line runs on.
 //
 // Run: node tests/street-roles-official-test.mjs
 
@@ -25,7 +26,7 @@ const now = B.role.map((r) => S.roles[r]), rules = now.slice();
 for (const r of S.rulings) r.blocks.forEach((b, i) => { rules[b] = S.roles[r.was[i][0]]; });
 
 assert.equal(S.half.length, B.cnn.length, "a half or whole for each block");
-const WANT = { map6: [107.1, 43.5, 66.7], pw: [173.0, 59.6, 0.8], datasf: [108.3, 28.7, 65.5], caltrans: [143.2, 84.8, 30.7], bsp: [108.7, 46.7, 65.2] };
+const WANT = { map6: [107.5, 43.1, 66.9], pw: [173.6, 59.0, 0.8], datasf: [108.6, 28.3, 65.8], caltrans: [143.5, 84.5, 30.9], bsp: [108.7, 46.7, 65.7] };
 assert.deepEqual(OFFICIAL.map((o) => o.id), Object.keys(WANT));
 for (const [id, want] of Object.entries(WANT)) {
   const r = M.official(S, O, id, (i) => rules[i]);

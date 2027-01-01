@@ -45,8 +45,8 @@
  },
  "sf_to_sf_jobs": 257933,
  "miles_by_role": {
-  "through": 175.3,
-  "local": 686.7,
+  "through": 175.8,
+  "local": 686.2,
   "bike": 164.1,
   "walk": 7.2
  },
@@ -56,9 +56,9 @@
   "art-sep": 42.3,
   "brp": 134.2,
   "carfree": 2.0,
-  "col": 76.6,
+  "col": 77.1,
   "loc": 658.3,
-  "par": 23.9,
+  "par": 23.3,
   "par-set": 0.3,
   "set-dolores": 2.1,
   "set-golden-gate": 1.6,
@@ -80,16 +80,16 @@
    "4": 184.0
   },
   "network": {
-   "1": 838.6,
+   "1": 838.4,
    "2": 21.5,
-   "3": 47.0,
-   "4": 119.0
+   "3": 46.6,
+   "4": 119.6
   }
  },
  "trip_low_share": {
   "bike": {
    "today": 0.3702,
-   "network": 0.5857,
+   "network": 0.5856,
    "network_without_filters": 0.4972,
    "commuters": 224061
   },
@@ -100,8 +100,8 @@
    "commuters": 63077
   }
  },
- "through_streets": 181,
- "local_far_from_through": 0.1359,
+ "through_streets": 182,
+ "local_far_from_through": 0.136,
  "local_far_arterials_only": 0.4681,
  "rulings": [
   {
@@ -180,7 +180,7 @@
  "through_miles": {
   "separated": 43.7,
   "major": 53.9,
-  "collector": 77.5,
+  "collector": 78.1,
   "residential": 0.2
  },
  "set_by_hand_miles": {

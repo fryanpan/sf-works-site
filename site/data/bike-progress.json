@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-29",
+ "generated": "2026-12-31",
  "adopted": "2025-03-04",
  "window": {
   "from": "2025-03",
@@ -343,15 +343,15 @@
   }
  ],
  "layer": {
-  "tag": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-29]",
-  "queried": "2026-12-29",
-  "rows": 5498,
-  "lastEdited": "2026-12-28",
+  "tag": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-30]",
+  "queried": "2026-12-30",
+  "rows": 5506,
+  "lastEdited": "2026-12-29",
   "service": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0",
   "latestInstall": "2026-10",
   "undatedRows": 1142,
-  "undatedRowsPct": 20.8,
-  "undatedMilesPct": 32.9
+  "undatedRowsPct": 20.7,
+  "undatedMilesPct": 32.8
  },
  "plan": {
   "segments": 3077,
@@ -370,17 +370,17 @@
   "directions": {
    "rule": "A plan block's miles are the block's miles per direction of travel, times the part of it the plan draws where the plan's line stops partway along it: the sum of its bikeway layer rows' own lengths where the layer carries it, else its centerline length once where the street centerline's oneway flag is F or T, else twice.",
    "blocks_by_basis": {
-    "centerline two-way": 1672,
-    "layer rows": 3868,
+    "centerline two-way": 1670,
+    "layer rows": 3870,
     "centerline one-way": 614
    },
    "layer": {
-    "queried": "2026-12-29"
+    "queried": "2026-12-30"
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-29]",
-    "queried": "2026-12-29"
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-30]",
+    "queried": "2026-12-30"
    }
   }
  },
@@ -669,129 +669,133 @@
  "other": {
   "segments": 1059,
   "unrated": 76,
-  "totalMetres": 267156,
+  "totalMetres": 267339,
   "totalCenterlineMetres": 144806,
-  "metCenterlineMetres": 54028,
-  "baselineMetres": 96706,
+  "metCenterlineMetres": 54218,
+  "baselineMetres": 96728,
   "baselinePct": 36.2,
-  "addedMetres": 1087,
-  "addedPct": 0.4,
-  "addedSegments": 7,
+  "addedMetres": 1447,
+  "addedPct": 0.5,
+  "addedSegments": 9,
   "partialSegments": 60,
-  "nowPct": 36.6,
-  "remainingMetres": 169363,
-  "milesPerMonth": 0.03,
+  "nowPct": 36.7,
+  "remainingMetres": 169164,
+  "milesPerMonth": 0.04,
   "cumulative": [
    {
     "month": "2025-03",
-    "metres": 97313,
+    "metres": 97335,
     "pct": 36.4
    },
    {
     "month": "2025-04",
-    "metres": 97313,
+    "metres": 97335,
     "pct": 36.4
    },
    {
     "month": "2025-05",
-    "metres": 97313,
+    "metres": 97335,
     "pct": 36.4
    },
    {
     "month": "2025-06",
-    "metres": 97313,
+    "metres": 97335,
     "pct": 36.4
    },
    {
     "month": "2025-07",
-    "metres": 97313,
+    "metres": 97335,
     "pct": 36.4
    },
    {
     "month": "2025-08",
-    "metres": 97313,
+    "metres": 97335,
     "pct": 36.4
    },
    {
     "month": "2025-09",
-    "metres": 97313,
-    "pct": 36.4
+    "metres": 97717,
+    "pct": 36.6
    },
    {
     "month": "2025-10",
-    "metres": 97313,
-    "pct": 36.4
+    "metres": 97717,
+    "pct": 36.6
    },
    {
     "month": "2025-11",
-    "metres": 97313,
-    "pct": 36.4
+    "metres": 97717,
+    "pct": 36.6
    },
    {
     "month": "2025-12",
-    "metres": 97313,
-    "pct": 36.4
+    "metres": 97717,
+    "pct": 36.6
    },
    {
     "month": "2026-01",
-    "metres": 97313,
-    "pct": 36.4
+    "metres": 97717,
+    "pct": 36.6
    },
    {
     "month": "2026-02",
-    "metres": 97374,
-    "pct": 36.4
+    "metres": 97756,
+    "pct": 36.6
    },
    {
     "month": "2026-03",
-    "metres": 97374,
-    "pct": 36.4
+    "metres": 97756,
+    "pct": 36.6
    },
    {
     "month": "2026-04",
-    "metres": 97374,
-    "pct": 36.4
+    "metres": 97756,
+    "pct": 36.6
    },
    {
     "month": "2026-05",
-    "metres": 97374,
-    "pct": 36.4
+    "metres": 97756,
+    "pct": 36.6
    },
    {
     "month": "2026-06",
-    "metres": 97374,
-    "pct": 36.4
+    "metres": 97756,
+    "pct": 36.6
    },
    {
     "month": "2026-07",
-    "metres": 97374,
-    "pct": 36.4
+    "metres": 97756,
+    "pct": 36.6
    },
    {
     "month": "2026-08",
-    "metres": 97793,
-    "pct": 36.6
+    "metres": 98175,
+    "pct": 36.7
    },
    {
     "month": "2026-09",
-    "metres": 97793,
-    "pct": 36.6
+    "metres": 98175,
+    "pct": 36.7
    },
    {
     "month": "2026-10",
-    "metres": 97793,
-    "pct": 36.6
+    "metres": 98175,
+    "pct": 36.7
    },
    {
     "month": "2026-11",
-    "metres": 97793,
-    "pct": 36.6
+    "metres": 98175,
+    "pct": 36.7
    }
   ],
   "addedStreets": [
    [
     "23RD ST",
     4
+   ],
+   [
+    "AVENUE OF THE PALMS",
+    2
    ],
    [
     "MISSION BAY DR",
@@ -804,15 +808,15 @@
   ]
  },
  "network": {
-  "totalMetres": 705182,
-  "metMetres": 244525,
-  "remainingMetres": 460657,
+  "totalMetres": 705365,
+  "metMetres": 244907,
+  "remainingMetres": 460458,
   "nowPct": 34.7,
-  "addedMetres": 9350,
-  "milesPerYear": 3.32,
-  "yearsToGo": 86.2,
+  "addedMetres": 9710,
+  "milesPerYear": 3.45,
+  "yearsToGo": 83.0,
   "totalCenterlineMetres": 388968,
-  "metCenterlineMetres": 135602
+  "metCenterlineMetres": 135792
  },
  "highlights": [
   {
@@ -1085,6 +1089,53 @@
      "page": "https://www.sfmta.com/node/855",
      "phase": "Completed",
      "rows": 2
+    }
+   ]
+  },
+  {
+   "street": "AVENUE OF THE PALMS",
+   "segments": 14,
+   "miles": 0.51,
+   "classes": [
+    "separated lane"
+   ],
+   "from": "2025-09",
+   "to": "2025-09",
+   "kind": "installed",
+   "onPlan": 9,
+   "planCalls": [
+    "Shared",
+    "Shared-use Path"
+   ],
+   "note": "Semi off-street path",
+   "projects": [
+    {
+     "name": "Treasure Island and Yerba Buena Island Project",
+     "page": "https://www.sfmta.com/node/826",
+     "phase": "Planning",
+     "rows": 14
+    }
+   ]
+  },
+  {
+   "street": "TRADE WINDS AVE",
+   "segments": 4,
+   "miles": 0.26,
+   "classes": [
+    "separated lane"
+   ],
+   "from": "2025-09",
+   "to": "2025-09",
+   "kind": "installed",
+   "onPlan": 0,
+   "planCalls": [],
+   "note": "Actual install date unconfirmed",
+   "projects": [
+    {
+     "name": "Treasure Island and Yerba Buena Island Project",
+     "page": "https://www.sfmta.com/node/826",
+     "phase": "Planning",
+     "rows": 4
     }
    ]
   },

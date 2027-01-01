@@ -2,6 +2,7 @@
 """The Street Roles Map's data: a role for every San Francisco street block (through, local, bike or walk), its bike level of traffic stress today and with the roles and the Biking and Rolling Plan network built, and how many commutes inside SF, up to a 30-minute e-bike ride, are connected at stress level 2 or better each way.
 
     python3 tools/street-roles/street-roles.py prepare --lodes <ca_od_main_JT00_2023.csv.gz>
+    python3 tools/street-roles/street-roles.py parallel     # after an edit to thin_parallel's rule: the roles alone, from the held centerlines
     python3 tools/street-roles/street-roles.py rulings      # after an edit to rulings.json: the roles alone, no fetch
     python3 tools/street-roles/street-roles.py route        # on the VM: tools/street-roles/street-roles-vm.sh
     python3 tools/street-roles/street-roles.py slow         # on the laptop, after route and comfort: Slow Streets made through
@@ -60,7 +61,8 @@ ROLES, the default, in this order (ROLE_RULES below carries the sentence the pag
   read as arterials, so they are through ("tunnel") unless the plan rule makes them bike streets. Then
   thin_parallel makes a through block local ("par") where a busier through street runs parallel within 700 ft,
   unless that leaves a block newly over a quarter mile from a through street or splits the through network; blocks
-  meeting a freeway or ramp corner (classcode 1 or 6, or RAMP in the name) stay through. streets.json "parallel"
+  meeting a freeway or ramp corner (classcode 1 or 6, or RAMP in the name) stay through. A road inside a park or the
+  Presidio's grounds (park_roads()) never makes the street beside it local. streets.json "parallel"
   lists each street thinned, the feet made local and the street that shadowed it, and each street kept and why.
   Last, rulings.json sets some stretches by hand (apply_rulings()). It runs after thin_parallel, so a ruling changes the
   blocks inside its limits and no others: a street thinned beside one that a ruling makes local stays local, and
@@ -392,14 +394,51 @@ PAR_SET = ("The City calls this a main street. Our rules made it local because a
            "made that bigger street local too, and left this one as it was.")
 
 
-def thin_parallel(cols, runs, ramp_nodes):
+def park_roads(cols, layers):
+    """Which through blocks are on a road inside a park or the Presidio's grounds: one whose through blocks, joined end
+    to end under its name, lie mostly in the centerlines' PARKS layers. A City street with a block or two in those
+    layers, as Fell and Oak have at the Panhandle's end, isn't one. layers: each block's centerline layer."""
+    thr = [i for i, r in enumerate(cols["role"]) if ROLES[r] == "through"]
+    top = {i: i for i in thr}
+
+    def find(x):
+        while top[x] != x:
+            top[x] = top[top[x]]
+            x = top[x]
+        return x
+    at = {}
+    for i in thr:
+        for end in (cols["a"][i], cols["b"][i]):
+            top[find(i)] = find(at.setdefault((cols["name"][i], end), i))
+    feet, park = collections.Counter(), collections.Counter()
+    for i in thr:
+        feet[find(i)] += cols["ft"][i]
+        park[find(i)] += cols["ft"][i] if layers[i].startswith("PARKS") else 0
+    return {i for i in thr if 2 * park[find(i)] > feet[find(i)]}
+
+
+def ramp_corners(rows, node_ix):
+    """The corners where a freeway or a ramp meets the kept blocks. Blocks there keep their through role: drivers need
+    them to reach the ramp."""
+    out = set()
+    for r in rows:
+        if (r.get("classcode") or "") in ("1", "6") or "RAMP" in (r.get("streetname") or "").upper():
+            for k in ("f_node_cnn", "t_node_cnn"):
+                n = str(r.get(k) or "").split(".")[0]
+                if n in node_ix:
+                    out.add(node_ix[n])
+    return out
+
+
+def thin_parallel(cols, runs, ramp_nodes, in_park):
     """Make a through block local ("par") where a busier parallel through street runs within a block of it.
 
     Streets are taken least busy first: lower classcode, then fewer lanes, then fewer through feet. A street's
     shadowed blocks go local only if that leaves no ridden block newly more than a quarter mile from a through
     street and doesn't split the rest of the through network into more pieces; otherwise the street keeps them.
     What is left of a demoted street touching no other through street goes too, on the same spacing test. Tunnels
-    and blocks meeting a freeway or ramp corner are never demoted. Returns {street: (feet made local, the busier
+    and blocks meeting a freeway or ramp corner are never demoted. The blocks in in_park (park_roads()) shadow nothing:
+    a road inside a park doesn't stand in for the city street beside it. Returns {street: (feet made local, the busier
     street that shadowed it)}, and {street: reason kept} for the streets that kept their blocks."""
     n = len(cols["cnn"])
     through, walk = ROLES.index("through"), ROLES.index("walk")
@@ -431,7 +470,7 @@ def thin_parallel(cols, runs, ramp_nodes):
     cell = PAR_NEAR_FT
     grid = collections.defaultdict(list)
     for i in range(n):
-        if thr[i]:
+        if thr[i] and i not in in_park:
             grid[(int(mid[i][0] // cell), int(mid[i][1] // cell))].append(i)
     shadow = {}
     for i in range(n):
@@ -914,15 +953,7 @@ def prepare(args):
         cols["rated"].append(1 if rated else 0)
         runs.append(co)
 
-    # Blocks that meet a freeway or a ramp at a corner keep their through role: drivers need them to reach the ramp.
-    ramp_nodes = set()
-    for r in rows:
-        if (r.get("classcode") or "") in ("1", "6") or "RAMP" in (r.get("streetname") or "").upper():
-            for k in ("f_node_cnn", "t_node_cnn"):
-                n = str(r.get(k) or "").split(".")[0]
-                if n in node_ix:
-                    ramp_nodes.add(node_ix[n])
-    thinned = thin_parallel(cols, runs, ramp_nodes)
+    thinned = thin_parallel(cols, runs, ramp_corners(rows, node_ix), park_roads(cols, [x[3] for x in blocks]))
 
     # The nodes any ridden block touches, gridded for the nearest-corner search below.
     ridden = set()
@@ -1017,6 +1048,30 @@ def prepare(args):
           "%d block group centres over 1,000 ft from a corner" % (len(cols["cnn"]), len(node_xy), len(bgs), lodes_total,
                                                                     lodes_missing, far))
     check("prepare")
+
+
+def parallel(args):
+    """Thin the held streets.json again and put rulings.json back on top: the roles prepare would give, with every other
+    column left as it is. The layers and ramps come from the held centerlines."""
+    rows, _ = centerlines()
+    at = {str(r["cnn"]).split(".")[0]: r for r in rows}
+    streets = apply_rulings(json.load(open(STREETS, encoding="utf-8")), [])
+    B = streets["blocks"]
+    before, recs = list(B["role"]), [at[c] for c in B["cnn"]]
+    for i, w in enumerate(B["why"]):
+        if w == "par":
+            role, B["why"][i] = default_role(recs[i]["classcode"], recs[i]["layer"], streets["plan_codes"].get(B["plan"][i], ""))
+            B["role"][i] = ROLES.index(role)
+    node_ix = {str(r[k]).split(".")[0]: B[e][i] for i, r in enumerate(recs) for k, e in (("f_node_cnn", "a"), ("t_node_cnn", "b"))}
+    streets["parallel"] = thin_parallel(B, [r["line"]["coordinates"] for r in recs], ramp_corners(rows, node_ix),
+                                        park_roads(B, [r["layer"] for r in recs]))
+    moved = ["%s block %s, %s to %s: %s, was %s" % (B["name"][i], B["cnn"][i], recs[i].get("f_st"), recs[i].get("t_st"), ROLES[r],
+                                                    ROLES[before[i]]) for i, r in enumerate(B["role"]) if r != before[i]]
+    apply_rulings(streets, load_rulings())
+    stable.write_json(STREETS, streets, separators=(",", ":"))
+    for m in moved:
+        print("parallel: " + m)
+    print("parallel: %d blocks moved" % len(moved))
 
 
 def rulings(args):
@@ -2338,6 +2393,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("prepare")
     p.add_argument("--lodes", required=True, help="ca_od_main_JT00_2023.csv.gz")
+    sub.add_parser("parallel")
     sub.add_parser("rulings")
     p = sub.add_parser("ends")
     p.add_argument("--lodes", required=True, help="ca_od_main_JT00_2023.csv.gz")
@@ -2349,7 +2405,7 @@ def main():
     p.add_argument("--ties", action="store_true", help="only near_ties and the ranges for the choices of trip weights")
     sub.add_parser("check")
     a = ap.parse_args()
-    {"prepare": prepare, "rulings": rulings, "ends": ends, "route": route, "slow": slow, "calm": calm, "comfort": comfort, "recount": recount, "check": lambda _a: check()}[a.cmd](a)
+    {"prepare": prepare, "parallel": parallel, "rulings": rulings, "ends": ends, "route": route, "slow": slow, "calm": calm, "comfort": comfort, "recount": recount, "check": lambda _a: check()}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -121,3 +121,4 @@ out/muni-area-scenarios/library/inner-sunset.json filter=lfs diff=lfs merge=lfs 
 out/muni-area-scenarios/library/outer-mission.json filter=lfs diff=lfs merge=lfs -text
 out/muni-area-scenarios/library/south-of-market.json filter=lfs diff=lfs merge=lfs -text
 out/muni-area-scenarios/first-gaps.json filter=lfs diff=lfs merge=lfs -text
+data/extract/sidewalks/blocks.json filter=lfs diff=lfs merge=lfs -text

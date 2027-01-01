@@ -49,6 +49,11 @@ class TheScore(unittest.TestCase):
     def test_cutoffs(self):
         self.assertEqual([G.letter(s) for s in (2.0, 2.01, 2.76, 3.51, 4.26, 5.01)], [0, 1, 2, 3, 4, 5])
 
+    def test_every_letter_can_come_out(self):
+        # a 10 ft sidewalk, a 12 ft lane, 30 mph and more and more cars in the lane; the A is a quiet street with parked cars
+        self.assertEqual(G.letter(G.score(10, 12, 50, 1, 20, parked=.4)), 0)
+        self.assertEqual([G.LETTERS[G.letter(G.score(10, 12, v, 1, 30))] for v in (200, 500, 800, 1200, 1600)], list("BCDEF"))
+
     def test_each_direction_of_a_two_way_or_divided_street_carries_half_the_cars(self):
         args = dict(sidewalk_ft=8, curb_ft=40, parked=0, bike_ft=0, mph=30)
         one = G.block_score(lanes=1, sides=1, divided=False, cars_both=400, **{**args, "curb_ft": 20})
@@ -116,6 +121,23 @@ class TheStep(unittest.TestCase):
         none = self.periods()
         none["am"] = {**none["am"], "vph": [0] * len(none["am"]["vph"])}
         self.assertTrue(any(b.startswith("am:") for b in self.run_on(none)))
+
+    def test_too_many_cars_in_a_lane_needs_a_reason(self):
+        named = T.load(T.BUSY)
+        self.assertEqual(T.hard_checks({"1": 900}, {"1": 3}, named), [])
+        self.assertEqual(len(T.hard_checks({"1": 901}, {"1": 3}, named)), 1)
+        self.assertEqual(T.hard_checks({"1": 901}, {"1": 3}, {"cars": {"1": "why"}, "grades": {}}), [])
+
+    def test_an_e_needs_a_reason_and_an_f_never_passes(self):
+        named = {"cars": {}, "grades": {str(k): "why" for k in range(9)}}
+        self.assertEqual(T.hard_checks({}, {"1": 4}, named), [])
+        self.assertEqual(len(T.hard_checks({}, {"1": 4}, {"cars": {}, "grades": {}})), 1)
+        self.assertEqual(len(T.hard_checks({}, {str(k): 4 for k in range(6)}, named)), 1)
+        self.assertEqual(len(T.hard_checks({}, {"1": 5}, named)), 1)
+
+    def test_lane_cars(self):
+        b = dict(cars_both=1200, divided=False)
+        self.assertEqual([T.lane_cars({**b, "lanes": n, "sides": s, "divided": d}) for n, s, d in ((2, 1, False), (2, 2, False), (2, 1, True))], [600, 600, 300])
 
     def test_missing_curb_widths_fail_the_checks(self):
         self.assertTrue(any("no curb width" in b for b in T.build(T.network(), json.loads(OUT["sidewalks.json"]), {}, self.periods())[1]))

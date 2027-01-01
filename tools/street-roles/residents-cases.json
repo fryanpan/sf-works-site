@@ -27,7 +27,7 @@
     "10187000": "through",
     "10188000": "through"
    },
-   "residents": 403655.2
+   "residents": 403675.2
   },
   {
    "name": "PAGE ST to local",
@@ -54,7 +54,7 @@
     "10187000": "local",
     "10188000": "local"
    },
-   "residents": 403991.57
+   "residents": 404011.57
   },
   {
    "name": "LAKE ST to through",
@@ -92,7 +92,7 @@
     "8038000": "through",
     "8039000": "through"
    },
-   "residents": 403577.74
+   "residents": 403597.75
   },
   {
    "name": "SANCHEZ ST to through",
@@ -113,7 +113,7 @@
     "11539000": "through",
     "11540000": "through"
    },
-   "residents": 403677.08
+   "residents": 403697.08
   },
   {
    "name": "41ST AVE to local",
@@ -134,7 +134,7 @@
     "1922000": "local",
     "1923000": "local"
    },
-   "residents": 403464.66
+   "residents": 403484.67
   },
   {
    "name": "GEARY BLVD to local",
@@ -277,7 +277,7 @@
     "10534000": "local",
     "10535000": "local"
    },
-   "residents": 404007.68
+   "residents": 404023.5
   },
   {
    "name": "ATALAYA TER to through",
@@ -285,7 +285,7 @@
    "edits": {
     "2530000": "through"
    },
-   "residents": 403992.05
+   "residents": 404012.05
   },
   {
    "name": "BATTERY CAULFIELD RD to local",
@@ -294,7 +294,7 @@
     "19026000": "local",
     "19027000": "local"
    },
-   "residents": 403992.81
+   "residents": 404012.81
   },
   {
    "name": "BUSH ST to local",
@@ -305,7 +305,7 @@
     "3426000": "local",
     "3427000": "local"
    },
-   "residents": 403997.51
+   "residents": 404017.51
   },
   {
    "name": "28TH AVE to through",
@@ -326,7 +326,7 @@
     "1595000": "through",
     "1596000": "through"
    },
-   "residents": 403784.41
+   "residents": 403804.41
   },
   {
    "name": "ORBEN PL to bike",
@@ -334,7 +334,7 @@
    "edits": {
     "9965000": "bike"
    },
-   "residents": 403994.48
+   "residents": 404014.49
   },
   {
    "name": "HARRISON ST to bike",
@@ -375,7 +375,7 @@
     "6738000": "bike",
     "6739000": "bike"
    },
-   "residents": 404042.5
+   "residents": 404062.51
   },
   {
    "name": "JUNIPERO SERRA BLVD to through",
@@ -383,7 +383,7 @@
    "edits": {
     "12974000": "through"
    },
-   "residents": 403991.98
+   "residents": 404011.99
   },
   {
    "name": "CHATTANOOGA ST to local",
@@ -393,7 +393,7 @@
     "3911000": "local",
     "3912000": "local"
    },
-   "residents": 403986.14
+   "residents": 404006.14
   },
   {
    "name": "SAN BRUNO AV OFF RAMP to local",
@@ -401,7 +401,7 @@
    "edits": {
     "11399000": "local"
    },
-   "residents": 403994.48
+   "residents": 404014.49
   },
   {
    "name": "GIRARD ST to through",
@@ -409,7 +409,7 @@
    "edits": {
     "6208000": "through"
    },
-   "residents": 403986.86
+   "residents": 404006.87
   },
   {
    "name": "HAROLD AVE to bike",
@@ -417,7 +417,7 @@
    "edits": {
     "6693000": "bike"
    },
-   "residents": 403994.48
+   "residents": 404014.49
   },
   {
    "name": "ANZA ST to through",
@@ -440,7 +440,7 @@
     "2362000": "through",
     "2363000": "through"
    },
-   "residents": 403994.48
+   "residents": 404014.49
   },
   {
    "name": "FRANCISCO ST to local",
@@ -452,7 +452,7 @@
     "5773000": "local",
     "5774000": "local"
    },
-   "residents": 403949.31
+   "residents": 403969.32
   },
   {
    "name": "COLUMBUS AVE to local",
@@ -480,7 +480,7 @@
     "4305000": "local",
     "4306000": "local"
    },
-   "residents": 404002.86
+   "residents": 404022.87
   },
   {
    "name": "RIVERA ST to through",
@@ -513,7 +513,7 @@
     "11081000": "through",
     "11082000": "through"
    },
-   "residents": 403634.04
+   "residents": 403654.04
   },
   {
    "name": "WILMOT ST to bike",
@@ -522,7 +522,7 @@
     "13668000": "bike",
     "13669000": "bike"
    },
-   "residents": 403994.48
+   "residents": 404014.49
   },
   {
    "name": "BRYANT ST to bike",
@@ -532,7 +532,7 @@
     "3285000": "bike",
     "3286000": "bike"
    },
-   "residents": 404000.0
+   "residents": 404020.0
   },
   {
    "name": "FERNWOOD DR to through",
@@ -541,7 +541,7 @@
     "5486000": "through",
     "5487000": "through"
    },
-   "residents": 403994.48
+   "residents": 404014.49
   },
   {
    "name": "CORBETT AVE to local",
@@ -563,7 +563,7 @@
     "4390000": "local",
     "4391000": "local"
    },
-   "residents": 404007.89
+   "residents": 404027.89
   },
   {
    "name": "SAN BRUNO AVE to local",
@@ -583,7 +583,7 @@
     "11378000": "local",
     "11379000": "local"
    },
-   "residents": 403995.64
+   "residents": 404015.64
   },
   {
    "name": "BAY SHORE BLVD to through",
@@ -593,7 +593,7 @@
     "2824101": "through",
     "2824201": "through"
    },
-   "residents": 403994.48
+   "residents": 404014.49
   },
   {
    "name": "GARFIELD ST to bike",
@@ -611,7 +611,7 @@
     "6014000": "bike",
     "6015000": "bike"
    },
-   "residents": 403994.48
+   "residents": 404014.49
   },
   {
    "name": "19TH AVE to through",
@@ -626,7 +626,7 @@
     "907000": "through",
     "908000": "through"
    },
-   "residents": 403992.81
+   "residents": 404012.82
   },
   {
    "name": "LETTERMAN DR to local",
@@ -637,7 +637,7 @@
     "19429000": "local",
     "19430000": "local"
    },
-   "residents": 403994.51
+   "residents": 404014.51
   },
   {
    "name": "BUSH ST to local",
@@ -660,7 +660,7 @@
     "3443000": "local",
     "3444000": "local"
    },
-   "residents": 404001.7
+   "residents": 404021.7
   },
   {
    "name": "34TH AVE to through",
@@ -685,7 +685,7 @@
     "1762000": "through",
     "1763000": "through"
    },
-   "residents": 403602.69
+   "residents": 403622.69
   },
   {
    "name": "CONTINUUM WAY to bike",
@@ -693,7 +693,7 @@
    "edits": {
     "4576000": "bike"
    },
-   "residents": 403994.48
+   "residents": 404014.49
   },
   {
    "name": "03RD ST to bike",
@@ -810,7 +810,7 @@
     "232201": "bike",
     "233101": "bike"
    },
-   "residents": 403996.99
+   "residents": 404016.99
   },
   {
    "name": "ARDENWOOD WAY to through",
@@ -818,7 +818,7 @@
    "edits": {
     "2404000": "through"
    },
-   "residents": 403991.45
+   "residents": 404011.46
   },
   {
    "name": "DOUGLASS ST to local",
@@ -826,7 +826,7 @@
    "edits": {
     "4941000": "local"
    },
-   "residents": 403994.48
+   "residents": 404014.49
   },
   {
    "name": "ALEMANY BLVD to local",
@@ -898,7 +898,7 @@
     "2179201": "local",
     "2180101": "local"
    },
-   "residents": 404026.44
+   "residents": 404046.45
   },
   {
    "name": "INNES AVE to through",
@@ -907,7 +907,7 @@
     "7261000": "through",
     "7262000": "through"
    },
-   "residents": 403979.61
+   "residents": 403999.62
   },
   {
    "name": "MARGARET AVE to bike",
@@ -916,7 +916,7 @@
     "8687000": "bike",
     "8688000": "bike"
    },
-   "residents": 403994.48
+   "residents": 404014.49
   },
   {
    "name": "14TH AVE to through",
@@ -924,7 +924,7 @@
    "edits": {
     "555000": "through"
    },
-   "residents": 403992.25
+   "residents": 404012.26
   },
   {
    "name": "LYON ST to local",
@@ -934,7 +934,7 @@
     "8581000": "local",
     "8582000": "local"
    },
-   "residents": 403984.2
+   "residents": 404004.21
   },
   {
    "name": "ROBERT C LEVY TUNL to local",
@@ -943,7 +943,7 @@
     "3186101": "local",
     "3186201": "local"
    },
-   "residents": 403994.48
+   "residents": 404014.49
   },
   {
    "name": "Together: PAGE ST to through, LAKE ST to through, SANCHEZ ST to through, 41ST AVE to local",
@@ -1028,7 +1028,7 @@
     "11539000": "through",
     "11540000": "through"
    },
-   "residents": 402390.91
+   "residents": 402410.92
   },
   {
    "name": "Together: PAGE ST to local, GEARY BLVD to local, BATTERY CAULFIELD RD to local, 28TH AVE to through, JUNIPERO SERRA BLVD to through, SAN BRUNO AV OFF RAMP to local",
@@ -1208,7 +1208,7 @@
     "19026000": "local",
     "19027000": "local"
    },
-   "residents": 403790.5
+   "residents": 403806.32
   },
   {
    "name": "Together: ATALAYA TER to through, BUSH ST to local, ORBEN PL to bike, HARRISON ST to bike, CHATTANOOGA ST to local, GIRARD ST to through, HAROLD AVE to bike, ANZA ST to through",
@@ -1275,7 +1275,7 @@
     "6739000": "bike",
     "9965000": "bike"
    },
-   "residents": 404027.12
+   "residents": 404047.13
   },
   {
    "name": "Together: RIVERA ST to through, WILMOT ST to bike, BRYANT ST to bike, FERNWOOD DR to through, CORBETT AVE to local, SAN BRUNO AVE to local, BAY SHORE BLVD to through, GARFIELD ST to bike, 19TH AVE to through, LETTERMAN DR to local, BUSH ST to local, 34TH AVE to through, CONTINUUM WAY to bike, 03RD ST to bike, ARDENWOOD WAY to through, DOUGLASS ST to local, ALEMANY BLVD to local, INNES AVE to through, MARGARET AVE to bike, 14TH AVE to through",
@@ -1585,23 +1585,23 @@
     "19429000": "local",
     "19430000": "local"
    },
-   "residents": 403341.03
+   "residents": 403361.03
   }
  ],
  "near_ties": {
   "ft": 25,
   "name": "PAGE ST to through",
-  "network": 404209.94,
-  "residents": 403671.52
+  "network": 404224.81,
+  "residents": 403686.38
  },
  "shops": {
   "A": {
-   "network": 401853.62,
-   "residents": 401459.82
+   "network": 401880.56,
+   "residents": 401486.76
   },
   "C": {
-   "network": 406088.38,
-   "residents": 405802.42
+   "network": 406101.6,
+   "residents": 405815.64
   }
  },
  "library": [
@@ -1614,12 +1614,12 @@
    456.13
   ],
   "today": [
-   378800.02,
-   385369.14
+   378847.78,
+   385400.68
   ],
   "network": [
-   399322.34,
-   406934.52
+   399349.46,
+   406949.79
   ]
  }
 }

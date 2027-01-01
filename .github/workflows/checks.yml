@@ -85,7 +85,7 @@ jobs:
                    tools/travel/tests/test_muni_stay_on.py tools/travel/tests/test_sidewalks.py tools/travel/tests/test_block_grades.py tools/travel/tests/test_long_routes_count.py tools/travel/tests/test_rail_gtfs.py tools/travel/tests/test_rail_waits.py \
                    tools/travel/tests/test_rail_feeds_flag.py tools/muni/tests/test_area_library.py tools/muni/tests/test_area_rail.py tools/muni/tests/test_crowded_commutes.py tools/muni/tests/test_crowding_levels.py tools/muni/tests/test_ontime_month.py \
                    tools/street-safety/tests/test_conservative_scale.py tools/street-safety/tests/test_crash_card_fields.py tools/street-safety/tests/test_program_coverage.py tools/street-safety/tests/test_intro_trends.py tools/street-safety/tests/test_plan_places.py tools/travel/tests/test_city_survey_night.py \
-                   tools/school-trips/tests/test_no_busy_crossing.py tools/travel/tests/test_convenience_no_walk_comfort.py tools/travel/tests/test_comfort_map_refresh.py tools/bike-network/tests/test_brp_outputs.py tools/bike-network/tests/test_progress_baseline.py; do
+                   tools/school-trips/tests/test_no_busy_crossing.py tools/travel/tests/test_convenience_no_walk_comfort.py tools/travel/tests/test_comfort_map_refresh.py tools/bike-network/tests/test_brp_outputs.py tools/bike-network/tests/test_progress_baseline.py lib/tests/test_one_lane_blocks.py; do
             echo "== $t"; python3 "$t"
           done
       - name: No published page's data date goes back against the branch this merges into

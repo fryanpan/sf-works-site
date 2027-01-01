@@ -1346,6 +1346,48 @@ def tract_vehicles():
     return out
 
 
+# Fell and Oak's one-lane local roads beside the Panhandle, Shrader to Stanyan, by the three-lane roadway each runs beside:
+# {local road: (main roadway, the local road's own SF-CHAMP link)}. Both are classcode 4, so frontage_roads() misses them.
+# SF-CHAMP has Fell's local road as 26437_26445 and the roadway as 26437_32859, and no link for Oak's. SFMTA's 2015 count of
+# 29,470 a day on Oak is the roadway's: SF-CHAMP has 31,725 there, and one local lane can't carry it.
+LOCAL_ROADS = {"5460000": ("12890000", "26437_26445"), "9770000": ("12953000", None)}
+# Geary's surface roads over its two underpasses. The centerlines map the Fillmore one's roadway (6041101 and 6041201) apart
+# from the one-lane roads above it, and SF-CHAMP has a link for each: 26587_26594 is the underpass, and the rest the surface.
+# Masonic's underpass (SF-CHAMP's 26811_26867 and 26867_26908) has no centerline, so its cars are on no block's figure.
+# {block: (its links, one a direction or one with both, and the other half of its road)}
+UNDERPASS_ROADS = {
+    "6041101": (("26587_26594",), "6041201"), "6041201": (("26587_26594",), "6041101"),
+    "6041102": (("26587_26590",), "6041202"), "6041202": (("26587_26590",), "6041102"),
+    "6041103": (("26594_26590", "26590_26596"), "6041203"), "6041203": (("26594_26590", "26590_26596"), "6041103"),
+    "6041204": (("26594_26590", "26596_26594"), "6041103"),
+    "6045102": (("26834_32825", "26829_26834"), "6045202"), "6045202": (("26834_32825", "26829_26834"), "6045102"),
+    "6047101": (("26905_26836", "26900_26907"), "6047202"), "6047202": (("26905_26836", "26900_26907"), "6047101"),
+    "6047201": (("26905_26836", "26836_26900"), "6047101")}
+
+
+def split_local_roads(mod_main, meas_main, items):
+    """Give each of LOCAL_ROADS its own link, or no figure, and leave the roadway beside it the rest. A count filed on the
+    local road moves to the roadway."""
+    links = {it["a_b"]: it for _run, it in items}
+    for c, (main, own) in LOCAL_ROADS.items():
+        got = [x for x in mod_main[main]["a_b"].split("+") if x != own]
+        mod_main[main] = {"daily": sum(links[x]["daily"] for x in got), "a_b": "+".join(got), "ft": links[got[0]]["ft"], "links": len(got)}
+        mod_main.pop(c, None)
+        if own:
+            mod_main[c] = {"daily": links[own]["daily"], "a_b": own, "ft": links[own]["ft"], "links": 1}
+        if c in meas_main:
+            meas_main.setdefault(main, meas_main[c])
+            del meas_main[c]
+
+
+def split_underpasses(mod_main, dual, items):
+    """Give each of UNDERPASS_ROADS its own links, and the other half of its own road."""
+    links = {it["a_b"]: it for _run, it in items}
+    for c, (own, other) in UNDERPASS_ROADS.items():
+        mod_main[c] = {"daily": sum(links[x]["daily"] for x in own), "a_b": "+".join(own), "ft": links[own[0]]["ft"], "links": len(own)}
+        dual[c] = other
+
+
 def frontage(blocks, vph):
     """cnn -> (housing units, vehicles) fronting it: each census block's units shared by frontage along its outline,
     vehicles = units x its tract's vehicles per household."""
@@ -1431,6 +1473,7 @@ def main():
     mains = {c: b for c, b in blocks.items() if b["layer"].startswith(("STREETS", "PARKS")) and not b["rampish"]
              and (b["cls"] in ("2", "3", "4") or c in main_like)}
     mod_main = modelled_main(mains, champ_links())
+    split_local_roads(mod_main, meas_main, champ_links())
     # Divided roads: two one-way centerlines of the same street side by side. Each half carries one direction, so
     # both get the pair's two-way figure: counts summed (or one side doubled), the model's larger sum. Paired by
     # geometry (carriageways()), since the halves often name different cross streets.
@@ -1438,6 +1481,7 @@ def main():
     dual = {}
     for c in sorted(mates, key=int):
         dual[c] = min(mates[c], key=lambda o: (min(seg_dist(mains[c]["mid"], p, q) for p, q in zip(mains[o]["P"], mains[o]["P"][1:])), int(o)))
+    split_underpasses(mod_main, dual, champ_links())
     by_name = collections.defaultdict(list)
     for c, b in mains.items():
         if b["oneway"] in ("F", "T"):

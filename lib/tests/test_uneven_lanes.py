@@ -155,7 +155,8 @@ class UnevenLanes(unittest.TestCase):
     @unittest.skipUnless(HELD, "no held DataSF copies (data/socrata-cache/)")
     def test_the_loaded_network_has_them(self):
         net = C.load()
-        self.assertEqual({net.B["cnn"][i]: net.B["lanes"][i] for i in net.layer_lanes}, {c: r["lanes"] for c, r in ROWS.items()})
+        self.assertEqual({net.B["cnn"][i]: net.B["lanes"][i] for i in net.layer_lanes},
+                         {c: r["lanes"] for c, r in {**ROWS, **C.one_lane_blocks()}.items()})
 
     def test_no_estimated_traffic_moves(self):
         self.assertEqual(self.new.cls_per_lane, self.old.cls_per_lane)

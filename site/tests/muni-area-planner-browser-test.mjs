@@ -21,7 +21,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { ROOT } from "../scripts/lib/repo.mjs";
-import { leverMaps, allocate, planFor, fasterCount, checksOf, budgetRows, editDelta, editHoods, addEdits, viewRow, purchases, aboutCount, twoFigures, lineNote, groups, leftOver, costLine, buyLine, fleetNote, overBudget } from "../src/muni-area-model.mjs";
+import { leverMaps, allocate, planFor, countSeries, fasterCount, checksOf, budgetRows, editDelta, editHoods, addEdits, viewRow, purchases, aboutCount, twoFigures, lineNote, groups, leftOver, costLine, buyLine, fleetNote, overBudget } from "../src/muni-area-model.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
 const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
@@ -54,7 +54,8 @@ function expected(edits, by, id, dollars = 0, trip = "w") {
   return [Math.round(now[0] - base[0]), Math.round(plain[0] - base[0]), now];
 }
 // the count of faster trips a view shows: the full check's where it was over a tenth off
-const CHK = checksOf(JSON.parse(fs.readFileSync(path.join(dir, "routed-plans.json"), "utf8")), B), shown = (r, by, id, dollars, trip, edited) => fasterCount(id == null ? null : by === "district" ? CHK.district[trip][id] : trip === "w" ? CHK.hood[id] : null, planFor(B, trip, by, id), dollars, r[4], r[5], edited);
+const CHK = checksOf(JSON.parse(fs.readFileSync(path.join(dir, "routed-plans.json"), "utf8")), B), shown = (r, by, id, dollars, trip, edited) => { const P = planFor(B, trip, by, id);
+  return fasterCount(countSeries(B.trips[trip].today, P, id == null ? "hood" : by, id == null ? -1 : (by === "district" ? DISTS : HOODS).indexOf(id), id == null ? null : by === "district" ? CHK.district[trip][id] : trip === "w" ? CHK.hood[id] : null), allocate(P, dollars).n, dollars, edited ? [r[4], r[5]] : null); };
 const peak8 = PRICE["8"].peak, twice8 = { 8: { b: peak8, k: 1, p: 0, scope: "area", stops: false } }, E8 = `e=8.${peak8}.1.0.a.0`;
 
 const browser = await chromium.launch();
@@ -106,8 +107,8 @@ try {
 
   // beside each line's added buses, what it runs and carries now and whether it runs at rush hours alone; whom the money is
   // spent for, and what the plan picks by, which isn't the headline's faster trips
-  for (const [q, by, id, m, t, pick] of [["?m=50", "hood", null, 50, "w", "Buses are picked to give the most commuters a safe alternative for the money."], ["?m=50&by=district&area=10", "district", "10", 50, "w", "Every bus is picked for commuters in District 10, to give the most of them a safe alternative for the money."],
-    ["?m=22&trip=h&area=excelsior", "hood", "excelsior", 22, "h", "Every bus is picked for high school students in Excelsior, to give the most of them a safe alternative for the money."]]) {
+  for (const [q, by, id, m, t, pick] of [["?m=50", "hood", null, 50, "w", "Buses are picked to give the most commuters a safe alternative for the money."], ["?m=50&by=district&area=10", "district", "10", 50, "w", "Every bus is picked for commuters in District 10, to give the most of them a safe alternative for the money. Each area's plan spends the whole budget on itself, so areas don't add up to the city."],
+    ["?m=22&trip=h&area=excelsior", "hood", "excelsior", 22, "h", "Every bus is picked for high school students in Excelsior, to give the most of them a safe alternative for the money. Each area's plan spends the whole budget on itself, so areas don't add up to the city."]]) {
     await page.goto(url(q)); await headline(page);
     const got = await page.evaluate(() => ({ pick: document.getElementById("bp-pick").textContent, seen: document.getElementById("bp-pick").offsetHeight > 0 && document.querySelector(".bp-only").offsetHeight > 0, rows: [...document.querySelectorAll("#bp-buys li:not(.more):not([hidden])")].map((x) => x.textContent) }));
     const FACTS = pg.LINE_FACTS;
@@ -395,6 +396,16 @@ try {
   // no control for faster riding, whose counts came out far above a full routing, and an older link that set one opens without it
   const noSpeed = []; for (const q of ["?m=22&adv=1", "?m=22&adv=1&e=14R.0.1.10.a.0"]) { await page.goto(url(q)); noSpeed.push((await headline(page)).fast); await page.waitForSelector("#bp-line", { timeout: 30000 }); }
   ok(noSpeed[0] === noSpeed[1] && !/faster riding|% faster/i.test(await page.textContent("#bp-adv")) && !await page.locator("#bp-p").count(), `an old link to a faster 14R opens on the budget alone ("${noSpeed[1]}")`);
+
+  // no control for fewer stops either: an older link that set it opens without it, and keeps buses added beside it
+  for (const [q, want, e] of [["?m=22&area=excelsior&adv=1&e=14.0.1.0.a.1.excelsior", "?m=22&area=excelsior&adv=1", false], ["?m=22&area=excelsior&adv=1&e=8.6.1.0.a.1.excelsior", "?m=22&area=excelsior&adv=1&e=8.6.1.0.a.0", true]]) {
+    await page.goto(url(want)); const plain = await headline(page); await page.goto(url(q)); const h = await headline(page); await page.waitForSelector("#bp-adv-body [data-line]", { timeout: 30000 });
+    ok(h.fast === plain.fast && h.q === want && / This count is rough\.$/.test(h.what) === e && !/fewer stops/i.test(await page.textContent("#bp-adv")) && !await page.locator("#bp-st").count(), `an old link to fewer stops opens without them ("${h.fast}", ${h.q})`);
+  }
+  // trains and cable cars were routed without BART, so a count with any added by hand is called rough, in every view
+  for (const q of ["?m=22&adv=1&e=N.0.2.0.l.0", "?m=22&area=inner-sunset&adv=1&e=N.0.2.0.a.0", "?m=0&by=district&area=3&adv=1&e=CA.0.2.0.a.0", "?m=100&trip=h&adv=1&e=N.0.3.0.l.0"]) {
+    await page.goto(url(q)); const h = await headline(page); ok(/ This count is rough\.$/.test(h.what) && await page.locator("#bp-what").isVisible(), `${q}: "${h.fast} ${h.what}"`);
+  }
 
   // one edit set across views: District 10 to the Neighborhood switch keeps the 8 doubled, now citywide
   await page.goto(url(`?by=district&area=10&adv=1&${E8}`));

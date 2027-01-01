@@ -212,28 +212,51 @@ export function checksOf(R, B) {
 export function checkedAt(checks, plan) {
   return (checks || []).filter((c) => allocate(plan, c.budget).n > 0).map((c) => c.budget / 1e6);
 }
-/** The count of faster trips to show: {people, minutes, how}. Adding up each line's own change can put a trip on the wrong side of
- * the one minute line, so where a full check of a view's plan counted over a tenth more or fewer, and either count is 100 or more,
- * the check's own count is the one shown ("checked"). At other budgets in such a view our count moves by what the checks around it
- * were off: in proportion to the money spent between two of them ("between"), by the same share below the smallest, and by the same
- * number of people above the largest. Those last two, and any line edit, are called rough ("rough", with near, the closest check's
- * {budget, people} where its budget is within twice or half this one), so the count never jumps as the budget moves. Elsewhere, and
- * where our count is under 100, it's our count ("").
- * checks, plan: as checkRange()'s; people, minutes: our count and the minutes they save between them. */
-export function fasterCount(checks, plan, dollars, people, minutes, edited) {
-  const own = { people, minutes, how: "" }, a = allocate(plan, dollars), two = (f) => ["fast", "mins"].map(f);
-  const off = (c) => Math.max(...c.fast) >= 100 && Math.abs(c.fast[1] - c.fast[0]) > 0.1 * c.fast[0];
-  const L = (checks || []).filter((c) => c.fast && allocate(plan, c.budget).n > 0).map((c) => ({ ...allocate(plan, c.budget), budget: c.budget, fast: c.fast, mins: c.mins, by: off(c) ? two((k) => c[k][1] - c[k][0]) : [0, 0] }));
-  if (!a.n || !L.some(off)) return own;
-  const at = L.find((c) => c.n === a.n), hi = L.findIndex((c) => c.n > a.n), last = L[L.length - 1];
-  const t = hi > 0 ? (a.spent - L[hi - 1].spent) / (L[hi].spent - L[hi - 1].spent) : 0;
-  const by = at ? at.by : hi > 0 ? two((_, i) => L[hi - 1].by[i] + t * (L[hi].by[i] - L[hi - 1].by[i])) : hi === 0 ? two((k, i) => [people, minutes][i] * (L[0][k][0] ? L[0].by[i] / L[0][k][0] : 0)) : last.by;
-  const out = { people: Math.max(0, people + by[0]), minutes: Math.max(0, minutes + by[1]) };
-  if (!edited && at) return off(at) ? { people: at.fast[1], minutes: at.mins[1], how: "checked" } : own;
-  if (!edited && hi > 0) return { ...out, how: "between" };
-  if (people < 100) return own;
-  const near = L.reduce((x, c) => (Math.abs(c.spent - a.spent) < Math.abs(x.spent - a.spent) ? c : x));
-  return { ...out, how: "rough", near: Math.max(near.budget / dollars, dollars / near.budget) <= 2 ? { budget: near.budget, people: near.fast[1] } : null };
+/** The counts of faster trips to show for a view, one for each purchase of its plan, {at: [{people, minutes, how, own}], checks}.
+ * Adding up each line's own change can put a trip on the wrong side of the one minute line, so where a full check of the plan counted
+ * over a tenth more or fewer, and either count is 100 or more, the check's own count is the one shown ("checked"). At other budgets in
+ * such a view our count moves by what the checks around it were off: in proportion to the money spent between two of them ("between"),
+ * by the same share below the smallest, and by the same number of people above the largest, up to our count where the plan runs out.
+ * Those last two are "rough". Elsewhere it's our count (""). One more bus can't slow anyone down, so where a start time's luck
+ * would take the count down, it holds level.
+ * today: B.trips[t].today; by, i: the view ("hood", -1 for the city); checks, plan: as checkRange()'s. */
+export function countSeries(today, plan, by, i, checks) {
+  const own = [[0, 0]], spent = [0], people = i < 0 ? today.hood.reduce((a, r) => a + r[2], 0) : today[by][i][2];
+  for (const b of plan) {
+    const x = own[own.length - 1].slice();
+    for (const r of by === "district" ? b[6] : b[5]) if (i < 0 || r[0] === i) { x[0] += (r.length === 2 ? r[1] : r[3]) || 0; x[1] += r[4] || 0; }
+    own.push(x); spent.push(spent[spent.length - 1] + b[2]);
+  }
+  const off = (c) => Math.max(...c.fast) >= 100 && Math.abs(c.fast[1] - c.fast[0]) > 0.1 * c.fast[0], end = own[own.length - 1][0];
+  const L = (checks || []).filter((c) => c.fast).map((c) => ({ c, n: allocate(plan, c.budget).n })).filter((x) => x.n > 0).map(({ c, n }) => ({ n, budget: c.budget, off: off(c), to: off(c) ? [c.fast[1], c.mins[1]] : own[n], by: off(c) ? [c.fast[1] - c.fast[0], c.mins[1] - c.mins[0]] : [0, 0], fast: c.fast, mins: c.mins }));
+  const some = L.some((c) => c.off), at = [];
+  let high = 0;
+  for (let n = 0; n < own.length; n++) {
+    const [p, m] = own[n], hi = L.findIndex((c) => c.n >= n), y = L[hi], x = hi > 0 ? L[hi - 1] : null;
+    let v = [p, m], how = "";
+    if (some && n > 0) {
+      if (y && y.n === n) { v = y.to; how = y.off ? "checked" : ""; }
+      else if (x) { const t = (spent[n] - spent[x.n]) / (spent[y.n] - spent[x.n]); v = [0, 1].map((k) => own[n][k] + x.by[k] + t * (y.by[k] - x.by[k])); how = "between"; }
+      else if (y) { v = [p * (y.off ? y.fast[1] / (y.fast[0] || 1) : 1), m * (y.off ? y.mins[1] / (y.mins[0] || 1) : 1)]; how = p < 100 ? "" : "rough"; }
+      else { const z = L[L.length - 1]; v = [Math.min(p + z.by[0], Math.max(end, z.to[0])), m + z.by[1]]; how = p < 100 ? "" : "rough"; }
+      if (y) v = [Math.min(v[0], y.to[0]), v[1]];
+    }
+    const each = v[0] > 0 ? Math.max(1, v[1] / v[0]) : 1;
+    high = Math.min(people, Math.max(high, v[0]));
+    at.push({ people: high, minutes: high === v[0] ? v[1] : high * each, how, own: p });
+  }
+  return { at, checks: L, some };
+}
+/** The count of faster trips to show at one budget: {people, minutes, how, near}. series: the view's countSeries(); n: the plan's
+ * purchases so far; edited: [our count, its minutes] with the reader's line edits, or null. An edited count moves by as much as the
+ * budget's own did, and is always rough. near: where the count is rough, the closest check's {budget, people} if its budget is
+ * within twice or half this one, else null. */
+export function fasterCount(series, n, dollars, edited) {
+  const s = series.at[n], out = edited ? { people: Math.max(0, edited[0] + s.people - s.own), how: "rough" } : { people: s.people, minutes: s.minutes, how: s.how };
+  if (edited) out.minutes = edited[0] > 0 ? out.people * edited[1] / edited[0] : 0;
+  const L = out.how === "rough" && series.some ? series.checks : [];
+  const near = L.reduce((x, c) => (!x || Math.abs(c.budget - dollars) < Math.abs(x.budget - dollars) ? c : x), null);
+  return { ...out, near: near && Math.max(near.budget / dollars, dollars / near.budget) <= 2 ? { budget: near.budget, people: near.fast[1] } : null };
 }
 /** The lowest and highest a gain could be by the full checks: {lo, hi, exact, ran}, in people, or null where no check
  * says. checks: one view's checked budgets, smallest first, each {budget, v: [the page's gain, the full check's average,

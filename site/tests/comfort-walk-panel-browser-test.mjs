@@ -27,7 +27,7 @@ const DIR = path.join(ROOT, "site", "data", "comfort-map");
 const read = (...p) => JSON.parse(fs.readFileSync(path.join(DIR, ...p), "utf8"));
 const corners = read("corners.json"), idx = {};
 corners.node.forEach((n, k) => { idx[n] = k; });
-let sig = null, gapCorner = null, block = null, noImg = null;
+let sig = null, gapCorner = null, block = null, noImg = null, bare = null;
 for (const t of read("blocks.json").tiles) {
   const T = read("tiles", t + ".json");
   for (const [node, cd] of Object.entries(T.c)) {
@@ -36,6 +36,8 @@ for (const t of read("blocks.json").tiles) {
       if (!f || r[6] !== 2 || r[5][1] == null) continue;
       const older = f.terms && f.terms.pts.find((q) => q[0] === "older");
       if (!sig && f.corner_control === "signal" && older && older[2][0] > 0.05 && older[2][4] !== "citywide") sig = { k: idx[node], cant: older[2][0], ft: older[2][1], s: older[2][2], share: older[2][3] };
+      // a stop sign with no marked crosswalk, graded one letter lower (lib/walk_comfort.py)
+      if (!bare && f.terms && f.terms.no_crosswalk && r[5][1] > f.terms.score_grade) bare = { k: idx[node], g: r[5][1], was: f.terms.score_grade };
       // the imagery checks need a corner with no street image (most corners carry one since 065ae911)
       if (!noImg && cd.m && !cd.m.length) noImg = idx[node];
       const gapRow = f.terms && f.terms.pts.find((q) => q[0] === "gap");
@@ -47,7 +49,7 @@ for (const t of read("blocks.json").tiles) {
   }
   for (const [i, b] of Object.entries(T.b || {})) if (!block && JSON.stringify(b.m || []).match(/"\d{6,}"/)) block = +i;
 }
-if (!sig || !gapCorner || block == null || noImg == null) throw new Error("no corner or block to test: " + JSON.stringify({ sig, gapCorner, block, noImg }));
+if (!sig || !gapCorner || block == null || noImg == null || !bare) throw new Error("no corner or block to test: " + JSON.stringify({ sig, gapCorner, block, noImg, bare }));
 
 const comfort = await import("../src/pages/transportation-comfort-map.mjs");
 const files = new Map();
@@ -124,6 +126,19 @@ try {
     `crossings keep their street suffix: ${names.join(", ")}`);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "walk-allway-1366.png") });
 
+  // ---- a stop sign with no marked crosswalk: the letter before, the letter after and why ----
+  await page.goto(url("mode=walk&corner=" + bare.k));
+  await panelReady(page);
+  await openAll(page);
+  const low = await page.evaluate(() => [...document.querySelectorAll("#panel .pts > span")].map((s) => s.textContent));
+  check(low.some((t, j) => t === "Score" && low[j + 1].startsWith("Grade " + "ABCDEF"[bare.was] + ":")), `stop sign corner ${bare.k}: the score's own letter, ${"ABCDEF"[bare.was]}`);
+  check(low.includes("ABCDEF"[bare.g] + ", one letter lower: no marked crosswalk"), `stop sign corner ${bare.k}: the last row gives ${"ABCDEF"[bare.g]} and why`);
+  check(/Crosswalk\s+Not marked/.test(await page.locator("#panel .dv-rows").innerText()), `stop sign corner ${bare.k}: the crosswalk reads "Not marked"`);
+  if (SHOTS) {
+    await page.evaluate(() => [...document.querySelectorAll("#panel .pts > span")].find((s) => /one letter lower/.test(s.textContent)).scrollIntoView({ block: "center" }));
+    await page.screenshot({ path: path.join(SHOTS, "walk-bare-1366.png") });
+  }
+
   // ---- a block with a street image: the image is capped, the rows keep room ----
   await page.goto(url("mode=walk&block=" + block));
   await panelReady(page);
@@ -147,6 +162,10 @@ try {
   if (SHOTS) {
     await fr.evaluate(() => document.querySelector("#panel .dv-rows").scrollIntoView());
     await ph.screenshot({ path: path.join(SHOTS, "walk-signal-390.png") });
+    await ph.evaluate((u) => { document.getElementById("f").src = u; }, url("mode=walk&corner=" + bare.k));
+    await fr.waitForURL(/corner=/); await ph.waitForTimeout(6000); await openAll(fr);
+    await fr.evaluate(() => [...document.querySelectorAll("#panel .pts > span")].find((s) => /one letter lower/.test(s.textContent)).scrollIntoView({ block: "center" }));
+    await ph.screenshot({ path: path.join(SHOTS, "walk-bare-390.png") });
   }
 } finally {
   await browser.close();

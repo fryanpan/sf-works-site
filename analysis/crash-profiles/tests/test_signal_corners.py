@@ -68,6 +68,18 @@ class SignalCorners(unittest.TestCase):
                                            built={"10"})[0], [])
 
 
+class ConfirmedCorners(unittest.TestCase):
+    def test_wrong_corner_stops_the_run(self):   # a mistyped cnn must not signalize another corner
+        rows = json.load(open(CI.CONFIRMED, encoding="utf-8"))["rows"]
+        n_cnn = {i: r["cnn"] for i, r in enumerate(rows)}
+        names = {i: set(r["streets"]) for i, r in enumerate(rows)}
+        self.assertEqual(CI.confirmed_corners(n_cnn, names)[0], list(range(len(rows))))
+        with self.assertRaises(SystemExit):
+            CI.confirmed_corners(n_cnn, {**names, 0: {"OTHER ST"}})
+        with self.assertRaises(SystemExit):
+            CI.confirmed_corners({i: c for i, c in n_cnn.items() if i}, names)
+
+
 class HeldInputs(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -94,6 +106,20 @@ class HeldInputs(unittest.TestCase):
         self.assertTrue(any("MARKET ST" in self.names[n] for n in c))
         for n in c:
             self.assertTrue(n in self.signal, n)
+
+    def test_signals_switched_on_since_the_city_list(self):
+        """The city's list stops at May 2024, so Skyline and Great Highway graded as an all-way stop two years after
+        Caltrans turned its signal on. Every corner confirmed-signals.json lists is a signal, at the corner it names,
+        and says when and on whose word."""
+        with open(CI.CONFIRMED, encoding="utf-8") as f:
+            rows = json.load(f)["rows"]
+        self.assertTrue({"GREAT HWY", "SKYLINE BLVD"} in [set(r["streets"]) for r in rows])
+        for r in rows:
+            c = self.corners(*r["streets"])
+            self.assertEqual(len(c), 1, r["streets"])
+            self.assertTrue(c[0] in self.signal, r["streets"])
+            self.assertRegex(r["on"], r"^20\d\d-\d\d(-\d\d)?$")
+            self.assertTrue(r["source"].startswith("https://www.sfmta.com/") and r["says"], r["streets"])
 
 
 if __name__ == "__main__":

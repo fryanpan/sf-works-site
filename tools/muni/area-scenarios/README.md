@@ -1,6 +1,6 @@
 # tools/muni/area-scenarios
 
-Muni Planner by Budget (`/transportation/muni/area-planner`): how many San Francisco commuters would have a Muni trip at least a minute faster, and how many more would have a safe, convenient alternative to driving, for money a year spent on buses, by neighborhood or supervisor district; Advanced edits any line. Each script's docstring has the method.
+Faster Muni Trips by Budget (`/transportation/muni/area-planner`): how many San Francisco commuters would have a Muni trip at least a minute faster, and how many more would have a safe, convenient alternative to driving, for money a year spent on buses, by neighborhood or supervisor district; Advanced edits any line. Each script's docstring has the method.
 
     python3 tools/muni/area-scenarios/area-scenario-acs.py                                  # car ownership by tract (light)
     ~/.venvs/sf-works-geo/bin/python tools/muni/area-scenarios/area-scenario-prep.py --cm <convenience map build>   # light

@@ -1,4 +1,4 @@
-// Muni Planner by Budget: choose how much a year to spend on Muni, and see how many San Franciscans' commutes get a
+// Faster Muni Trips by Budget: choose how much a year to spend on Muni, and see how many San Franciscans' commutes get a
 // safe, convenient way other than driving, by neighborhood or supervisor district. The money buys buses one at a
 // time on the lines where each frees the most commuters per dollar; Advanced edits any line, citywide, in a district or
 // in a neighborhood (Bryan, 2026-12-06: "Line-level editing should work citywide and at neighborhood or district
@@ -46,7 +46,7 @@ import { ROUTE_JS } from "../muni-routes.mjs";
 export const path = "/transportation/muni/area-planner";
 export const file = "transportation/muni/area-planner/index.html";
 export const sitemap = false;
-export const listing = { draft: true, title: "Muni Planner by Budget", line: "How many commuters would have a faster Muni trip for the money we spend on buses.", order: 4, crumb: "Planner by Budget" };
+export const listing = { draft: true, title: "Faster Muni Trips by Budget", line: "How many commuters would have a faster Muni trip for the money we spend on buses.", order: 4, crumb: "Faster Trips by Budget" };
 
 const DIR = nodePath.join(DATA, "muni-area-planner");
 const INDEX = JSON.parse(fs.readFileSync(nodePath.join(DIR, "index.json"), "utf8"));
@@ -316,7 +316,8 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
   .bp-ctl, .bp-res { display: contents; }
   /* the trips and the slider straight under the map, then what they change */
   /* the three fills have a row of their own, over the scale */
-  .bp-keys { flex-wrap: wrap; gap: 4px 12px; margin-left: 0; } .bp-keys .sk-none { flex-direction: row; align-items: center; gap: 5px; font-size: 0.75rem; } .bp-keys .sk-none i { order: 0; width: 18px; } .bp-low { order: 0; } .bp-key { order: 1; } .bp-key { flex: 1 0 100%; } .bp-key .sk-l { letter-spacing: -0.04em; }
+  .bp-pp { display: none; } .bp-keys { flex-wrap: wrap; gap: 4px 10px; margin-left: 0; }   /* "Too few", so the key keeps to one line whatever it holds, and the slider under it stays put */
+  .bp-keys .sk-none { flex-direction: row; align-items: center; gap: 5px; font-size: 0.75rem; } .bp-keys .sk-none i { order: 0; width: 15px; } .bp-low { order: 0; } .bp-key { order: 1; } .bp-key { flex: 1 0 100%; } .bp-key .sk-l { letter-spacing: -0.04em; }
   .bp-trip { order: 0; margin: 0; } .bp-trip .bp-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bp-slide { order: 1; } .bp-head { order: 2; } .bp-list { order: 3; } .bp-cost { order: 4; margin-top: 0; } .bp-adv { order: 5; } .bp-split { order: 6; }
   .bp-slide .bp-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -325,7 +326,7 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
   .bp-what { font-size: 0.85rem; min-height: 4.35em; }   /* three lines: the opening budget's sentence takes them */
   /* room for the city at the map's full width, under the title and the area's switch */
   .bp-map { height: clamp(400px, 53vh, 460px); } .bp-title .map-title-row + p { margin-top: -20px; }
-  .bp-title h1.title { position: relative; font-size: 17px; letter-spacing: -0.02em; white-space: nowrap; } .bp-title h1 .early-preview { position: absolute; top: calc(100% + 3px); right: 0; }
+  .bp-title h1.title { position: relative; font-size: min(17px, 4.15vw); letter-spacing: -0.02em; white-space: nowrap; } .bp-title h1 .early-preview { position: absolute; top: calc(100% + 3px); right: 0; }
   .bp-mapwrap .maplibregl-ctrl-top-right .maplibregl-ctrl-group:not(.sf-reset) { display: none; }   /* two fingers zoom, and the buttons covered the city's east side */
   /* the list of areas opens over the map and stops above the slider and the gain */
   .bp-areas wa-popover.ss-pop::part(body) { max-height: max(180px, calc(53vh - 110px)); }
@@ -348,7 +349,7 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
   .glmap.bp-map .maplibregl-ctrl-group button { width: 44px; height: 44px; } .glmap.bp-map .sf-reset button { width: auto; }
   .glmap.bp-map .maplibregl-ctrl-top-right { flex-direction: column; align-items: flex-end; }   /* one column over the bay, clear of the city */
   .bp-what .ii { width: 44px; height: 44px; margin: -14px -8px -14px -8px; border-color: transparent; background: none; vertical-align: middle; }
-  .bp-gain .ii > span { display: flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em; border: 1px solid #9aa3ad; border-radius: 50%; background: #fff; }
+  .bp-what .ii > span { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 20px; height: 20px; font-size: 13px; border: 1px solid #9aa3ad; border-radius: 50%; background: #fff; }
 }
 </style>`;
 
@@ -382,7 +383,7 @@ export function render() {
   </div>
   <div class="bp-mapwrap">
     <div class="map-title bp-title" data-site-share>
-    <h1 class="title">Estimated Muni Planner by Budget ${EARLY_PREVIEW}</h1>
+    <h1 class="title">Estimated Faster Muni Trips by Budget ${EARLY_PREVIEW}</h1>
     <div class="bp-areas">
     <div class="bp-switch" role="group" aria-label="Areas">
       <button type="button" data-by="hood" aria-pressed="true">Neighborhood</button>
@@ -393,7 +394,7 @@ export function render() {
     </div>
     <div class="glmap bp-map" id="bp-map" role="img" aria-label="Map of San Francisco's areas, shaded by the share of commuters with a faster Muni trip"></div>
     <p class="bp-key-t" id="bp-key-t"></p>
-    <div class="bp-keys" aria-hidden="true">${seqKeyNone(`repeating-linear-gradient(45deg, ${STRIPE[0]} 0 3px, ${STRIPE[1]} 3px 5px)`, "Too few people")}${seqKeyNone(PALE, "No gain")}${seqKeyNone(UNSURE, "Don't know").replace("<span ", '<span id="bp-key-unsure" hidden ')}<span class="bp-low" id="bp-key-low" hidden>* low estimate</span><div class="bp-key"><div ${seqKeyAttrs(RAMP.length)}>${seqKeyHtml({ colors: RAMP, labels: ["0%", ...STEPS.map((x) => String(Math.round(100 * x))), "100"], slider: false })}</div></div></div>
+    <div class="bp-keys" aria-hidden="true">${seqKeyNone(`repeating-linear-gradient(45deg, ${STRIPE[0]} 0 3px, ${STRIPE[1]} 3px 5px)`, '<span>Too few<span class="bp-pp"> people</span></span>')}${seqKeyNone(PALE, "No gain")}${seqKeyNone(UNSURE, "Don't know").replace("<span ", '<span id="bp-key-unsure" hidden ')}<span class="bp-low" id="bp-key-low" hidden>* low estimate</span><div class="bp-key"><div ${seqKeyAttrs(RAMP.length)}>${seqKeyHtml({ colors: RAMP, labels: ["0%", ...STEPS.map((x) => String(Math.round(100 * x))), "100"], slider: false })}</div></div></div>
   </div>
   <div class="bp-res" aria-live="polite">
     <div class="bp-head">
@@ -544,7 +545,7 @@ ${MODEL_JS}
     // the one line for a figure we're less sure of, whichever it is
     var tested = C.many || (checkRange(CITY, plan(), budget, 0) || {}).exact;
     var rough = none || thin ? "" : roughLine(hasEdits(), tested, C.kind, !C.many && (i >= 0 && !st.city || st.trip === "h"), C);
-    document.getElementById("bp-rough").textContent = rough;
+    var spread = tested && !hasEdits() && C.kind !== "one"; document.getElementById("bp-rough").textContent = spread ? rough : "";   // what a range is stays in view; what we haven't tested, and how far our tests ran, are on the (i)
     document.getElementById("bp-tag").hidden = !rough || C.kind === "unknown" || !hasEdits() && tested;   // beside a number nobody tested
     // the same area under the other plan, on the button that switches to it
     var swap = document.getElementById("bp-swap"), other = i < 0 ? null : countOf(!st.city, st.area, null);
@@ -565,7 +566,7 @@ ${MODEL_JS}
       (why ? why : C.people < 10 * gain && gain >= 1 ? "Many would save less." : i < 0 && st.trip === "w" && st.m === ${OPEN} && !hasEdits() && LED ? LED : st.trip === "w" ? "Most don't ride Muni today." : "Not all ride Muni today.");   // a gain of many small shifts, with few near a minute
     // second, the gain in safe alternatives, defined where it's named; today's total is on the (i)
     chg.innerHTML = "<b>" + G.big.charAt(0).toUpperCase() + G.big.slice(1) + "</b>" + (G.unsure ? " whether more " + people + " would have a safe alternative" : G.big === "Almost no change" ? " in " + people + " with a safe alternative" : " " + people + " with a safe alternative");
-    document.getElementById("bp-now").textContent = (C.between && !sure && !thin ? "Our tests at the budgets on either side counted " + fmt(twoFigures(C.lo)) + " and " + fmt(twoFigures(C.hi)) + ". " : C.past && !sure && !thin ? "The low end is our count at the largest budget we tested. " : C.kind === "unknown" && !thin ? "The count of faster trips ran from " + fmt(twoFigures(C.lo)) + " to " + fmt(twoFigures(C.hi)) + ", depending on when the new buses start. " : C.many && !thin && !none ? "Faster trips are an average over 64 start times. " : C.scaled && !none ? "Faster trips are scaled from tests at 64 start times. " : "") +
+    document.getElementById("bp-now").textContent = (rough && !spread ? rough + " " : "") + (C.between && !sure && !thin ? "Our tests at the budgets on either side counted " + fmt(twoFigures(C.lo)) + " and " + fmt(twoFigures(C.hi)) + ". " : C.past && !sure && !thin ? "The low end is our count at the largest budget we tested. " : C.kind === "unknown" && !thin ? "The count of faster trips ran from " + fmt(twoFigures(C.lo)) + " to " + fmt(twoFigures(C.hi)) + ", depending on when the new buses start. " : C.many && !thin && !none ? "Faster trips are an average over 64 start times. " : C.scaled && !none ? "Faster trips are scaled from tests at 64 start times. " : "") +
       ${inlineJson(BORROWED.trim())};
     document.getElementById("bp-what-i").hidden = none || thin;
     var z = document.getElementById("bp-what-z"), cut = what.textContent.lastIndexOf(" ") + 1; z.textContent = what.textContent.slice(cut); what.textContent = what.textContent.slice(0, cut);   // the last word keeps the (i) beside it
@@ -727,8 +728,9 @@ ${MODEL_JS}
     return { width: n, height: n, data: g.getImageData(0, 0, n, n).data };
   }
   // the reader's choice of plan goes with them from area to area
-  // the plan goes with them, and line edits don't: they were made on top of the last area's plan. Edits made citywide can be looked at in any area
-  function pick(id) { if (id != null && was != null && id !== was) st.edits = {}; st.area = id; badArea = null; go(); }
+  // the plan goes with them, and line edits made on one area's plan don't: they stay with that area. Edits made on the citywide view (all) go into any area
+  function leave() { Object.keys(st.edits).forEach(function (x) { if (!st.edits[x].all) delete st.edits[x]; }); }
+  function pick(id) { if (id !== was) leave(); st.area = id; badArea = null; go(); }
   // by name: "all", "district:9" or a neighborhood's name with spaces as "_" (area-select.mjs)
   function areaValue() { return st.area == null ? "all" : st.by === "district" ? "district:" + st.area : areaName("hood", st.area).replace(/ /g, "_"); }
   function pickNamed(v) {
@@ -776,7 +778,7 @@ ${MODEL_JS}
       document.getElementById("bp-b").addEventListener("input", function (e) {
         var t = Date.now(); if (!held && !(edit.line === name && t - edit.at < 1000)) step = true;   // a drag, or a run of key presses, is one step back
         held = true; edit = { line: name, at: t };
-        var x = Object.assign({}, lineSet(name), { b: +e.target.value });
+        var x = Object.assign({}, lineSet(name), { b: +e.target.value, all: st.area == null });
         if (same(name, x)) delete st.edits[name]; else st.edits[name] = x;
         update();
       });
@@ -791,7 +793,7 @@ ${MODEL_JS}
   }
 
   // ---- the address: ?m=50&by=district&area=5&adv=1&e=8.12.1.0.a.0,9R.0.1.30.l.0&line=8&lat=&lng=&z= (each edit
-  // line.buses.service.faster.scope.stops[.neighborhood]; the map's view once moved, sfMap.viewTo and keepView) -----
+  // line.buses.service.faster.scope.stops, and .all for one made citywide; the map's view once moved, sfMap.viewTo and keepView) -----
   function query() {
     var q = [];
     if (st.trip !== "w") q.push("trip=" + st.trip);
@@ -800,7 +802,7 @@ ${MODEL_JS}
     if (st.area != null && st.city) q.push("plan=city");
     if (st.adv) q.push("adv=1");
     if (hasEdits()) {
-      var e = Object.keys(st.edits).sort().map(function (id) { var s = st.edits[id]; return [encodeURIComponent(id), s.b || 0, s.k, s.p, s.scope === "line" ? "l" : "a", s.stops ? 1 : 0].concat(s.in ? [s.in] : []).join("."); });
+      var e = Object.keys(st.edits).sort().map(function (id) { var s = st.edits[id]; return [encodeURIComponent(id), s.b || 0, s.k, s.p, s.scope === "line" ? "l" : "a", s.stops ? 1 : 0].concat(st.area != null && s.all ? ["all"] : []).join("."); });
       q.push("e=" + e.join(","));
     }
     if (map) sfMap.viewTo(new URLSearchParams(), map).forEach(function (v, k) { q.push(k + "=" + v); });
@@ -840,7 +842,7 @@ ${MODEL_JS}
     if (q.get("e")) q.get("e").split(",").forEach(function (x) {
       var p = x.split("."); if (p.length < 6) return;
       var name = decodeURIComponent(p[0]); if (!lineOf(name)) return;   // no line, or one with no price, such as a train, which an older link may still name
-      var e = { b: +p[1] || 0, k: +p[2] || 1, p: 0, scope: p[4] === "l" ? "line" : "area", stops: false };
+      var e = { b: +p[1] || 0, k: +p[2] || 1, p: 0, scope: p[4] === "l" ? "line" : "area", stops: false, all: st.area == null || p[6] === "all" };
       // an older link may carry a faster ride or fewer stops, which the page no longer offers: the rest of the edit stands, and one with nothing else is dropped
       if ((+p[3] > 0 || p[5] === "1") && (!e.b && !(e.k > 1) || same(name, e))) return;
       st.edits[name] = e;
@@ -869,7 +871,7 @@ ${MODEL_JS}
     b.setAttribute("aria-pressed", String(b.dataset.by === st.by));
     b.addEventListener("click", function () {
       if (st.by === b.dataset.by) return;
-      setBy(b.dataset.by); go();
+      leave(); setBy(b.dataset.by); go();
     });
   });
   document.querySelectorAll("[data-trip]").forEach(function (b) {
@@ -925,7 +927,7 @@ ${MODEL_JS}
 })();
 </script>`;
   return page({
-    title: draftTitle("Muni Planner by Budget"),
+    title: draftTitle("Faster Muni Trips by Budget"),
     description: "Choose how much to spend on Muni a year and see how many San Francisco commuters would have a faster Muni trip, by neighborhood or district.",
     path,
     body,

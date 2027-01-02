@@ -1,4 +1,4 @@
-// About the data for Muni Planner by Budget: what the planner counts, how the money is spent, how a change is routed,
+// About the data for Faster Muni Trips by Budget: what the planner counts, how the money is spent, how a change is routed,
 // how close the routing came to SFMTA's own figures, and what it can't tell you. tools/muni/area-scenarios/ holds the long form in
 // each script's docstring; the figures here are read from the data files.
 
@@ -184,7 +184,7 @@ function aboveText() {
 
 export function render() {
   const body = `${CSS}<div class="nt-about">
-<h1>About Muni Planner by Budget</h1>
+<h1>About Faster Muni Trips by Budget</h1>
 <p class="lede"><a href="/transportation/muni/area-planner/">The planner</a> shows who could get a faster Muni trip if San Francisco spent more to run buses.</p>
 
 <h2 id="short">The Short Version</h2>
@@ -284,5 +284,5 @@ ${changeText()}
 ${carText()}
 
 </div>`;
-  return page({ title: "About Muni Planner by Budget", description: "What Muni Planner by Budget does, what it leaves out, and how it works.", path, body });
+  return page({ title: "About Faster Muni Trips by Budget", description: "What Faster Muni Trips by Budget does, what it leaves out, and how it works.", path, body });
 }

@@ -14,7 +14,7 @@ const last = (html) => [...html.matchAll(/<sl-button[^>]*><span[^>]*>([^<]*)<\/s
 const marked = (html) => [...html.matchAll(/<sl-menu-item[^>]* checked[^>]*>([^<]*)</g)].map((m) => m[1]);
 
 for (const at of [planner.path, `${planner.path}/about`]) {
-  assert.equal(last(trail(at)), "Planner by Budget", `${at}: the trail names the planner`);
+  assert.equal(last(trail(at)), "Faster Trips by Budget", `${at}: the trail names the planner`);
   assert.ok(!marked(trail(at)).includes("Overview"), `${at}: and marks no other page as the one shown`);
 }
 assert.equal(last(trail(muni.path)), "Overview"); assert.deepEqual(marked(trail(muni.path)).slice(-1), ["Overview"]);

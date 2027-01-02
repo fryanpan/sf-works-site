@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Tests for Muni Planner by Budget (src/pages/transportation-muni-area-planner.mjs, src/muni-area-model.mjs): the
+// Tests for Faster Muni Trips by Budget (src/pages/transportation-muni-area-planner.mjs, src/muni-area-model.mjs): the
 // scenario arithmetic on a toy area, every area's real data with no change against the build's own counts, the
 // budget plan (site/data/muni-area-planner/budget.json, scripts/muni-budget-build.mjs) and the page's first view.
 // Bryan's issues of 2026-12-06 each have a check here: the money buys whole buses and never more than it has, $0 is
@@ -527,7 +527,7 @@ const sum = (rows, k) => rows.reduce((s, r) => s + r[k], 0);
   assert.equal(costLine(49.7e6, 45, 169000), "$49.7M a year to run, up to $57.3M with buying them"); assert.equal(costLine(1e6, 1, 169000), "$1.0M a year to run, up to $1.2M with buying it");
   // the about page opens with what the planner does and leaves out, before any table, and its tab has the tool's name
   const { render: ab } = await import("../src/pages/transportation-muni-area-planner-about.mjs"), html = ab(), order = [">The Short Version", ">What It Counts", "What the Count Leaves Open", ">What It Can't Tell You", 'id="routed-whole"', ...(B.wait === "show-up" ? ['id="full-check"'] : []), ">How the Money Is Spent", 'id="car-trips"'].map((s) => { const i = html.indexOf(s); assert.ok(i > 0, s); return i; });
-  assert.deepEqual(order, order.slice().sort((x, y) => x - y)); assert.match(html, /<title>About Muni Planner by Budget/);
+  assert.deepEqual(order, order.slice().sort((x, y) => x - y)); assert.match(html, /<title>About Faster Muni Trips by Budget/);
   assert.match(html, /would replace about [\d,]+ car trips a weekday, and it could be anywhere from [\d,]+ to [\d,]+\. That can't be set beside/);
 }
 

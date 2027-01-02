@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Muni Planner by Budget (src/pages/transportation-muni-area-planner.mjs) in a real browser: line edits work citywide,
+// Faster Muni Trips by Budget (src/pages/transportation-muni-area-planner.mjs) in a real browser: line edits work citywide,
 // in a district and in a neighborhood, and the neighborhoods' trip files load on the board's copy.
 //
 // Bryan, 2026-12-06, on the planner: "Line-level editing should work citywide and at neighborhood or district level".
@@ -90,6 +90,7 @@ const ok = (c, msg) => { if (c) console.log(`ok: ${where}, ${msg}`); else { fail
 async function headline(page) {
   await page.waitForFunction(() => { const c = document.getElementById("bp-chg"); return c && c.dataset.pending === "0" && c.dataset.own != null; }, null, { timeout: 60000 }).catch(() => {});
   return page.evaluate(() => ({ n: +document.getElementById("bp-chg").dataset.own, fast: document.getElementById("bp-fast").textContent, count: +document.getElementById("bp-fast").dataset.count, what: document.getElementById("bp-what").textContent + document.getElementById("bp-what-z").textContent, rough: document.getElementById("bp-rough").textContent, tag: document.getElementById("bp-tag").hidden ? "" : document.getElementById("bp-tag").textContent, swap: document.getElementById("bp-swap").hidden ? "" : document.getElementById("bp-swap").textContent, cost: document.querySelector(".bp-cost").textContent, own: document.getElementById("bp-gain-own").textContent, buys: document.getElementById("bp-buys").textContent, spent: document.getElementById("bp-spent").textContent, now: document.getElementById("bp-now").textContent, area: document.getElementById("bp-area").textContent, line: document.getElementById("bp-chg").textContent, q: location.search }))
+    .then((h) => { const M = /^(We haven't tested this (?:budget|mix)\.|Our tests counted [\d,]+ to [\d,]+\.) /.exec(h.now); return M ? { ...h, rough: h.rough + M[1], now: h.now.slice(M[0].length) } : h; })   // rough: what we haven't tested or how far our tests ran, which opens the (i)'s words, or the line under the count
     .then((h) => ({ ...h, chg: h.line.replace(/ (?:whether more |in )?(?:commuters|students) (?:with|would have) a safe alternative$/, "") }));   // the gain, and the line it opens
 }
 try {
@@ -611,12 +612,14 @@ try {
     ok(h.fast === plain.fast && h.cost === plain.cost && h.q === want && h.rough === plain.rough && !/train|priced/i.test(h.buys + h.cost), `${q} opens as ${want} ("${h.fast}", "${h.rough}")`);
   }
 
-  // one edit set across views: District 10 to the Neighborhood switch keeps the 8 doubled, now citywide
-  await page.goto(url(`?by=district&area=10&adv=1&${E8}`));
+  // the switch between districts and neighborhoods: the 8 doubled citywide stays, counted the same, and doubled in District 10 it stays with District 10
+  await page.goto(url(`?by=district&area=10&adv=1&${E8}`)); const ten = await headline(page); await page.click('[data-by="hood"]'); const gone = await headline(page);
+  ok(ten.q.includes(E8) && !/[?&]e=/.test(gone.q) && gone.area === "Citywide" && gone.n === 0, `an edit made in District 10 stays there when the switch goes to Neighborhood: ${ten.q}, then ${gone.q}`);
+  await page.goto(url(`?by=district&adv=1&${E8}`));
   await headline(page);
   await page.click('[data-by="hood"]');
   const sw = await headline(page), [city] = expected(twice8, "hood", null);
-  ok(sw.n === city && sw.q.includes(E8), `switching from District 10 to Neighborhood keeps the edit: ${sw.n} (want ${city}), ${sw.q}`);
+  ok(sw.n === city && sw.q.includes(E8), `switching from District to Neighborhood keeps a citywide edit: ${sw.n} (want ${city}), ${sw.q}`);
 
   // the plan the reader chose goes with them from area to area, and Reset puts it back to the area's own
   await page.goto(url("?m=50&area=excelsior")); await headline(page); await page.locator("#bp-swap").click(); await headline(page);
@@ -643,7 +646,29 @@ try {
     await page.goto(url(`?m=22&area=excelsior&adv=1&${E8}`)); const a = await headline(page), hint = await page.locator("#bp-hint").textContent(), seen = await page.locator("#bp-hint").isVisible(), b = await go("Bayview_Hunters_Point"), d = await go("district:5"); await page.goBack(); await headline(page); await page.goBack(); const c = await headline(page);
     ok(E(a) && /with your edits/.test(a.area) && !E(b) && b.area === "Bayview Hunters Point, if spent here" && !E(d) && E(c) && c.fast === a.fast, `an edit made in Excelsior stays there: ${[a, b, d, c].map((x) => x.area).join(" | ")}`);
     ok(seen && hint === onButton("Excelsior", "city", shown("hood", "excelsior", 22e6, "w", "city")) + ", without your edits" && !a.swap, `with an edit: "${hint}"`);
-    await page.goto(url(`?m=22&adv=1&${E8}`)); await headline(page); const f = await go("Excelsior"); ok(E(f), `a citywide edit can be looked at in Excelsior: "${f.area}"`); }
+    await page.goto(url(`?m=22&adv=1&${E8}`)); await headline(page); const f = await go("Excelsior"); ok(E(f), `a citywide edit can be looked at in Excelsior: "${f.area}"`);
+    // and from there in the next area, and after a reload, while one made in an area is gone citywide and in the area after that
+    const g = await go("Bayview_Hunters_Point"); await page.reload(); const g2 = await headline(page), g3 = await go("all"), g4 = await go("Mission"); ok([g, g2, g3, g4].every(E) && g2.fast === g.fast, `and on into the next areas: ${[g, g2, g3, g4].map((x) => x.area + " " + x.q).join(" | ")}`);
+    await page.goto(url(`?m=22&area=excelsior&adv=1&${E8}`)); await headline(page); const i = await go("all"), j = await go("Bayview_Hunters_Point"); await page.goBack(); await headline(page); await page.goBack(); const k = await headline(page); ok(!E(i) && !E(j) && E(k) && k.fast === a.fast, `an edit made in Excelsior doesn't reach another area by way of the city: ${[i, j, k].map((x) => x.area).join(" | ")}`);
+    await page.goto(url(`?m=22&area=excelsior&adv=1&${E8}`)); await headline(page); await page.locator('[data-by="district"]').click(); const l = await headline(page); ok(!E(l), `nor by way of the districts: "${l.area}"`);
+    // one of each: the city's goes on, the area's stays
+    await page.goto(url(`?m=22&adv=1&e=8.30.1.0.l.0`)); await headline(page); await go("Excelsior"); await page.evaluate(() => document.querySelector('#ss-line-list .ss-opt[data-value="14"]').click()); await headline(page); await page.evaluate(() => { const e = document.getElementById("bp-b"); e.value = 7; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); }); const both = await headline(page), one = await go("Mission"); ok(both.q.includes("14.7.") && both.q.includes("8.30.") && !one.q.includes("14.7.") && one.q.includes("8.30."), `one edit of each kind: ${both.q}, then ${one.q}`); }
+  // what we haven't tested, and how far our tests ran, are on the (i) and nowhere beside the count
+  for (const width of [1366, 390]) { await page.setViewportSize({ width, height: width > 400 ? 768 : 844 });
+    for (const [q, want, tag] of [["?m=35", BUDGET_ROUGH, true], [`?m=22&area=excelsior&adv=1&${E8}`, MIX_ROUGH, true], ["?m=22&area=bayview-hunters-point", roughText(shown("hood", "bayview-hunters-point", 22e6)), false]]) {
+      await page.goto(url(q)); await headline(page); const s = await page.evaluate(() => { const h = document.querySelector(".bp-head").cloneNode(true), p = h.querySelector("wa-popover"), on = p.querySelector("li").textContent; p.remove(); return [on, h.textContent, !document.getElementById("bp-tag").hidden]; });
+      ok(want && s[0].startsWith(want + " ") && !/haven't tested|Our tests counted/.test(s[1]) && s[2] === tag, `${width}px, ${q}: the (i) says "${want}" and the panel doesn't`); } }
+  // on a phone the key keeps to one line, so the slider stays put at every budget; the (i) has its circle, clear of the word before it
+  for (const width of [390, 360]) for (const q of ["?m=22", "?m=35&area=haight-ashbury&plan=city", "?m=35&trip=h"]) { await page.setViewportSize({ width, height: 844 }); await page.goto(url(q)); await headline(page);
+    const s = await page.evaluate(() => { const e = document.getElementById("bp-m"), at = new Set(), on = (x) => !document.getElementById(x).hidden; let full = 0, bare = 0; for (let v = +e.min; v <= +e.max; v++) { e.value = v; e.dispatchEvent(new Event("input")); at.add(Math.round(e.getBoundingClientRect().top + scrollY)); if (on("bp-key-unsure") && on("bp-key-low")) full++; if (!on("bp-key-unsure") && !on("bp-key-low")) bare++; } return [[...at], full, bare]; });
+    ok(s[0].length === 1 && (q !== "?m=22" || s[1] && s[2]), `${width}px, ${q}: the slider stays ${s[0]}px down at every budget, ${s[1]} of them with the longest key and ${s[2]} with the shortest`); }
+  await page.setViewportSize({ width: 390, height: 844 }); await page.goto(url("?m=22&area=bayview-hunters-point")); await headline(page);
+  { const c = await page.evaluate(() => { const b = document.getElementById("bp-count-i"), e = b.firstElementChild, s = getComputedStyle(e), r = e.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(document.getElementById("bp-what-z")); return [Math.round(r.width), Math.round(r.height), s.borderTopWidth, s.borderTopColor, s.borderRadius, Math.round(r.left - g.getBoundingClientRect().right), b.offsetWidth, b.offsetHeight]; });
+    ok(c[0] >= 18 && c[0] === c[1] && c[2] === "1px" && c[3] === "rgb(154, 163, 173)" && c[4] === "50%" && c[5] >= 2 && c[6] >= 44 && c[7] >= 44, `390px: the (i) has its circle (${c})`); }
+  // the title is on one line, clear of the share button
+  for (const width of [1366, 390, 360]) { await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url("?m=22")); await headline(page);
+    const t = await page.evaluate(() => { const h = document.querySelector(".bp-title h1"), w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), n = w.nextNode(), g = document.createRange(); g.selectNodeContents(n); const r = g.getBoundingClientRect(), b = document.querySelector(".bp-title .share-btn").getBoundingClientRect(); return [n.textContent.trim(), g.getClientRects().length, Math.round(b.left - r.right), document.title]; });
+    ok(t[0] === "Estimated Faster Muni Trips by Budget" && t[1] === 1 && t[2] >= 4 && t[3].startsWith("Faster Muni Trips by Budget"), `${width}px: the title is ${t}`); }
   for (const width of [1366, 390]) { await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url(`?m=22&area=financial-district-south-beach&adv=1&${E8}`)); await headline(page);
     ok(await page.evaluate(() => { const a = document.getElementById("bp-hint").getBoundingClientRect(), b = document.querySelector(".bp-other").getBoundingClientRect(); return a.bottom <= b.bottom + 1 && a.top >= b.top - 1 && a.right <= b.right + 0.5; }), `${width}px: the longest name's comparison fits with an edit`); }
   // on a phone: an edit's effect is beside its slider, in the headline's own number and the headline is off the screen by then;

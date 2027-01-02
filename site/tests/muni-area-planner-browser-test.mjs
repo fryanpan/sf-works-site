@@ -24,6 +24,8 @@ import { ROOT } from "../scripts/lib/repo.mjs";
 import { shareLabel, leverMaps, allocate, planFor, countSeries, fasterCount, countKind, countWords, lowOf, areaShare, checkRange, checksOf, budgetRows, editDelta, editHoods, addEdits, viewRow, purchases, aboutCount, twoFigures, lineNote, groups, leftOver, costLine, buyLine, fleetNote, overBudget } from "../src/muni-area-model.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
+// the page's words for a budget: the slider's end, $1,478 million, reads "$1.48 billion"
+const budgetWords = (m) => m >= 1000 ? `$${(m / 1000).toFixed(2)} billion` : `$${m} million`;
 const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
 const { withBase } = await import("../scripts/site-files.mjs");
 const pg = await import("../src/pages/transportation-muni-area-planner.mjs");
@@ -196,7 +198,7 @@ try {
     const box = await page.locator("#bp-m").boundingBox(), x = (f) => box.x + 8 + f * (box.width - 16);
     const seen = [];
     for (const m of pg.MARKS) { const i = pg.STOPS.indexOf(m) + ((pg.STOPS.lastIndexOf(m) - pg.STOPS.indexOf(m)) >> 1); await page.mouse.click(x(i / (pg.STOPS.length - 1)), box.y + box.height / 2); seen.push(await page.evaluate(() => document.getElementById("bp-m").getAttribute("aria-valuetext"))); }
-    ok(String(seen) === String(pg.MARKS.map((m) => `$${m} million a year`)), `${width}px: a click reaches each checked budget (${seen.join(", ")})`);
+    ok(String(seen) === String(pg.MARKS.map((m) => `${budgetWords(m)} a year`)), `${width}px: a click reaches each checked budget (${seen.join(", ")})`);
     await page.mouse.click(x(0.5), box.y + box.height / 2); const half = parseFloat((await page.locator("#bp-mv").textContent()).slice(1));
     ok(half >= 45 && half <= 65, `${width}px: halfway along is $${half} million`);
   }
@@ -218,7 +220,7 @@ try {
   for (const width of [1366, 390]) for (const q of ["?m=7", "?m=7&trip=h", "?m=7&area=excelsior"]) {
     await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url(q)); await headline(page);
     const seen = [], n = await page.locator("#bp-ticks button").count();
-    for (let i = 0; i < n; i++) { const b = page.locator("#bp-ticks button").nth(i), want = +await b.getAttribute("data-m"); if (i % 2) { await b.focus(); await page.keyboard.press("Enter"); } else { const x = await b.boundingBox(); await page.mouse.click(x.x + x.width / 2, x.y + 9); } seen.push(await page.evaluate((w) => document.getElementById("bp-mv").textContent.startsWith(w >= 1000 ? `$${w / 1000} billion` : `$${w} million`) && document.getElementById("bp-m").getAttribute("aria-valuetext").startsWith(w >= 1000 ? `$${w / 1000} billion` : `$${w} million a year`) && (w === 22 ? !/[?&]m=(?!22)/.test(location.search) : location.search.includes(`m=${w}`)) && document.activeElement.dataset.m === String(w), want)); }
+    for (let i = 0; i < n; i++) { const b = page.locator("#bp-ticks button").nth(i), want = +await b.getAttribute("data-m"); if (i % 2) { await b.focus(); await page.keyboard.press("Enter"); } else { const x = await b.boundingBox(); await page.mouse.click(x.x + x.width / 2, x.y + 9); } seen.push(await page.evaluate(([w, words]) => document.getElementById("bp-mv").textContent.startsWith(words) && document.getElementById("bp-m").getAttribute("aria-valuetext").startsWith(`${words} a year`) && (w === 22 ? !/[?&]m=(?!22)/.test(location.search) : location.search.includes(`m=${w}`)) && document.activeElement.dataset.m === String(w), [want, budgetWords(want)])); }
     ok(n >= 3 && seen.every(Boolean), `${width}px, ${q}: each of ${n} marks sets its budget (${seen})`);
     // by mouse or finger alone too, every one of them, the small ones between two numbers as well: each gives its own value and not a neighbor's
     const hit = []; for (let i = 0; i < n; i++) { const b = page.locator("#bp-ticks button").nth(i), x = await b.boundingBox(), want = +await b.getAttribute("data-m"); await page.mouse.click(x.x + x.width / 2, x.y + 9); const got = +new URL(page.url()).searchParams.get("m") || 22; if (got !== want) hit.push(`${want} gave ${got}`); }

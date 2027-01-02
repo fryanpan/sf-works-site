@@ -238,9 +238,11 @@ export function markRow(checks, plan, stops) {
  * take a figure down, it holds level.
  * Counts from few starts lean high, so where a check has one over many starts (many), that's the figure for its very plan, alone,
  * and under the city's plan the city's count and each area's are scaled to them at every other budget.
+ * An area's own plan that ends with the same service as the city's (the same count on the same starts) has that plan's count over many starts for its
+ * end, and from its last check on its counts move toward that one, so the two plans agree where they're the same. end: the city plan's last check there.
  * today: B.trips[t].today; by, i: the view ("hood", -1 for the city); checks, plan: as checkRange()'s, each check with fast and sets. */
 export const SMALL = 10;   // the page prints a smaller count as "Almost no change"
-export function countSeries(today, plan, by, i, checks) {
+export function countSeries(today, plan, by, i, checks, end) {
   const own = [[0, 0, 0]], spent = [0], people = i < 0 ? today.hood.reduce((a, r) => a + r[2], 0) : today[by][i][2];
   for (const b of plan) {
     const x = own[own.length - 1].slice();
@@ -250,9 +252,9 @@ export function countSeries(today, plan, by, i, checks) {
     }
     own.push(x); spent.push(spent[spent.length - 1] + b[2]);
   }
-  const end = own[own.length - 1], L = (checks || []).filter((c) => c.sets).map((c) => ({ c, n: allocate(plan, c.budget).n })).filter((x) => x.n > 0)
+  const last = own[own.length - 1], L = (checks || []).filter((c) => c.sets).map((c) => ({ c, n: allocate(plan, c.budget).n })).filter((x) => x.n > 0)
     .map(({ c, n }) => { const v = [c.fast[1], ...c.sets]; return { n, off: [Math.min(...v) - c.fast[0], Math.max(...v) - c.fast[0]], top: Math.max(...v) }; });
-  const most = Math.min(people, Math.max(end[0], end[2], ...L.map((x) => x.top))), at = [], high = [0, 0, 0];
+  const most = Math.min(people, Math.max(last[0], last[2], ...L.map((x) => x.top))), at = [], high = [0, 0, 0];
   own.forEach(([p, m, q], n) => {
     const k = L.findIndex((c) => c.n >= n), y = L[k], x = y ? L[k - 1] : L[L.length - 1];
     let off = [0, 0];
@@ -281,6 +283,16 @@ export function countSeries(today, plan, by, i, checks) {
     if (a && b || far[0].c.lean != null) x.scaled = true;
   });
   for (const { c, n } of far) at[n] = { ratio: at[n].ratio, people: c.many, minutes: c.many * (own[n][0] > 0 ? own[n][1] / own[n][0] : 0), lo: c.many, hi: c.many, own: at[n].own, many: true };
+  if (end && end.many != null && last[0] >= SMALL && Math.abs(last[0] - end.fast[0]) < 0.5) {
+    const from = Math.max(0, ...(checks || []).map((c) => allocate(plan, c.budget).n)), z = at.length - 1, q = end.many, a = at[from], A = a.people, b = at[z].people;
+    if (z > from) for (let n = from + 1; n <= z; n++) {
+      const x = at[n], now = b > a.own ? A + (q - A) * Math.max(0, x.people - a.own) / (b - a.own) : q, k = x.people > 0 ? now / x.people : 1;
+      for (const f of ["people", "minutes", "lo", "hi", "ratio"]) if (x[f] != null) x[f] *= k;
+      if (x.ratio == null) x.ratio = k;
+      if (!x.between) x.scaled = true;
+    }
+    at[z] = { ...at[z], people: q, lo: q, hi: q, many: true };
+  }
   return { at, of: people };
 }
 /** The count of faster trips to show at one budget: {people, minutes, lo, hi, of}, of being everyone there. series: the view's countSeries(); n: the plan's purchases so far;
@@ -430,9 +442,13 @@ export function topLine(M, rides) {
   return people > all / 2 ? "Most gain from the " + line + (people > rides ? ", and many don't ride it today" : "") + "." : "";
 }
 /** The one line for a figure we're less sure of, or "". edited: lines changed by hand; tested: this very plan was checked; kind: countKind()'s;
- * few: it was checked at eight start times and not at many, as an area's own plans and students' are. */
-export function roughLine(edited, tested, kind, few) {
-  return edited ? "We haven't tested this mix." : !tested ? "We haven't tested this budget." : few ? "May be high: we tested this plan less." : kind !== "one" ? "Depends on when the buses start." : "";
+ * few: it was checked at eight start times and not at many, as an area's own plans and students' are, so the line says how far those counts ran; c: fasterCount()'s. */
+export function roughLine(edited, tested, kind, few, c) {
+  return edited ? "We haven't tested this mix." : !tested ? "We haven't tested this budget." : kind !== "one" ? "Depends on when the buses start." : few && c && c.people >= 9.5 && twoFigures(c.lo) !== twoFigures(c.hi) ? `Our tests counted ${twoFigures(c.lo).toLocaleString("en-US")} to ${twoFigures(c.hi).toLocaleString("en-US")}.` : "";
+}
+/** The other plan's count for the same area, on the button that switches to it: always a figure, a range, or why there is none. thin: too few people live there. */
+export function otherWords(name, city, c, kind, thin) {
+  return `${name}, if ${city ? "spread citywide" : "spent here"}: ` + (thin ? "too few people to say" : kind === "unknown" ? "don't know" : kind === "range" ? countWords(c, kind).replace(" to ", "\u2013") : c.people < 9.5 ? "under 10" : twoFigures(c.people).toLocaleString("en-US"));
 }
 /** The slider's stops, in millions a year, one a position: every half million to $10 million and every million to $50
  * million over half its length, then steps that widen to max, the plan's end. A budget up to $22 million takes two
@@ -545,13 +561,24 @@ export function allocate(plan, dollars) {
 
 /** What a plan can't use of a budget, in words, or "" where it can use it all or all but what rounding hides: name is the
  * area's, or null citywide, and plan its purchases, which end at three times today's buses or where one more helps nobody.
- * What it can use is given to two figures. m: millions a year. */
+ * What it can use is given to two figures. m: millions a year. Before its end, a plan that leaves more than UNSPENT of the
+ * budget says what it spends, since its next step costs more than what's left. */
+export const UNSPENT = 0.1;
 export function leftOver(name, plan, m) {
   const end = plan.reduce((a, b) => a + b[2], 0) / 1e6, who = name == null ? "The city" : name;
-  if (!(m > end + 1e-9)) return "";
+  if (!(m > end + 1e-9)) {
+    const spent = allocate(plan, m * 1e6).spent / 1e6;
+    return spent > 0 && spent < (1 - UNSPENT) * m - 1e-9 ? `This plan spends $${+spent.toFixed(1)} million. The next step costs more than what's left.` : "";
+  }
   if (!plan.length) return "None of it is spent.";
   const use = +end.toPrecision(2);
   return use < m ? `${who} can use about ${use >= 1000 ? `$${use / 1000} billion` : `$${use} million`}. The rest isn't spent.` : "";
+}
+/** Why an area's own plan shows fewer faster trips than the city's plan gives it, or "". own, city: [faster trips, people with a new
+ * safe alternative]; part: the own plan leaves money unspent, which the page says elsewhere. Plans are picked for the second figure. */
+export function whyFewer(own, city, part) {
+  if (!(twoFigures(own[0]) < twoFigures(city[0]))) return "";
+  return own[1] >= city[1] - 0.05 ? "Buses are picked for trips that compete with driving, not for the most faster trips." : part ? "" : "This area's own plan did better at the start times we picked it on.";
 }
 /** The line past the largest budget we tested, `tested` in millions a year: what Muni ran at its busiest hour (peak) and what
  * we haven't checked, or "" up to it. The money that counts is what's spent, plan's or with the reader's edits (cost, dollars). */
@@ -603,7 +630,7 @@ export function groups(base, now) {
  * changes focused on that neighborhood"), and the heading says so, since the same area reads lower under the city's plan
  * (city: that plan is the one shown). */
 export function areaLabels(name, edited, city) {
-  return name == null ? "Citywide" + (edited ? ", with your edits" : "") : edited ? name + ", with your edits" : city ? name + ", spread citywide" : `If ${name} got it all`;
+  return name == null ? "Citywide" + (edited ? ", with your edits" : "") : edited ? name + ", with your edits" : name + (city ? ", if spread citywide" : ", if spent here");
 }
 
 /** The plan the money follows: the trip type's plan for the picked area (by "hood" or "district", id its slug or
@@ -700,9 +727,10 @@ function engine(areas, price, trip, keep) {
 /** Greedy allocation over every area at once: each step buys the bundle of buses on one line that frees the most people
  * per dollar, the gain worked out again after every purchase. A bundle of several buses stands for a run whose first
  * ones do less for the money than the whole, so from one line's state its bundles' gains a bus never rise. areas:
- * [{D, M}]; price: {line name: {peak, cost}}; stops when the best bundle frees under minGain people. Returns {buys:
+ * [{D, M}]; price: {line name: {peak, cost}}; stops when the best bundle frees under minGain people, or with toEnd goes on from
+ * there until no bundle frees anyone: in a small area dozens of purchases each free a few hundredths of a person. Returns {buys:
  * [{line, buses, cost, gain, carless, areas: [[area index, district, people, no car]]}], buses, max}. */
-export function greedyPlan(areas, price, { maxSteps = 100000, log = null, trip = "w", keep = null, minGain = 0.05 } = {}) {
+export function greedyPlan(areas, price, { maxSteps = 100000, log = null, trip = "w", keep = null, minGain = 0.05, toEnd = false } = {}) {
   const E = engine(areas, price, trip, keep), { names, max, n, byLine, shareAt } = E;
   // each line's people free at every count of buses on it, the other lines as they stand; T.at[q] is one trip's part
   const at = names.map((_, i) => {
@@ -720,9 +748,11 @@ export function greedyPlan(areas, price, { maxSteps = 100000, log = null, trip =
     return j ? { j, r, gain: at[i][n[i] + j] - at[i][n[i]] } : null;
   };
   const next = names.map((_, i) => best(i)), buys = [];
+  let least = minGain;
   for (let step = 0; step < maxSteps; step++) {
     let top = -1;
-    for (let i = 0; i < names.length; i++) if (next[i] && next[i].gain >= minGain && (top < 0 || next[i].r > next[top].r + 1e-15)) top = i;
+    for (let i = 0; i < names.length; i++) if (next[i] && next[i].gain >= least && (top < 0 || next[i].r > next[top].r + 1e-15)) top = i;
+    if (top < 0 && toEnd && least > 0) { least = 0; continue; }
     if (top < 0) break;
     const { j } = next[top], stale = new Set([top]);
     const rows = E.buy(top, j);

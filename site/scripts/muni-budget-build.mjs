@@ -42,13 +42,15 @@ VEHICLE.price = Math.round(VEHICLE.price / 10000) * 10000;
 export const PEAK = { 2019: 484 + 193, 2025: 365 + 154 }, SPARE = PEAK[2019] - PEAK[2025];
 // The plan buys a line's buses in bundles, since the first few can do little on their own. A bundle can cost more than
 // the budget picked, and nothing after it could be bought, so a dear one is bought in pieces of at most this much.
+// An area's own plan (toEnd) goes on past the last purchase that frees MIN_GAIN people until none frees anyone, so it ends with every line that
+// helps its people at three times today's buses. Stopping at MIN_GAIN left small areas with less from all the money than the city's plan gives them.
 const PIECE = 2 * STEP, MIN_GAIN = 0.05;
 export const pieces = (buys, price) => buys.flatMap((b) => {
   const per = Math.max(1, Math.floor(PIECE / price[b.line].cost + 1e-9)), out = [];
   for (let left = b.buses; left > 0; left -= per) out.push({ line: b.line, buses: Math.min(per, left), last: left <= per });
   return out;
 });
-const r2 = (x) => Math.round(x * 100) / 100;
+const r2 = (x) => Math.round(x * 100) / 100, r4 = (x) => Math.round(x * 1e4) / 1e4;
 
 /** The areas as the plans are chosen: the area files with the choosing set's minutes in place of the counting set's. */
 export const choosing = (areas, C) => areas.map((A) => { const D = { ...A.D, levers: { ...A.D.levers, ...(C[A.slug] || {}) } }; return { ...A, D, M: leverMaps(D) }; });
@@ -147,15 +149,15 @@ export function build(log = () => {}) {
       // whose areas are smaller), which keeps the file small
       const one = trip === "h" ? 10 : 1, sofar = { h: new Map(), d: new Map(), hA: new Map(), dA: new Map() };
       const whole = (k, j, q) => { const s = sofar[k].get(j) || [0], was = Math.round(s[0] * one); s[0] += q; sofar[k].set(j, s); return (Math.round(s[0] * one) - was) / one + 0; };
-      const rows = (m, k) => [...m].sort((a, b) => a[0] - b[0]).map(([j, [g, c, q, m, a]]) => { const r = mine == null || j === mine ? [j, r2(g), r2(c), r2(q), Math.round(m * 10) / 10] : [j, whole(k, j, q)], x = r.length > 2 ? r2(a) : whole(k + "A", j, a); return both && x !== r[r.length > 2 ? 3 : 1] ? [...r, x] : r; }).filter((r) => r.slice(1).some(Boolean));
-      return out.map((x) => Object.defineProperty([x.line, x.buses, Math.round(x.buses * price[x.line].cost), r2(x.gain), r2(x.carless), keep === "district" ? [] : rows(x.h, "h"), keep === "hood" ? [] : rows(x.d, "d")], "span", { value: [x.from, x.to] }));
+      const rows = (m, k, f) => [...m].sort((a, b) => a[0] - b[0]).map(([j, [g, c, q, m, a]]) => { const r = mine == null || j === mine ? [j, f(g), f(c), r2(q), Math.round(m * 10) / 10] : [j, whole(k, j, q)], x = r.length > 2 ? r2(a) : whole(k + "A", j, a); return both && x !== r[r.length > 2 ? 3 : 1] ? [...r, x] : r; }).filter((r) => r.slice(1).some(Boolean));
+      return out.map((x) => { const f = mine != null && Math.abs(x.gain) < MIN_GAIN ? r4 : r2; return Object.defineProperty([x.line, x.buses, Math.round(x.buses * price[x.line].cost), f(x.gain), f(x.carless), keep === "district" ? [] : rows(x.h, "h", f), keep === "hood" ? [] : rows(x.d, "d", f)], "span", { value: [x.from, x.to] }); });
     };
     const city = plan(greedyPlan(chosen, price, { trip, log }));
     const hoodPlans = {}, districtPlans = {};
-    areas.forEach((A, i) => { hoodPlans[A.slug] = plan(greedyPlan([chosen[i]], price, { trip }), "hood", (ai) => ai === i, i); });
+    areas.forEach((A, i) => { hoodPlans[A.slug] = plan(greedyPlan([chosen[i]], price, { trip, toEnd: true }), "hood", (ai) => ai === i, i); });
     for (const d of dists) {
       const mine = chosen.filter((A) => A.D.odist.includes(d));
-      districtPlans[d] = plan(greedyPlan(mine, price, { trip, keep: (A, k) => A.D.odist[A.D.pairs[k][6]] === d }), "district", (ai, dd) => dd === d, di[d]);
+      districtPlans[d] = plan(greedyPlan(mine, price, { trip, toEnd: true, keep: (A, k) => A.D.odist[A.D.pairs[k][6]] === d }), "district", (ai, dd) => dd === d, di[d]);
     }
     log(`${trip}: ${city.length} citywide purchases`);
     const rr = (rows) => rows.map((r) => r.map(r2));

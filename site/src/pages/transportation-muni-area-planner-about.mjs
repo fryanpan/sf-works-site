@@ -6,7 +6,7 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { DATA } from "../travel-maps.mjs";
-import { allocate, budgetRows, busK, viewRow, carTrips, mean, ownCheck, routedGap, LOW, STEADY, studentsChecked, twoFigures, UNKNOWN } from "../muni-area-model.mjs";
+import { allocate, budgetRows, busK, countSeries, viewRow, carTrips, mean, ownCheck, routedGap, LOW, STEADY, studentsChecked, twoFigures, UNKNOWN } from "../muni-area-model.mjs";
 import { plannerCrowd } from "../muni-crowded-commutes.mjs";
 import { BUSY, CHECKS, FEW, GAIN_NOTE, LINE_FACTS, OPEN, SELDOM } from "./transportation-muni-area-planner.mjs";
 
@@ -31,6 +31,17 @@ const SHOWUP = INDEX.wait === "show-up", GAP = gapOf(INDEX.wait), CHECKED = !!CH
 const at = (r, c) => Math.round(100 / (1 + Math.pow(r / c, RULE.slope)));
 const n = (v) => Math.round(v).toLocaleString("en-US");
 const k = (v) => `${Math.round(v / 1000).toLocaleString("en-US")},000`;
+
+/** The neighborhood whose own plan's count the move toward the city plan's last test changes most, and by how much at the end and at $100 million. */
+const BLEND = (() => {
+  const T = BUDGET.trips.w, moved = BUDGET.hoods.map((h, i) => {
+    const P = T.plans.hood[h.slug], end = (CHECKS.area.w.hood[h.slug] || []).at(-1); if (!end || T.today.hood[i][2] < FEW.w) return null;
+    const [a, b] = [null, end].map((e) => countSeries(T.today, P, "hood", i, CHECKS.hood[h.slug], e).at), off = (k) => b[k].people / a[k].people - 1, m = allocate(P, 100e6).n;
+    return { name: h.name, was: a.at(-1).people, now: b.at(-1).people, end: off(a.length - 1), at100: off(m) };
+  }).filter(Boolean).sort((a, b) => Math.abs(b.end) - Math.abs(a.end))[0];
+  const pc = (x) => `${Math.round(100 * Math.abs(x))}%`;
+  return moved ? `It changes ${moved.name} the most. Its count with all the money is ${pc(moved.end)} ${moved.end < 0 ? "lower" : "higher"}, ${n(moved.now)} where our own starts gave ${n(moved.was)}, and at $100 million it's ${pc(moved.at100)} ${moved.at100 < 0 ? "lower" : "higher"}.` : "";
+})();
 
 function equityTable() {
   const E = CAL.equity_strategy;
@@ -93,7 +104,7 @@ function sureText() {
 <p><strong>Counts from a few starting minutes lean high.</strong> More people save just under a minute than just over, so luck adds more people than it takes away. ${W ? `For the city's plan at $${m} million, one set of four starts counts ${Math.round(100 * (Math.max(...ROUTED.w[0].sets) / W.city.w22[1] - 1))}% more people than ${W.starts} starts do, and eight count ${Math.round(100 * (ROUTED.w[0].faster[1] / W.city.w22[1] - 1))}% more. So we ran the city's plan at ${W.starts} starts for ${ROUTED.w.length} budgets, and the planner uses those counts there, for the city and for each area under the city's plan. Excelsior's own plan uses its ${W.starts}-start counts too, at ${OWN_MANY.length} budgets from $${OWN_MANY[0]} million to $${OWN_MANY.at(-1)} million. Every other count for an area's own plan, and every count of students, comes from a few starts, so it's likely a little high, and in some neighborhoods a lot.</p>
 <div style="overflow-x: auto"><table class="tbl fit" id="many-check"><thead><tr><th>Million a Year</th><th>Our Rule Said</th><th>${W.starts} Starts</th></tr></thead><tbody>${ROUTED.w.map((r) => `<tr><td>$${n(r.budget / 1e6)}</td><td>${SAID[r.budget / 1e6] ? n(SAID[r.budget / 1e6]) : ""}</td><td>${n(W.city[`w${r.budget / 1e6}`][1])}</td></tr>`).join("")}</tbody></table></div>
 <p style="margin-top: 1rem"><strong>Budgets in between are scaled.</strong> Under the city's plan at any other budget, the commuter count moves from one tested budget's ${W.starts}-start count to the next in step with our own four-start count. Under $${ROUTED.w[0].budget / 1e6} million it keeps that budget's ratio between the two. The last budget we tested, ${mil(ROUTED.w.at(-1).budget / 1e6)}, buys everything the plan can use. The scaling is our estimate.${MISSES}</p>
-<p><strong>An area's count can't be scaled that closely</strong>, so between two tested budgets it shows the range from one count to the other. Excelsior's own plan shows ranges the same way. Other areas' own plans and students' counts are tested at 8 start times instead of ${W.starts}, so they can be high, and the planner gives the lowest and highest test where those differ. With all the money, an area's own plan gives it the same service as the city's plan does, so a commuter count past its last test moves toward the city plan's ${W.starts}-start count at the end.</p>
+<p><strong>An area's count can't be scaled that closely</strong>, so between two tested budgets it shows the range from one count to the other. Excelsior's own plan shows ranges the same way. Other areas' own plans and students' counts are tested at 8 start times instead of ${W.starts}, so they can be high, and the planner gives the lowest and highest test where those differ. With all the money, an area's own plan gives it the same service as the city's plan does, so a commuter count past its last test moves toward the city plan's ${W.starts}-start count at the end. That is our choice. ${BLEND}</p>
 <p id="area-falls">${FALLS.length ? `<strong>${FALLS.length > 1 ? "Some areas' figures fall" : "One area's figure falls"} as the budget rises.</strong> ${FALLS.map((f) => `${f.name} goes from ${n(f.was)} at ${mil(f.a)} to ${n(f.now)} at ${mil(f.b)}.`).join(" ")} The plan only adds buses. Some trips save about a minute, and the luck of the start times puts them just over a minute at one budget and just under at the other.` : ""}` : ""}</p>
 <p>Everywhere else, we compare every count we have of a plan: two of our own, each from four starts, and three from the full check where we ran one. The planner shows one number, our own count, where the highest is no more than ${STEADY} times the lowest, or they're within 10 people. It says "We don't know" when the highest is over ${UNKNOWN} times the lowest, and shows the lowest to the highest in between. It also shows them when even the highest is under ${100 * LOW}% of the people there, since that already says it's very few. All of those limits are our choice. On the map, * marks the low end of a range. Where we haven't tested a budget, all the counts can come from the same four starts, so they can agree without showing the figure is right. The planner calls those rough.</p>`;
 }

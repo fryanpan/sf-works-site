@@ -53,6 +53,7 @@ const INDEX = JSON.parse(fs.readFileSync(nodePath.join(DIR, "index.json"), "utf8
 export const BUDGET = JSON.parse(fs.readFileSync(nodePath.join(DIR, "budget.json"), "utf8"));
 const AREAS = INDEX.areas;
 export const dataUpdated = INDEX.updated.transit_read;
+const SPLIT = model.splitPlans(BUDGET);   // what an area's own plan does for other areas comes in a file of its own, when that area is picked
 const readArea = (slug) => fs.readFileSync(nodePath.join(DIR, `${slug}.json`), "utf8").trim();
 
 // the slider's top: the money at which the next bus frees no one, at the end of the longest plan, on the step
@@ -184,7 +185,7 @@ function routes() {
 }
 
 const MODEL_JS = `const UNSPENT = ${model.UNSPENT}, STEADY = ${model.STEADY}, UNKNOWN = ${model.UNKNOWN}, SMALL = ${model.SMALL}, LOW = ${model.LOW};\n` + [model.leverMaps, model.delta, model.pCurve, model.freeShare, model.anchor, model.pairShare, model.lineParts,
-  model.together, model.checkedAt, model.markRow, model.checkRange, model.countSeries, model.fasterCount, model.countKind, model.countWords, model.lowOf, model.areaShare, model.labelEms, model.labelSpot, model.badgeSpot, model.gainView, model.faster, model.twoFigures, model.aboutCount, model.lineNote, model.shareLabel, model.roughLine, model.otherWords, model.whyFewer, model.wholeParts, model.stopOf, model.purchases, model.leftOver, model.fleetNote, model.overBudget, model.buyLine, model.costLine, model.pairMinutes, model.scenario, model.tallyFree, model.busK, model.allocate, model.groups, model.areaLabels,
+  model.together, model.checkedAt, model.markRow, model.checkRange, model.countSeries, model.fasterCount, model.countKind, model.countWords, model.lowOf, model.areaShare, model.labelEms, model.labelSpot, model.badgeSpot, model.gainView, model.faster, model.twoFigures, model.aboutCount, model.lineNote, model.shareLabel, model.roughLine, model.otherWords, model.whyFewer, model.joinPlan, model.wholeParts, model.stopOf, model.purchases, model.leftOver, model.fleetNote, model.overBudget, model.buyLine, model.costLine, model.pairMinutes, model.scenario, model.tallyFree, model.busK, model.allocate, model.groups, model.areaLabels,
   model.planFor, model.editScenario, model.tallySplit, model.editDelta, model.editHoods, model.viewHoods, model.budgetRows,
   model.addEdits, model.viewRow]
   .map((f) => f.toString().replace(/^export /, "")).join("\n");
@@ -418,17 +419,18 @@ ${MODEL_JS}
   // prefixes it like every other href. With the bare path the board's frame asked its own host's root for
   // /transportation/muni/area-planner/<slug>.js, got a 404, and Advanced said "Loading …" for good.
   var BASE = document.querySelector("link[rel=ap-data]").getAttribute("href").replace(/\\/$/, "");
-  var B = ${inlineJson(BUDGET)}, OUT = ${inlineJson(O)}, PRICE = ${inlineJson(PRICED)};
+  var B = ${inlineJson(SPLIT.first)}, OUT = ${inlineJson(O)}, PRICE = ${inlineJson(PRICED)};
   var LINES = ${inlineJson(SOLD)}, ROUTES = ${inlineJson(routes())}, LH = ${inlineJson(LINE_HOODS)}, HD = ${inlineJson(HOOD_DISTS)};
   var RAMP = ${inlineJson(RAMP)}, TRIPS = ${inlineJson(TRIPS)}, FEW = ${inlineJson(FEW)}, CHECKS = ${inlineJson(CHECKS)}, STOPS = ${inlineJson(STOPS)}, MARKS = ${inlineJson(MARKS)}, FLEET_FROM = ${FLEET_FROM}, PEAK = ${BUDGET.vehicle.peak[2025]};
   var LED = ${inlineJson(LED)};   // at the opening budget, the line most of these people gain from
   var HOOD_SLUGS = B.hoods.map(function (h) { return h.slug; }), DIST_IDS = B.districts.map(function (d) { return d.id; });
-  window.AP_DATA = window.AP_DATA || {};
+  window.AP_DATA = window.AP_DATA || {}; window.AP_PLAN = window.AP_PLAN || {};
   // edits: the reader's line edits, one set by line name that carries across views (each line's whole setting; a line
   // with none keeps what the budget buys it)
   function fresh() { return { m: ${OPEN}, trip: "w", by: "hood", area: null, city: false, adv: false, edits: {}, line: null }; }
   var st = fresh(), badArea = null, marks = [];
-  var Ms = {}, loading = {}, failed = {}, dcache = {}, map = null, cur = null, buy = null, series = {}, shares = {}, hot = null;   // hot: the line picked in the list, drawn over the rest
+  var Ms = {}, loading = {}, failed = {}, joined = {}, dcache = {}, map = null, cur = null, buy = null, series = {}, shares = {}, hot = null;   // hot: the line picked in the list, drawn over the rest
+  var whole = true;   // false while the other areas' figures under an area's own plan aren't in: the map leaves them without a color
   var slider = document.getElementById("bp-m"), allLines = document.getElementById("bp-all");
   var fmt = function (x) { return Math.round(x).toLocaleString("en-US"); };
   var pct = function (a, b) { return b ? Math.round(100 * a / b) + "%" : "0%"; };
@@ -473,6 +475,20 @@ ${MODEL_JS}
     s.onerror = function () { loading[slug] = false; failed[slug] = true; s.remove(); update(); };
     document.head.appendChild(s);
   }
+  // what the picked area's own plan does for the other areas, for the map's colors alone: true once it's in
+  function others() {
+    if (st.area == null || st.city) return true;
+    var by = st.by, id = st.area, k = by + "-" + id; if (joined[k]) return true;
+    if (window.AP_PLAN[k]) { joinPlan(B, by, id, window.AP_PLAN[k]); joined[k] = true; series = {}; return true; }
+    if (!loading[k] && !failed[k]) {
+      loading[k] = true;
+      var s = document.createElement("script"); s.src = BASE + "/plan-" + k + ".js";
+      s.onload = function () { loading[k] = false; if (!window.AP_PLAN[k]) failed[k] = true; update(); };
+      s.onerror = function () { loading[k] = false; failed[k] = true; s.remove(); update(); };
+      document.head.appendChild(s);
+    }
+    return false;
+  }
   function data(slug) { var D = window.AP_DATA[slug]; if (D && !Ms[slug]) Ms[slug] = leverMaps(D); return D; }
   // the neighborhoods whose trips the page needs: every one an edit can change
   function needed() { return st.adv ? editHoods(st.edits, LH) : []; }
@@ -500,7 +516,7 @@ ${MODEL_JS}
   }
 
   function update() {
-    needed().forEach(load);
+    needed().forEach(load); whole = others();
     var F = cur = figures(), i = st.area == null ? -1 : indexOf(st.by, st.area);
     if (st.area != null && i < 0) { st.area = null; i = -1; }
     var now = viewRow(F, st.by, i);
@@ -550,7 +566,7 @@ ${MODEL_JS}
     document.getElementById("bp-what-i").hidden = none || thin;
     var z = document.getElementById("bp-what-z"), cut = what.textContent.lastIndexOf(" ") + 1; z.textContent = what.textContent.slice(cut); what.textContent = what.textContent.slice(0, cut);   // the last word keeps the (i) beside it
     if (bad.length) { var tb = document.createElement("button"); tb.type = "button"; tb.className = "bp-reset"; tb.textContent = "Try again"; tb.addEventListener("click", retry); fast.appendChild(tb); }
-    chg.dataset.pending = wait.length ? "1" : "0"; chg.dataset.kind = G.kind; chg.dataset.own = String(Math.round(gain));
+    chg.dataset.pending = wait.length || !whole && loading[st.by + "-" + st.area] ? "1" : "0"; chg.dataset.kind = G.kind; chg.dataset.own = String(Math.round(gain));
     fast.dataset.count = String(Math.round(C.people)); fast.dataset.kind = C.kind; fast.classList.toggle("range", !none && !thin && C.kind === "range");
     document.getElementById("bp-gain").hidden = none || thin;
     // how far to trust it, in every view: what the range is, or what wasn't checked
@@ -595,6 +611,7 @@ ${MODEL_JS}
   // an area's look on the map: too few people to say, or its count's share of them
   function look(r, i) {
     var id = idOf(st.by, i), C = shares[id], thin = r[2] < FEW[st.trip], x = lowOf(C, C.kind), no = thin || Math.round(C.kind === "range" ? C.hi : x) < 1;
+    if (!whole && id !== st.area) return { id: id, C: C, thin: thin, fill: "rgba(0,0,0,0)", blank: true };
     return { id: id, C: C, thin: thin, fill: !thin && C.kind === "unknown" ? "${UNSURE}" : no ? "${PALE}" : colour(x / r[2]) };
   }
   function features() {
@@ -902,10 +919,15 @@ ${MODEL_JS}
   });
 }
 
-/** Each neighborhood's trip data as a .js file the page loads by script tag when Advanced opens on it. */
+/** Each neighborhood's trip data as a .js file the page loads by script tag when Advanced opens on it, and what each area's own plan does for the
+ * others, loaded when that area is picked. */
 export function pages() {
-  return AREAS.map((a) => ({
+  const plans = ["hood", "district"].flatMap((by) => Object.entries(SPLIT.later[by]).map(([id, parts]) => ({
+    path: `${path}/plan-${by}-${id}.js`, file: `${path.slice(1)}/plan-${by}-${id}.js`, sitemap: false,
+    html: `window.AP_PLAN = window.AP_PLAN || {}; window.AP_PLAN[${JSON.stringify(`${by}-${id}`)}] = ${JSON.stringify(parts)};\n`,
+  })));
+  return plans.concat(AREAS.map((a) => ({
     path: `${path}/${a.slug}.js`, file: `${path.slice(1)}/${a.slug}.js`, sitemap: false,
     html: `window.AP_DATA = window.AP_DATA || {}; window.AP_DATA[${JSON.stringify(a.slug)}] = ${readArea(a.slug)};\n`,
-  }));
+  })));
 }

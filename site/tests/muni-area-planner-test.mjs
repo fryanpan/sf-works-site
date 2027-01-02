@@ -17,7 +17,7 @@ import { parseHTML } from "linkedom";
 import { ROOT } from "../scripts/lib/repo.mjs";
 import { build, districtPlansOf } from "../scripts/muni-routed-plans.mjs";
 import {
-  costRange, spedUp, fasterMakeup, countSeries, fasterCount, countKind, countWords, lowOf, topLine, areaShare, labelEms, labelSpot, badgeSpot, LOW, SMALL, STEADY, UNKNOWN, twoFigures, lineNote, leftOver, UNSPENT, whyFewer, otherWords, fleetNote, overBudget, buyLine, costLine, faster, aboutCount, checksOf, delta, scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, groups,
+  costRange, spedUp, fasterMakeup, countSeries, fasterCount, countKind, countWords, lowOf, topLine, areaShare, labelEms, labelSpot, badgeSpot, LOW, SMALL, STEADY, UNKNOWN, twoFigures, lineNote, leftOver, UNSPENT, whyFewer, otherWords, splitPlans, joinPlan, fleetNote, overBudget, buyLine, costLine, faster, aboutCount, checksOf, delta, scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, pCurve, tallyFree, busK, allocate, groups,
   areaLabels, shareLabel, roughLine, greedyPlan, planFor, replayer, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow, routedGap, ownCheck, checkRange, checkedAt, markRow, wholeParts, gainView, sliderStops, stopOf, purchases, studentsChecked, together,
 } from "../src/muni-area-model.mjs";
 
@@ -541,10 +541,10 @@ for (const t of ["w", "h"]) {
   B.hoods.forEach((h, i) => allPlans.push([`${t} ${h.slug}`, P.hood[h.slug], ["hood", i]]));
   B.districts.forEach((d, i) => allPlans.push([`${t} District ${d.id}`, P.district[d.id], ["district", i]]));
 }
-const freeNone = [];   // but for an area plan's last purchases, past the last that frees a twentieth of a person, which go on while any helps on the choosing set
+const freeNone = [];   // but for the last purchases of an area's plan and the students' citywide one, past the last that frees a twentieth of a person, which go on while any helps on the choosing set
 for (const [name, plan, own] of allPlans) {
   assert.ok(Array.isArray(plan), `${name}: a plan`);
-  const tail = own ? plan.findLastIndex((b) => b[3] >= 0.05) : Infinity;
+  const tail = own || name === "h citywide" ? plan.findLastIndex((b) => b[3] >= 0.05) : Infinity;
   for (const [n, b] of plan.entries()) {
     // whole buses, at the line's price
     assert.ok(Number.isInteger(b[1]) && b[1] >= 1, `${name}: a purchase of ${b[1]} buses on the ${b[0]}`);
@@ -629,15 +629,27 @@ for (const t of ["w", "h"]) for (const [by, L] of [["hood", B.hoods.map((h) => h
   const mine = gainAt(planFor(B, t, by, id), Infinity, by, i), city = gainAt(B.trips[t].plans.city, Infinity, by, i);
   assert.ok(mine >= city - 0.5, `${t} ${by} ${id} with all the money: its own plan frees ${mine}, the citywide plan ${city}`);
 });
-// and the page's own count of faster trips says so: with all the money the two plans give an area the same service, so both show its count over 64
-// starts, and what comes before moves toward it without a fall
-{ const C = checksOf(JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/muni-area-planner/routed-plans.json"), "utf8")), B), T = B.trips.w.today; let met = 0;
-  for (const [by, L] of [["hood", B.hoods.map((h) => h.slug)], ["district", B.districts.map((d) => d.id)]]) L.forEach((id, i) => {
-    if (T[by][i][2] < 300) return; const plan = B.trips.w.plans[by][id], own = by === "hood" ? C.hood[id] : C.district.w[id], end = C.area.w[by][id].at(-1);
-    const S = countSeries(T, plan, by, i, own, end), bare = countSeries(T, plan, by, i, own), a = S.at.at(-1).people, from = Math.max(0, ...(own || []).map((c) => allocate(plan, c.budget).n)); met++;
-    assert.ok(Math.abs(a - end.many) < 0.5, `${id} with all the money: its own plan shows ${a}, the citywide plan ${end.many}`);
-    S.at.forEach((x, n) => { if (n <= from) assert.equal(x.people, bare.at[n].people, `${id}: nothing changes up to its last test`); else assert.ok(x.people >= S.at[n - 1].people - 0.5 && Math.abs(x.people / bare.at[n].people - 1) < 0.15, `${id} at purchase ${n}: ${x.people} after ${S.at[n - 1].people}, ${bare.at[n].people} on our four starts`); });
-  }); assert.ok(met >= 45, `${met} areas`); }
+// and the page's own count of faster trips says so: with all the money the two plans give an area the same service, so both show the same count, for
+// commuters over 64 starts and for students on our own. What comes before moves toward it without a fall of its own making
+{ const C = checksOf(JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/muni-area-planner/routed-plans.json"), "utf8")), B); let met = 0;
+  for (const t of ["w", "h"]) for (const [by, L] of [["hood", B.hoods.map((h) => h.slug)], ["district", B.districts.map((d) => d.id)]]) L.forEach((id, i) => {
+    const T = B.trips[t].today, plan = B.trips[t].plans[by][id], own = t === "h" && by === "hood" ? null : by === "hood" ? C.hood[id] : C.district[t][id], end = t === "w" ? C.area.w[by][id].at(-1) : null;
+    const S = countSeries(T, plan, by, i, own, end), bare = countSeries(T, plan, by, i, own), city = countSeries(T, B.trips[t].plans.city, by, i, C.area[t][by][id]).at.at(-1).people, a = S.at.at(-1).people, from = Math.max(0, ...(own || []).map((c) => allocate(plan, c.budget).n)); met++;
+    assert.ok(Math.abs(a - city) < 0.5 && twoFigures(a) === twoFigures(city), `${t} ${id} with all the money: its own plan shows ${a}, the citywide plan ${city}`);
+    S.at.forEach((x, n) => { if (!n) return; const fall = S.at[n - 1].people - x.people, was = bare.at[n - 1].people - bare.at[n].people; assert.ok(fall <= Math.max(0, was) + 1e-6, `${t} ${id} at purchase ${n} falls by ${fall}, and by ${was} without the blend`);
+      if (n <= from) assert.equal(x.people, bare.at[n].people, `${id}: nothing changes up to its last test`); else assert.ok(Math.abs(x.people - bare.at[n].people) <= 0.15 * bare.at[n].people + 1e-6, `${id} at purchase ${n}: ${x.people}, ${bare.at[n].people} on our four starts`); });
+  }); assert.equal(met, 104); }
+// the page gets its plans in two parts, and they make the same plans: every count at 19 budgets, in every area, under both plans and for both trips
+{ const { first, later } = splitPlans(B), whole = structuredClone(first), C = checksOf(JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/muni-area-planner/routed-plans.json"), "utf8")), B); let n = 0;
+  for (const by of ["hood", "district"]) for (const id of Object.keys(later[by])) joinPlan(whole, by, id, later[by][id]);
+  { const { render } = await import("../src/pages/transportation-muni-area-planner-about.mjs"); assert.match(render(), /That is our choice\. It changes Hayes Valley the most\. Its count with all the money is 13% lower, [\d,]+ where our own starts gave [\d,]+, and at \$100 million it's 12% lower\./, "the About page says what the move does"); }
+  const counts = (X) => ["w", "h"].flatMap((t) => [["hood", B.hoods.map((h) => h.slug)], ["district", B.districts.map((d) => d.id)]].flatMap(([by, L]) => L.flatMap((id, i) => ["own", "city"].flatMap((which) => {
+    const plan = which === "own" ? X.trips[t].plans[by][id] : X.trips[t].plans.city, ck = which === "city" ? C.area[t][by][id] : by === "district" ? C.district[t][id] : t === "w" ? C.hood[id] : null, S = countSeries(X.trips[t].today, plan, by, i, ck, which === "own" && t === "w" ? C.area.w[by][id].at(-1) : null);
+    return [5, 10, 15, 22, 30, 40, 50, 60, 75, 100, 150, 200, 300, 400, 500, 650, 800, 1000, 1478].map((m) => { const k = allocate(plan, m * 1e6).n, c = fasterCount(S, k, null); n++; return [c.people, c.lo, c.hi, countWords(c, countKind(c)), viewRow(budgetRows(X.trips[t].today, plan, k), by, i)[0]].join(); });
+  }))));
+  const want = counts(B); assert.deepEqual(counts(first), want, "the part the page opens with has every area's own counts"); assert.deepEqual(counts(whole), want);
+  for (const t of ["w", "h"]) for (const by of ["hood", "district"]) for (const id of Object.keys(later[by])) { const A1 = B.trips[t].plans[by][id], A2 = whole.trips[t].plans[by][id], all = (P) => JSON.stringify(budgetRows(B.trips[t].today, P, P.length)[by].map((r) => r.map((x) => Math.round(x * 1e6) / 1e6))); assert.equal(all(A2), all(A1), `${t} ${id}: the other areas' figures come back too`); }
+  assert.equal(n, 3 * 2 * 52 * 2 * 19); }
 { // District 10 at $22 million, the figure Bryan commented on: its own plan does better there than the citywide one
   const i = B.districts.findIndex((d) => d.id === "10");
   const mine = gainAt(planFor(B, "w", "district", "10"), 22e6, "district", i), city = gainAt(CITY, 22e6, "district", i);

@@ -574,6 +574,19 @@ export function leftOver(name, plan, m) {
   const use = +end.toPrecision(2);
   return use < m ? `${who} can use about ${use >= 1000 ? `$${use / 1000} billion` : `$${use} million`}. The rest isn't spent.` : "";
 }
+/** The plans in two parts, so the page opens light: {first, later}. first is the budget file with each area's own plan giving only that area's own
+ * figures; later[by][id] is [what each purchase of its commuter plan does for other areas, the same for students], which only the map's other
+ * areas need. joinPlan() puts one back: nothing is rounded or lost. */
+export function splitPlans(B) {
+  const first = structuredClone(B), later = { hood: {}, district: {} };
+  for (const by of ["hood", "district"]) for (const id of Object.keys(B.trips.w.plans[by])) later[by][id] = ["w", "h"].map((t) => first.trips[t].plans[by][id].map((b) => {
+    const k = by === "hood" ? 5 : 6, others = b[k].filter((r) => r.length < 4); b[k] = b[k].filter((r) => r.length >= 4); return others;
+  }));
+  return { first, later };
+}
+export function joinPlan(B, by, id, parts) {
+  ["w", "h"].forEach((t, j) => B.trips[t].plans[by][id].forEach((b, n) => { const k = by === "hood" ? 5 : 6; b[k] = b[k].concat(parts[j][n]); }));
+}
 /** Why an area's own plan shows fewer faster trips than the city's plan gives it, or "". own, city: [faster trips, people with a new
  * safe alternative]; part: the own plan leaves money unspent, which the page says elsewhere. Plans are picked for the second figure. */
 export function whyFewer(own, city, part) {

@@ -64,9 +64,9 @@ function shown(by, id, dollars, trip = "w", plan = "own", who = id, edited = nul
 const numbers = (x) => twoFigures(x).toLocaleString("en-US");
 /** What the (i) says first about a count, and the line for a figure we're less sure of. c: shown()'s. */
 const nowText = (c) => (c.kind !== "one" && c.between ? `Our tests at the budgets on either side counted ${numbers(c.lo)} and ${numbers(c.hi)}. ` : c.kind !== "one" && c.past ? "The low end is our count at the largest budget we tested. " : c.kind === "unknown" ? `The count of faster trips ran from ${numbers(c.lo)} to ${numbers(c.hi)}, depending on when the new buses start. ` : c.many ? "Faster trips are an average over 64 start times. " : c.scaled ? "Faster trips are scaled from tests at 64 start times. " : "");
-const roughText = (c) => (!c.exact ? "Rough: we haven't tested this budget." : c.unscaled && !c.many ? "Rough: tested at 8 start times, not 64." : c.kind !== "one" ? "Rough: depends on bus timing." : "");
+const roughText = (c) => (!c.exact ? "We haven't tested this budget." : c.unscaled && !c.many ? "May be high: we tested this plan less." : c.kind !== "one" ? "Depends on when the buses start." : "");
 /** The button's words for the other plan's count, and the map's for an area's. */
-const onButton = (c) => (c.thin || !c.tested || c.kind === "unknown" ? "" : ": " + (c.kind === "range" ? countWords(c, "range").replace(" to ", "–") : Math.round(c.people) < 1 ? "no one" : c.people < 9.5 ? "under 10" : numbers(c.people)));
+const onButton = (c) => (c.thin || !c.tested || c.kind === "unknown" ? "" : ": " + (c.kind === "range" ? countWords(c, "range").replace(" to ", "–") : c.people < 9.5 ? "under 10" : numbers(c.people)));
 const onMap = (c, picked, own) => own && !picked ? "" : (c.thin ? "Too few" : c.kind === "unknown" ? "Don't know" : areaShare(c, c.kind, c.of) || (picked ? "0%" : ""));
 const mapNow = (page) => page.evaluate(async () => { const g = async (s) => { const x = window.BP_MAP.getSource(s), d = x.getData ? await x.getData() : x._data.geojson || x._data; return d.features.map((f) => f.properties); }; return { L: await g("labels"), A: await g("areas"), R: await g("plan-lines"), key: document.getElementById("bp-key-t").textContent, aria: document.getElementById("bp-map").getAttribute("aria-label") }; });
 const mapReady = (page) => page.waitForFunction(() => window.BP_MAP && window.BP_MAP.getSource("labels") && window.BP_MAP.loaded(), null, { timeout: 30000 }).catch(() => {});
@@ -74,12 +74,12 @@ const peak8 = PRICE["8"].peak, twice8 = { 8: { b: peak8, k: 1, p: 0, scope: "are
 
 const browser = await chromium.launch();
 let failed = 0;
-const BUDGET_ROUGH = "Rough: we haven't tested this budget.", MIX_ROUGH = "Rough: we haven't tested this mix.", people = (t) => (t === "h" ? "students" : "commuters");
+const BUDGET_ROUGH = "We haven't tested this budget.", MIX_ROUGH = "We haven't tested this mix.", people = (t) => (t === "h" ? "students" : "commuters");
 const ok = (c, msg) => { if (c) console.log(`ok: ${where}, ${msg}`); else { failed++; console.error(`FAIL: ${where}, ${msg}`); } };
 // the headline once every trip file it waits for has loaded
 async function headline(page) {
   await page.waitForFunction(() => { const c = document.getElementById("bp-chg"); return c && c.dataset.pending === "0" && c.dataset.own != null; }, null, { timeout: 60000 }).catch(() => {});
-  return page.evaluate(() => ({ n: +document.getElementById("bp-chg").dataset.own, fast: document.getElementById("bp-fast").textContent, count: +document.getElementById("bp-fast").dataset.count, what: document.getElementById("bp-what").textContent, rough: document.getElementById("bp-rough").textContent, swap: document.getElementById("bp-swap").hidden ? "" : document.getElementById("bp-swap").textContent, cost: document.querySelector(".bp-cost").textContent, own: document.getElementById("bp-gain-own").textContent, buys: document.getElementById("bp-buys").textContent, spent: document.getElementById("bp-spent").textContent, now: document.getElementById("bp-now").textContent, area: document.getElementById("bp-area").textContent, line: document.getElementById("bp-chg").textContent, q: location.search }))
+  return page.evaluate(() => ({ n: +document.getElementById("bp-chg").dataset.own, fast: document.getElementById("bp-fast").textContent, count: +document.getElementById("bp-fast").dataset.count, what: document.getElementById("bp-what").textContent, rough: document.getElementById("bp-rough").textContent, tag: document.getElementById("bp-tag").hidden ? "" : document.getElementById("bp-tag").textContent, swap: document.getElementById("bp-swap").hidden ? "" : document.getElementById("bp-swap").textContent, cost: document.querySelector(".bp-cost").textContent, own: document.getElementById("bp-gain-own").textContent, buys: document.getElementById("bp-buys").textContent, spent: document.getElementById("bp-spent").textContent, now: document.getElementById("bp-now").textContent, area: document.getElementById("bp-area").textContent, line: document.getElementById("bp-chg").textContent, q: location.search }))
     .then((h) => ({ ...h, chg: h.line.replace(/ (?:whether more |in )?(?:commuters|students) (?:with|would have) a safe alternative$/, "") }));   // the gain, and the line it opens
 }
 try {
@@ -89,16 +89,16 @@ try {
   // the headline: people with a faster Muni trip, out of everyone, with what they save, and the gain in safe alternatives under it, smaller
   // (Bryan, 2026-12-06: "should show people with more convenient trip out of total people"); a count the tests don't agree on is a range or words
   const kinds = new Set();
-  for (const [q, by, id, m, t] of [["?m=22", "hood", null, 22, "w"], ["?m=50&by=district&area=10", "district", "10", 50, "w"], ["?m=50&trip=h", "hood", null, 50, "h"], ["?m=50", "hood", null, 50, "w"], ["?m=36", "hood", null, 36, "w"], ["?m=10", "hood", null, 10, "w"], ["?m=20&area=excelsior", "hood", "excelsior", 20, "w"], ["?m=24&area=excelsior", "hood", "excelsior", 24, "w"], ["?m=5&area=excelsior", "hood", "excelsior", 5, "w"], ["?m=22&area=marina", "hood", "marina", 22, "w"], ["?m=10&area=excelsior", "hood", "excelsior", 10, "w"], ["?m=22&area=excelsior", "hood", "excelsior", 22, "w"], ["?m=22&area=portola", "hood", "portola", 22, "w"]]) {
+  for (const [q, by, id, m, t] of [["?m=22", "hood", null, 22, "w"], ["?m=1200", "hood", null, 1200, "w"], ["?m=50&by=district&area=10", "district", "10", 50, "w"], ["?m=50&trip=h", "hood", null, 50, "h"], ["?m=50", "hood", null, 50, "w"], ["?m=36", "hood", null, 36, "w"], ["?m=10", "hood", null, 10, "w"], ["?m=20&area=excelsior", "hood", "excelsior", 20, "w"], ["?m=24&area=excelsior", "hood", "excelsior", 24, "w"], ["?m=5&area=excelsior", "hood", "excelsior", 5, "w"], ["?m=22&area=marina", "hood", "marina", 22, "w"], ["?m=10&area=excelsior", "hood", "excelsior", 10, "w"], ["?m=22&area=excelsior", "hood", "excelsior", 22, "w"], ["?m=22&area=portola", "hood", "portola", 22, "w"]]) {
     await page.goto(url(q)); const h = await headline(page), [gain] = expected({}, by, id, m * 1e6, t), c = shown(by, id, m * 1e6, t); kinds.add(c.kind);
     const size = await page.evaluate(() => ["bp-fast", "bp-chg"].map((x) => parseFloat(getComputedStyle(document.getElementById(x)).fontSize))), fits = await page.evaluate(() => { const e = document.getElementById("bp-fast"); return e.scrollWidth <= e.clientWidth; });
-    ok(h.fast === countWords(c, c.kind) + (c.kind === "unknown" ? "" : ` ${people(t)}`) && h.count === Math.round(c.people) && h.now.startsWith(nowText(c) + (c.kind === "unknown" || nowText(c) ? "" : "The value")) && (nowText(c) || !/^(Our tests|The low end|The count|Faster trips)/.test(h.now)) && h.what === `${c.kind === "unknown" ? "how many " : ""}of about ${numbers(c.of)}${c.kind === "unknown" ? ` ${people(t)}` : ""} could get a Muni trip at least a minute faster. ${c.people < 10 * gain ? "Many would save less." : q === "?m=22" ? pg.LED : t === "w" ? "Most don't ride Muni today." : "Not all ride Muni today."}` && h.rough === roughText(c) && size[0] > (c.kind === "range" ? 1.35 : 1.5) * size[1] && fits, `${q}: "${h.fast} ${h.what}", then "${h.chg}", "${h.rough}", "${h.now}"`);
+    ok(h.fast === countWords(c, c.kind) + (c.kind === "unknown" ? "" : ` ${people(t)}`) && h.count === Math.round(c.people) && h.now.startsWith(nowText(c) + (c.kind === "unknown" || nowText(c) ? "" : "The value")) && (nowText(c) || !/^(Our tests|The low end|The count|Faster trips)/.test(h.now)) && h.what === `${c.kind === "unknown" ? "how many " : ""}of about ${numbers(c.of)}${c.kind === "unknown" ? ` ${people(t)}` : ""} could get a Muni trip at least a minute faster. ${c.people < 10 * gain ? "Many would save less." : q === "?m=22" ? pg.LED : t === "w" ? "Most don't ride Muni today." : "Not all ride Muni today."}` && h.rough === roughText(c) && h.tag === (c.exact || c.kind === "unknown" ? "" : "Rough") && size[0] > (c.kind === "range" ? 1.35 : 1.5) * size[1] && fits, `${q}: "${h.fast} ${h.what}", then "${h.chg}", "${h.rough}", "${h.now}"`);
   }
-  await page.goto(url("?m=300")); await headline(page); ok(await page.evaluate(() => { const e = document.getElementById("bp-fast"); e.className = "bp-fast range"; e.textContent = "14,000 to 18,000 commuters"; return e.scrollWidth <= e.clientWidth; }), "the widest range fits");
+  await page.goto(url("?m=300")); await headline(page); ok(await page.evaluate(() => { const e = document.getElementById("bp-fast"); e.className = "bp-fast range"; e.innerHTML = "140,000 to 180,000<small> commuters</small>".replace(/0,000/g, ",000"); document.getElementById("bp-tag").hidden = false; return e.scrollWidth <= e.clientWidth; }), "the widest range fits");
   ok(kinds.has("one") && kinds.has("range"), `the cases have both a single figure and a range (${[...kinds]})`);
   // between two tested budgets every view says we haven't tested this one: the city, and an area under the city's plan, whose range runs from the one
   // count to the other; at a tested budget neither does
-  for (const [id, by, ms] of [[null, "hood", [26, 40, 60, 150]], ["5", "district", [26, 40, 60]], ["mission-bay", "hood", [40, 60]], ["bayview-hunters-point", "hood", [40, 150]]]) for (const m of [...ms, 22, 50, 100, 300]) {
+  for (const [id, by, ms] of [[null, "hood", [26, 35, 65, 150]], ["5", "district", [26, 45, 65]], ["mission-bay", "hood", [45, 65]], ["bayview-hunters-point", "hood", [35, 150]]]) for (const m of [...ms, 22, 40, 50, 60, 100, 300]) {
     await page.goto(url(`?m=${m}${by === "district" ? "&by=district" : ""}${id ? `&area=${id}&plan=city` : ""}`)); const h = await headline(page), c = shown(by, id, m * 1e6, "w", "city");
     ok(h.rough === (ms.includes(m) ? BUDGET_ROUGH : "") && h.fast.startsWith(countWords(c, c.kind)) && h.now.startsWith(nowText(c)) && (ms.includes(m) ? id == null || c.between : c.many), `${id || "the city"} at $${m}M: "${h.fast}", "${h.rough}", "${h.now}"`);
   }
@@ -106,7 +106,7 @@ try {
   for (const [by, id, m, t] of [["hood", "excelsior", 22, "w"], ["hood", "excelsior", 10, "w"], ["hood", "mission", 50, "w"], ["hood", "lone-mountain-usf", 22, "w"], ["district", "5", 50, "w"], ["district", "2", 50, "w"], ["hood", "excelsior", 22, "h"]]) {
     const q = `?m=${m}${t === "h" ? "&trip=h" : ""}${by === "district" ? "&by=district" : ""}&area=${id}`, O = shown(by, id, m * 1e6, t), C = shown(by, id, m * 1e6, t, "city"), seen = [];
     await page.goto(url(q)); await headline(page); await mapReady(page);
-    for (const [me, other, name] of [[O, C, "See city plan"], [C, O, "See own plan"]]) {
+    for (const [me, other, name] of [[O, C, "Spread it citywide"], [C, O, "Spend it all here"]]) {
       const h = await headline(page), L = (await mapNow(page)).L.find((x) => x.id === id).label; seen.push([h.fast, h.swap, L].join(" / "));
       ok(h.fast.startsWith(countWords(me, me.kind)) && h.swap === name + onButton(other) && L === onMap(me, true), `${q}, before "${name}": ${seen.at(-1)}`);
       await page.locator("#bp-swap").click();
@@ -114,13 +114,13 @@ try {
     ok([(await headline(page)).fast, (await headline(page)).swap].join(" / ") === seen[0].split(" / ").slice(0, 2).join(" / "), `${q}: there and back reads the same`);
   }
   // a budget nobody tested is called rough, however firm its number looks, and the button for it gives no number
-  for (const slug of ["outer-richmond", "sunset-parkside", "noe-valley"]) { await page.goto(url(`?m=100&area=${slug}`)); const own = await headline(page); await page.locator("#bp-swap").click(); const city = await headline(page); ok(own.rough === BUDGET_ROUGH && city.swap === "See own plan" && city.rough !== BUDGET_ROUGH, `${slug} at $100M: "${own.fast}", "${own.rough}", then "${city.swap}"`); }
+  for (const slug of ["outer-richmond", "sunset-parkside", "noe-valley"]) { await page.goto(url(`?m=100&area=${slug}`)); const own = await headline(page); await page.locator("#bp-swap").click(); const city = await headline(page); ok(own.rough === BUDGET_ROUGH && city.swap === "Spend it all here" && city.rough !== BUDGET_ROUGH, `${slug} at $100M: "${own.fast}", "${own.rough}", then "${city.swap}"`); }
   // the map gives the low end of a range and says so, on the label and in the key, at both widths
   const tops = {};
   for (const width of [1366, 390]) for (const [q, want] of [["?m=16", true], ["?m=97", true], ["?m=100", false], ["?m=22", false], ["?m=22&area=excelsior", false], ["?m=5&area=mission", true]]) { await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url(q)); await headline(page); await mapReady(page);
     const L = (await mapNow(page)).L.map((x) => x.label).filter((x) => /%\*$/.test(x)), key = await page.evaluate(() => { const e = document.getElementById("bp-key-low"), r = e.getBoundingClientRect(), o = [...document.querySelectorAll(".bp-keys .sk-none:not([hidden]), .bp-key")].map((x) => x.getBoundingClientRect()); return [r.width > 0, e.textContent, r.right <= innerWidth && e.scrollWidth <= e.clientWidth + 1, o.every((b) => b.right + 10 <= r.left || b.left >= r.right + 10 || b.bottom <= r.top || b.top >= r.bottom)]; });
     const top = q.includes("area") ? tops[width] : await page.evaluate(() => (innerWidth > 900 ? ["bp-gain", "bp-spent"] : ["bp-gain"]).map((x) => Math.round(document.getElementById(x).getBoundingClientRect().top + scrollY))); tops[width] ||= top;   // neither the key's words nor the opening sentence moves what's below; on a phone the list of lines sits between the two
-    ok(String(top) === String(tops[width]) && key[0] === want && (L.length > 0) === want && (!want || key[1] === "* lowest test" && key[2] && key[3]) && !(await mapNow(page)).L.some((x) => /~/.test(x.label)), `${width}px, ${q}: ${L.length} labels like "${(L[0] || "").replace("\n", " ")}", key ${key}, the panel at ${top}`); }
+    ok(String(top) === String(tops[width]) && key[0] === want && (L.length > 0) === want && (!want || key[1] === "* low estimate" && key[2] && key[3]) && !(await mapNow(page)).L.some((x) => /~/.test(x.label)), `${width}px, ${q}: ${L.length} labels like "${(L[0] || "").replace("\n", " ")}", key ${key}, the panel at ${top}`); }
   await page.setViewportSize({ width: 1366, height: 768 });
   // an area with too few people gets no figure on any screen
   for (const [slug, q] of [["golden-gate-park", "?m=22"], ["mclaren-park", "?m=22"], ["lincoln-park", "?m=100"]]) for (const plan of ["", "&plan=city"]) {
@@ -151,8 +151,8 @@ try {
   // a budget's gain and what it costs, for the city and for an area, and it says who is counted
   for (const [view, q, by, id] of [["citywide", "", "hood", null], ["Bayview Hunters Point", "&area=bayview-hunters-point", "hood", "bayview-hunters-point"]]) {
     await page.goto(url(`?m=22${q}`));
-    const h = await headline(page), [want] = expected({}, by, id, 22e6), c = /^\+\d+ buses: \$([\d.]+)M a year to run, up to \$([\d.]+)M with buying them\.$/.exec(h.spent) || [];
-    ok(h.n === want && /^\+[\d,]+ to \+[\d,]+ commuters with a safe alternative$/.test(h.line) && +c[1] <= 22 && +c[2] > +c[1], `${view} at $22 million reads ${h.n} (want ${want}; "${h.chg}", "${h.spent}")`);
+    const h = await headline(page), [want] = expected({}, by, id, 22e6), c = /^\+\d+ buses\. Buying them could add up to \$([\d.]+)M a year\.$/.exec(h.spent) || [];
+    ok(h.n === want && /^\+[\d,]+ to \+[\d,]+ commuters with a safe alternative$/.test(h.line) && +c[1] > 0 && !/to run/.test(h.cost), `${view} at $22 million reads ${h.n} (want ${want}; "${h.chg}", "${h.spent}")`);
   }
 
   // beside each line's added buses, what it runs and carries now and whether it runs at rush hours alone; whom the money is
@@ -169,8 +169,8 @@ try {
 
   // every view says how far to trust its gain, in one form: a range where checks give one, "not checked" where none does,
   // in words where the range goes below zero (its figures on the (i)), and nothing at $0
-  const TRUST = (x) => x.replace(/^Rough: (depends on bus timing|tested at 8 start times, not 64)\.$/, ""), checked = /^We tested this plan 8 times with every bus running at once/, between = /and this one falls between/, only = (x) => new RegExp("^We added up what each line does on its own\\. We haven't tested " + x + " with every bus running at once\\."), range = /^\+[\d,]+ to \+[\d,]+$/, about1 = /^About \+[\d,]+$/;
-  for (const [q, want, trust] of [["", range, checked], ["?m=22", range, checked], ["?m=10", /^About \+160$/, only("this budget")], ["?m=2&area=excelsior", /^Almost no change$/, only("this budget")], ["?m=40", range, between], ["?m=300", range, checked], ["?m=400", about1, only("this budget")], ["?m=22&trip=h", range, checked],
+  const TRUST = (x) => x.replace(/^(Depends on when the buses start|May be high: we tested this plan less)\.$/, ""), checked = /^We tested this plan 8 times with every bus running at once/, between = /and this one falls between/, only = (x) => new RegExp("^We added up what each line does on its own\\. We haven't tested " + x + " with every bus running at once\\."), range = /^\+[\d,]+ to \+[\d,]+$/, about1 = /^About \+[\d,]+$/;
+  for (const [q, want, trust] of [["", range, checked], ["?m=22", range, checked], ["?m=10", /^About \+160$/, only("this budget")], ["?m=2&area=excelsior", /^Almost no change$/, only("this budget")], ["?m=45", range, between], ["?m=300", range, checked], ["?m=400", range, between], ["?m=22&trip=h", range, checked],
     ["?m=10&area=excelsior", /^\+8 to \+38$/, checked], ["?m=20&area=excelsior", range, between], ["?m=22&area=excelsior", range, checked], ["?m=30&area=excelsior", range, between], ["?m=30&area=portola", about1, only("this budget")],
     ["?m=10&area=portola", /^\+1 to \+18$/, checked], ["?m=10&area=oceanview-merced-ingleside", /^Too uncertain to tell$/, checked], ["?m=4&area=oceanview-merced-ingleside", /^Too uncertain to tell$/, checked], ["?m=8&area=oceanview-merced-ingleside", /^Too uncertain to tell$/, between],
     ["?m=22&trip=h&area=bernal-heights", /^Almost no change$/, only("a neighborhood's student plan")], ["?m=22&by=district&area=9", about1, only("this budget")],
@@ -207,19 +207,22 @@ try {
   // the slider marks the budgets this view's plan was checked at, in dollars, with no two marks touching
   for (const width of [1366, 390]) {
     await page.setViewportSize({ width, height: width > 400 ? 768 : 844 });
-    for (const [q, want] of [["?m=22", "$22 $50 $100 $300"], ["?m=22&trip=h", "$22 $50 $100 $300"], ["?m=22&area=excelsior", "$5 $10 $22 $50 $100 $300"], ["?m=22&area=portola", "$5 $10 $22"], ["?m=22&area=lincoln-park", "$22"], ["?m=22&by=district&area=9", "$50"], ["?m=22&by=district&area=10", "$22 $50"], ["?m=22&trip=h&by=district&area=1", ""], ["?m=22&trip=h&area=excelsior", ""], ["?m=22&area=excelsior&adv=1&e=8.6.1.20.a.0.excelsior", ""]]) {
+    for (const [q, want] of [["?m=22", "$22 $50 $100 $300 $1.48B"], ["?m=22&trip=h", "$22 $50 $100 $300"], ["?m=22&area=excelsior", "$5 $10 $22 $50 $100 $300"], ["?m=22&area=portola", "$5 $10 $22"], ["?m=22&area=lincoln-park", "$22"], ["?m=22&by=district&area=9", "$50"], ["?m=22&by=district&area=10", "$22 $50"], ["?m=22&trip=h&by=district&area=1", ""], ["?m=22&trip=h&area=excelsior", ""], ["?m=22&area=excelsior&adv=1&e=8.6.1.20.a.0.excelsior", ""]]) {
       await page.goto(url(q)); await headline(page);
-      const M = await page.evaluate(() => ({ marks: [...document.querySelectorAll(".bp-ticks button")].map((s) => { const b = s.getBoundingClientRect(); return [s.textContent, b.left, b.right]; }), ticks: [...document.querySelectorAll(".bp-ticks i")].map((e) => e.getBoundingClientRect().height), said: document.getElementById("bp-ticks-l")?.textContent, bar: document.getElementById("bp-m").getBoundingClientRect().toJSON(), max: +document.getElementById("bp-m").max }));
-      const gap = Math.min(99, ...M.marks.slice(1).map((m, i) => m[1] - M.marks[i][2])) + 0.5, off = Math.max(0, ...M.marks.map(([s, a, b]) => Math.abs((a + b) / 2 - (M.bar.left + 8 + (pg.STOPS.indexOf(+s.slice(1)) + 3) / M.max * (M.bar.width - 16)))));
-      ok(M.marks.map((m) => m[0]).join(" ") === want && gap >= 0 && off < 2 && M.ticks.every((x) => x >= 4) && M.ticks.length === (q === "?m=22" ? pg.MARKS.filter((m) => [30, 75, 200].includes(m)).length : 0) && M.said === (want ? "Budgets we tested, in millions" : ""), `${width}px, ${q}: marks "${M.marks.map((m) => m[0]).join(" ")}", ${gap.toFixed(1)}px apart, "${M.said}"`);
+      const M = await page.evaluate(() => ({ marks: [...document.querySelectorAll(".bp-ticks button:not(.t)")].map((s) => { const b = s.getBoundingClientRect(); return [s.textContent, b.left, b.right]; }), ticks: [...document.querySelectorAll(".bp-ticks button.t")].map((e) => parseFloat(getComputedStyle(e, "::before").height)), said: document.getElementById("bp-ticks-l")?.textContent, bar: document.getElementById("bp-m").getBoundingClientRect().toJSON(), max: +document.getElementById("bp-m").max }));
+      const gap = Math.min(99, ...M.marks.slice(1).map((m, i) => m[1] - M.marks[i][2])) + 0.5, off = Math.max(0, ...M.marks.map(([s, a, b]) => Math.abs((a + b) / 2 - (M.bar.left + 8 + (/B/.test(s) ? M.max : pg.STOPS.indexOf(+s.slice(1)) + 3) / M.max * (M.bar.width - 16)))));
+      ok(M.marks.map((m) => m[0]).join(" ") === want && gap >= 0 && off < 2 && M.ticks.every((x) => x >= 4) && M.ticks.length === (q === "?m=22" ? pg.MARKS.filter((m) => [30, 40, 60, 75, 200, 500, 800].includes(m)).length : 0) && M.said === (want ? "Budgets we tested, in millions" : ""), `${width}px, ${q}: marks "${M.marks.map((m) => m[0]).join(" ")}", ${gap.toFixed(1)}px apart, "${M.said}"`);
     }
   }
   // each mark is a button that sets its budget, by mouse and by keyboard, and the slider goes with it
   for (const width of [1366, 390]) for (const q of ["?m=7", "?m=7&trip=h", "?m=7&area=excelsior"]) {
     await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url(q)); await headline(page);
     const seen = [], n = await page.locator("#bp-ticks button").count();
-    for (let i = 0; i < n; i++) { const b = page.locator("#bp-ticks button").nth(i), want = +await b.getAttribute("data-m"); if (i % 2) { await b.focus(); await page.keyboard.press("Enter"); } else await b.click(); seen.push(await page.evaluate((w) => document.getElementById("bp-mv").textContent.startsWith(`$${w} million`) && document.getElementById("bp-m").getAttribute("aria-valuetext") === `$${w} million a year` && (w === 22 ? !/[?&]m=(?!22)/.test(location.search) : location.search.includes(`m=${w}`)) && document.activeElement.dataset.m === String(w), want)); }
+    for (let i = 0; i < n; i++) { const b = page.locator("#bp-ticks button").nth(i), want = +await b.getAttribute("data-m"); if (i % 2) { await b.focus(); await page.keyboard.press("Enter"); } else { const x = await b.boundingBox(); await page.mouse.click(x.x + x.width / 2, x.y + 9); } seen.push(await page.evaluate((w) => document.getElementById("bp-mv").textContent.startsWith(w >= 1000 ? `$${w / 1000} billion` : `$${w} million`) && document.getElementById("bp-m").getAttribute("aria-valuetext").startsWith(w >= 1000 ? `$${w / 1000} billion` : `$${w} million a year`) && (w === 22 ? !/[?&]m=(?!22)/.test(location.search) : location.search.includes(`m=${w}`)) && document.activeElement.dataset.m === String(w), want)); }
     ok(n >= 3 && seen.every(Boolean), `${width}px, ${q}: each of ${n} marks sets its budget (${seen})`);
+    // by mouse or finger alone too, every one of them, the small ones between two numbers as well: each gives its own value and not a neighbor's
+    const hit = []; for (let i = 0; i < n; i++) { const b = page.locator("#bp-ticks button").nth(i), x = await b.boundingBox(), want = +await b.getAttribute("data-m"); await page.mouse.click(x.x + x.width / 2, x.y + 9); const got = +new URL(page.url()).searchParams.get("m") || 22; if (got !== want) hit.push(`${want} gave ${got}`); }
+    ok(!hit.length && (q !== "?m=7" || n === pg.CHECKS.city.w.length), `${width}px, ${q}: a click on each of ${n} marks gives its own budget${hit.length ? `; not ${hit}` : ""}`);
   }
   await page.setViewportSize({ width: 1366, height: 768 });
 
@@ -236,7 +239,7 @@ try {
           const s = document.getElementById("bp-m"), ul = document.getElementById("bp-buys"), y = (e) => Math.round(document.querySelector(e).getBoundingClientRect().top); s.value = v; s.dispatchEvent(new Event("input"));
           const names = [...ul.querySelectorAll("button > span:first-child")].map((x) => x.textContent.split(" ")[0]); ul.scrollTop = 1e6; const last = ul.querySelector("li:last-child").getBoundingClientRect(), box = ul.getBoundingClientRect(); ul.scrollTop = 0;
           const right = [...ul.querySelectorAll("button > span:nth-child(2)")].map((x) => Math.round(x.getBoundingClientRect().right));
-          return { names, end: last.bottom <= box.bottom + 1.5, room: box.height, lined: new Set(right).size <= 1, wide: document.documentElement.scrollWidth, at: [...["#bp-m", "#bp-buys-l", "#bp-buys", "#bp-adv", ".bp-key", "#bp-area", "#bp-fast", "#bp-what", "#bp-gain", "#bp-rough", ".bp-cost", ".about-link"].map(y), document.documentElement.scrollHeight].join(), foot: Math.max(...[".bp", ".about-link a"].map((e) => document.querySelector(e).getBoundingClientRect().bottom)) };
+          return { names, end: last.bottom <= box.bottom + 1.5, room: box.height, lined: new Set(right).size <= 1, wide: document.documentElement.scrollWidth, at: [...["#bp-m", "#bp-buys-l", "#bp-buys", "#bp-adv", ".bp-key", "#bp-area", "#bp-fast", "#bp-what", "#bp-rough", "#bp-gain", ".bp-cost", ".about-link"].map(y), document.documentElement.scrollHeight].join(), foot: Math.max(...[".bp", ".about-link a"].map((e) => document.querySelector(e).getBoundingClientRect().bottom)) };
         }, pg.STOPS.reduce((b, y, i) => (Math.abs(y - m) < Math.abs(pg.STOPS[b] - m) ? i : b), 0));
         views++; if (width > 400) tops.add(got.at);
         if (String(got.names) !== String(want) || !got.end || !got.lined || got.room > 240 || got.wide > width || width > 400 && got.foot > 768) bad.push(`$${m}M${q}: ${JSON.stringify(got)}, want ${want}`);
@@ -251,12 +254,12 @@ try {
   // all on the first screen; the button shows the city plan, whose figure is the map's, and goes back
   for (const width of [1366, 390]) for (const [q, by, id, t, name] of [["?m=22&area=excelsior", "hood", "excelsior", "w", "Excelsior"], ["?m=100&area=excelsior", "hood", "excelsior", "w", "Excelsior"], ["?m=22&by=district&area=5", "district", "5", "w", "District 5"], ["?m=22&trip=h&area=excelsior", "hood", "excelsior", "h", "Excelsior"], ["?m=50&trip=h&by=district&area=10", "district", "10", "h", "District 10"], ["?m=22&area=financial-district-south-beach", "hood", "financial-district-south-beach", "w", "Financial District/South Beach"]]) {
     await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url(q)); const own = await headline(page), m = +/m=(\d+)/.exec(q)[1] * 1e6;
-    const seen = await page.evaluate(() => { const r = (e) => document.getElementById(e).getBoundingClientRect(), a = document.getElementById("bp-area"); return { order: r("bp-area").bottom <= r("bp-swap").top + 1 && r("bp-swap").bottom <= r("bp-fast").top + 6, foot: Math.round(r("bp-fast").bottom), whole: a.scrollWidth <= a.clientWidth, apart: r("bp-clear").left - r("bp-swap").right }; });
+    const seen = await page.evaluate(() => { const r = (e) => document.getElementById(e).getBoundingClientRect(), a = document.getElementById("bp-area"); return { order: r("bp-area").bottom <= r("bp-swap").top + 1 && r("bp-swap").bottom <= r("bp-fast").top + 6, foot: Math.round(r("bp-fast").bottom), whole: a.scrollWidth <= a.clientWidth }; });
     const c = shown(by, id, m, t, "city");
-    await page.locator("#bp-swap").click(); const city = await headline(page), link = page.url(), fits = await page.evaluate(() => { const r = (e) => document.querySelector(e).getBoundingClientRect(); return r("#bp-clear").right <= r(".bp-head").right + 0.5 && r("#bp-swap").right <= r("#bp-clear").left; }); await page.goto(link); const again = await headline(page);
+    await page.locator("#bp-swap").click(); const city = await headline(page), link = page.url(), fits = await page.evaluate(() => { const r = (e) => document.querySelector(e).getBoundingClientRect(); const a = document.getElementById("bp-area"); return r("#bp-swap").right <= r(".bp-head").right + 0.5 && a.scrollWidth <= a.clientWidth; }); await page.goto(link); const again = await headline(page);
     await page.locator("#bp-swap").click(); const back = await headline(page);
-    await page.locator("#bp-clear").click(); const all = await headline(page);
-    ok(own.area === `If ${name} got it all` && own.swap === `See city plan${onButton(c)}` && seen.order && seen.whole && seen.apart >= 0 && seen.foot <= (width > 400 ? 768 : 844) && city.area === `${name} under the city plan` && city.count === Math.round(c.people) && /^See own plan/.test(city.swap) && fits && /plan=city/.test(link) && again.fast === city.fast && again.area === city.area && back.fast === own.fast && !/plan=/.test(back.q) && all.area === "Citywide" && !all.swap, `${width}px, ${q}: "${own.area}", "${own.swap}", "${own.fast}", then "${city.area}", "${city.fast}", "${city.rough}" (${JSON.stringify(seen)})`);
+    await page.evaluate(() => document.querySelector('.ss-opt[data-value="all"]').click()); const all = await headline(page);
+    ok(own.area === `If ${name} got it all` && own.swap === `Spread it citywide${onButton(c)}` && seen.order && seen.whole && seen.foot <= (width > 400 ? 768 : 844) && city.area === `${name}, spread citywide` && city.count === Math.round(c.people) && /^Spend it all here/.test(city.swap) && fits && /plan=city/.test(link) && again.fast === city.fast && again.area === city.area && back.fast === own.fast && !/plan=/.test(back.q) && all.area === "Citywide" && !all.swap, `${width}px, ${q}: "${own.area}", "${own.swap}", "${own.fast}", then "${city.area}", "${city.fast}", "${city.rough}" (${JSON.stringify(seen)})`);
   }
   // an area's gain under the city plan is the full check's where the city plan was checked, and the map reads the same share
   await page.setViewportSize({ width: 1366, height: 768 }); await page.goto(url("?m=22&area=excelsior&plan=city")); { const h = await headline(page), v = pg.CHECKS.area.w.hood.excelsior[0].v;
@@ -274,7 +277,7 @@ try {
   for (const [q, by, id, m, t] of [["?m=22", "hood", null, 22, "w"], ["?m=300", "hood", null, 300, "w"], ["?m=100", "hood", null, 100, "w"], ["?m=50&by=district&area=10", "district", "10", 50, "w"], ["?m=50&area=mission", "hood", "mission", 50, "w"], ["?m=50&trip=h", "hood", null, 50, "h"], ["?m=0", "hood", null, 0, "w"]]) {
     await page.goto(url(q)); await headline(page); await mapReady(page);
     const got = await mapNow(page), ids = by === "district" ? DISTS : HOODS, all = ids.map((x) => shown(by, id, m * 1e6, t, "own", x)), fits = (x, k) => x.replace("\n", " ") === want[k] || x === "" && ids[k] !== id, who = t === "h" ? "high school students" : "commuters";
-    const want = all.map((c, k) => onMap(c, ids[k] === id, id != null)), fill = all.map((c) => { const x = lowOf(c, c.kind); return !c.thin && c.kind === "unknown" ? pg.UNSURE : c.thin || Math.round(x) < 1 ? pg.PALE : pg.RAMP[pg.BREAKS.filter((b) => x / c.of >= b - 1e-9).length]; });
+    const want = all.map((c, k) => onMap(c, ids[k] === id, id != null)), fill = all.map((c) => { const x = lowOf(c, c.kind); return !c.thin && c.kind === "unknown" ? pg.UNSURE : c.thin || Math.round(c.kind === "range" ? c.hi : x) < 1 ? pg.PALE : pg.RAMP[pg.BREAKS.filter((b) => x / c.of >= b - 1e-9).length]; });
     ok(got.L.every((x, k) => fits(x.label, k)) && got.L.filter((x) => x.label).length >= (id == null && m ? 0.6 * want.filter(Boolean).length : 1) && (await page.locator("#bp-key-unsure").isVisible()) === all.some((c) => !c.thin && c.kind === "unknown") && String(got.A.map((x) => x.fill)) === String(fill) && String(got.A.map((x) => x.few)) === String(all.map((c) => +c.thin)) && got.key === `Percent of ${who} with a faster Muni trip` && got.aria.includes(who) && (m === 0) === want.every((x) => x === "" || x === "Too few"), `${q}: the map reads ${want.slice(0, 12).join(" ")} ..., under "${got.key}"`);
     if (q === "?m=22") { const striped = await page.evaluate(() => [window.BP_MAP.hasImage("few"), new Set(window.BP_MAP.queryRenderedFeatures({ layers: ["few"] }).map((f) => f.properties.id)).size]), key = await page.evaluate(() => [...document.querySelectorAll(".bp-keys .sk-none")].map((x) => x.textContent)); ok(striped[0] && striped[1] === 3 && String(key) === "Too few,No gain,Don't know", `three areas are striped, with a key entry of their own (${striped}, ${key})`); }
   }
@@ -306,7 +309,7 @@ try {
     ok(String(done) === "button,Escape,water,Reset", `${width}px: a picked line lets go by ${done.join("; ")}`);
   }
   // no label on the map leaves its area or touches another, at either width, as MapLibre itself places them
-  for (const width of [1366, 390]) for (const q of ["?m=16", "?m=40", "?m=97", "?m=100", "?m=100&trip=h", "?m=100&by=district", "?m=300"]) {
+  for (const width of [1366, 390]) for (const q of ["?m=16", "?m=40", "?m=45", "?m=97", "?m=100", "?m=100&trip=h", "?m=100&by=district", "?m=300"]) {
     await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url(q)); await headline(page); await mapReady(page); await page.waitForTimeout(800);
     const got = await page.evaluate(async () => {
       const m = window.BP_MAP, s = m.getSource("labels"), d = s.getData ? await s.getData() : s._data.geojson || s._data, bad = new Set(); let n = 0, pts = 0;
@@ -324,7 +327,7 @@ try {
     ok(got.n >= 8 && !got.bad.length, `${width}px, ${q}: ${got.n} labels, each inside its own area${got.bad.length ? `; not: ${got.bad.join("; ")}` : ""} (no room in ${got.none.length}: ${got.none.join(", ")})`);
   }
   // the key has an entry for areas we don't know about while one is on the map, and its numbers still don't touch
-  for (const width of [1366, 390]) for (const [q, has] of [["?m=50&trip=h", true], ["?m=40", true], ["?m=100", false], ["?m=22", false]]) { await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url(q)); await headline(page); await mapReady(page);
+  for (const width of [1366, 390]) for (const [q] of [["?m=50&trip=h"], ["?m=45"], ["?m=100"], ["?m=22"]]) { await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url(q)); await headline(page); await mapReady(page); const has = (await mapNow(page)).L.some((x) => /^Don't/.test(x.label)) || (await mapNow(page)).A.some((x) => x.unsure);
     const k = await page.evaluate(() => { const L = [...document.querySelectorAll(".bp-key .sk-l")].map((e) => e.getBoundingClientRect()), S = [...document.querySelectorAll(".bp-keys .sk-none")].filter((e) => e.offsetWidth), wide = innerWidth > 400, scale = document.querySelector(".bp-key").getBoundingClientRect(), g = S.map((e) => e.getBoundingClientRect()).concat(wide ? scale : []); return [S.map((e) => e.textContent).join(), Math.min(...L.slice(1).map((x, i) => x.left - L[i].right)), Math.min(...g.slice(1).map((x, i) => x.left - g[i].right)), g.at(-1).right <= innerWidth, Math.max(...S.map((e) => e.scrollWidth - e.clientWidth)), Math.min(...S.map((e) => parseFloat(getComputedStyle(e).fontSize))), wide || g.every((x) => x.top === g[0].top && x.bottom <= scale.top)]; });
     ok(k[0] === "Too few,No gain" + (has ? ",Don't know" : "") && k[1] >= 3 && k[2] >= 10 && k[3] && k[5] >= 11 && k[6] && k[4] <= 0, `${width}px, ${q}: the key reads ${k}`); }
   // at city zoom a line's number shows once or twice, on its own line, clear of the map's words and the other numbers; closer in it repeats
@@ -335,15 +338,27 @@ try {
       for (const f of D) n[f.properties.r] = (n[f.properties.r] || 0) + 1;
       for (let x = 0; x < r.width; x += 5) for (let y = 0; y < r.height; y += 5) { const on = m.queryRenderedFeatures([x, y], { layers: ["city-badges", "labels", "label-sel"] }); if (on.some((f) => f.layer.id === "city-badges") && new Set(on.filter((f) => f.layer.id === "city-badges").map((f) => f.properties.r)).size > 1) bad.add(on.map((f) => f.properties.r || f.properties.id).join(" and ")); }
       for (const f of D) { const c = m.project(f.geometry.coordinates), hw = Math.max(17, 8 + 7 * f.properties.r.length) / 2 + 3, near = m.queryRenderedFeatures([[c.x - hw, c.y - 12], [c.x + hw, c.y + 12]], { layers: ["routes"] }); if (c.x > 0 && c.x < r.width && c.y > 0 && c.y < r.height && !near.some((z) => z.properties.r === f.properties.r)) bad.add(`${f.properties.r} off its line`); }
-      return { n, drawn: new Set(m.queryRenderedFeatures({ layers: ["city-badges"] }).map((f) => f.properties.r)).size, old: m.queryRenderedFeatures({ layers: ["route-badges"] }).length, lines: new Set((await data("plan-lines")).map((f) => f.properties.r)).size, zoom: m.getZoom(), bad: [...bad] };
+      const L = (await data("labels")).filter((f) => f.properties.label).map((f) => [m.project(f.geometry.coordinates), f.properties]), near = [];   // badges within 5 px of a percentage's own box
+      for (const f of D) { const c = m.project(f.geometry.coordinates), w = Math.max(17, 8 + 7 * f.properties.r.length) / 2; for (const [p, t] of L) { const rows = t.label.split("\n"); if (Math.abs(p.x - c.x) < w + 5 + 0.28 * t.size * Math.max(...rows.map((x) => x.length)) && Math.abs(p.y - c.y) < 14 + 0.4 * t.size + 0.6 * t.size * (rows.length - 1)) near.push(`${f.properties.r} by ${t.id}`); } }
+      return { near, n, drawn: new Set(m.queryRenderedFeatures({ layers: ["city-badges"] }).map((f) => f.properties.r)).size, old: m.queryRenderedFeatures({ layers: ["route-badges"] }).length, lines: new Set((await data("plan-lines")).map((f) => f.properties.r)).size, zoom: m.getZoom(), bad: [...bad] };
     });
-    ok(got.zoom < 12 && !got.old && !got.bad.length && Object.values(got.n).every((x) => x <= 2) && got.drawn === got.lines, `${width}px, ${q}: ${got.drawn} of ${got.lines} lines numbered, each at most twice (${JSON.stringify(got.n)})${got.bad.length ? `; not: ${got.bad.join("; ")}` : ""}`);
+    ok(got.zoom < 12 && !got.old && !got.bad.length && Object.values(got.n).every((x) => x <= 2) && (got.lines <= 10 ? got.drawn === got.lines : !got.near.length && got.drawn >= 5), `${width}px, ${q}: ${got.drawn} of ${got.lines} lines numbered, each at most twice (${JSON.stringify(got.n)})${got.near.length ? `; near a percentage: ${got.near}` : ""}${got.bad.length ? `; not: ${got.bad.join("; ")}` : ""}`);
+  }
+  // with many lines the percentages come first: a line without room for its number shows it once it's picked in the list, and with an area picked under
+  // the city's plan every line that serves it has its number
+  for (const width of [1366, 390]) {
+    await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url("?m=1478")); await headline(page); await mapReady(page); await page.waitForTimeout(600);
+    const on = () => page.evaluate(async () => { const x = window.BP_MAP.getSource("plan-badges"), d = x.getData ? await x.getData() : x._data.geojson || x._data; return [...new Set(d.features.map((f) => f.properties.r))]; });
+    const first = await on(), all = await page.evaluate(() => [...document.querySelectorAll("#bp-buys [data-line]")].map((b) => b.dataset.line)), bare = all.filter((l) => !first.includes(l)), shy = [];
+    for (const l of bare.slice(0, 6)) { await page.locator(`#bp-buys [data-line="${l}"]`).click(); if (!(await on()).includes(l)) shy.push(l); }
+    await page.goto(url("?m=1478&area=outer-richmond&plan=city")); await headline(page); await mapReady(page); await page.waitForTimeout(600); const got = await on(), serve = pg.LINE_HOODS, want = all.filter((l) => serve[l]?.includes?.("outer-richmond") ?? "outer-richmond" in (serve[l] || {}));
+    ok(bare.length > 0 && !shy.length && want.length > 1 && want.every((l) => got.includes(l)), `${width}px: ${first.length} of ${all.length} lines have room for a number; the rest show it when picked${shy.length ? `, not ${shy}` : ""}; Outer Richmond's ${want} have theirs (${got})`);
   }
   // an area we don't know about is on the key whenever it's on the map, under an area's own plan too, with the key's own edge; the fold-outs aren't red
   for (const q of ["?m=22&area=excelsior", "?m=100", "?m=22"]) { await page.setViewportSize({ width: 1366, height: 768 }); await page.goto(url(q)); await headline(page); await mapReady(page); await page.waitForTimeout(500);
     const A = (await mapNow(page)).A, white = A.filter((x) => x.fill === pg.UNSURE), edge = await page.evaluate(() => [new Set(window.BP_MAP.queryRenderedFeatures({ layers: ["unsure"] }).map((f) => f.properties.id)).size, window.BP_MAP.getPaintProperty("unsure", "line-color")]), key = await page.evaluate(() => [document.getElementById("bp-key-unsure").offsetWidth > 0, getComputedStyle(document.querySelector("#bp-key-unsure i")).borderTopColor]);
     const color = await page.evaluate(() => ["#bp-adv", "#bp-split"].map((e) => { const s = getComputedStyle(document.querySelector(e + " summary")); return [s.color, s.fontSize, s.fontWeight, s.padding].join(); }).concat(getComputedStyle(document.querySelector(".bp-money")).color));
-    ok(key[0] === white.length > 0 && white.every((x) => x.unsure === 1) && edge[0] === white.length && edge[1] === "#9aa5b1" && key[1] === "rgb(154, 165, 177)" && color[0] === color[1] && color[0].startsWith(color[2]), `${q}: ${white.length} areas we don't know about, on the key and edged like it (${white.map((x) => x.id)}); both fold-outs are ${color[2]}`); }
+    ok(key[0] === white.length > 0 && white.every((x) => x.unsure === 1) && edge[0] === white.length && edge[1] === "#9aa5b1" && key[1] === "rgb(154, 165, 177)" && color[0].startsWith(color[2]) && /^rgb\((\d+), (\d+), (\d+)\)/.exec(color[1]).slice(1).every((v, i, a) => Math.abs(v - a[0]) < 40), `${q}: ${white.length} areas we don't know about, on the key and edged like it (${white.map((x) => x.id)}); the fold-outs are ${color.slice(0, 2)}`); }
   // on a phone the (i)'s words never cover the count or run off the screen, wherever the page is scrolled to
   await page.setViewportSize({ width: 390, height: 844 });
   for (const q of ["?m=22&area=excelsior", "?m=100&area=marina&plan=city", "?m=22&area=oceanview-merced-ingleside", "?m=100"]) {
@@ -437,7 +452,7 @@ try {
 
   // large costs read in billions, and the last budget has nothing left over
   await page.goto(url("?m=1480")); const most = (await headline(page)).spent;
-  ok(/^\+[\d,]+ buses: \$1\.48B a year to run, up to \$1\.6\dB with buying them\. Muni ran 519 buses at its busiest hour in 2025\. We haven't checked whether it has the buses or operators for this\.$/.test(most) && await page.locator("#bp-cap").textContent() === "", `a large plan's cost is in billions ("${most}")`);
+  ok(/^\+[\d,]+ buses\. Buying them could add up to \$1\d\dM a year\. Muni ran 519 buses at its busiest hour in 2025\. We haven't checked whether it has the buses or operators for this\.$/.test(most) && await page.locator("#bp-cap").textContent() === "", `the last budget says what we haven't checked ("${most}")`);
   // on a phone the slider sits straight under the map and the gain under that, both on the first screen, and the open
   // list of areas covers neither
   await page.setViewportSize({ width: 390, height: 844 });
@@ -482,7 +497,7 @@ try {
     for (const id of bare.filter((x) => F[HOODS.indexOf(x)][4] >= 10)) {
       await page.goto(url("?m=22")); await headline(page); await page.waitForFunction(() => window.BP_MAP && window.BP_MAP.loaded(), null, { timeout: 30000 }).catch(() => {});
       const at = await page.evaluate(async (x) => { const m = window.BP_MAP, s = m.getSource("labels"), d = s.getData ? await s.getData() : s._data.geojson || s._data, p = m.project(d.features.find((f) => f.properties.id === x).geometry.coordinates), r = m.getContainer().getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; }, id);
-      await page.mouse.click(...at); const h = await headline(page); if (!h.q.includes(`area=${id}`) || !/^See city plan/.test(h.swap)) miss.push(`${id}: ${h.q} ${h.swap}`);
+      await page.mouse.click(...at); const h = await headline(page); if (!h.q.includes(`area=${id}`) || !/^Spread it citywide/.test(h.swap)) miss.push(`${id}: ${h.q} ${h.swap}`);
     }
     ok(!miss.length, `390px: the areas with people gaining and no label on the map give their figure when tapped (of ${bare.length} with none)${miss.length ? `; not ${miss}` : ""}`); }
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -508,14 +523,14 @@ try {
   for (const [q, by, id, m, t, name] of [["?m=300&area=japantown", "hood", "japantown", 300, "w", "Japantown"], ["?m=1478&by=district&area=10", "district", "10", 1478, "w", "District 10"], ["?m=22&trip=h&area=presidio", "hood", "presidio", 22, "h", "Presidio"], ["?m=1478&area=financial-district-south-beach", "hood", "financial-district-south-beach", 1478, "w", "Financial District/South Beach"], ["?m=100&area=japantown", "hood", "japantown", 100, "w", "Japantown"], ["?m=300", "hood", null, 300, "w", null]]) for (const width of [1366, 390]) {
     await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url(q)); await headline(page);
     const c = await page.evaluate(() => { const e = document.getElementById("bp-cap"), b = e.getBoundingClientRect(); return { said: e.textContent, fits: e.scrollWidth <= e.clientWidth && b.height <= 40, spent: document.getElementById("bp-spent").textContent }; }), P = planFor(B, t, by, id), want = leftOver(name, P, m), a = allocate(P, m * 1e6), n = purchases(a, {}, PRICE).buses;
-    ok(c.said === want && c.fits && (!want || !n ? true : c.spent.startsWith(`+${n} bus${n > 1 ? "es" : ""}. ${buyLine(n, B.vehicle.yearly)}.`) && !/a year to run/.test(c.spent)) && c.spent.includes(fleetNote(P, m, a.spent, pg.TESTED, B.vehicle.peak[2025])) && !/All the money is spent/.test(await page.locator(".bp").textContent()), `${width}px, ${q}: "${c.said}"`);
+    ok(c.said === want && c.fits && (!want || !n ? true : c.spent.startsWith(`+${n} bus${n > 1 ? "es" : ""}. ${buyLine(n, B.vehicle.yearly)}.`) && !/a year to run/.test(c.spent)) && c.spent.includes(fleetNote(P, m, a.spent, pg.FLEET_FROM, B.vehicle.peak[2025])) && !/All the money is spent/.test(await page.locator(".bp").textContent()), `${width}px, ${q}: "${c.said}"`);
   }
   // on a phone everything tapped is 44 px each way, and the buses come right after the result
   await page.setViewportSize({ width: 390, height: 844 }); await page.goto(url("?m=22&by=district&area=10&adv=1")); await headline(page); await page.waitForSelector("#bp-b", { timeout: 30000 }); await page.waitForSelector(".sf-reset button", { timeout: 30000 }).catch(() => {});
   const small = await page.evaluate(() => [...document.querySelectorAll(".bp button, .bp select, .bp input, .bp summary")].concat([...document.querySelectorAll(".about-link a, .site-license a")]).filter((e) => e.offsetWidth && !e.closest("wa-popover") && !e.closest(".bp-ticks")).map((e) => { const b = e.getBoundingClientRect(); return [e.id || e.className || e.tagName, Math.round(b.width), Math.round(b.height)]; }).filter((x) => x[1] < 44 && !/^A$|gh-link/.test(x[0]) || x[2] < 44));
   // the marks sit closer than 44 px, so each is as wide as its room and 44 px tall; the map's credits are 24 px or more
   await page.goto(url("?m=22&area=excelsior")); await headline(page); await page.waitForSelector(".bp-map .maplibregl-ctrl-attrib a", { state: "attached", timeout: 30000 }).catch(() => {});
-  const marksAt = await page.evaluate(() => [[...document.querySelectorAll("#bp-ticks button")].map((e) => { const b = e.getBoundingClientRect(), x = document.elementFromPoint(b.left + b.width / 2, b.bottom - 3); return [Math.round(b.width), Math.round(b.height), x === e]; }), [...document.querySelectorAll(".bp-map .maplibregl-ctrl-attrib a")].filter((e) => e.offsetWidth).map((e) => Math.round(e.getBoundingClientRect().height))]);
+  const marksAt = await page.evaluate(() => [[...document.querySelectorAll("#bp-ticks button:not(.t)")].map((e) => { const b = e.getBoundingClientRect(), x = document.elementFromPoint(b.left + b.width / 2, b.bottom - 3); return [Math.round(b.width), Math.round(b.height), x === e]; }), [...document.querySelectorAll(".bp-map .maplibregl-ctrl-attrib a")].filter((e) => e.offsetWidth).map((e) => Math.round(e.getBoundingClientRect().height))]);
   ok(marksAt[0].length >= 3 && marksAt[0].every((x) => x[0] >= 36 && x[1] >= 44 && x[2]) && marksAt[1].every((x) => x >= 24), `390px: the marks and the map's credits are big enough to tap (${JSON.stringify(marksAt)})`);
   await page.goto(url("?m=22&by=district&area=10&adv=1")); await headline(page);
   ok(!small.length, `390px: every button, slider and list is at least 44 px each way${small.length ? `; smaller: ${small.join("; ")}` : ""}`);
@@ -527,8 +542,8 @@ try {
   // the way back from an area, beside its name; the color key has a number at every change of color
   for (const width of [1366, 390]) {
     await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url("?m=22&area=portola")); await headline(page);
-    const there = await page.locator("#bp-clear").isVisible(); await page.locator("#bp-clear").click(); await headline(page);
-    ok(there && await page.locator("#bp-area").textContent() === "Citywide" && !await page.locator("#bp-clear").isVisible() && await page.locator("[data-area-label]").textContent() === "All of San Francisco", `${width}px: Back to city clears the area`);
+    await page.evaluate(() => document.querySelector('.ss-opt[data-value="all"]').click()); await headline(page);
+    ok(await page.locator("#bp-area").textContent() === "Citywide" && !await page.locator("#bp-clear").count() && await page.locator("[data-area-label]").textContent() === "All of San Francisco", `${width}px: the menu, and no second button, goes back to the city`);
     const key = await page.evaluate(() => { const L = [...document.querySelectorAll(".bp-key .sk-l")].map((e) => [e.textContent, e.getBoundingClientRect()]); return [L.map((x) => x[0]).join(" "), Math.min(...L.slice(1).map((x, i) => x[1].left - L[i][1].right))]; });
     ok(key[0] === "0% 5 10 20 30 40 60 80 100" && key[1] >= 2, `${width}px: the key reads ${key[0]}, ${key[1].toFixed(1)}px apart`);
   }
@@ -536,7 +551,7 @@ try {
 
   // the open Advanced box keeps its text off its border
   for (const width of [1366, 390]) { await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url("?m=22&adv=1")); await headline(page); await page.waitForSelector("#bp-b", { timeout: 30000 });
-    const pad = await page.evaluate(() => { const b = document.getElementById("bp-adv").getBoundingClientRect(), k = [...document.querySelectorAll("#bp-adv-body > *, #bp-adv .ss-area-row")].map((e) => e.getBoundingClientRect()); return [Math.min(...k.map((x) => x.left)) - b.left, b.right - Math.max(...k.map((x) => x.right)), b.bottom - Math.max(...k.map((x) => x.bottom))].map(Math.round); });
+    const pad = await page.evaluate(() => { const b = document.getElementById("bp-adv").getBoundingClientRect(), k = [...document.querySelectorAll("#bp-adv-body > *, #bp-adv .ss-area-row")].map((e) => e.getBoundingClientRect()).filter((x) => x.width); return [Math.min(...k.map((x) => x.left)) - b.left, b.right - Math.max(...k.map((x) => x.right)), b.bottom - Math.max(...k.map((x) => x.bottom))].map(Math.round); });
     ok(pad.every((x) => x >= 10), `${width}px: the open Advanced box has room inside its border (${pad})`); }
   await page.setViewportSize({ width: 1366, height: 768 });
 
@@ -566,6 +581,36 @@ try {
   await page.click('[data-by="hood"]');
   const sw = await headline(page), [city] = expected(twice8, "hood", null);
   ok(sw.n === city && sw.q.includes(E8), `switching from District 10 to Neighborhood keeps the edit: ${sw.n} (want ${city}), ${sw.q}`);
+
+  // the plan the reader chose goes with them from area to area, and Reset puts it back to the area's own
+  await page.goto(url("?m=50&area=excelsior")); await headline(page); await page.locator("#bp-swap").click(); await headline(page);
+  { const choose = async (v) => { await page.evaluate((x) => document.querySelector(`.ss-opt[data-value="${x}"]`).click(), v); return headline(page); }, a = await choose("Mission"), b = await choose("district:5"), c = await choose("all"), d = await choose("Portola"); await page.locator("#bp-swap").click(); await headline(page); const e = await choose("Mission");
+    ok([a, b, d].every((x) => /, spread citywide$/.test(x.area) && /plan=city/.test(x.q)) && c.area === "Citywide" && !/plan=/.test(c.q) && e.area === "If Mission got it all", `the plan choice stays from area to area: ${[a, b, c, d, e].map((x) => x.area).join(" | ")}`); }
+
+  // Back undoes a change of trips, area or plan, one at a time and on this page, and not a slider move, whose budget it keeps
+  await page.goto(url("?m=22")); await headline(page);
+  { const view = async () => { const h = await headline(page); return [await page.locator('[data-trip="h"]').getAttribute("aria-pressed") === "true" ? "h" : "w", h.area, /^\$(\d+)/.exec(await page.locator("#bp-mv").textContent())?.[1], await page.locator("[data-area-label]").textContent()].join(" "); }, slide = (m) => page.evaluate((v) => { const s = document.getElementById("bp-m"); s.value = v; s.dispatchEvent(new Event("input")); }, pg.STOPS.indexOf(m)), seen = [];
+    await page.click('[data-trip="h"]'); await headline(page); await page.evaluate(() => document.querySelector('.ss-opt[data-value="Excelsior"]').click()); await headline(page); await slide(40); await slide(45); await slide(50); await page.locator("#bp-swap").click(); seen.push(await view());
+    for (let i = 0; i < 3; i++) { await page.goBack(); seen.push(await view()); } await page.goForward(); seen.push(await view());
+    ok(String(seen) === ["h Excelsior, spread citywide 50 Excelsior", "h If Excelsior got it all 50 Excelsior", "h Citywide 50 All of San Francisco", "w Citywide 50 All of San Francisco", "h Citywide 50 All of San Francisco"].join(), `Back takes one step each: ${seen.join(" | ")}`); }
+
+  // the buses in Advanced go with a real drag, by mouse and by finger, all the way: redrawing the slider mid-drag once let go of it after one step
+  for (const width of [1366, 390]) { const touch = width < 400, cx = await browser.newContext({ viewport: { width, height: touch ? 844 : 768 }, hasTouch: touch, isMobile: touch }), p = await cx.newPage(); await p.goto(url("?m=22&adv=1&line=14")); await headline(p); await p.waitForSelector("#bp-b", { timeout: 30000 });
+    await p.evaluate(() => document.querySelector('#ss-line-list .ss-opt[data-value="14"]').click()); await headline(p); await p.locator("#bp-b").scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+    const box = await p.locator("#bp-b").boundingBox(), max = +await p.locator("#bp-b").getAttribute("max"), from = +await p.locator("#bp-b").inputValue(), y = box.y + box.height / 2, x = (f) => box.x + 8 + f * (box.width - 16), a = x(from / max), b = x(0.6), at = [];
+    await p.evaluate(() => { window.SAME = document.getElementById("bp-b"); });
+    if (touch) { const c = await cx.newCDPSession(p); await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: a, y }] }); for (let i = 1; i <= 12; i++) { await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: a + (b - a) * i / 12, y }] }); await p.waitForTimeout(40); at.push(+await p.locator("#bp-b").inputValue()); } await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); }
+    else { await p.mouse.move(a, y); await p.mouse.down(); for (let i = 1; i <= 12; i++) { await p.mouse.move(a + (b - a) * i / 12, y); await p.waitForTimeout(40); at.push(+await p.locator("#bp-b").inputValue()); } await p.mouse.up(); }
+    const end = await p.evaluate(() => ({ b: +document.getElementById("bp-b").value, said: document.getElementById("bp-b-v").textContent, same: window.SAME === document.getElementById("bp-b"), undo: document.getElementById("bp-reseed").offsetWidth > 0, q: location.search }));
+    const key = touch ? end.b + 1 : (await p.keyboard.press("ArrowRight"), +await p.locator("#bp-b").inputValue());
+    ok(Math.abs(end.b - 0.6 * max) <= 1.5 && new Set(at).size >= 5 && end.same && end.undo && end.said === `+${end.b}` && end.q.includes(`e=14.${end.b}.`) && key === end.b + 1, `${width}px: dragging the 14's buses by ${touch ? "finger" : "mouse"} goes from ${from} to ${end.b} of ${max} (${at})`); await cx.close(); }
+
+  // the second measure is plainly second: smaller and grayer than the sentence over it, and so is the split by car
+  await page.setViewportSize({ width: 1366, height: 768 }); await page.goto(url("?m=22")); await headline(page);
+  { const z = await page.evaluate(() => ["#bp-fast", "#bp-what", "#bp-chg b", "#bp-split summary"].map((e) => { const c = getComputedStyle(document.querySelector(e)); return [parseFloat(c.fontSize), c.color]; }));
+    ok(z[2][0] < z[1][0] && z[3][0] < z[1][0] && z[0][0] > 1.6 * z[2][0] && z[2][1] !== z[1][1] && z[3][1] !== z[1][1], `the headline leads and the second measure follows (${JSON.stringify(z)})`); }
+  // nothing bought, so nothing about how much service grows
+  await page.goto(url("?m=0")); await headline(page); ok(!await page.locator("#bp-upto").isVisible(), "$0 says nothing about today's service tripling");
 
   // editing by hand citywide: pick the 8 in the list, slide its buses to twice today's
   await page.goto(url("?adv=1"));

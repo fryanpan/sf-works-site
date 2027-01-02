@@ -6,9 +6,9 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { DATA } from "../travel-maps.mjs";
-import { allocate, budgetRows, busK, viewRow, carTrips, mean, ownCheck, routedGap, STEADY, studentsChecked, twoFigures, UNKNOWN } from "../muni-area-model.mjs";
+import { allocate, budgetRows, busK, viewRow, carTrips, mean, ownCheck, routedGap, LOW, STEADY, studentsChecked, twoFigures, UNKNOWN } from "../muni-area-model.mjs";
 import { plannerCrowd } from "../muni-crowded-commutes.mjs";
-import { BUSY, CHECKS, FEW, GAIN_NOTE, LINE_FACTS, SELDOM } from "./transportation-muni-area-planner.mjs";
+import { BUSY, CHECKS, FEW, GAIN_NOTE, LINE_FACTS, OPEN, SELDOM } from "./transportation-muni-area-planner.mjs";
 
 export const path = "/transportation/muni/area-planner/about";
 export const file = "transportation/muni/area-planner/about/index.html";
@@ -76,23 +76,26 @@ export const FALLS = [...BUDGET.hoods.map((h, i) => [h.name, ROUTED.many[h.slug]
   const L = ROUTED.w.map((r) => [r.budget / 1e6, (M["w" + r.budget / 1e6] || [0, 0])[1]]);
   return L.slice(1).flatMap(([b, now], k) => { const [a, was] = L[k]; return shown && was >= 10 && twoFigures(now) < twoFigures(was) ? [{ name, a, was, b, now }] : []; });
 });
+/** A budget in millions as a reader says it. */
+const mil = (m) => (m >= 1000 ? `$${(m / 1000).toFixed(2)} billion` : `$${m} million`);
 /** What the rule said for the city at budgets we ran only after setting it, and how far off it was. */
-export const SAID = { 30: 14135, 75: 32733, 200: 73230 };
+export const SAID = { 30: 14135, 40: 18839, 60: 25969, 75: 32733, 200: 73230, 500: 144635, 800: 171938, 1478: 193443 };
 const MISSES = (() => {
   const L = Object.entries(SAID).filter(([m]) => ROUTED.manyWhole.city["w" + m]).map(([m, x]) => [m, x / ROUTED.manyWhole.city["w" + m][1] - 1]);
   return L.length ? ` To test it, we set the rule first and then ran ${L.length > 1 ? `${L.length} more budgets` : "one more budget"}. The city's count came out within ${Math.ceil(100 * Math.max(...L.map((x) => Math.abs(x[1]))))}% of what the rule said.` : "";
 })();
+const OWN_MANY = Object.keys(ROUTED.many.excelsior).filter((x) => /^own/.test(x)).map((x) => +x.slice(3)).sort((a, b) => a - b);
 function sureText() {
   const W = ROUTED.manyWhole;
   const X = ROUTED.many.excelsior, R = (v) => `${n(Math.min(...v.slice(2)))} to ${n(Math.max(...v.slice(2)))}`, m = BUDGET.sped.budget / 1e6;
   return `<h3 id="sure">How Sure the Count Is</h3>
 <p>Nobody knows which minute a new timetable would start on, and for some plans the count depends on it. We ran Excelsior at 64 different starts. Its own plan at $${m} million a year gives ${n(X.own22[1])} people a faster trip over all 64, but four starts at a time gave ${R(X.own22)}. Under the city's plan it's ${n(X.w22[1])} over all 64, and ${R(X.w22)} four at a time.</p>
-<p><strong>Counts from a few starting minutes lean high.</strong> More people save just under a minute than just over, so luck adds more people than it takes away. ${W ? `The city's plan at $${m} million counts ${n(Math.max(...ROUTED.w[0].sets))} people on one set of four starts, ${n(ROUTED.w[0].faster[1])} over eight and ${n(W.city.w22[1])} over ${W.starts}. So we ran the city's plan at ${W.starts} starts for ${ROUTED.w.length} budgets, and the planner uses those counts there, for the city and for each area under the city's plan. Excelsior's own plan uses its ${W.starts}-start counts too, at $10 million and $${m} million. Every other count for an area's own plan, and every count of students, comes from a few starts, so it's likely a little high, and in some neighborhoods a lot.</p>
-<div style="overflow-x: auto"><table class="tbl fit" id="many-check"><thead><tr><th>Million a Year</th><th>Our Four Starts</th><th>${W.starts} Starts</th></tr></thead><tbody>${ROUTED.w.map((r) => `<tr><td>$${r.budget / 1e6}</td><td>${n(W.city[`w${r.budget / 1e6}`][0])}</td><td>${n(W.city[`w${r.budget / 1e6}`][1])}</td></tr>`).join("")}</tbody></table></div>
-<p style="margin-top: 1rem"><strong>Budgets in between are scaled.</strong> Under the city's plan at any other budget, the commuter count moves from one tested budget's ${W.starts}-start count to the next in step with our own four-start count. Under $${ROUTED.w[0].budget / 1e6} million and over $${ROUTED.w.at(-1).budget / 1e6} million it keeps the nearest tested budget's ratio between the two. The scaling is our estimate.${MISSES}</p>
-<p><strong>An area's count can't be scaled that closely</strong>, so between two tested budgets it shows the range from one count to the other. Over $${ROUTED.w.at(-1).budget / 1e6} million it keeps the ratio at the largest budget we tested, and we call it rough. Excelsior's own plan shows ranges the same way. Other areas' own plans and students' counts are tested at 8 start times, not ${W.starts}, and aren't scaled. The planner says so beside them.</p>
-<p id="area-falls">${FALLS.length ? `<strong>${FALLS.length > 1 ? "Some areas' figures fall" : "One area's figure falls"} as the budget rises.</strong> ${FALLS.map((f) => `${f.name} goes from ${n(f.was)} at $${f.a} million to ${n(f.now)} at $${f.b} million.`).join(" ")} The plan only adds buses. Some trips save about a minute, and the luck of the start times puts them just over a minute at one budget and just under at the other.` : ""}` : ""}</p>
-<p>Everywhere else, we compare every count we have of a plan: two of our own, each from four starts, and three from the full check where we ran one. The planner shows one number, our own count, where the highest is no more than ${STEADY} times the lowest, or they're within 10 people. It says "We don't know" when the highest is over ${UNKNOWN} times the lowest, and shows the lowest to the highest in between. Both limits are our choice. On the map, * marks the low end of a range. Where we haven't tested a budget, all the counts can come from the same four starts, so they can agree without showing the figure is right. The planner calls those rough.</p>`;
+<p><strong>Counts from a few starting minutes lean high.</strong> More people save just under a minute than just over, so luck adds more people than it takes away. ${W ? `For the city's plan at $${m} million, one set of four starts counts ${Math.round(100 * (Math.max(...ROUTED.w[0].sets) / W.city.w22[1] - 1))}% more people than ${W.starts} starts do, and eight count ${Math.round(100 * (ROUTED.w[0].faster[1] / W.city.w22[1] - 1))}% more. So we ran the city's plan at ${W.starts} starts for ${ROUTED.w.length} budgets, and the planner uses those counts there, for the city and for each area under the city's plan. Excelsior's own plan uses its ${W.starts}-start counts too, at ${OWN_MANY.length} budgets from $${OWN_MANY[0]} million to $${OWN_MANY.at(-1)} million. Every other count for an area's own plan, and every count of students, comes from a few starts, so it's likely a little high, and in some neighborhoods a lot.</p>
+<div style="overflow-x: auto"><table class="tbl fit" id="many-check"><thead><tr><th>Million a Year</th><th>Our Rule Said</th><th>${W.starts} Starts</th></tr></thead><tbody>${ROUTED.w.map((r) => `<tr><td>$${n(r.budget / 1e6)}</td><td>${SAID[r.budget / 1e6] ? n(SAID[r.budget / 1e6]) : ""}</td><td>${n(W.city[`w${r.budget / 1e6}`][1])}</td></tr>`).join("")}</tbody></table></div>
+<p style="margin-top: 1rem"><strong>Budgets in between are scaled.</strong> Under the city's plan at any other budget, the commuter count moves from one tested budget's ${W.starts}-start count to the next in step with our own four-start count. Under $${ROUTED.w[0].budget / 1e6} million it keeps that budget's ratio between the two. The last budget we tested, ${mil(ROUTED.w.at(-1).budget / 1e6)}, buys everything the plan can use. The scaling is our estimate.${MISSES}</p>
+<p><strong>An area's count can't be scaled that closely</strong>, so between two tested budgets it shows the range from one count to the other. Excelsior's own plan shows ranges the same way. Other areas' own plans and students' counts are tested at 8 start times instead of ${W.starts}, and aren't scaled, so the planner says they may be high.</p>
+<p id="area-falls">${FALLS.length ? `<strong>${FALLS.length > 1 ? "Some areas' figures fall" : "One area's figure falls"} as the budget rises.</strong> ${FALLS.map((f) => `${f.name} goes from ${n(f.was)} at ${mil(f.a)} to ${n(f.now)} at ${mil(f.b)}.`).join(" ")} The plan only adds buses. Some trips save about a minute, and the luck of the start times puts them just over a minute at one budget and just under at the other.` : ""}` : ""}</p>
+<p>Everywhere else, we compare every count we have of a plan: two of our own, each from four starts, and three from the full check where we ran one. The planner shows one number, our own count, where the highest is no more than ${STEADY} times the lowest, or they're within 10 people. It says "We don't know" when the highest is over ${UNKNOWN} times the lowest, and shows the lowest to the highest in between. It also shows them when even the highest is under ${100 * LOW}% of the people there, since that already says it's very few. All of those limits are our choice. On the map, * marks the low end of a range. Where we haven't tested a budget, all the counts can come from the same four starts, so they can agree without showing the figure is right. The planner calls those rough.</p>`;
 }
 
 /** The plans made for one district, against the full check: faster trips, then the gain with its lowest and highest run. */
@@ -135,21 +138,21 @@ function carText() {
 
 /** What the count of faster trips leaves open, taken apart at one citywide budget (budget.json's made). */
 function countText() {
-  const M = BUDGET.made, P = BUDGET.trips.w.plans, T = BUDGET.trips.w.today, a = allocate(P.city, M.budget), all = viewRow(budgetRows(T, P.city, a.n), "hood", -1)[4], cut = (m) => n(M.cut.find((c) => c[0] === m)[1]), at = `$${M.budget / 1e6} million`;
+  const M = BUDGET.made, P = BUDGET.trips.w.plans, T = BUDGET.trips.w.today, a = allocate(P.city, M.budget), all = viewRow(budgetRows(T, P.city, a.n), "hood", -1)[4], cut = (m) => M.cut.find((c) => c[0] === m)[1], at = `$${M.budget / 1e6} million`;
   const line = (x) => LINE_FACTS.find((l) => l.name === x), [top, people] = M.top[0], peak = BUDGET.lines[top].peak, rides = line(top).weekday;
   const O = BUDGET.opening, near = (x) => O.cut.find((c) => c[0] === x)[1], oc = (i) => `${Math.round(100 * O.top[i][1] / near(1))}%`;   // before the full count
   const few = M.top.filter(([x]) => line(x).gap >= 15).reduce((t, [, x]) => t + x, 0), d = BUDGET.districts.findIndex((x) => x.id === "10");
   const own = (plan) => budgetRows(T, plan, allocate(plan, M.budget).n).district[d][4], pc = (x) => `${Math.round(100 * x / all)}%`;
   return `<h3 id="count">What the Count Leaves Open</h3>
-<p>The page rounds its counts to about two figures. Here they are in full for the city's plan at ${at} a year, counted on our own four starts, so a little higher than the planner shows.</p>
+<p>The page rounds its counts to about two figures. These shares are for the city's plan at ${at} a year, unless we say otherwise.</p>
 <ul>
-<li><strong>Where we draw the line matters.</strong> We count the ${n(all)} commuters who save at least a minute. ${cut(0.5)} save at least half a minute, and ${cut(2)} at least two.</li>
-<li><strong>A tenth of a minute matters too.</strong> At $${O.budget / 1e6} million, ${n(near(1) - near(1.05))} of the ${n(near(1))} commuters, about ${Math.round(100 * (near(1) - near(1.05)) / near(1))}%, save a minute almost exactly. Counting from 0.9 minutes gives ${n(near(0.9))}, and from 1.1 gives ${n(near(1.1))}.</li>
+<li><strong>Where we draw the line matters.</strong> We count commuters who save at least a minute. Counting from half a minute would give ${pc(cut(0.5) - all)} more, and from two minutes ${pc(all - cut(2))} fewer.</li>
+<li><strong>A tenth of a minute matters too.</strong> At $${O.budget / 1e6} million, about ${Math.round(100 * (near(1) - near(1.05)) / near(1))}% of the commuters save a minute almost exactly. Counting from 0.9 minutes gives ${Math.round(100 * (near(0.9) / near(1) - 1))}% more, and from 1.1 gives ${Math.round(100 * (1 - near(1.1) / near(1)))}% fewer.</li>
 <li><strong>It's a weighted minute.</strong> A minute between buses counts as ${GAP || 1} minutes of riding, so some people save a little under a minute on the clock.</li>
-<li><strong>One line can be a big part of it.</strong> At $${O.budget / 1e6} million, where the planner opens, ${oc(0)} of the commuters get their biggest saving from the ${O.top[0][0]}${O.top[2] ? ` and ${oc(2)} from the ${O.top[2][0]}` : ""}, lines with ${n(line(O.top[0][0]).weekday)}${O.top[2] ? ` and ${n(line(O.top[2][0]).weekday)}` : ""} rides a weekday. At ${at}, the ${top} goes from ${peak} buses to ${peak + a.buses[top]}, and ${n(people)} of the commuters, ${pc(people)}, get their biggest saving from it. It carries only ${n(rides)} rides a weekday, so ${people > rides ? "most" : "many"} of them don't ride it today. ${top === "23" ? `It gets a large share because it goes from every ${line(top).gap} minutes to every ${Math.round(line(top).gap / (1 + a.buses[top] / peak))}, and riders may not use it as much as the model does.` : ""}</li>
+<li><strong>One line can be a big part of it.</strong> At $${O.budget / 1e6} million, where the planner opens, ${oc(0)} of the commuters get their biggest saving from the ${O.top[0][0]}${O.top[2] ? ` and ${oc(2)} from the ${O.top[2][0]}` : ""}, lines with ${n(line(O.top[0][0]).weekday)}${O.top[2] ? ` and ${n(line(O.top[2][0]).weekday)}` : ""} rides a weekday. At ${at}, the ${top} goes from ${peak} buses to ${peak + a.buses[top]}, and ${pc(people)} of the commuters get their biggest saving from it. It carries only ${n(rides)} rides a weekday, so ${people > rides ? "most" : "many"} of them don't ride it today. ${top === "23" ? `It gets a large share because it goes from every ${line(top).gap} minutes to every ${Math.round(line(top).gap / (1 + a.buses[top] / peak))}, and riders may not use it as much as the model does.` : ""}</li>
 ${SHOWUP ? `<li><strong>People may check the schedule.</strong> We assume they reach the stop at any minute. ${pc(few)} of the commuters get their biggest saving on a line that comes every 15 to 20 minutes today. Anyone who times those buses would save less than we count.</li>
 ` : GAP ? `<li><strong>The value of a shorter gap is borrowed.</strong> We found no San Francisco study of it, so ours comes from European ones. ${pc(few)} of the commuters get their biggest saving on a line that comes every 15 to 20 minutes today, where it matters most.</li>
-` : ""}<li><strong>The city's plan doesn't spread its money evenly.</strong> District 10 gets ${n(own(P.city))} of the ${n(all)}. A plan that spends the same money for District 10's residents alone gets them ${n(own(P.district["10"]))}.</li>
+` : ""}<li><strong>The city's plan doesn't spread its money evenly.</strong> District 10's residents are ${pc(own(P.city))} of the people with a faster trip. A plan that spends the same money for them alone reaches ${(own(P.district["10"]) / own(P.city)).toFixed(1)} times as many of them.</li>
 <li><strong>It's the morning trip only.</strong> We count one trip to work, leaving between 8 and 9 AM, and no return trip. The new buses would run later in the day too, except on lines marked rush hours only, which run at both rushes.</li>
 <li><strong>Remote and hybrid jobs count as daily.</strong> The Census counts jobs, not trips, so someone who works from home three days a week counts the same as someone who goes in every day.</li>
 <li><strong>People who commute into San Francisco aren't counted.</strong> Some of them finish their trip on Muni, so more buses could help them too.</li>
@@ -159,7 +162,7 @@ ${SHOWUP ? `<li><strong>People may check the schedule.</strong> We assume they r
 /** The headline's count, faster Muni trips, beside the full check's. */
 function fasterText() {
   const R = ROUTED.w, x = R.map((r) => Math.round(100 * (r.faster[0] / r.faster[1] - 1)));
-  return `<p>The count of faster trips came out ${say([Math.min(...x), Math.max(...x)])} than the full check for commuters: at $${R[0].budget / 1e6} million, ${n(R[0].faster[0])} on this page and ${n(R[0].faster[1])} in the check, where a trip's saving is its average over the ${R[0].routed.length} runs.</p>`;
+  return `<p>Our own four-start count of faster trips came out ${say([Math.min(...x), Math.max(...x)])} than the full check for commuters, before we scaled it to the ${ROUTED.manyWhole.starts}-start counts below. In the check, a trip's saving is its average over the ${R[0].routed.length} runs.</p>`;
 }
 
 /** The citywide gains that sit above every run of the check, and what differs between the two. */
@@ -171,11 +174,18 @@ function aboveText() {
 export function render() {
   const body = `${CSS}<div class="nt-about">
 <h1>About Muni Planner by Budget</h1>
-<p class="lede">What <a href="/transportation/muni/area-planner/">the planner</a> does, what it leaves out, and how it works.</p>
+<p class="lede"><a href="/transportation/muni/area-planner/">The planner</a> shows who could get a faster Muni trip if San Francisco spent more to run buses.</p>
 
-<h2>What It Does</h2>
-<p>You pick how much more to spend running Muni buses each year, for the whole city or one area. The planner buys buses line by line and counts the people whose Muni trip would get faster.</p>
-<p>It doesn't predict how many people would switch to Muni, and it doesn't say whether SFMTA has the buses and operators.</p>
+<h2 id="short">The Short Version</h2>
+<p>Pick a yearly budget, for the whole city or one area. The planner buys buses line by line and counts the people whose Muni trip would get at least a minute faster. At ${mil(OPEN)} a year, that's about ${n(twoFigures(ROUTED.manyWhole.city["w" + OPEN][1]))} of San Francisco's ${n(twoFigures(BUDGET.trips.w.today.hood.reduce((a, r) => a + r[2], 0)))} commuters.</p>
+<ul>
+<li><strong>It isn't a forecast of riders.</strong> Most of these people don't take Muni today, and we don't say how many would switch.</li>
+<li><strong>"Rough" means we haven't tested that budget.</strong> We tested the ones marked under the slider with every new bus running at once, and estimate the rest from them.</li>
+<li><strong>A range means the count isn't settled.</strong> It runs from our lowest count to our highest. "We don't know" means they're too far apart to help.</li>
+<li><strong>It counts one morning trip.</strong> That's a commute from a San Francisco home to a San Francisco job, or a trip to high school.</li>
+<li><strong>It doesn't check Muni's buses or operators.</strong> A big budget may need more of both than Muni has.</li>
+</ul>
+<p>The rest of this page is how we did it.</p>
 
 <h2>What It Counts</h2>
 <p>The first figure counts people who could get a Muni trip at least a minute faster with the whole plan running, averaged over different starting times. Each person counts once, however many of their lines get more buses. The planner's map shades each neighborhood or district by the share of its people counted that way, on the same scale at every budget. They're people who would have a faster trip if they took Muni. Most commuters don't ride it today, so it isn't how many would switch. Where walking the whole way is quicker than Muni today, more buses count only once they beat the walk.</p>
@@ -208,7 +218,7 @@ ${sureText()}` : `<p>We haven't run the fuller check on these plans yet, so the 
 <li>New routes, trains and cable cars.</li>
 ${DIST.length ? `<li>A district's plan at budgets that aren't in <a href="#district">its table</a>, and plans for one neighborhood's students.</li>` : `<li>Plans for a district, and plans for one neighborhood's students.</li>`}
 ${CHECKED ? `<li>One neighborhood's plan under $${OWN[0].budget / 1e6} million or over $${OWN[OWN.length - 1].budget / 1e6} million${ROUTED.ownMore ? ", except Excelsior's" : ""}.</li>
-<li>The city's plan under $${ROUTED.w[0].budget / 1e6} million or over $${ROUTED.w[ROUTED.w.length - 1].budget / 1e6} million.</li>` : ""}
+<li>The city's plan under $${ROUTED.w[0].budget / 1e6} million.</li>` : ""}
 </ul>
 <p>The planner calls those figures rough.</p>
 
@@ -236,7 +246,7 @@ ${districtTable()}
 <p>A plan ends when every line it uses is at three times today's buses, or when one more bus helps nobody. For one area that can come well before the budget does. Japantown's plan can use about $${+(BUDGET.trips.w.plans.hood.japantown.reduce((a, b) => a + b[2], 0) / 1e6).toPrecision(2)} million a year, and the planner says so and leaves the rest unspent.</p>
 <p>With a neighborhood or district picked, the money follows a plan made for that area alone, which counts only the trips from its own homes, so every bus is picked for them. Those buses help people elsewhere too, and the map shows that. Each area's plan spends the whole budget on that area, so the areas' counts add up to far more than the city's.</p>
 <p>A bus is one more in service at the line's busiest hour, running all day in the same proportion, so it multiplies the line's service by one over its peak buses. Its yearly cost is <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a>'s: the bus-hours it adds at SFMTA's own operating cost per vehicle revenue hour in the <a href="${BUDGET.rates.url}">National Transit Database for 2025</a>, $${BUDGET.rates.motor} for a motor bus and $${BUDGET.rates.trolley} for a trolley bus. One bus costs from $${(Math.min(...COSTS) / 1e6).toFixed(2)} million a year on a rush-hour express to $${(Math.max(...COSTS) / 1e6).toFixed(1)} million on a busy all-day line. The 8BX's $${(BUDGET.lines["8BX"].cost / 1e6).toFixed(2)} million is probably low. It's priced at the system's average cost per hour, and rush-hour-only service usually costs more, with split shifts and empty runs to and from the yard.</p>
-<p>The slider sets this running cost, and the planner shows it first. The most it could cost adds buying every bus, at about $${n(BUDGET.vehicle.yearly)} a year each: <a href="${BUDGET.vehicle.url}">SFMTA's 2024 order</a> of 94 hybrid buses, spread over their ${BUDGET.vehicle.years}-year life. A longer bus costs more. Muni may not have to buy the first ${BUDGET.vehicle.spare}. It ran ${BUDGET.vehicle.peak[2019]} at its busiest hour in 2019 and ${BUDGET.vehicle.peak[2025]} in 2025, <a href="${BUDGET.rates.url}">NTD's counts</a>, though we didn't check that all of them are still there.</p>
+<p>The slider sets this running cost. The planner also says what buying every bus could add, at about $${n(BUDGET.vehicle.yearly)} a year each: <a href="${BUDGET.vehicle.url}">SFMTA's 2024 order</a> of 94 hybrid buses, spread over their ${BUDGET.vehicle.years}-year life. A longer bus costs more. Muni may not have to buy the first ${BUDGET.vehicle.spare}. It ran ${BUDGET.vehicle.peak[2019]} at its busiest hour in 2019 and ${BUDGET.vehicle.peak[2025]} in 2025, <a href="${BUDGET.rates.url}">NTD's counts</a>, though we didn't check that all of them are still there.</p>
 <p>Sometimes a few buses together do more for the money than the first one does, so a purchase can be several buses on one line. When that would cost more than $4 million a year, we buy it in parts, so a small budget still buys the first ones. A line goes up to three times today's buses, the most we routed.</p>
 <p>The money runs out at $${TOP} million a year, when every line we priced is at three times today's buses. That's the slider's top. Trains and cable cars (${RAIL.join(", ")}) and a few other lines (${OTHER.join(", ")}) have no price per vehicle yet, so the money doesn't buy them and Advanced doesn't offer them.</p>
 <p>We count commutes leaving between 8 and 9 AM, while a bus on an all-day line costs a full day's hours. A bus on a rush-hour express like the 8AX or 8BX runs only at the peaks, so it costs a fraction as much for the same morning trips. That's why they come first: it reflects how we count, and a rush-hour-only bus on an all-day line, which the planner can't buy yet, might do as well.</p>

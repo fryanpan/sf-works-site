@@ -224,10 +224,10 @@ export function checkedAt(checks, plan) {
   return (checks || []).filter((c) => allocate(plan, c.budget).n > 0).map((c) => c.budget / 1e6);
 }
 /** The marks under the slider for those budgets: [[millions, whether its number shows]]. One of the budgets we added later (more) gets its number where
- * that has room beside the others, a tenth of the track away, and otherwise a tick alone. The slider still settles on it. */
+ * that has room beside the others, a tenth of the track away, the largest first, so the slider's end has its own, and otherwise a tick alone. The slider still settles on it. */
 export function markRow(checks, plan, stops) {
   const at = (m) => stopOf(stops, m) / (stops.length - 1), late = new Set((checks || []).filter((c) => c.more).map((c) => c.budget / 1e6)), all = checkedAt(checks, plan), on = all.filter((m) => !late.has(m));
-  for (const m of all) if (late.has(m) && on.every((x) => Math.abs(at(x) - at(m)) >= 0.105)) on.push(m);
+  for (const m of all.slice().reverse()) if (late.has(m) && on.every((x) => Math.abs(at(x) - at(m)) >= 0.105)) on.push(m);
   return all.map((m) => [m, on.includes(m)]);
 }
 /** The counts of faster trips to show for a view, one for each purchase of its plan: {at: [{people, minutes, lo, hi, own}]}. people is our count,
@@ -281,22 +281,22 @@ export function countSeries(today, plan, by, i, checks) {
     if (a && b || far[0].c.lean != null) x.scaled = true;
   });
   for (const { c, n } of far) at[n] = { ratio: at[n].ratio, people: c.many, minutes: c.many * (own[n][0] > 0 ? own[n][1] / own[n][0] : 0), lo: c.many, hi: c.many, own: at[n].own, many: true };
-  return { at };
+  return { at, of: people };
 }
-/** The count of faster trips to show at one budget: {people, minutes, lo, hi}. series: the view's countSeries(); n: the plan's purchases so far;
+/** The count of faster trips to show at one budget: {people, minutes, lo, hi, of}, of being everyone there. series: the view's countSeries(); n: the plan's purchases so far;
  * edited: [our count, its minutes] with the reader's line edits, or null; an edit moves the lowest and highest by as much as it moves our count. */
 export function fasterCount(series, n, edited) {
   const s = series.at[n];
-  if (!edited) return { people: s.people, minutes: s.minutes, lo: s.lo, hi: s.hi, ...(s.many && { many: true }), ...(s.scaled && { scaled: true }), ...(s.between && { between: true }), ...(s.past && { past: true }) };
+  if (!edited) return { people: s.people, minutes: s.minutes, lo: s.lo, hi: s.hi, of: series.of, ...(s.many && { many: true }), ...(s.scaled && { scaled: true }), ...(s.between && { between: true }), ...(s.past && { past: true }) };
   const by = (edited[0] - s.own) * (s.ratio || 1), f = (x) => Math.max(0, x + by);
-  return { people: f(s.people), minutes: edited[0] > 0 ? f(s.people) * edited[1] / edited[0] : 0, lo: f(s.lo), hi: f(s.hi) };
+  return { people: f(s.people), minutes: edited[0] > 0 ? f(s.people) * edited[1] / edited[0] : 0, lo: f(s.lo), hi: f(s.hi), of: series.of };
 }
 /** How sure a count of faster trips is: "one", a single figure, where the highest count we have of the plan is no more than STEADY times the lowest or
- * they're within 10 people of each other; "unknown" where it's over UNKNOWN times; else "range". Both limits are our choice, set before we saw what
- * they gave. c: fasterCount()'s. */
-export const STEADY = 1.25, UNKNOWN = 5;
+ * they're within 10 people of each other; "unknown" where it's over UNKNOWN times, unless even the highest is under LOW of the people there, since "0 to 120" of 23,000 says
+ * it's very few; else "range". The limits are our choice. c: fasterCount()'s. */
+export const STEADY = 1.25, UNKNOWN = 5, LOW = 0.05;
 export function countKind(c) {
-  return c.hi - c.lo <= 10 || c.hi <= STEADY * c.lo ? "one" : c.hi > UNKNOWN * c.lo ? "unknown" : "range";
+  return c.hi - c.lo <= 10 || c.hi <= STEADY * c.lo ? "one" : c.hi > UNKNOWN * c.lo && !(c.hi < LOW * c.of) ? "unknown" : "range";
 }
 /** A count's words by its kind: "About 640", "1,100 to 2,700" or "We don't know". */
 export function countWords(c, kind) {
@@ -306,8 +306,10 @@ export function countWords(c, kind) {
 /** The one figure the map shades and labels an area by: its count, or the low end of its range where the count isn't steady, since counts from few
  * starts lean high. */
 export function lowOf(c, kind) { return kind === "range" ? c.lo : c.people; }
-/** What an area's label on the map says: one percent, with "*" after it where it's the low end of a range. people: everyone there. */
+/** What an area's label on the map says: one percent, with "*" after it where it's the low end of a range, or "<2%" for a range that starts near
+ * nothing and ends under 2%. people: everyone there. */
 export function areaShare(c, kind, people) {
+  if (kind === "range" && c.lo < 0.005 * people) return "<" + (Math.floor(100 * c.hi / people) + 1) + "%";
   const x = lowOf(c, kind), one = shareLabel(x / people, x);
   return kind === "range" && one ? one + "*" : one;
 }
@@ -430,14 +432,14 @@ export function topLine(M, rides) {
 /** The one line for a figure we're less sure of, or "". edited: lines changed by hand; tested: this very plan was checked; kind: countKind()'s;
  * few: it was checked at eight start times and not at many, as an area's own plans and students' are. */
 export function roughLine(edited, tested, kind, few) {
-  return edited ? "Rough: we haven't tested this mix." : !tested ? "Rough: we haven't tested this budget." : few ? "Rough: tested at 8 start times, not 64." : kind !== "one" ? "Rough: depends on bus timing." : "";
+  return edited ? "We haven't tested this mix." : !tested ? "We haven't tested this budget." : few ? "May be high: we tested this plan less." : kind !== "one" ? "Depends on when the buses start." : "";
 }
 /** The slider's stops, in millions a year, one a position: every half million to $10 million and every million to $50
  * million over half its length, then steps that widen to max, the plan's end. A budget up to $22 million takes two
  * positions and a checked one seven, so a drag settles on a checked budget and the marks under the slider have room. One checked later (late) takes
- * three, so the marks that were there stay apart. */
+ * two, so the marks that were there stay apart. */
 export function sliderStops(max, checked, late = []) {
-  const wide = (m) => (late.includes(m) ? 3 : checked.includes(m) ? 7 : m <= 22 ? 2 : 1), held = (m) => Array(wide(m)).fill(m), low = [];
+  const wide = (m) => (m === max ? 1 : late.includes(m) ? 2 : checked.includes(m) ? 7 : m <= 22 ? 2 : 1), held = (m) => Array(wide(m)).fill(m), low = [];
   for (let m = 0; m <= 50; m += m < 10 ? 0.5 : 1) low.push(...held(m));
   const more = [...checked, ...late].filter((m) => m > 50), n = low.length - more.reduce((a, m) => a + wide(m) - 1, 0), high = new Set(more);
   for (let i = 1; i <= n; i++) high.add(Math.round(50 * Math.pow(max / 50, Math.pow(i / n, 1.25))));
@@ -601,7 +603,7 @@ export function groups(base, now) {
  * changes focused on that neighborhood"), and the heading says so, since the same area reads lower under the city's plan
  * (city: that plan is the one shown). */
 export function areaLabels(name, edited, city) {
-  return name == null ? "Citywide" + (edited ? ", with your edits" : "") : edited ? name + ", with your edits" : city ? name + " under the city plan" : `If ${name} got it all`;
+  return name == null ? "Citywide" + (edited ? ", with your edits" : "") : edited ? name + ", with your edits" : city ? name + ", spread citywide" : `If ${name} got it all`;
 }
 
 /** The plan the money follows: the trip type's plan for the picked area (by "hood" or "district", id its slug or

@@ -1270,7 +1270,11 @@ def write_html():
         ["node", "--input-type=module", "-e",
          "const m = await import(%s); process.stdout.write(m.INJURY_LAYER_JS);" % json.dumps(str(ROOT / "site/src/map-layers/index.mjs"))],
         check=True, capture_output=True, text=True).stdout
-    html = TEMPLATE.read_text().replace("__MAP_HEAD__", map_head).replace("__INJURY_LAYER__", injury_layer).replace("__SEQ_KEY__", seq_key).replace("__ROOT_TOKENS__", layout_css)
+    area_filter = subprocess.run(   # the area search's matcher, with everyday neighborhood names, site/src/area-select.mjs
+        ["node", "--input-type=module", "-e",
+         "const m = await import(%s); process.stdout.write('<script>' + m.AREA_FILTER_JS + '</script>');" % json.dumps(str(ROOT / "site/src/area-select.mjs"))],
+        check=True, capture_output=True, text=True).stdout
+    html = TEMPLATE.read_text().replace("__MAP_HEAD__", map_head).replace("__AREA_FILTER__", area_filter).replace("__INJURY_LAYER__", injury_layer).replace("__SEQ_KEY__", seq_key).replace("__ROOT_TOKENS__", layout_css)
     (OUT / "index.html").write_text(html)
 
 

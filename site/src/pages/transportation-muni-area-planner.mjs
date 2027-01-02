@@ -927,7 +927,7 @@ ${MODEL_JS}
 })();
 </script>`;
   return page({
-    title: draftTitle("Faster Muni Trips by Budget"),
+    title: draftTitle("Estimated Faster Muni Trips by Budget"),
     description: "Choose how much to spend on Muni a year and see how many San Francisco commuters would have a faster Muni trip, by neighborhood or district.",
     path,
     body,

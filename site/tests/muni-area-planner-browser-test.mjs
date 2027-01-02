@@ -668,7 +668,7 @@ try {
   // the title is on one line, clear of the share button
   for (const width of [1366, 390, 360]) { await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url("?m=22")); await headline(page);
     const t = await page.evaluate(() => { const h = document.querySelector(".bp-title h1"), w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), n = w.nextNode(), g = document.createRange(); g.selectNodeContents(n); const r = g.getBoundingClientRect(), b = document.querySelector(".bp-title .share-btn").getBoundingClientRect(); return [n.textContent.trim(), g.getClientRects().length, Math.round(b.left - r.right), document.title]; });
-    ok(t[0] === "Estimated Faster Muni Trips by Budget" && t[1] === 1 && t[2] >= 4 && t[3].startsWith("Faster Muni Trips by Budget"), `${width}px: the title is ${t}`); }
+    ok(t[0] === "Estimated Faster Muni Trips by Budget" && t[1] === 1 && t[2] >= 4 && t[3].startsWith("Estimated Faster Muni Trips by Budget"), `${width}px: the title is ${t}`); }
   for (const width of [1366, 390]) { await page.setViewportSize({ width, height: width > 400 ? 768 : 844 }); await page.goto(url(`?m=22&area=financial-district-south-beach&adv=1&${E8}`)); await headline(page);
     ok(await page.evaluate(() => { const a = document.getElementById("bp-hint").getBoundingClientRect(), b = document.querySelector(".bp-other").getBoundingClientRect(); return a.bottom <= b.bottom + 1 && a.top >= b.top - 1 && a.right <= b.right + 0.5; }), `${width}px: the longest name's comparison fits with an edit`); }
   // on a phone: an edit's effect is beside its slider, in the headline's own number and the headline is off the screen by then;

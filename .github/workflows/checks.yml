@@ -361,6 +361,10 @@ jobs:
         if: matrix.group == 'routes-muni'
         run: node tests/muni-area-planner-browser-test.mjs
         working-directory: site
+      - name: The area search takes everyday neighborhood names in every tool that has one
+        if: matrix.group == 'routes-muni'
+        run: node tests/area-search-browser-test.mjs
+        working-directory: site
       - name: The Muni Lines page's weight, its first paint and opening a line, timed with the CPU slowed 4x
         if: matrix.group == 'routes-muni'
         run: node tests/muni-lines-speed-test.mjs --browser

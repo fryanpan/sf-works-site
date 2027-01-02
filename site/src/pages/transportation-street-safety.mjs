@@ -15,7 +15,7 @@
 
 import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { MAP_HEAD, BASEMAP } from "../maplibre.mjs";
-import { areaControl as areaControlHtml, findBox } from "../area-select.mjs";
+import { areaControl as areaControlHtml, findBox, AREA_FILTER_JS } from "../area-select.mjs";
 import { NAMED_VIEWS, viewTitle } from "../safety-map/views.mjs";
 import { PLAN_PLACES_CSS, PLAN_PLACES_LOOK } from "../plan-places.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, STATE, districtsData, openingAreas, hinAreasData, causeTree, dataMeta, dataFiles, hoodNames, mapData, throughMeta, whereFromRegions } from "../safety-map/index.mjs";
@@ -734,8 +734,10 @@ const scriptPage = (preset) => `<script>
   }
   $("#ss-area-list").addEventListener("click", function (e) { var o = e.target.closest(".ss-opt"); if (o) pickArea(o.dataset.value); });
   // Type to filter (findBox): items() lists every candidate in order, show(q) hides what doesn't match and returns the
-  // number left, pick(el) acts on the highlighted one. The highlight starts on the first item whose own name matches.
-  function typeToFilter(pop, input, items, show, pick) {
+  // number left, pick(el) acts on the highlighted one. The highlight starts on the first item whose own name matches, or
+  // where sure is given, on the item it names, or none: then Enter goes to the first choice, and a second Enter takes it.
+  ${AREA_FILTER_JS}
+  function typeToFilter(pop, input, items, show, pick, sure) {
     var act = null, none = pop.querySelector(".ss-none");
     function visible() { return items().filter(function (el) { return el.getClientRects().length > 0 && el.style.display !== "none"; }); }
     function mark(el) {
@@ -747,13 +749,13 @@ const scriptPage = (preset) => `<script>
     function run() {
       var q = input.value.trim().toLowerCase(), n = show(q), v = q ? visible() : [];
       none.hidden = n > 0;
-      mark(v.filter(function (el) { return el.dataset.label.toLowerCase().indexOf(q) >= 0; })[0] || v[0]);
+      mark(sure ? sure() : v.filter(function (el) { return el.dataset.label.toLowerCase().indexOf(q) >= 0; })[0] || v[0]);
     }
     input.addEventListener("input", run);
     input.addEventListener("keydown", function (e) {
       var v = visible(), i = v.indexOf(act);
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (v.length) mark(v[e.key === "ArrowDown" ? (i + 1) % v.length : i <= 0 ? v.length - 1 : i - 1]); }
-      else if (e.key === "Enter") { e.preventDefault(); if (act || v.length === 1) pick(act || v[0]); }
+      else if (e.key === "Enter") { e.preventDefault(); if (act || v.length === 1) pick(act || v[0]); else if (sure && input.value.trim() && v.length) mark(v[0]); }
       else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); pop.open = false; var b = document.getElementById(pop.getAttribute("for")); if (b) b.focus(); }
     });
     // Each opening starts with the whole list. A mouse or keyboard puts the cursor in the box; a touch screen waits for
@@ -771,14 +773,14 @@ const scriptPage = (preset) => `<script>
     pop.style.setProperty("--ss-pop-max", Math.max(140, under >= 240 ? under : Math.max(under, over)) + "px");
   }
   if (window.visualViewport) window.visualViewport.addEventListener("resize", function () { $$(".ss-find-pop").forEach(fitPop); });
+  var areaSure = null;
   typeToFilter($(".ss-area-pop"), $("#ss-area-find"), function () { return $$("#ss-area-list .ss-opt"); }, function (q) {
-    var n = 0;
-    $$("#ss-area-list .ss-opt").forEach(function (o) { var hit = !q || o.dataset.label.toLowerCase().indexOf(q) >= 0; o.style.display = hit ? "" : "none"; if (hit) n++; });
+    var got = areaFilter($$("#ss-area-list .ss-opt"), q, function (o) { return o.dataset.label; }); areaSure = got.sure;
     $("#ss-area-list .ss-sep").style.display = q ? "none" : "";
     // A group's header shows while any of its places match.
     $$("#ss-area-list .ss-grp").forEach(function (g) { g.style.display = Array.prototype.some.call(g.querySelectorAll(".ss-opt"), function (o) { return o.style.display !== "none"; }) ? "" : "none"; });
-    return n;
-  }, function (o) { pickArea(o.dataset.value); });
+    return got.n;
+  }, function (o) { pickArea(o.dataset.value); }, function () { return areaSure; });
   // The cause tree filters the same way: a cause shows when its name or a subcause's name matches, opened to show the
   // matching subcauses; a cause whose own name matches keeps all its subcauses. Enter ticks or unticks the highlighted
   // one, through the tree's own click, and the cursor stays in the box for the next.

@@ -242,7 +242,7 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
 .bp-ticks-l { font-size: 0.75rem; color: var(--muted); margin: 0 0 0 2px; line-height: 1.2; min-height: 1.2em; }
 .bp-slide.bare .bp-ticks, .bp-slide.bare .bp-ticks-l { visibility: hidden; }   /* their room is kept, so nothing moves */
 /* the lines scroll inside their own room, so nothing under them moves; an open Advanced takes some of it */
-.bp-buys { list-style: none; margin: 4px 0 0; padding: 0; height: 232px; overflow-y: auto; overscroll-behavior: contain; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.bp-more-l, .bp-adv-n { display: none; } .bp-buys { list-style: none; margin: 4px 0 0; padding: 0; height: 232px; overflow-y: auto; overscroll-behavior: contain; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 .bp-ctl:has(.bp-adv[open]) .bp-buys { height: 100px; }
 .bp-buys:focus-visible { outline: 2px solid #4269d0; }
 .bp-buys.cut { -webkit-mask-image: linear-gradient(#000 calc(100% - 34px), transparent); mask-image: linear-gradient(#000 calc(100% - 34px), transparent); }   /* more rows below */
@@ -320,7 +320,8 @@ ${AREA_CSS}${INFO_ICON_CSS}.bp { display: grid; grid-template-columns: 270px min
   .bp-trip { order: 0; margin: 0; } .bp-trip .bp-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bp-slide { order: 1; } .bp-head { order: 2; } .bp-list { order: 3; } .bp-cost { order: 4; margin-top: 0; } .bp-adv { order: 5; } .bp-split { order: 6; }
   .bp-slide .bp-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .bp-buys, .bp-ctl:has(.bp-adv[open]) .bp-buys { height: auto; max-height: 222px; }
+  .bp-buys, .bp-ctl:has(.bp-adv[open]) .bp-buys { height: auto; max-height: 222px; } .bp-list.long .bp-buys.full { max-height: none; } .bp-list.long .bp-more-l { display: block; min-height: 44px; margin: 0; }
+  .bp-adv-n { display: block; font-size: 0.85rem; margin: 14px 0 0; }
   .bp-what { font-size: 0.85rem; min-height: 4.35em; }   /* three lines: the opening budget's sentence takes them */
   /* room for the city at the map's full width, under the title and the area's switch */
   .bp-map { height: clamp(400px, 53vh, 460px); } .bp-title .map-title-row + p { margin-top: -20px; }
@@ -371,6 +372,7 @@ export function render() {
       <span class="bp-l" id="bp-buys-l">Buses added</span>
       <p class="bp-only"><span id="bp-upto">Up to triple today's service</span><button type="button" id="bp-all" hidden>Show all lines</button></p>
       <ul class="bp-buys" id="bp-buys" tabindex="0" aria-labelledby="bp-buys-l"></ul>
+      <button type="button" class="bp-reset bp-more-l" id="bp-more-l" aria-expanded="false" aria-controls="bp-buys"></button>
     </div>
     <link rel="ap-data" href="${path}/">
     <details class="bp-adv" id="bp-adv"><summary>Advanced: edit lines</summary>
@@ -523,7 +525,7 @@ ${MODEL_JS}
     var base = i < 0 ? viewRow({ hood: today("hood") }, "hood", -1) : today(st.by)[i];
     var named1 = areaLabels(i < 0 ? null : areaName(st.by, st.area), hasEdits(), st.city), head = document.getElementById("bp-area");
     head.textContent = named1; head.classList.toggle("long", named1.length > 34);
-    named.show(areaValue()); document.getElementById("bp-hint").hidden = i >= 0;
+    named.show(areaValue());
     // with line edits the cost line has the whole of it, so the plan's own end would be a second total
     var cap = hasEdits() ? "" : leftOver(i < 0 || st.city ? null : areaName(st.by, st.area), plan(), st.m); document.getElementById("bp-cap").textContent = cap;
     var bad0 = document.getElementById("bp-bad");
@@ -551,10 +553,12 @@ ${MODEL_JS}
     var mine = !other || hasEdits() || none || thin || C.kind === "unknown" || other.kind === "unknown" ? null : st.city ? [other, C] : [C, other];
     var why = mine ? whyFewer([mine[0].people, gainOf(false)], [mine[1].people, gainOf(true)], !!leftOver(null, planOf(false), st.m)) : "";
     swap.textContent = other ? otherWords(areaName(st.by, st.area), !st.city, other, other.kind, thin) : "";
+    var hint = document.getElementById("bp-hint"); hint.hidden = !swap.hidden; hint.textContent = other ? swap.textContent + (thin ? "" : ", without your edits") : "Pick an area to compare";
     if (bad.length) fast.textContent = "Couldn't load the trips for " + bad.length + " neighborhood" + (bad.length > 1 ? "s" : "") + ". ";
     else if (wait.length) fast.textContent = "Counting your line edits…";
     else fast.textContent = none ? "No change yet" : thin ? "Too few to say" : said;
     if (unit && !none && !thin) { var u = document.createElement("small"); u.textContent = unit; fast.appendChild(u); }
+    advSaid = fast.textContent + (unit && !none && !thin ? " with a faster trip" : "");
     var few = sure && C.people < 9.5, of = (base[2] >= 100 ? "about " : "") + fmt(twoFigures(base[2]));
     what.textContent = none ? "" : thin ? (base[2] >= 100 ? "About " : "Only ") + fmt(twoFigures(base[2])) + " " + people + " live here, so we can't say how many would get a faster trip." :
       (few ? "Fewer than 10 of " : C.kind === "unknown" ? "how many of " : "of ") + of + (few || C.kind === "unknown" ? " " + people : "") + " could get a Muni trip at least a minute faster. " +
@@ -603,8 +607,16 @@ ${MODEL_JS}
     slider.value = stopOf(STOPS, st.m); slider.setAttribute("aria-valuetext", money(st.m) + " a year");
     paint();
     if (st.adv) drawAdv();
+    was = st.area; fold();
     saveUrl();
   }
+  // a phone's list of lines: whether there's more than its box holds, and the button that opens it
+  function fold() {
+    var ul = document.getElementById("bp-buys"), b = document.getElementById("bp-more-l"), n = ul.querySelectorAll("button").length, full = ul.classList.contains("full"), long = n > 5;
+    document.querySelector(".bp-list").classList.toggle("long", long);
+    b.textContent = full ? "Shorten the list" : "List all " + n + " lines"; b.setAttribute("aria-expanded", String(full));
+  }
+  document.getElementById("bp-more-l").addEventListener("click", function () { document.getElementById("bp-buys").classList.toggle("full"); fold(); });
 
   // ---- the map -------------------------------------------------------------------------------------------------
   function colour(s) { var BR = TRIPS[st.trip].breaks, k = 0; while (k < BR.length && s >= BR[k] - 1e-9) k++; return RAMP[k]; }
@@ -715,7 +727,8 @@ ${MODEL_JS}
     return { width: n, height: n, data: g.getImageData(0, 0, n, n).data };
   }
   // the reader's choice of plan goes with them from area to area
-  function pick(id) { st.area = id; badArea = null; go(); }
+  // the plan goes with them, and line edits don't: they were made on top of the last area's plan. Edits made citywide can be looked at in any area
+  function pick(id) { if (id != null && was != null && id !== was) st.edits = {}; st.area = id; badArea = null; go(); }
   // by name: "all", "district:9" or a neighborhood's name with spaces as "_" (area-select.mjs)
   function areaValue() { return st.area == null ? "all" : st.by === "district" ? "district:" + st.area : areaName("hood", st.area).replace(/ /g, "_"); }
   function pickNamed(v) {
@@ -731,6 +744,7 @@ ${MODEL_JS}
     st.trip = t;
     document.querySelectorAll("[data-trip]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.trip === t)); });
   }
+  var was = null;   // the area the page last showed
   var named = areaPicker(pickNamed);
   document.getElementById("bp-swap").addEventListener("click", function () { st.city = !st.city; go(); });
 
@@ -758,7 +772,7 @@ ${MODEL_JS}
     // the slider stays the same element while the line does, so a drag on it goes on
     if (box.dataset.line !== name) {
       box.dataset.line = name;
-      box.innerHTML = '<div class="bp-row"><label for="bp-b">Buses added</label><span class="bp-val" id="bp-b-v"></span></div><input type="range" id="bp-b" min="0" max="' + Math.floor(2 * PRICE[name].peak) + '" step="1"><button class="bp-reset" type="button" id="bp-reseed"></button>';
+      box.innerHTML = '<div class="bp-row"><label for="bp-b">Buses added</label><span class="bp-val" id="bp-b-v"></span></div><input type="range" id="bp-b" min="0" max="' + Math.floor(2 * PRICE[name].peak) + '" step="1"><p class="bp-adv-n" id="bp-adv-n" aria-hidden="true"></p><button class="bp-reset" type="button" id="bp-reseed"></button>';
       document.getElementById("bp-b").addEventListener("input", function (e) {
         var t = Date.now(); if (!held && !(edit.line === name && t - edit.at < 1000)) step = true;   // a drag, or a run of key presses, is one step back
         held = true; edit = { line: name, at: t };
@@ -772,6 +786,7 @@ ${MODEL_JS}
     var bar = document.getElementById("bp-b"), undo = document.getElementById("bp-reseed");
     if (+bar.value !== (s.b || 0)) bar.value = s.b || 0;
     document.getElementById("bp-b-v").textContent = "+" + (s.b || 0);
+    document.getElementById("bp-adv-n").textContent = advSaid;
     undo.hidden = !edited; undo.textContent = "Undo " + edited + " line edit" + (edited > 1 ? "s" : "");
   }
 
@@ -794,7 +809,7 @@ ${MODEL_JS}
     return q.length ? "?" + q.join("&") : "";
   }
   // a change of trips, area or plan is a step the browser's Back undoes; the budget, line edits and the map's view aren't
-  var step = false, held = false, edit = { line: null, at: 0 };   // held: the line slider is being moved; edit: the last line edited, and when
+  var advSaid = "", step = false, held = false, edit = { line: null, at: 0 };   // held: the line slider is being moved; edit: the last line edited, and when
   function go() { step = true; update(); }
   function saveUrl() {
     var q = query();

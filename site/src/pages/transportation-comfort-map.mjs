@@ -14,6 +14,7 @@
 
 import { CALLOUTS } from "../comfort-map/callouts.mjs";
 import { LABEL, LABEL_HALO } from "../map-callouts.mjs";
+import { AREA_FILTER_JS } from "../area-select.mjs";
 import { mapPage, dataFiles, readJSON, dropDialog } from "../travel-maps.mjs";
 import { draftTitle } from "../directory.mjs";
 import { EARLY_PREVIEW, licenseLine } from "../layout.mjs";
@@ -48,7 +49,7 @@ ${JSON.stringify(EARLY_DATA)}.concat(new URLSearchParams(location.search).has("s
 export function render() {
   return dropDialog("comfort-map", mapPage("comfort-map", {
     // the comfort scale is the site's sequential key with its slider (src/seq-key.mjs)
-    fill: { __SEQ_KEY__: SEQ_KEY_HEAD, __INJURY_LAYER__: INJURY_LAYER_JS },
+    fill: { __SEQ_KEY__: SEQ_KEY_HEAD, __INJURY_LAYER__: INJURY_LAYER_JS, __AREA_FILTER__: `<script>${AREA_FILTER_JS}</script>` },
     edits: [
       [`<script src="${CDN}/maplibre-gl.js"`, `${EARLY}<script src="${CDN}/maplibre-gl.js"`],
       ["function get(u) { return fetch(u)", "function get(u) { var e = window.sfEarly && sfEarly[u]; if (e) { delete sfEarly[u]; return e; } return fetch(u)"],

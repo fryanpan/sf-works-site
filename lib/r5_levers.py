@@ -7,6 +7,9 @@ network was built from, and `fid` the network's feed id (R5 prefixes route and s
   freq   AddTrips with exact departures (firstDepartures, so the trips are scheduled, not frequency-based), one per
          distinct pattern and timing of the trips gtfs_levers.frequency_copies() adds: each copy runs its source trip's
          stops, hop times and dwells, shifted into the gap.
+  moved, spaced  RemoveTrips on the route and AddTrips for gtfs_levers.moved() or spaced(): its whole timetable at a new start
+         minute, mult times as often, with today's trips kept in place or spaced evenly.
+  timetable  RemoveTrips on the route and AddTrips for e["trips"], [(source trip id, seconds shifted)]: any timetable, or none.
   speed  AdjustSpeed on the route, scale 1 / (1 - pct / 100) (R5 divides running time by scale), on the hops between
          consecutive stops both in `stops`, or every hop when stops is None; dwells unchanged.
   stops  RemoveStops on the route, the stops gtfs_levers.stops_to_remove() picks, secondsSavedAtEachStop saved_s.
@@ -55,6 +58,21 @@ def _add_trips(fid, stop_ids, tables, mode, direction, bidirectional=False):
     return at
 
 
+def _added(feed, fid, route, copies, rtype):
+    """Add-trips modifications for [(source trip id, seconds shifted)] on a route, one per distinct pattern and timing."""
+    st = feed["stop_times"]
+    by = {t: g.sort_values("seq") for t, g in st[st["trip_id"].isin({t for t, _o in copies})].groupby("trip_id")}
+    tr = feed["trips"].set_index("trip_id")
+    groups = collections.defaultdict(list)
+    for t, off in copies:
+        g = by[t]
+        arr, dep = list(g["arr_s"]), list(g["dep_s"])
+        hops = tuple(int(round(arr[i] - dep[i - 1])) for i in range(1, len(arr)))
+        dw = tuple(int(round(dep[i] - arr[i])) for i in range(len(arr)))
+        groups[(tuple(g["stop_id"]), hops, dw, str(tr.at[t, "direction_id"] or 0))].append(dep[0] + off)
+    return [_add_trips(fid, stops, [_timetable(hops, dw, firsts)], rtype.get(route, 3), d) for (stops, hops, dw, d), firsts in sorted(groups.items())]
+
+
 def modifications(feed, fid, spec):
     """R5 modifications for one variant's lever specs."""
     from lib import gtfs_levers as G
@@ -98,20 +116,13 @@ def modifications(feed, fid, spec):
             copies = G.frequency_copies(feed, e["route"], e["mult"])
             if not copies:
                 continue
-            st = feed["stop_times"]
-            src = {t for t, _o, _j2 in copies}
-            by = {t: g.sort_values("seq") for t, g in st[st["trip_id"].isin(src)].groupby("trip_id")}
-            tr = feed["trips"].set_index("trip_id")
-            groups = collections.defaultdict(list)
-            for t, off, _n in copies:
-                g = by[t]
-                arr, dep = list(g["arr_s"]), list(g["dep_s"])
-                hops = tuple(int(round(arr[i] - dep[i - 1])) for i in range(1, len(arr)))
-                dw = tuple(int(round(dep[i] - arr[i])) for i in range(len(arr)))
-                key = (tuple(g["stop_id"]), hops, dw, str(tr.at[t, "direction_id"] or 0))
-                groups[key].append(dep[0] + off)
-            for (stops, hops, dw, d), firsts in sorted(groups.items()):
-                mods.append(_add_trips(fid, stops, [_timetable(hops, dw, firsts)], rtype.get(e["route"], 3), d))
+            mods.extend(_added(feed, fid, e["route"], [(t, o) for t, o, _n in copies], rtype))
+        elif k in ("moved", "spaced", "timetable"):   # the whole timetable replaced
+            m = S.RemoveTrips()
+            r = HS(); r.add("%s:%s" % (fid, e["route"])); m.routes = r
+            mods.append(m)
+            mods.extend(_added(feed, fid, e["route"], e["trips"] if k == "timetable" else G.moved(feed, e["route"], e["mult"], e["start"], e["carry"]) if k == "moved" else
+                               G.spaced(feed, e["route"], e["mult"], e["start"], e["carry"], e.get("breaks", ()), e.get("across", False)), rtype))
         elif k == "new":
             S_ = feed["stops"].set_index("stop_id")
             xy = [(float(S_.at[s, "stop_lon"]), float(S_.at[s, "stop_lat"])) for s in e["stop_ids"]]

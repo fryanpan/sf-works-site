@@ -66,7 +66,7 @@ const TITLES = [
   ["site/src/pages/transportation-muni-lines.mjs", 'trip: { y: "Estimated minutes end to end", head: "Estimated end-to-end time" },'],
   ["site/src/pages/transportation-side-street-traffic.mjs", "<h1>Estimated Rush-Hour Traffic on San Francisco Streets ${EARLY_PREVIEW}</h1>"],
   ["site/src/pages/transportation-muni-performance.mjs", '<h4 class="sub" id="crowd-commutes">Estimated: Who commutes on standing-room buses</h4>'],
-  ["site/src/pages/transportation-muni-area-planner.mjs", '<h1 class="title">Estimated Muni Planner by Budget ${EARLY_PREVIEW}</h1>'],
+  ["site/src/pages/transportation-muni-area-planner.mjs", '<h1 class="title">Estimated Faster Muni Trips by Budget ${EARLY_PREVIEW}</h1>'],
   ["site/src/muni-crowded-trips.mjs", '<h2 class="cc-h">Estimated: Who Rides Standing-Room Buses</h2>'],
   ["site/src/pages/transportation-school-trips.mjs", '<h2 id="tr-map-h">Estimated: Where Students Live and How They Get to School</h2>'],
   ["site/src/pages/daily-trips.mjs", "<h1>Estimated Daily Trips, Block by Block</h1>"],
@@ -92,7 +92,7 @@ if (fs.readFileSync(path.join(SITE, "src/pages/transportation-street-safety.mjs"
 // 4. Our own tool titles put "Estimated" first, not in brackets after (2026-12-09): the bracket form is
 // never a bracket after. Each of these was "<title> (Estimated)".
 for (const [file, old] of [
-  ["site/src/pages/transportation-muni-area-planner.mjs", "Muni Planner by Budget (Estimated)"],
+  ["site/src/pages/transportation-muni-area-planner.mjs", "Faster Muni Trips by Budget (Estimated)"],
   ["site/src/pages/transportation-street-plan-benefits.mjs", "${esc(TITLE)} (Estimated)"],
   ["site/src/pages/neighborhood-travel.mjs", "Muni Frequency Near Home (Estimated)"],
   ["site/src/pages/transportation-school-trips.mjs", "How They Get to School (Estimated)"],

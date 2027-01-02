@@ -15,9 +15,15 @@
 //   AREA_JS                        a script defining areaPicker(onPick): wires the options and the type-to-filter box,
 //                                  closes the popover on a pick and calls onPick(value, label). The Street Safety map
 //                                  keeps its own, which also handles drawing an area.
+//   AREA_FILTER_JS                 a script defining areaFilter(opts, q, labelOf, offered), which every copy of the type-to-filter
+//                                  box uses (it's inside AREA_JS). It knows the everyday names an area holds, such as Dogpatch in
+//                                  Potrero Hill (area-names.json, tools/neighborhoods/area-names.py), and says which option Enter can
+//                                  pick: the only one left, or the one whose name was typed in full. Otherwise Enter only goes to the
+//                                  first of the choices, so "sunset" picks neither Inner Sunset nor Sunset/Parkside by itself.
 // The districts and neighborhoods are the Street Safety map's own data (safety-map/index.mjs districtsData(),
 // hoodNames()).
 
+import fs from "node:fs";
 import { districtsData, hoodNames } from "./safety-map/index.mjs";
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -44,6 +50,17 @@ export function areaControl({ draw = false, label = "Area" } = {}) {
       <p class="ss-none" hidden>No neighborhood or district matches.</p></wa-popover></div>`;
 }
 
+/** The same dropdown over any list: a field button (#ss-<key>-btn) whose popover filters as you type. groups: [{title, items:
+ * [{value, label}]}]. Wire it with areaPicker(onPick, key, only), after AREA_CSS and AREA_JS. */
+export function findPicker({ key, label, find, none, groups }) {
+  const o = (x) => `<div role="option" class="ss-opt" id="ss-${key}-o-${esc(x.value)}" data-value="${esc(x.value)}" data-label="${esc(x.label)}" aria-selected="false">${esc(x.label)}</div>`;
+  return `<div class="ss-area-field"><p class="ss-lab" id="ss-${key}-lab">${esc(label)}</p>
+    <div class="ss-area-row"><button type="button" class="ss-field-open" id="ss-${key}-btn" aria-describedby="ss-${key}-lab" aria-haspopup="listbox"><span data-${key}-label></span><wa-icon library="system" name="chevron-down" variant="solid"></wa-icon></button></div>
+    <wa-popover for="ss-${key}-btn" placement="bottom-start" without-arrow class="ss-pop ss-find-pop ss-${key}-pop">${findBox(`ss-${key}-find`, `ss-${key}-list`, find)}
+      <div role="listbox" id="ss-${key}-list" class="ss-list" aria-labelledby="ss-${key}-lab">${groups.map((g, i) => `<div role="group" class="ss-grp" aria-labelledby="ss-${key}-g${i}"><p class="ss-grp-h" id="ss-${key}-g${i}">${esc(g.title)}</p>${g.items.map(o).join("")}</div>`).join("")}</div>
+      <p class="ss-none" hidden>${esc(none)}</p></wa-popover></div>`;
+}
+
 export const AREA_CSS = `
 .ss-lab { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: #4b5563; }
 .ss-area-row { display: flex; align-items: center; gap: 4px; }
@@ -62,23 +79,59 @@ wa-popover.ss-pop::part(body) { width: min(320px, calc(100vw - 24px)); max-heigh
 @media (max-width: 760px) { .ss-field-open { min-height: 44px; } .ss-list .ss-opt { min-height: 44px; display: flex; align-items: center; box-sizing: border-box; } }
 `;
 
-export const AREA_JS = `
-function areaPicker(onPick) {
-  var pop = document.querySelector(".ss-area-pop"), input = document.getElementById("ss-area-find"), list = document.getElementById("ss-area-list");
+// area -> its everyday names: [name] a short form of its own, [name, 1] one wholly inside it, [name, 0] one only partly inside
+const AREA_NAMES = {};
+for (const [name, areas] of Object.entries(JSON.parse(fs.readFileSync(new URL("./area-names.json", import.meta.url), "utf8"))))
+  for (const [area, x] of Object.entries(areas)) (AREA_NAMES[area] ||= []).push(x.how === "same" ? [name] : [name, x.how === "whole" ? 1 : 0]);
+
+export const AREA_FILTER_JS = `
+var AREA_NAMES = ${JSON.stringify(AREA_NAMES)};
+// a name as it's compared: no case, accents, apostrophes or other marks, no "the" in front; full: St., Mt. and Ft. in full
+function areaPlain(t, full) {
+  t = String(t).toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f'\\u2019]/g, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/^the /, "");
+  return full ? t.replace(/\\bst\\b/g, "saint").replace(/\\bmt\\b/g, "mount").replace(/\\bft\\b/g, "fort") : t;
+}
+// Shows the options that match q and hides the rest. An option found by a name other than its own says which. labelOf: an
+// option's name; offered: whether it's offered at all. Gives { n: how many show, sure: the one Enter picks, or null }
+function areaFilter(opts, q, labelOf, offered) {
+  var raw = q.trim().toLowerCase(), a = areaPlain(raw), b = areaPlain(raw, true), shown = [], own = [], named = [];
+  opts.forEach(function (o) {
+    var label = labelOf(o), at = areaPlain(label), found = null;
+    var hit = !raw || label.toLowerCase().indexOf(raw) >= 0 || !!a && (at.indexOf(a) >= 0 || areaPlain(label, true).indexOf(b) >= 0);
+    if (a) (AREA_NAMES[label] || []).forEach(function (x) {
+      var s = areaPlain(x[0]), f = areaPlain(x[0], true), full = s === a || f === b;
+      if (full && x[1] !== 0) named.push(o);
+      if (((" " + s).indexOf(" " + a) >= 0 || (" " + f).indexOf(" " + b) >= 0) && (!found || full)) found = x;
+    });
+    var on = (hit || !!found) && (!offered || offered(o)), also = o.querySelector(".ss-also");
+    o.style.display = on ? "" : "none"; if (on) shown.push(o);
+    if (on && a && (at === a || String(o.dataset.value).toLowerCase() === raw)) own.push(o);
+    if (!also) { also = document.createElement("span"); also.className = "ss-also"; also.style.cssText = "font-size:12px;font-weight:400;color:#5b6470"; o.appendChild(also); }
+    also.textContent = on && !hit && found.length > 1 ? "\\u00a0 " + (found[1] ? "includes " : "includes part of ") + found[0] : "";
+  });
+  named = named.filter(function (o) { return shown.indexOf(o) >= 0; });
+  return { n: shown.length, sure: !raw ? null : shown.length === 1 ? shown[0] : own.length ? (own.length === 1 ? own[0] : null) : named.length === 1 ? named[0] : null };
+}
+`;
+
+export const AREA_JS = AREA_FILTER_JS + `
+// key: which dropdown, "area" when left out; only: (value) => whether an option is offered now
+function areaPicker(onPick, key, only) {
+  key = key || "area";
+  var pop = document.querySelector(".ss-" + key + "-pop"), input = document.getElementById("ss-" + key + "-find"), list = document.getElementById("ss-" + key + "-list");
   var opts = function () { return [].slice.call(list.querySelectorAll(".ss-opt")); }, act = null;
   function pick(o) { pop.open = false; onPick(o.dataset.value, o.dataset.label); }
   function show(v) {
     var o = opts().filter(function (x) { return x.dataset.value === v; })[0] || opts()[0];
     opts().forEach(function (x) { x.setAttribute("aria-selected", x === o ? "true" : "false"); });
-    document.querySelector("[data-area-label]").textContent = o.dataset.label;
+    document.querySelector("[data-" + key + "-label]").textContent = o.dataset.label;
   }
   function run() {
-    var q = input.value.trim().toLowerCase(), n = 0;
-    opts().forEach(function (o) { var hit = !q || o.dataset.label.toLowerCase().indexOf(q) >= 0; o.style.display = hit ? "" : "none"; if (hit) n++; });
-    list.querySelector(".ss-sep").style.display = q ? "none" : "";
+    var q = input.value.trim(), got = areaFilter(opts(), q, function (o) { return o.dataset.label; }, only && function (o) { return only(o.dataset.value); });
+    var sep = list.querySelector(".ss-sep"); if (sep) sep.style.display = q ? "none" : "";
     [].forEach.call(list.querySelectorAll(".ss-grp"), function (g) { g.style.display = [].some.call(g.querySelectorAll(".ss-opt"), function (o) { return o.style.display !== "none"; }) ? "" : "none"; });
-    pop.querySelector(".ss-none").hidden = n > 0;
-    setAct(null);
+    pop.querySelector(".ss-none").hidden = got.n > 0;
+    setAct(got.sure);
   }
   function setAct(o) { if (act) act.classList.remove("ss-active"); act = o; if (o) { o.classList.add("ss-active"); o.scrollIntoView({ block: "nearest" }); input.setAttribute("aria-activedescendant", o.id); } else input.removeAttribute("aria-activedescendant"); }
   list.addEventListener("click", function (e) { var o = e.target.closest(".ss-opt"); if (o) pick(o); });
@@ -86,7 +139,7 @@ function areaPicker(onPick) {
   input.addEventListener("keydown", function (e) {
     var vis = opts().filter(function (o) { return o.style.display !== "none"; }), i = vis.indexOf(act);
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setAct(vis[Math.max(0, Math.min(vis.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))] || null); }
-    else if (e.key === "Enter") { e.preventDefault(); var o = act || (input.value.trim() && vis[0]); if (o) pick(o); }
+    else if (e.key === "Enter") { e.preventDefault(); if (act) pick(act); else if (input.value.trim() && vis[0]) setAct(vis[0]); }   // several choices: the first is marked, and a second Enter takes it
   });
   pop.addEventListener("wa-show", function () { input.value = ""; run(); });
   pop.addEventListener("wa-after-show", function () { if (!matchMedia("(pointer: coarse)").matches) input.focus(); });

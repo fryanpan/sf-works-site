@@ -321,22 +321,51 @@ dialog#about button { font: inherit; float: right; }
 <script>
 var II = {"tc": {"b": "\u2060\u003cbutton type=\"button\" class=\"ii\" id=\"ii-tc\" aria-label=\"About traffic counts\">\u003cspan aria-hidden=\"true\">i\u003c/span>\u003c/button>", "p": "\u003cwa-popover for=\"ii-tc\" class=\"ii-pop\" placement=\"bottom-start\" distance=\"6\">\u003cul>\u003cli>\u003cb>SFMTA traffic counts\u003c/b>: tube and video counts on its \u003ca href=\"https://www.sfmta.com/TrafficCounts\" target=\"_blank\" rel=\"noopener\">Traffic Counts\u003c/a> page, 2014 to 2023.\u003c/li>\u003cli>\u003cb>2023 Slow Streets evaluation\u003c/b>: SFMTA's weekday counts on each Slow Street (\u003ca href=\"https://www.sfmta.com/project-updates/2023-slow-streets-evaluation-report\" target=\"_blank\" rel=\"noopener\">report\u003c/a>).\u003c/li>\u003cli>\u003cb>Telraam counters\u003c/b>: residents' window counters on \u003ca href=\"https://telraam.net\" target=\"_blank\" rel=\"noopener\">telraam.net\u003c/a>, Dec 2025 to Dec 2026.\u003c/li>\u003cli>\u003cb>SF-CHAMP model\u003c/b>: SFCTA's \u003ca href=\"https://www.sfcta.org/tools-data/tools/sf-champ\" target=\"_blank\" rel=\"noopener\">travel model\u003c/a>, scaled to SFMTA's counts.\u003c/li>\u003cli>\u003cb>From a count along the street\u003c/b>: a count further along the same street, less the cars the homes in between could park.\u003c/li>\u003cli>\u003cb>Our block model\u003c/b>: off by default; a rough figure for every other residential block, after \u003ca href=\"https://arxiv.org/html/2510.18548v1\" target=\"_blank\" rel=\"noopener\">Yao and Graham\u003c/a>. See About.\u003c/li>\u003c/ul>\u003c/wa-popover>"}, "lreq": {"b": "\u2060\u003cbutton type=\"button\" class=\"ii\" id=\"ii-lreq\" aria-label=\"About speed hump requests\">\u003cspan aria-hidden=\"true\">i\u003c/span>\u003c/button>", "p": "\u003cwa-popover for=\"ii-lreq\" class=\"ii-pop\" placement=\"bottom-start\" distance=\"6\">\u003cul>\u003cli>Resident applications in \u003ca href=\"https://data.sfgov.org/d/abhw-ffzx\" target=\"_blank\" rel=\"noopener\">DataSF's mid-block traffic calming list\u003c/a>. Requests SFMTA turned down aren't in it.\u003c/li>\u003cli>\u003cb>Built\u003c/b>: the humps are in. \u003cb>Accepted\u003c/b>: passed SFMTA's screening, waiting for design or construction. \u003cb>Not yet reviewed\u003c/b>: SFMTA hasn't measured the street.\u003c/li>\u003c/ul>\u003c/wa-popover>"}};   // the section headers' (i) buttons and popovers (site/src/info-icon.mjs)
 
-function areaPicker(onPick) {
-  var pop = document.querySelector(".ss-area-pop"), input = document.getElementById("ss-area-find"), list = document.getElementById("ss-area-list");
+var AREA_NAMES = {"Hayes Valley":[["Alamo Square",0],["Civic Center",0],["Lower Haight",0],["Mint Hill",0],["Panhandle",0]],"Western Addition":[["Alamo Square",0],["Anza Vista",0],["Cathedral Hill",0],["The Fillmore",1]],"Lone Mountain/USF":[["Anza Vista",0],["Lone Mountain",1],["NoPa",0],["Panhandle",0]],"Bayview Hunters Point":[["Apparel City",0],["Bayview",1],["Bret Harte",1],["Candlestick Point",1],["Central Waterfront",0],["Hunters Point",1],["India Basin",1],["Little Hollywood",1],["Produce Market",1],["Silver Terrace",1]],"Russian Hill":[["Aquatic Park",1],["Polk Gulch",0]],"Haight Ashbury":[["Ashbury Heights",0],["Buena Vista",0],["Cole Valley",1],["Lower Haight",0],["The Haight"],["Upper Haight"]],"Inner Sunset":[["Ashbury Heights",0],["Forest Knolls",1],["Golden Gate Heights",0],["Parnassus Heights",1]],"West of Twin Peaks":[["Balboa Terrace",1],["Forest Hill",1],["Golden Gate Heights",0],["Ingleside Terraces",1],["Laguna Honda",0],["Lakeside",1],["Merced Manor",0],["Miraloma Park",1],["Monterey Heights",1],["Mt. Davidson Manor",1],["Sherwood Forest",1],["St. Francis Wood",1],["Stonestown",0],["Sunnyside",1],["West Portal",1],["Westwood Highlands",1],["Westwood Park",1]],"Castro/Upper Market":[["Buena Vista",0],["Castro",1],["Corona Heights",1],["Dolores Heights",0],["Dolores Park",1],["Duboce Triangle",0],["Eureka Valley",0],["Mission Dolores",0]],"Outer Mission":[["Cayuga",1],["Mission Terrace",0],["St. Mary's Park",0]],"Outer Richmond":[["Central Richmond",1],["Lake Street",0],["Sutro Heights",1]],"Sunset/Parkside":[["Central Sunset",1],["Merced Manor",0],["Outer Parkside",1],["Outer Sunset",1],["Parkside",1]],"Potrero Hill":[["Central Waterfront",0],["Dogpatch",1]],"Tenderloin":[["Civic Center",0],["Downtown",0],["Little Saigon",1],["Lower Nob Hill",0],["Tendernob",0]],"Twin Peaks":[["Clarendon Heights",0],["Laguna Honda",0],["Midtown Terrace",1],["Upper Market",0]],"Marina":[["Cow Hollow",1],["Fort Mason",1],["Union Street",1]],"Excelsior":[["Crocker Amazon",1],["Mission Terrace",0],["University Mound",0]],"Mission Bay":[["Design District",0],["Showplace Square",0],["South Beach",0]],"South of Market":[["Design District",0],["Showplace Square",0],["SoMa"],["Yerba Buena",0]],"Glen Park":[["Diamond Heights",0],["Fairmount",1]],"Noe Valley":[["Diamond Heights",0],["Dolores Heights",0],["Upper Market",0]],"Mission":[["Dolores Heights",0],["Mint Hill",0],["Mission Dolores",0]],"Financial District/South Beach":[["Downtown",0],["East Cut",1],["FiDi"],["Financial District",1],["Northern Waterfront",0],["Rincon Hill",1],["South Beach",0],["Union Square",1],["Yerba Buena",0]],"North Beach":[["Fisherman's Wharf",0],["Little Italy",1],["Telegraph Hill",1]],"Lincoln Park":[["Fort Miley",0],["Lands End",1]],"Bernal Heights":[["Holly Park",1],["Peralta Heights",1],["St. Mary's Park",0]],"Oceanview/Merced/Ingleside":[["Ingleside",1],["Merced Heights",1],["OMI"],["Ocean View"],["Oceanview",1]],"Chinatown":[["Jackson Square",1]],"Japantown":[["Japan Town"],["Lower Pac Heights",0],["Lower Pacific Heights",0]],"Presidio Heights":[["Jordan Park",1],["Laurel Heights",1],["Laurel Village",1],["Lower Pac Heights",0],["Lower Pacific Heights",0]],"Lakeshore":[["Lake Merced",1],["Parkmerced",1],["SF State",1],["Stonestown",0]],"Seacliff":[["Lake Street",0],["Sea Cliff"]],"Nob Hill":[["Lower Nob Hill",0],["Polk Gulch",0],["Tendernob",0]],"Pacific Heights":[["Lower Pac Heights",0],["Lower Pacific Heights",0],["Pac Heights"]],"Golden Gate Park":[["Panhandle",0]],"Inner Richmond":[["Presidio Terrace",1]],"Visitacion Valley":[["Sunnydale",0],["Vis Valley"],["Viz Valley"]],"Portola":[["University Mound",0]],"Treasure Island":[["Yerba Buena Island",1]]};
+// a name as it's compared: no case, accents, apostrophes or other marks, no "the" in front; full: St., Mt. and Ft. in full
+function areaPlain(t, full) {
+  t = String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'\u2019]/g, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/^the /, "");
+  return full ? t.replace(/\bst\b/g, "saint").replace(/\bmt\b/g, "mount").replace(/\bft\b/g, "fort") : t;
+}
+// Shows the options that match q and hides the rest. An option found by a name other than its own says which. labelOf: an
+// option's name; offered: whether it's offered at all. Gives { n: how many show, sure: the one Enter picks, or null }
+function areaFilter(opts, q, labelOf, offered) {
+  var raw = q.trim().toLowerCase(), a = areaPlain(raw), b = areaPlain(raw, true), shown = [], own = [], named = [];
+  opts.forEach(function (o) {
+    var label = labelOf(o), at = areaPlain(label), found = null;
+    var hit = !raw || label.toLowerCase().indexOf(raw) >= 0 || !!a && (at.indexOf(a) >= 0 || areaPlain(label, true).indexOf(b) >= 0);
+    if (a) (AREA_NAMES[label] || []).forEach(function (x) {
+      var s = areaPlain(x[0]), f = areaPlain(x[0], true), full = s === a || f === b;
+      if (full && x[1] !== 0) named.push(o);
+      if (((" " + s).indexOf(" " + a) >= 0 || (" " + f).indexOf(" " + b) >= 0) && (!found || full)) found = x;
+    });
+    var on = (hit || !!found) && (!offered || offered(o)), also = o.querySelector(".ss-also");
+    o.style.display = on ? "" : "none"; if (on) shown.push(o);
+    if (on && a && (at === a || String(o.dataset.value).toLowerCase() === raw)) own.push(o);
+    if (!also) { also = document.createElement("span"); also.className = "ss-also"; also.style.cssText = "font-size:12px;font-weight:400;color:#5b6470"; o.appendChild(also); }
+    also.textContent = on && !hit && found.length > 1 ? "\u00a0 " + (found[1] ? "includes " : "includes part of ") + found[0] : "";
+  });
+  named = named.filter(function (o) { return shown.indexOf(o) >= 0; });
+  return { n: shown.length, sure: !raw ? null : shown.length === 1 ? shown[0] : own.length ? (own.length === 1 ? own[0] : null) : named.length === 1 ? named[0] : null };
+}
+
+// key: which dropdown, "area" when left out; only: (value) => whether an option is offered now
+function areaPicker(onPick, key, only) {
+  key = key || "area";
+  var pop = document.querySelector(".ss-" + key + "-pop"), input = document.getElementById("ss-" + key + "-find"), list = document.getElementById("ss-" + key + "-list");
   var opts = function () { return [].slice.call(list.querySelectorAll(".ss-opt")); }, act = null;
   function pick(o) { pop.open = false; onPick(o.dataset.value, o.dataset.label); }
   function show(v) {
     var o = opts().filter(function (x) { return x.dataset.value === v; })[0] || opts()[0];
     opts().forEach(function (x) { x.setAttribute("aria-selected", x === o ? "true" : "false"); });
-    document.querySelector("[data-area-label]").textContent = o.dataset.label;
+    document.querySelector("[data-" + key + "-label]").textContent = o.dataset.label;
   }
   function run() {
-    var q = input.value.trim().toLowerCase(), n = 0;
-    opts().forEach(function (o) { var hit = !q || o.dataset.label.toLowerCase().indexOf(q) >= 0; o.style.display = hit ? "" : "none"; if (hit) n++; });
-    list.querySelector(".ss-sep").style.display = q ? "none" : "";
+    var q = input.value.trim(), got = areaFilter(opts(), q, function (o) { return o.dataset.label; }, only && function (o) { return only(o.dataset.value); });
+    var sep = list.querySelector(".ss-sep"); if (sep) sep.style.display = q ? "none" : "";
     [].forEach.call(list.querySelectorAll(".ss-grp"), function (g) { g.style.display = [].some.call(g.querySelectorAll(".ss-opt"), function (o) { return o.style.display !== "none"; }) ? "" : "none"; });
-    pop.querySelector(".ss-none").hidden = n > 0;
-    setAct(null);
+    pop.querySelector(".ss-none").hidden = got.n > 0;
+    setAct(got.sure);
   }
   function setAct(o) { if (act) act.classList.remove("ss-active"); act = o; if (o) { o.classList.add("ss-active"); o.scrollIntoView({ block: "nearest" }); input.setAttribute("aria-activedescendant", o.id); } else input.removeAttribute("aria-activedescendant"); }
   list.addEventListener("click", function (e) { var o = e.target.closest(".ss-opt"); if (o) pick(o); });
@@ -344,7 +373,7 @@ function areaPicker(onPick) {
   input.addEventListener("keydown", function (e) {
     var vis = opts().filter(function (o) { return o.style.display !== "none"; }), i = vis.indexOf(act);
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setAct(vis[Math.max(0, Math.min(vis.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))] || null); }
-    else if (e.key === "Enter") { e.preventDefault(); var o = act || (input.value.trim() && vis[0]); if (o) pick(o); }
+    else if (e.key === "Enter") { e.preventDefault(); if (act) pick(act); else if (input.value.trim() && vis[0]) setAct(vis[0]); }   // several choices: the first is marked, and a second Enter takes it
   });
   pop.addEventListener("wa-show", function () { input.value = ""; run(); });
   pop.addEventListener("wa-after-show", function () { if (!matchMedia("(pointer: coarse)").matches) input.focus(); });

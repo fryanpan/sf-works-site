@@ -31,6 +31,7 @@ import math
 import zipfile
 
 MAX_GAP_MIN = 60
+BREAK_MIN = 30   # a gap longer than this is a break in a line's timetable when other lines cover its stops, see breaks()
 FT_PER_M = 3.28084
 
 
@@ -119,6 +120,152 @@ def frequency_copies(feed, route, mult):
             acc -= n
             for j in range(1, n + 1):
                 out.append((a.trip_id, gap * j / (n + 1), j))
+    return out
+
+
+_SHARED = {}   # by_shared_stop()'s answers, by the feed's own tables (kept here so an id isn't used again) and route
+
+
+def by_shared_stop(feed, route):
+    """[((service, direction), [(trip, second, its stops)], [trips apart])]: a route's trips in the order riders see them, each
+    timed at one stop on its commonest run. Trips that start partway along leave their own first stop out of step with the rest:
+    the 14R starts at Daly City and at Morse, 7 and 3 minutes apart by turns at first stops and 5 at every stop they share. The
+    stop is the first one that the most trips pass, counting only runs that make at least half of the commonest run's stops or are
+    at least a fifth of the trips. Trips that miss it, like the 45s that only join for its last five stops, are the ones apart."""
+    seen = (id(feed["trips"]), id(feed["stop_times"]), route)
+    if seen in _SHARED:
+        return _SHARED[seen][0]
+    tr, st = _route_trips(feed, route), feed["stop_times"]
+    st = st[st["trip_id"].isin(set(tr["trip_id"]))].sort_values(["trip_id", "seq"])
+    at = {}
+    for t, s, x in zip(st["trip_id"], st["stop_id"], st["dep_s"]):
+        at.setdefault(t, []).append((s, float(x)))
+    out = []
+    for key, g in tr.groupby(["service_id", "direction_id"]):
+        trips = sorted(g["trip_id"])
+        run = {t: tuple(s for s, _x in at[t]) for t in trips}
+        count = {}
+        for t in trips:
+            count[run[t]] = count.get(run[t], 0) + 1
+        main = max(count, key=lambda r: (count[r], len(r), r))
+        big = [r for r in count if len(set(r) & set(main)) >= len(set(main)) / 2 or count[r] >= len(trips) / 5]
+        passing = {s: sum(count[r] for r in big if s in r) for s in main}
+        ref = next(s for s in main if passing[s] == max(passing.values()))
+        time = {t: next(x for s, x in at[t] if s == ref) for t in trips if ref in run[t]}
+        out.append((key, [(t, x, run[t]) for x, t in sorted((x, t) for t, x in time.items())], [t for t in trips if t not in time]))
+    _SHARED[seen] = (out, feed["trips"], feed["stop_times"])
+    return out
+
+
+def usual_gap(feed, route):
+    """Seconds between a route's trips at the stop they share: the middle one of its gaps up to MAX_GAP_MIN."""
+    gaps = sorted(b - a for _k, rows, _x in by_shared_stop(feed, route) for (_t, a, _r), (_u, b, _q) in zip(rows, rows[1:]) if 0 < b - a <= MAX_GAP_MIN * 60)
+    return gaps[len(gaps) // 2] if gaps else 0
+
+
+def moved(feed, route, mult, start, carry=0.0):
+    """A route's whole timetable mult times as often, as [(source trip id, seconds shifted)]: today's trips, all moved by the
+    same time so their gaps stay as scheduled, and the added ones evenly in the gaps between them at the stop they share. Between
+    whole levels only some gaps get a trip; carry (0 up to 1) sets which come first. start (-0.5 to 0.5) is the move as a share
+    of the route's usual gap. At mult 1 it is today's timetable moved, so a plan and today can share one start."""
+    move, out, acc = int(round(start * usual_gap(feed, route))), [], carry
+    for _k, rows, apart in by_shared_stop(feed, route):
+        out.extend((t, move) for t in [q[0] for q in rows] + apart)
+        for (t, a, _r), (_u, b, _q) in zip(rows, rows[1:]):
+            if 0 < b - a <= MAX_GAP_MIN * 60:
+                acc += mult - 1
+                n = int(math.floor(acc + 1e-9))
+                acc -= n
+                out.extend((t, move + (b - a) * j / (n + 1)) for j in range(1, n + 1))
+    return out
+
+
+def breaks(feed):
+    """The gaps where a line stops running because others cover it: {route: [{"before": trip, "after": trip, "minutes", "share",
+    "by": [routes]}]}. A gap over BREAK_MIN (up to 90 minutes) counts when, at
+    more than half of the stops the trips on either side of it make, other lines' buses keep the longest wait to BREAK_MIN. The
+    8 toward downtown is one: its 8:25 is followed by a 9:12, and the 8AX and 8BX run its stops in between."""
+    st, tr = feed["stop_times"], feed["trips"].set_index("trip_id")
+    at = {}
+    for s, t, x in zip(st["stop_id"], st["trip_id"], st["dep_s"]):
+        at.setdefault(s, []).append((float(x), tr.at[t, "route_id"], tr.at[t, "service_id"]))
+    times = {t: dict(zip(g["stop_id"], g["dep_s"])) for t, g in st.groupby("trip_id")}
+    out = {}
+    for route in sorted(feed["trips"]["route_id"].unique()):
+        for (svc, d), rows, _apart in by_shared_stop(feed, route):
+            for (a, fa, _r), (b, fb, _q) in zip(rows, rows[1:]):
+                gap = fb - fa
+                if not BREAK_MIN * 60 < gap <= 90 * 60:
+                    continue
+                stops, ok, by = set(times[a]) | set(times[b]), 0, set()
+                for s in stops:
+                    lo = times[a][s] if s in times[a] else times[b][s] - gap
+                    hi = times[b][s] if s in times[b] else times[a][s] + gap
+                    other = sorted((x, r) for x, r, v in at[s] if r != route and v == svc and lo < x < hi)
+                    seq = [lo] + [x for x, _r in other] + [hi]
+                    if max(q - p for p, q in zip(seq, seq[1:])) <= BREAK_MIN * 60:
+                        ok += 1
+                        by |= {r for _x, r in other}
+                if ok > len(stops) / 2:
+                    out.setdefault(route, []).append({"before": a, "after": b, "minutes": round(gap / 60), "share": ok / len(stops), "by": sorted(by), "direction": str(d)})
+    return out
+
+
+def denser(times, mult, carry=0.0, kind=None):
+    """[(index of the source trip, second)] for trips at `times`, in order, run mult times as often: today's rhythm with every gap
+    shorter by the same factor. kind: each trip's list of stops. The first and last trip of every kind stay where they are, and
+    the stretches between those are filled one by one. A kind gets trips only from its own first to its last, or to the next trip after
+    that: the 5's long run stops at 7:17, when the 5R takes over. Kinds that overlap keep their shares, so the stops only some trips reach get their
+    part, and a new trip copies the latest one of its kind. At mult 1 it is today's timetable. carry (0 up to 1) rounds the
+    count up or down."""
+    n = len(times) - 1
+    kind = kind or [0] * (n + 1)
+    m = int(math.floor(n * mult + carry * (mult > 1) + 1e-9))
+    if n < 1 or m <= n:
+        return list(enumerate(times))
+    own = {}
+    for q, k in enumerate(kind):
+        own.setdefault(k, []).append(q)
+    ends = sorted({q for at in own.values() for q in (at[0], at[-1])})
+    places, cum = [], [int(math.floor(q * mult + carry * (q > 0) + 1e-9)) for q in ends]
+    for p, q, a, b in zip(ends, ends[1:], cum, cum[1:]):
+        places.extend(p + (q - p) * j / (b - a) for j in range(b - a))
+
+    def due(k, x):
+        """How many trips of kind k should have left by place x in today's order, rising evenly between its own trips."""
+        at = own[k]
+        i = sum(q <= x + 1e-9 for q in at)
+        return 1 + (i - 1 + ((x - at[i - 1]) / (at[i] - at[i - 1]) if i < len(at) else 0)) * m / n
+    out, given, last = [], dict.fromkeys(own, 0), dict.fromkeys(own, -1)
+    for x in places + [n]:
+        i = min(int(math.floor(x + 1e-9)), n)
+        if x - i < 1e-9 and i in ends:
+            k = kind[i]
+        else:
+            k = max((q for q, at in own.items() if at[0] <= x <= at[-1]), key=lambda q: (round(due(q, x) - given[q], 9), -last[q], q == kind[i]), default=kind[i])
+        given[k] += 1
+        last[k] = len(out)
+        out.append((max(q for q in own[k] if q <= i), times[i] + ((x - i) * (times[i + 1] - times[i]) if i < n else 0)))
+    return out
+
+
+def spaced(feed, route, mult, start, carry=0.0, stops_at=(), across=False):
+    """A route's whole timetable written again mult times as often, as [(source trip id, seconds shifted)]: denser() in each
+    direction, a gap over MAX_GAP_MIN left as a break, all moved by the same time as moved() at that start. Our assumption about
+    what Muni does with added buses. At mult 1 it is moved() at mult 1, today's timetable. stops_at: the line's breaks(), where
+    each stretch is written on its own and the break gets no trips, unless across. The trips by_shared_stop() sets apart stay
+    as they are and get no copies."""
+    ends = {b["before"] for b in stops_at}
+    move, out = int(round(start * usual_gap(feed, route))), []
+    for _k, rows, apart in by_shared_stop(feed, route):
+        out.extend((t, move) for t in apart)
+        run = []
+        for q in rows + [None]:
+            if run and (q is None or (not across if run[-1][0] in ends else q[1] - run[-1][1] > MAX_GAP_MIN * 60)):
+                out.extend((run[i][0], x - run[i][1] + move) for i, x in denser([q[1] for q in run], mult, carry, [q[2] for q in run]))
+                run = []
+            if q is not None:
+                run.append(q)
     return out
 
 
@@ -298,16 +445,16 @@ def add_route(feed, rid, stop_ids, headway_min, start_s, end_s, mph, detour=1.3,
 
 
 def headways(feed, from_s, to_s):
-    """{(route, direction): median minutes between trips leaving their first stop in [from_s, to_s)}."""
+    """{(route, direction): median minutes between a route's trips passing the stop they share in [from_s, to_s)}, by
+    by_shared_stop(). First stops won't do: the 12's long and short runs leave theirs a minute apart, then run 10 apart."""
     import statistics
-    st = feed["stop_times"]
-    first = st.sort_values("seq").groupby("trip_id").first()
-    tr = feed["trips"].set_index("trip_id")
     out = {}
-    df = first.join(tr[["route_id", "direction_id"]], how="inner")
-    for (r, d), g in df.groupby(["route_id", "direction_id"]):
-        t = sorted(x for x in g["dep_s"] if from_s <= x < to_s)
-        gaps = [b - a for a, b in zip(t, t[1:]) if b > a]
-        if gaps:
-            out[(r, d)] = statistics.median(gaps) / 60.0
+    for r in sorted(set(feed["trips"]["route_id"])):
+        gaps = {}
+        for (_s, d), rows, _apart in by_shared_stop(feed, r):
+            t = [x for _t, x, _run in rows if from_s <= x < to_s]
+            gaps.setdefault(d, []).extend(b - a for a, b in zip(t, t[1:]) if b > a)
+        for d, g in gaps.items():
+            if g:
+                out[(r, d)] = statistics.median(g) / 60.0
     return out

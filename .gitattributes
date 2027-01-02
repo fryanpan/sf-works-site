@@ -116,4 +116,9 @@ site/data/stories/crowding/muni-rider-flows.json filter=lfs diff=lfs merge=lfs -
 site/data/muni-area-planner/bernal-heights.json filter=lfs diff=lfs merge=lfs -text
 site/data/muni-area-planner/budget.json filter=lfs diff=lfs merge=lfs -text
 out/muni-area-scenarios/library/oceanview-merced-ingleside.json filter=lfs diff=lfs merge=lfs -text
+out/muni-area-scenarios/choose-levels.json filter=lfs diff=lfs merge=lfs -text
+out/muni-area-scenarios/library/inner-sunset.json filter=lfs diff=lfs merge=lfs -text
+out/muni-area-scenarios/library/outer-mission.json filter=lfs diff=lfs merge=lfs -text
+out/muni-area-scenarios/library/south-of-market.json filter=lfs diff=lfs merge=lfs -text
+out/muni-area-scenarios/first-gaps.json filter=lfs diff=lfs merge=lfs -text
 data/extract/sidewalks/blocks.json filter=lfs diff=lfs merge=lfs -text
